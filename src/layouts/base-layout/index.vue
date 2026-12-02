@@ -82,16 +82,20 @@ const isStandalonePage = computed(() => route.meta.standalone === true);
  * 1. _full=1（仅整页首次 load 时） → 强制全屏（菜单「新浏览器窗口」打开时自动附加，同窗口 SPA popstate 后退属 history 残留，忽略）
  * 2. _nav=1（仅 SPA 导航时）      → 强制框架（菜单「当前窗口 / tab标签页」打开独立访问页时补的标记，直接访问无意义）
  * 3. meta.standalone             → 无 _nav 一律全屏（门户/大厅/企业微信外壳等独立访问页）
- * 4. 其余路由（普通业务页）        → 默认始终显示框架（含菜单 + 头部）
+ * 4. 其余路由（普通业务页）       → 不带 _nav=1 的「打开」全屏无导航；应用内 SPA 导航显示框架
  *
- * 20261202-chenweihua：
- * - 第 4 层原规则 `!appNavActivated.value` → 普通业务页直接访问也会全屏，
- *   改成默认 return false（永远框架），独立访问页已全部由第 3 层 standalone 显式兜住。
- * - 第 1/2 层增加 `appNavActivated` 生效条件：
- *   _full 只在首次整页 load 时生效（新窗口打开），SPA popstate 后退到带 _full 的 URL 时忽略——
- *   这就是「新窗口打开 IM → 在 IM 点「打开聊天」/ router.push → 浏览器后退 → 回到带 _full 的通知中心却还是全屏」
- *   这个 bug 的根因：history 栈里残留了 _full=1，SPA 后退被误判成新窗口打开。
- *   _nav 同理，只在 SPA 导航（菜单点击）时生效，直接访问带 _nav 无意义。
+ * 20261202-chenweihua（第二次调整，语义以本次为准）：
+ * - 「打开」与「应用内点击」是两种使用方式：window.open 新窗口 / 地址栏直输 / 外部链接
+ *   都属于「打开」——打开方没带 _nav=1 就是要全屏内容，不叠加系统导航；
+ *   菜单点击 / 标签切换 / 页内跳转属于「应用内导航」，永远保留框架。
+ * - F5 刷新不走本规则，由 restoreAppNavOnLoad 按 sessionStorage 恢复进入前状态
+ *   （框架内刷新仍是框架，全屏窗口刷新仍是全屏），不受本次调整影响。
+ * - 早前 f7c257d56 曾把第 4 层改成 return false（普通页永远框架），
+ *   那样 window.open 打开业务页会凭空带出整套导航；按「打开」语义改回 !appNavActivated。
+ * - 冷启动经 / 重定向首页时 createRootRedirect 补 _nav=1，且 router/guard 首次导航
+ *   检测到 _nav 会补激活 appNavActivated，所以首页照常有框架，不受第 4 层影响。
+ * - 第 1/2 层的 appNavActivated 生效条件保留：_full 只在首次整页 load 生效，
+ *   SPA popstate 后退到带 _full 的 URL 属 history 残留，忽略。
  */
 const isFullscreenContent = computed(() => {
   // _full=1 只在「整页首次 load」时生效（appNavActivated 由 restoreAppNavOnLoad 在 navigate 场景下返回 false）
@@ -100,7 +104,8 @@ const isFullscreenContent = computed(() => {
   // _nav=1 只在 SPA 导航时生效（菜单点击独立页时补的），直接访问带 _nav 没意义（独立页直接访问由第 3 层兜）
   if (route.query._nav && appNavActivated.value) return false; // eslint-disable-line no-underscore-dangle
   if (isStandalonePage.value) return true;
-  return false;
+  // 第 4 层：普通业务页——「打开」未带 _nav=1 → 全屏无导航；应用内导航已激活 → 框架
+  return !appNavActivated.value;
 });
 
 /**
