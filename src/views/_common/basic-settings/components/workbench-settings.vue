@@ -28,12 +28,7 @@ import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchActiveCarousels } from '@/service/api/carousel';
 // 20261105-chenweihua：request 包装器对 data 推断为 any，接口返回需显式断言为契约类型，
 // 否则下游 lambda 参数会触发 TS7006（隐式 any）
-import {
-  type AppClassify,
-  type BusinessType,
-  fetchGetAllAppClassifyList,
-  fetchGetBusinessTypeList
-} from '@/service/api/app-classify';
+import { type AppClassify, fetchGetAllAppClassifyList } from '@/service/api/app-classify';
 // 20261118-chenweihua：常用应用/系统应用改绑 /app-admin 的应用（与 /app-admin 列表同一接口）
 import { type App, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 import { fileFolders, fileList } from '@/service/api/filemanager';
@@ -116,30 +111,14 @@ const materialNameMap = ref<Record<string, string>>({});
 const showFileSelector = ref(false);
 
 /**
- * 业务类型名称 → code 映射
- * 分类表 businessType 字段存的是业务类型 code，历史数据可能直接存名称，匹配时二者都兼容
+ * 20261202-chenweihua：旧集市下线时 /hhy/business-type 整套后端接口一起砍掉了，
+ * 分类表 businessType 字段实际存的就是中文名（"信息"/"首页应用"），直接名字匹配即可，
+ * 不需要再调已下线的 business-type 字典来做 name→code 映射。
  */
-const businessCodeMap = ref<Record<string, string>>({});
-
-/** 加载业务类型字典（信息/首页应用 的 code 需在此解析，【首页应用】是运行期新增类型，code 不可写死） */
-async function loadBusinessTypes() {
-  const { data, error } = await fetchGetBusinessTypeList();
-  if (error) {
-    message.error('加载业务类型列表失败');
-    return;
-  }
-  const map: Record<string, string> = {};
-  ((data || []) as BusinessType[]).forEach(bt => {
-    if (bt?.name) map[bt.name] = String(bt.code ?? '');
-  });
-  businessCodeMap.value = map;
-}
-
-/** 判断分类是否属于指定业务类型（同时兼容存 code 与存名称两种历史写法） */
+/** 判断分类是否属于指定业务类型（直接中文名匹配） */
 function matchBusinessType(businessType: unknown, name: string): boolean {
   const v = String(businessType ?? '');
-  if (!v) return false;
-  return v === name || v === businessCodeMap.value[name];
+  return v === name;
 }
 
 /** 分类节点的公共形状：后端既可能返回嵌套 children，也可能返回平铺 parentId，两者都要能吃下 */
@@ -226,7 +205,6 @@ function buildClassifyTree(raw: ClassifyNode[], businessName: string): TreeOptio
 async function loadClassifyOptions() {
   classifyLoading.value = true;
   try {
-    if (!Object.keys(businessCodeMap.value).length) await loadBusinessTypes();
     const { data, error } = await fetchGetAllAppClassifyList();
     if (error) {
       message.error('加载应用分类列表失败');
