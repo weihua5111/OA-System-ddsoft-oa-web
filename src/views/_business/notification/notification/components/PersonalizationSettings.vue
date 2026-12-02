@@ -37,13 +37,21 @@ const showModal = ref(false);
 /** 当前编辑的设置项索引 */
 const editingIndex = ref<number | null>(null);
 
-/** 预设排序列表 */
+/**
+ * 预设排序列表
+ * 20261202-chenweihua：icon 值要与 SvgIcon 的解析逻辑对齐：
+ *   - 裸名（bell/workflow/copy）本地 SVG 有或 vite-plugin-svg-icons 打包时有 → 自动命中本地雪碧图
+ *   - Iconify 标准名（冒号分隔） → 走 @iconify/vue 渲染
+ * 之前全部用 local-icon="xxx"：
+ *   - workflow 在 menu/ 子目录，local-icon 直接返回原名叫 icon-local-workflow，但实际是 icon-local-menu-workflow → 找不到
+ *   - calendar/task/to-top/arrow-up/arrow-down/to-bottom/info/delete 本地压根没有 SVG → 找不到
+ */
 const presetOrders = [
-  { label: '系统消息', value: '9999', icon: 'bell' },
-  { label: '流程消息', value: '01', icon: 'workflow' },
-  { label: '会议消息', value: '02', icon: 'calendar' },
-  { label: '任务消息', value: '03', icon: 'task' },
-  { label: '抄送消息', value: '204', icon: 'copy' }
+  { label: '系统消息', value: '9999', icon: 'bell' }, // 本地 bell.svg
+  { label: '流程消息', value: '01', icon: 'workflow' }, // 本地 menu/workflow.svg，裸名自动命中 menu-workflow
+  { label: '会议消息', value: '02', icon: 'mdi:calendar-outline' },
+  { label: '任务消息', value: '03', icon: 'mdi:format-list-checks' },
+  { label: '抄送消息', value: '204', icon: 'copy' } // 本地 copy.svg
 ];
 
 /** 可用的模块选项 */
@@ -183,7 +191,7 @@ function handleClose() {
 /** 获取模块图标 */
 function getModuleIcon(code: string): string {
   const preset = presetOrders.find(p => p.value === code);
-  return preset?.icon || 'app';
+  return preset?.icon || 'mdi:cube-outline';
 }
 </script>
 
@@ -202,7 +210,7 @@ function getModuleIcon(code: string): string {
         <!-- 说明文字 -->
         <div class="settings-tip">
           <NIcon size="16" color="var(--primary-color)" aria-hidden="true">
-            <SvgIcon local-icon="info" />
+            <SvgIcon icon="mdi:information-outline" />
           </NIcon>
           <span>{{ $t('page.notification.settingsTip') }}</span>
         </div>
@@ -216,7 +224,7 @@ function getModuleIcon(code: string): string {
           <div v-for="(item, index) in settingsList" :key="item.optionKey" class="settings-item">
             <div class="item-left">
               <div class="item-icon">
-                <SvgIcon :local-icon="getModuleIcon(item.optionKey || '')" />
+                <SvgIcon :icon="getModuleIcon(item.optionKey || '')" />
               </div>
               <div class="item-info">
                 <NSwitch :value="Number(item.status) === 1" size="small" @update:value="toggleStatus(index)" />
@@ -230,7 +238,7 @@ function getModuleIcon(code: string): string {
                 <template #trigger>
                   <NButton quaternary circle size="tiny" :disabled="index === 0" @click="moveToTop(index)">
                     <template #icon>
-                      <SvgIcon local-icon="to-top" />
+                      <SvgIcon icon="mdi:chevron-double-up" />
                     </template>
                   </NButton>
                 </template>
@@ -247,7 +255,7 @@ function getModuleIcon(code: string): string {
                     @click="moveUp(index)"
                   >
                     <template #icon>
-                      <SvgIcon local-icon="arrow-up" />
+                      <SvgIcon icon="mdi:chevron-up" />
                     </template>
                   </NButton>
                 </template>
@@ -264,7 +272,7 @@ function getModuleIcon(code: string): string {
                     @click="moveDown(index)"
                   >
                     <template #icon>
-                      <SvgIcon local-icon="arrow-down" />
+                      <SvgIcon icon="mdi:chevron-down" />
                     </template>
                   </NButton>
                 </template>
@@ -280,7 +288,7 @@ function getModuleIcon(code: string): string {
                     @click="moveToBottom(index)"
                   >
                     <template #icon>
-                      <SvgIcon local-icon="to-bottom" />
+                      <SvgIcon icon="mdi:chevron-double-down" />
                     </template>
                   </NButton>
                 </template>
@@ -297,7 +305,7 @@ function getModuleIcon(code: string): string {
                     @click="removeModule(index)"
                   >
                     <template #icon>
-                      <SvgIcon local-icon="delete" />
+                      <SvgIcon icon="mdi:delete-outline" />
                     </template>
                   </NButton>
                 </template>
@@ -321,7 +329,7 @@ function getModuleIcon(code: string): string {
               @click="handleAddModule(module)"
             >
               <template #icon>
-                <SvgIcon :local-icon="module.icon" />
+                <SvgIcon :icon="module.icon" />
               </template>
               {{ module.label }}
             </NTag>

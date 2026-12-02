@@ -13,7 +13,9 @@ const props = withDefaults(defineProps<Props>(), {
   emptyText: '',
   checkedMessages: () => [],
   isAllSelected: false,
-  isIndeterminate: false
+  isIndeterminate: false,
+  /** 20261202-chenweihua：是否显示内部操作栏；false 时由外部（如 index.vue 的 toolbar-row）负责渲染 */
+  showActionBar: true
 });
 
 const emit = defineEmits<Emits>();
@@ -32,6 +34,8 @@ interface Props {
   checkedMessages?: SysMessage[];
   isAllSelected?: boolean;
   isIndeterminate?: boolean;
+  /** 是否显示内部操作栏（复选框 + 批量操作按钮），默认 true；false 时外部自行渲染 */
+  showActionBar?: boolean;
 }
 
 interface Emits {
@@ -87,8 +91,8 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
 
 <template>
   <div class="message-list-panel">
-    <!-- 操作栏 -->
-    <div class="action-bar">
+    <!-- 操作栏（复选框 + 批量操作按钮）—— 20261202-chenweihua：showActionBar=false 时外部自行渲染，避免工具栏重复 -->
+    <div v-if="showActionBar" class="action-bar">
       <div class="action-left">
         <NCheckbox :checked="isAllSelected" :indeterminate="isIndeterminate" @update:checked="emit('selectAll')" />
         <NButton text :disabled="checkedMessages.length === 0" @click="emit('markSelectedRead')">

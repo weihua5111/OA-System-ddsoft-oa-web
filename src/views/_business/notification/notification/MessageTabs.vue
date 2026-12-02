@@ -8,7 +8,13 @@
  * - 数据来自 /fe/message/list，与 /notification/notification 共享同一接口
  */
 import { computed, onMounted, reactive, ref } from 'vue';
-import { type MessageQuery, type SysMessage, fetchMessageList, markMessageAsRead } from '@/service/api/notification';
+import {
+  type MessageQuery,
+  type SysMessage,
+  fetchMessageList,
+  fetchMessageStatistics,
+  markMessageAsRead
+} from '@/service/api/notification';
 import { $t } from '@/locales';
 import MessageListPanel from './MessageListPanel.vue';
 
@@ -81,34 +87,34 @@ async function refreshPopup() {
   }
 }
 
-/** 刷新所有 tab 未读数（顶栏角标用） */
+/**
+ * 20261202-chenweihua：刷新所有 tab 未读数（顶栏角标用）。
+ *
+ * 之前错误写法：total = counts.unread + counts.flowTodo + counts.carbonCopy，
+ * 但 counts.unread 已经是全量未读（包含抄送/业务待办），再加就重复计算了，
+ * 导致铃铛角标（73）远大于通知中心页面 "全部" tab 的角标（33）。
+ * 修法：总未读直接用后端 fetchMessageStatistics 的 totalCount，
+ * 子 tab 各自的未读数单独 fetch（仅弹窗内 tab 角标用，不参与求和）。
+ */
 async function refreshCounts() {
-  const tasks = [
-    fetchMessageList({ readFlag: '0', pageNo: 1, pageSize: 1 }).then(({ data }) => {
-      if (data) counts.unread = Number(data.totalCount || 0);
-    }),
-    fetchMessageList({
-      moduleCode: '01',
-      functionCode: '201',
-      readFlag: '0',
-      pageNo: 1,
-      pageSize: 1
-    }).then(({ data }) => {
-      if (data) counts.flowTodo = Number(data.totalCount || 0);
-    }),
-    fetchMessageList({
-      functionCode: '204',
-      readFlag: '0',
-      pageNo: 1,
-      pageSize: 1
-    }).then(({ data }) => {
-      if (data) counts.carbonCopy = Number(data.totalCount || 0);
-    })
-  ];
-  await Promise.allSettled(tasks);
-  // 通知外层（铃铛的总角标）
-  const total = counts.unread + counts.flowTodo + counts.carbonCopy;
+  const [statsRes, unreadRes, flowTodoRes, carbonCopyRes] = await Promise.allSettled([
+    fetchMessageStatistics(),
+    fetchMessageList({ readFlag: '0', pageNo: 1, pageSize: 1 }),
+    fetchMessageList({ moduleCode: '01', functionCode: '201', readFlag: '0', pageNo: 1, pageSize: 1 }),
+    fetchMessageList({ functionCode: '204', readFlag: '0', pageNo: 1, pageSize: 1 })
+  ]);
+
+  // 总未读 —— 来自后端专用接口，不会重复计算
+  let total = 0;
+  if (statsRes.status === 'fulfilled') {
+    total = Number(statsRes.value.data?.totalCount || 0);
+  }
   emit('update:unreadCount', total);
+
+  // 子 tab 各自未读（只用于弹窗 tab 的小角标）
+  if (unreadRes.status === 'fulfilled') counts.unread = Number(unreadRes.value.data?.totalCount || 0);
+  if (flowTodoRes.status === 'fulfilled') counts.flowTodo = Number(flowTodoRes.value.data?.totalCount || 0);
+  if (carbonCopyRes.status === 'fulfilled') counts.carbonCopy = Number(carbonCopyRes.value.data?.totalCount || 0);
 }
 
 /** Tab 切换 */

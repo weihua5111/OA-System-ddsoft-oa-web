@@ -306,7 +306,7 @@ onUnmounted(() => {
 <template>
   <div class="notification-center">
     <NCard :bordered="false" size="small">
-      <!-- 顶部工具栏：Tab 在左、搜索操作在最右，同一行垂直居中（20261110：去掉「消息通知」标题，日期筛选已移除） -->
+      <!-- 顶部工具栏：Tab + 操作栏 + 搜索/设置按钮 同一行（20261202-chenweihua：操作栏从 MessageListPanel 内提到此处，避免换行） -->
       <div class="toolbar-row">
         <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
           <NTab v-for="tab in messageTabs" :key="tab.key" :name="tab.key">
@@ -322,6 +322,49 @@ onUnmounted(() => {
             </div>
           </NTab>
         </NTabs>
+
+        <!--
+ 20261202-chenweihua：操作栏提到与 tabs 同一行。
+             复选框/选中操作只对主列表 tab 有意义；全部已读对所有 tab 都可用（后端接口是全局标记） 
+-->
+        <div class="tab-action-bar">
+          <template v-if="showMainList">
+            <NCheckbox
+              :checked="mainList.isAllSelected.value"
+              :indeterminate="mainList.isIndeterminate.value"
+              @update:checked="mainList.handleSelectAll"
+            />
+            <NButton
+              text
+              :disabled="mainList.checkedMessages.value.length === 0"
+              @click="mainList.handleMarkSelectedRead"
+            >
+              <template #icon>
+                <SvgIcon icon="mdi:email-check-outline" />
+              </template>
+              {{ $t('page.notification.markAsRead') }}
+            </NButton>
+          </template>
+          <NButton text :disabled="mainList.totalCount.value === 0" @click="mainList.handleMarkAllRead">
+            <template #icon>
+              <SvgIcon icon="mdi:email-open-outline" />
+            </template>
+            {{ $t('page.notification.markAllRead') }}
+          </NButton>
+          <template v-if="showMainList">
+            <NButton
+              text
+              type="error"
+              :disabled="mainList.checkedMessages.value.length === 0"
+              @click="handleDeleteSelected"
+            >
+              <template #icon>
+                <SvgIcon icon="mdi:delete-outline" />
+              </template>
+              {{ $t('page.notification.delete') }}
+            </NButton>
+          </template>
+        </div>
 
         <div class="header-actions">
           <NInput
@@ -356,7 +399,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- 独立 Tab 内容（carbonCopy / flowTodo） -->
+      <!-- 独立 Tab 内容（carbonCopy / flowTodo）—— 它们各自用 MessageListPanel 默认的内部 action-bar -->
       <template v-if="activeTab === 'carbonCopy'">
         <CarbonCopyTab
           ref="carbonCopyTabRef"
@@ -372,7 +415,7 @@ onUnmounted(() => {
         />
       </template>
 
-      <!-- 统一消息型 Tab（all / unread / read） -->
+      <!-- 统一消息型 Tab（all / unread / read）—— 操作栏已提到 toolbar-row，隐藏内部 action-bar 避免重复 -->
       <MessageListPanel
         v-if="showMainList"
         :message-list="mainList.messageList.value"
@@ -383,6 +426,7 @@ onUnmounted(() => {
         :checked-messages="mainList.checkedMessages.value"
         :is-all-selected="mainList.isAllSelected.value"
         :is-indeterminate="mainList.isIndeterminate.value"
+        :show-action-bar="false"
         :empty-text="t('page.notification.noData')"
         @update:page="mainList.handlePageChange"
         @update:page-size="mainList.handlePageSizeChange"
@@ -414,18 +458,28 @@ onUnmounted(() => {
   /* padding: 16px; */
   min-height: calc(100vh - 120px);
 
-  /* 顶部工具栏：Tab 在左、搜索操作靠最右，同一行垂直居中 */
+  /* 顶部工具栏：Tab + 操作栏 + 搜索/设置按钮，同一行垂直居中 */
   .toolbar-row {
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 16px;
+    gap: 12px;
     margin-bottom: 12px;
 
     > :deep(.n-tabs) {
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       min-width: 0;
     }
+  }
+
+  /* 20261202-chenweihua：操作栏（复选框 + 批量操作按钮）—— 紧跟在 tabs 右侧 */
+  .tab-action-bar {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border-color);
   }
 
   .header-actions {
@@ -433,7 +487,7 @@ onUnmounted(() => {
     align-items: center;
     flex-shrink: 0;
     gap: 8px;
-    /* 靠右对齐：即使 Tab 区不占满，操作区也贴最右侧 */
+    /* 靠右对齐 */
     margin-left: auto;
 
     .n-button {
