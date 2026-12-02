@@ -146,9 +146,15 @@ const tableData = ref<FlowInstanceItem[]>([]);
 const actionColWidth = ref(320);
 /** 表格容器 ref：测量只在本页表格内做，避免误测页面上其他表格 */
 const tableWrapRef = ref<HTMLElement | null>(null);
+/**
+ * 分页配置 —— 后端分页模式：API 直接返回一页数据 + total，
+ * NDataTable 需加 :remote="true" 告知不要前端切片。
+ * total 直接挂在 pagination 上（不用独立 ref），Naive 内部读 pagination.total。
+ */
 const pagination = reactive({
   page: 1,
   pageSize: 20,
+  total: 0,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
   onChange: (page: number) => {
@@ -161,7 +167,13 @@ const pagination = reactive({
     loadData();
   }
 });
-const total = ref(0);
+// 20261202 改：total 已合并进 pagination，此变量保留给 loadData 里的临时赋值（兼容老代码引用）
+const total = computed({
+  get: () => pagination.total,
+  set: (v: number) => {
+    pagination.total = v;
+  }
+});
 
 // 分类树
 const categoryTree = ref<FlowCategory[]>([]);
@@ -1027,6 +1039,7 @@ onMounted(() => {
           :columns="columns"
           :data="tableData"
           :pagination="pagination"
+          :remote="true"
           :row-key="(row: FlowInstanceItem) => row.instid"
           :row-class-name="monitorRowClassName"
           :scroll-x="1400"
