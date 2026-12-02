@@ -305,7 +305,7 @@ onUnmounted(() => {
 
 <template>
   <div class="notification-center">
-    <NCard :bordered="false" size="small">
+    <NCard class="ntf-card" :bordered="false" size="small">
       <!-- 顶部工具栏：Tab + 操作栏 + 搜索/设置按钮 同一行（20261202-chenweihua：操作栏从 MessageListPanel 内提到此处，避免换行） -->
       <div class="toolbar-row">
         <NTabs v-model:value="activeTab" type="line" @update:value="handleTabChange">
@@ -454,12 +454,35 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="scss">
+/*
+ * 20261202-chenweihua：flex 链路通了才能让 NScrollbar 内部滚动、列表少时不撑高。
+ * 整条链：notification-center(height) → ntf-card(flex:1) → NCard.content(flex:1) → MessageListPanel(flex:1) → list-scroll(flex:1)
+ * 每层都要 min-height:0，不然 flex 收缩时被内容最小高度撑出外层滚动条。
+ */
 .notification-center {
-  /* padding: 16px; */
-  min-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 120px);
+  min-height: 400px;
+
+  .ntf-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+
+    /* NCard 的 content 区域默认是块级，改成 flex column 让子元素能撑满 */
+    :deep(.n-card__content) {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+  }
 
   /* 顶部工具栏：Tab + 操作栏 + 搜索/设置按钮，同一行垂直居中 */
   .toolbar-row {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
@@ -474,18 +497,18 @@ onUnmounted(() => {
 
   /* 20261202-chenweihua：操作栏（复选框 + 批量操作按钮）—— 紧跟在 tabs 右侧 */
   .tab-action-bar {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    flex-shrink: 0;
     gap: 4px;
     padding-left: 12px;
     border-left: 1px solid var(--border-color);
   }
 
   .header-actions {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    flex-shrink: 0;
     gap: 8px;
     /* 靠右对齐 */
     margin-left: auto;

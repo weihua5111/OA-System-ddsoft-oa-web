@@ -116,8 +116,8 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
       </div>
     </div>
 
-    <!-- 列表 -->
-    <NScrollbar class="list-scroll" :style="{ maxHeight: 'calc(100vh - 320px)' }">
+    <!-- 列表：去掉硬编码 maxHeight，由 flex 链路从外到内自然撑满；列表少时不撑高，多时内部滚动 -->
+    <NScrollbar class="list-scroll">
       <div v-if="loading" class="loading-container">
         <NSpin size="large" />
       </div>
@@ -216,6 +216,10 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
 .message-list-panel {
   display: flex;
   flex-direction: column;
+  /* 20261202-chenweihua：外层容器需要 height 才能让子元素 flex:1 生效；
+     由父级（NCard.content）提供，这里只声明自己不主动撑高 */
+  flex: 1 1 auto;
+  min-height: 0;
 
   .action-bar {
     display: flex;
@@ -233,9 +237,11 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
     }
   }
 
+  /* 20261202-chenweihua：NScrollbar 是唯一撑高元素；min-height:0 保证 flex 收缩时能滚，
+     不然父容器总被它的最小高度撑出外层滚动条 */
   .list-scroll {
-    flex: 1;
-    min-height: 200px;
+    flex: 1 1 auto;
+    min-height: 0;
   }
 
   .loading-container {
