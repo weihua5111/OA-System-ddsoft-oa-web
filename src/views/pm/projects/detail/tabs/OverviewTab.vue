@@ -1,14 +1,22 @@
 <script setup lang="ts">
 // 20261127-chenweihua：概览——KPI×4 + 里程碑时间线（滑期标红）+ 状态环图 + 成员负载 Top5 + 最近活动
-import { computed, ref, watch } from 'vue';
+// 20261202-chenweihua：补齐立项档案展示（项目信息/目标范围/附件），与立项向导五分节对称：
+// 项目信息与计划预算取 inject('pmProject')（详情外壳已加载完整实体，设置页保存后自动同步）；
+// description 中向导并入的【高层级风险】段落拆出独立展示；附件走 targetType='project' 全量能力（列表/上传/删除/下载）。
+import { type Ref, computed, inject, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import dayjs from 'dayjs';
-import { pmProjectApi, pmTaskApi } from '@/service/api/pm';
-import type { PmActivity, PmMilestone, PmProject, PmTask } from '@/types/api/pm';
+import { downloadPmAttachment, pmAttachmentApi, pmProjectApi, pmTaskApi } from '@/service/api/pm';
+import { uploadToHref } from '@/service/api/unified-upload';
+import type { PmActivity, PmAttachment, PmMilestone, PmProject, PmTask } from '@/types/api/pm';
+import { VISIBILITY_OPTIONS, fmtMoney, fmtRange } from '../../components/project-meta';
 import StatusDonut from '../components/StatusDonut.vue';
 
 const props = defineProps<{ projectId: string }>();
 const router = useRouter();
+const message = useMessage();
 
 /** overview 端点返回松散 Map，这里按后端契约收窄（PmProjectApplicationService.overview） */
 interface OverviewData {
@@ -54,7 +62,14 @@ async function loadTasks() {
   }
 }
 
-watch(() => props.projectId, load, { immediate: true });
+watch(
+  () => props.projectId,
+  () => {
+    load();
+    loadAttachments();
+  },
+  { immediate: true }
+);
 
 const progress = computed(() => Number(data.value?.project?.progress || 0));
 
@@ -143,6 +158,106 @@ function fmtTime(t?: string): string {
 function goActivity() {
   router.replace({ query: { tab: 'activity' } });
 }
+
+/* ===== 立项档案展示（20261202-chenweihua）：数据源为详情外壳加载的完整项目实体 ===== */
+
+// 详情外壳 provide 的项目实体；设置页保存后经 pmReloadProject 刷新，此处自动联动
+const project = inject<Ref<PmProject | null>>('pmProject', ref(null));
+
+const visibilityLabel = computed(
+  () => VISIBILITY_OPTIONS.find(o => o.value === project.value?.visibility)?.label || project.value?.visibility || '—'
+);
+
+// 向导建项时把高层级风险以「【高层级风险】xxx」段落并入 description，展示端对称拆出
+const RISK_TAG = '【高层级风险】';
+const descParts = computed(() => {
+  const d = project.value?.description || '';
+  const idx = d.lastIndexOf(RISK_TAG);
+  if (idx === -1) return { content: d, risk: '' };
+  return { content: d.slice(0, idx).trim(), risk: d.slice(idx + RISK_TAG.length).trim() };
+});
+
+/** 目标范围四段是否全部为空：全空时整块显示占位，避免一排「暂无」噪音 */
+const hasGoalContent = computed(() =>
+  Boolean(descParts.value.content || project.value?.objectives || project.value?.scope || project.value?.businessCase)
+);
+
+/* ===== 附件（targetType='project'）：列表/上传/删除/下载，与任务附件同流 ===== */
+
+const attachments = ref<PmAttachment[]>([]);
+const attLoading = ref(false);
+const attUploading = ref(false);
+const MAX_ATTACH = 50 * 1024 * 1024; // 后端 PmAttachment 50MB 上限，前端先拦避免无谓上传
+
+function formatSize(bytes?: number): string {
+  const n = Number(bytes ?? 0);
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${n} B`;
+}
+
+async function loadAttachments() {
+  attLoading.value = true;
+  try {
+    attachments.value = (await pmAttachmentApi.list('project', props.projectId)) || [];
+  } finally {
+    attLoading.value = false;
+  }
+}
+
+async function uploadAttachment({ file, onFinish, onError }: UploadCustomRequestOptions) {
+  const raw = file.file;
+  if (!raw) {
+    onError();
+    return;
+  }
+  if (raw.size > MAX_ATTACH) {
+    message.error(`「${raw.name}」超过 50MB，无法上传`);
+    onError();
+    return;
+  }
+  attUploading.value = true;
+  try {
+    // 统一入口落盘拿 fileHref（uploadToHref 内部 uploadFile 已带可执行文件拦截），再登记 pm_attachment
+    const info = await uploadToHref(raw, 'oaproject');
+    const ok = await pmAttachmentApi.create({
+      projectId: props.projectId,
+      targetType: 'project',
+      targetId: props.projectId,
+      fileHref: info.fileHref,
+      fileName: info.fileName || raw.name,
+      fileSize: info.fileSize || raw.size
+    });
+    if (ok !== null) {
+      message.success('附件已上传');
+      onFinish();
+      loadAttachments();
+    } else {
+      onError();
+    }
+  } catch {
+    onError();
+  } finally {
+    attUploading.value = false;
+  }
+}
+
+async function downloadAttachment(a: PmAttachment) {
+  try {
+    await downloadPmAttachment(a.id, a.fileName);
+  } catch {
+    // 下载失败全局拦截器已提示，这里仅兜底避免未处理 rejection
+  }
+}
+
+async function removeAttachment(a: PmAttachment) {
+  // flat request 失败返回 null（全局已提示）；成功返回非 null 即刷新列表
+  const ok = await pmAttachmentApi.remove(a.id);
+  if (ok !== null) {
+    message.success('附件已删除');
+    loadAttachments();
+  }
+}
 </script>
 
 <template>
@@ -182,6 +297,49 @@ function goActivity() {
 
     <div class="overview-grid">
       <div class="overview-main">
+        <!-- 项目信息：基本信息+计划预算合并为描述网格（立项向导 ①③ 节的展示侧） -->
+        <div v-if="project" class="pv-panel block">
+          <h3 class="block-title">项目信息</h3>
+          <NDescriptions label-placement="left" :column="3" size="small">
+            <NDescriptionsItem label="项目类型">{{ project.typeCode || '—' }}</NDescriptionsItem>
+            <NDescriptionsItem label="优先级">{{ project.priority || '—' }}</NDescriptionsItem>
+            <NDescriptionsItem label="可见性">{{ visibilityLabel }}</NDescriptionsItem>
+            <NDescriptionsItem label="发起人">{{ project.sponsorName || '—' }}</NDescriptionsItem>
+            <NDescriptionsItem label="负责人">{{ project.managerName || '—' }}</NDescriptionsItem>
+            <NDescriptionsItem label="概算预算">{{ fmtMoney(project.budgetTotal) }}</NDescriptionsItem>
+            <NDescriptionsItem label="计划周期" :span="2">
+              {{ fmtRange(project.plannedStart, project.plannedEnd) }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="整体进度">{{ progress }}%</NDescriptionsItem>
+          </NDescriptions>
+        </div>
+        <!-- 目标范围：立项向导 ② 节四段 + ④ 节高层级风险（从 description 拆出） -->
+        <div class="pv-panel block">
+          <h3 class="block-title">目标范围</h3>
+          <NEmpty v-if="!hasGoalContent" description="立项时未填写目标范围内容" />
+          <div v-else class="goal-list">
+            <div v-if="descParts.content" class="goal-item">
+              <div class="goal-label">项目内容</div>
+              <div class="goal-text">{{ descParts.content }}</div>
+            </div>
+            <div v-if="project?.objectives" class="goal-item">
+              <div class="goal-label">目标与成功标准</div>
+              <div class="goal-text">{{ project.objectives }}</div>
+            </div>
+            <div v-if="project?.scope" class="goal-item">
+              <div class="goal-label">范围概述</div>
+              <div class="goal-text">{{ project.scope }}</div>
+            </div>
+            <div v-if="project?.businessCase" class="goal-item">
+              <div class="goal-label">业务论证</div>
+              <div class="goal-text">{{ project.businessCase }}</div>
+            </div>
+            <div v-if="descParts.risk" class="goal-item">
+              <div class="goal-label goal-label--risk">高层级风险</div>
+              <div class="goal-text">{{ descParts.risk }}</div>
+            </div>
+          </div>
+        </div>
         <div class="pv-panel block">
           <h3 class="block-title">任务状态分布</h3>
           <StatusDonut :counts="data.categoryCounts || {}" />
@@ -243,6 +401,31 @@ function goActivity() {
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- 附件：立项向导 ⑤ 节登记的 targetType='project' 附件，全量能力（上传/下载/删除） -->
+    <div class="pv-panel block">
+      <div class="block-head">
+        <h3 class="block-title">附件</h3>
+        <NUpload multiple :show-file-list="false" :custom-request="uploadAttachment">
+          <NButton size="tiny" type="primary" ghost :loading="attUploading">上传附件</NButton>
+        </NUpload>
+      </div>
+      <NSpin :show="attLoading">
+        <NEmpty v-if="!attachments.length && !attLoading" description="暂无附件" />
+        <div v-else class="att-list">
+          <div v-for="a in attachments" :key="a.id" class="att-row">
+            <span class="att-name">{{ a.fileName || '未命名文件' }}</span>
+            <span class="att-meta">
+              {{ formatSize(a.fileSize) }} · {{ a.uploaderName || '—' }} · {{ a.createTime }}
+            </span>
+            <NButton v-if="a.fileHref" size="tiny" quaternary type="primary" @click="downloadAttachment(a)">
+              下载
+            </NButton>
+            <NButton size="tiny" quaternary type="error" @click="removeAttachment(a)">删除</NButton>
+          </div>
+        </div>
+      </NSpin>
     </div>
   </div>
 </template>
@@ -405,5 +588,62 @@ function goActivity() {
 .act-time {
   flex: 0 0 auto;
   color: var(--text-3);
+}
+/* 目标范围：标签+正文两行式段落 */
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.goal-item {
+  min-width: 0;
+}
+.goal-label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.goal-label--risk {
+  color: rgb(var(--warning-color));
+}
+.goal-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-1);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* 附件：行式列表，与任务附件同款视觉 */
+.att-list {
+  display: flex;
+  flex-direction: column;
+}
+.att-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line-color);
+}
+.att-row:hover {
+  background: var(--hover-bg-color);
+}
+.att-row:last-child {
+  border-bottom: none;
+}
+.att-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-1);
+}
+.att-meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
 }
 </style>
