@@ -1573,7 +1573,8 @@ async function loadProfile() {
 function syncFlagsFromProfile(p: any) {
   const isEnded = isEndedStatus(p.status);
   // 20261130-chenweihua：挂起冻结等同不可办理，提交/暂存/退回/抄送一并禁用；
-  // 保留「取消挂起」和「结束流程」入口，管理员才能解冻或终止
+  // 20261202-chenweihua：冻结后只保留「取消挂起」入口，结束流程/委托也一并禁用（与用户约定：
+  // 除取消挂起外所有本实例操作全部不允许），表单/意见/附件的编辑由 FormBody 只读态拦截。
   const isWritable = !readOnly.value && !isEnded && holdUpStatus.value !== 1;
   cmpvisi.submit = isWritable;
   cmpvisi.savedraft = isWritable;
@@ -1583,9 +1584,10 @@ function syncFlagsFromProfile(p: any) {
   cmpvisi.addtmphdl = isEnded || holdUpStatus.value === 1;
   // otherFuns 是只读区旗标（流程结束后所有"操作"都不可用），保持原语义
   cmpvisi.otherFuns = isEnded;
-  // 挂起 / 自由调转 / 结束流程 / 委托：流程已结束 → 禁用
+  // 挂起（取消挂起）：流程已结束 → 禁用；冻结状态下必须保留入口，否则流程永远无法解冻
   cmpvisi.hungup = !readOnly.value && !isEnded;
-  cmpvisi.complete = !readOnly.value && !isEnded;
+  // 结束流程 / 委托：流程已结束 或 处于挂起状态 → 禁用
+  cmpvisi.complete = isWritable;
   cmpvisi.relateform = moreForms.value.length > 0;
 }
 
@@ -2612,10 +2614,11 @@ async function submitstp(isRuleJump: boolean) {
   }
 
   // 20260731-防御：流程已结束时直接拒绝提交（无论 isRuleJump 是 true/false）
+  // 20261202-防御：挂起冻结后禁止提交/自由调转（与 savedraft 同口径，按钮层已隐藏，这里兜底）
   const _profile: any = profile.value;
   const _isEnded = _profile && isEndedStatus(_profile.status);
-  if (_isEnded) {
-    message.warning('该流程已结束，无需再提交');
+  if (_isEnded || holdUpStatus.value === 1) {
+    message.warning(_isEnded ? '该流程已结束，无需再提交' : '流程已冻结（挂起），不可提交');
     dataLoading.value = false;
     return;
   }
@@ -3047,7 +3050,7 @@ async function hungup() {
   const isHold = holdUpStatus.value === 1;
   dialog.warning({
     title: '提示',
-    content: isHold ? '确定要解冻吗？' : '确定要冻结该流程吗？冻结后将不再办理',
+    content: isHold ? '确定要取消挂起吗？取消后流程恢复正常办理' : '确定要冻结该流程吗？冻结后将不再办理',
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -3066,9 +3069,9 @@ async function hungup() {
             stepId: curClickStepId.value || stepId.value
           });
         }
-        message.success(isHold ? '已解冻' : '已冻结');
+        message.success(isHold ? '已取消挂起' : '已冻结');
         // 20260731-追加：记录冻结/解冻日志（HOLD/RESUME 是后端既有日志码，保持不变）
-        await recordOperationLog(isHold ? 'RESUME' : 'HOLD', isHold ? '解冻流程' : '冻结流程', {
+        await recordOperationLog(isHold ? 'RESUME' : 'HOLD', isHold ? '取消挂起（解冻）' : '冻结流程', {
           stepId: curClickStepId.value || stepId.value
         });
         await loadProfile();
@@ -3265,7 +3268,7 @@ const BUTTON_CLICK_LABELS: Record<string, string> = {
   addTempSignUser: '临时加签',
   sendBack: '退回',
   copyTo: '抄送',
-  holdUp: '冻结/解冻',
+  holdUp: '挂起/取消挂起',
   freeSubmit: '自由提交',
   instEnd: '结束流程',
   instInfo: '流程信息',
@@ -3312,6 +3315,25 @@ function dispatchButton(key: string) {
     ['submit', 'savedraft', 'refund', 'sendBack', 'freeSubmit', 'holdUp', 'instEnd', 'entrust', 'hungup'].includes(key)
   ) {
     message.warning('该流程已结束，该操作不可用');
+    return;
+  }
+  // 20261202-chenweihua：挂起冻结后除「取消挂起(holdUp)」外的所有实例操作兜底拦截，
+  // 与 cmpvisi 同口径——避免 computed 未同步时误点；表单编辑/上传/意见由 FormBody 只读态拦截。
+  if (
+    holdUpStatus.value === 1 &&
+    [
+      'submit',
+      'saveDraft',
+      'sendBack',
+      'copyTo',
+      'freeSubmit',
+      'instEnd',
+      'entrust',
+      'addTempSignUser',
+      'withdraw'
+    ].includes(key)
+  ) {
+    message.warning('流程已冻结（挂起），该操作不可用');
     return;
   }
   const fn = buttonDispatch[key];
@@ -4320,7 +4342,7 @@ function onFoldedButtonSelect(key: string) {
               <NDropdown
                 trigger="click"
                 :options="urgencyDropdownOptions"
-                :disabled="dataLoading"
+                :disabled="dataLoading || readOnly || holdUpStatus === 1"
                 @select="onUrgencySelect"
               >
                 <NTag
@@ -4518,7 +4540,8 @@ function onFoldedButtonSelect(key: string) {
               size="small"
               @click="dispatchButton('holdUp')"
             >
-              <template v-if="holdUpStatus === 1">解冻</template>
+              <!-- 20261202-chenweihua：冻结后按钮文案改为「取消挂起」（用户约定），未冻结时沿用后端配置 label -->
+              <template v-if="holdUpStatus === 1">取消挂起</template>
               <template v-else>{{ btnObj['holdUp']?.label || '冻结' }}</template>
             </NButton>
 
