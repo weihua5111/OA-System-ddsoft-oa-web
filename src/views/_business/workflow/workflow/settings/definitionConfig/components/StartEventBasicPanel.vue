@@ -140,6 +140,13 @@ interface Props {
   startEventConfig: StartEventConfig;
   /** 流程定义ID（用于API调用） */
   definitionId?: string;
+  /**
+   * 流程版本号
+   * 【20261203-chenweihua】修复：此前接口漏声明 procVersion，Vue 编译器不会为未声明成员
+   * 生成 prop，导致 props.procVersion 恒为 undefined，定时提交保存永远命中
+   * "流程版本号未就绪" 分支。声明后父组件传入的 selectedVersion || procVersion 才能生效。
+   */
+  procVersion?: number;
 }
 
 // 辅助函数
