@@ -1265,7 +1265,8 @@ function onHelpSearchBlur() {
 }
 
 .feature-card {
-  background: var(--fill-2);
+  /* 20261202：所有 feature-card 统一透明背景（原来 var(--fill-2) 有底色） */
+  background: transparent;
   border-radius: 8px;
   padding: 20px;
   display: flex;
@@ -1285,11 +1286,6 @@ function onHelpSearchBlur() {
 .feature-card:hover {
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
   border-color: #bfdbfe;
-}
-
-/* 20261202：可点击的卡片（带 link）改为透明背景，与不可点击的信息卡片视觉区分 */
-.feature-card.clickable {
-  background-color: transparent;
 }
 
 .feat-icon {
