@@ -24,20 +24,24 @@ import {
   NDatePicker,
   NInput,
   NPopconfirm,
+  NSelect,
   NSpace,
   NSpin,
   NTag,
   NTree,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, TreeOption } from 'naive-ui';
+import type { DataTableColumns, SelectOption, TreeOption } from 'naive-ui';
 import {
+  fetchAllInstList,
   fetchBackPrevStep,
   fetchCategoryApplyTree,
   fetchDeleteProcess,
   fetchGetMyInstList
 } from '@/service/api/workflow';
+import { fetchGetDept } from '@/service/api/system/dept';
 import type { FlowCategory } from '@/service/api/workflow/types';
+import { useAuthStore } from '@/store/modules/auth';
 import { measureActionColumn as measureActionColumnWidth } from '@/utils/workflow/actionColumnWidth';
 import {
   ensureFlowUserDisplayNames,
@@ -58,6 +62,67 @@ defineOptions({ name: 'WorkflowMineIndex' });
 
 const router = useRouter();
 const message = useMessage();
+const authStore = useAuthStore();
+
+// 20261202-chenweihua：视图范围选择器
+type ViewScope = 'my' | 'dept';
+/** 当前视图范围：默认"我的业务" */
+const viewScope = ref<ViewScope>('my');
+/** 当前用户是否有资格看"部门业务"（部门负责人） */
+const canViewDept = ref(false);
+/** 当前用户的部门ID（有权限看部门业务时用） */
+const currentDeptId = ref<number | null>(null);
+
+/**
+ * 20261202-chenweihua：权限判断 —— 当前用户是否是部门负责人。
+ *
+ * 部门表 sys_dept 有 leader 字段（存负责人姓名）。
+ * 对比当前登录用户的 nickName / userName，命中任一即视为部门负责人。
+ * 命中后 canViewDept=true，下拉才会出现"部门业务"选项。
+ */
+async function checkDeptLeader(): Promise<void> {
+  const user = authStore.userInfo.user;
+  if (!user?.deptId || !user?.userId) return;
+  try {
+    const { data: dept } = await fetchGetDept(user.deptId);
+    if (!dept) return;
+    currentDeptId.value = dept.deptId;
+    // 部门 leader 字段一般存姓名；nickName 优先（前端展示名），fallback userName
+    const leaderName = String(dept.leader || '').trim();
+    const userName = String(user.nickName || user.userName || '').trim();
+    // 匹配规则：完全相等 / leader 名在当前用户名下（兼容 leader 可能带头衔）
+    if (
+      leaderName &&
+      userName &&
+      (leaderName === userName || userName.includes(leaderName) || leaderName.includes(userName))
+    ) {
+      canViewDept.value = true;
+    }
+  } catch {
+    // 查不到部门详情时静默降级，不弹错误打扰用户
+  }
+}
+
+/** 下拉选项 */
+const scopeOptions = computed<SelectOption<ViewScope>[]>(() => {
+  const base: SelectOption<ViewScope>[] = [{ label: '我的业务', value: 'my' }];
+  if (canViewDept.value) {
+    base.push({ label: '部门业务', value: 'dept' });
+  }
+  return base;
+});
+
+/** 切换视图范围 —— 重置筛选、重新拉数据 */
+function handleScopeChange(_val: ViewScope) {
+  // 重置筛选
+  searchForm.name = '';
+  searchForm.sn = '';
+  searchForm.startDateFrom = null;
+  searchForm.startDateTo = null;
+  selectedCategoryId.value = null;
+  pagination.page = 1;
+  loadData();
+}
 
 // 状态
 const loading = ref(false);
@@ -237,7 +302,7 @@ const columns = computed<DataTableColumns<any>>(() => [
           statusType = 'warning';
           break;
         case 9:
-          statusText = '已终止';
+          statusText = '已结束';
           statusType = 'error';
           break;
         case 99:
@@ -267,41 +332,45 @@ const columns = computed<DataTableColumns<any>>(() => [
     render: row => {
       const buttons = [];
 
-      // 收回
-      if (row.takeBack === 0) {
-        buttons.push(
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => handleBackPrevStep(row)
-            },
-            {
-              trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '收回'),
-              default: () => '确认收回该流程？'
-            }
-          )
-        );
-      } else {
-        buttons.push(h(NButton, { size: 'small', disabled: true, type: 'warning' }, () => '收回'));
+      if (viewScope.value !== 'dept') {
+        // 我的业务视图下：收回
+        if (row.takeBack === 0) {
+          buttons.push(
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleBackPrevStep(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'warning' }, () => '收回'),
+                default: () => '确认收回该流程？'
+              }
+            )
+          );
+        } else {
+          buttons.push(h(NButton, { size: 'small', disabled: true, type: 'warning' }, () => '收回'));
+        }
       }
 
-      // 查看
+      // 查看（两种视图都有）
       buttons.push(h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '查看'));
 
-      // 删除
-      if (row.status === 1 || row.deletePower) {
-        buttons.push(
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => handleDelete(row)
-            },
-            {
-              trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
-              default: () => '确认删除该流程？'
-            }
-          )
-        );
+      if (viewScope.value !== 'dept') {
+        // 我的业务视图下：删除
+        if (row.status === 1 || row.deletePower) {
+          buttons.push(
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error' }, () => '删除'),
+                default: () => '确认删除该流程？'
+              }
+            )
+          );
+        }
       }
 
       // 20261127-chenweihua：wrap=false 保证按钮一行显示，配合实测列宽刚好容纳
@@ -334,6 +403,18 @@ async function loadCategoryTree() {
 }
 
 /** 加载数据列表 */
+/** 后端全局把 Number 序列化成字符串，状态码必须转回数字再参与 switch/=== 判断 */
+function toStatusCode(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * 20261202-chenweihua：根据视图范围选择不同的 API。
+ *   - 我的业务 → /workflow/process/instance/my（只返回我发起的）
+ *   - 部门业务 → /workflow/process/instance/list?deptId=xxx（返回部门下所有人发起的）
+ *     部门业务下，非本人实例只能看，不能收回/删除（操作列已在上文控制）。
+ */
 async function loadData() {
   loading.value = true;
   try {
@@ -358,11 +439,24 @@ async function loadData() {
       params.todate = new Date(searchForm.startDateTo).toISOString().split('T')[0];
     }
 
-    const res = await fetchGetMyInstList(params);
-    // /workflow/process/instance/my 返回 R<List<InstInfoVO>>，transform 后是数组本体；
+    let res: any;
+    if (viewScope.value === 'dept' && currentDeptId.value) {
+      // 部门业务：追加 deptId 查整个部门的流程
+      res = await fetchAllInstList({ ...params, deptId: String(currentDeptId.value) });
+    } else {
+      // 我的业务：原接口不动
+      res = await fetchGetMyInstList(params);
+    }
+
+    // /workflow/process/instance/my / /workflow/process/instance/list 返回 R<List<InstInfoVO>>，transform 后是数组本体；
     // 换成带 total 的分页包装时也能取到行，避免整张表变空。
     const payload = (res.data || {}) as any;
-    const rows: any[] = Array.isArray(payload) ? payload : payload.data || payload.list || [];
+    const rows: any[] = (Array.isArray(payload) ? payload : payload.data || payload.list || []).map((row: any) => ({
+      ...row,
+      status: toStatusCode(row.status),
+      holdUpStatus: toStatusCode(row.holdUpStatus ?? 0),
+      deleteStatus: toStatusCode(row.deleteStatus ?? 0)
+    }));
     // 当前办理人是 userId 串时先备好姓名映射，再写 tableData，保证首屏就是中文姓名
     if (rows.some(row => !isEndedFlow(row) && needsFlowUserNameLookup(flowCurrentHandlerOf(row)))) {
       await ensureFlowUserDisplayNames();
@@ -446,7 +540,9 @@ function handleRefresh() {
 }
 
 // 生命周期
-onMounted(() => {
+onMounted(async () => {
+  // 20261202-chenweihua：先判部门负责人权限，再决定首屏下拉有几个选项
+  await checkDeptLeader();
   loadCategoryTree();
   loadData();
 });
@@ -487,7 +583,17 @@ onMounted(() => {
         窄屏放不下时用 flex-wrap 自动折行，刷新按钮靠右（ml-auto）。
       -->
       <div class="mb-4 flex flex-wrap items-center gap-3">
-        <span class="whitespace-nowrap text-base font-medium">{{ $t('workflow.myProcesses') || '我的流程' }}</span>
+        <!--
+ 20261202-chenweihua：标题由固定 span 改为下拉选择器
+             部门负责人可见两个选项：我的业务 / 部门业务；非负责人只看到一个 
+-->
+        <NSelect
+          v-model:value="viewScope"
+          :options="scopeOptions"
+          size="medium"
+          class="w-[140px]"
+          @update:value="handleScopeChange"
+        />
         <NInput
           v-model:value="searchForm.name"
           placeholder="标题"
