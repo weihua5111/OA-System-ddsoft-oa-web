@@ -10,7 +10,6 @@ import { useThemeStore } from '@/store/modules/theme';
 import { usePortalScope } from '@/hooks/reservation';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
-import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
 import GlobalHeader from '../modules/global-header/index.vue';
