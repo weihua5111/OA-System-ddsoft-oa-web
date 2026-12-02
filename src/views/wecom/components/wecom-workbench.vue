@@ -3860,9 +3860,9 @@ function materialNextPage() {
   align-items: center;
   gap: 12px;
   padding: 14px 16px 14px 14px;
-  /* 20261014：所在区块变成白色卡片后，磁贴再用容器底色就是「白底白砖」；
-     改用 --fill-2（随主题自适应的浅灰）保持层次。 */
-  background: var(--fill-2);
+  /* 【20261203-chenweihua】磁贴底色改为透明：区块白色卡片自身已有底色，
+     磁贴不再铺浅灰底，仅靠边框区分层次，hover 时才填充容器底色。 */
+  background: transparent;
   border: 1px solid var(--line-color);
   border-radius: 16px;
   overflow: hidden;
