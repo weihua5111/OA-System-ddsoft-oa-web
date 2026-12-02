@@ -25,7 +25,6 @@ import { useMessageList } from '@/composables/use-message-list';
 import { emitNoticeRead, onNoticeRead } from '@/utils/notice-read-sync';
 import { $t } from '@/locales';
 import CarbonCopyTab from './components/CarbonCopyTab.vue';
-import FlowTodoTab from './components/FlowTodoTab.vue';
 import SystemMessageTab from './components/SystemMessageTab.vue';
 import MessageListPanel from './components/MessageListPanel.vue';
 import PersonalizationSettings from './components/PersonalizationSettings.vue';
@@ -60,8 +59,7 @@ const messageTabs: TabConfig[] = [
   { key: 'all', label: t('page.notification.tabAll') },
   { key: 'unread', label: t('page.notification.tabUnread'), readFlag: '0' },
   { key: 'read', label: t('page.notification.tabRead'), readFlag: '1' },
-  { key: 'carbonCopy', label: t('page.notification.carbonCopy'), functionCode: '204', standalone: true },
-  { key: 'flowTodo', label: t('page.notification.flowTodo'), moduleCode: '01', functionCode: '201', standalone: true }
+  { key: 'carbonCopy', label: t('page.notification.carbonCopy'), functionCode: '204', standalone: true }
 ];
 
 /** 当前激活的 Tab */
@@ -70,13 +68,12 @@ const activeTab = ref('all');
 /** 搜索关键词 */
 const searchKeyword = ref('');
 
-/** 各 tab 未读数（角标用）—— 5 个 tab */
+/** 各 tab 未读数（角标用）—— 4 个 tab（删掉 flowTodo） */
 const tabUnreadCount = reactive<Record<string, number>>({
   all: 0,
   unread: 0,
   read: 0,
-  carbonCopy: 0,
-  flowTodo: 0
+  carbonCopy: 0
 });
 
 /** 个性化设置弹窗 */
@@ -88,7 +85,6 @@ const taskRef = ref<InstanceType<typeof TaskIntegration> | null>(null);
 
 /** 子组件引用（用于刷新） */
 const carbonCopyTabRef = ref<InstanceType<typeof CarbonCopyTab> | null>(null);
-const flowTodoTabRef = ref<InstanceType<typeof FlowTodoTab> | null>(null);
 
 /** 当前 tab 是否需要显示主列表（all/unread/read 由主列表统一处理） */
 const showMainList = computed(() => {
@@ -260,10 +256,6 @@ function handleCarbonCopyCount(count: number) {
   tabUnreadCount.carbonCopy = count;
 }
 
-function handleFlowTodoCount(count: number) {
-  tabUnreadCount.flowTodo = count;
-}
-
 /** 编辑任务 */
 function handleEditTask(data: any) {
   taskRef.value?.showModal(data);
@@ -282,8 +274,8 @@ watch(activeTab, async (val, oldVal) => {
     mainList.reset();
     await mainList.fetch();
   }
-  // 切换到子 tab 时主动刷新对应未读数（即使子组件未挂载也保证角标正确）
-  if (['carbonCopy', 'flowTodo'].includes(val)) {
+  // 切换到 carbonCopy tab 时主动刷新未读数
+  if (val === 'carbonCopy') {
     await refreshTabUnreadCounts();
   }
 });
@@ -408,18 +400,11 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- 独立 Tab 内容（carbonCopy / flowTodo）—— 它们各自用 MessageListPanel 默认的内部 action-bar -->
+      <!-- 独立 Tab 内容（carbonCopy）—— 用 MessageListPanel 默认的内部 action-bar -->
       <template v-if="activeTab === 'carbonCopy'">
         <CarbonCopyTab
           ref="carbonCopyTabRef"
           @unread-count-change="handleCarbonCopyCount"
-          @view-details="handleSubViewDetails"
-        />
-      </template>
-      <template v-else-if="activeTab === 'flowTodo'">
-        <FlowTodoTab
-          ref="flowTodoTabRef"
-          @unread-count-change="handleFlowTodoCount"
           @view-details="handleSubViewDetails"
         />
       </template>
