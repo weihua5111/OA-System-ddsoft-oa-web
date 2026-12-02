@@ -460,21 +460,14 @@ onMounted(() => {
 const PS_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>';
 
-/** /personal/setting 的菜单项（key 为模块组件键，name 为展示名） */
+/** /personal/setting 的菜单项（key 为模块组件键，name 为展示名）
+ *  20261202-chenweihua：按用户要求全面下架以下配置入口——流程相关、系统设置、个人流程设置、
+ *  样式相关、业务配置、应用分类设置、IM配置、业务配置服务、部门配置，本页不再提供 */
 const PS_MENUS = [
-  { key: 'system', name: '系统设置' },
-  { key: 'process', name: '流程相关' },
-  { key: 'flowSetting', name: '个人流程设置' },
-  { key: 'style', name: '样式相关' },
-  { key: 'business', name: '业务配置' },
-  { key: 'appClassify', name: '应用分类设置' },
   { key: 'addBusiness', name: '业务新建入口设置' },
   { key: 'deviceLicense', name: '设备使用许可' },
   { key: 'addressConfig', name: '通讯录权限' },
-  { key: 'imSettings', name: 'IM配置' },
-  { key: 'serviceConfig', name: '业务配置服务' },
   { key: 'faApp', name: 'FaApp设置' },
-  { key: 'departmentSetting', name: '部门配置' },
   { key: 'helperConfig', name: '小助手配置' },
   { key: 'prologue', name: '开场白设置' },
   { key: 'chatReply', name: '聊天回复设置' },
@@ -483,14 +476,6 @@ const PS_MENUS = [
 
 /** /personal/setting 各模块组件懒加载（key → 组件），与 /personal/setting 共用同一份源码 */
 const psModuleMap: Record<string, Component> = {
-  system: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/system-setting.vue')),
-  process: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/process-setting.vue')),
-  flowSetting: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/flow-setting.vue')),
-  style: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/style-setting.vue')),
-  business: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/business-setting.vue')),
-  appClassify: defineAsyncComponent(
-    () => import('@/views/_business/personal_setting/modules/app-classify-setting.vue')
-  ),
   addBusiness: defineAsyncComponent(
     () => import('@/views/_business/personal_setting/modules/add-business-setting.vue')
   ),
@@ -500,14 +485,7 @@ const psModuleMap: Record<string, Component> = {
   addressConfig: defineAsyncComponent(
     () => import('@/views/_business/personal_setting/modules/address-config-setting.vue')
   ),
-  imSettings: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/im-settings-setting.vue')),
-  serviceConfig: defineAsyncComponent(
-    () => import('@/views/_business/personal_setting/modules/service-config-setting.vue')
-  ),
   faApp: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/fa-app-setting.vue')),
-  departmentSetting: defineAsyncComponent(
-    () => import('@/views/_business/personal_setting/modules/department-setting.vue')
-  ),
   helperConfig: defineAsyncComponent(
     () => import('@/views/_business/personal_setting/modules/helper-config-setting.vue')
   ),
@@ -614,9 +592,7 @@ const menuList = [
         <!-- 右侧内容区 -->
         <main class="content-area">
           <div class="content-inner">
-            <!--
-                 【账号与安全】菜单内容（当前账号、登录密码、安全手机/邮箱、账号保护、登录设备管理）
--->
+            <!-- 【账号与安全】菜单内容（当前账号、登录密码、安全手机/邮箱、账号保护、登录设备管理） -->
             <template v-if="activeMenu === 'account'">
               <h2 class="section-title">账号与安全</h2>
 
@@ -855,17 +831,13 @@ const menuList = [
               </div>
             </template>
 
-            <!--
-                 【IM设置】菜单内容 - 原 /im/settings 页面功能（迁移复用 im-settings.vue）
--->
+            <!-- 【IM设置】菜单内容 - 原 /im/settings 页面功能（迁移复用 im-settings.vue） -->
             <template v-if="activeMenu === 'im'">
               <h2 class="section-title">IM 设置</h2>
               <ImSettings />
             </template>
 
-            <!--
-                 【工作台设置】菜单内容 - 控制 /wecom/workbench 各卡片是否显示
--->
+            <!-- 【工作台设置】菜单内容 - 控制 /wecom/workbench 各卡片是否显示 -->
             <template v-if="activeMenu === 'workbench'">
               <h2 class="section-title">工作台设置</h2>
               <WorkbenchSettings />
@@ -928,9 +900,7 @@ const menuList = [
               </div>
             </template>
 
-            <!--
-                 【悬浮】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗
--->
+            <!-- 【悬浮】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗 -->
             <template v-if="activeMenu === 'float'">
               <h2 class="section-title">悬浮</h2>
               <div class="float-page">
@@ -947,9 +917,7 @@ const menuList = [
               </div>
             </template>
 
-            <!--
-                 【右键菜单】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗
--->
+            <!-- 【右键菜单】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗 -->
             <template v-if="activeMenu === 'contextMenu'">
               <h2 class="section-title">右键菜单</h2>
               <div class="float-page">
@@ -966,9 +934,7 @@ const menuList = [
               </div>
             </template>
 
-            <!--
-                 /personal/setting 迁移菜单：复用 personal_setting/modules 现成组件（单源维护，原页保留）
--->
+            <!-- /personal/setting 迁移菜单：复用 personal_setting/modules 现成组件（单源维护，原页保留） -->
             <template v-if="isPsMenu">
               <h2 class="section-title">{{ psActiveTitle }}</h2>
               <component :is="psModuleMap[activeMenu.slice(3)]" :key="activeMenu" />
