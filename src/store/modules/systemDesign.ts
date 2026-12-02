@@ -2431,15 +2431,18 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.saveStateToStorage();
 
       try {
+        // 20261202-chenweihua-修复：原调用漏传 type，setUnread 内部兜底为 'friend'，
+        // 后端 clearUnread 按 type 决定查 FRIEND/GROUP 会话——群会话拿着群 ID 按 friend 查
+        // 必然落空，DB 的 unread_count 没清，刷新后角标"复活"（与 markSessionUnread 传 type 对齐）。
         const toUserId = String(getSessionTargetId(session) || sessionId);
-        const res = await setUnread({ toUserId, badge: 0 });
+        const chatType = session.type || session.sessionType || 'friend';
+        const res = await setUnread({ toUserId, badge: 0, type: chatType });
         const ok = isOk(res);
         if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
         // 20260902-修复【已读回执】：
         // clearUnread 只清会话未读数，不落 im_message.is_read 也不推回执。
         // 这里补调 /fe/im/message/read，后端 markAsRead 会置 is_read 并向对方推 msg_state，
         // 让对方界面上能看到「已读」。回执失败只记日志，不阻断标记已读主流程。
-        const chatType = session.type || session.sessionType || 'friend';
         markMessageRead({ fromUserId: toUserId, type: chatType })
           .then((r: any) => {
             if (!isOk(r)) {
