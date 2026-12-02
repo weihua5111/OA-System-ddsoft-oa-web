@@ -1287,6 +1287,11 @@ function onHelpSearchBlur() {
   border-color: #bfdbfe;
 }
 
+/* 20261202：可点击的卡片（带 link）改为透明背景，与不可点击的信息卡片视觉区分 */
+.feature-card.clickable {
+  background-color: transparent;
+}
+
 .feat-icon {
   width: 44px;
   height: 44px;
