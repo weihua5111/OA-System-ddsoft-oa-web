@@ -63,8 +63,11 @@ const isTopLayout = computed(() =>
 <template>
   <!-- 20261123-左内边距归零（px-16px → pr-16px）：仅本顶栏实例生效，不影响 DarkModeContainer 其它使用处 -->
   <DarkModeContainer class="h-full flex-y-center pr-16px shadow-header">
-    <!-- 20261203-chenweihua：顶部类布局时应用按钮放 logo 左边（顶栏最左），右边距为 0 紧贴 logo -->
-    <AppLauncher v-if="showLeftApp && isTopLayout" position="left" />
+    <!--
+ 20261203-chenweihua：顶部类布局时应用按钮放 logo 左边（顶栏最左）；
+         app-launcher-flush 使按钮右内边距为 0（svg 紧贴按钮右缘） 
+-->
+    <AppLauncher v-if="showLeftApp && isTopLayout" position="left" class="app-launcher-flush" />
     <GlobalLogo v-if="showLogo" class="h-full" :style="{ width: themeStore.sider.width + 'px' }" />
     <!-- 20261117-chenweihua：配置了左侧应用按钮时接管折叠按钮位（折叠功能仍保留在侧栏把手） -->
     <!-- 20261203-chenweihua：左侧类布局时应用按钮维持 logo 右侧原位不动 -->
