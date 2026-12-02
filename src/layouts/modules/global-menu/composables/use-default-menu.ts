@@ -314,7 +314,7 @@ function openByBehavior(node: MenuItem, urlOverride?: string): boolean {
       return true;
     case 'newtab':
       // 新浏览器窗口：站内路径附加 _full=1 隐藏系统布局（与 handleMenuSelect 一致）
-      safeOpenUrl(buildNewWindowUrl(url), '_blank');
+      safeOpenUrl(buildMarkedWindowUrl(url, '_full'), '_blank');
       return true;
     case 'popup': {
       const { width, height } = resolvePopupSize(node);
@@ -330,7 +330,7 @@ function openByBehavior(node: MenuItem, urlOverride?: string): boolean {
     case 'panel':
     case 'notify':
       // 面板/通知暂无应用内实现，退化成新窗口避免点击无响应；站内路径同样补 _full=1
-      safeOpenUrl(buildNewWindowUrl(url), '_blank');
+      safeOpenUrl(buildMarkedWindowUrl(url, '_full'), '_blank');
       return true;
     case 'self':
     default:
@@ -367,15 +367,20 @@ function toSitePath(url: string): string | undefined {
 }
 
 /**
- * 新窗口打开时的 URL 加工：站内地址附加 _full=1（BaseLayout 据此隐藏系统布局，BlankLayout 无副作用），真外链原样返回
+ * 新窗口/整页打开时的 URL 加工：站内地址附加布局标记，真外链原样返回。
+ * - _full=1：新浏览器窗口打开，隐藏系统布局只显示业务内容（BaseLayout 第 1 层）；
+ * - _nav=1：当前窗口整页加载（菜单 self/tab 整页兜底），强制完整框架（BaseLayout 第 2 层，
+ *   守卫首次导航检测到 _nav 会补激活 appNavActivated）——整页加载没有 SPA 激活链，
+ *   普通业务页不补 _nav 会按第 4 层被判成「直接访问」丢导航。
+ * 20261202-chenweihua：由 buildNewWindowUrl 泛化而来，支持两种标记。
  */
-function buildNewWindowUrl(url: string): string {
-  // 同源绝对地址先转成站内路径，否则会被当外链、_full=1 永远加不上
+function buildMarkedWindowUrl(url: string, mark: '_full' | '_nav'): string {
+  // 同源绝对地址先转成站内路径，否则会被当外链、布局标记永远加不上
   const sitePath = toSitePath(url);
   if (!sitePath) return url;
 
   const { path, query, hash } = splitRedirectLocation(sitePath);
-  const search = new URLSearchParams({ ...query, _full: '1' }).toString();
+  const search = new URLSearchParams({ ...query, [mark]: '1' }).toString();
   return `${window.location.origin}${path}${search ? `?${search}` : ''}${hash ?? ''}`;
 }
 
@@ -598,7 +603,7 @@ export function useDefaultMenu() {
     // 【新浏览器窗口】window.open 新窗口；站内地址补 _full=1，新窗口内一律只显示业务内容
     if (behavior === 'newtab') {
       if (targetUrl) {
-        safeOpenUrl(buildNewWindowUrl(targetUrl), '_blank');
+        safeOpenUrl(buildMarkedWindowUrl(targetUrl, '_full'), '_blank');
         // 20261116-chenweihua：先打开再判定。window.open 放在 await 之后会丢失用户手势，
         // 被浏览器当弹窗拦截；本页不会因新窗口而销毁，判定结果回来后再展示弹框即可。
         // 20261117：站内地址由新窗口自行判定（下方 targetSitePath 注释），这里只给外链兜底
@@ -633,7 +638,9 @@ export function useDefaultMenu() {
         // 20261117：站内地址不再在本页拦截 —— 目标页重新加载后会自己判定（支持任意查询参数），
         // 在这之前弹一次会让同一次访问弹两遍；外链才需要本页弹完再跳。
         if (!targetSitePath) await waitPopupClosedBeforeNavigate(node);
-        safeOpenUrl(targetUrl.startsWith('/') ? window.location.origin + targetUrl : targetUrl, '_self');
+        // 20261202-chenweihua：整页加载没有 SPA 激活链，站内地址补 _nav=1 才能带完整框架
+        //（配置的是「当前窗口打开」，语义就是要框架；外链由 buildMarkedWindowUrl 原样返回不受影响）
+        safeOpenUrl(buildMarkedWindowUrl(targetUrl, '_nav'), '_self');
         return;
       }
       if (!targetSitePath) await requestMenuVisitPopup(node);
