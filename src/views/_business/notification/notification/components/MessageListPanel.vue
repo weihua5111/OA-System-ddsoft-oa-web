@@ -52,12 +52,6 @@ interface Emits {
   (e: 'refresh'): void;
 }
 
-function getAvatarUrl(message: SysMessage): string {
-  if (message.userPhoto) return message.userPhoto;
-  if (message.userName === '小助理') return '/image/xiaozhulitouxiang_nan.svg';
-  return '';
-}
-
 function isChecked(message: SysMessage): boolean {
   return props.checkedMessages.some(m => m.id === message.id);
 }
@@ -130,17 +124,6 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
         >
           <div class="message-checkbox" @click.stop>
             <NCheckbox :checked="isChecked(message)" @update:checked="emit('check', message)" />
-          </div>
-          <div class="message-avatar">
-            <NAvatar v-if="getAvatarUrl(message)" :src="getAvatarUrl(message)" :size="40" round />
-            <!--
- 20261202-chenweihua：跟 NotificationPopup / MessageMini / MessageTabs 统一，
-                 无头像时显示 robot 图标（之前用 userName 首字 fallback 显示 "助" / "系" 很丑） 
--->
-            <div v-else class="avatar-placeholder" :title="message.userName || '系统通知'">
-              <SvgIcon local-icon="robot" class="robot-icon" />
-            </div>
-            <span v-if="message.readFlag === '0'" class="unread-dot"></span>
           </div>
           <div class="message-content">
             <div class="message-header">
@@ -239,39 +222,6 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
 
     .message-checkbox {
       margin-right: 12px;
-    }
-
-    .message-avatar {
-      position: relative;
-      margin-right: 12px;
-      flex-shrink: 0;
-
-      .avatar-placeholder {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, var(--primary-color), color-mix(in srgb, var(--primary-color) 65%, white));
-        display: flex;
-        justify-content: center;
-        align-items: center;
-
-        /* 20261202-chenweihua：robot 图标（40px 圆头像用 22px 图标，白色匹配渐变蓝背景） */
-        .robot-icon {
-          font-size: 22px;
-          color: #fff;
-        }
-      }
-
-      .unread-dot {
-        position: absolute;
-        top: 0;
-        right: 0;
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background-color: #ff4d4f;
-        border: 2px solid #fff;
-      }
     }
 
     .message-content {
