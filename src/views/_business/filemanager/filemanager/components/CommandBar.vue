@@ -157,10 +157,10 @@ const settingsOptions = computed<DropdownOption[]>(() => [
     key: 'group-columns',
     label: $t('filemanager.commandBar.displayColumns'),
     // 20261202-chenweihua：显示中的列打勾（与视图下拉同一套勾选样式），
-    // 让「点列名 = 切换显隐」有即时可见的状态反馈，避免误关列后无从察觉
+    // 让「点列名 = 切换显隐」有即时可见的状态反馈，避免误关列后无从察觉。
+    // 文件名列不在其中：它是行的身份标识，已固定显示不再提供隐藏开关
     children: (
       [
-        { key: 'fileName', label: $t('filemanager.column.fileName') },
         { key: 'fileSize', label: $t('filemanager.column.fileSize') },
         { key: 'fileType', label: $t('filemanager.column.fileType') },
         { key: 'updateTime', label: $t('filemanager.column.updateTime') }

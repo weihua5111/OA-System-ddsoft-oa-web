@@ -793,68 +793,68 @@ const tableColumns = computed(() => {
     }
   ];
 
-  // 文件名列
-  if (columnConfig.value.fileName.visible) {
-    columns.push({
-      title: $t('filemanager.column.fileName'),
-      key: 'fileName',
-      minWidth: columnConfig.value.fileName.width,
-      resizable: true,
-      render(row: any) {
-        // 直接在这里判断文件是否存在
-        const fileExists = row.fileExists !== false;
-        // 判断是否为文件夹（支持多种文件夹类型标识）
-        const isFolder = isFolderItem(row);
-        return h(
-          'div',
-          {
-            class: `file-name-cell ${isFolder ? 'is-folder' : ''}`,
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              cursor: fileExists ? 'pointer' : 'not-allowed',
-              opacity: fileExists ? 1 : 0.5
-            },
-            onClick: (e: MouseEvent) => {
-              e.stopPropagation();
-              e.preventDefault();
-              if (!fileExists) {
-                message.warning($t('filemanager.table.fileNotExist'));
-                return;
-              }
-              if (isFolder) {
-                handleFolderClick(row);
-                return;
-              }
-              // 20261106-chenweihua：双击的第二下不再重复开新窗口（第一次单击已经打开预览）
-              if (e.detail > 1) return;
-              handleFilePreview(row);
-            }
+  // 文件名列：固定显示，不参与「列显示」开关 —— 文件名与图标是行的身份标识，
+  // 旧下拉无状态反馈时代误关后整表只剩时间+操作列，等于废掉详细信息视图
+  // （Windows 资源管理器同样不允许隐藏名称列）；列宽记忆（minWidth）仍然生效
+  columns.push({
+    title: $t('filemanager.column.fileName'),
+    key: 'fileName',
+    minWidth: columnConfig.value.fileName.width,
+    resizable: true,
+    render(row: any) {
+      // 直接在这里判断文件是否存在
+      const fileExists = row.fileExists !== false;
+      // 判断是否为文件夹（支持多种文件夹类型标识）
+      const isFolder = isFolderItem(row);
+      return h(
+        'div',
+        {
+          class: `file-name-cell ${isFolder ? 'is-folder' : ''}`,
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            cursor: fileExists ? 'pointer' : 'not-allowed',
+            opacity: fileExists ? 1 : 0.5
           },
-          [
-            h(FileIcons, { type: getFileIcon(row), size: 20, class: `file-icon-${row.fileType}` }),
-            h(
-              'span',
-              {
-                style: {
-                  flex: 1,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  color: fileExists ? undefined : 'var(--fm-text-inherit-muted)'
-                }
-              },
-              row.fileName
-            ),
-            row.recycleFlag === '1'
-              ? h(NTag, { type: 'error', size: 'small' }, { default: () => $t('filemanager.table.deleted') })
-              : null
-          ]
-        );
-      }
-    });
-  }
+          onClick: (e: MouseEvent) => {
+            e.stopPropagation();
+            e.preventDefault();
+            if (!fileExists) {
+              message.warning($t('filemanager.table.fileNotExist'));
+              return;
+            }
+            if (isFolder) {
+              handleFolderClick(row);
+              return;
+            }
+            // 20261106-chenweihua：双击的第二下不再重复开新窗口（第一次单击已经打开预览）
+            if (e.detail > 1) return;
+            handleFilePreview(row);
+          }
+        },
+        [
+          h(FileIcons, { type: getFileIcon(row), size: 20, class: `file-icon-${row.fileType}` }),
+          h(
+            'span',
+            {
+              style: {
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                color: fileExists ? undefined : 'var(--fm-text-inherit-muted)'
+              }
+            },
+            row.fileName
+          ),
+          row.recycleFlag === '1'
+            ? h(NTag, { type: 'error', size: 'small' }, { default: () => $t('filemanager.table.deleted') })
+            : null
+        ]
+      );
+    }
+  });
 
   // 大小列
   if (columnConfig.value.fileSize.visible) {
