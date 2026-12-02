@@ -8,6 +8,7 @@
  * - 数据来自 /fe/message/list，与 /notification/notification 共享同一接口
  */
 import { computed, onMounted, reactive, ref } from 'vue';
+import dayjs from 'dayjs';
 import {
   type MessageQuery,
   type SysMessage,
@@ -27,6 +28,13 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits<Emits>();
+
+/** 20261202-chenweihua：统一用 dayjs 格式化通知时间（之前直接 .slice(0,-3) 只截掉毫秒，输出 ISO 残留） */
+function formatDate(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  const d = dayjs(dateStr);
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : dateStr;
+}
 
 defineOptions({ name: 'MessageTabs' });
 
@@ -255,7 +263,7 @@ onMounted(async () => {
                     <NTag v-if="item.functionName" size="tiny" :type="getEventTagType(item.functionName)">
                       {{ item.functionName }}
                     </NTag>
-                    <span class="message-date">{{ item.createDate?.slice(0, -3) || '' }}</span>
+                    <span class="message-date">{{ formatDate(item.createDate) }}</span>
                   </div>
                   <div class="message-content">
                     <NEllipsis :line-clamp="1">{{ item.content }}</NEllipsis>

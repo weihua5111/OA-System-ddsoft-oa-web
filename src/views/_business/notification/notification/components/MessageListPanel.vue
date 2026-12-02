@@ -5,6 +5,7 @@
  * 设计目标：让"消息通知"页 + FlowTodoTab / CarbonCopyTab / SystemMessageTab
  * 都用同一个列表 UI（操作栏 + 列表 + 空态 + 分页），避免每个 tab 重复写。
  */
+import dayjs from 'dayjs';
 import type { SysMessage } from '@/service/api/notification';
 import { $t } from '@/locales';
 
@@ -56,9 +57,15 @@ function isChecked(message: SysMessage): boolean {
   return props.checkedMessages.some(m => m.id === message.id);
 }
 
+/**
+ * 20261202-chenweihua：修日期格式——之前 dateStr.slice(0, -3) 只截掉毫秒尾巴，
+ * 输出 "2026-12-01T08:40:45" 还是 ISO 格式，非常丑。
+ * 改用 dayjs 格式化成 "YYYY-MM-DD HH:mm"（PM 模块同样做法）。
+ */
 function formatDate(dateStr: string): string {
   if (!dateStr) return '';
-  return dateStr.slice(0, -3);
+  const d = dayjs(dateStr);
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : dateStr;
 }
 
 /** 20260804-重构：functionName → tag type 颜色统一映射（与 FlowTodoTab/CarbonCopyTab 一致） */

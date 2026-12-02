@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import dayjs from 'dayjs';
 import { useLoading } from '@sa/hooks';
 import { fetchNoticeOptionsList } from '@/service/api/system/notice-options';
 import {
@@ -107,10 +108,11 @@ const totalUnreadCountDisplay = computed(() => {
   return totalUnreadCount.value;
 });
 
-/** 格式化日期 */
+/** 20261202-chenweihua：统一用 dayjs 格式化通知时间（之前 .slice(0,-3) 只截掉毫秒，输出 ISO 残留） */
 function formatDate(dateStr: string): string {
   if (!dateStr) return '';
-  return dateStr.slice(0, -3);
+  const d = dayjs(dateStr);
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : dateStr;
 }
 
 /** 获取用户头像 */
