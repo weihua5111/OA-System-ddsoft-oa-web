@@ -219,16 +219,25 @@ function handleMainViewDetails(message: SysMessage) {
 
 /**
  * 20261109-chenweihua：查看详情后标已读并刷新未读数。
- * <p>
- * 之前点消息只跳转不标已读，用户看完再回来看还是「未读」，
- * 铃铛角标也一直挂着。标已读失败不打扰用户（silent）。
+ *
+ * 20261202-chenweihua：修 bug —— 之前没检查 markMessageAsRead 返回值，
+ * 不管后端有没有真正标记成功都 emitNoticeRead 刷新角标，
+ * 结果 findUnReadCount 拿到后端旧值又把 tab 角标覆盖回 33，
+ * 看起来就是「点了消息角标不变，刷新后还原」。
+ *
+ * createFlatRequest 返回值约定：
+ *   - HTTP 错误（非 2xx）→ undefined
+ *   - 业务错误（HTTP 200 + code ≠ 成功）→ { data, error }
+ *   - 全部成功 → { data, error: undefined }
  */
 async function markViewedRead(message: SysMessage) {
   if (!message.id || message.readFlag === '1') return;
   try {
-    await markMessageAsRead(Number(message.id), true);
+    const result = await markMessageAsRead(Number(message.id), true);
+    // 不是有效成功 → HTTP 错误 undefined / 业务错误 { error } → 静默跳过
+    if (!result || result.error) return;
     message.readFlag = '1';
-    // 20261121-chenweihua：广播已读，本页角标由统一监听器刷新，其他标签页同步递减
+    // 广播已读，本页角标由统一监听器刷新，其他标签页同步递减
     emitNoticeRead();
   } catch {
     // 静默失败
