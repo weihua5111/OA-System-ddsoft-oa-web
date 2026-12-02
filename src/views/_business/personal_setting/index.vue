@@ -11,7 +11,6 @@ import Style from './modules/style-setting.vue';
 import System from './modules/system-setting.vue';
 import Business from './modules/business-setting.vue';
 import ImConfig from './modules/im-config.vue';
-import DeviceLicense from './modules/device-license-setting.vue';
 import AddressConfig from './modules/address-config-setting.vue';
 import AppBusiness from './modules/app-business-setting.vue';
 import ImSettings from './modules/im-settings-setting.vue';
@@ -21,14 +20,11 @@ import AppClassify from './modules/app-classify-setting.vue';
 import MajorApp from './modules/major-app-setting.vue';
 import QuicklyApp from './modules/quickly-app-setting.vue';
 import MenuTab from './modules/menu-tab-setting.vue';
-import AddBusiness from './modules/add-business-setting.vue';
 import FlowSetting from './modules/flow-setting.vue';
 import ServiceConfig from './modules/service-config-setting.vue';
 import DepartmentSetting from './modules/department-setting.vue';
-import HelperConfigSetting from './modules/helper-config-setting.vue';
-import PrologueSetting from './modules/prologue-setting.vue';
-import ChatReplySetting from './modules/chat-reply-setting.vue';
-import ChatLogSetting from './modules/chat-log-setting.vue';
+// 20261202-chenweihua：业务新建入口设置/设备使用许可/小助手配置/开场白设置/
+// 聊天回复设置/聊天记录设置 按用户要求全面下架，组件文件已删除
 
 defineOptions({ name: 'PersonalSettingIndex' });
 
@@ -45,7 +41,6 @@ const componentMap: Record<string, ReturnType<typeof shallowRef>> = {
   system: shallowRef(System),
   business: shallowRef(Business),
   imConfig: shallowRef(ImConfig),
-  deviceLicense: shallowRef(DeviceLicense),
   addressConfig: shallowRef(AddressConfig),
   appBusiness: shallowRef(AppBusiness),
   imSettings: shallowRef(ImSettings),
@@ -55,14 +50,9 @@ const componentMap: Record<string, ReturnType<typeof shallowRef>> = {
   majorApp: shallowRef(MajorApp),
   quicklyApp: shallowRef(QuicklyApp),
   menuTab: shallowRef(MenuTab),
-  addBusiness: shallowRef(AddBusiness),
   flowSetting: shallowRef(FlowSetting),
   serviceConfig: shallowRef(ServiceConfig),
-  departmentSetting: shallowRef(DepartmentSetting),
-  helperConfig: shallowRef(HelperConfigSetting),
-  prologue: shallowRef(PrologueSetting),
-  chatReply: shallowRef(ChatReplySetting),
-  chatLog: shallowRef(ChatLogSetting)
+  departmentSetting: shallowRef(DepartmentSetting)
 };
 
 const activeComponent = computed(() => componentMap[activeKey.value]?.value || null);
@@ -121,16 +111,6 @@ const _menuOptions: MenuOption[] = [
     icon: () => h(SvgIcon, { icon: 'ant-design:menu-outlined', class: 'size-16px' })
   },
   {
-    label: { zh: '业务新建入口设置', en: 'New Business Entry' },
-    key: 'addBusiness',
-    icon: () => h(SvgIcon, { icon: 'ant-design:plus-square-outlined', class: 'size-16px' })
-  },
-  {
-    label: { zh: '设备使用许可', en: 'Device License' },
-    key: 'deviceLicense',
-    icon: () => h(SvgIcon, { icon: 'ant-design:safety-certificate-outlined', class: 'size-16px' })
-  },
-  {
     label: { zh: '通讯录权限', en: 'Address Book Permission' },
     key: 'addressConfig',
     icon: () => h(SvgIcon, { icon: 'ant-design:contacts-outlined', class: 'size-16px' })
@@ -164,26 +144,6 @@ const _menuOptions: MenuOption[] = [
     label: { zh: '部门配置', en: 'Department Config' },
     key: 'departmentSetting',
     icon: () => h(SvgIcon, { icon: 'ant-design:team-outlined', class: 'size-16px' })
-  },
-  {
-    label: { zh: '小助手配置', en: 'Assistant Config' },
-    key: 'helperConfig',
-    icon: () => h(SvgIcon, { icon: 'ant-design:robot-outlined', class: 'size-16px' })
-  },
-  {
-    label: { zh: '开场白设置', en: 'Prologue' },
-    key: 'prologue',
-    icon: () => h(SvgIcon, { icon: 'ant-design:comment-outlined', class: 'size-16px' })
-  },
-  {
-    label: { zh: '聊天回复设置', en: 'Chat Reply' },
-    key: 'chatReply',
-    icon: () => h(SvgIcon, { icon: 'ant-design:message-outlined', class: 'size-16px' })
-  },
-  {
-    label: { zh: '聊天记录设置', en: 'Chat History' },
-    key: 'chatLog',
-    icon: () => h(SvgIcon, { icon: 'ant-design:history-outlined', class: 'size-16px' })
   }
 ];
 

@@ -461,37 +461,20 @@ const PS_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>';
 
 /** /personal/setting 的菜单项（key 为模块组件键，name 为展示名）
- *  20261202-chenweihua：按用户要求全面下架以下配置入口——流程相关、系统设置、个人流程设置、
- *  样式相关、业务配置、应用分类设置、IM配置、业务配置服务、部门配置，本页不再提供 */
+ *  20261202-chenweihua：按用户要求全面下架并删除代码的功能——流程相关、系统设置、
+ *  个人流程设置、样式相关、业务配置、应用分类设置、IM配置、业务配置服务、部门配置、
+ *  业务新建入口设置、设备使用许可、小助手配置、开场白设置、聊天回复设置、聊天记录设置 */
 const PS_MENUS = [
-  { key: 'addBusiness', name: '业务新建入口设置' },
-  { key: 'deviceLicense', name: '设备使用许可' },
   { key: 'addressConfig', name: '通讯录权限' },
-  { key: 'faApp', name: 'FaApp设置' },
-  { key: 'helperConfig', name: '小助手配置' },
-  { key: 'prologue', name: '开场白设置' },
-  { key: 'chatReply', name: '聊天回复设置' },
-  { key: 'chatLog', name: '聊天记录设置' }
+  { key: 'faApp', name: 'FaApp设置' }
 ] as const;
 
 /** /personal/setting 各模块组件懒加载（key → 组件），与 /personal/setting 共用同一份源码 */
 const psModuleMap: Record<string, Component> = {
-  addBusiness: defineAsyncComponent(
-    () => import('@/views/_business/personal_setting/modules/add-business-setting.vue')
-  ),
-  deviceLicense: defineAsyncComponent(
-    () => import('@/views/_business/personal_setting/modules/device-license-setting.vue')
-  ),
   addressConfig: defineAsyncComponent(
     () => import('@/views/_business/personal_setting/modules/address-config-setting.vue')
   ),
-  faApp: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/fa-app-setting.vue')),
-  helperConfig: defineAsyncComponent(
-    () => import('@/views/_business/personal_setting/modules/helper-config-setting.vue')
-  ),
-  prologue: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/prologue-setting.vue')),
-  chatReply: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/chat-reply-setting.vue')),
-  chatLog: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/chat-log-setting.vue'))
+  faApp: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/fa-app-setting.vue'))
 };
 
 /** 判断当前是否处于 /personal/setting 迁移菜单 */
