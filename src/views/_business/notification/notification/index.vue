@@ -400,14 +400,13 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- 独立 Tab 内容（carbonCopy）—— 用 MessageListPanel 默认的内部 action-bar -->
-      <template v-if="activeTab === 'carbonCopy'">
-        <CarbonCopyTab
-          ref="carbonCopyTabRef"
-          @unread-count-change="handleCarbonCopyCount"
-          @view-details="handleSubViewDetails"
-        />
-      </template>
+      <!-- 独立 Tab 内容（carbonCopy）—— v-show 始终挂载，保证 onMounted 立即 fetch 并 emit 角标 -->
+      <CarbonCopyTab
+        v-show="activeTab === 'carbonCopy'"
+        ref="carbonCopyTabRef"
+        @unread-count-change="handleCarbonCopyCount"
+        @view-details="handleSubViewDetails"
+      />
 
       <!-- 统一消息型 Tab（all / unread / read）—— 操作栏已提到 toolbar-row，隐藏内部 action-bar 避免重复 -->
       <MessageListPanel
