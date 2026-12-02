@@ -13,6 +13,7 @@
 import { defineComponent, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPopconfirm, NTag, useDialog, useMessage } from 'naive-ui';
 import { fetchBackPrevStep, fetchDeleteProcess, fetchMyProcess } from '@/service/api/workflow';
+import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 import FilterColumn from './FilterColumn.vue';
 const FilterColumnComponent = FilterColumn;
@@ -36,7 +37,7 @@ interface MyApplyRecord {
   curstep: string;
   /** 摘要信息 */
   abstractInFo?: string;
-  /** 状态: 1-申请, 2-办理中, 3-结束, 9-已终止 */
+  /** 状态: 1-申请, 2-办理中, 3-结束, 9-已结束 */
   status: string;
   /** 步骤ID */
   stepid?: string;
@@ -218,7 +219,7 @@ export default defineComponent({
             '1': '申请',
             '2': '办理中',
             '3': '已完成',
-            '9': '已终止',
+            '9': '已结束',
             '99': '已作废'
           };
           const children = [statusMap[row.status] || '未知'];
@@ -389,26 +390,16 @@ export default defineComponent({
      * 查看详情
      */
     function handleSeeMore(row: MyApplyRecord) {
-      let url = '';
-      let readOnly = 'true';
-      let start = 'true';
-
-      if (row.status === '1') {
-        // 申请中
-        readOnly = 'false';
-        start = 'true';
-      } else if (row.status === '2') {
-        // 办理中
-        readOnly = 'true';
-        start = 'true';
-      } else {
-        // 已结束
-        readOnly = 'true';
-        start = 'false';
-      }
-
-      url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${row.frmver}&instId=${row.instid}&taskId=${row.taskid}&stepName=${row.curstep}&start=${start}&readOnly=${readOnly}`;
-      window.open(url);
+      window.open(
+        buildFlowDetailUrl({
+          instId: row.instid,
+          procId: row.procid,
+          stepId: row.stepid,
+          taskId: row.taskid,
+          formId: row.formid,
+          frmVer: row.frmver
+        })
+      );
     }
 
     /**

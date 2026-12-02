@@ -19,7 +19,7 @@ describe('办件卡片状态映射（后端 status 实测为字符串）', () =>
     [{ status: '3' }, 'finished', '已办结'],
     [{ status: 3 }, 'finished', '已办结'],
     [{ status: undefined, isEnd: '1' }, 'finished', '已办结'],
-    [{ status: '9' }, 'approved', '已终止'],
+    [{ status: '9' }, 'approved', '已结束'],
     [{ status: '99' }, 'approved', '已作废'],
     [{ status: '2' }, 'processing', '办理中'],
     [{ status: '1', holdUpStatus: '1' }, 'approved', '已挂起'],

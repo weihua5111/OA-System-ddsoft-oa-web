@@ -29,7 +29,7 @@ export interface FlowCalendarInstance {
   urgency?: string;
   /** 业务类型 */
   businessType?: string;
-  /** 实例状态：1-进行中 2-办理中 3-已完成 9-已终止 99-已作废；挂起另见 holdUpStatus（后端可能序列化成字符串） */
+  /** 实例状态：1-进行中 2-办理中 3-已完成 9-已结束 99-已作废；挂起另见 holdUpStatus（后端可能序列化成字符串） */
   status?: number | string;
   /** 挂起状态：0-未挂起 1-已挂起 */
   holdUpStatus?: number | string;

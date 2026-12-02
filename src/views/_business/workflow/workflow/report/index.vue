@@ -335,17 +335,24 @@ function formatTime(value: string | null): string {
   return value.replace('T', ' ').slice(0, 16);
 }
 
+/** 后端全局把 Number 序列化成字符串，这里先转回数字再判，避免终态落到「已结束」 */
 function statusText(status: number): string {
-  if (status === 1) return '申请中';
-  if (status === 2) return '执行中';
-  if (status === 3) return '已办结';
+  const code = Number(status);
+  if (code === 1) return '申请中';
+  if (code === 2) return '执行中';
+  if (code === 3) return '已办结';
+  if (code === 4) return '已取消';
+  if (code === 9) return '已结束';
+  if (code === 99) return '已作废';
   return '已结束';
 }
 
-function statusType(status: number): 'warning' | 'info' | 'success' | 'default' {
-  if (status === 1) return 'warning';
-  if (status === 2) return 'info';
-  if (status === 3) return 'success';
+function statusType(status: number): 'warning' | 'info' | 'success' | 'error' | 'default' {
+  const code = Number(status);
+  if (code === 1) return 'warning';
+  if (code === 2) return 'info';
+  if (code === 3) return 'success';
+  if (code === 9 || code === 99) return 'error';
   return 'default';
 }
 

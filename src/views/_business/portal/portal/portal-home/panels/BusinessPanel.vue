@@ -112,11 +112,12 @@ function handleScreenChange(key: string) {
 }
 
 function goToBusiness() {
-  window.open('/flow/task', '_blank');
+  window.open('/workflow/workflow/task', '_blank');
 }
 
-function viewDetail(row: any) {
-  window.open(`/flow/task/detail?flowId=${row.id}`, '_blank');
+function viewDetail(_row: any) {
+  // 本面板目前是示例数据，没有真实 instId/procId，跳任务中心而不是失效的 /flow/task/detail
+  window.open('/workflow/workflow/task', '_blank');
 }
 
 function handleRefresh() {

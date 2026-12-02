@@ -45,6 +45,7 @@ import {
 } from '@/service/api/workflow';
 // 20261004-chenweihua：外链按钮/应用 appUrl 由后台配置，直开会执行 javascript:/data: 载荷，改走协议白名单
 import { safeOpenUrl } from '@/utils/safeUrl';
+import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 import UserSelector from './UserSelector.vue';
 import EntrustSelector from './EntrustSelector.vue';
@@ -252,7 +253,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
         '1': { color: '#1890ff', text: '进行中' },
         '2': { color: '#faad14', text: '办理中' },
         '3': { color: '#52c41a', text: '已完成' },
-        '9': { color: '#f5222d', text: '已终止' },
+        '9': { color: '#f5222d', text: '已结束' },
         '99': { color: '#f5222d', text: '已作废' }
       };
       const config = statusMap[row.status] || { color: '#999', text: '未知' };
@@ -667,8 +668,17 @@ function renderActionButtons(row: TaskRecord) {
  */
 function handleTask(row: TaskRecord) {
   currentRow.value = row;
-  const url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${row.frmver}&instId=${row.instid}&taskId=${row.taskid}&stepName=${encodeURIComponent(row.curstep || '')}&readOnly=false`;
-  window.open(url, '_blank');
+  window.open(
+    buildFlowDetailUrl({
+      instId: row.instid,
+      procId: row.procid,
+      stepId: row.stepid,
+      taskId: row.taskid,
+      formId: row.formid,
+      frmVer: row.frmver
+    }),
+    '_blank'
+  );
 }
 
 /**
@@ -677,8 +687,17 @@ function handleTask(row: TaskRecord) {
  */
 function handleSeeMore(row: TaskRecord) {
   currentRow.value = row;
-  const url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${row.frmver}&instId=${row.instid}&taskId=${row.taskid}&stepName=${encodeURIComponent(row.curstep || '')}&readOnly=true`;
-  window.open(url, '_blank');
+  window.open(
+    buildFlowDetailUrl({
+      instId: row.instid,
+      procId: row.procid,
+      stepId: row.stepid,
+      taskId: row.taskid,
+      formId: row.formid,
+      frmVer: row.frmver
+    }),
+    '_blank'
+  );
 }
 
 /**
@@ -807,8 +826,17 @@ async function handleLinkageButton(item: LinkageButton, row: TaskRecord) {
         });
         if (res?.code === 0 && res.data) {
           const data = res.data;
-          const url = `/flow/task/detail?flowId=${data.procId}&stepId=${data.stepId}&formId=${data.formId}&frmVer=${data.formVersion}&instId=${data.instId}&taskId=${data.taskId}&stepName=${encodeURIComponent(data.stepName || '')}&readOnly=false`;
-          window.open(url, '_blank');
+          window.open(
+            buildFlowDetailUrl({
+              instId: data.instId,
+              procId: data.procId,
+              stepId: data.stepId,
+              taskId: data.taskId,
+              formId: data.formId,
+              frmVer: data.formVersion
+            }),
+            '_blank'
+          );
         }
       } catch (error) {
         console.error('联动按钮执行失败:', error);

@@ -7,7 +7,7 @@
  * 1. 左侧分类树（带实例数量）
  * 2. 筛选条件（标题、流水号、时间范围、状态）
  * 3. 实例列表表格
- * 4. 操作：查看、转交、终止、删除、恢复、挂起、加签等
+ * 4. 操作：查看、转交、结束、冻结/解冻、删除、恢复、加签等（与详情页按钮语义一致）
  * 5. 操作日志弹窗
  *
  * 性能优化:
@@ -69,14 +69,13 @@ import {
   fetchAddTempSignUser,
   // 20261126-chenweihua：转交改接监控转交接口（主办+经办整体改派），
   // 原 fetchTransferInstUser 只改单人 assignee 且要求操作人是办理人，管理员监控场景不适用
-  fetchMonitorTransfer,
-  // 20260718-新增：监控页恢复已终止流程
-  fetchRestartProcessInst
+  fetchMonitorTransfer
 } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { measureActionColumn as measureActionColumnWidth } from '@/utils/workflow/actionColumnWidth';
 import {
+  buildFlowDetailUrl,
   ensureFlowUserDisplayNames,
   flowCurrentHandlerOf,
   flowCurrentStepOf,
@@ -246,12 +245,11 @@ const handlerSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
  * 请求层的防重提交已整体删除（它只比对 url + 请求体，参数挂在 query 上的写接口
  * 请求体恒为空，正常连续操作也会被误拦），这里补回真正有意义的那一层：同一个动作上一条
  * 请求还没回来就再点，直接忽略，并把 submitting 绑到对应按钮的 loading 上。
- * 按动作各开一份，避免「终止 A 的同时没法挂起 B」这类误伤；声明放在表格列之前，
+ * 按动作各开一份，避免「结束 A 的同时没法冻结 B」这类误伤；声明放在表格列之前，
  * 列渲染里要用到 submitting 与下面这些受保护的处理器。
  */
 const { submitting: transferSubmitting, guard: guardTransfer } = useSubmitGuard();
 const { submitting: stopSubmitting, guard: guardStop } = useSubmitGuard();
-const { submitting: restartSubmitting, guard: guardRestart } = useSubmitGuard();
 const { submitting: restoreSubmitting, guard: guardRestore } = useSubmitGuard();
 const { guard: guardDelete } = useSubmitGuard();
 const { guard: guardDeleteThorough } = useSubmitGuard();
@@ -288,25 +286,14 @@ const confirmTransfer = guardTransfer(async () => {
   }
 });
 
-/** 终止流程 */
+/** 结束流程：与详情页「结束流程」同一接口，终态不可恢复 */
 const handleStop = guardStop(async (row: FlowInstanceItem) => {
   try {
     await fetchStopProcessInst({ instId: row.instid, stepId: row.stepid });
-    // 20261201-chenweihua：先改本地行再对账，避免刷新请求失败时列表仍停在终止前的状态
+    // 20261201-chenweihua：先改本地行再对账，避免刷新请求失败时列表仍停在结束前的状态
     row.status = 9;
     row.holdUpStatus = 0;
-    message.success('终止成功');
-    loadData();
-  } catch {
-    message.error($t('workflow.fail'));
-  }
-});
-
-/** 20260718-新增：恢复已终止流程 */
-const handleRestart = guardRestart(async (row: FlowInstanceItem) => {
-  try {
-    await fetchRestartProcessInst({ instId: row.instid });
-    message.success('恢复成功');
+    message.success('结束成功');
     loadData();
   } catch {
     message.error($t('workflow.fail'));
@@ -356,7 +343,7 @@ function monitorRowProps(row: FlowInstanceItem) {
   return row.deleteStatus === 1 ? { style: { color: '#999', backgroundColor: '#f5f5f5' } } : {};
 }
 
-/** 挂起/取消挂起 */
+/** 冻结/解冻（后端仍是挂起/激活接口） */
 const handleSuspend = guardSuspend(async (row: FlowInstanceItem) => {
   // 20261130-chenweihua：instid 在类型上是可选的，两个接口都要求 string，先收窄避免误发空请求
   if (!row.instid) return;
@@ -367,7 +354,7 @@ const handleSuspend = guardSuspend(async (row: FlowInstanceItem) => {
     } else {
       await fetchProcessInstHoldUp({ instId: row.instid, stepId: row.stepid });
     }
-    message.success(row.holdUpStatus === 1 ? '取消挂起成功' : '挂起成功');
+    message.success(row.holdUpStatus === 1 ? '解冻成功' : '冻结成功');
     loadData();
   } catch {
     message.error($t('workflow.fail'));
@@ -464,7 +451,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     key: 'curhandler',
     width: 140,
     ellipsis: { tooltip: true },
-    // 已完成/已终止/已作废的实例没有「当前办理人」，不再展示残留的步骤办理人
+    // 已完成/已结束/已作废的实例没有「当前办理人」，不再展示残留的步骤办理人
     render: row => {
       if (isEndedFlow(row)) return '-';
       return formatFlowUserNames(flowCurrentHandlerOf(row));
@@ -489,7 +476,10 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     key: 'status',
     width: 100,
     render: row => {
-      // 20260803-统一状态映射：与 approval/index.vue 对齐
+      // 20261201-chenweihua：冻结是独立列，优先于 status 展示；结束是终态，status=9 统一叫「已结束」
+      if (row.holdUpStatus === 1 && ![3, 4, 9, 99].includes(Number(row.status))) {
+        return h(NTag, { type: 'warning', size: 'small' }, () => '已冻结');
+      }
       let statusText: string;
       let statusType: 'success' | 'warning' | 'error' | 'info' = 'info';
       switch (row.status) {
@@ -512,7 +502,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
           statusType = 'warning';
           break;
         case 9:
-          statusText = '已终止';
+          statusText = '已结束';
           statusType = 'error';
           break;
         case 99:
@@ -531,7 +521,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     key: 'actions',
     /**
      * 20261127-chenweihua：操作列宽改为按本页按钮实际宽度自适应（不再写死 320）。
-     * 行内按钮随状态变化（查看 / 终止 / 更多 等），固定宽度要么把按钮挤换行、
+     * 行内按钮随状态变化（查看 / 结束 / 更多 等），固定宽度要么把按钮挤换行、
      * 要么右侧留一大片空白。宽度由 measureActionColumn() 实测回填。
      */
     width: actionColWidth.value,
@@ -555,7 +545,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
 
       // 转交
       // 20261126-chenweihua：仅「办理中」实例可转交。后端 fe_wf_inst_info status=2 即办理中
-      // （见监控 /restart 接口注释），原 status!==3 会把已终止(9)/已作废(99)也放进来
+      // 原 status!==3 会把已结束(9)/已作废(99)也放进来
       if (row.status === 2 && row.deleteStatus !== 1) {
         buttons.push(
           h(
@@ -570,7 +560,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
         );
       }
 
-      // 终止（已结束或已终止的实例不允许再终止）
+      // 结束流程：与详情页同一语义，终态（已完成/已结束）不再显示
       if (row.status !== 3 && row.status !== 9 && row.deleteStatus !== 1) {
         buttons.push(
           h(
@@ -580,25 +570,8 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
             },
             {
               trigger: () =>
-                h(NButton, { size: 'small', type: 'warning', loading: stopSubmitting.value }, () => '终止'),
-              default: () => '确认要终止该业务实例吗？'
-            }
-          )
-        );
-      }
-
-      // 20260718-新增：已终止(status=9)实例显示"恢复"按钮，将状态恢复为办理中
-      if (row.status === 9 && row.deleteStatus !== 1) {
-        buttons.push(
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => handleRestart(row)
-            },
-            {
-              trigger: () =>
-                h(NButton, { size: 'small', type: 'success', loading: restartSubmitting.value }, () => '恢复'),
-              default: () => '确认恢复该已终止的流程实例？'
+                h(NButton, { size: 'small', type: 'warning', loading: stopSubmitting.value }, () => '结束'),
+              default: () => '确认要结束该流程吗？结束后不可恢复'
             }
           )
         );
@@ -635,8 +608,9 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
       });
 
       if (row.status !== 3 && row.status !== 9 && row.deleteStatus !== 1) {
+        // 冻结/解冻与详情页「挂起/取消挂起」是同一接口，仅按用户口径改名
         dropdownOptions.push({
-          label: row.holdUpStatus === 1 ? '取消挂起' : '挂起',
+          label: row.holdUpStatus === 1 ? '解冻' : '冻结',
           key: 'suspend',
           // 20261130-chenweihua：slot 必须返回 VNode，直接返回组件对象会被渲染成 [object Object]
           icon: () => h(NIcon, null, { default: () => h(row.holdUpStatus === 1 ? UndoOutlined : PauseCircleOutlined) })
@@ -697,6 +671,12 @@ async function loadCategoryTree() {
   }
 }
 
+/** 后端全局把 Number 序列化成字符串，状态码必须转回数字再参与 switch/=== 判断 */
+function toStatusCode(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 /** 加载实例列表 */
 async function loadData() {
   loading.value = true;
@@ -726,7 +706,13 @@ async function loadData() {
     const res = await fetchMonitorInstList(params);
     // 监控接口同时下发 data/list 与 totalCount/total 两套别名，用宽松取值避免旧类型收窄成 {}
     const payload = (res.data || {}) as Record<string, any>;
-    const rows: FlowInstanceItem[] = payload.data || payload.list || [];
+    const rawRows: FlowInstanceItem[] = payload.data || payload.list || [];
+    const rows = rawRows.map(row => ({
+      ...row,
+      status: toStatusCode(row.status),
+      holdUpStatus: toStatusCode(row.holdUpStatus ?? 0),
+      deleteStatus: toStatusCode(row.deleteStatus ?? 0)
+    })) as unknown as FlowInstanceItem[];
     // 仅当确实存在 ID/登录名形态的值时才拉姓名映射；映射就绪后再写 tableData，
     // 保证首屏渲染就能取到姓名。后端若已返回中文姓名，则完全不发这次请求。
     if (
@@ -773,12 +759,19 @@ function handleReset() {
   loadData();
 }
 
-/** 查看流程 */
+/** 查看流程：统一走公共 URL 构造函数，旧 /flow/task/detail 路由已移除 */
 function handleView(row: FlowInstanceItem) {
-  const url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${
-    row.frmver
-  }&instId=${row.instid}&taskId=${row.taskid}&stepName=${encodeURIComponent(row.curstep || '')}&readOnly=true`;
-  window.open(url, '_blank');
+  window.open(
+    buildFlowDetailUrl({
+      instId: row.instid,
+      procId: row.procid,
+      stepId: row.stepid,
+      taskId: row.taskid,
+      formId: row.formid,
+      frmVer: row.frmver
+    }),
+    '_blank'
+  );
 }
 
 /** 转交流程：20261126-chenweihua 打开转交弹窗，选主办(单选)+经办(多选)后提交 */

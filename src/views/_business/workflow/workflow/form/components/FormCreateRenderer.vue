@@ -16,7 +16,7 @@ import { NAlert, NEmpty, NSpin } from 'naive-ui';
 import formCreate from '@form-create/element-ui';
 // 20260822-性能优化：Element Plus / FormCreate 设计器改为 mount 后后台安装（不再阻塞首屏），
 // 本组件的 <form-create> 全局组件与 el-* 运行时渲染都依赖它们，
-// 因此渲染前需显式等待安装完成（见 loadFormContent 开头的 await）。
+// 因此渲染前需显式等待安装完成（见 loadFormContent 中赋值 rule 前的 await）。
 // 20261127-chenweihua-性能优化：只等「EP + form-create 运行时」，不再等设计器与 Avue
 // （原 ensureElementPlusReady 会连设计器一起等，详情页白等上百个设计器模块）。
 import { ensureFormRuntimeReady } from '@/plugins/deferredBootstrap';
@@ -78,12 +78,6 @@ async function loadFormContent(): Promise<void> {
   loadingFlag.value = true;
   loadError.value = '';
   try {
-    // 20260822-性能优化：等待 Element Plus + form-create 运行时安装完成后再渲染 <form-create>。
-    // 背景：为优化首屏，main.ts 不再阻塞等待这两个库（改为 mount 后后台安装）；
-    // 本组件是运行时渲染（form-create 内部 h('el-input') 等），必须保证全局组件已注册，
-    // 否则表单字段无法渲染。此处处于"正在加载表单..."的 loading 态，等待对用户基本无感知。
-    await ensureFormRuntimeReady();
-
     if (!props.formId) {
       throw new Error('formId 为空');
     }
@@ -126,8 +120,11 @@ async function loadFormContent(): Promise<void> {
       nextOption = stripFormCreateFunctions(buildOption(parsedOptions));
     }
 
+    // 20261201-chenweihua：后端取数不依赖插件，先发请求再等运行时安装，两者重叠；
+    // 原顺序先 await 运行时再取数，详情页把两段耗时串行叠加。
     // 20261127-chenweihua：控件按需注册必须在赋值 rule 之前完成 —— form-create 是在
     // 渲染那一刻按 type 查组件，先渲染后注册不会补渲，字段会静默消失。
+    await ensureFormRuntimeReady();
     await ensureRuntimeWidgets(nextRule);
     rule.value = nextRule;
     option.value = nextOption;

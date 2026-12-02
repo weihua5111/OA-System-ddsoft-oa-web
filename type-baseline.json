@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29",
-  "total": 5941,
+  "updatedAt": "2026-12-02",
+  "total": 5995,
   "entries": [
     [
       "build/plugins/router.ts|TS2367|This comparison appears to be unintentional because the types '…' and '…' have no overlap.",
@@ -1667,10 +1667,6 @@
       1
     ],
     [
-      "src/views/_business/app-classify/components/ClassifyForm.vue|TS2322|Type '…' is not assignable to type '…'.",
-      1
-    ],
-    [
       "src/views/_business/app-classify/components/StylePreview.vue|TS2694|Namespace '…' has no exported member '…'.",
       1
     ],
@@ -1724,10 +1720,6 @@
     ],
     [
       "src/views/_business/app-classify/index.vue|TS2339|Property '…' does not exist on type '…'.",
-      1
-    ],
-    [
-      "src/views/_business/app-classify/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
       1
     ],
     [
@@ -1867,10 +1859,6 @@
       1
     ],
     [
-      "src/views/_business/community/community/article/detail.vue|TS18048|'…' is possibly '…'.",
-      4
-    ],
-    [
       "src/views/_business/community/community/article/detail.vue|TS2305|Module '…' has no exported member '…'.",
       2
     ],
@@ -1887,16 +1875,12 @@
       1
     ],
     [
-      "src/views/_business/community/community/article/publish.vue|TS18048|'…' is possibly '…'.",
-      2
-    ],
-    [
       "src/views/_business/community/community/article/publish.vue|TS2724|'…' has no exported member named '…'. Did you mean '…'?",
       1
     ],
     [
       "src/views/_business/community/community/collectedWorks/components/DirectoryManager.vue|TS18048|'…' is possibly '…'.",
-      6
+      1
     ],
     [
       "src/views/_business/community/community/collectedWorks/components/DirectoryManager.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -1915,20 +1899,8 @@
       2
     ],
     [
-      "src/views/_business/community/community/collectedWorks/components/FavoriteButton.vue|TS18048|'…' is possibly '…'.",
-      2
-    ],
-    [
       "src/views/_business/community/community/collectedWorks/components/FavoriteButton.vue|TS2339|Property '…' does not exist on type '…'.",
       7
-    ],
-    [
-      "src/views/_business/community/community/collectedWorks/components/RatingDisplay.vue|TS18048|'…' is possibly '…'.",
-      1
-    ],
-    [
-      "src/views/_business/community/community/collectedWorks/components/ShareLink.vue|TS18048|'…' is possibly '…'.",
-      3
     ],
     [
       "src/views/_business/community/community/collectedWorks/detail.vue|TS2322|Type '…' is not assignable to type '…'.",
@@ -1940,7 +1912,7 @@
     ],
     [
       "src/views/_business/community/community/collectedWorks/editor.vue|TS18048|'…' is possibly '…'.",
-      12
+      1
     ],
     [
       "src/views/_business/community/community/collectedWorks/editor.vue|TS2305|Module '…' has no exported member '…'.",
@@ -1960,7 +1932,7 @@
     ],
     [
       "src/views/_business/community/community/collectedWorks/index.vue|TS18048|'…' is possibly '…'.",
-      5
+      1
     ],
     [
       "src/views/_business/community/community/collectedWorks/index.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -2043,10 +2015,6 @@
       1
     ],
     [
-      "src/views/_business/community/community/contract/list.vue|TS18048|'…' is possibly '…'.",
-      5
-    ],
-    [
       "src/views/_business/community/community/contract/list.vue|TS2322|Type '…' is not assignable to type '…'.",
       4
     ],
@@ -2071,15 +2039,7 @@
       2
     ],
     [
-      "src/views/_business/community/community/microblog/components/CommentInput.vue|TS18048|'…' is possibly '…'.",
-      3
-    ],
-    [
       "src/views/_business/community/community/microblog/components/CommentInput.vue|TS2304|Cannot find name '…'.",
-      1
-    ],
-    [
-      "src/views/_business/community/community/microblog/components/CommentList.vue|TS18048|'…' is possibly '…'.",
       1
     ],
     [
@@ -2091,10 +2051,6 @@
       2
     ],
     [
-      "src/views/_business/community/community/microblog/components/FollowManager.vue|TS18048|'…' is possibly '…'.",
-      8
-    ],
-    [
       "src/views/_business/community/community/microblog/components/FollowManager.vue|TS2339|Property '…' does not exist on type '…'.",
       13
     ],
@@ -2103,20 +2059,12 @@
       7
     ],
     [
-      "src/views/_business/community/community/microblog/components/TagManager.vue|TS18048|'…' is possibly '…'.",
-      6
-    ],
-    [
       "src/views/_business/community/community/microblog/components/TagManager.vue|TS2614|Module '…' has no exported member '…'. Did you mean to use '…' instead?",
       1
     ],
     [
       "src/views/_business/community/community/microblog/components/TagSelector.vue|TS18048|'…' is possibly '…'.",
-      10
-    ],
-    [
-      "src/views/_business/community/community/microblog/detail.vue|TS18048|'…' is possibly '…'.",
-      3
+      1
     ],
     [
       "src/views/_business/community/community/microblog/detail.vue|TS2305|Module '…' has no exported member '…'.",
@@ -2128,15 +2076,11 @@
     ],
     [
       "src/views/_business/community/community/microblog/index.vue|TS18048|'…' is possibly '…'.",
-      4
+      1
     ],
     [
       "src/views/_business/community/community/microblog/index.vue|TS2304|Cannot find name '…'.",
       4
-    ],
-    [
-      "src/views/_business/community/community/microblog/publish.vue|TS18048|'…' is possibly '…'.",
-      5
     ],
     [
       "src/views/_business/community/community/microblog/publish.vue|TS2305|Module '…' has no exported member '…'.",
@@ -2259,16 +2203,8 @@
       1
     ],
     [
-      "src/views/_business/community/community/vote/create.vue|TS18048|'…' is possibly '…'.",
-      3
-    ],
-    [
       "src/views/_business/community/community/vote/create.vue|TS2322|Type '…' is not assignable to type '…'.",
       2
-    ],
-    [
-      "src/views/_business/community/community/vote/detail.vue|TS18048|'…' is possibly '…'.",
-      3
     ],
     [
       "src/views/_business/community/community/vote/detail.vue|TS2304|Cannot find name '…'.",
@@ -2284,15 +2220,11 @@
     ],
     [
       "src/views/_business/community/community/vote/index.vue|TS18048|'…' is possibly '…'.",
-      6
+      1
     ],
     [
       "src/views/_business/community/community/vote/index.vue|TS2339|Property '…' does not exist on type '…'.",
       3
-    ],
-    [
-      "src/views/_business/community/community/vote/participationList.vue|TS18048|'…' is possibly '…'.",
-      1
     ],
     [
       "src/views/_business/community/community/vote/participationList.vue|TS2304|Cannot find name '…'.",
@@ -2759,10 +2691,6 @@
       3
     ],
     [
-      "src/views/_business/hhy/hhy/linetable/index.vue|TS18048|'…' is possibly '…'.",
-      5
-    ],
-    [
       "src/views/_business/hhy/hhy/linetable/index.vue|TS2322|Type '…' is not assignable to type '…'.",
       1
     ],
@@ -2789,14 +2717,6 @@
     [
       "src/views/_business/hhy/hhy/mobiledeploy/index.vue|TS2339|Property '…' does not exist on type '…'.",
       1
-    ],
-    [
-      "src/views/_business/hhy/hhy/pcim/index.vue|TS18048|'…' is possibly '…'.",
-      4
-    ],
-    [
-      "src/views/_business/hhy/hhy/processMarket/index.vue|TS18048|'…' is possibly '…'.",
-      4
     ],
     [
       "src/views/_business/hhy/hhy/processMarket/index.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -3172,7 +3092,7 @@
     ],
     [
       "src/views/_business/module/module/index.vue|TS2304|Cannot find name '…'.",
-      4
+      3
     ],
     [
       "src/views/_business/monitor/flowengine-monitor/index.vue|TS2322|Type '…' is not assignable to type '…'.",
@@ -4327,10 +4247,6 @@
       1
     ],
     [
-      "src/views/_business/portal/portal/desktop/index.vue|TS18048|'…' is possibly '…'.",
-      2
-    ],
-    [
       "src/views/_business/portal/portal/desktop/index.vue|TS2339|Property '…' does not exist on type '…'.",
       1
     ],
@@ -4353,10 +4269,6 @@
     [
       "src/views/_business/portal/portal/notes/index.vue|TS2554|Expected # arguments, but got #.",
       3
-    ],
-    [
-      "src/views/_business/portal/portal/notes/modules/note-editor.vue|TS18048|'…' is possibly '…'.",
-      1
     ],
     [
       "src/views/_business/portal/portal/notes/modules/note-editor.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -5412,7 +5324,7 @@
     ],
     [
       "src/views/_business/workflow/workflow/form/detail.vue|TS2322|Type '…' is not assignable to type '…'.",
-      7
+      6
     ],
     [
       "src/views/_business/workflow/workflow/form/detail.vue|TS2339|Property '…' does not exist on type '…'.",
@@ -5583,14 +5495,6 @@
       1
     ],
     [
-      "src/views/_business/workflow/workflow/monitor/components/MonitorTable.vue|TS2304|Cannot find name '…'.",
-      7
-    ],
-    [
-      "src/views/_business/workflow/workflow/monitor/components/MonitorTable.vue|TS2339|Property '…' does not exist on type '…'.",
-      1
-    ],
-    [
       "src/views/_business/workflow/workflow/monitor/components/MonitorTable.vue|TS7005|Variable '…' implicitly has an '…' type.",
       1
     ],
@@ -5608,7 +5512,7 @@
     ],
     [
       "src/views/_business/workflow/workflow/monitor/index.vue|TS2322|Type '…' is not assignable to type '…'.",
-      4
+      3
     ],
     [
       "src/views/_business/workflow/workflow/monitor/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
@@ -5748,11 +5652,11 @@
     ],
     [
       "src/views/_business/workflow/workflow/settings/definitionConfig/ProcessDefSet.vue|TS2353|Object literal may only specify known properties, and '…' does not exist in type '…'.",
-      4
+      3
     ],
     [
       "src/views/_business/workflow/workflow/settings/definitionConfig/ProcessDefSet.vue|TS2551|Property '…' does not exist on type '…'. Did you mean '…'?",
-      1
+      2
     ],
     [
       "src/views/_business/workflow/workflow/settings/definitionConfig/ProcessDefSet.vue|TS2739|Type '…' is missing the following properties from type '…': noticeExpression, timeOutNoticeExpression, autoUserList, timeOutFeedbackUserList",
@@ -5828,10 +5732,6 @@
     ],
     [
       "src/views/_business/workflow/workflow/settings/definitionConfig/components/ButtonConfigPanel.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'CustomButtonConfig'.",
-      1
-    ],
-    [
-      "src/views/_business/workflow/workflow/settings/definitionConfig/components/DatabaseConnectionConfig.vue|TS2304|Cannot find name '…'.",
       1
     ],
     [
@@ -7239,10 +7139,6 @@
       4
     ],
     [
-      "src/views/_common/system/system_temp_migrate/atlas/modules/atlas-form-drawer.vue|TS18048|'…' is possibly '…'.",
-      1
-    ],
-    [
       "src/views/_common/system/system_temp_migrate/atlas/modules/atlas-form-drawer.vue|TS2322|Type '…' is not assignable to type '…'.",
       3
     ],
@@ -7475,6 +7371,102 @@
       3
     ],
     [
+      "src/views/collab-task/collab/files/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/collab/report/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/collab/report/index.vue|TS2769|No overload matches this call.",
+      1
+    ],
+    [
+      "src/views/collab-task/collab/share/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/collab-task/collab/share/index.vue|TS2769|No overload matches this call.",
+      1
+    ],
+    [
+      "src/views/collab-task/components/CommentList.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/components/CommentList.vue|TS2559|Type '…' has no properties in common with type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/components/MindMapView.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'Record<TaskStatus, string>'.",
+      2
+    ],
+    [
+      "src/views/collab-task/components/TaskChecklistPanel.vue|TS18048|'…' is possibly '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/components/TaskChecklistPanel.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/components/TaskReportPanel.vue|TS18047|'…' is possibly '…'.",
+      3
+    ],
+    [
+      "src/views/collab-task/components/TaskSubtaskPanel.vue|TS7016|Could not find a declaration file for module '…'. '…' implicitly has an '…' type.",
+      1
+    ],
+    [
+      "src/views/collab-task/components/TreeChartView.vue|TS1117|An object literal cannot have multiple properties with the same name.",
+      1
+    ],
+    [
+      "src/views/collab-task/dashboard/global/index.vue|TS2769|No overload matches this call.",
+      1
+    ],
+    [
+      "src/views/collab-task/lifecycle/assign/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/lifecycle/audit/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/collab-task/lifecycle/audit/index.vue|TS2339|Property '…' does not exist on type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/lifecycle/audit/index.vue|TS2741|Property '…' is missing in type '…' but required in type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/lifecycle/status/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/lifecycle/structure/index.vue|TS18047|'…' is possibly '…'.",
+      5
+    ],
+    [
+      "src/views/collab-task/lifecycle/update/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/monitor/ops/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/collab-task/monitor/view/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/collab-task/views/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
       "src/views/crm/api.ts|TS18048|'…' is possibly '…'.",
       2
     ],
@@ -7667,6 +7659,66 @@
       1
     ],
     [
+      "src/views/crms/config/product/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/contract/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      4
+    ],
+    [
+      "src/views/crms/contract/index.vue|TS2365|Operator '…' cannot be applied to types '…' and '…'.",
+      1
+    ],
+    [
+      "src/views/crms/contract/index.vue|TS7053|Element implicitly has an '…' type because expression of type '…' can'…'{ phone: string; email: string; visit: string; legal: string; }'.",
+      1
+    ],
+    [
+      "src/views/crms/customer/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      16
+    ],
+    [
+      "src/views/crms/customer/list/index.vue|TS2339|Property '…' does not exist on type '…'.",
+      2
+    ],
+    [
+      "src/views/crms/finance/invoice/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/crms/finance/payment-plan/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/crms/finance/payment/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/crms/followup/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      3
+    ],
+    [
+      "src/views/crms/lead/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/lead/list/index.vue|TS7005|Variable '…' implicitly has an '…' type.",
+      1
+    ],
+    [
+      "src/views/crms/lead/list/index.vue|TS7034|Variable '…' implicitly has type '…' in some locations where its type cannot be determined.",
+      1
+    ],
+    [
+      "src/views/crms/marketing/campaign/index.vue|TS18047|'…' is possibly '…'.",
+      25
+    ],
+    [
+      "src/views/crms/marketing/campaign/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      5
+    ],
+    [
       "src/views/crms/marketing/competitor/components/CompetitorFormModal.vue|TS2339|Property '…' does not exist on type '…'.",
       22
     ],
@@ -7679,7 +7731,79 @@
       2
     ],
     [
+      "src/views/crms/opportunity/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      3
+    ],
+    [
+      "src/views/crms/opportunity/list/index.vue|TS2769|No overload matches this call.",
+      1
+    ],
+    [
+      "src/views/crms/opportunity/quote/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      2
+    ],
+    [
+      "src/views/crms/order/list/index.vue|TS18047|'…' is possibly '…'.",
+      30
+    ],
+    [
+      "src/views/crms/order/list/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/project/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      3
+    ],
+    [
+      "src/views/crms/project/index.vue|TS2367|This comparison appears to be unintentional because the types '…' and '…' have no overlap.",
+      1
+    ],
+    [
+      "src/views/crms/purchase/index.vue|TS2353|Object literal may only specify known properties, and '…' does not exist in type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/purchase/index.vue|TS7005|Variable '…' implicitly has an '…' type.",
+      1
+    ],
+    [
+      "src/views/crms/purchase/index.vue|TS7034|Variable '…' implicitly has type '…' in some locations where its type cannot be determined.",
+      1
+    ],
+    [
       "src/views/crms/request/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/service/index.vue|TS2304|Cannot find name '…'.",
+      1
+    ],
+    [
+      "src/views/crms/service/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/service/index.vue|TS2339|Property '…' does not exist on type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/work-order/list/index.vue|TS18047|'…' is possibly '…'.",
+      25
+    ],
+    [
+      "src/views/crms/work-order/list/index.vue|TS2322|Type '…' is not assignable to type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/work-order/list/index.vue|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      1
+    ],
+    [
+      "src/views/crms/work-order/list/index.vue|TS7005|Variable '…' implicitly has an '…' type.",
+      1
+    ],
+    [
+      "src/views/crms/work-order/list/index.vue|TS7034|Variable '…' implicitly has type '…' in some locations where its type cannot be determined.",
       1
     ],
     [
@@ -7777,10 +7901,6 @@
     [
       "src/views/formDesign/List.vue|TS2322|Type '…' is not assignable to type '…'.",
       1
-    ],
-    [
-      "src/views/formDesign/List.vue|TS2339|Property '…' does not exist on type '…'.",
-      6
     ],
     [
       "src/views/formDesign/List.vue|TS2614|Module '…' has no exported member '…'. Did you mean to use '…' instead?",
@@ -8316,6 +8436,10 @@
     ],
     [
       "src/workers/sortWorker.ts|TS2345|Argument of type '…' is not assignable to parameter of type '…'.",
+      1
+    ],
+    [
+      "uno.config.ts|TS2322|Type '…' is not assignable to type '…'.",
       1
     ]
   ]

@@ -150,7 +150,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
           statusType = 'warning';
           break;
         case 9:
-          statusText = '已终止';
+          statusText = '已结束';
           statusType = 'error';
           break;
         case 99:

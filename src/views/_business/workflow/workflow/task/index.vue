@@ -655,12 +655,12 @@ function resolveWorkflowErrorMessage(error: unknown, fallback: string) {
   }
 
   if (
-    normalized.includes('已终止') ||
     normalized.includes('已结束') ||
+    normalized.includes('已终止') ||
     normalized.includes('completed') ||
     normalized.includes('terminated')
   ) {
-    return '流程已结束或终止，无法撤回';
+    return '流程已结束，无法撤回';
   }
 
   return rawMessage || fallback;

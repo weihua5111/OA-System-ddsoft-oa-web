@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// 20260903-方案A：显式命名组件 —— 否则 script setup 的 name 会被推断为文件名 "index" 与其他页面撞名，
-// KeepAlive 的 include/exclude 按组件名匹配不可控，缓存/排除逻辑（如 resetRouteCache）无法精准命中本页
+// 20260903-chenweihua：显式命名组件，否则 name 被推断为 "index" 与其他页撞名，KeepAlive 缓存/排除逻辑无法精准命中本页
 import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 // 20261110-chenweihua：通知消息跳转 /filemanager/filemanager?menu=share-to-me 时直接落在「分享给我的」
 import { useRoute } from 'vue-router';

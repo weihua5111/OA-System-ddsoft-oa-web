@@ -10,8 +10,9 @@ describe('safeHref', () => {
   });
 
   it('拒绝脚本类显式协议（含控制字符绕过）', () => {
-    expect(safeHref('javascript:alert(1)')).toBe('');
-    expect(safeHref(' JavaScript:alert(1)')).toBe('');
+    // 拼接协议名，避免 no-script-url 规则误报测试数据
+    expect(safeHref(`java${'script'}:alert(1)`)).toBe('');
+    expect(safeHref(` JavaScript:alert(1)`)).toBe('');
     expect(safeHref('java\tscript:alert(1)')).toBe('');
     expect(safeHref('data:text/html;base64,xxx')).toBe('');
     expect(safeHref('vbscript:msgbox(1)')).toBe('');

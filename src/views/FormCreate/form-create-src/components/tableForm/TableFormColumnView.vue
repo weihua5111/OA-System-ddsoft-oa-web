@@ -67,6 +67,28 @@ export default defineComponent({
   display: flex;
   margin-left: 0px !important;
   width: 100% !important;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 20261202-chenweihua：设计器里的表格表单列与运行时 TableForm.vue 同口径——
+   form-item 是 flex 子项，不显式占满就会按内容收缩，拖进来的输入框右侧留大块空白。 */
+._fd-tf-con .el-form-item {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+._fd-tf-con .el-form-item__content > .el-input,
+._fd-tf-con .el-form-item__content > .el-textarea,
+._fd-tf-con .el-form-item__content > .el-select,
+._fd-tf-con .el-form-item__content > .el-input-number,
+._fd-tf-con .el-form-item__content > .el-slider,
+._fd-tf-con .el-form-item__content > .el-cascader,
+._fd-tf-con .el-form-item__content > .el-date-editor {
+  width: 100%;
+  max-width: 100%;
 }
 
 ._fd-tf-title {

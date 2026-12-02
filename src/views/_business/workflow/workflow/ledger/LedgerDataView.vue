@@ -10,6 +10,7 @@ import type { DataTableColumns } from 'naive-ui';
 
 // 2026-06-08 从tr迁移：引入真实API（之前是mock数据）
 import { fetchExportLedger, fetchLedgerData } from '@/service/api/workflow';
+import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
 
 interface Column {
   id: string;
@@ -392,24 +393,18 @@ async function handleExport(exportAll: boolean) {
 
 // 跳转详情
 function goToDetail(record: DataItem) {
-  const instId = record.id;
-  const procId = record.procid;
-  const stepId = record.stepid;
-  const formId = record.formid;
-  const frmVer = record.frmver;
-  const taskId = record.taskid;
-  const stepName = record.currentStep || '';
-
-  if (instId && procId) {
-    let url = `/flow/task/detail?flowId=${procId}&instId=${instId}`;
-    if (stepId) url += `&stepId=${stepId}`;
-    if (formId) url += `&formId=${formId}`;
-    if (frmVer) url += `&frmVer=${frmVer}`;
-    if (taskId) url += `&taskId=${taskId}`;
-    if (stepName) url += `&stepName=${encodeURIComponent(stepName)}`;
-    url += '&start=false&readOnly=true&view=true';
-
-    window.open(url, '_blank');
+  if (record.id && record.procid) {
+    window.open(
+      buildFlowDetailUrl({
+        instId: record.id,
+        procId: record.procid,
+        stepId: record.stepid,
+        taskId: record.taskid,
+        formId: record.formid,
+        frmVer: record.frmver
+      }),
+      '_blank'
+    );
   } else {
     message.warning('无法获取流程信息');
   }

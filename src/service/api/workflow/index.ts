@@ -1566,7 +1566,7 @@ export function fetchDeleteLogic(data: { instId?: string; procId?: string }) {
   return fetchLogicDelete(data);
 }
 
-/** 20260718-新增：监控页恢复已终止流程 */
+/** 恢复已结束流程：结束是终态，前端已移除入口，接口保留仅为兼容旧调用方 */
 export function fetchRestartProcessInst(data: { instId?: string; operatorId?: string }) {
   return request<string | number>({
     url: '/workflow/monitor/restart',

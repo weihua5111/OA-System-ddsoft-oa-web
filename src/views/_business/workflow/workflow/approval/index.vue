@@ -380,7 +380,7 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        *   1 = 进行中（运行/审批中）
        *   2 = 办理中（挂起另由 hold_up_status=1 表达，不占 status 码位）
        *   3 = 已完成
-       *   9 = 已终止
+       *   9 = 已结束
        *   99 = 已作废
        *   缺失或 0 视为进行中
        *
@@ -401,7 +401,7 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
         label = '已完成';
         type = 'success';
       } else if (flowStatus === 9) {
-        label = '已终止';
+        label = '已结束';
         type = 'error';
       } else if (flowStatus === 99) {
         label = '已作废';
@@ -510,7 +510,7 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
        */
 
       /**
-       * 20261127-chenweihua：流程已结束（已完成 status=3 / 已终止 9 / 已作废 99 / isEnd=1）
+       * 20261127-chenweihua：流程已结束（已完成 status=3 / 已结束 9 / 已作废 99 / isEnd=1）
        * 时，操作列不再出现【办理】。
        *
        * 原因：办理是「打开当前待办任务」的入口，已结束流程没有任何待办任务，
@@ -773,6 +773,22 @@ function handleTreeSelect(keys: string[], option: TreeOption[]) {
 }
 
 /** 加载数据 */
+/** 后端全局把 Number 序列化成字符串，状态码必须转回数字再参与 === 判断 */
+function toStatusCode(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** 终态判断、状态文案都按数字口径，列表入口统一归一化 */
+function normalizeRows(rows: any[]): any[] {
+  return rows.map(row => ({
+    ...row,
+    status: toStatusCode(row.status),
+    holdUpStatus: toStatusCode(row.holdUpStatus ?? 0),
+    deleteStatus: toStatusCode(row.deleteStatus ?? 0)
+  }));
+}
+
 async function loadData() {
   loading.value = true;
   try {
@@ -795,7 +811,7 @@ async function loadData() {
         const result = await fetchMySentCcList({ keyword: searchForm.keyword });
         res = result?.list || [];
         total.value = result?.total || 0;
-        tableData.value = res;
+        tableData.value = normalizeRows(res);
         return;
       }
       case 'all':
@@ -805,7 +821,7 @@ async function loadData() {
         res = [];
     }
 
-    tableData.value = res || [];
+    tableData.value = normalizeRows(res || []);
     total.value = tableData.value.length;
 
     // 更新统计数量

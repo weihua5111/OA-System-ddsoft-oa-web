@@ -15,6 +15,7 @@ import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue';
 import { NBadge, NButton, NCard, NDataTable, NDatePicker, NEmpty, NInput, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type CcTaskRecord, fetchMarkCCRead, fetchMyCC } from '@/service/api/workflow';
+import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 
 export default defineComponent({
@@ -154,7 +155,7 @@ export default defineComponent({
             '1': { color: '#1890ff', text: '进行中' },
             '2': { color: '#faad14', text: '办理中' },
             '3': { color: '#52c41a', text: '已完成' },
-            '9': { color: '#f5222d', text: '已终止' },
+            '9': { color: '#f5222d', text: '已结束' },
             '99': { color: '#f5222d', text: '已作废' }
           };
           const config = statusMap[row.status] || statusMap['1'];
@@ -279,8 +280,17 @@ export default defineComponent({
      */
     function handleSeeMore(row: CcTaskRecord) {
       // 打开流程详情页面
-      const url = `/flow/task/detail?flowId=${row.procId}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${row.frmver}&instId=${row.instId}&taskId=${row.taskid}&stepName=${row.curstep}&readOnly=true`;
-      window.open(url, '_blank');
+      window.open(
+        buildFlowDetailUrl({
+          instId: row.instId,
+          procId: row.procId,
+          stepId: row.stepid,
+          taskId: row.taskid,
+          formId: row.formid,
+          frmVer: row.frmver
+        }),
+        '_blank'
+      );
 
       // 标记已读（如果是抄送我的且未读）
       if (props.taskType === 4 && !row.readTime && row.id) {

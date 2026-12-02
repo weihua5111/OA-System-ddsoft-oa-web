@@ -34,18 +34,21 @@ export async function uploadFormCreateFile(file: File): Promise<FormCreateFileIn
 export function createElUploadRequest() {
   return async (options: UploadRequestOptions) => {
     try {
-      options.onSuccess(await uploadFormCreateFile(options.file));
+      // 20261202-chenweihua：只返回结果，不在内部调 onSuccess —— ElUpload 的 upload-content
+      // 在 httpRequest 返回的 Promise resolve 后已用 (res, rawFile) 调一次；内部再调一次会让
+      // 组件的 onSuccess 收到 undefined，回写 fileHref 时抛 TypeError，文件项地址丢失。
+      return await uploadFormCreateFile(options.file);
     } catch (error) {
       // 20261109-chenweihua-ElUpload 的 onError 收 UploadAjaxError（需带 status/method/url），
       // 普通 Error 不满足；按它的结构补齐，组件才会把文件标为失败并触发 :on-error。
-      options.onError(
-        Object.assign(new Error(error instanceof Error ? error.message : String(error)), {
-          name: 'UploadAjaxError',
-          status: 0,
-          method: options.method,
-          url: options.action
-        })
-      );
+      // 20261202-chenweihua：改为抛出，由 ElUpload 的 request.then(_, onError) 统一触发，
+      // 与成功路径对称；内部再调一次 onError 会重复弹错误提示。
+      throw Object.assign(new Error(error instanceof Error ? error.message : String(error)), {
+        name: 'UploadAjaxError',
+        status: 0,
+        method: options.method,
+        url: options.action
+      });
     }
   };
 }

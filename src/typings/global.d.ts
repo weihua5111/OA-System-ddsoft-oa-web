@@ -8,8 +8,12 @@ declare global {
     $loadingBar?: import('naive-ui').LoadingBarProviderInst;
     /** Dialog instance */
     $dialog?: import('naive-ui').DialogProviderInst;
-    /** Message instance */
-    $message?: import('naive-ui').MessageProviderInst;
+    /**
+     * Message instance
+     * 20261202-chenweihua：由 AppProvider 在 setup 里无条件赋值（app-provider.vue:18），
+     * 声明成可选会让全部调用点被迫写 `window.$message?.`，这里改为必填。
+     */
+    $message: import('naive-ui').MessageProviderInst;
     /** Notification instance */
     $notification?: import('naive-ui').NotificationProviderInst;
     /** Content loading */

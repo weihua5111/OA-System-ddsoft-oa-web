@@ -49,11 +49,52 @@ export function urgencyDisplay(raw?: string | null): UrgencyDisplay {
   return URGENCY_DISPLAY[key] || { label: key, type: 'default' };
 }
 
+/* 详情页入口 */
+
+/** 各列表页的字段名不统一（procId/procid、instId/instid），这里按同一份契约收口 */
+export interface FlowDetailUrlParams {
+  instId?: string | number | null;
+  procId?: string | number | null;
+  stepId?: string | number | null;
+  taskId?: string | number | null;
+  formId?: string | number | null;
+  frmVer?: string | number | null;
+}
+
+/**
+ * 生成流程详情页 URL。
+ *
+ * 20261202-修复：旧代码跳 `/flow/task/detail?...`，但路由表里从来没有 `/flow` 前缀，
+ * 点击必然 404。现行唯一入口是 builtin.ts 的 `/workflow/form-detail/:instanceId/:definitionId(.*)`，
+ * detail.vue 只从路径参数（或 query 的 instId/procId）取实例与定义 ID，
+ * stepId/taskId/formId/frmVer 仍走 query。start/readOnly/stepName 已不再被详情页读取，不再透传。
+ */
+function hasQueryValue(value: string | number | null | undefined): boolean {
+  return value !== undefined && value !== null && value !== '';
+}
+
+export function buildFlowDetailUrl(params: FlowDetailUrlParams): string {
+  const instId = String(params.instId ?? '');
+  const procId = String(params.procId ?? '');
+  const query = new URLSearchParams();
+  const pairs: [string, string | number | null | undefined][] = [
+    ['stepId', params.stepId],
+    ['taskId', params.taskId],
+    ['formId', params.formId],
+    ['frmVer', params.frmVer]
+  ];
+  for (const [key, value] of pairs) {
+    if (hasQueryValue(value)) query.set(key, String(value));
+  }
+  const path = `/workflow/form-detail/${encodeURIComponent(instId)}/${encodeURIComponent(procId)}`;
+  return query.toString() ? `${path}?${query}` : path;
+}
+
 /* 行字段兜底 */
 
-/** 已完成 / 已取消 / 已终止 / 已作废：终态不再显示残留办理人 */
+/** 已完成 / 已取消 / 已结束 / 已作废：终态不再显示残留办理人 */
 export function isEndedFlow(row: any): boolean {
-  if (row?.isEnd === 1) return true;
+  if (Number(row?.isEnd) === 1) return true;
   const status = Number(row?.status);
   // 20261130-chenweihua：4=已取消也是终态，漏掉会让取消的流程继续显示残留步骤办理人
   return status === 3 || status === 4 || status === 9 || status === 99;

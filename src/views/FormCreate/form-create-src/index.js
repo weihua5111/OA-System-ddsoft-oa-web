@@ -38,6 +38,8 @@ import LanguageInput from './components/language/LanguageInput.vue';
 import ValueInput from './components/ValueInput.vue';
 import formCreate, { designerForm } from './utils/form';
 import { createElUploadRequest } from '../form-create-upload';
+// 20261202-chenweihua：附件预览统一走全站入口，避免 fcUpload 默认分支 window.open(file.url) 拿到空值打开 about:blank
+import { openFilePreview } from '@/components/file-viewer';
 // 20261127-chenweihua：流程详情页按这份清单按需注册运行时控件，见 runtime-widgets.js 文件头
 import { RUNTIME_WIDGET_LOADERS } from './runtime-widgets';
 // 20260629-陈伟华-注册"运行时壳子"组件到 form-create 和 designerForm。
@@ -137,7 +139,21 @@ if (originUpload) {
     props: {
       ...originUpload.props,
       listType: { type: String, default: 'text' },
-      httpRequest: { type: Function, default: FcUploadHttpRequest }
+      httpRequest: { type: Function, default: FcUploadHttpRequest },
+      // 20261202-chenweihua：原组件默认预览分支在 listType=text 时直接 window.open(file.url)，
+      // 历史数据/回显对象常只有 fileHref 没有 url，取到 undefined → 打开 about:blank。
+      // 注入默认预览函数转调全站统一入口（内部做空值守卫与类型分流），设计器/运行时两条路径一并覆盖。
+      onPreview: {
+        type: Function,
+        default: function (file) {
+          const info = file && typeof file === 'object' ? file : {};
+          openFilePreview({
+            fileName: info.name || info.fileName || '文件',
+            fileHref: info.url || info.fileHref || '',
+            fileSize: info.size ?? info.fileSize ?? null
+          });
+        }
+      }
     },
     methods: {
       ...originUpload.methods,

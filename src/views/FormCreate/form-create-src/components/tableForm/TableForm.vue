@@ -461,6 +461,33 @@ export default {
   align-items: center;
 }
 
+/* 20261202-chenweihua：表格表单单元格里的控件按单元格宽度铺满
+   根因：fc-form-col 是 flex 容器，el-form-item 作为 inline-flex 子项默认按内容收缩；
+   content 虽写了 width:100%，但父级已经是内容宽，百分比没有可参照的宽度。
+   先让 form-item 吃掉整列，再让输入类控件自身占满 content。 */
+._fc-table-form ._fc-tf-table td .fc-form-col .el-form-item {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+._fc-table-form ._fc-tf-table td .el-form-item__content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-input,
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-textarea,
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-select,
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-input-number,
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-slider,
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-cascader,
+._fc-table-form ._fc-tf-table td .el-form-item__content > .el-date-editor {
+  width: 100%;
+  max-width: 100%;
+}
+
 /* 20261202-chenweihua：空的上传文件列表干掉 margin-top
    根因：Element Plus 的 .el-upload--text .el-upload-list 默认有 margin-top: 10px，
    即使 ul 里没有任何文件（没有 li），这个 margin 还会占位，

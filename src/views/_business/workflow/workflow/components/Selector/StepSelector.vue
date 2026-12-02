@@ -1722,8 +1722,8 @@ defineExpose({ show, setAddedUsers });
         <!-- 20261111-chenweihua：自由调转入口不显示动作类型选择，动作固定为「自由提交」 -->
         <div v-if="!freeMode" class="section">
           <div class="section-title-row">
-            <div class="section-title">选择动作类型</div>
-            <NTooltip placement="top" :show-arrow="true">
+            <div class="section-title"><span class="section-title-text">选择动作类型</span></div>
+            <NTooltip placement="right" :show-arrow="true" to="body">
               <template #trigger>
                 <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                   <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
@@ -1751,8 +1751,8 @@ defineExpose({ show, setAddedUsers });
                错误/空状态 NAlert 用 section-full-row 强制独占整行，不破坏布局。
 -->
           <div class="section-title-row">
-            <div class="section-title">选择下一步骤</div>
-            <NTooltip placement="top" :show-arrow="true">
+            <div class="section-title"><span class="section-title-text">选择下一步骤</span></div>
+            <NTooltip placement="right" :show-arrow="true" to="body">
               <template #trigger>
                 <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                   <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
@@ -1802,8 +1802,8 @@ defineExpose({ show, setAddedUsers });
                走和其他同模式一样的 section-title-row 样式。
 -->
           <div class="section-title-row">
-            <div class="section-title">选择退回方式</div>
-            <NTooltip placement="top" :show-arrow="true">
+            <div class="section-title"><span class="section-title-text">选择退回方式</span></div>
+            <NTooltip placement="right" :show-arrow="true" to="body">
               <template #trigger>
                 <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                   <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
@@ -1863,9 +1863,9 @@ defineExpose({ show, setAddedUsers });
                放不下时自动换行（与 next/reject 区域一致）。
 -->
           <div class="section-title-row">
-            <div class="section-title">自由选择步骤</div>
+            <div class="section-title"><span class="section-title-text">自由选择步骤</span></div>
             <!-- 20260803-新增：标题旁的 ? 图标 + tooltip，hover 展示说明文字，与 next/reject 区域一致 -->
-            <NTooltip placement="top" :show-arrow="true">
+            <NTooltip placement="right" :show-arrow="true" to="body">
               <template #trigger>
                 <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                   <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
@@ -1918,11 +1918,11 @@ defineExpose({ show, setAddedUsers });
         <template v-if="actionMode === 'next' || actionMode === 'free'">
           <!-- 选择主办人 -->
           <div v-if="stepConfig.showSponsor" class="section">
-            <div class="section-title">
-              <span>选择主办人</span>
-              <NTooltip placement="top" :show-arrow="true">
+            <div class="section-title section-title-inline-hint">
+              <span class="section-title-text">选择主办人</span>
+              <NTooltip placement="right" :show-arrow="true" to="body">
                 <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                  <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                     <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                   </NIcon>
                 </template>
@@ -1991,12 +1991,16 @@ defineExpose({ show, setAddedUsers });
                 </div>
               </div>
             </div>
-            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
-              暂无默认主办人{{
-                canAddSponsor ? '，请点击上方"添加"按钮选择' : '（步骤未配置默认经办人，将提交至系统兜底）'
-              }}
+            <!-- 20261201-chenweihua：去掉“暂无默认主办人…”提示文案；没有重试能力时整条也不占位置 -->
+            <NAlert
+              v-else-if="canReloadFromBackend"
+              type="info"
+              :show-icon="false"
+              class="compact-alert"
+              style="font-size: 12px"
+            >
               <!-- 20260802-新增：数据为空时给出重试按钮，区分后端接口问题 vs 配置问题 -->
-              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 6px" @click="reloadStepData">
+              <NButton size="tiny" style="margin-top: 6px" @click="reloadStepData">
                 <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载人员配置
               </NButton>
@@ -2005,11 +2009,11 @@ defineExpose({ show, setAddedUsers });
 
           <!-- 选择经办人（可选） -->
           <div v-if="stepConfig.showParticipant" class="section">
-            <div class="section-title">
-              <span>选择经办人</span>
-              <NTooltip placement="top" :show-arrow="true">
+            <div class="section-title section-title-inline-hint">
+              <span class="section-title-text">选择经办人</span>
+              <NTooltip placement="right" :show-arrow="true" to="body">
                 <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                  <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                     <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                   </NIcon>
                 </template>
@@ -2084,11 +2088,15 @@ defineExpose({ show, setAddedUsers });
                 </div>
               </NCheckboxGroup>
             </div>
-            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
-              暂无默认经办人{{
-                canAddParticipant ? '，请点击上方"添加"按钮选择' : '（未配置默认经办人，将提交至系统兜底）'
-              }}
-              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
+            <!-- 20261201-chenweihua：去掉“暂无默认经办人…”提示文案 -->
+            <NAlert
+              v-else-if="canReloadFromBackend"
+              type="info"
+              :show-icon="false"
+              class="compact-alert"
+              style="font-size: 12px"
+            >
+              <NButton size="tiny" style="margin-top: 4px" @click="reloadStepData">
                 <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载人员配置
               </NButton>
@@ -2097,11 +2105,11 @@ defineExpose({ show, setAddedUsers });
 
           <!-- 选择抄送人（可选） -->
           <div v-if="stepConfig.showCopyUser" class="section">
-            <div class="section-title">
-              <span>选择抄送人</span>
-              <NTooltip placement="top" :show-arrow="true">
+            <div class="section-title section-title-inline-hint">
+              <span class="section-title-text">选择抄送人</span>
+              <NTooltip placement="right" :show-arrow="true" to="body">
                 <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                  <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
                     <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                   </NIcon>
                 </template>
@@ -2158,9 +2166,15 @@ defineExpose({ show, setAddedUsers });
                 </div>
               </NCheckboxGroup>
             </div>
-            <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
-              暂无默认抄送人{{ canAddCopy ? '，请点击上方"添加"按钮选择' : '（未配置默认人员，无法自选）' }}
-              <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
+            <!-- 20261201-chenweihua：去掉“暂无默认抄送人…”提示文案 -->
+            <NAlert
+              v-else-if="canReloadFromBackend"
+              type="info"
+              :show-icon="false"
+              class="compact-alert"
+              style="font-size: 12px"
+            >
+              <NButton size="tiny" style="margin-top: 4px" @click="reloadStepData">
                 <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载人员配置
               </NButton>
@@ -2170,7 +2184,7 @@ defineExpose({ show, setAddedUsers });
 
         <!-- 通知消息 -->
         <div class="section">
-          <div class="section-title">通知消息</div>
+          <div class="section-title"><span class="section-title-text">通知消息</span></div>
           <NInput v-model:value="noticeMessage" type="textarea" :rows="2" placeholder="填写通知消息内容..." />
         </div>
 
@@ -2242,6 +2256,14 @@ defineExpose({ show, setAddedUsers });
   font-weight: 600;
   color: var(--n-text-color);
   margin-bottom: 2px;
+}
+
+/* 20261202-chenweihua：标题文字固定 84px（最长 6 个汉字）并右对齐，
+   让所有标题最后一个字落在同一竖线；问号/添加等控件仍跟在标题右侧，整体位置不变。 */
+.section-title-text {
+  display: inline-block;
+  width: 84px;
+  text-align: right;
 }
 
 /* 20260731-调整：去掉所有 NDivider 的上下 margin，让分割线更紧凑
@@ -2414,6 +2436,16 @@ defineExpose({ show, setAddedUsers });
   flex-shrink: 0;
 }
 
+/* 20261202-chenweihua：普通 section 内标题（主办人/经办人/抄送人）改为 flex，
+   图标固定 12px 间距，与 section-title-row 的 gap 一致，使全部标题问号竖在同一条线上。 */
+.section-title-inline-hint {
+  display: flex;
+  align-items: center;
+}
+.section-title-inline-hint .section-title-hint-trigger {
+  margin-left: 12px;
+}
+
 /* 20260803-新增：动作类型 radio 组（下一步/退回/自由提交）紧贴标题右侧、与标题垂直居中。
    重置 NRadioGroup 默认 display 为 inline-flex，并清除它自己的 margin/padding，
    否则会出现"radio 与标题中间一大段空白"的视觉问题。 */
@@ -2465,6 +2497,15 @@ defineExpose({ show, setAddedUsers });
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
+  /* 20261202-chenweihua：统一所有标题问号图标的实际渲染尺寸，不受 NIcon size 写法差异影响 */
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+.section-title-hint-trigger > svg {
+  width: 14px !important;
+  height: 14px !important;
 }
 .section-title-hint-trigger:hover {
   color: #18a058;

@@ -255,4 +255,12 @@ export default {
 ._fc-table.is-table-form .el-date-editor {
   width: 100%;
 }
+
+/* 20261202-chenweihua：表格布局里的附件按钮靠左
+   根因：._fc-table td 的 text-align:center 会被上传控件的 content 继承，
+   跨列单元格（如 slot:"5:0" 整行）里「点击上传」按钮被推到中间、与左侧 label 脱节。
+   只作用于上传容器，不影响表格里其它仍需居中的 inline 控件。 */
+._fc-table td ._fc-upload {
+  text-align: left;
+}
 </style>

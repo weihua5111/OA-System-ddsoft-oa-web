@@ -42,6 +42,7 @@ import type { FlowCategory } from '@/service/api/workflow/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { measureActionColumn as measureActionColumnWidth } from '@/utils/workflow/actionColumnWidth';
 import {
+  buildFlowDetailUrl,
   ensureFlowUserDisplayNames,
   flowCurrentHandlerOf,
   flowCurrentStepOf,
@@ -497,14 +498,19 @@ function handleReset() {
   loadData();
 }
 
-/** 查看流程 */
+/** 查看流程：统一走公共 URL 构造函数，旧 /flow/task/detail 路由已移除 */
 function handleView(row: any) {
-  const url = `/flow/task/detail?flowId=${row.procid}&stepId=${row.stepid}&formId=${row.formid}&frmVer=${
-    row.frmver
-  }&instId=${row.instid}&taskId=${row.taskid}&stepName=${row.curstep}&start=${
-    row.status === 1 ? 'true' : 'false'
-  }&readOnly=${row.status === 3 ? 'true' : 'false'}`;
-  window.open(url, '_blank');
+  window.open(
+    buildFlowDetailUrl({
+      instId: row.instid,
+      procId: row.procid,
+      stepId: row.stepid,
+      taskId: row.taskid,
+      formId: row.formid,
+      frmVer: row.frmver
+    }),
+    '_blank'
+  );
 }
 
 /** 收回流程 */

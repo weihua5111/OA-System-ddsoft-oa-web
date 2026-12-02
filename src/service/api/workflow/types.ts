@@ -714,6 +714,8 @@ export interface FlowProfile {
   showRelatedDataFlag?: boolean;
   /** 意见反馈是否可见 */
   showOpinionFlag?: boolean;
+  /** 20261201-chenweihua：当前步骤是否配置拼接项；明确为 false 时前端跳过拼接请求 */
+  hasSplicing?: boolean;
   /** 意见展示样式（1=步骤后，2=步骤前） */
   opinionStyle?: number | string;
   /** PC表单标题是否可见 */

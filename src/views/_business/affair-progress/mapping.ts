@@ -7,7 +7,7 @@ import type { AffairTask } from '@/types/api/affair-progress';
  *       （TaskVO 无该字段，步骤/时间线接口在现有数据上返回空，写死数字等于假数据）。
  */
 
-/** 沿用页面既有三档配色；approved 档承载「已终止 / 已作废 / 已挂起」，文案仍如实显示真实状态 */
+/** 沿用页面既有三档配色；approved 档承载「已结束 / 已作废 / 已挂起」，文案仍如实显示真实状态 */
 export type AffairStatusKey = 'processing' | 'approved' | 'finished';
 
 export interface AffairCard {
@@ -36,7 +36,7 @@ function firstText(...values: (string | null | undefined)[]): string {
 function resolveStatus(task: AffairTask): { key: AffairStatusKey; text: string } {
   const status = Number(task.status);
   if (status === 3 || Number(task.isEnd) === 1) return { key: 'finished', text: '已办结' };
-  if (status === 9) return { key: 'approved', text: '已终止' };
+  if (status === 9) return { key: 'approved', text: '已结束' };
   if (status === 99) return { key: 'approved', text: '已作废' };
   // 挂起由 hold_up_status 表达；status=2 是执行中，沿用进行中档位
   if (Number(task.holdUpStatus) === 1) return { key: 'approved', text: '已挂起' };

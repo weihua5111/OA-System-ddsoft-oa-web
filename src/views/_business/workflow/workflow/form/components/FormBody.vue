@@ -723,8 +723,10 @@ function buildLoadFailReport(
 
 const bizFormData = ref<Record<string, any>>({});
 const bizFormLoaded = ref(false);
-// Map 记录每个 instId 是否已加载，避免组件 unmount/mount 时丢失状态
-const loadedInstIds = new Set<string>();
+// 20261201-chenweihua：按「实例 + 步骤 + 表单清单」去重。原 Set 只认 instId，
+// 实例 watch 与步骤 watch 会在 profile 回来时同时触发，同一实例连发两轮取数。
+const loadedFormKeys = new Set<string>();
+let loadingFormKey = '';
 let loadingPromise: Promise<void> | null = null;
 
 /**
@@ -819,6 +821,13 @@ const tableInstId = computed(() => {
   return String(p?.instanceId || p?.instId || '').trim();
 });
 
+/** 20261201-chenweihua：同一实例切步骤要重载，切 tab 不重载；把两者拼成唯一键 */
+function formLoadKey(cfg: any): string {
+  const stepKey = String(cfg?.currentStepId || props.stepId || '');
+  const formsKey = formList.value.map((f: any) => `${f?.tabKey}:${f?.formVersion ?? ''}`).join(',');
+  return `${tableInstId.value}|${stepKey}|${formsKey}`;
+}
+
 async function loadBizFormData(): Promise<void> {
   const cfg: any = (props.profile as any)?.formConfig;
   const instId: string | undefined = tableInstId.value || undefined;
@@ -840,14 +849,13 @@ async function loadBizFormData(): Promise<void> {
   // 避免「模板渲染用新规则、取数用 lastIndexOf 旧规则」在源表单 ID 含下划线时解析出两张不同的表。
   const realFormId: any = normalizeRealFormId(cfg.formId);
 
-  // 同一个 instId 不重复加载
-  if (loadedInstIds.has(instId)) return;
-  // 已有请求在飞行中 → 复用 promise
-  if (loadingPromise) {
-    return loadingPromise;
-  }
+  const key = formLoadKey(cfg);
+  if (loadedFormKeys.has(key)) return;
+  // 已有同一批表单在飞行中 → 复用 promise，避免 profile 回来时双 watch 连发
+  if (loadingPromise && loadingFormKey === key) return loadingPromise;
 
-  loadedInstIds.add(instId);
+  loadedFormKeys.add(key);
+  loadingFormKey = key;
 
   const fv = cfg.formVersion;
   let version: number | undefined;
@@ -903,7 +911,7 @@ async function loadBizFormData(): Promise<void> {
     } catch (e) {
       console.warn('[FormBody] 物理业务表加载失败（不影响 Flowable 变量 fallback）:', e);
       // 失败时不算 loaded，允许下次重试
-      loadedInstIds.delete(instId);
+      loadedFormKeys.delete(loadingFormKey);
       // 20260801-诊断上报：加载异常（401 的成因判定在 buildLoadFailReport 里）
       emit('diag-load', buildLoadFailReport(seed, e));
     } finally {
@@ -923,9 +931,11 @@ async function loadBizFormData(): Promise<void> {
  * 全部加载完才置 bizFormLoaded，避免半加载状态被后续逻辑当成「已加载」。
  */
 async function loadMultiFormData(cfg: any, instId: string): Promise<void> {
-  if (loadedInstIds.has(instId)) return;
-  if (loadingPromise) return loadingPromise;
-  loadedInstIds.add(instId);
+  const key = formLoadKey(cfg);
+  if (loadedFormKeys.has(key)) return;
+  if (loadingPromise && loadingFormKey === key) return loadingPromise;
+  loadedFormKeys.add(key);
+  loadingFormKey = key;
 
   loadingPromise = (async () => {
     await Promise.all(formList.value.map((form: any) => loadOneFormData(form, cfg, instId)));
@@ -939,7 +949,7 @@ async function loadMultiFormData(cfg: any, instId: string): Promise<void> {
 
 /**
  * 20261110-chenweihua：加载单张表单的业务数据（多表单场景）。
- * 单张失败只记 warn，不连累其他表单展示；也不删 loadedInstIds，避免失败时被反复重试打爆接口。
+ * 单张失败只记 warn，不连累其他表单展示；也不删 loadedFormKeys，避免失败时被反复重试打爆接口。
  */
 async function loadOneFormData(form: any, cfg: any, instId: string): Promise<void> {
   // 20261111-chenweihua：oa-office（type=7）没有 fd_<formId> 业务表，
@@ -973,49 +983,28 @@ async function loadOneFormData(form: any, cfg: any, instId: string): Promise<voi
   }
 }
 
-// 监听实例 ID 变化时重新加载（同一个 instId 只加载一次）。实例 ID 口径见 tableInstId
-watch(
-  () => tableInstId.value,
-  newInstId => {
-    if (newInstId && !loadedInstIds.has(newInstId)) {
-      loadBizFormData();
-    }
-  },
-  { immediate: true }
-);
-
 /**
- * 20261110-chenweihua：步骤切换 / 表单配置变化时重新取数。
- *
- * 同一次流程实例（instId 不变）里点不同步骤，生效步骤和表单清单都会变，
- * 但上面的 instanceId watch 只认 instId，会一直复用第一次加载的数据 ——
- * 表现就是「点了另一个步骤，表单还是上一步的（共享表单尤其明显，读的是源步骤的行）」。
- * 这里用「当前步骤 + 表单清单」作为变化信号，信号变了就清掉加载标记重新取。
- * 单表单同样受益，不会再多一次请求（信号没变时 watch 不触发）。
+ * 20261201-chenweihua：实例、步骤、表单清单合成一个信号，替代原来两个 watch。
+ * 原先实例 watch 与步骤 watch 在 profile 回来时同时触发，同一批表单连发两轮；
+ * 合并后切实例/切步骤照常重载，切 tab 与 profile 刷新不重载，用户已输入的值不被覆盖。
  */
 watch(
-  () => {
-    const cfg: any = (props.profile as any)?.formConfig;
-    // stepKey 优先用后端回填的 currentStepId，缺失时退回 props.stepId（同一份「当前点击步骤」）
-    const stepKey = String(cfg?.currentStepId || props.stepId || '');
-    const formKey = formList.value.map((f: any) => `${f.tabKey}:${f.formVersion ?? ''}`).join(',');
-    return `${stepKey}|${formKey}`;
-  },
-  async () => {
-    if (!tableInstId.value) return;
-    // 上一次请求还在飞行中：先等它结束，否则它会把「上一步的数据」写进刚清空的缓存，
-    // 而本步骤的重新加载又被 loadingPromise 挡掉，最终停在上一步的内容
+  () => formLoadKey((props.profile as any)?.formConfig),
+  async key => {
+    if (!tableInstId.value || formList.value.length === 0) return;
+    if (loadingFormKey === key) return;
     if (loadingPromise) {
       await loadingPromise.catch(() => undefined);
     }
-    // 清掉「已加载」标记、单表单数据与多表单行缓存，让 loadBizFormData 真正重新取一次。
-    // 单表单也要清 bizFormData：否则新步骤的渲染实例会先挂载上一步的数据（切步骤瞬间显示错值）。
-    loadedInstIds.clear();
+    if (loadedFormKeys.has(key)) return;
+    // 新步骤先清干净旧数据，避免渲染实例短暂挂上上一步的值
+    loadedFormKeys.clear();
     bizFormData.value = {};
     bizFormDataMap.value = {};
     bizFormLoaded.value = false;
     loadBizFormData();
-  }
+  },
+  { immediate: true }
 );
 
 /**

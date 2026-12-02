@@ -181,7 +181,7 @@ const columns = computed<DataTableColumns<ProcessListItem>>(() => [
         '1': { type: 'info', text: '进行中' },
         '2': { type: 'warning', text: '办理中' },
         '3': { type: 'success', text: '已完成' },
-        '9': { type: 'error', text: '已终止' },
+        '9': { type: 'error', text: '已结束' },
         '99': { type: 'error', text: '已作废' }
       };
       const config = statusMap[row.status || ''] || { type: 'info', text: '进行中' };

@@ -20,6 +20,7 @@ import { getRouteName, getRoutePath } from '@/router/elegant/transform';
 import { isAuthFailure, useAuthStore } from '../auth';
 import { getToken } from '../auth/shared';
 import { useTabStore } from '../tab';
+import { mergeAdoptedShellRoute } from './adopted-shell';
 import { extendedViews } from './extended-views';
 import {
   deduplicateBreadcrumbs,
@@ -257,12 +258,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     if (!SHELL_MENU_PATHS.has(normalized.slice(1))) return undefined;
     const shell = constantRoutes.value.find(item => item.path === normalized && item.children?.length);
     if (!shell) return undefined;
-    // 采纳后不走 parseRouter，须自行还原后端 visible=1 的隐藏语义
-    const hidden = (route as { hidden?: boolean }).hidden === true;
-    return {
-      ...shell,
-      meta: { ...shell.meta, ...route.meta, constant: true, hideInMenu: hidden } as NonNullable<ElegantConstRoute['meta']>
-    };
+    return mergeAdoptedShellRoute(shell, route);
   }
 
   function addAuthRoutes(routes: ElegantConstRoute[]) {
@@ -349,12 +345,10 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // 下面这行直接抛 `Cannot read properties of undefined (reading 'startsWith')`，
     // 异常穿透 initAuthRoute → 路由守卫 catch → 无限跳登录页（登录页因此永不渲染）。
     // 回退顺序：title → name → 占位文案，保证菜单总能显示点东西而不是整站崩。
-    // 20261128：`route.meta ||= {}` 不会让 TS 收窄属性访问，这里落成局部 const 别名，
-    // 后续统一用 meta 读写（同一个对象引用，运行时行为不变）。
-    if (!route.meta) {
-      route.meta = { title: '' };
-    }
-    const meta = route.meta ?? (route.meta = { title: '' });
+    // 20261128：`route.meta ||= {}` 不会让 TS 收窄属性访问，这里落成局部 const 别名并断言非空，
+    // 后续统一用 meta 读写（同一个对象引用，运行时行为不变）。空值兜底用 ??=，满足 lint 规则。
+    route.meta ??= { title: '' };
+    const meta = route.meta as NonNullable<ElegantConstRoute['meta']>;
     if (typeof meta.title !== 'string' || !meta.title) {
       meta.title = typeof route.name === 'string' && route.name ? route.name : '未命名菜单';
     }
