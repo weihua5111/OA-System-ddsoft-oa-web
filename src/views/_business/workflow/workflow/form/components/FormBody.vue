@@ -47,6 +47,7 @@ import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 // 20261110-chenweihua：静态附件/头像路径归一化（禁止再手工拼 /api）
 import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url';
+import { openFilePreview } from '@/components/file-viewer';
 // 20261111-chenweihua：oa-office 表单（type=7）以同源 iframe 承载文档编辑器，
 // 字段来自文档内容控件、formDesign 里没有对应结构，因此不能走 form-create。
 import OaOfficePreview from '@/components/file-viewer/OaOfficePreview.vue';
@@ -198,6 +199,28 @@ function attUrl(att: any): string {
 /** 20261110-chenweihua：附件名兜底（同上，兼容 filename / name 两种键名） */
 function attName(att: any): string {
   return att?.filename || att?.name || '';
+}
+
+/**
+ * 20261202-chenweihua-修复：点附件名会同时开出「新窗口预览 + 当前页弹窗预览」两份。
+ *
+ * 原实现靠 file-viewer 的全局点击拦截（file-preview-auto 的 document 捕获监听）接管
+ * a[href] 的默认跳转再转预览；该链路出现重复触发时（开发期热更新可能装出多份监听），
+ * 拦截器开的独立预览标签页与兜底弹层就会一起冒出来。
+ * 改为链接自带 data-no-file-preview 让全局拦截器直接跳过，点击只走下面这一个显式入口：
+ * openFilePreview 内部按类型分流 —— Office 开独立预览页成功即返回，不再落当前页弹层，
+ * 天然保证「一次点击只有一份预览」。中间存在路由（无地址）时不动默认行为。
+ */
+function previewAtt(e: MouseEvent, att: any) {
+  const url = attUrl(att);
+  if (!url) return;
+  e.preventDefault();
+  openFilePreview({
+    fileName: attName(att) || '文件',
+    fileHref: url,
+    fileId: att?.fileId || null,
+    fileSize: att?.fileSize ?? att?.filesize ?? null
+  });
 }
 
 // props 的 list 类字段访问 .length 前统一用 ?? [] 兜底，防止父组件首次渲染或接口失败时传 undefined 导致渲染崩溃
@@ -1511,7 +1534,9 @@ defineExpose({
         <!-- 附件列表 -->
         <div class="wf-accessory">
           <div v-for="att in safeAttachmentList" :key="att.id" class="wf-att-item">
-            <a :href="attUrl(att) || 'javascript:;'" target="_blank">
+            <!-- 20261202-chenweihua：data-no-file-preview 让全局自动预览拦截跳过本链接，
+                 点击统一走 previewAtt 单通道（见 previewAtt 注释） -->
+            <a :href="attUrl(att) || 'javascript:;'" target="_blank" data-no-file-preview @click="previewAtt($event, att)">
               <AttachIcon />
               <span class="wf-att-name">
                 {{ attName(att) + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
@@ -1680,7 +1705,13 @@ defineExpose({
           <div v-if="opi.attachments && opi.attachments.length > 0" class="wf-opi-attachments">
             <span style="font-weight: bold">附件:</span>
             <div v-for="att in opi.attachments" :key="att.id" class="wf-opi-att-item">
-              <a :href="attUrl(att) || 'javascript:;'" target="_blank">
+              <!-- 20261202-chenweihua：与公共附件同口径，单通道预览，避免双开 -->
+              <a
+                :href="attUrl(att) || 'javascript:;'"
+                target="_blank"
+                data-no-file-preview
+                @click="previewAtt($event, att)"
+              >
                 <!-- 20261110-chenweihua：内联 SVG 图标，避免 iconify 数据未就绪时渲染空图 -->
                 <AttachIcon />
                 {{ attName(att) }}
