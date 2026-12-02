@@ -49,6 +49,9 @@ const noticeNum = computed(
   () => (unreadCount.value || 0) + (systemDesignStore.totalUnread || 0) - assistantMirroredUnread.value
 );
 
+/** 20261202-chenweihua：IM 聊天未读数，用于按钮文案 "打开聊天(N)" */
+const imUnreadNum = computed(() => systemDesignStore.totalUnread || 0);
+
 /** 弹窗内显示的消息列表（最多 10 条） */
 const displayNotices = computed(() => state.value.notices.slice(0, 10));
 
@@ -180,7 +183,7 @@ onMounted(() => {
               show = false;
             "
           >
-            打开消息
+            打开聊天{{ imUnreadNum > 0 ? `(${imUnreadNum})` : '' }}
           </NButton>
           <NButton type="primary" size="small" @click="toAllNotifications">查看全部</NButton>
         </div>
