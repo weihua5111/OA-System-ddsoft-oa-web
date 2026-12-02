@@ -14,6 +14,8 @@ defineOptions({
 interface Props {
   /** Whether to show the title */
   showTitle?: boolean;
+  /** 20261203-chenweihua：去掉左内边距（顶栏顶部类布局下 logo 紧贴左侧应用按钮时由父组件开启） */
+  flushLeft?: boolean;
 }
 
 /** 站点设置 store：系统标题 + 自定义 Logo（空则显示默认 SystemLogo） */
@@ -26,7 +28,11 @@ const displayTitle = computed(() => siteStore.title || $t('system.title'));
 </script>
 
 <template>
-  <RouterLink to="/" class="w-full flex items-center justify-start overflow-hidden whitespace-nowrap pl-16px">
+  <RouterLink
+    to="/"
+    class="w-full flex items-center justify-start overflow-hidden whitespace-nowrap"
+    :class="flushLeft ? 'pl-0' : 'pl-16px'"
+  >
     <img
       v-if="siteStore.logoUrl"
       :src="siteStore.logoUrl"

@@ -68,7 +68,12 @@ const isTopLayout = computed(() =>
          app-launcher-flush 使按钮右内边距为 0（svg 紧贴按钮右缘） 
 -->
     <AppLauncher v-if="showLeftApp && isTopLayout" position="left" class="app-launcher-flush" />
-    <GlobalLogo v-if="showLogo" class="h-full" :style="{ width: themeStore.sider.width + 'px' }" />
+    <GlobalLogo
+      v-if="showLogo"
+      class="h-full"
+      :flush-left="isTopLayout"
+      :style="{ width: themeStore.sider.width + 'px' }"
+    />
     <!-- 20261117-chenweihua：配置了左侧应用按钮时接管折叠按钮位（折叠功能仍保留在侧栏把手） -->
     <!-- 20261203-chenweihua：左侧类布局时应用按钮维持 logo 右侧原位不动 -->
     <AppLauncher v-if="showLeftApp && !isTopLayout" position="left" />
