@@ -533,6 +533,10 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 12px;
   z-index: 2;
+  /* 20261202-chenweihua：加载期遮罩加实色底。iframe 与预检并行加载，通道不可用时
+     iframe 里会先渲染出 nginx 404 这类原始错误页，再降级到兼容阅读器——
+     用户会先看到一段突兀的报错。遮罩盖住加载期，直到就绪或判定失败切走 */
+  background: var(--surface-bg-color, #fff);
 }
 
 .oa-office-preview__hint {
