@@ -272,7 +272,10 @@ export function useDefinitionActions(options: {
       query: {
         definitionId: row.id,
         procVersion: (row as DefinitionRow).procVersion ?? row.version ?? '',
-        ...(modelKey ? { modelKey } : {})
+        ...(modelKey ? { modelKey } : {}),
+        // 20261202-chenweihua：新窗口打开属于「直接访问」，补 _full=1 走全屏分支不带导航框架；
+        // 与 _nav=1（强制框架）是互斥的两种打开方式，互不影响
+        _full: '1'
       }
     });
     window.open(href, '_blank');
@@ -307,7 +310,8 @@ export function useDefinitionActions(options: {
   function handleHallConfig(row: FlowDefinition) {
     const url = router.resolve({
       path: '/workflow/workflow/hall-config',
-      query: { definitionId: row.id, name: row.name }
+      // 20261202-chenweihua：新窗口打开补 _full=1 全屏无导航（与 _nav=1 强制框架互不影响）
+      query: { definitionId: row.id, name: row.name, _full: '1' }
     });
     window.open(url.href, '_blank');
     recordModelOpLog(row, 'hallConfig');
@@ -645,7 +649,8 @@ export function useDefinitionActions(options: {
   function handleSimpleFlowEditor(row: FlowDefinition) {
     const url = router.resolve({
       path: '/workflow/workflow/simple-flow-editor',
-      query: { definitionId: row.id, name: row.name }
+      // 20261202-chenweihua：新窗口打开补 _full=1 全屏无导航（与 _nav=1 强制框架互不影响）
+      query: { definitionId: row.id, name: row.name, _full: '1' }
     });
     window.open(url.href, '_blank');
   }
