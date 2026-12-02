@@ -58,11 +58,6 @@ function getAvatarUrl(message: SysMessage): string {
   return '';
 }
 
-function getAvatarFallbackText(message: SysMessage): string {
-  const name = String(message.userName || message.moduleName || '').trim();
-  return name ? name.slice(0, 1) : '知';
-}
-
 function isChecked(message: SysMessage): boolean {
   return props.checkedMessages.some(m => m.id === message.id);
 }
@@ -138,8 +133,12 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
           </div>
           <div class="message-avatar">
             <NAvatar v-if="getAvatarUrl(message)" :src="getAvatarUrl(message)" :size="40" round />
+            <!--
+ 20261202-chenweihua：跟 NotificationPopup / MessageMini / MessageTabs 统一，
+                 无头像时显示 robot 图标（之前用 userName 首字 fallback 显示 "助" / "系" 很丑） 
+-->
             <div v-else class="avatar-placeholder" :title="message.userName || '系统通知'">
-              <span class="avatar-placeholder-text">{{ getAvatarFallbackText(message) }}</span>
+              <SvgIcon local-icon="robot" class="robot-icon" />
             </div>
             <span v-if="message.readFlag === '0'" class="unread-dot"></span>
           </div>
@@ -296,12 +295,10 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
         justify-content: center;
         align-items: center;
 
-        .avatar-placeholder-text {
-          font-size: 14px;
-          font-weight: 600;
-          line-height: 1;
+        /* 20261202-chenweihua：robot 图标（40px 圆头像用 22px 图标，白色匹配渐变蓝背景） */
+        .robot-icon {
+          font-size: 22px;
           color: #fff;
-          user-select: none;
         }
       }
 
