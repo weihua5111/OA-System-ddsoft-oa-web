@@ -1175,4 +1175,16 @@ onMounted(() => {
   color: #999 !important;
   background-color: #f5f5f5 !important;
 }
+
+/*
+  20261202-chenweihua：操作列按钮白底（与 approval/index.vue 同口径）。
+  naive 默认 --n-color: #0000 全透明，default-type 按钮给白底 + hover 稍灰。
+  只作用于操作列，其它按钮不受影响。
+*/
+:deep(td[data-col-key='actions'] .n-button--default-type) {
+  background-color: #fff !important;
+}
+:deep(td[data-col-key='actions'] .n-button--default-type:hover) {
+  background-color: rgba(247, 247, 250, 1) !important;
+}
 </style>

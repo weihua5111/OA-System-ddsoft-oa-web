@@ -1092,7 +1092,11 @@ onBeforeRouteUpdate(to => {
     <!-- 右侧主内容 -->
     <NCard :bordered="false" class="approval-card h-full" content-class="approval-card-content">
       <!-- 顶部Tab + 筛选表单（同一行，顶部对齐） -->
-      <div class="flex items-start justify-between">
+      <!--
+ 20261202-chenweihua：justify-between 让 Tab 和筛选拉到容器两头，中间大片空白。
+           改 gap-2 justify-start：两边紧挨、间距紧凑，与流程详情页顶栏布局一致 
+-->
+      <div class="flex items-start gap-2">
         <!-- 左侧Tab -->
         <NTabs v-model:value="activeTab" type="bar" animated class="approval-tabs pt-1" @update:value="handleTabChange">
           <NTabPane name="todo">
@@ -1348,6 +1352,19 @@ onBeforeRouteUpdate(to => {
 .approval-card :deep(td[data-col-key='actions'] .n-button) {
   padding-left: 6px !important;
   padding-right: 6px !important;
+}
+
+/*
+  20261202-chenweihua：操作列按钮白底。
+  naive 默认 --n-color: #0000（全透明），表格行底色透出来像没背景。
+  default-type 按钮（加签/委托/收回/催办/查看等非 primary 蓝底的）统一给白底 + hover 稍灰，
+  与 naive default-type 的语义一致但视觉上更像"实心按钮"。只作用于操作列，其它页面不受影响。
+*/
+.approval-card :deep(td[data-col-key='actions'] .n-button--default-type) {
+  background-color: #fff !important;
+}
+.approval-card :deep(td[data-col-key='actions'] .n-button--default-type:hover) {
+  background-color: rgba(247, 247, 250, 1) !important;
 }
 
 /*
