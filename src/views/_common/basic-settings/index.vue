@@ -533,16 +533,7 @@ const menuList = [
     name: '信息系统设置',
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>'
   },
-  {
-    key: 'lab',
-    name: '实验室',
-    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M7 16h10"/><path d="M9 2h6"/><path d="M8.5 16a5.5 5.5 0 0 1-5.5-5.5C3 8.76 7 6.69 9 7v2.19L4.22 17A2 2 0 0 0 6 20h12a2 2 0 0 0 1.78-2.94L15 9.19V7c2 .69 6 2.76 6 3.5a5.5 5.5 0 0 1-5.5 5.5z"/></svg>'
-  },
-  {
-    key: 'about',
-    name: '关于系统 1.0.0',
-    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
-  },
+  // 20261202-chenweihua：「实验室」「关于系统 1.0.0」按用户要求删除
   // 20260820-来自 /personal/setting 的全部配置（key 加 ps: 前缀避免冲突，右侧复用其 modules 组件）
   ...PS_MENUS.map(item => ({ key: `ps:${item.key}`, name: item.name, icon: PS_ICON }))
 ];
