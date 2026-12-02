@@ -348,6 +348,8 @@ const formBodyRef = ref<{
   flushOaOfficeForms?: () => Promise<void>;
   /** 20261127-chenweihua：字段名 → 中文标题（操作日志显示中文字段名用） */
   getFieldLabels?: () => Record<string, string>;
+  /** 20261202-chenweihua：进入步骤时从后端加载的原始表单数据（操作日志 diff 基线用） */
+  getLoadedFormData?: () => Record<string, any>;
 } | null>(null);
 
 // 20260723-新增：操作日志 diff 追踪
@@ -360,6 +362,13 @@ const initAttachmentList = ref<string[]>([]);
 const initOpinionTxt = ref<string>('');
 /** 快照是否已初始化（避免每次 loadProfile 都重置） */
 const snapshotInitialized = ref(false);
+/**
+ * 20261202-chenweihua：表单 diff 基线（initFormData）是否已建立。
+ * initFormData 过去只在暂存成功后才赋值，进入流程时的初始快照从未建立——
+ * 首次暂存/提交的 diff 对象是空 {}，会把所有有值字段记成"新增"。
+ * ensureFormBaseline 在每次写日志前按需补建（数据源为 FormBody 已加载的原始值）。
+ */
+const formBaselineReady = ref(false);
 /**
  * 20261127-chenweihua：操作日志面板用的「字段名 → 中文名」映射。
  * 打开日志抽屉时计算一次（见 seeProcInstLog），历史日志里的裸字段名靠它翻译。
@@ -471,6 +480,143 @@ function buildFormFieldLabels(): Record<string, string> {
 }
 
 /**
+ * 20261202-chenweihua：首次写日志前补建表单 diff 基线。
+ * 数据源是 FormBody.getLoadedFormData()（进入当前步骤时后端加载的原始值，不含用户编辑），
+ * 与「进入流程时保存初始状态」的语义一致。切步骤时基线会重置（见 handleStepClick），
+ * 暂存成功后基线刷新为保存值（见 savedraft）。
+ */
+function ensureFormBaseline() {
+  if (formBaselineReady.value) return;
+  const loaded = formBodyRef.value?.getLoadedFormData?.() || {};
+  initFormData.value = deepClone(loaded);
+  formBaselineReady.value = true;
+}
+
+/**
+ * 20261202-chenweihua：取当前全部表单数据（多表单逐张合并，与 savedraft 的 finalFormData 同口径）。
+ */
+function collectCurrentFormData(): Record<string, any> {
+  const entryList: FormDataEntry[] = formBodyRef.value?.getFormDataList?.() ?? [];
+  if (entryList.length > 0) {
+    return entryList.reduce((acc: Record<string, any>, entry) => Object.assign(acc, entry.data || {}), {});
+  }
+  return formBodyRef.value?.getFormData?.() ?? {};
+}
+
+/**
+ * 20261202-chenweihua：计算自基线以来的表单字段变更（暂存与提交日志共用同一口径）。
+ */
+function calcCurrentFormChanges(): FormFieldChangeItem[] {
+  ensureFormBaseline();
+  return calcFormFieldChanges(initFormData.value, collectCurrentFormData(), buildFormFieldLabels());
+}
+
+/** 20261202-chenweihua：值 → 日志字符串（deepStrip 去响应式包装后 JSON 序列化，失败退回 String）。 */
+function safeJsonStr(v: any): string {
+  _resetSeen();
+  try {
+    return JSON.stringify(deepStrip(v));
+  } catch {
+    return String(v);
+  }
+}
+
+/** 20261202-chenweihua：null/undefined/'' 统一记为空串（与日志面板"已清空/新增"的判断口径一致）。 */
+function strOrEmpty(v: any): string {
+  return v === null || v === undefined || v === '' ? '' : safeJsonStr(v);
+}
+
+interface FormFieldChangeItem {
+  field: string;
+  label: string;
+  before: string;
+  after: string;
+  /** 20260801：过大嵌套对象只记摘要（子表单展开后的行级条目不带此标记） */
+  large?: boolean;
+}
+
+/**
+ * 20261202-chenweihua：子表单（type=dynamic/FcDynamic，值为「行对象数组」）按行、按字段展开 diff。
+ * <p>旧逻辑把整组数组值判为"过大嵌套对象"，日志只记 Array(n) → Array(m)（已省略详情），
+ * 用户看不到子表单改了哪行哪列。展开规则：</p>
+ * <ul>
+ *   <li>整行新增/删除 → 记一条「子表单-第N行」，行内容为 JSON（面板有截断）；</li>
+ *   <li>行内字段变化 → 记一条「子表单标题-第N行-字段标题: 旧值 → 新值」，
+ *       内层字段中文标题复用渲染器递归收集的 fieldLabels；</li>
+ *   <li>基本值行（非对象）或结构不对称 → 整行记一条。</li>
+ * </ul>
+ * <p>仅当数组元素含对象时才走本展开；普通多选（元素是基本值）仍走整值 diff，
+ * 避免把下拉多选拆成"第N行"误导用户。</p>
+ */
+function pushArrayFieldChanges(ctx: {
+  changes: FormFieldChangeItem[];
+  key: string;
+  title: string;
+  before: any;
+  after: any;
+  fieldLabels?: Record<string, string>;
+}) {
+  const { changes, key, title, before, after, fieldLabels } = ctx;
+  const isObj = (v: any) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const bArr = Array.isArray(before) ? before : [];
+  const aArr = Array.isArray(after) ? after : [];
+  const maxLen = Math.max(bArr.length, aArr.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    const b = bArr[i];
+    const a = aArr[i];
+    // 整行新增 / 整行删除
+    // field 统一存子表单自身的字段名（面板显示为「字段名（label）」，复合行号信息已在 label 里）
+    if (b === undefined || a === undefined) {
+      changes.push({
+        field: key,
+        label: `${title}-第${i + 1}行`,
+        before: b === undefined ? '' : safeJsonStr(b),
+        after: a === undefined ? '' : safeJsonStr(a)
+      });
+    } else if (isObj(b) && isObj(a)) {
+      // 两行都是对象 → 逐字段对比
+      pushObjectRowChanges({ changes, key, title, rowIdx: i, beforeRow: b, afterRow: a, fieldLabels });
+    } else if (safeJsonStr(b) !== safeJsonStr(a)) {
+      // 基本值行 / 结构不对称 → 整行记一条
+      changes.push({
+        field: key,
+        label: `${title}-第${i + 1}行`,
+        before: safeJsonStr(b),
+        after: safeJsonStr(a)
+      });
+    }
+  }
+}
+
+/**
+ * 20261202-chenweihua：子表单两行都是对象时按字段逐个对比（pushArrayFieldChanges 专用）。
+ */
+function pushObjectRowChanges(ctx: {
+  changes: FormFieldChangeItem[];
+  key: string;
+  title: string;
+  rowIdx: number;
+  beforeRow: Record<string, any>;
+  afterRow: Record<string, any>;
+  fieldLabels?: Record<string, string>;
+}) {
+  const { changes, key, title, rowIdx, beforeRow, afterRow, fieldLabels } = ctx;
+  const rowKeys = new Set([...Object.keys(beforeRow), ...Object.keys(afterRow)]);
+  for (const k of rowKeys) {
+    const bv = beforeRow[k];
+    const av = afterRow[k];
+    if (safeJsonStr(bv) !== safeJsonStr(av)) {
+      changes.push({
+        field: key,
+        label: `${title}-第${rowIdx + 1}行-${fieldLabels?.[k] || k}`,
+        before: strOrEmpty(bv),
+        after: strOrEmpty(av)
+      });
+    }
+  }
+}
+
+/**
  * 计算表单字段变化（生成日志内容）
  * 返回格式：[{field, label, before, after, large?}, ...]
  * 20260801-新增：当字段为"过大嵌套对象"时只标记 large=true，渲染层只显示字段名 + 简述。
@@ -479,45 +625,52 @@ function calcFormFieldChanges(
   init: Record<string, any>,
   current: Record<string, any>,
   fieldLabels?: Record<string, string>
-): { field: string; label: string; before: string; after: string; large?: boolean }[] {
-  const changes: { field: string; label: string; before: string; after: string; large?: boolean }[] = [];
+): FormFieldChangeItem[] {
+  const changes: FormFieldChangeItem[] = [];
   const allKeys = new Set([...Object.keys(init || {}), ...Object.keys(current || {})]);
-  const safeStr = (v: any): string => {
-    _resetSeen();
-    try {
-      return JSON.stringify(deepStrip(v));
-    } catch {
-      return String(v);
-    }
-  };
   for (const key of allKeys) {
     const before = init?.[key];
     const after = current?.[key];
-    if (safeStr(before) === safeStr(after)) continue;
+    if (safeJsonStr(before) === safeJsonStr(after)) continue;
 
-    // 20260801-新增：若 before/after 是"过大嵌套对象"，在日志里只显示字段名 + 简述
-    const isLarge = isLargeOrInternalField(key, before) || isLargeOrInternalField(key, after);
-    if (isLarge) {
-      const beforeSummary = summarizeValue(before);
-      const afterSummary = summarizeValue(after);
-      changes.push({
-        field: key,
-        label: fieldLabels?.[key] || key,
-        before: beforeSummary,
-        after: afterSummary,
-        large: true
+    // 20261202-chenweihua：数组值且元素含对象（子表单/数组容器的行）→ 按行按字段展开明细，
+    // 不再整组记成 Array(n)（旧日志里子表单只有"已省略详情"，看不到改了哪行哪列）。
+    const hasObjectRow = [before, after].some(
+      v => Array.isArray(v) && v.some(item => item !== null && typeof item === 'object')
+    );
+    if (hasObjectRow) {
+      pushArrayFieldChanges({
+        changes,
+        key,
+        title: fieldLabels?.[key] || key,
+        before,
+        after,
+        fieldLabels
       });
-      continue;
+    } else {
+      // 20260801-新增：若 before/after 是"过大嵌套对象"，在日志里只显示字段名 + 简述
+      const isLarge = isLargeOrInternalField(key, before) || isLargeOrInternalField(key, after);
+      if (isLarge) {
+        const beforeSummary = summarizeValue(before);
+        const afterSummary = summarizeValue(after);
+        changes.push({
+          field: key,
+          label: fieldLabels?.[key] || key,
+          before: beforeSummary,
+          after: afterSummary,
+          large: true
+        });
+      } else {
+        changes.push({
+          field: key,
+          label: fieldLabels?.[key] || key,
+          // 20260729-修复：避免对对象/数组调用 String() → "[object Object]"
+          // 改用 safeJsonStr（JSON.stringify(deepStrip(v))），保留可序列化对象的结构（如 select 多选值）。
+          before: strOrEmpty(before),
+          after: strOrEmpty(after)
+        });
+      }
     }
-
-    changes.push({
-      field: key,
-      label: fieldLabels?.[key] || key,
-      // 20260729-修复：避免对对象/数组调用 String() → "[object Object]"
-      // 改用 safeStr（JSON.stringify(deepStrip(v))），保留可序列化对象的结构（如 select 多选值）。
-      before: before == null || before === '' ? '' : safeStr(before),
-      after: after == null || after === '' ? '' : safeStr(after)
-    });
   }
   return changes;
 }
@@ -1555,6 +1708,9 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
   splicingList.value = [];
   // 20260731-新增：记录步骤切换日志（仅 prevStepId 不同时记录，避免初始化时重复记录）
   if (prevStepId && prevStepId !== curClickStepId.value) {
+    // 20261202-chenweihua：切步骤后 FormBody 会重新加载新步骤的表单数据，旧 diff 基线不再适用，
+    // 重置标记让下次写日志时按新步骤的加载值重建（见 ensureFormBaseline）。
+    formBaselineReady.value = false;
     const toStepId = curClickStepId.value;
     const logContext = {
       instId: instanceId.value,
@@ -2201,6 +2357,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 3. 记录操作日志（diff 方式：比较变化前后）
     // 3a. 表单字段变化：复用保存时已拿到的 finalFormData，确保与上送后端的数据一致
     // 20261111-chenweihua：带上字段中文标题映射，日志里不再出现 Flllmsec27dzaec 这类编码
+    // 20261202-chenweihua：首次写日志前补建基线（进入流程时的加载值），否则 diff 对象是空 {}
+    ensureFormBaseline();
     const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData, buildFormFieldLabels());
 
     // 3b. 附件变化
@@ -2574,6 +2732,12 @@ async function submitstp(isRuleJump: boolean) {
         .trim();
       const submitApproval = approvalResultVals.value[0] ? Number(approvalResultVals.value[0]) : null;
       const submitApprovalLabel = submitApproval === 1 ? '同意' : submitApproval === 2 ? '不同意' : '';
+      // 20261202-chenweihua：提交日志也带上表单字段变更（旧实现只暂存记录 diff，
+      // 用户改完字段不暂存直接提交时，日志里看不到任何字段改动）。
+      const submitFieldChanges = calcCurrentFormChanges();
+      const fieldChangeSuffix = submitFieldChanges.length
+        ? `；修改表单字段：${submitFieldChanges.map(f => f.label || f.field).join('、')}`
+        : '';
       await fetchAddInstOperateLog({
         instId: instanceId.value,
         stepId: curClickStepId.value || stepId.value,
@@ -2581,12 +2745,13 @@ async function submitstp(isRuleJump: boolean) {
         operateType: logOperateType,
         content: `[${ruleJumpFlag.value ? '提交' : '自由提交'}]${
           submitOpinionPlain ? ` 审批意见：${submitOpinionPlain}` : ' 审批意见：（未填写）'
-        }`,
+        }${fieldChangeSuffix}`,
         opinion: submitOpinionPlain || undefined,
         approvalResult: (submitApproval != null ? String(submitApproval) : undefined) as any,
         userId: user.userId,
         userName: user.userName,
         extraData: JSON.stringify({
+          ...(submitFieldChanges.length > 0 ? { formFields: submitFieldChanges } : {}),
           approvalResult: {
             before: '',
             after: submitApproval != null ? String(submitApproval) : '',
@@ -2596,6 +2761,8 @@ async function submitstp(isRuleJump: boolean) {
           ruleJumpFlag: ruleJumpFlag.value
         })
       } as any);
+      // 20261202-chenweihua：提交后步骤已推进、FormBody 将按新步骤重载，基线作废待重建
+      formBaselineReady.value = false;
     } catch (e) {
       console.warn('[detail] 提交日志记录失败:', e);
     }
@@ -3329,17 +3496,23 @@ async function onStepSelectorOk(payload: {
       };
       const logOperateType = typeMap[actionType] || 'SUBMIT';
       const actionLabel = { next: '提交', reject: '退回', free: '自由提交' }[actionType] || '提交';
+      // 20261202-chenweihua：提交/退回日志也带上表单字段变更（与直提路径同口径）
+      const selectorFieldChanges = calcCurrentFormChanges();
+      const selectorFieldSuffix = selectorFieldChanges.length
+        ? `；修改表单字段：${selectorFieldChanges.map(f => f.label || f.field).join('、')}`
+        : '';
       await fetchAddInstOperateLog({
         instId: instanceId.value,
         stepId: curClickStepId.value || stepId.value,
         taskId: taskId.value,
         operateType: logOperateType,
-        content: `[${actionLabel}] → ${payload.nextStepId || 'end'}，意见：${(payload.opinion || opinionTxt.value || '').substring(0, 50)}`,
+        content: `[${actionLabel}] → ${payload.nextStepId || 'end'}，意见：${(payload.opinion || opinionTxt.value || '').substring(0, 50)}${selectorFieldSuffix}`,
         opinion: payload.opinion || opinionTxt.value || undefined,
         approvalResult: (approvalResultVals.value[0] ? String(Number(approvalResultVals.value[0])) : undefined) as any,
         userId: user.userId,
         userName: user.userName,
         extraData: JSON.stringify({
+          ...(selectorFieldChanges.length > 0 ? { formFields: selectorFieldChanges } : {}),
           actionType,
           nextStepId: payload.isFlowEnd ? 'end' : payload.nextStepId || '',
           sponsors: payload.sponsor || '',
@@ -3350,6 +3523,8 @@ async function onStepSelectorOk(payload: {
           ruleJumpFlag: ruleJumpFlag.value
         })
       } as any);
+      // 20261202-chenweihua：提交/退回后步骤已推进、FormBody 将按新步骤重载，基线作废待重建
+      formBaselineReady.value = false;
     } catch (e) {
       console.warn('[detail] 提交日志记录失败:', e);
     }

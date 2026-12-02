@@ -1309,6 +1309,22 @@ defineExpose({
    * 20261127-chenweihua：字段名 → 中文标题（操作日志「表单字段变更」用）。
    */
   getFieldLabels: () => readFieldLabels(),
+  /**
+   * 20261202-chenweihua：取「进入当前步骤时从后端加载的原始表单数据」（不含用户编辑）。
+   * 多表单合并各 tab 的 bizFormDataMap；单表单用 mergedFormData（已含 draft_ 变量兜底）。
+   * 供 detail.vue 初始化操作日志 diff 基线：基线必须等于加载值而不是空对象，
+   * 否则首次暂存/提交会把所有有值字段记成"新增"，子表单整组只剩 Array(n) 摘要。
+   */
+  getLoadedFormData: (): Record<string, any> => {
+    if (formList.value.length > 1) {
+      const out: Record<string, any> = {};
+      for (const loaded of Object.values(bizFormDataMap.value)) {
+        Object.assign(out, loaded || {});
+      }
+      return out;
+    }
+    return { ...(mergedFormData.value || {}) };
+  },
   /** 20261112-chenweihua：暂存/提交前刷盘 oa-office 文档（见函数注释） */
   flushOaOfficeForms: () => flushOaOfficeForms()
 });
@@ -1534,9 +1550,16 @@ defineExpose({
         <!-- 附件列表 -->
         <div class="wf-accessory">
           <div v-for="att in safeAttachmentList" :key="att.id" class="wf-att-item">
-            <!-- 20261202-chenweihua：data-no-file-preview 让全局自动预览拦截跳过本链接，
-                 点击统一走 previewAtt 单通道（见 previewAtt 注释） -->
-            <a :href="attUrl(att) || 'javascript:;'" target="_blank" data-no-file-preview @click="previewAtt($event, att)">
+            <!--
+ 20261202-chenweihua：data-no-file-preview 让全局自动预览拦截跳过本链接，
+                 点击统一走 previewAtt 单通道（见 previewAtt 注释） 
+-->
+            <a
+              :href="attUrl(att) || 'javascript:;'"
+              target="_blank"
+              data-no-file-preview
+              @click="previewAtt($event, att)"
+            >
               <AttachIcon />
               <span class="wf-att-name">
                 {{ attName(att) + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
