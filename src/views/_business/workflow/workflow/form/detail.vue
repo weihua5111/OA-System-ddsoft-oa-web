@@ -482,6 +482,25 @@ function buildFormFieldLabels(): Record<string, string> {
 }
 
 /**
+ * 20261202-chenweihua：把请求层抛出的错误转成用户能看懂的提示。
+ * <p>后端业务失败（HTTP 200 + code!=0）时 flatRequest 会 throw AxiosError，
+ * 其 message 是固定英文 'the backend request error'，真实原因在 response.data.msg；
+ * 冻结（挂起）/删除类业务状态再统一转成产品文案，避免把 instId 等技术细节弹给办理人。</p>
+ */
+function friendlyErrorText(e: unknown, fallback: string): string {
+  const err = e as { response?: { data?: { msg?: unknown } }; message?: string } | undefined;
+  const raw = typeof err?.response?.data?.msg === 'string' ? err.response.data.msg : err?.message || '';
+  if (/流程已经冻结不允许办理|INSTANCE_FROZEN/i.test(raw)) {
+    return '流程已冻结（挂起），暂不能办理或保存，请等待解冻后再操作';
+  }
+  if (/流程已删除|流程已经删除|INSTANCE_DELETED/i.test(raw)) {
+    return '流程已经删除，请联系管理员恢复';
+  }
+  if (!raw || /^the backend request error$/i.test(raw)) return fallback;
+  return raw;
+}
+
+/**
  * 20261202-chenweihua：首次写日志前补建表单 diff 基线。
  * 数据源是 FormBody.getLoadedFormData()（进入当前步骤时后端加载的原始值，不含用户编辑），
  * 与「进入流程时保存初始状态」的语义一致。切步骤时基线会重置（见 handleStepClick），
@@ -2501,7 +2520,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
       message.success(`${tag}成功（${summary.join(' / ')}）`);
     }
   } catch (e: any) {
-    if (!opts.silent) message.error(e?.message || '保存失败');
+    // 20261202-chenweihua：冻结/删除类业务错误转成友好文案（原样弹 axios 英文 message）
+    if (!opts.silent) message.error(friendlyErrorText(e, '保存失败'));
   } finally {
     dataLoading.value = false;
   }
@@ -2818,7 +2838,8 @@ async function submitstp(isRuleJump: boolean) {
     }
   } catch (e: any) {
     console.error('[detail] 提交失败:', e);
-    message.error(e?.message || '提交失败');
+    // 20261202-chenweihua：冻结/删除类业务错误转成友好文案（原样弹 axios 英文 message）
+    message.error(friendlyErrorText(e, '提交失败'));
   } finally {
     dataLoading.value = false;
   }
@@ -3601,7 +3622,8 @@ async function onStepSelectorOk(payload: {
     }
   } catch (e: any) {
     console.error('[detail] 步骤提交失败:', e);
-    message.error(e?.message || '提交失败');
+    // 20261202-chenweihua：冻结/删除类业务错误转成友好文案（原样弹 axios 英文 message）
+    message.error(friendlyErrorText(e, '提交失败'));
   } finally {
     dataLoading.value = false;
   }

@@ -592,7 +592,8 @@ export const request = createFlatRequest(
       ) {
         message = '流程已经删除，请联系管理员恢复';
       } else if (businessCode === 'INSTANCE_FROZEN' || /流程已经冻结不允许办理|INSTANCE_FROZEN/i.test(message)) {
-        message = '流程已经冻结不允许办理';
+        // 20261202-chenweihua：文案升级——说明状态与可执行动作，而不是复述后端原话
+        message = '流程已冻结（挂起），暂不能办理或保存，请等待解冻后再操作';
       }
 
       // the error message is displayed in the modal
