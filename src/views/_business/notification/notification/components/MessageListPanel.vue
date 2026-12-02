@@ -126,17 +126,16 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
             <NCheckbox :checked="isChecked(message)" @update:checked="emit('check', message)" />
           </div>
           <div class="message-content">
+            <!-- 20261202-chenweihua：单行紧凑模式 —— header 信息 + 正文合并一行，超长省略 -->
             <div class="message-header">
               <span class="username" :class="{ bold: message.readFlag === '0' }">{{ message.userName }}</span>
               <NTag v-if="message.moduleName" size="small" type="info">{{ message.moduleName }}</NTag>
               <NTag v-if="message.functionName" size="small" :type="getEventTagType(message.functionName)">
                 {{ message.functionName }}
               </NTag>
-              <span class="message-date">{{ formatDate(message.createDate) }}</span>
+              <span class="message-text">{{ message.content }}</span>
             </div>
-            <div class="message-body">
-              <NEllipsis class="message-text">{{ message.content }}</NEllipsis>
-            </div>
+            <span class="message-date">{{ formatDate(message.createDate) }}</span>
           </div>
         </div>
       </template>
@@ -227,36 +226,49 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
     .message-content {
       flex: 1;
       min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
 
+      /* 单行紧凑模式：header(username + tags + text) flex:1 超长省略，date flex-shrink:0 固定在右侧 */
       .message-header {
         display: flex;
         align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
-        flex-wrap: wrap;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
 
         .username {
           font-size: 14px;
           color: var(--text-color-1);
+          flex-shrink: 0;
 
           &.bold {
             font-weight: 600;
           }
         }
 
-        .message-date {
-          margin-left: auto;
-          font-size: 12px;
-          color: var(--text-color-3);
+        /* NTag 不压缩 */
+        :deep(.n-tag) {
+          flex-shrink: 0;
         }
-      }
 
-      .message-body {
         .message-text {
           font-size: 13px;
           color: var(--text-color-2);
-          max-width: 100%;
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
         }
+      }
+
+      .message-date {
+        font-size: 12px;
+        color: var(--text-color-3);
+        flex-shrink: 0;
       }
     }
   }
