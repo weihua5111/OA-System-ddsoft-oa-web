@@ -14,9 +14,7 @@
  * - 防抖搜索
  * - 缓存分类树
  */
-import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import {
   NButton,
   NCard,
@@ -60,7 +58,6 @@ import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
 defineOptions({ name: 'WorkflowMineIndex' });
 
-const router = useRouter();
 const message = useMessage();
 const authStore = useAuthStore();
 
@@ -111,18 +108,6 @@ const scopeOptions = computed<SelectOption<ViewScope>[]>(() => {
   }
   return base;
 });
-
-/** 切换视图范围 —— 重置筛选、重新拉数据 */
-function handleScopeChange(_val: ViewScope) {
-  // 重置筛选
-  searchForm.name = '';
-  searchForm.sn = '';
-  searchForm.startDateFrom = null;
-  searchForm.startDateTo = null;
-  selectedCategoryId.value = null;
-  pagination.page = 1;
-  loadData();
-}
 
 // 状态
 const loading = ref(false);
@@ -188,6 +173,17 @@ const searchForm = reactive({
   startDateFrom: null as number | null,
   startDateTo: null as number | null
 });
+
+/** 切换视图范围 —— 重置筛选、重新拉数据 */
+function handleScopeChange(_val: ViewScope) {
+  searchForm.name = '';
+  searchForm.sn = '';
+  searchForm.startDateFrom = null;
+  searchForm.startDateTo = null;
+  selectedCategoryId.value = null;
+  pagination.page = 1;
+  loadData();
+}
 
 // 表格列定义
 const columns = computed<DataTableColumns<any>>(() => [
@@ -473,7 +469,7 @@ async function loadData() {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
+function handleTreeSelect(keys: string[], _option: TreeOption[]) {
   selectedCategoryId.value = keys[0] || null;
   searchForm.name = '';
   searchForm.sn = '';
