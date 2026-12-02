@@ -350,6 +350,8 @@ const formBodyRef = ref<{
   getFieldLabels?: () => Record<string, string>;
   /** 20261202-chenweihua：进入步骤时从后端加载的原始表单数据（操作日志 diff 基线用） */
   getLoadedFormData?: () => Record<string, any>;
+  /** 20261202-chenweihua：按表单分组的字段标题（多表单日志标明字段属于哪张表单用） */
+  getFieldLabelGroups?: () => { formName: string; labels: Record<string, string> }[];
 } | null>(null);
 
 // 20260723-新增：操作日志 diff 追踪
@@ -508,7 +510,29 @@ function collectCurrentFormData(): Record<string, any> {
  */
 function calcCurrentFormChanges(): FormFieldChangeItem[] {
   ensureFormBaseline();
-  return calcFormFieldChanges(initFormData.value, collectCurrentFormData(), buildFormFieldLabels());
+  return calcFormFieldChanges(initFormData.value, collectCurrentFormData(), {
+    labels: buildFormFieldLabels(),
+    formNames: buildFormFieldNameMap()
+  });
+}
+
+/**
+ * 20261202-chenweihua：多表单场景「字段名 → 所属表单名」映射。
+ * 多表单逐 tab 收集渲染器字段清单并带上 formName（字段名在两张表单里重复时取先出现的）；
+ * 单表单返回空对象——label 无需前缀，日志保持简洁。
+ */
+function buildFormFieldNameMap(): Record<string, string> {
+  const groups = formBodyRef.value?.getFieldLabelGroups?.() || [];
+  if (groups.length <= 1) return {};
+  const out: Record<string, string> = {};
+  for (const g of groups) {
+    if (g.formName) {
+      for (const field of Object.keys(g.labels || {})) {
+        if (!(field in out)) out[field] = g.formName;
+      }
+    }
+  }
+  return out;
 }
 
 /** 20261202-chenweihua：值 → 日志字符串（deepStrip 去响应式包装后 JSON 序列化，失败退回 String）。 */
@@ -621,13 +645,25 @@ function pushObjectRowChanges(ctx: {
  * 返回格式：[{field, label, before, after, large?}, ...]
  * 20260801-新增：当字段为"过大嵌套对象"时只标记 large=true，渲染层只显示字段名 + 简述。
  */
+/** 20261202-chenweihua：字段标题元数据（labels=字段名→中文标题；formNames=多表单时字段名→所属表单名） */
+interface FormFieldLabelMeta {
+  labels?: Record<string, string>;
+  formNames?: Record<string, string>;
+}
+
 function calcFormFieldChanges(
   init: Record<string, any>,
   current: Record<string, any>,
-  fieldLabels?: Record<string, string>
+  labelMeta?: FormFieldLabelMeta
 ): FormFieldChangeItem[] {
   const changes: FormFieldChangeItem[] = [];
   const allKeys = new Set([...Object.keys(init || {}), ...Object.keys(current || {})]);
+  const { labels: fieldLabels, formNames } = labelMeta || {};
+  // 多表单时 label 统一加「表单名-」前缀（子表单展开的行级条目经 title 传递前缀）
+  const labelOf = (field: string): string => {
+    const base = fieldLabels?.[field] || field;
+    return formNames?.[field] ? `${formNames[field]}-${base}` : base;
+  };
   for (const key of allKeys) {
     const before = init?.[key];
     const after = current?.[key];
@@ -642,7 +678,7 @@ function calcFormFieldChanges(
       pushArrayFieldChanges({
         changes,
         key,
-        title: fieldLabels?.[key] || key,
+        title: labelOf(key),
         before,
         after,
         fieldLabels
@@ -655,7 +691,7 @@ function calcFormFieldChanges(
         const afterSummary = summarizeValue(after);
         changes.push({
           field: key,
-          label: fieldLabels?.[key] || key,
+          label: labelOf(key),
           before: beforeSummary,
           after: afterSummary,
           large: true
@@ -663,7 +699,7 @@ function calcFormFieldChanges(
       } else {
         changes.push({
           field: key,
-          label: fieldLabels?.[key] || key,
+          label: labelOf(key),
           // 20260729-修复：避免对对象/数组调用 String() → "[object Object]"
           // 改用 safeJsonStr（JSON.stringify(deepStrip(v))），保留可序列化对象的结构（如 select 多选值）。
           before: strOrEmpty(before),
@@ -2359,7 +2395,10 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 20261111-chenweihua：带上字段中文标题映射，日志里不再出现 Flllmsec27dzaec 这类编码
     // 20261202-chenweihua：首次写日志前补建基线（进入流程时的加载值），否则 diff 对象是空 {}
     ensureFormBaseline();
-    const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData, buildFormFieldLabels());
+    const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData, {
+      labels: buildFormFieldLabels(),
+      formNames: buildFormFieldNameMap()
+    });
 
     // 3b. 附件变化
     const currentInitUrls = initAttachmentList.value;

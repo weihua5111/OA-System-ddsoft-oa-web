@@ -1292,6 +1292,39 @@ function readFieldLabels(): Record<string, string> {
   return out;
 }
 
+/**
+ * 20261202-chenweihua：按表单分组的「字段名 → 中文标题」。
+ *
+ * <p>多表单时逐个 tab 的渲染器单独收集，并带上该表单的 formName，供操作日志在
+ * 多表单场景下标明字段变更属于哪张表单；单表单取该表单项的 formName（formConfig 顶层名兜底）。
+ * oa-office（type=7）没有 form-create 渲染器，自然被跳过。</p>
+ */
+function readFieldLabelGroups(): { formName: string; labels: Record<string, string> }[] {
+  const list = formList.value;
+  if (list.length > 1) {
+    const out: { formName: string; labels: Record<string, string> }[] = [];
+    for (const form of list) {
+      const renderer = formRenderers.get(String(form.tabKey));
+      if (!renderer || typeof renderer.getFieldLabels !== 'function') continue;
+      try {
+        out.push({
+          formName: String(form.formName || form.formId || ''),
+          labels: renderer.getFieldLabels() || {}
+        });
+      } catch (e) {
+        console.warn('[FormBody] getFieldLabels 失败:', form.tabKey, e);
+      }
+    }
+    return out;
+  }
+  return [
+    {
+      formName: String(list[0]?.formName || (props.profile as any)?.formConfig?.formName || ''),
+      labels: readFieldLabels()
+    }
+  ];
+}
+
 /** 暴露给父组件的方法（供 detail.vue 的 savedraft 调用） */
 defineExpose({
   /**
@@ -1309,6 +1342,10 @@ defineExpose({
    * 20261127-chenweihua：字段名 → 中文标题（操作日志「表单字段变更」用）。
    */
   getFieldLabels: () => readFieldLabels(),
+  /**
+   * 20261202-chenweihua：按表单分组的字段标题（多表单日志标明字段属于哪张表单用）。
+   */
+  getFieldLabelGroups: () => readFieldLabelGroups(),
   /**
    * 20261202-chenweihua：取「进入当前步骤时从后端加载的原始表单数据」（不含用户编辑）。
    * 多表单合并各 tab 的 bizFormDataMap；单表单用 mergedFormData（已含 draft_ 变量兜底）。
