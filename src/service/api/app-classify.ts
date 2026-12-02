@@ -33,7 +33,13 @@ export interface AppClassifyOperateParams {
 }
 
 /** 应用分类数据模型 */
-export interface AppClassify {
+/**
+ * 应用分类
+ * 20261202-chenweihua：必须用 type 别名而不是 interface ——
+ * naive-ui 的 TreeSelectOption 带 [k: string]: unknown 索引签名，
+ * interface 没有隐式索引签名，转成树选项时会整类不兼容。
+ */
+export type AppClassify = {
   id: number | string;
   parentId: number | string;
   name: string;
@@ -54,7 +60,7 @@ export interface AppClassify {
   createBy?: string;
   updateBy?: string;
   children?: AppClassify[];
-}
+};
 
 /**
  * 分类应用关联模型
@@ -325,76 +331,5 @@ export function fetchImportClassifyConfig(file: File) {
     url: '/sys/appClassify/import',
     method: 'post',
     data: formData
-  });
-}
-
-// 业务类型 API
-
-/** 业务类型数据模型 */
-export interface BusinessType {
-  id: number;
-  name: string;
-  code: string;
-  icon?: string;
-  color?: string;
-  sort: number;
-  status: number;
-  remark?: string;
-  createTime?: string;
-  updateTime?: string;
-}
-
-/** 业务类型操作参数 */
-export interface BusinessTypeOperateParams {
-  id?: number;
-  name: string;
-  code: string;
-  icon?: string;
-  color?: string;
-  sort?: number;
-  status?: number;
-  remark?: string;
-}
-
-/** 获取所有业务类型列表 */
-export function fetchGetBusinessTypeList() {
-  return request<BusinessType[]>({
-    url: '/hhy/business-type/list',
-    method: 'get'
-  });
-}
-
-/** 获取业务类型详情 */
-export function fetchGetBusinessType(id: number) {
-  return request<BusinessType>({
-    url: `/hhy/business-type/${id}`,
-    method: 'get'
-  });
-}
-
-/** 创建业务类型 */
-export function fetchCreateBusinessType(data: BusinessTypeOperateParams) {
-  return request<number>({
-    url: '/hhy/business-type',
-    method: 'post',
-    data
-  });
-}
-
-/** 更新业务类型 */
-export function fetchUpdateBusinessType(id: number, data: BusinessTypeOperateParams) {
-  // 20261105：后端 R<Void> 无返回数据，泛型写 null（void 不是合法的类型实参，ESLint 会报 error）
-  return request<null>({
-    url: `/hhy/business-type/${id}`,
-    method: 'put',
-    data
-  });
-}
-
-/** 删除业务类型 */
-export function fetchDeleteBusinessType(id: number) {
-  return request<null>({
-    url: `/hhy/business-type/${id}`,
-    method: 'delete'
   });
 }

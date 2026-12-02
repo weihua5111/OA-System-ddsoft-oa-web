@@ -301,14 +301,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'oa-contract-homes': () => import('@/views/_business/contract/contract/homes-shell.vue'),
 
   // Other missing views
-  // 20261127-chenweihua：企业百科重建（空间→目录树→文档），视图扁平注册，
-  // 由 src/router/routes/index.ts 的 customRoutes（wiki）统一指向，勿手改 elegant 生成物。
-  wiki_home: () => import('@/views/_business/wiki/home.vue'),
-  wiki_space: () => import('@/views/_business/wiki/space.vue'),
-  wiki_article: () => import('@/views/_business/wiki/article.vue'),
-  wiki_edit: () => import('@/views/_business/wiki/edit.vue'),
-  wiki_mine: () => import('@/views/_business/wiki/mine.vue'),
-  wiki_admin: () => import('@/views/_business/wiki/admin.vue'),
   monitor_flowengine_monitor: () => import('@/views/_business/monitor/flowengine-monitor/index.vue'),
   icon_index: () => import('@/views/_business/icon/index.vue'),
   theme_index: () => import('@/views/_business/theme/index.vue'),
@@ -481,16 +473,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   本文件上方已有的 workflow_form-table-manager / workflow_admin_form-table-manager
   //   都带下划线，safeGetViewName 的三次尝试覆盖不到这个键，故再登记一条连字符形式。
   'workflow-admin-form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
-
-  //   分类管理（原在线支付）：应用分类
-  'settings_app-classify': () => import('@/views/_business/app-classify/index.vue'),
-
-  // 20261030-chenweihua-「业务类型管理」页（菜单 href=/app-classify/business-type）：
-  //   BusinessTypePage.vue 是目录下的扁平文件，elegant-router 只扫 index.vue 生成路由，
-  //   所以这个视图从来没进 views 表；customRoutes 里新增的 app-classify-business-type
-  //   路由（src/router/routes/index.ts）引用它，必须在此登记键名，
-  //   否则 safeGetViewName 抛 "View component not found" → 整条路由被 catch 丢弃 → 404。
-  'app-classify-business-type': () => import('@/views/_business/app-classify/BusinessTypePage.vue'),
 
   // 20260813-招标采购交易平台（/svc/bidding）
   bidding: () => import('@/views/_common/bidding/index.vue'),

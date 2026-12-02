@@ -89,24 +89,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'app-admin',
-    path: '/app-admin',
-    component: 'layout.base$view.app-admin',
-    meta: {
-      title: 'app-admin',
-      i18nKey: 'route.app-admin'
-    }
-  },
-  {
-    name: 'app-classify',
-    path: '/app-classify',
-    component: 'layout.base$view.app-classify',
-    meta: {
-      title: 'app-classify',
-      i18nKey: 'route.app-classify'
-    }
-  },
-  {
     name: 'app-download',
     path: '/app-download',
     component: 'layout.base$view.app-download',
@@ -2623,81 +2605,6 @@ export const generatedRoutes: GeneratedRoute[] = [
       title: 'help-docs',
       i18nKey: 'route.help-docs'
     }
-  },
-  {
-    name: 'hhy',
-    path: '/hhy',
-    component: 'layout.base',
-    meta: {
-      title: 'hhy',
-      i18nKey: 'route.hhy'
-    },
-    children: [
-      {
-        name: 'hhy_hhy',
-        path: '/hhy/hhy',
-        meta: {
-          title: 'hhy_hhy',
-          i18nKey: 'route.hhy_hhy'
-        },
-        children: [
-          {
-            name: 'hhy_hhy_centre',
-            path: '/hhy/hhy/centre',
-            component: 'view.hhy_hhy_centre',
-            meta: {
-              title: 'hhy_hhy_centre',
-              i18nKey: 'route.hhy_hhy_centre'
-            }
-          },
-          {
-            name: 'hhy_hhy_linetable',
-            path: '/hhy/hhy/linetable',
-            component: 'view.hhy_hhy_linetable',
-            meta: {
-              title: 'hhy_hhy_linetable',
-              i18nKey: 'route.hhy_hhy_linetable'
-            }
-          },
-          {
-            name: 'hhy_hhy_mobiledeploy',
-            path: '/hhy/hhy/mobiledeploy',
-            component: 'view.hhy_hhy_mobiledeploy',
-            meta: {
-              title: 'hhy_hhy_mobiledeploy',
-              i18nKey: 'route.hhy_hhy_mobiledeploy'
-            }
-          },
-          {
-            name: 'hhy_hhy_pcim',
-            path: '/hhy/hhy/pcim',
-            component: 'view.hhy_hhy_pcim',
-            meta: {
-              title: 'hhy_hhy_pcim',
-              i18nKey: 'route.hhy_hhy_pcim'
-            }
-          },
-          {
-            name: 'hhy_hhy_processmarket',
-            path: '/hhy/hhy/processmarket',
-            component: 'view.hhy_hhy_processmarket',
-            meta: {
-              title: 'hhy_hhy_processmarket',
-              i18nKey: 'route.hhy_hhy_processmarket'
-            }
-          },
-          {
-            name: 'hhy_hhy_reporting',
-            path: '/hhy/hhy/reporting',
-            component: 'view.hhy_hhy_reporting',
-            meta: {
-              title: 'hhy_hhy_reporting',
-              i18nKey: 'route.hhy_hhy_reporting'
-            }
-          }
-        ]
-      }
-    ]
   },
   {
     name: 'icon',

@@ -647,37 +647,12 @@ const SVC_CONFIG_ROUTE: ManualRoute = {
     keepAlive: true
   }
 };
-const SVC_CLASSIFY_ROUTE: ManualRoute = {
-  name: 'svc-classify',
-  path: '/svc/classify',
-  component: 'layout.base$view.settings_app-classify',
-  meta: {
-    standalone: true,
-    title: '分类管理',
-    constant: true,
-    hideInMenu: true,
-    keepAlive: true
-  }
-};
-
-// 20260816-应用管理 / 业务管理 / 表单管理 空白布局直连
+// 20260816-业务管理 / 表单管理 空白布局直连
 // 由 wecom-services「应用管理/业务管理/表单管理」卡片新窗口打开。
-// 复用 elegant 自动生成的 view（app-admin / workflow_workflow_definition / formdesign），
+// 复用 elegant 自动生成的 view（workflow_workflow_definition / formdesign），
 // layout.blank + /svc/* 前缀：纯内容页、无左侧菜单/顶栏/页签/面包屑，
-// 且不与原 BaseLayout 版菜单路由（/app-admin、/workflow/workflow/definition、
+// 且不与原 BaseLayout 版菜单路由（/workflow/workflow/definition、
 // /formdesign）的 path 冲突。
-const SVC_APP_ADMIN_ROUTE: ManualRoute = {
-  name: 'svc-app-admin',
-  path: '/svc/app-admin',
-  component: 'layout.base$view.app-admin',
-  meta: {
-    standalone: true,
-    title: '应用管理',
-    constant: true,
-    hideInMenu: true,
-    keepAlive: false
-  }
-};
 const SVC_WORKFLOW_DEFINITION_ROUTE: ManualRoute = {
   name: 'svc-workflow-definition',
   path: '/svc/workflow/definition',
@@ -918,8 +893,6 @@ const builtinRoutes: ManualRoute[] = [
   SVC_DICT_ROUTE,
   SVC_POST_ROUTE,
   SVC_CONFIG_ROUTE,
-  SVC_CLASSIFY_ROUTE,
-  SVC_APP_ADMIN_ROUTE,
   SVC_WORKFLOW_DEFINITION_ROUTE,
   SVC_FORMDESIGN_ROUTE,
   SVC_LOGIN_SETTINGS_ROUTE,

@@ -600,19 +600,6 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
-  // 应用管理
-  {
-    name: 'app-admin',
-    path: '/app-admin',
-    component: 'layout.base$view.app-admin',
-    meta: {
-      title: '应用管理',
-      i18nKey: 'route.app-admin',
-      icon: 'ant-design:appstore-outlined',
-      order: 6,
-      constant: true
-    }
-  },
   // 系统设计器模块（DDD 架构）
   // 20260421-临时绕过登录验证（仅开发/演示环境使用，上线前必须删除 constant: true）
   {
@@ -1067,47 +1054,6 @@ const customRoutes: ManualRoute[] = [
         }
       }
     ]
-  },
-  {
-    name: 'route_alias_app_classify_detail',
-    path: '/app-classify/detail',
-    redirect: '/app-classify',
-    meta: {
-      title: '应用分类详情别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_app_classify',
-    path: '/应用分类',
-    redirect: '/app-classify',
-    meta: {
-      title: '应用分类别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  // 20261030-chenweihua-修复「业务类型管理」菜单点开 404：
-  //   页面 src/views/_business/app-classify/BusinessTypePage.vue 早就写好了（增删改查齐全，
-  //   接口 fetchGetBusinessTypeList 等也在 @/service/api/app-classify.ts 里），
-  //   中英文标题 route.app-classify-business-type 也都在 locales 里登记过，
-  //   唯独路由一处没登记：elegant-router 只从 index.vue 生成路由，扁平的 BusinessTypePage.vue
-  //   扫不出路由名 → 视图成孤儿，菜单 href '/app-classify/business-type' 无处可去 → 404。
-  //   所以这条不改菜单数据（href 本来就是对的），改前端补登记；视图映射见
-  //   store/modules/route/extended-views.ts 的 'app-classify-business-type'。
-  //   不设 constant：与其他业务页一致，需登录后才可访问。
-  //   不设 hideInMenu：本地 static 模式正常显示；生产 dynamic 模式由
-  //   createDynamicRoutes 的统一兜底（createMenuHiddenRoutes）自动隐藏，侧栏仍归接口菜单。
-  {
-    name: 'app-classify-business-type',
-    path: '/app-classify/business-type',
-    component: 'layout.base$view.app-classify-business-type',
-    meta: {
-      title: '业务类型管理',
-      i18nKey: 'route.app-classify-business-type',
-      icon: 'mdi:tag-multiple-outline'
-    }
   },
   // 20261128-chenweihua：旧项目管理模块下线，同时移除 /project/detail、/project/task 两个别名跳转
   // 20260629-陈伟华-移除此别名路由（LuckySheet 协作编辑已下线）
@@ -6124,96 +6070,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       order: 9,
       constant: true
     }
-  },
-
-  // Wiki 百科模块
-  {
-    name: 'wiki',
-    path: '/wiki',
-    component: 'layout.base',
-    meta: {
-      title: '百科',
-      i18nKey: 'route.wiki',
-      icon: 'i-ant-design-wiki-outlined',
-      order: 3,
-      constant: true
-    },
-    // 20261127-chenweihua：企业百科重建为「空间 → 目录树 → 文档」三层。
-    // 布局：/wiki 首页（空间卡片+最新文档）、/wiki/space/:spaceId（左树+列表）、
-    // /wiki/article/:id（详情）、/wiki/edit（新建/编辑）、/wiki/mine、/wiki/admin。
-    // 页面内按钮权限由 useAuth().hasAuth 控制；路由不做权限门控（后端逐接口校验）。
-    children: [
-      {
-        name: 'wiki_home',
-        path: '',
-        component: 'view.wiki_home',
-        meta: {
-          title: '百科首页',
-          i18nKey: 'route.wiki_home',
-          icon: 'i-ant-design-home-outlined',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'wiki_space',
-        path: 'space/:spaceId',
-        component: 'view.wiki_space',
-        props: true,
-        meta: {
-          title: '知识空间',
-          i18nKey: 'route.wiki_space',
-          icon: 'i-ant-design-folder-open-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'wiki_article',
-        path: 'article/:id',
-        component: 'view.wiki_article',
-        props: true,
-        meta: {
-          title: '文档详情',
-          i18nKey: 'route.wiki_article',
-          icon: 'i-ant-design-file-text-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'wiki_edit',
-        path: 'edit',
-        component: 'view.wiki_edit',
-        meta: {
-          title: '编辑文档',
-          i18nKey: 'route.wiki_edit',
-          icon: 'i-ant-design-edit-outlined',
-          hideInMenu: true
-        }
-      },
-      {
-        name: 'wiki_mine',
-        path: 'mine',
-        component: 'view.wiki_mine',
-        meta: {
-          title: '我的百科',
-          i18nKey: 'route.wiki_mine',
-          icon: 'i-ant-design-user-outlined',
-          hideInMenu: true
-        }
-      },
-      {
-        name: 'wiki_admin',
-        path: 'admin',
-        component: 'view.wiki_admin',
-        meta: {
-          title: '百科管理',
-          i18nKey: 'route.wiki_admin',
-          icon: 'i-ant-design-setting-outlined',
-          hideInMenu: true
-        }
-      }
-    ]
   },
 
   // 系统监控模块

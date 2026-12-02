@@ -246,10 +246,6 @@ declare module "@elegant-router/types" {
     "wecom-services": "/wecom-services";
     "wecom-training": "/wecom-training";
     "wecom-workbench": "/wecom-workbench";
-    "wiki": "/wiki";
-    "wiki_add": "/wiki/add";
-    "wiki_detail": "/wiki/detail";
-    "wiki_index": "/wiki/index";
     "workai": "/workai";
     "workflow-form-detail": "/workflow-form-detail";
     "workflow_approval": "/workflow/approval";
@@ -290,8 +286,6 @@ declare module "@elegant-router/types" {
     "address-book_address-book": "/address-book/address-book";
     "affair-progress": "/affair-progress";
     "answer": "/answer";
-    "app-admin": "/app-admin";
-    "app-classify": "/app-classify";
     "app-download": "/app-download";
     "app-special": "/app-special";
     "app-update": "/app-update";
@@ -561,14 +555,6 @@ declare module "@elegant-router/types" {
     "formcreate_data": "/formcreate/data";
     "formdesign": "/formdesign";
     "help-docs": "/help-docs";
-    "hhy": "/hhy";
-    "hhy_hhy": "/hhy/hhy";
-    "hhy_hhy_centre": "/hhy/hhy/centre";
-    "hhy_hhy_linetable": "/hhy/hhy/linetable";
-    "hhy_hhy_mobiledeploy": "/hhy/hhy/mobiledeploy";
-    "hhy_hhy_pcim": "/hhy/hhy/pcim";
-    "hhy_hhy_processmarket": "/hhy/hhy/processmarket";
-    "hhy_hhy_reporting": "/hhy/hhy/reporting";
     "icon": "/icon";
     "icon-generator": "/icon-generator";
     "iframe-page": "/iframe-page/:url";
@@ -1094,10 +1080,6 @@ declare module "@elegant-router/types" {
     | "wecom-services"
     | "wecom-training"
     | "wecom-workbench"
-    | "wiki"
-    | "wiki_add"
-    | "wiki_detail"
-    | "wiki_index"
     | "workai"
     | "workflow-form-detail"
     | "workflow_approval"
@@ -1149,8 +1131,6 @@ declare module "@elegant-router/types" {
     | "address-book"
     | "affair-progress"
     | "answer"
-    | "app-admin"
-    | "app-classify"
     | "app-download"
     | "app-special"
     | "app-update"
@@ -1182,7 +1162,6 @@ declare module "@elegant-router/types" {
     | "formcreate"
     | "formdesign"
     | "help-docs"
-    | "hhy"
     | "icon"
     | "icon-generator"
     | "iframe-page"
@@ -1299,7 +1278,6 @@ declare module "@elegant-router/types" {
     | "wecom-services"
     | "wecom-training"
     | "wecom-workbench"
-    | "wiki"
     | "workai"
     | "workflow-form-detail"
   >;
@@ -1321,8 +1299,6 @@ declare module "@elegant-router/types" {
     | "address-book_address-book"
     | "affair-progress"
     | "answer"
-    | "app-admin"
-    | "app-classify"
     | "app-download"
     | "app-special"
     | "app-update"
@@ -1353,13 +1329,6 @@ declare module "@elegant-router/types" {
     | "filemanager_filemanager"
     | "form-market_form-market"
     | "form-template_form-template"
-    | "hhy_hhy_centre"
-    | "hhy_hhy"
-    | "hhy_hhy_linetable"
-    | "hhy_hhy_mobiledeploy"
-    | "hhy_hhy_pcim"
-    | "hhy_hhy_processmarket"
-    | "hhy_hhy_reporting"
     | "icon-generator"
     | "icon"
     | "im_contacts"
@@ -1993,9 +1962,6 @@ declare module "@elegant-router/types" {
     | "wecom-services"
     | "wecom-training"
     | "wecom-workbench"
-    | "wiki_add"
-    | "wiki_detail"
-    | "wiki_index"
     | "workai"
     | "workflow-form-detail"
     | "workflow_approval"

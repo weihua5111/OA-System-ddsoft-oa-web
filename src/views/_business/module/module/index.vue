@@ -15,14 +15,12 @@ const userInfo = reactive({
 const navMenu = ref([
   { key: 'college', label: '学院管理', icon: markRaw(SchoolIcon), count: 12 },
   { key: 'answer', label: '问答管理', icon: markRaw(ChatboxIcon), count: 45 },
-  { key: 'wiki', label: '百科管理', icon: markRaw(BookIcon), count: 30 },
   { key: 'forum', label: '论坛管理', icon: markRaw(PeopleIcon), count: 60 }
 ]);
 
 const stats = reactive({
   collegeCount: 12,
   answerCount: 45,
-  wikiCount: 30,
   forumCount: 60
 });
 
@@ -76,7 +74,7 @@ const handleNavChange = (key: string) => {
     <!-- 右侧内容 -->
     <div class="module-content">
       <!-- 统计概览 -->
-      <NGrid :cols="4" :x-gap="16" :y-gap="16" class="stat-overview">
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" class="stat-overview">
         <NGi>
           <NCard class="stat-card" hoverable>
             <div class="stat-content">
@@ -95,17 +93,6 @@ const handleNavChange = (key: string) => {
               <div class="stat-info">
                 <div class="stat-value">{{ stats.answerCount }}</div>
                 <div class="stat-label">问答总数</div>
-              </div>
-            </div>
-          </NCard>
-        </NGi>
-        <NGi>
-          <NCard class="stat-card" hoverable>
-            <div class="stat-content">
-              <NIcon size="32" color="#f0a020" aria-hidden="true"><BookIcon /></NIcon>
-              <div class="stat-info">
-                <div class="stat-value">{{ stats.wikiCount }}</div>
-                <div class="stat-label">百科词条</div>
               </div>
             </div>
           </NCard>

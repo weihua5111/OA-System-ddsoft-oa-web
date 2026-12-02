@@ -513,15 +513,6 @@ const local: App.I18n.Schema = {
     tools: 'System Tools',
     tools_tools: 'System Tools',
     tools_tools_dictionary: 'Dictionary Management',
-    wiki: 'Knowledge Base',
-    wiki_wiki: 'Knowledge Base',
-    // 20261127-chenweihua wiki rebuild: space / category tree / document
-    wiki_home: 'Wiki Home',
-    wiki_space: 'Knowledge Space',
-    wiki_article: 'Document',
-    wiki_edit: 'Edit Document',
-    wiki_mine: 'My Wiki',
-    wiki_admin: 'Wiki Admin',
     // 20260425-Added CRM route translations
     crm: 'CRM Management',
     crm_advanced: 'Advanced',
@@ -548,7 +539,6 @@ const local: App.I18n.Schema = {
     crm_task: 'Tasks',
     crm_work_order: 'Work Orders',
     // 20260425-Added other missing route translations
-    'app-classify-business-type': 'Business Type Management',
     'system-design': 'System Design',
     onlineform: 'Online Form',
     onlineform_list: 'Form List',
@@ -639,10 +629,6 @@ const local: App.I18n.Schema = {
     library_add: 'Add',
     library_ebook: 'E-book',
     library_ebook_reader: 'Reader',
-    // Wiki
-    wiki_index: 'Wiki Home',
-    wiki_add: 'Add',
-    wiki_detail: 'Wiki Detail',
     // Monitor
     monitor: 'Monitor',
     monitor_dashboard: 'Dashboard',
@@ -670,8 +656,6 @@ const local: App.I18n.Schema = {
     // Market
     market: 'Market',
     market_market: 'Market',
-    market_market_hhy: 'Hua Hua Yu',
-    market_market_tender: 'Tender',
     // Teable multidimensional tables
     teable: 'Teable',
     teable_workspace: 'Workspace',
@@ -724,8 +708,6 @@ const local: App.I18n.Schema = {
     'file-library_file-library_integrity-check': 'Integrity Check',
     'address-book': 'Address Book',
     'address-book_address-book': 'Address Book',
-    'app-admin': 'App Admin',
-    'app-classify': 'App Category',
     'app-special': 'Special App',
     'personal-setting_personal-setting': 'Personal Settings',
     'personal-setting_personal-setting_temp': 'Temp Migration',
