@@ -396,15 +396,17 @@ watch(
 }
 
 /* 20261120-chenweihua：九点按钮 hover/按下/聚焦 去灰底、图标变主题蓝（用户要求）。
-   直接覆盖 naive 按钮的 CSS 变量（元素级变量优先于任何选择器优先级），
-   图标 fill=currentColor 随文字色变蓝；顶栏与页头左槽两实例同款生效 */
+   20261203-chenweihua：naive 会把 --n-* 变量内联到按钮元素 style 上（元素级内联样式
+   高于任何 CSS 规则），原普通声明全部被压住不生效——必须加 !important
+   （规范：作者 !important 声明 > 元素内联非 important 声明）才能覆盖；
+   图标 fill=currentColor 随文字色变主题色；顶栏与页头左槽两实例同款生效 */
 .app-launcher :deep(.app-launcher-btn) {
-  --n-color-hover: transparent;
-  --n-color-pressed: transparent;
-  --n-color-focus: transparent;
-  --n-text-color-hover: rgb(var(--primary-color));
-  --n-text-color-pressed: rgb(var(--primary-color));
-  --n-text-color-focus: rgb(var(--primary-color));
+  --n-color-hover: transparent !important;
+  --n-color-pressed: transparent !important;
+  --n-color-focus: transparent !important;
+  --n-text-color-hover: rgb(var(--primary-color)) !important;
+  --n-text-color-pressed: rgb(var(--primary-color)) !important;
+  --n-text-color-focus: rgb(var(--primary-color)) !important;
 }
 
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
