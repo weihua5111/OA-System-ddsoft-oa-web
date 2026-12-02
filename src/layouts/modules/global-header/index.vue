@@ -52,14 +52,23 @@ const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeS
 // 20261123-chenweihua：顶部菜单模式/顶部混合头部优先的守卫类，
 // 顶栏菜单项水平间距收窄（规则见 global.css 的 sys-top-menu-compact），其余布局不挂类不受影响
 const isTopMenuCompact = computed(() => ['horizontal', 'top-hybrid-header-first'].includes(themeStore.layout.mode));
+
+// 20261203-chenweihua：顶部类布局（顶部菜单/顶部混合侧边优先/顶部混合头部优先）——
+// 左侧应用按钮移到 logo 左边；左侧类布局（左侧菜单/左侧混合/左侧混合顶部优先）维持 logo 右侧原位
+const isTopLayout = computed(() =>
+  ['horizontal', 'top-hybrid-sidebar-first', 'top-hybrid-header-first'].includes(themeStore.layout.mode)
+);
 </script>
 
 <template>
   <!-- 20261123-左内边距归零（px-16px → pr-16px）：仅本顶栏实例生效，不影响 DarkModeContainer 其它使用处 -->
   <DarkModeContainer class="h-full flex-y-center pr-16px shadow-header">
+    <!-- 20261203-chenweihua：顶部类布局时应用按钮放 logo 左边（顶栏最左），8px 间距与 logo 分隔 -->
+    <AppLauncher v-if="showLeftApp && isTopLayout" position="left" class="mr-8px" />
     <GlobalLogo v-if="showLogo" class="h-full" :style="{ width: themeStore.sider.width + 'px' }" />
     <!-- 20261117-chenweihua：配置了左侧应用按钮时接管折叠按钮位（折叠功能仍保留在侧栏把手） -->
-    <AppLauncher v-if="showLeftApp" position="left" />
+    <!-- 20261203-chenweihua：左侧类布局时应用按钮维持 logo 右侧原位不动 -->
+    <AppLauncher v-if="showLeftApp && !isTopLayout" position="left" />
     <MenuToggler
       v-if="showMenuToggler && !showLeftApp"
       :collapsed="appStore.siderCollapse"
