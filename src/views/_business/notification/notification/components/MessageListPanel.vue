@@ -155,42 +155,6 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
               <NEllipsis class="message-text">{{ message.content }}</NEllipsis>
             </div>
           </div>
-          <div class="message-actions" @click.stop>
-            <NTooltip>
-              <template #trigger>
-                <NButton
-                  quaternary
-                  circle
-                  size="small"
-                  :disabled="message.readFlag === '1'"
-                  :aria-label="$t('common.ariaLabel.confirm')"
-                  @click="emit('markOne', message)"
-                >
-                  <template #icon>
-                    <SvgIcon icon="mdi:email-check-outline" />
-                  </template>
-                </NButton>
-              </template>
-              {{ $t('page.notification.markAsRead') }}
-            </NTooltip>
-            <NTooltip>
-              <template #trigger>
-                <NButton
-                  quaternary
-                  circle
-                  size="small"
-                  type="error"
-                  :aria-label="$t('common.ariaLabel.delete')"
-                  @click="emit('deleteOne', message)"
-                >
-                  <template #icon>
-                    <SvgIcon icon="mdi:delete-outline" />
-                  </template>
-                </NButton>
-              </template>
-              {{ $t('page.notification.delete') }}
-            </NTooltip>
-          </div>
         </div>
       </template>
       <NEmpty v-else :description="emptyText || $t('page.notification.noData')" class="empty-container" />
@@ -267,10 +231,6 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
 
     &:hover {
       background-color: var(--hover-color);
-
-      .message-actions {
-        opacity: 1;
-      }
     }
 
     &.unread {
@@ -348,15 +308,6 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
           max-width: 100%;
         }
       }
-    }
-
-    .message-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-left: 12px;
-      opacity: 0;
-      transition: opacity 0.2s;
     }
   }
 
