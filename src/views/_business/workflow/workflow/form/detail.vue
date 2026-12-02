@@ -1170,6 +1170,9 @@ async function loadProfile() {
   profileLoadingLock = true;
   profileLoading.value = true;
 
+  // 20261202-chenweihua：防止"已结束但无已办步骤"兜底重试无限递归
+  let _retryNoStep = false;
+
   // 20260803-后端已升级：一次加载即可拿到当前步骤的配置。
   //
   // 后端行为（ProcessInstanceApplicationService.getProfileDetail）：
@@ -1307,19 +1310,59 @@ async function loadProfile() {
     // 否则用户只看到一句无信息量的话，还以为网络问题。
     // 优先展示后端 msg——它已经带上了 instId / modelId / procVersion / stepId。
     const backendMsg = e?.response?.data?.msg || e?.data?.msg || '';
+
     /**
-     * 20261127-chenweihua：实例不存在（含被监控页彻底删除）时给出明确提示 + 页面级错误态，
-     * 不能只说「加载失败」——用户从消息通知点进来会以为系统坏了。
+     * 20261202-chenweihua：流程已结束但无已办步骤 → 自动降级重试一次。
+     *
+     * 场景：抄送消息点开详情、流程被后台强制终止/作废、inst_step 表无已办记录。
+     * 后端 getProfileDetail 内部 enrichProfileLayoutConfig 找不到 finish 状态步骤 →
+     * 无法确定 activeStepId → 抛业务错误"已结束但无已办步骤，无法确定生效步骤"。
+     *
+     * 修法：识别这个错误关键词，不带 stepId/activeStepId 重试一次，
+     * 让后端完全用它自己的兜底逻辑（BPMN 最后一步），不要在中途退出。
      */
+    const noFinishedStep = /已结束.*没有任何已办步骤|无法确定生效步骤/.test(backendMsg);
+    if (noFinishedStep && !_retryNoStep) {
+      _retryNoStep = true;
+      try {
+        const fallbackRes = await fetchInstProfile({
+          instId: instanceId.value,
+          procId: definitionId.value || undefined,
+          // 全部不传 stepId/activeStepId/taskId —— 让后端走最最兜底的路径
+          view: 'true',
+          open: 'true'
+        });
+        const fallbackData = (fallbackRes.data || {}) as any;
+        profile.value = fallbackData;
+        flowInstUrgency.value = toChineseUrgency(fallbackData.urgency);
+        syncFlagsFromProfile(fallbackData);
+        steps.value = (fallbackData.steps || []) as FlowStep[];
+        // 选中 BPMN 最后一步（兜底中最稳的）
+        if (steps.value.length > 0) {
+          const lastIdx = steps.value.length - 1;
+          activeStepIdx.value = lastIdx;
+          curClickStepId.value = steps.value[lastIdx].stepDefinitionId || steps.value[lastIdx].id;
+        }
+        _retryNoStep = false;
+        return; // 成功，跳出外层 catch
+      } catch {
+        _retryNoStep = false;
+        // 重试也失败，继续走下方统一错误处理
+      }
+    }
+
     const errorCode = e?.response?.data?.data?.errorCode || e?.data?.data?.errorCode || '';
-    // 20261130-chenweihua：软删除实例后端返回 410 + INSTANCE_DELETED，
-    // 彻底删除/实例不存在仍是 404；两者文案不同，不能合并成一句「该流程已删除」。
     const softDeleted =
       e?.response?.status === 410 || errorCode === 'INSTANCE_DELETED' || /请联系管理员恢复/.test(backendMsg);
     if (softDeleted || e?.response?.status === 404 || /不存在|NOT_EXIST|已删除|已移除/i.test(backendMsg)) {
       instanceDeleted.value = true;
       instanceDeletedSoft.value = softDeleted;
       message.error(softDeleted ? '流程已经删除，请联系管理员恢复' : '该流程已删除');
+    } else if (noFinishedStep) {
+      // 重试也失败，降级显示简洁提示，不要把后端内部错误直接甩给用户
+      message.warning('该流程已结束，暂无已办记录，以只读模式查看');
+      instanceDeleted.value = true; // 复用"只读查看"态，隐藏操作按钮
+      instanceDeletedSoft.value = true;
     } else {
       message.error(backendMsg || '加载流程概况失败');
     }

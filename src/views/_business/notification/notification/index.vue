@@ -293,10 +293,14 @@ onMounted(async () => {
     refreshTotalUnread();
     refreshTabUnreadCounts();
   });
-  await Promise.all([refreshTotalUnread(), refreshTabUnreadCounts()]);
+  // 20261202-chenweihua：主列表 fetch 跟角标刷新并行，不要串行 await 拖慢首屏。
+  // 之前先等 refreshTotalUnread + refreshTabUnreadCounts 完成再 fetch 主列表，
+  // 角标数据对主列表没有依赖，完全可以并发。
+  const tasks: Promise<void>[] = [refreshTotalUnread(), refreshTabUnreadCounts()];
   if (showMainList.value) {
-    await mainList.fetch();
+    tasks.push(mainList.fetch());
   }
+  await Promise.all(tasks);
 });
 
 onUnmounted(() => {
