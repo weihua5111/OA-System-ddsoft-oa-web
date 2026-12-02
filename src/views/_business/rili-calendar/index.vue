@@ -223,9 +223,10 @@ const categoryLoading = computed(() => categoryPending(activeCategory.value));
 /**
  * 点分类列表条目：一律在新窗口打开，不覆盖当前日历页
  * （日历是全局导航入口，留在原窗口便于继续切换其它分类）。
- * 20261112-chenweihua-「流程」分类改跳审批中心对应 Tab（带 ?focus= 自动定位该行），
- * 不再是流程表单详情；任务/项目/合同/目标/信息仍进各自详情页，
+ * 20261112-chenweihua-任务/项目/合同/目标/信息进各自详情页；
  * 「消息」后端暂无详情页，仍打开公告管理页。
+ * 20261202-chenweihua-「流程」分类改跳流程表单详情页（URL 由 flowItemOf 按审批列表
+ * handleView 口径拼好），不再落审批中心列表。
  */
 function handleSelectCategoryItem(item: AgendaCategoryItem) {
   if (!item.url) return;

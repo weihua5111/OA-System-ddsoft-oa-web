@@ -179,19 +179,28 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
    * 改用审批列表页同源的 fetchTodoList / fetchDoneList（内部带 userId 并完成字段适配）；
    * 同时不做「当前月」过滤 —— 待办是待处理队列，历史遗留的待办也必须可见。
    *
-   * 20261112-chenweihua：条目转换补充两处改动——
-   * 1. 带上紧急程度标签（只透出「紧急 / 非常紧急」），样式与工作台待办列表一致；
-   * 2. 跳转目标由「流程表单详情页」改为「审批中心对应 Tab」，并带 ?focus= 让列表
-   *    自动翻页定位到这一行。
-   *    原因：日历流程分类本来就是审批中心 fetchTodoList / fetchDoneList 的同一份数据，
-   *    用户点这里的条目是想「处理它」，落到审批列表能顺手看到同批待办，
-   *    比直接进某一个表单更符合「待办队列」的心智；行 id 两边同源（id = taskId || instId），
-   *    所以 focus 可以直接用 task.id，不需要额外的映射。
-   *    审批页的 Tab 名与这里的 flowTab 取值完全一致（todo / done），无需再映射。
+   * 20261112-chenweihua：条目转换补充紧急程度标签（只透出「紧急 / 非常紧急」），
+   * 样式与工作台待办列表一致。
+   *
+   * 20261202-chenweihua-改：跳转目标由「审批中心对应 Tab（?tab=&focus=）」改回「流程表单详情页」。
+   * 用户点这里的条目就是想直接看/处理这一条流程，落到审批列表还要再找一次、多一步；
+   * URL 拼法与审批列表页 handleView 完全同源：
+   *   /workflow/form-detail/{instanceId}/{definitionId}?instanceId=..&procId=..&stepId=..&taskId=..
+   * - definitionId 取适配层的 definitionId（= procKey ?? procId），与审批列表同源；
+   * - stepId 有值就带，详情页自身还有 profile.curStepId 兜底；
+   * - 已办只读（view=true），与审批列表「非待办 Tab 才带 view」的口径一致。
    */
   function flowItemOf(task: FlowApprovalData, flowTab: AgendaFlowTab): AgendaCategoryItem {
     const urgency = task.urgency === 'urgent' || task.urgency === 'very_urgent' ? task.urgency : undefined;
-    const query = new URLSearchParams({ tab: flowTab, focus: String(task.id ?? '') });
+    const instanceId = task.instanceId || task.dataId || '';
+    const definitionId = task.definitionId || '';
+    const query = new URLSearchParams({
+      instanceId,
+      procId: definitionId,
+      stepId: task.stepId || '',
+      taskId: task.taskId || ''
+    });
+    if (flowTab === 'done') query.set('view', 'true');
     return {
       id: `${flowTab}-${task.taskId || task.id}`,
       title: task.title || task.businessTitle || '流程实例',
@@ -201,7 +210,7 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         .join(' · '),
       time: fmtTime(task.startdate || task.createTime),
       color: COLORS.flow,
-      url: `/workflow/workflow/approval?${query}`,
+      url: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
       flowTab,
       urgency
     };
