@@ -10,6 +10,7 @@ import { useThemeStore } from '@/store/modules/theme';
 import { usePortalScope } from '@/hooks/reservation';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
+import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
 import GlobalHeader from '../modules/global-header/index.vue';
@@ -78,21 +79,26 @@ const isStandalonePage = computed(() => route.meta.standalone === true);
 
 /**
  * 【20260816-通用双模式布局】统一全屏判断（四层规则，优先级从高到低）：
- * 1. _full=1   → 强制全屏（菜单"新浏览器窗口"打开，显式标记，刷新后依然全屏）
- * 2. _nav=1    → 强制框架（菜单"当前窗口/tab标签页"打开独立访问页时自动补上）
- * 3. meta.standalone → 无 _nav 一律全屏（含页内跳转），门户/大厅/外壳页等"面向外部用户"的页面用
- * 4. 其余路由（普通业务页）→ 默认始终显示框架（含菜单 + 头部）
+ * 1. _full=1（仅整页首次 load 时） → 强制全屏（菜单「新浏览器窗口」打开时自动附加，同窗口 SPA popstate 后退属 history 残留，忽略）
+ * 2. _nav=1（仅 SPA 导航时）      → 强制框架（菜单「当前窗口 / tab标签页」打开独立访问页时补的标记，直接访问无意义）
+ * 3. meta.standalone             → 无 _nav 一律全屏（门户/大厅/企业微信外壳等独立访问页）
+ * 4. 其余路由（普通业务页）        → 默认始终显示框架（含菜单 + 头部）
  *
- * 20261202-chenweihua：第 4 层规则原本是 `!appNavActivated.value`，即"直接访问全屏、
- * 应用内导航才显示框架"——但普通业务页（formdesign / workflow/mine / notification 等）
- * 没有 standalone 声明，地址栏直接输 URL 或 F5 刷新就会整块无菜单，造成「从其他页面
- * 返回菜单消失」「不知道什么时候菜单没了」的反直觉问题。
- * 独立访问页已经全被 meta.standalone=true 显式兜住，第 4 层不再需要兜底全屏，
- * 改为默认框架即可。
+ * 20261202-chenweihua：
+ * - 第 4 层原规则 `!appNavActivated.value` → 普通业务页直接访问也会全屏，
+ *   改成默认 return false（永远框架），独立访问页已全部由第 3 层 standalone 显式兜住。
+ * - 第 1/2 层增加 `appNavActivated` 生效条件：
+ *   _full 只在首次整页 load 时生效（新窗口打开），SPA popstate 后退到带 _full 的 URL 时忽略——
+ *   这就是「新窗口打开 IM → 在 IM 点「打开聊天」/ router.push → 浏览器后退 → 回到带 _full 的通知中心却还是全屏」
+ *   这个 bug 的根因：history 栈里残留了 _full=1，SPA 后退被误判成新窗口打开。
+ *   _nav 同理，只在 SPA 导航（菜单点击）时生效，直接访问带 _nav 无意义。
  */
 const isFullscreenContent = computed(() => {
-  if (route.query._full === '1') return true; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
-  if (route.query._nav) return false; // eslint-disable-line no-underscore-dangle -- URL 查询参数名，不可改名
+  // _full=1 只在「整页首次 load」时生效（appNavActivated 由 restoreAppNavOnLoad 在 navigate 场景下返回 false）
+  // SPA 导航（popstate 后退 / router.push）时 appNavActivated 已经是 true，忽略 _full——那是 history 残留
+  if (route.query._full === '1' && !appNavActivated.value) return true; // eslint-disable-line no-underscore-dangle
+  // _nav=1 只在 SPA 导航时生效（菜单点击独立页时补的），直接访问带 _nav 没意义（独立页直接访问由第 3 层兜）
+  if (route.query._nav && appNavActivated.value) return false; // eslint-disable-line no-underscore-dangle
   if (isStandalonePage.value) return true;
   return false;
 });
