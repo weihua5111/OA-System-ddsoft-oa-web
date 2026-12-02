@@ -54,6 +54,16 @@ export interface AgendaCategoryItem {
    * 全部打上灰标签只会让标签失去提醒作用（与工作台待办列表同口径）。
    */
   urgency?: 'urgent' | 'very_urgent';
+  /**
+   * 20261202-chenweihua：流程分类专用——流程实例 ID / 定义 ID / taskId。
+   * 显式暴露出来让 handleSelectCategoryItem 自己拼 URL，
+   * 不用只靠 item.url 黑盒（url 可能因为 instanceId 为空拼出无效路径）。
+   * 与 CalendarItem.source='flow' + item.flow 的口径保持一致。
+   */
+  instId?: string;
+  procKey?: string;
+  taskId?: string;
+  viewOnly?: boolean;
 }
 
 /** 分段器分类元信息（含计数） */
@@ -92,7 +102,6 @@ function fmtTime(value?: string | null): string {
   if (!value) return '';
   return value.replace('T', ' ').slice(5, 16);
 }
-
 /** 协同任务状态文案（与任务看板同一套枚举） */
 const TASK_STATUS_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -102,7 +111,6 @@ const TASK_STATUS_TEXT: Record<string, string> = {
   AUDITING: '待验收',
   DONE: '已完成'
 };
-
 /** 目标状态文案 */
 const OKR_STATUS_TEXT: Record<string, string> = {
   draft: '草稿',
@@ -110,21 +118,18 @@ const OKR_STATUS_TEXT: Record<string, string> = {
   completed: '已完成',
   abandoned: '已废弃'
 };
-
 /** 通知公告类型文案（sys_notice_type：1 通知 / 2 公告 / 3 公示） */
 const NOTICE_TYPE_TEXT: Record<string, string> = {
   '1': '通知',
   '2': '公告',
   '3': '公示'
 };
-
 /** 项目状态文案（与项目列表页同一套枚举） */
 const PROJECT_STATUS_TEXT: Record<string, string> = {
   '1': '进行中',
   '2': '已完成',
   '3': '已暂停'
 };
-
 /** 分类主题色（与日程列表色条一致的低饱和色） */
 const COLORS = {
   flow: '#0e62ff',
@@ -135,15 +140,12 @@ const COLORS = {
   info: '#13c2c2',
   notice: '#e6a23c'
 } as const;
-
 /** 单个数据源失败时的统一提示（其余分类照常展示已到手的数据） */
 const PARTIAL_ERROR_TEXT = '部分分类数据加载失败，已展示其余可用数据';
-
 /** 全部分类的在途计数归零 */
 function emptyPendingCounts(): Record<AgendaCategoryKey, number> {
   return { flow: 0, task: 0, project: 0, contract: 0, schedule: 0, okr: 0, info: 0, notice: 0 };
 }
-
 /**
  * 聚合各分类当月数据。
  * @param month 当前展示月份（列表视图跟随日历月份）
@@ -167,10 +169,8 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
   const okrItems = ref<AgendaCategoryItem[]>([]);
   const infoItems = ref<AgendaCategoryItem[]>([]);
   const noticeItems = ref<AgendaCategoryItem[]>([]);
-
   /** 请求序号：翻月/重进列表视图会并发触发 reload，只有最后一次的结果可以落库 */
   let requestSeq = 0;
-
   /**
    * 流程条目转换：后端审批列表结构 → 分段器条目
    *
@@ -192,13 +192,15 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
    */
   function flowItemOf(task: FlowApprovalData, flowTab: AgendaFlowTab): AgendaCategoryItem {
     const urgency = task.urgency === 'urgent' || task.urgency === 'very_urgent' ? task.urgency : undefined;
-    const instanceId = task.instanceId || task.dataId || '';
-    const definitionId = task.definitionId || '';
+    // adaptTaskToApproval 已经把 instId → instanceId 、procKey/procId → definitionId 映射好了
+    const instanceId = task.instanceId || task.dataId || task.instId || '';
+    const procKey = task.definitionId || task.procId || '';
+    const taskId = task.taskId || '';
     const query = new URLSearchParams({
       instanceId,
-      procId: definitionId,
+      procId: procKey,
       stepId: task.stepId || '',
-      taskId: task.taskId || ''
+      taskId
     });
     if (flowTab === 'done') query.set('view', 'true');
     return {
@@ -210,9 +212,14 @@ export function useAgendaCategories(month: Ref<Date>, enabled?: Ref<boolean>) {
         .join(' · '),
       time: fmtTime(task.startdate || task.createTime),
       color: COLORS.flow,
-      url: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`,
+      url: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(procKey)}?${query}`,
       flowTab,
-      urgency
+      urgency,
+      // 20261202-chenweihua：显式暴露流程关键字段，让 handleSelectCategoryItem 自己拼 URL 打开详情
+      instId: instanceId,
+      procKey,
+      taskId,
+      viewOnly: flowTab === 'done'
     };
   }
 

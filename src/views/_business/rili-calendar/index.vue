@@ -229,6 +229,26 @@ const categoryLoading = computed(() => categoryPending(activeCategory.value));
  * handleView 口径拼好），不再落审批中心列表。
  */
 function handleSelectCategoryItem(item: AgendaCategoryItem) {
+  /**
+   * 20261202-chenweihua：流程条目显式判断 instId，自己拼 URL。
+   * 不再只靠 item.url 黑盒——当 item.instId 为空时 url 会拼出无效路径（/workflow/form-detail/?...），
+   * 路由匹配不上 → window.open 打开空白页。现在显式取 instId/procKey，保证路径有效。
+   * 口径与 handleSelectItem（月视图 flow-chip）的 openFlowDetail 完全一致。
+   */
+  if (item.flowTab && item.instId) {
+    const query = new URLSearchParams({
+      instanceId: item.instId,
+      procId: item.procKey || '',
+      stepId: '',
+      taskId: item.taskId || ''
+    });
+    if (item.viewOnly) query.set('view', 'true');
+    window.open(
+      `${window.location.origin}/workflow/form-detail/${encodeURIComponent(item.instId)}/${encodeURIComponent(item.procKey || '')}?${query}`,
+      '_blank'
+    );
+    return;
+  }
   if (!item.url) return;
   window.open(`${window.location.origin}${item.url}`, '_blank');
 }
