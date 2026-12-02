@@ -336,11 +336,31 @@ const submitDeleteThorough = guardDeleteThorough(async (instId?: string) => {
 });
 
 /**
- * 20261130-chenweihua：逻辑删除的行仍留在监控列表供管理员恢复，
- * 灰显后才能与正常实例区分，避免「提示删除成功但看起来没变化」。
+ * 20261202-chenweihua：紧急程度 → 着色类名（与 approval/index.vue 同口径）。
+ * monitor 页面的 urgency 字段既可能是英文枚举（general/urgent/very_urgent）也可能是中文（一般/紧急/非常紧急），
+ * 因为后端 InstInfoVO 和旧接口返回值格式不统一，这里两边都兼容。
+ * 「一般」档位不返回类名，保持表格默认配色。
  */
-function monitorRowProps(row: FlowInstanceItem) {
-  return row.deleteStatus === 1 ? { style: { color: '#999', backgroundColor: '#f5f5f5' } } : {};
+function urgencyClassOf(urgency?: string): string {
+  if (!urgency) return '';
+  const u = String(urgency).trim();
+  if (u === 'very_urgent' || u === '非常紧急' || u === '加急' || u === '特急') return 'is-very-urgent';
+  if (u === 'urgent' || u === '紧急') return 'is-urgent';
+  return '';
+}
+
+/**
+ * 20261202-chenweihua：行 class 名同时处理紧急程度着色和逻辑删除灰显。
+ * CSS 里 is-deleted 写在 urgency 后面，保证逻辑删除优先级最高（灰色覆盖紧急着色）。
+ * 替换原 monitorRowProps（用 inline style 处理 deleteStatus）改为 class，
+ * 避免与紧急程度的 !important 背景色冲突。
+ */
+function monitorRowClassName(row: FlowInstanceItem) {
+  const classes: string[] = [];
+  const urgencyClass = urgencyClassOf(row.urgency);
+  if (urgencyClass) classes.push(urgencyClass);
+  if (row.deleteStatus === 1) classes.push('is-deleted');
+  return classes.join(' ');
 }
 
 /** 冻结/解冻（后端仍是挂起/激活接口） */
@@ -1008,7 +1028,7 @@ onMounted(() => {
           :data="tableData"
           :pagination="pagination"
           :row-key="(row: FlowInstanceItem) => row.instid"
-          :row-props="monitorRowProps"
+          :row-class-name="monitorRowClassName"
           :scroll-x="1400"
           striped
         />
@@ -1127,3 +1147,32 @@ onMounted(() => {
     </NModal>
   </TableSiderLayout>
 </template>
+
+<!--
+  20261202-chenweihua：紧急程度行着色 + 逻辑删除灰显。
+  与 approval/index.vue 同口径：
+  - 底色用全局令牌 --warn-soft / --danger-soft（紧急=warning 档、非常紧急=error 档）
+  - 必须 !important：本页表格开了 striped，naive 的斑马线规则权重相当且注入时机更晚
+  - 必须同时压 tr 与「> td」：naive 把底色写在 tr 和 td 两处，只压一处仍会透出另一处
+  - is-deleted 写在 urgency 后面，逻辑删除优先级最高（灰显覆盖紧急着色）
+-->
+<style scoped>
+/* 紧急行（warning 档） */
+:deep(.n-data-table-tr.is-urgent),
+:deep(.n-data-table-tr.is-urgent > .n-data-table-td) {
+  background-color: var(--warn-soft) !important;
+}
+
+/* 非常紧急行（error 档） */
+:deep(.n-data-table-tr.is-very-urgent),
+:deep(.n-data-table-tr.is-very-urgent > .n-data-table-td) {
+  background-color: var(--danger-soft) !important;
+}
+
+/* 20261130-chenweihua：逻辑删除灰显（!important 压过紧急程度底色） */
+:deep(.n-data-table-tr.is-deleted),
+:deep(.n-data-table-tr.is-deleted > .n-data-table-td) {
+  color: #999 !important;
+  background-color: #f5f5f5 !important;
+}
+</style>
