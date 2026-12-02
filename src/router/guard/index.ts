@@ -49,10 +49,23 @@ export const appNavActivated = ref(restoreAppNavOnLoad());
  */
 export function createLayoutModeGuard(router: Router) {
   let firstNavigation = true;
-  router.afterEach(() => {
+  router.afterEach(to => {
     if (firstNavigation) {
-      // 首次导航 = 页面加载本身，是否显示布局由加载时恢复结果 + URL 参数（_full/_nav）决定
       firstNavigation = false;
+      // 冷启动经根路由 / 进入时，createRootRedirect 会给首页补 _nav=1（builtin.ts），
+      // 这是「系统内进入首页」的显式框架意图。首次导航本来不走下面的激活分支，
+      // 若不在这里补激活，BaseLayout 里 _nav 的 appNavActivated 生效条件不满足，
+      // 独立访问页首页（/wecom/workbench）会误判成直接访问整页全屏，导航丢失。
+      // 20261202-chenweihua：修复 f451d5156 给 _nav 加生效条件后引入的回归
+      if (to.query._nav) {
+        appNavActivated.value = true;
+        try {
+          sessionStorage.setItem(APP_NAV_KEY, '1');
+        } catch {
+          // sessionStorage 不可用时忽略（不影响当前会话内的内存判断）
+        }
+      }
+      // 首次导航 = 页面加载本身，其余情况布局显示由加载时恢复结果 + URL 参数（_full/_nav）决定
       return;
     }
     if (!appNavActivated.value) {
