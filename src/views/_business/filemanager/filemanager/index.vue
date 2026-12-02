@@ -344,21 +344,37 @@ const columnConfig = ref<Record<string, { visible: boolean; width: number }>>({
 });
 
 // 加载列配置
+// 20261202-chenweihua：改为「逐键合并 + 归一」。原实现把 localStorage 整包替换，
+// 存量数据一旦缺 key 或类型异常，对应列就静默消失（详细信息视图只剩时间+操作列，
+// 其他视图不消费这份配置所以看不出问题）；现在逐键回退默认值：
+// visible 非布尔、width 非正数一律按默认值处理，损坏的配置可自愈。
 function loadColumnConfig() {
   const saved = localStorage.getItem('filemanager-column-config');
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved);
-      // 20261026-陈伟华：老版本保存的修改时间列宽是旧默认值 160px（当时显示原始 ISO 串）。
-      // 仅在等于旧默认值时升级为新宽度，用户手动拖拽过的宽度保持不动。
-      if (parsed.updateTime?.width === 160) {
-        parsed.updateTime.width = 180;
-      }
-      columnConfig.value = parsed;
-    } catch (e) {
-      console.error('Failed to load column config:', e);
-    }
+  if (!saved) return;
+  let parsed: Record<string, { visible?: unknown; width?: unknown }>;
+  try {
+    parsed = JSON.parse(saved);
+  } catch (e) {
+    console.error('Failed to load column config:', e);
+    return;
   }
+  if (!parsed || typeof parsed !== 'object') return;
+
+  const defaults = columnConfig.value;
+  const merged: Record<string, { visible: boolean; width: number }> = {};
+  for (const key of Object.keys(defaults)) {
+    const item = parsed[key] ?? {};
+    merged[key] = {
+      visible: typeof item.visible === 'boolean' ? item.visible : defaults[key].visible,
+      width: typeof item.width === 'number' && item.width > 0 ? item.width : defaults[key].width
+    };
+  }
+  // 20261026-陈伟华：老版本保存的修改时间列宽是旧默认值 160px（当时显示原始 ISO 串）。
+  // 仅在等于旧默认值时升级为新宽度，用户手动拖拽过的宽度保持不动。
+  if (merged.updateTime.width === 160) {
+    merged.updateTime.width = 180;
+  }
+  columnConfig.value = merged;
 }
 
 // 保存列配置
@@ -373,6 +389,12 @@ function toggleColumnVisibility(columnKey: string) {
     saveColumnConfig();
   }
 }
+
+// 20261202-chenweihua：当前处于显示状态的列 key 集合，传给命令栏的「列显示」下拉做勾选态。
+// 之前下拉项没有状态反馈，点击列名静默切换显隐并落盘，误关后无从发现（详细视图只剩时间+操作列）。
+const visibleColumnKeys = computed(() =>
+  Object.keys(columnConfig.value).filter(key => columnConfig.value[key]?.visible)
+);
 
 // 处理列宽变化：Naive DataTable 通过非稳定事件 unstable-column-resize 回调
 // （resizedWidth, limitedWidth, column, getColumnWidth），此处只取「列 key + 拖完的最终宽」落库。
@@ -3436,6 +3458,7 @@ const getFileTypeName = (type: string) => {
             :selection-mode="selectedIds.length > 0"
             :sider-collapsed="siderCollapsed"
             :filter-active="isFilterActive"
+            :visible-columns="visibleColumnKeys"
             @expand-sider="siderCollapsed = false"
             @navigate="handleBreadcrumbClick"
             @update:search-keyword="searchKeyword = $event"

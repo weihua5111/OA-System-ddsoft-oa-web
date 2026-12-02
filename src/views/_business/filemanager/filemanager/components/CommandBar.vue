@@ -47,13 +47,20 @@ interface Props {
   siderCollapsed?: boolean;
   /** 20261115-chenweihua：P1-10 高级筛选是否激活（入口按钮高亮） */
   filterActive?: boolean;
+  /**
+   * 20261202-chenweihua：当前处于显示状态的列 key 集合。
+   * 「列显示」下拉项据此打勾——之前无状态反馈，点击列名会静默切换显隐并落盘，
+   * 在非详细信息视图下毫无可见变化，误关列后用户无从发现与恢复。
+   */
+  visibleColumns?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showClearRecycle: false,
   selectionMode: false,
   siderCollapsed: false,
-  filterActive: false
+  filterActive: false,
+  visibleColumns: () => []
 });
 
 const emit = defineEmits<{
@@ -149,12 +156,22 @@ const settingsOptions = computed<DropdownOption[]>(() => [
     type: 'group',
     key: 'group-columns',
     label: $t('filemanager.commandBar.displayColumns'),
-    children: [
-      { label: $t('filemanager.column.fileName'), key: 'column:fileName' },
-      { label: $t('filemanager.column.fileSize'), key: 'column:fileSize' },
-      { label: $t('filemanager.column.fileType'), key: 'column:fileType' },
-      { label: $t('filemanager.column.updateTime'), key: 'column:updateTime' }
-    ]
+    // 20261202-chenweihua：显示中的列打勾（与视图下拉同一套勾选样式），
+    // 让「点列名 = 切换显隐」有即时可见的状态反馈，避免误关列后无从察觉
+    children: (
+      [
+        { key: 'fileName', label: $t('filemanager.column.fileName') },
+        { key: 'fileSize', label: $t('filemanager.column.fileSize') },
+        { key: 'fileType', label: $t('filemanager.column.fileType') },
+        { key: 'updateTime', label: $t('filemanager.column.updateTime') }
+      ] as Array<{ key: string; label: string }>
+    ).map(item => ({
+      label: item.label,
+      key: `column:${item.key}`,
+      icon: props.visibleColumns.includes(item.key)
+        ? () => h(NIcon, null, { default: () => h(CheckmarkOutline) })
+        : undefined
+    }))
   },
   {
     type: 'group',
