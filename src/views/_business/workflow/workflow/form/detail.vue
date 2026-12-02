@@ -201,6 +201,13 @@ const instanceDeleted = ref(false);
  * 软删除必须按产品约定提示「请联系管理员恢复」，彻底删除仍沿用原有文案。
  */
 const instanceDeletedSoft = ref(false);
+/**
+ * 20261202-chenweihua：「已结束但无任何已办步骤记录」的只读降级态。
+ * 此前该分支复用 instanceDeleted/instanceDeletedSoft 来隐藏操作区，副作用是
+ * 页面顶部渲染出「流程已删除」红色横幅——与真实的"已结束"状态自相矛盾，
+ * 用户会以为流程被删了。独立成态后横幅按真实状态提示。
+ */
+const noStepReadonly = ref(false);
 const profile = shallowRef<FlowProfile | null>(null);
 const steps = ref<FlowStep[]>([]);
 
@@ -1568,9 +1575,10 @@ async function loadProfile() {
       message.error(softDeleted ? '流程已经删除，请联系管理员恢复' : '该流程已删除');
     } else if (noFinishedStep) {
       // 重试也失败，降级显示简洁提示，不要把后端内部错误直接甩给用户
+      // 20261202-chenweihua：改用独立的 noStepReadonly 态——此前复用 instanceDeleted
+      // 会把横幅渲染成「流程已删除」，与真实的"已结束"状态自相矛盾
       message.warning('该流程已结束，暂无已办记录，以只读模式查看');
-      instanceDeleted.value = true; // 复用"只读查看"态，隐藏操作按钮
-      instanceDeletedSoft.value = true;
+      noStepReadonly.value = true;
     } else {
       message.error(backendMsg || '加载流程概况失败');
     }
@@ -4296,6 +4304,22 @@ function onFoldedButtonSelect(key: string) {
           ? '流程已经删除，请联系管理员恢复'
           : '该流程已被管理员彻底删除，无法查看或继续办理。如需了解详情，请联系流程管理员。'
       }}
+    </NAlert>
+
+    <!--
+      20261202-chenweihua：流程已结束但 fe_wf_inst_step 无任何 finish 记录（后台强制终止/作废等场景），
+      后端按产品约定不静默回退而是报错。降级为只读提示横幅，文案按真实状态——
+      不再复用 instanceDeleted（那会渲染出误导性的「流程已删除」横幅）。
+    -->
+    <NAlert
+      v-else-if="noStepReadonly"
+      type="warning"
+      title="流程已结束，暂无办理记录"
+      :show-icon="true"
+      style="margin: 16px"
+    >
+      <template #header>流程已结束，暂无办理记录</template>
+      该流程状态为已结束，但没有任何已办步骤记录，无法定位生效步骤，暂以只读模式查看。请联系流程管理员核实。
     </NAlert>
 
     <!--

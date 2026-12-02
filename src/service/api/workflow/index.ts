@@ -855,8 +855,11 @@ export function fetchInstProfile(params: {
   return request<FlowProfile>({
     url: '/workflow/process/instance/profile',
     method: 'get',
-    params
-  });
+    params,
+    // 20261202-chenweihua：profile 失败由详情页按错误类型给出友好降级（删除/已结束无已办步骤/
+    // 配置缺失各有文案），不再走全局 toast 弹后端原文，避免与业务层提示重复刷屏
+    skipGlobalError: true
+  } as any);
 }
 
 /** 获取流程实例列表 */
