@@ -549,9 +549,14 @@ html.has-custom-bg
    注意：依旧只作用于 page-host 下直接 1~3 层，避免卡片嵌套卡片时层层撑满。
 */
 /* A) 页面根（page-host 的直接 div/section 孩子）：flex 占剩余 + 传高给子 */
+/* 【20261203-chenweihua】补 min-width:0：页面根是 page-host（flex 纵向容器）的 flex item，
+   默认 min-width:auto 会被宽表内容（如 NDataTable 内部 min-width 1400px）撑开，
+   把 main 顶出视口宽度，表现为"数据多了下拉查看时表格超出页面宽度"。高度链早有
+   min-height:0，宽度同理补齐；块级内容超出由 NDataTable 自身滚动容器消化。 */
 .page-host > div,
 .page-host > section {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;

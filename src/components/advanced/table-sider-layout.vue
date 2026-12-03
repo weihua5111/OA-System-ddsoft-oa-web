@@ -63,9 +63,10 @@ const isCollapse = breakpoints.smaller('lg');
 </script>
 
 <template>
+  <!-- min-w-0：与桌面分支同理，防止窄屏堆叠布局被宽表 min-content 顶出容器 -->
   <NGrid
     v-if="isCollapse"
-    class="min-h-500px flex-col-stretch gap-16px overflow-auto"
+    class="min-h-500px flex-col-stretch gap-16px overflow-auto min-w-0"
     :x-gap="12"
     :y-gap="12"
     item-responsive
@@ -93,7 +94,14 @@ const isCollapse = breakpoints.smaller('lg');
       <slot />
     </NGridItem>
   </NGrid>
-  <NLayout v-else has-sider class="relative h-full">
+  <!--
+ 【20261203-chenweihua】根布局与内容区补 min-w-0（flex item 的 min-width:auto 会被
+       子内容 min-content 撑开）：表格类页面 NDataTable 内部表格有 min-width（如 10 列
+       ≈1400px，应由表格自身滚动容器消化），若无此约束，宽表会把 NLayoutContent →
+       NLayout 逐层顶宽，最终把 main 撑出视口——表现为"下拉查看更多数据时表格超出
+       页面宽度、内容区被顶得脱离正常位置"。高度方向早有 h-full/min-h-0 链，宽度同理补齐。
+  -->
+  <NLayout v-else has-sider class="relative h-full min-w-0">
     <NLayoutSider
       collapse-mode="width"
       :collapsed-width="0"
@@ -129,11 +137,11 @@ const isCollapse = breakpoints.smaller('lg');
       收起态侧栏宽度为 0，中缝失去意义置 0 让内容贴左缘；展开态保持 24px
     -->
     <NLayoutContent
-      content-class="bg-transparent h-full"
-      class="table-sider-content"
+      content-class="bg-transparent h-full min-w-0"
+      class="table-sider-content min-w-0"
       :style="{ paddingLeft: siderCollapsed ? '0' : '24px' }"
     >
-      <div class="h-full">
+      <div class="h-full min-w-0">
         <slot />
       </div>
     </NLayoutContent>
