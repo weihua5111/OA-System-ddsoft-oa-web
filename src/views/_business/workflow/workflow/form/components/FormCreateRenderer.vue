@@ -305,53 +305,35 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
     }, 50);
   });
 
-  // 20261203-chenweihua：树形控件的显示恢复兜底——反复重置同一份初始值。
-  // elTreeSelect 内部就绪时机不稳定，一次 setValue（哪怕无报错）也可能不刷新显示，
-  // 实测约 2 秒内某个时点后必恢复，故 300ms 一次、最多 10 次（约 3 秒）；
-  // 同值重复 setValue 无副作用，值始终在模型里不会丢
-  const retryReapply = (): void => {
-    let left = 10;
-    const attempt = (): void => {
-      if (left <= 0) return;
-      left -= 1;
-      setTimeout(() => {
-        if (apiRef.value) {
-          try {
-            apiRef.value.setValue(effective);
-          } catch {
-            // 补挂失败不影响主流程：值已在模型里
-          }
-        }
-        attempt();
-      }, 300);
-    };
-    attempt();
-  };
-  if (apiRef.value) {
-    try {
-      // form-create 的 setValue 接受 field → value 的对象
-      // 注意：field 名是 rule[i].field（不是 fieldName）
-      apiRef.value.setValue(effective);
+  // 20261203-chenweihua：初始值只写一次（实例未就绪时轮询等待，就绪后写一次）。
+  // 旧实现每 300ms 无条件重写同一份值、共 10 次，而 el-select / elTreeSelect 每次
+  // setValue 都会重新解析选中项：选项数据未就绪时先显示原始值（5），就绪后才是
+  // 选项文字（病假），重复写就表现为用户看到的「值一直换、最后才变中文」。
+  // 值类型已在 alignToOptionValue 对齐到选项定义，写一次即可稳定解析，无需反复重写。
+  const applyOnce = (left: number): void => {
+    if (apiRef.value) {
+      try {
+        // form-create 的 setValue 接受 field → value 的对象
+        // 注意：field 名是 rule[i].field（不是 fieldName）
+        apiRef.value.setValue(effective);
+      } catch (e: any) {
+        console.warn('[FormCreateRenderer] setValue 失败，尝试直接覆盖 formDataRef', e);
+        // 兜底：直接覆盖 formDataRef，值不丢
+        Object.assign(formDataRef.value, effective);
+      }
       initialApplied.value = true;
-      // 20261203-chenweihua：elTreeSelect 等树形控件挂载初期 setValue 只写模型值、
-      // 不刷新显示（下拉里显示原始值"4"而非选项文字"婚假"，用户会以为没保存上）。
-      // 控件内部就绪时机不稳定，重置同一份值多次直至显示恢复；
-      // 同值重复 setValue 无副作用，实测约 2 秒内必恢复
-      retryReapply();
-    } catch (e: any) {
-      console.warn('[FormCreateRenderer] setValue 失败，尝试直接覆盖 formDataRef', e);
-      // 兜底：直接覆盖 formDataRef
+      return;
+    }
+    // 实例还没就绪：200ms 后重试（最多约 2 秒）；始终不就绪则先落到 formDataRef，
+    // <form-create> 渲染时会带上这份初始值
+    if (left <= 0) {
       Object.assign(formDataRef.value, effective);
       initialApplied.value = true;
-      retryReapply();
+      return;
     }
-  } else {
-    // api 还没初始化（<form-create> 还没挂载），先存到 formDataRef
-    Object.assign(formDataRef.value, effective);
-    initialApplied.value = true;
-    // 本分支没有 api 实例，等实例就绪后补一次 setValue（见上方 retryReapply 注释）
-    retryReapply();
-  }
+    setTimeout(() => applyOnce(left - 1), 200);
+  };
+  applyOnce(apiRef.value ? 0 : 10);
 }
 
 // 监听外部 initialValues 变化（FormBody 加载物理表后会更新）
