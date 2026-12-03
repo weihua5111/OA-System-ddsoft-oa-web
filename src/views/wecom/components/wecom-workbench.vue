@@ -3203,7 +3203,8 @@ function materialNextPage() {
 }
 .todo-title {
   flex: 1;
-  font-size: 13px;
+  /* 20261203-chenweihua：工作台文案统一 14px（与 sh-notice-title 一致） */
+  font-size: 14px;
   color: var(--text-1);
   font-weight: 500;
   white-space: nowrap;
@@ -3236,12 +3237,14 @@ function materialNextPage() {
   color: rgb(var(--primary-color));
 }
 .todo-from {
-  font-size: 11px;
+  /* 20261203-chenweihua：工作台文案统一 14px（与 sh-notice-title 一致） */
+  font-size: 14px;
   color: var(--text-3);
   flex-shrink: 0;
 }
 .todo-time {
-  font-size: 11px;
+  /* 20261203-chenweihua：工作台文案统一 14px（与 sh-notice-title 一致） */
+  font-size: 14px;
   color: var(--text-4);
   flex-shrink: 0;
 }
@@ -3510,7 +3513,8 @@ function materialNextPage() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  /* 20261203-chenweihua：工作台文案统一 14px（与 sh-notice-title 一致） */
+  font-size: 14px;
   color: var(--text-3);
   white-space: nowrap;
   cursor: default;
@@ -3732,6 +3736,8 @@ function materialNextPage() {
    原来允许换行，名字长的应用会把条目撑高，固定高度卡片里名字就被挤到裁切区外看不见。 */
 .quick-name {
   max-width: 100%;
+  /* 20261203-chenweihua：工作台文案统一 14px（与 sh-notice-title 一致），不再继承 quick-item 的 12px */
+  font-size: 14px;
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
@@ -3860,9 +3866,9 @@ function materialNextPage() {
   align-items: center;
   gap: 12px;
   padding: 14px 16px 14px 14px;
-  /* 【20261203-chenweihua】磁贴底色改为透明：区块白色卡片自身已有底色，
-     磁贴不再铺浅灰底，仅靠边框区分层次，hover 时才填充容器底色。 */
-  background: transparent;
+  /* 20261014：所在区块变成白色卡片后，磁贴再用容器底色就是「白底白砖」；
+     改用 --fill-2（随主题自适应的浅灰）保持层次。 */
+  background: var(--fill-2);
   border: 1px solid var(--line-color);
   border-radius: 16px;
   overflow: hidden;
