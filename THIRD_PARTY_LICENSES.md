@@ -14,7 +14,8 @@
 | 带许可声明 | 1895（95.2%） | 从 `node_modules/.pnpm/<pkg>/node_modules/<pkg>/package.json` 回填 |
 | 无许可声明 | 95 | 多为平台二进制包，见 §5 |
 | 高频许可 | MIT 1541 / ISC 128 / Apache-2.0 89 / BSD-2-Clause 50 / BSD-3-Clause 33 | 同上 |
-| `public/umoteam-editor-external/` 跟踪文件 | 166 | `git ls-files` |
+| `public/umoteam-editor-external/` 跟踪文件 | 0（166 个已于 2026-11-24 移出仓库，见 §3.2） | `git ls-files` |
+| `public/vendor/` 跟踪文件 | 0（406 个在本机，被 `.gitignore` 忽略，见 §3.1） | `git ls-files` / `find` |
 
 `scripts/gen-sbom.mjs` 原先把 `pnpm-lock.yaml` 解析成 SBOM，但 lockfile **不含 license 字段**，
 导致 1990 个组件全部没有许可信息、下游无法做合规检查。2026-11-15 已补上从已安装依赖
@@ -52,7 +53,13 @@ git ls-files public/umoteam-editor-external | wc -l
 
 ## 3. 随仓库分发的静态资源
 
-### 3.1 已有随附许可文本（保留即可，NOTICE 需列明）
+### 3.1 已随附许可文本的静态资源（仅在**内部发布包**中分发）
+
+> **核验口径（2026-12-03 更正）**：下表这些 `public/vendor/` 路径整体被 `.gitignore:130` 忽略，
+> **公开仓库里一个文件都没有**：`git ls-files public/vendor | wc -l` = 0、
+> `find public/vendor -type f | wc -l` = 406（本机存在）、`git log --all --oneline -- public/vendor` 无记录。
+> 因此这些许可文本是随**发布包 / 内部制品库**分发的，与 §3.2 的编辑器资源同属仓外交付物；
+> 若后续把 `public/vendor/` 纳入公开仓库或 Release 附件，必须按本表把许可文本一并带出并在 `NOTICE` 列明。
 
 | 目录 | 随附文本 |
 |---|---|
@@ -61,24 +68,36 @@ git ls-files public/umoteam-editor-external | wc -l
 | `public/vendor/pdf/wasm/` | `LICENSE_JBIG2`、`LICENSE_OPENJPEG`、`LICENSE_PDFJS_JBIG2`、`LICENSE_PDFJS_OPENJPEG`、`LICENSE_PDFJS_QCMS`、`LICENSE_QCMS` |
 | `public/vendor/ppt/` | `LICENSE`、`NOTICE`、`NOTICE.md` |
 
-### 3.2 **授权不明 / 需重点处理**（审计 B6）
+### 3.2 **授权不明 / 需重点处理**（审计 B6）—— 2026-11-24 已随仓库解耦，公开版不再分发
 
-`public/umoteam-editor-external/` 共 166 个被 git 跟踪的文件，其中 `libs/` 下 126 个是第三方库的静态副本，
-**整个 `umoteam-editor-external` 目录内没有任何 `LICENSE` / `NOTICE` / `COPYING` 文本**：
+原记录：`public/umoteam-editor-external/` 曾有 166 个被 git 跟踪的文件，其中 `libs/` 下 126 个是第三方库的静态副本，
+**整个目录内没有任何 `LICENSE` / `NOTICE` / `COPYING` 文本**：
 
-| 子目录 | 文件数 | 说明 |
+| 子目录 | 文件数 | 原说明 |
 |---|---|---|
 | `libs/katex/` | 81 | 含 `fonts/`、`contrib/`；20261126 已从上游 `katex` 包补入 `LICENSE`（MIT，Khan Academy 及贡献者），KaTeX 字体同属 MIT 覆盖 |
-| `libs/imgly/background-removal-data/` | 26 | 无扩展名的模型 / 权重分片，**来源与再分发授权完全不明，建议开源前移除**，改运行时按需加载 |
+| `libs/imgly/background-removal-data/` | 26 | 无扩展名的模型 / 权重分片，来源与再分发授权完全不明 |
 | `libs/echarts/` | 15 | 含 `extension/`，需补 Apache-2.0 许可文本 |
 | `libs/flowchart/` | 2 | 来源未标注 |
 | `libs/mammoth/` | 1 | 来源未标注 |
 | `libs/plantuml/` | 1 | 来源未标注 |
 | `icons/file/` | 若干 | 文件类型图标，来源与设计授权未标注 |
 
-建议二选一：① 为每个静态副本补上对应上游的 LICENSE 文本 + 来源 URL；
-② 在公开版里移除这些静态副本，改为构建期从 npm 包拷贝（许可随包可查）。
-`imgly/background-removal-data` 务必优先处理。
+**处置结果（已落地，非建议）**：提交 `38d5ef06f`（2026-11-24 `chore(repo): 移出 .work/.qoder-cn 与第三方编辑器资源`）
+一次性移除了这 166 个文件，并把 `/public/umoteam-editor-external/` 写进 `.gitignore`。
+该目录约 115MB，改由发布包 / 内部制品库单独提供，因此**公开仓库不再构成对这些第三方资源的再分发**，
+上述许可缺口随之下架——`imgly/background-removal-data` 的最高风险项同时消解。
+
+核验：
+
+```bash
+git ls-files public/umoteam-editor-external | wc -l        # 期望 0
+git show --stat --format="" 38d5ef06f -- public/umoteam-editor-external | tail -1
+```
+
+遗留影响（属于可用性而非许可问题，见 `.gitignore` 中该目录条目上方的注释）：clone 后若未补上该目录，
+`src/components/custom/umo-doc-editor.vue` 与 `FcUmoEditor.vue` 的编辑器静态资源会 404。
+如后续选择「构建期从 npm 包拷贝」重新引入，需按 §3.1 的口径随副本一并落 LICENSE 文本。
 
 ---
 
@@ -113,10 +132,10 @@ git ls-files public/umoteam-editor-external | wc -l
 ## 6. 开源前 Checklist
 
 - [x] 主体与 SPDX id 已统一（2026-11-15，见 §2）；许可方案与 EULA 适用范围仍建议律师复核
-- [ ] 逐项核对 §3.2 的静态资源：补许可文本或移除，尤其 `imgly/background-removal-data`
+- [x] 逐项核对 §3.2 的静态资源：已随 2026-11-24 `38d5ef06f` 整体移出仓库并 gitignore，公开版不再分发（含 `imgly/background-removal-data`）
 - [ ] 核对 §4 的 copyleft / 自定义许可组件是否随产物分发，并明确双许可的选用
 - [ ] 在发布构建平台重新 `pnpm sbom`，把生成的 CycloneDX 文件随 Release 附出
-- [ ] 补 `NOTICE` 署名清单（Apache-2.0 组件 + `public/vendor/ppt/NOTICE`）
+- [ ] 补 `NOTICE` 署名清单（Apache-2.0 组件 + `public/vendor/ppt/NOTICE`；后者属内部发布包，见 §3.1）
 - [ ] 确认没有商业授权模板（如 `TEM013*` 目录）、付费 SDK 或未授权素材被打进 `public/`
 - [ ] 确认根目录截图 / 预览图（`_pv_*.png`）与 `dist/` 均未进入公开仓库（`.gitignore` 已覆盖）
 

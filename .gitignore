@@ -55,12 +55,24 @@ scripts/*
 # 名字不匹配 check-*.mjs 白名单，不显式放行则别人 clone 后照着报错提示跑工具会「找不到文件」，
 # 只能手工改 51 条路由 —— 属于缺了就断链的门禁配套，必须入库。
 !scripts/migrate-blank-to-base.mjs
+# 20261203：同一口径补三条——package.json 的 `build:with-mini` / `build:release` 指向
+# sync-mini-office.mjs 与 sync-preview-dist.mjs，`gen:icons` 指向 gen-local-icons.mjs。
+# 这三个不在 check-* 白名单里，被 scripts/* 吞掉后 clone 出来直接「Cannot find module」，
+# 而 build:release 是发布链路：缺它就等于外部无法复现我们的发布产物。
+!scripts/sync-mini-office.mjs
+!scripts/sync-preview-dist.mjs
+!scripts/gen-local-icons.mjs
 
 # ===== Build output =====
 dist
 dist-ssr
 coverage
-target/
+# 20261203：这里原本是裸规则 `target/`（Maven 式构建产物），它会连任意层级的同名
+# 源码目录一起吞掉——实测已误伤 src/views/crms/marketing/target/（7 个文件），
+# 而 src/router/elegant/imports.ts:329 静态引用了其中的 index.vue：
+# 别人 clone 后该文件不存在，构建直接 "Failed to resolve import"。
+# 加前导斜杠只忽略仓库根下的 target/，本仓没有其他 target 产物目录。
+/target/
 # 20261025-构建分析报告（rollup-visualizer 输出）。
 # 刻意放在 dist 之外：dist 会被 COPY 进 Docker 镜像当静态资源对外提供，
 # 而这份报告是给开发看的包体积分析，不该跟着上线。

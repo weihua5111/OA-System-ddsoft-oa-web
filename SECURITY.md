@@ -45,8 +45,9 @@
 dev/test 保留两个 unsafe-* 供 Vite HMR，但这些值不进发布产物。两处首帧内联脚本已外置为
 `public/boot/first-paint.js` / `public/boot/loading-brand.js`。`style-src 'unsafe-inline'` 保留，
 用于内联 loading 样式与 Flyfish shadow DOM 的 `data:` 样式表，不构成脚本注入面。
-网关强制 CSP 模板见 `deploy/nginx/security-headers.conf`，灰度流程见
-`docs/20261017-安全部署指南.md` §11.6。
+网关强制 CSP 模板见 `deploy/nginx/security-headers.conf`（含 `Content-Security-Policy` 头与注释说明）。
+灰度切换的分步流程原先记录在 `docs/20261017-安全部署指南.md` §11.6，该目录属本地工作文档、
+未随仓库发布，因此公开版没有对应的分步文档——按上述模板逐网关启用即可。
 
 ## 依赖与供应链
 

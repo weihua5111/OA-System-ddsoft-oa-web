@@ -55,7 +55,7 @@ pnpm check:secrets                        # 全量扫描（开源前验收用）
 本项目采用**《思软开放许可协议 1.0》**（`SPDX-License-Identifier: LicenseRef-SiRuan-Open-1.0`）：授权范围以 MIT 许可证为蓝本，附加一项界面标识保留条件。
 
 - 协议全文：[`LICENSE`](./LICENSE)（英文参考译本 [`LICENSE.en.md`](./LICENSE.en.md)）
-- 标识位置与违规对照：[`docs/界面标识保留条款.md`](./docs/界面标识保留条款.md)
+- 标识位置与口径：[`LICENSE`](./LICENSE) §1.2「界面标识」定义 + §2 保留条件
 - 名称与商标口径：[`TRADEMARK.md`](./TRADEMARK.md)
 
 ## 贡献者许可协议（CLA）

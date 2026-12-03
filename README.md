@@ -164,7 +164,7 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 | 内容与设计 | Studio 综合设计工具 `studio`、设计编辑器 `design` `design-entry` `design-template`、AI 设计项目 `ai-project`、信息文章平台 `info`、CMS 内容 `_business/community` 等                                                                                                                                                                                                                                                |
 | 平台能力  | 应用管理 `_business/app-admin`、可视化配置 `avue-config`（含 `avue-config-list` / `avue-config-preview`）、多维表格 `_business/teable`、IM `_business/im`、企业微信 `wecom`、数据库管理 `_business/database`、监控中心 `_business/monitor`、主题与外观 `_business/theme`、图标 `_business/icon` `icon-generator`、系统与工具 `_business/system-design` `tool` `tools`                                                                     |
 
-模块路由与页面清单见 [docs/20261104-全项目路由总览.md](docs/20261104-全项目路由总览.md)。
+模块路由与页面清单以仓库内两处为准：`src/router/elegant/routes.ts`（elegant-router 生成）与 `src/router/routes/index.ts`（手工登记与覆盖）。
 
 ### 特性
 
@@ -252,8 +252,7 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 | [`LICENSE`](./LICENSE) | 许可正文（中文，为准） |
 | [`LICENSE.en.md`](./LICENSE.en.md) | 英文参考译本 |
 | [`NOTICE`](./NOTICE) | 第三方组件声明 |
-| [`TRADEMARK.md`](./TRADEMARK.md) | 名称与标识使用说明 |
-| [`docs/界面标识保留条款.md`](./docs/界面标识保留条款.md) | 标识位置、渲染链路、自检清单与维权取证规范 |
+| [`TRADEMARK.md`](./TRADEMARK.md) | 名称与标识使用说明（标识定义与保留条件见 `LICENSE` §1.2 / §2） |
 | [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md) | 第三方组件许可清单 |
 | [`CLA.md`](./CLA.md) | 贡献者许可协议 |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | 贡献流程与提交规范 |
@@ -323,9 +322,9 @@ ddsoft-web/
 ├── scripts/           # 构建与质量门禁脚本（含 sync-oa-office.mjs / sync-mini-office.mjs）
 ├── deploy/            # 部署模板（nginx default.conf.template 等）
 ├── tests/             # Vitest 单测（*_business 同行）与 Playwright E2E（tests/e2e）
-├── docs/              # 开发过程记录与模块方案（几百篇，见 docs/README.md 索引）
-├── doc/               # 技术手册（API 对接映射等少量长期文档）
-├── .env               # 运行环境变量（后端地址、应用标识等）
+├── docs/              # 开发过程记录与模块方案（本地工作目录，未随仓库发布）
+├── doc/               # 技术手册（本地工作目录，未随仓库发布）
+├── .env               # 运行环境变量（不入库，clone 后由 .env.example / .env.prod.example 复制）
 ├── vite.config.mts    # Vite 配置（ESM）
 └── package.json
 ```
@@ -392,8 +391,8 @@ pnpm preview            # 本地预览 dist/ 构建结果
 - **`build:release` 不含 oa-office 合并**：发布若走它，需额外跑 `pnpm sync:oa-office`，否则线上 `/oa-office/` 整段 404。
 - `sync-oa-office.mjs` 会在复制前强校验 `quire/index.html`、`ledger/index.html`、`lectern/index.html`、  
   `common/oa-bridge.js` 四个文件，缺一即失败退出（避免「能打开但保存下载到本地」的半截状态）。
-- 部署模板与 Docker 说明见 [docs/20261025-Docker打包部署指南.md](docs/20261025-Docker打包部署指南.md)、  
-  [docs/20261029-Docker部署-零基础手把手教程.md](docs/20261029-Docker部署-零基础手把手教程.md)。
+- 部署入口随仓库分发：`Dockerfile`（源码构建）、`Dockerfile.prebuilt`（装载已构建的 `dist`）、`docker-compose.yml`、  
+  `deploy/entrypoint.sh`、`deploy/templates/*.conf.template`，网关安全响应头见 `deploy/nginx/security-headers.conf`。
 
 ---
 
@@ -408,7 +407,8 @@ pnpm test:e2e      # Playwright 端到端测试（test:e2e:studio 只跑 Studio 
 
 提交走两道钩子（`simple-git-hooks`）：`commit-msg` 校验提交信息（`pnpm commit:zh` 出中文格式），  
 `pre-commit` 跑 `scripts/lint-staged.sh`——只对暂存区源码做增量 lint，外加 blank 布局登记、密钥扫描、  
-SFC 语法、按钮权限四道门禁（改了 `docs/Studio/*` 或 studio 源码还会跑 `check:studio-docs`）。
+SFC 语法、按钮权限四道门禁。另有一条 `check:studio-docs` 会在 studio 变更后执行，但其台账用例已因  
+`docs/` 移出版本库而处于 `describe.skip`（见 `src/views/studio/core/docCodeSync.spec.ts`），当前不产生拦截。
 
 常用门禁（CI/发布前建议全跑一遍）：
 
@@ -485,10 +485,11 @@ pnpm bench:studio         # Studio 性能预算
 
 ## 相关文档
 
-- 全项目路由总览：`docs/20261104-全项目路由总览.md`
-- 开发文档索引：`docs/README.md`
-- Docker 打包部署：`docs/20261025-Docker打包部署指南.md`
-- Docker 零基础部署：`docs/20261029-Docker部署-零基础手把手教程.md`
+- 容器化部署：`Dockerfile`、`Dockerfile.prebuilt`、`docker-compose.yml`、`deploy/`
+- 贡献流程：[`CONTRIBUTING.md`](./CONTRIBUTING.md)、[`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
+- 第三方许可清单：[`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md)
+- 商业授权与终端许可：[`COMMERCIAL.md`](./COMMERCIAL.md)、[`EULA.md`](./EULA.md)
+- E2E 测试说明：[`tests/e2e/README.md`](./tests/e2e/README.md)
 - 文件预览组件：`src/components/file-viewer/README.md`
 - 许可与授权：`LICENSE`、`LICENSE.en.md`、`NOTICE`、`TRADEMARK.md`、`CLA.md`
 

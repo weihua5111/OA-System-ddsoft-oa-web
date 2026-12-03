@@ -7,6 +7,14 @@
  *
  * 用法：node scripts/check-partner-contract.mjs
  * 退出码：0 = 全通过；1 = 有不一致
+ *
+ * 适用范围提示（20261203 开源就绪度审计 m-14）：本脚本的输入 `docs/partner-backend-contract/`
+ * 共 10 份文档，全部在本地工作目录里、**未随公开仓库发布**
+ * （`git ls-files docs/partner-backend-contract | wc -l` = 0，磁盘 = 10）。
+ * 且仓内没有任何调用方：`package.json` scripts、`.github/workflows/*.yml`、`scripts/lint-staged.sh`
+ * 均未引用本脚本，仓库根目录也没有文档指向它——所以它在公开仓库里是一枚「必然报 10 条缺文档」
+ * 的孤儿校验器。保留它是因为内部工作副本里它确实有用；是否在公开版改为
+ * 「输入缺失即跳过并 exit 0」或直接出库，留给负责人决定，不在本轮擅自动作。
  */
 import fs from 'node:fs';
 import path from 'node:path';
