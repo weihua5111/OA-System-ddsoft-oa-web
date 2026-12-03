@@ -4,7 +4,7 @@
 
 如果你发现了安全漏洞，请不要通过公开 Issue 提交。
 
-请发送邮件至 [**18826425029@qq.com**](mailto:18826425029@qq.com)，描述：
+请发送邮件至 [**czyweihua@vip.qq.com**](mailto:czyweihua@vip.qq.com)，描述：
 
 - 漏洞类型与影响范围
 - 复现步骤

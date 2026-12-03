@@ -75,7 +75,7 @@ Upstream MIT components included in the Software (such as RuoYi-Vue-Plus and Soy
   - **general VAT taxpayer: RMB 2,400 per authorised entity per year** (in words: two thousand four hundred yuan);
   - **small-scale VAT taxpayer: RMB 1,900 per authorised entity per year** (in words: one thousand nine hundred yuan).
 
-  "One authorised entity" means a single legal person or other organisation; branches lawfully established by the same entity count as the same entity, while its parent company, subsidiaries, sister companies and other affiliates are charged separately. The taxpayer category is determined by the entity's valid tax registration status at the time of signing; for natural persons and other cases where the category does not apply, the parties shall specify it in the authorisation letter. A discount is available for terms of two years or more. The specific quotation, discount and settlement terms are subject to the authorisation letter signed by both parties. Enquiries: 18826425029@qq.com.
+  "One authorised entity" means a single legal person or other organisation; branches lawfully established by the same entity count as the same entity, while its parent company, subsidiaries, sister companies and other affiliates are charged separately. The taxpayer category is determined by the entity's valid tax registration status at the time of signing; for natural persons and other cases where the category does not apply, the parties shall specify it in the authorisation letter. A discount is available for terms of two years or more. The specific quotation, discount and settlement terms are subject to the authorisation letter signed by both parties. Enquiries: czyweihua@vip.qq.com.
 
 ## Article 3 — Grant of License
 
@@ -127,4 +127,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Copyright Holder: Guangdong Siruan Information Technology Co., Ltd.
 Source Repository: https://gitcode.com/chen-weihua/oa-web
-Contact: 18826425029@qq.com
+Contact: czyweihua@vip.qq.com

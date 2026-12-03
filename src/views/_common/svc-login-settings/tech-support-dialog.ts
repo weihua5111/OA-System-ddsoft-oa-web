@@ -107,7 +107,7 @@ export function openTechSupportDialog(): void {
     </div>
 
     <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
-      技术支持邮箱 <a href="mailto:18826425029@qq.com" style="color:#2563eb;text-decoration:none;">18826425029@qq.com</a>
+      技术支持邮箱 <a href="mailto:czyweihua@vip.qq.com" style="color:#2563eb;text-decoration:none;">czyweihua@vip.qq.com</a>
     </div>
   `;
 
