@@ -254,12 +254,48 @@ function collectRuleLabels(list: any[] | undefined, out: Record<string, string>)
 }
 
 /**
- * 20261203-chenweihua：递归收集 select/radio/checkbox 规则的「字段名 → {选项值 → 选项文字}」映射。
+ * 20261203-chenweihua：把一组选项项写入「选项值 → 选项文字」映射（树形选项递归展开）。
  *
- * <p>用途：流程操作日志里下拉类字段此前记的是内部 value（数字/编码），用户看到 1/2
- * 而不是「病假/事假」。选项清单既可能挂在 rule 顶层 options（form-create 设计器生成形态），
- * 也可能在 props.options（透传组件 props 形态），两种都收；选项项支持 {value,label} 对象
- * 与纯字符串。分组/子表单内层字段与 collectRuleLabels 同路径递归。</p>
+ * <p>选项项形态：{value,label} 对象（select/radio/checkbox/cascader）、{label,key}
+ * （transfer）、{label,id}（tree）、纯字符串/数字。树形选项的文字挂在 children 里，
+ * 逐层展开后父节点与子节点都进映射，日志里选到哪层都能显示中文。</p>
+ */
+function fillOptionMap(items: any[] | undefined, map: Record<string, string>): void {
+  if (!Array.isArray(items)) return;
+  for (const o of items) {
+    if (o && typeof o === 'object') {
+      // 值键各控件不同：value 最常见，transfer 用 key、tree 用 id，按序取第一个存在的
+      let raw;
+      if ('value' in o) {
+        raw = o.value;
+      } else if ('key' in o) {
+        raw = o.key;
+      } else if ('id' in o) {
+        raw = o.id;
+      }
+      const text = o.label ?? o.text ?? o.title;
+      if (raw !== undefined && raw !== null && text !== undefined && text !== null) {
+        map[String(raw)] = String(text);
+      }
+      fillOptionMap(o.children, map);
+    } else if (typeof o === 'string' || typeof o === 'number') {
+      // 纯字符串/数字选项：值与文字相同，映射成自身（保持统一处理口径）
+      map[String(o)] = String(o);
+    }
+  }
+}
+
+/**
+ * 20261203-chenweihua：递归收集下拉类规则的「字段名 → {选项值 → 选项文字}」映射。
+ *
+ * <p>用途：流程操作日志里下拉类字段此前记的是内部 value（数字/编码），用户看到 2/3
+ * 而不是「产假/年补假」。选项清单有三种存放形态，逐一兼容：</p>
+ * <ul>
+ *   <li>rule 顶层 options —— select / radio / checkbox / cascader（设计器生成形态）；</li>
+ *   <li>props.options —— 透传组件 props 形态；</li>
+ *   <li>props.data —— elTreeSelect / tree / transfer 等树形、穿梭类控件。</li>
+ * </ul>
+ * <p>分组 / 子表单内层字段与 collectRuleLabels 同路径递归。</p>
  */
 function collectRuleOptionMaps(list: any[] | undefined, out: Record<string, Record<string, string>>): void {
   if (!Array.isArray(list)) return;
@@ -267,24 +303,18 @@ function collectRuleOptionMaps(list: any[] | undefined, out: Record<string, Reco
     // 非 rule 对象直接跳过本层；递归入口自身会做空数组/非数组防御，兄弟项与内层不受影响
     if (item && typeof item === 'object') {
       const field = typeof item.field === 'string' ? item.field.trim() : '';
-      // 选项清单两种存放形态：rule 顶层 options（设计器生成）/ props.options（透传组件 props）
+      // 三种选项来源依次尝试，第一个非空的生效（同一控件不会同时用多种形态）
       let opts: any[] = [];
       if (Array.isArray(item.options)) {
         opts = item.options;
       } else if (Array.isArray(item.props?.options)) {
         opts = item.props.options;
+      } else if (Array.isArray(item.props?.data)) {
+        opts = item.props.data;
       }
       if (field && opts.length) {
         out[field] ||= {};
-        const map = out[field];
-        for (const o of opts) {
-          if (o && typeof o === 'object' && 'value' in o && 'label' in o) {
-            map[String(o.value)] = String(o.label);
-          } else if (typeof o === 'string' || typeof o === 'number') {
-            // 纯字符串/数字选项：值与文字相同，映射成自身（保持统一处理口径）
-            map[String(o)] = String(o);
-          }
-        }
+        fillOptionMap(opts, out[field]);
       }
       // 分组 / 子表单的字段挂在 props.rule、rule 或 children 下（与 collectRuleLabels 同路径）
       collectRuleOptionMaps(item.props?.rule, out);

@@ -565,13 +565,76 @@ function buildFormFieldNameMap(): Record<string, string> {
 }
 
 /**
+ * 20261203-chenweihua：选项项数组 → 「选项值 → 选项文字」映射（树形 children 递归展开）。
+ * 值键按控件取：value 最常见，transfer 用 key、tree 用 id。父节点与子节点都入映射，
+ * 日志里选到哪一层都能显示中文。
+ */
+function fillLocalOptionMap(items: any[] | undefined, out: Record<string, string>): void {
+  if (!Array.isArray(items)) return;
+  for (const o of items) {
+    if (o && typeof o === 'object') {
+      let raw;
+      if ('value' in o) raw = o.value;
+      else if ('key' in o) raw = o.key;
+      else if ('id' in o) raw = o.id;
+      const text = o.label ?? o.text ?? o.title;
+      if (raw !== undefined && raw !== null && text !== undefined && text !== null) {
+        out[String(raw)] = String(text);
+      }
+      fillLocalOptionMap(o.children, out);
+    } else if (typeof o === 'string' || typeof o === 'number') {
+      // 纯字符串/数字选项：值与文字相同，映射成自身
+      out[String(o)] = String(o);
+    }
+  }
+}
+
+/**
+ * 20261203-chenweihua：从规则里本地收集「字段名 → {选项值 → 选项文字}」（渲染器未就绪时的兜底）。
+ * 选项来源与 FormCreateRenderer 保持一致：顶层 options、props.options、
+ * props.data（elTreeSelect/tree/transfer 等树形控件），分组/子表单内层递归。
+ */
+function collectLocalOptionMaps(rules: any[] | undefined, out: Record<string, Record<string, string>>) {
+  if (!Array.isArray(rules)) return;
+  for (const item of rules) {
+    // 非规则对象跳过本层；递归入口自带空值防御，兄弟项与内层不受影响
+    if (item) {
+      const field = item.field || item.name;
+      let opts: any[] = [];
+      if (Array.isArray(item.options)) {
+        opts = item.options;
+      } else if (Array.isArray(item.props?.options)) {
+        opts = item.props.options;
+      } else if (Array.isArray(item.props?.data)) {
+        opts = item.props.data;
+      }
+      if (typeof field === 'string' && field && opts.length) {
+        out[field] ||= {};
+        fillLocalOptionMap(opts, out[field]);
+      }
+      collectLocalOptionMaps(item.props?.rule, out);
+      collectLocalOptionMaps(item.rule, out);
+      collectLocalOptionMaps(item.children, out);
+    }
+  }
+}
+
+/**
  * 20261203-chenweihua：合并各表单的「字段名 → {选项值 → 选项文字}」映射。
- * 多表单逐 tab 收集后按字段合并（同字段选项冲突时后出现的覆盖）；
- * 单表单只有一组，同样走合并口径，日志转中文时不再区分场景。
+ * 先取 formConfig 里的规则（渲染器未就绪时也有值），再用各 tab 渲染器收集的真实规则覆盖
+ * （页面真正显示的那一份优先级最高，与字段标题的取法一致）。
  */
 function buildFormFieldOptionMaps(): Record<string, Record<string, string>> {
-  const groups = formBodyRef.value?.getFieldOptionGroups?.() || [];
+  const cfg: any = (profile.value as any)?.formConfig || {};
   const out: Record<string, Record<string, string>> = {};
+  collectLocalOptionMaps(cfg.rules, out);
+  if (Array.isArray(cfg.formList)) {
+    for (const f of cfg.formList) {
+      collectLocalOptionMaps(f?.rules, out);
+      collectLocalOptionMaps(f?.formConfig?.rules, out);
+    }
+  }
+  const groups = formBodyRef.value?.getFieldOptionGroups?.() || [];
   for (const g of groups) {
     for (const [field, map] of Object.entries(g.optionMaps || {})) {
       out[field] = { ...(out[field] || {}), ...map };
@@ -592,7 +655,12 @@ function safeJsonStr(v: any): string {
 
 /** 20261202-chenweihua：null/undefined/'' 统一记为空串（与日志面板"已清空/新增"的判断口径一致）。 */
 function strOrEmpty(v: any): string {
-  return v === null || v === undefined || v === '' ? '' : safeJsonStr(v);
+  if (v === null || v === undefined || v === '') return '';
+  // 20261203-chenweihua：字符串标量直接原样返回（数字仍走 JSON 序列化，结果一致）。
+  // 原先统一 JSON.stringify 会给所有文本值套上双引号，日志里显示成 "产假" 这样的怪样子；
+  // 数组/对象仍序列化，保留多选值与子表单行的结构信息。
+  if (typeof v === 'string') return v;
+  return safeJsonStr(v);
 }
 
 /**
