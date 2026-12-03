@@ -82,6 +82,14 @@ const initialApplied = ref(false);
  * 选项来源与设计器一致：顶层 options、props.options、props.data（树形递归 children）。</p>
  */
 const optionValueIndex = ref<Record<string, Map<string, any>>>({});
+/**
+ * 20261203-chenweihua：渲染规则是否已加载完成（loadFormContent 成功）。
+ *
+ * <p>初始值（物理业务表数据）往往比规则更早到达：此时 optionValueIndex 还是空的，
+ * 值对齐不生效 → 数字 5 与选项字符串 "5" 不匹配，下拉永远显示 5。
+ * 回填前先等规则就绪，保证「对齐 + 写入」一次到位，也避免靠反复重写碰时机。</p>
+ */
+const ruleReady = ref(false);
 
 // 加载 formContent（2 路来源：props → backend）
 async function loadFormContent(): Promise<void> {
@@ -140,6 +148,7 @@ async function loadFormContent(): Promise<void> {
     option.value = nextOption;
     // 20261203-chenweihua：渲染规则就绪后建索引，供回填时对齐选项值类型
     optionValueIndex.value = buildOptionValueIndex(nextRule);
+    ruleReady.value = true;
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);
@@ -206,6 +215,25 @@ function buildOptionValueIndex(rules: any[] | undefined): Record<string, Map<str
 
   walk(rules);
   return out;
+}
+
+/**
+ * 20261203-chenweihua：等待渲染规则就绪（最多 3 秒）。
+ * 规则由 formContentView 异步拉取，初始值常先到；等到位后再对齐写入，
+ * 下拉/树形选择才能一次显示中文选项。加载失败或超时则按原值继续，
+ * 不阻塞表单展示（最坏情况退化成旧行为，不会卡死）。
+ */
+function waitRuleReady(maxMs = 3000): Promise<void> {
+  if (ruleReady.value) return Promise.resolve();
+  return new Promise<void>(resolve => {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (ruleReady.value || Date.now() - start >= maxMs) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, 50);
+  });
 }
 
 /**
@@ -278,8 +306,20 @@ function buildOption(parsedOptions: Record<string, any> | null | undefined): Rec
 }
 
 // 应用初始值（物理业务表加载的数据）
+/**
+ * 20261203-chenweihua：防重入标记——回填要等规则就绪，期间 initialValues 若再次变化，
+ * watch 会重复进来；重复 setValue 会让下拉重新解析选中项（视觉跳变），这里只放一次。
+ */
+let applyingValues = false;
+
 async function applyInitialValues(values: Record<string, any>): Promise<void> {
   if (!values || Object.keys(values).length === 0) return;
+  if (applyingValues) return;
+  applyingValues = true;
+  // 20261203-chenweihua：先等渲染规则就绪，再算对齐值。
+  // 数据往往比规则先到（FormBody 的取数与 formContentView 各走一条请求），
+  // 提前写入会用未对齐的原始值（数字 5），下拉就永远显示 5 而不是「病假」。
+  await waitRuleReady();
   // 20261203-chenweihua：过滤掉会破坏树形下拉显示的两类值（浏览器实测结论）：
   //   1. null/undefined —— setValue 的对象里带 null，elTreeSelect 刷新后显示原始值"4"
   //      而非选项文字"婚假"；null 表示"未填"，本来就不该覆盖字段
@@ -292,10 +332,14 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
   for (const [key, val] of Object.entries(values)) {
     const isPlainObject = typeof val === 'object' && !Array.isArray(val);
     if (val !== null && val !== undefined && !isPlainObject) {
+      // 对齐选项值类型（数字 5 → 选项定义的字符串 "5"），下拉才能解析出中文
       effective[key] = alignToOptionValue(key, val);
     }
   }
-  if (Object.keys(effective).length === 0) return;
+  if (Object.keys(effective).length === 0) {
+    applyingValues = false;
+    return;
+  }
   // 等 form-create 实例化完成 + 内部 formData 初始化
   await nextTick();
   // 再等一帧，确保 <form-create> 已经把 rule 渲染为字段
@@ -322,6 +366,7 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
         Object.assign(formDataRef.value, effective);
       }
       initialApplied.value = true;
+      applyingValues = false;
       return;
     }
     // 实例还没就绪：200ms 后重试（最多约 2 秒）；始终不就绪则先落到 formDataRef，
@@ -329,6 +374,7 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
     if (left <= 0) {
       Object.assign(formDataRef.value, effective);
       initialApplied.value = true;
+      applyingValues = false;
       return;
     }
     setTimeout(() => applyOnce(left - 1), 200);
