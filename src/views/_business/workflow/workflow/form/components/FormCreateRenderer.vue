@@ -204,6 +204,16 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
       // 注意：field 名是 rule[i].field（不是 fieldName）
       apiRef.value.setValue(values);
       initialApplied.value = true;
+      // 20261203-chenweihua：elTreeSelect 等树形控件挂载初期 setValue 只写模型值、
+      // 不刷新显示（下拉里显示原始值"4"而非选项文字"婚假"，用户会以为没保存上）。
+      // 控件就绪后重置同一份值即可恢复显示；首屏 300ms 内用户来不及编辑，无感知
+      setTimeout(() => {
+        try {
+          if (apiRef.value) apiRef.value.setValue(values);
+        } catch {
+          // 重置失败不影响主流程：模型值已在表单里
+        }
+      }, 300);
     } catch (e: any) {
       console.warn('[FormCreateRenderer] setValue 失败，尝试直接覆盖 formDataRef', e);
       // 兜底：直接覆盖 formDataRef
