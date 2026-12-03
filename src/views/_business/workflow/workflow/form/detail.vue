@@ -665,6 +665,18 @@ function strOrEmpty(v: any): string {
 }
 
 /**
+ * 20261203-chenweihua：标量值「类型不同但文本相同」判定（如数字 5 与字符串 "5"）。
+ * <p>下拉/树形选择的选项值是字符串，历史数据里存成数字，回填时会被对齐成选项类型，
+ * 若直接用 JSON 序列化对比会记出一条"5 → \"5\""的无意义变更。这里只在两者都是
+ * 非空标量且 String 相同、类型不同时判为等价；null 与空串等语义差异仍按原逻辑保留。</p>
+ */
+function isScalarTextSame(a: any, b: any): boolean {
+  const isScalar = (v: any) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
+  if (a === null || a === undefined || b === null || b === undefined) return false;
+  return isScalar(a) && isScalar(b) && typeof a !== typeof b && String(a) === String(b);
+}
+
+/**
  * 20261203-chenweihua：下拉类字段值 → 中文选项文字。
  * 单值直接查映射，多选数组逐项映射；未命中（选项被删/自定义值）回退原值不丢信息；
  * 对象/嵌套结构不处理（交给 JSON 序列化），保证子表单行对象等场景行为不变。
@@ -759,7 +771,7 @@ function pushObjectRowChanges(ctx: {
   for (const k of rowKeys) {
     const bv = beforeRow[k];
     const av = afterRow[k];
-    if (safeJsonStr(bv) !== safeJsonStr(av)) {
+    if (safeJsonStr(bv) !== safeJsonStr(av) && !isScalarTextSame(bv, av)) {
       changes.push({
         field: key,
         label: `${title}-第${rowIdx + 1}行-${fieldLabels?.[k] || k}`,
@@ -799,7 +811,8 @@ function calcFormFieldChanges(
   for (const key of allKeys) {
     const before = init?.[key];
     const after = current?.[key];
-    if (safeJsonStr(before) === safeJsonStr(after)) continue;
+    // 20261203-chenweihua：类型不同但文本相同（5 与 "5"）不算字段变更，避免选项值类型对齐产生噪音
+    if (safeJsonStr(before) === safeJsonStr(after) || isScalarTextSame(before, after)) continue;
 
     // 20261202-chenweihua：数组值且元素含对象（子表单/数组容器的行）→ 按行按字段展开明细，
     // 不再整组记成 Array(n)（旧日志里子表单只有"已省略详情"，看不到改了哪行哪列）。

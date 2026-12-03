@@ -72,6 +72,16 @@ const formDataRef = ref<Record<string, any>>({});
 const apiRef = ref<any>(null);
 // 已应用初始值标记（避免 watch 循环）
 const initialApplied = ref(false);
+/**
+ * 20261203-chenweihua：字段 → (String(选项值) → 选项原生值) 索引。
+ *
+ * <p>用途：修复「下拉/树形选择回填后显示原始值 5 而不是选项文字 病假」。
+ * ElTreeSelect / ElSelect 按原始值在选项 Map 里查 label（键类型敏感），
+ * 而历史数据里存的是数字 5、设计器选项值是字符串 "5"，查不到就退回显示原值。
+ * 回填时用本索引把值对齐成选项定义的类型（数字/字符串），显示即可恢复。
+ * 选项来源与设计器一致：顶层 options、props.options、props.data（树形递归 children）。</p>
+ */
+const optionValueIndex = ref<Record<string, Map<string, any>>>({});
 
 // 加载 formContent（2 路来源：props → backend）
 async function loadFormContent(): Promise<void> {
@@ -128,12 +138,88 @@ async function loadFormContent(): Promise<void> {
     await ensureRuntimeWidgets(nextRule);
     rule.value = nextRule;
     option.value = nextOption;
+    // 20261203-chenweihua：渲染规则就绪后建索引，供回填时对齐选项值类型
+    optionValueIndex.value = buildOptionValueIndex(nextRule);
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);
   } finally {
     loadingFlag.value = false;
   }
+}
+
+/**
+ * 20261203-chenweihua：构建「字段 → (String(选项值) → 选项原生值)」索引。
+ *
+ * <p>选项项形态与设计器一致：{value,label}（select/radio/checkbox/cascader）、
+ * {key,label}（transfer）、{id,label}（tree），树形选项递归 children。
+ * 同一字段多种来源时以最先命中的为准（同一控件不会同时用多种形态）。</p>
+ */
+function buildOptionValueIndex(rules: any[] | undefined): Record<string, Map<string, any>> {
+  const out: Record<string, Map<string, any>> = {};
+
+  // 收集一组选项项（含树形子节点）到字段索引
+  const addItems = (field: string, items: any[] | undefined): void => {
+    if (!Array.isArray(items)) return;
+    for (const o of items) {
+      if (o && typeof o === 'object') {
+        let raw;
+        if ('value' in o) {
+          raw = o.value;
+        } else if ('key' in o) {
+          raw = o.key;
+        } else if ('id' in o) {
+          raw = o.id;
+        }
+        if (raw !== undefined && raw !== null) {
+          out[field] ||= new Map();
+          const k = String(raw);
+          // 值文本相同的重复项保留第一个，避免父节点被同名子节点覆盖
+          if (!out[field].has(k)) out[field].set(k, raw);
+        }
+        addItems(field, o.children);
+      }
+    }
+  };
+
+  const walk = (list: any[] | undefined): void => {
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      if (item && typeof item === 'object') {
+        const field = typeof item.field === 'string' ? item.field.trim() : '';
+        if (field) {
+          if (Array.isArray(item.options)) {
+            addItems(field, item.options);
+          } else if (Array.isArray(item.props?.options)) {
+            addItems(field, item.props.options);
+          } else if (Array.isArray(item.props?.data)) {
+            addItems(field, item.props.data);
+          }
+        }
+        // 分组 / 子表单内层字段（与 collectRuleLabels 同路径）
+        walk(item.props?.rule);
+        walk(item.rule);
+        walk(item.children);
+      }
+    }
+  };
+
+  walk(rules);
+  return out;
+}
+
+/**
+ * 20261203-chenweihua：把回填值对齐成选项定义的原生值。
+ * <p>例：库里存数字 5、选项值是字符串 "5" → 返回 "5"，ElSelect/ElTreeSelect
+ * 才能按 key 查到 label 显示"病假"；选项里没有该值（自定义/已删除选项）保持原值。</p>
+ */
+function alignToOptionValue(field: string, val: any): any {
+  const idx = optionValueIndex.value[field];
+  if (!idx) return val;
+  if (Array.isArray(val)) return val.map(x => alignToOptionValue(field, x));
+  if (val === null || typeof val === 'object') return val;
+  const hit = idx.get(String(val));
+  return hit === undefined ? val : hit;
 }
 
 /**
@@ -194,36 +280,76 @@ function buildOption(parsedOptions: Record<string, any> | null | undefined): Rec
 // 应用初始值（物理业务表加载的数据）
 async function applyInitialValues(values: Record<string, any>): Promise<void> {
   if (!values || Object.keys(values).length === 0) return;
+  // 20261203-chenweihua：过滤掉会破坏树形下拉显示的两类值（浏览器实测结论）：
+  //   1. null/undefined —— setValue 的对象里带 null，elTreeSelect 刷新后显示原始值"4"
+  //      而非选项文字"婚假"；null 表示"未填"，本来就不该覆盖字段
+  //   2. 普通对象（PGobject 信封 {null,type,value} 等）—— 经 form-create setValue 写入
+  //      macroField 时会连带破坏 elTreeSelect 的显示解析（单字段纯标量集合可恢复，
+  //      含对象值的集合每次都失败）。这类对象值是历史脏数据的加载残留，macroField 对其
+  //      本就显示为空（独立问题，另行处理），跳过无视觉回归。
+  //   保留：字符串/数字/布尔/数组（checkbox、级联等合法多值）
+  const effective: Record<string, any> = {};
+  for (const [key, val] of Object.entries(values)) {
+    if (val === null || val === undefined) continue;
+    if (typeof val === 'object' && !Array.isArray(val)) continue;
+    effective[key] = alignToOptionValue(key, val);
+  }
+  if (Object.keys(effective).length === 0) return;
   // 等 form-create 实例化完成 + 内部 formData 初始化
   await nextTick();
   // 再等一帧，确保 <form-create> 已经把 rule 渲染为字段
-  await new Promise(resolve => setTimeout(resolve, 50));
+  await new Promise<void>(resolve => {
+    setTimeout(() => {
+      resolve();
+    }, 50);
+  });
+
+  // 20261203-chenweihua：树形控件的显示恢复兜底——反复重置同一份初始值。
+  // elTreeSelect 内部就绪时机不稳定，一次 setValue（哪怕无报错）也可能不刷新显示，
+  // 实测约 2 秒内某个时点后必恢复，故 300ms 一次、最多 10 次（约 3 秒）；
+  // 同值重复 setValue 无副作用，值始终在模型里不会丢
+  const retryReapply = (): void => {
+    let left = 10;
+    const attempt = (): void => {
+      if (left <= 0) return;
+      left -= 1;
+      setTimeout(() => {
+        if (apiRef.value) {
+          try {
+            apiRef.value.setValue(effective);
+          } catch {
+            // 补挂失败不影响主流程：值已在模型里
+          }
+        }
+        attempt();
+      }, 300);
+    };
+    attempt();
+  };
   if (apiRef.value) {
     try {
       // form-create 的 setValue 接受 field → value 的对象
       // 注意：field 名是 rule[i].field（不是 fieldName）
-      apiRef.value.setValue(values);
+      apiRef.value.setValue(effective);
       initialApplied.value = true;
       // 20261203-chenweihua：elTreeSelect 等树形控件挂载初期 setValue 只写模型值、
       // 不刷新显示（下拉里显示原始值"4"而非选项文字"婚假"，用户会以为没保存上）。
-      // 控件就绪后重置同一份值即可恢复显示；首屏 300ms 内用户来不及编辑，无感知
-      setTimeout(() => {
-        try {
-          if (apiRef.value) apiRef.value.setValue(values);
-        } catch {
-          // 重置失败不影响主流程：模型值已在表单里
-        }
-      }, 300);
+      // 控件内部就绪时机不稳定，重置同一份值多次直至显示恢复；
+      // 同值重复 setValue 无副作用，实测约 2 秒内必恢复
+      retryReapply();
     } catch (e: any) {
       console.warn('[FormCreateRenderer] setValue 失败，尝试直接覆盖 formDataRef', e);
       // 兜底：直接覆盖 formDataRef
-      Object.assign(formDataRef.value, values);
+      Object.assign(formDataRef.value, effective);
       initialApplied.value = true;
+      retryReapply();
     }
   } else {
     // api 还没初始化（<form-create> 还没挂载），先存到 formDataRef
-    Object.assign(formDataRef.value, values);
+    Object.assign(formDataRef.value, effective);
     initialApplied.value = true;
+    // 本分支没有 api 实例，等实例就绪后补一次 setValue（见上方 retryReapply 注释）
+    retryReapply();
   }
 }
 
