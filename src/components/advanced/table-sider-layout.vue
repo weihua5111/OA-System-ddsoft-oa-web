@@ -6,7 +6,8 @@ const props = withDefaults(defineProps<Props>(), {
   defaultExpanded: false,
   siderTitle: undefined,
   siderWidth: 260,
-  collapsed: undefined
+  collapsed: undefined,
+  fitViewport: false
 });
 
 const emit = defineEmits<{
@@ -36,6 +37,17 @@ interface Props {
    * 面包屑左侧的展开按钮）主动展开侧栏。
    */
   collapsed?: boolean;
+  /**
+   * 【20261203-chenweihua】锁定视口高度模式：整页不滚动，由页面内部的表格
+   * 自行滚动（页面 NDataTable 需配合 flex-height）。
+   *
+   * 默认 false：保持历史行为——NLayout 的 min-height: calc(100vh - 196px) 会把
+   * 页面撑得略高于视口剩余空间，数据多了整页滚动。
+   * 传 true：min-height 归 0，高度严格沿 flex 链（h-full/min-h-0）传递到页面卡片，
+   * 配合页面的 NDataTable flex-height 实现"框架固定、数据内滚"的形态。
+   * 默认值保持旧行为是为了不影响其余十几个共用页面。
+   */
+  fitViewport?: boolean;
 }
 
 /** 收起状态的真正来源：父级未传 collapsed 时完全由本组件自管。
@@ -101,7 +113,11 @@ const isCollapse = breakpoints.smaller('lg');
        NLayout 逐层顶宽，最终把 main 撑出视口——表现为"下拉查看更多数据时表格超出
        页面宽度、内容区被顶得脱离正常位置"。高度方向早有 h-full/min-h-0 链，宽度同理补齐。
   -->
-  <NLayout v-else has-sider class="relative h-full min-w-0">
+      <!--
+        fitViewport：锁定视口高度（整页不滚、页面内表格自行滚动）。
+        类选择器用 !important 压过下方 :deep 的 min-height: calc(100vh - 196px) 默认撑高规则
+      -->
+      <NLayout v-else has-sider class="relative h-full min-w-0" :class="{ 'sider-layout-fit': fitViewport }">
     <NLayoutSider
       collapse-mode="width"
       :collapsed-width="0"
@@ -299,6 +315,15 @@ const isCollapse = breakpoints.smaller('lg');
 /* NLayout 撑满视口高度，替代 h-full 的 height:100% */
 :deep(.n-layout.n-layout--has-sider) {
   min-height: calc(100vh - 196px - var(--calc-footer-height, 0px));
+}
+
+/* 【20261203-chenweihua】fitViewport 模式：min-height 撑高规则会让页面略高于视口
+   剩余空间（calc 里的 196px 是历史硬编码，与实际 header+tab+padding 不完全一致），
+   数据多了就把整页顶出滚动。fitViewport 页面（如流程监控）要求框架固定视口、
+   表格内部滚动，这里归 0 让高度严格走 flex 链。!important 用于压过上面
+   :deep 规则（编译后特异性更高），且仅命中显式传 fit-viewport 的页面。 */
+.sider-layout-fit {
+  min-height: 0 !important;
 }
 
 /* 保证 NGrid 模式下父容器高度足够 */

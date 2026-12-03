@@ -942,7 +942,8 @@ onMounted(() => {
 
 <template>
   <!-- 20261111：左侧分类栏收窄到 200，与其他流程列表页保持一致 -->
-  <TableSiderLayout :sider-title="$t('workflow.category')" :sider-width="200">
+  <!-- 【20261203-chenweihua】fit-viewport：整页锁定视口高度不滚动，数据滚动收进表格内部 -->
+  <TableSiderLayout :sider-title="$t('workflow.category')" :sider-width="200" fit-viewport>
     <!-- 左侧分类树 -->
     <template #sider>
       <NSpin :show="treeLoading">
@@ -1033,7 +1034,9 @@ onMounted(() => {
 
       <!-- 数据表格 -->
       <!-- 20261127-chenweihua：外层 div 只用于给操作列宽测量限定作用域 -->
-      <div ref="tableWrapRef">
+      <!-- 【20261203-chenweihua】外层 div 接 flex 链 + 表格 flex-height：数据多了在表格
+           内部滚动（表头吸附），而不是把整页撑高滚动。容器高度由上方样式链锁定 -->
+      <div ref="tableWrapRef" class="monitor-table-wrap">
         <NDataTable
           v-model:loading="loading"
           :columns="columns"
@@ -1043,6 +1046,7 @@ onMounted(() => {
           :row-key="(row: FlowInstanceItem) => row.instid"
           :row-class-name="monitorRowClassName"
           :scroll-x="1400"
+          flex-height
           striped
         />
       </div>
@@ -1170,6 +1174,30 @@ onMounted(() => {
   - is-deleted 写在 urgency 后面，逻辑删除优先级最高（灰显覆盖紧急着色）
 -->
 <style scoped>
+/* 【20261203-chenweihua】fit-viewport 高度链的页面侧补全：
+   TableSiderLayout 的 fit-viewport 已把高度严格传到本页 NCard（flex:1 min-height:0），
+   但 naive 的 NCard 内容区（n-card__content）默认 block 布局且不限高，表格会把卡片
+   内容区撑出卡片、重新把整页顶高。这里让内容区成为纵向 flex 的受限容器：
+   header 搜索行固定，表格容器（monitor-table-wrap）吃掉剩余高度，
+   NDataTable 开 flex-height 后在其内部滚动。 */
+:deep(.n-card__content) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* header 搜索行在剩余空间不足时不被压缩 */
+:deep(.n-card__header) {
+  flex-shrink: 0;
+}
+
+.monitor-table-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
 /* 紧急行（warning 档） */
 :deep(.n-data-table-tr.is-urgent),
 :deep(.n-data-table-tr.is-urgent > .n-data-table-td) {
