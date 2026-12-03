@@ -75,7 +75,24 @@ export default {
     );
 
     // 展示值：只读看宏值；非只读看表单数据（已被宏值填过默认值，用户可继续改写）
-    const inputValue = computed(() => (props.readonly ? displayValue.value : props.modelValue));
+    // 20261203-chenweihua：显示兜底——历史实例/外部写入可能把宏字段值存成对象
+    // （如 {deptName}/{id,name} 或数组），直接绑给 el-input 会显示 [object Object]；
+    // 按常见键提取可读文本，数组 join、其余对象 JSON 化，字符串原样不受影响
+    const readableOf = v => {
+      if (v == null || typeof v === 'string') return v;
+      if (Array.isArray(v)) return v.map(readableOf).filter(Boolean).join('、');
+      if (typeof v === 'object') {
+        const pick = v.deptName ?? v.nickName ?? v.postName ?? v.roleName ?? v.name ?? v.label ?? v.value;
+        if (typeof pick === 'string' && pick) return pick;
+        try {
+          return JSON.stringify(v);
+        } catch {
+          return '';
+        }
+      }
+      return v;
+    };
+    const inputValue = computed(() => (props.readonly ? displayValue.value : readableOf(props.modelValue)));
 
     return { inputValue, onInput };
   }
