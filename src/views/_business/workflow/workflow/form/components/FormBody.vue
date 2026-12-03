@@ -851,6 +851,37 @@ function formLoadKey(cfg: any): string {
   return `${tableInstId.value}|${stepKey}|${formsKey}`;
 }
 
+/**
+ * 20261203-chenweihua：解包后端 formdata/load 返回的 PG jsonb 包装。
+ *
+ * 后端 fetchLoadFormData 从 PG 物理业务表读数，jsonb 列经 JDBC 返回的是 PGobject 形态：
+ *   { null: false, type: 'jsonb', value: '<json文本>' }
+ * 其中 value 本身是一段 JSON 文本——字符串字段存的是带转义引号的 '"2026-12-03 00:12:50"'，
+ * 不解包的话表单回填/宏控件显示会把整个包装对象或带引号文本原样展示出来。
+ * 这里在数据加载入口统一解包：value 能 JSON.parse 就取解析结果，失败回退原文；
+ * 非 jsonb 包装的列（普通 varchar/int 等）原样保留。
+ */
+function unwrapPgJsonb(row: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(row || {})) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && 'type' in v && 'value' in v && 'null' in v) {
+      const raw = (v as any).value;
+      if (typeof raw === 'string') {
+        try {
+          out[k] = JSON.parse(raw);
+        } catch {
+          out[k] = raw;
+        }
+      } else {
+        out[k] = raw;
+      }
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 async function loadBizFormData(): Promise<void> {
   const cfg: any = (props.profile as any)?.formConfig;
   const instId: string | undefined = tableInstId.value || undefined;
@@ -926,7 +957,8 @@ async function loadBizFormData(): Promise<void> {
         throw error;
       }
       if (res && typeof res === 'object') {
-        bizFormData.value = res as Record<string, any>;
+        // 20261203-chenweihua：jsonb 列是 PGobject 包装，回填前统一解包成真实值
+        bizFormData.value = unwrapPgJsonb(res as Record<string, any>);
         bizFormLoaded.value = true;
         // 20260801-诊断上报：加载请求/响应交给 detail.vue 落控制台
         emit('diag-load', buildLoadSuccessReport(seed, { realFormId, version, res: res as Record<string, any> }));
@@ -999,7 +1031,8 @@ async function loadOneFormData(form: any, cfg: any, instId: string): Promise<voi
     if (error) throw error;
     if (res && typeof res === 'object') {
       const tabKey = String(form.tabKey);
-      bizFormDataMap.value = { ...bizFormDataMap.value, [tabKey]: res as Record<string, any> };
+      // 20261203-chenweihua：同单表单口径——jsonb PGobject 包装在加载入口统一解包
+      bizFormDataMap.value = { ...bizFormDataMap.value, [tabKey]: unwrapPgJsonb(res as Record<string, any>) };
     }
   } catch (e) {
     console.warn('[FormBody] 表单数据加载失败（不影响其他表单）:', form?.formName || realFormId, e);

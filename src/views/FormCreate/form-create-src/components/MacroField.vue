@@ -77,20 +77,35 @@ export default {
     // 展示值：只读看宏值；非只读看表单数据（已被宏值填过默认值，用户可继续改写）
     // 20261203-chenweihua：显示兜底——历史实例/外部写入可能把宏字段值存成对象
     // （如 {deptName}/{id,name} 或数组），直接绑给 el-input 会显示 [object Object]；
-    // 按常见键提取可读文本，数组 join、其余对象 JSON 化，字符串原样不受影响
+    // 按常见键提取可读文本，数组 join、其余对象 JSON 化，字符串原样不受影响。
+    // 20261203-chenweihua-修复：jsonb 包装（{null,type,value}）解出真实值后再剥字符串首尾双引号，
+    // 之前 pick 命中包装对象的 value 键，显示成了 '"2026-12-03 00:12:50"' 这类带引号文本。
+    const stripQuotes = s => (typeof s === 'string' ? s.replace(/^"+|"+$/g, '') : s);
     const readableOf = v => {
-      if (v == null || typeof v === 'string') return v;
+      if (v == null || typeof v === 'string') return stripQuotes(v);
       if (Array.isArray(v)) return v.map(readableOf).filter(Boolean).join('、');
       if (typeof v === 'object') {
-        const pick = v.deptName ?? v.nickName ?? v.postName ?? v.roleName ?? v.name ?? v.label ?? v.value;
-        if (typeof pick === 'string' && pick) return pick;
+        // PG jsonb 包装形态 {null, type:'jsonb', value:'<json文本>'}：解析 value 得真实值
+        if ('type' in v && 'value' in v && 'null' in v) {
+          let real = v.value;
+          if (typeof real === 'string') {
+            try {
+              real = JSON.parse(real);
+            } catch {
+              // 不是合法 JSON 文本就保持原文，交给 stripQuotes 兜底
+            }
+          }
+          return readableOf(real);
+        }
+        const pick = v.deptName ?? v.nickName ?? v.postName ?? v.roleName ?? v.name ?? v.label;
+        if (typeof pick === 'string' && pick) return stripQuotes(pick);
         try {
           return JSON.stringify(v);
         } catch {
           return '';
         }
       }
-      return v;
+      return stripQuotes(v);
     };
     const inputValue = computed(() => (props.readonly ? displayValue.value : readableOf(props.modelValue)));
 
