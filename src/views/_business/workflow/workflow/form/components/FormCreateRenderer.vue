@@ -148,12 +148,14 @@ async function loadFormContent(): Promise<void> {
     option.value = nextOption;
     // 20261203-chenweihua：渲染规则就绪后建索引，供回填时对齐选项值类型
     optionValueIndex.value = buildOptionValueIndex(nextRule);
-    ruleReady.value = true;
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);
   } finally {
     loadingFlag.value = false;
+    // 20261203-chenweihua：成功/失败都立即唤醒等待回填的调用（事件驱动，无轮询延迟）。
+    // 失败时索引为空、对齐降级为按原值回填，不会让回填白等 3 秒超时。
+    markRuleReady();
   }
 }
 
@@ -217,6 +219,9 @@ function buildOptionValueIndex(rules: any[] | undefined): Record<string, Map<str
   return out;
 }
 
+/** 等待规则就绪的唤醒回调（规则加载完成时立即唤醒，不再按固定间隔轮询，省掉可感知的延迟） */
+let ruleReadyWaiters: (() => void)[] = [];
+
 /**
  * 20261203-chenweihua：等待渲染规则就绪（最多 3 秒）。
  * 规则由 formContentView 异步拉取，初始值常先到；等到位后再对齐写入，
@@ -226,14 +231,26 @@ function buildOptionValueIndex(rules: any[] | undefined): Record<string, Map<str
 function waitRuleReady(maxMs = 3000): Promise<void> {
   if (ruleReady.value) return Promise.resolve();
   return new Promise<void>(resolve => {
-    const start = Date.now();
-    const timer = setInterval(() => {
-      if (ruleReady.value || Date.now() - start >= maxMs) {
-        clearInterval(timer);
-        resolve();
-      }
-    }, 50);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // 超时兜底：规则加载失败或超时时按原值继续，不阻塞表单展示
+    const done = (): void => {
+      if (timer !== undefined) clearTimeout(timer);
+      resolve();
+    };
+    timer = setTimeout(() => {
+      ruleReadyWaiters = ruleReadyWaiters.filter(fn => fn !== done);
+      resolve();
+    }, maxMs);
+    ruleReadyWaiters.push(done);
   });
+}
+
+/** 20261203-chenweihua：规则就绪置位并立即唤醒所有等待者（事件驱动，代替轮询） */
+function markRuleReady(): void {
+  ruleReady.value = true;
+  const waiters = ruleReadyWaiters;
+  ruleReadyWaiters = [];
+  waiters.forEach(fn => fn());
 }
 
 /**
@@ -340,20 +357,15 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
     applyingValues = false;
     return;
   }
-  // 等 form-create 实例化完成 + 内部 formData 初始化
+  // 等 form-create 实例化完成 + 内部 formData 初始化（apiRef 由 v-model:api 回填）
   await nextTick();
-  // 再等一帧，确保 <form-create> 已经把 rule 渲染为字段
-  await new Promise<void>(resolve => {
-    setTimeout(() => {
-      resolve();
-    }, 50);
-  });
 
-  // 20261203-chenweihua：初始值只写一次（实例未就绪时轮询等待，就绪后写一次）。
+  // 20261203-chenweihua：初始值只写一次（实例未就绪时快速轮询，就绪后写一次）。
   // 旧实现每 300ms 无条件重写同一份值、共 10 次，而 el-select / elTreeSelect 每次
   // setValue 都会重新解析选中项：选项数据未就绪时先显示原始值（5），就绪后才是
   // 选项文字（病假），重复写就表现为用户看到的「值一直换、最后才变中文」。
   // 值类型已在 alignToOptionValue 对齐到选项定义，写一次即可稳定解析，无需反复重写。
+  // 轮询间隔取 50ms（原来 200ms）：api 通常在一两帧内就绪，等待越短显示越快。
   const applyOnce = (left: number): void => {
     if (apiRef.value) {
       try {
@@ -369,7 +381,7 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
       applyingValues = false;
       return;
     }
-    // 实例还没就绪：200ms 后重试（最多约 2 秒）；始终不就绪则先落到 formDataRef，
+    // 实例还没就绪：50ms 后重试（最多约 2 秒）；始终不就绪则先落到 formDataRef，
     // <form-create> 渲染时会带上这份初始值
     if (left <= 0) {
       Object.assign(formDataRef.value, effective);
@@ -377,9 +389,9 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
       applyingValues = false;
       return;
     }
-    setTimeout(() => applyOnce(left - 1), 200);
+    setTimeout(() => applyOnce(left - 1), 50);
   };
-  applyOnce(apiRef.value ? 0 : 10);
+  applyOnce(apiRef.value ? 0 : 40);
 }
 
 // 监听外部 initialValues 变化（FormBody 加载物理表后会更新）
