@@ -409,6 +409,12 @@ watch(
   --n-text-color-focus: rgb(var(--primary-color)) !important;
 }
 
+/* 20261203-chenweihua：顶部类布局（按钮在 logo 左侧）时 svg 到按钮右缘的内边距为 0，
+   左侧保留 14px 与屏幕左缘的呼吸空间；--n-padding 是 naive 内联变量，需 !important 覆盖 */
+.app-launcher--flush :deep(.app-launcher-btn) {
+  --n-padding: 0 0 0 14px !important;
+}
+
 /* 弹框内容容器：大小随内容自适应，仅限制不超出视口 */
 .app-pop {
   /* 20261118-chenweihua：菜单类内容四周留 16px 内边距（用户浏览器检视器确认的效果） */
@@ -723,15 +729,5 @@ html.dark .app-pop :deep(.no-icon-placeholder) {
 /* iconify 图标颜色由菜单配置内联写死（#333 等深色），深底上不可见，深色下统一浅灰保证可见性 */
 html.dark .app-pop :deep(.iconify-wrap) {
   color: #ccc !important;
-}
-</style>
-
-<style>
-/* 20261203-chenweihua：顶部类布局（按钮在 logo 左侧）时 svg 到按钮右缘的内边距为 0，
-   左侧保留 14px 与屏幕左缘的呼吸空间；--n-padding 是 naive 内联变量，需 !important 覆盖。
-   本规则必须全局（非 scoped）：flush 类由父组件传入，scoped 的 data-v 链路
-   在「透传 class → 根元素(display:contents) → 子组件按钮」下匹配不到，全局规则绝无歧义 */
-.app-launcher--flush .app-launcher-btn {
-  --n-padding: 0 0 0 14px !important;
 }
 </style>

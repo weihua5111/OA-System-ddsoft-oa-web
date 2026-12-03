@@ -359,6 +359,8 @@ const formBodyRef = ref<{
   getLoadedFormData?: () => Record<string, any>;
   /** 20261202-chenweihua：按表单分组的字段标题（多表单日志标明字段属于哪张表单用） */
   getFieldLabelGroups?: () => { formName: string; labels: Record<string, string> }[];
+  /** 20261203-chenweihua：按表单分组的「字段名 → {选项值 → 选项文字}」（下拉日志转中文用） */
+  getFieldOptionGroups?: () => { formName: string; optionMaps: Record<string, Record<string, string>> }[];
 } | null>(null);
 
 // 20260723-新增：操作日志 diff 追踪
@@ -538,7 +540,8 @@ function calcCurrentFormChanges(): FormFieldChangeItem[] {
   ensureFormBaseline();
   return calcFormFieldChanges(initFormData.value, collectCurrentFormData(), {
     labels: buildFormFieldLabels(),
-    formNames: buildFormFieldNameMap()
+    formNames: buildFormFieldNameMap(),
+    optionMaps: buildFormFieldOptionMaps()
   });
 }
 
@@ -561,6 +564,22 @@ function buildFormFieldNameMap(): Record<string, string> {
   return out;
 }
 
+/**
+ * 20261203-chenweihua：合并各表单的「字段名 → {选项值 → 选项文字}」映射。
+ * 多表单逐 tab 收集后按字段合并（同字段选项冲突时后出现的覆盖）；
+ * 单表单只有一组，同样走合并口径，日志转中文时不再区分场景。
+ */
+function buildFormFieldOptionMaps(): Record<string, Record<string, string>> {
+  const groups = formBodyRef.value?.getFieldOptionGroups?.() || [];
+  const out: Record<string, Record<string, string>> = {};
+  for (const g of groups) {
+    for (const [field, map] of Object.entries(g.optionMaps || {})) {
+      out[field] = { ...(out[field] || {}), ...map };
+    }
+  }
+  return out;
+}
+
 /** 20261202-chenweihua：值 → 日志字符串（deepStrip 去响应式包装后 JSON 序列化，失败退回 String）。 */
 function safeJsonStr(v: any): string {
   _resetSeen();
@@ -574,6 +593,18 @@ function safeJsonStr(v: any): string {
 /** 20261202-chenweihua：null/undefined/'' 统一记为空串（与日志面板"已清空/新增"的判断口径一致）。 */
 function strOrEmpty(v: any): string {
   return v === null || v === undefined || v === '' ? '' : safeJsonStr(v);
+}
+
+/**
+ * 20261203-chenweihua：下拉类字段值 → 中文选项文字。
+ * 单值直接查映射，多选数组逐项映射；未命中（选项被删/自定义值）回退原值不丢信息；
+ * 对象/嵌套结构不处理（交给 JSON 序列化），保证子表单行对象等场景行为不变。
+ */
+function mapOptionText(map: Record<string, string> | undefined, v: any): any {
+  if (!map) return v;
+  if (Array.isArray(v)) return v.map(x => map[String(x)] ?? x);
+  if (v === null || typeof v === 'object') return v;
+  return map[String(v)] ?? v;
 }
 
 interface FormFieldChangeItem {
@@ -605,8 +636,10 @@ function pushArrayFieldChanges(ctx: {
   before: any;
   after: any;
   fieldLabels?: Record<string, string>;
+  /** 20261203-chenweihua：字段名→{选项值→选项文字}（子表单行内下拉字段转中文用） */
+  optionMaps?: Record<string, Record<string, string>>;
 }) {
-  const { changes, key, title, before, after, fieldLabels } = ctx;
+  const { changes, key, title, before, after, fieldLabels, optionMaps } = ctx;
   const isObj = (v: any) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const bArr = Array.isArray(before) ? before : [];
   const aArr = Array.isArray(after) ? after : [];
@@ -625,7 +658,7 @@ function pushArrayFieldChanges(ctx: {
       });
     } else if (isObj(b) && isObj(a)) {
       // 两行都是对象 → 逐字段对比
-      pushObjectRowChanges({ changes, key, title, rowIdx: i, beforeRow: b, afterRow: a, fieldLabels });
+      pushObjectRowChanges({ changes, key, title, rowIdx: i, beforeRow: b, afterRow: a, fieldLabels, optionMaps });
     } else if (safeJsonStr(b) !== safeJsonStr(a)) {
       // 基本值行 / 结构不对称 → 整行记一条
       changes.push({
@@ -649,8 +682,10 @@ function pushObjectRowChanges(ctx: {
   beforeRow: Record<string, any>;
   afterRow: Record<string, any>;
   fieldLabels?: Record<string, string>;
+  /** 20261203-chenweihua：字段名→{选项值→选项文字}（行内下拉字段转中文用） */
+  optionMaps?: Record<string, Record<string, string>>;
 }) {
-  const { changes, key, title, rowIdx, beforeRow, afterRow, fieldLabels } = ctx;
+  const { changes, key, title, rowIdx, beforeRow, afterRow, fieldLabels, optionMaps } = ctx;
   const rowKeys = new Set([...Object.keys(beforeRow), ...Object.keys(afterRow)]);
   for (const k of rowKeys) {
     const bv = beforeRow[k];
@@ -659,8 +694,8 @@ function pushObjectRowChanges(ctx: {
       changes.push({
         field: key,
         label: `${title}-第${rowIdx + 1}行-${fieldLabels?.[k] || k}`,
-        before: strOrEmpty(bv),
-        after: strOrEmpty(av)
+        before: strOrEmpty(mapOptionText(optionMaps?.[k], bv)),
+        after: strOrEmpty(mapOptionText(optionMaps?.[k], av))
       });
     }
   }
@@ -671,10 +706,12 @@ function pushObjectRowChanges(ctx: {
  * 返回格式：[{field, label, before, after, large?}, ...]
  * 20260801-新增：当字段为"过大嵌套对象"时只标记 large=true，渲染层只显示字段名 + 简述。
  */
-/** 20261202-chenweihua：字段标题元数据（labels=字段名→中文标题；formNames=多表单时字段名→所属表单名） */
+/** 20261202-chenweihua：字段标题元数据（labels=字段名→中文标题；formNames=多表单时字段名→所属表单名；
+ *  optionMaps=20261203 字段名→{选项值→选项文字}，下拉类字段日志转中文用） */
 interface FormFieldLabelMeta {
   labels?: Record<string, string>;
   formNames?: Record<string, string>;
+  optionMaps?: Record<string, Record<string, string>>;
 }
 
 function calcFormFieldChanges(
@@ -707,7 +744,8 @@ function calcFormFieldChanges(
         title: labelOf(key),
         before,
         after,
-        fieldLabels
+        fieldLabels,
+        optionMaps: labelMeta?.optionMaps
       });
     } else {
       // 20260801-新增：若 before/after 是"过大嵌套对象"，在日志里只显示字段名 + 简述
@@ -728,8 +766,9 @@ function calcFormFieldChanges(
           label: labelOf(key),
           // 20260729-修复：避免对对象/数组调用 String() → "[object Object]"
           // 改用 safeJsonStr（JSON.stringify(deepStrip(v))），保留可序列化对象的结构（如 select 多选值）。
-          before: strOrEmpty(before),
-          after: strOrEmpty(after)
+          // 20261203-chenweihua：下拉类字段先把内部 value 转成中文选项文字再序列化
+          before: strOrEmpty(mapOptionText(labelMeta?.optionMaps?.[key], before)),
+          after: strOrEmpty(mapOptionText(labelMeta?.optionMaps?.[key], after))
         });
       }
     }
@@ -2430,7 +2469,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     ensureFormBaseline();
     const formFieldChanges = calcFormFieldChanges(initFormData.value, finalFormData, {
       labels: buildFormFieldLabels(),
-      formNames: buildFormFieldNameMap()
+      formNames: buildFormFieldNameMap(),
+      optionMaps: buildFormFieldOptionMaps()
     });
 
     // 3b. 附件变化

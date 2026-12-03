@@ -147,6 +147,12 @@ if (originUpload) {
         type: Function,
         default: function (file) {
           const info = file && typeof file === 'object' ? file : {};
+          // 20261202-chenweihua：上传中 URL 还没回写到 file.url，此时点预览会拿空地址
+          // 误报「文件地址不存在」。明确提示等上传完成，避免误判为文件丢失。
+          if (info.status === 'uploading') {
+            window.$message?.warning('文件正在上传中，请上传完成后再预览');
+            return;
+          }
           openFilePreview({
             fileName: info.name || info.fileName || '文件',
             fileHref: info.url || info.fileHref || '',

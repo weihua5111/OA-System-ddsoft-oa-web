@@ -1923,7 +1923,11 @@ export function delAppUrlSettin(params: { id: string | number }) {
  *    以便在后端升级或路由复用时尽量减少前端改动。
  * 2. 不手动设置 `Content-Type`，让浏览器自动补齐 `boundary`，兼容性更好。
  */
-export async function uploadFile(file: File, module: string = LOGIN_SETTINGS_UPLOAD_MODULE) {
+export async function uploadFile(
+  file: File,
+  module: string = LOGIN_SETTINGS_UPLOAD_MODULE,
+  onProgress?: (percent: number) => void
+) {
   // 20261126-chenweihua：统一入口前置拦截可执行/脚本类文件（全系统上传守卫）
   assertUploadableFile(file);
   const formData = new FormData();
@@ -1937,7 +1941,17 @@ export async function uploadFile(file: File, module: string = LOGIN_SETTINGS_UPL
     const response = await request<UploadFileResponse>({
       url: '/admin/file_upload/direct',
       method: 'post',
-      data: formData
+      data: formData,
+      // 20261202-chenweihua：可选上传进度。只在调用方传入时挂，axios 进度事件换算成 0-100。
+      // 不传时零开销，全站其它上传调用方行为不变。
+      ...(onProgress
+        ? {
+            onUploadProgress: (event: { loaded: number; total?: number }) => {
+              const total = event.total || 0;
+              onProgress(total > 0 ? Math.min(100, Math.round((event.loaded / total) * 100)) : 0);
+            }
+          }
+        : {})
     });
     return normalizeUploadFileInfo(response as unknown as UploadFileResponse) || response;
   } catch (error) {

@@ -1358,6 +1358,55 @@ function readFieldLabelGroups(): { formName: string; labels: Record<string, stri
   ];
 }
 
+/**
+ * 20261203-chenweihua：合并各渲染器的「字段名 → {选项值 → 选项文字}」映射（单表单口径）。
+ * 同字段出现在多个渲染器（罕见）时选项合并，重复键后写的覆盖先写的。
+ */
+function readFieldOptionMaps(): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  const renderers: any[] =
+    formList.value.length > 1 ? Array.from(formRenderers.values()) : [formCreateRendererRef.value];
+  for (const renderer of renderers) {
+    if (renderer && typeof renderer.getFieldOptionMaps === 'function') {
+      try {
+        for (const [field, map] of Object.entries(renderer.getFieldOptionMaps() || {})) {
+          out[field] = { ...(out[field] || {}), ...(map as Record<string, string>) };
+        }
+      } catch (e) {
+        console.warn('[FormBody] getFieldOptionMaps 失败:', e);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * 20261203-chenweihua：按表单分组的「字段名 → {选项值 → 选项文字}」。
+ * 结构与 readFieldLabelGroups 一致：多表单逐 tab 收集（渲染器缺失/失败跳过）；
+ * 单表单返回一组合并映射（formName 不需要，日志前缀走 labelGroups）。
+ */
+function readFieldOptionGroups(): { formName: string; optionMaps: Record<string, Record<string, string>> }[] {
+  const list = formList.value;
+  if (list.length > 1) {
+    const out: { formName: string; optionMaps: Record<string, Record<string, string>> }[] = [];
+    for (const form of list) {
+      const renderer = formRenderers.get(String(form.tabKey));
+      if (renderer && typeof renderer.getFieldOptionMaps === 'function') {
+        try {
+          out.push({
+            formName: String(form.formName || form.formId || ''),
+            optionMaps: renderer.getFieldOptionMaps() || {}
+          });
+        } catch (e) {
+          console.warn('[FormBody] getFieldOptionMaps 失败:', form.tabKey, e);
+        }
+      }
+    }
+    return out;
+  }
+  return [{ formName: '', optionMaps: readFieldOptionMaps() }];
+}
+
 /** 暴露给父组件的方法（供 detail.vue 的 savedraft 调用） */
 defineExpose({
   /**
@@ -1379,6 +1428,11 @@ defineExpose({
    * 20261202-chenweihua：按表单分组的字段标题（多表单日志标明字段属于哪张表单用）。
    */
   getFieldLabelGroups: () => readFieldLabelGroups(),
+  /**
+   * 20261203-chenweihua：按表单分组的「字段名 → {选项值 → 选项文字}」映射
+   * （下拉类字段操作日志转中文选项文字用）。
+   */
+  getFieldOptionGroups: () => readFieldOptionGroups(),
   /**
    * 20261202-chenweihua：取「进入当前步骤时从后端加载的原始表单数据」（不含用户编辑）。
    * 多表单合并各 tab 的 bizFormDataMap；单表单用 mergedFormData（已含 draft_ 变量兜底）。

@@ -253,6 +253,47 @@ function collectRuleLabels(list: any[] | undefined, out: Record<string, string>)
   }
 }
 
+/**
+ * 20261203-chenweihua：递归收集 select/radio/checkbox 规则的「字段名 → {选项值 → 选项文字}」映射。
+ *
+ * <p>用途：流程操作日志里下拉类字段此前记的是内部 value（数字/编码），用户看到 1/2
+ * 而不是「病假/事假」。选项清单既可能挂在 rule 顶层 options（form-create 设计器生成形态），
+ * 也可能在 props.options（透传组件 props 形态），两种都收；选项项支持 {value,label} 对象
+ * 与纯字符串。分组/子表单内层字段与 collectRuleLabels 同路径递归。</p>
+ */
+function collectRuleOptionMaps(list: any[] | undefined, out: Record<string, Record<string, string>>): void {
+  if (!Array.isArray(list)) return;
+  for (const item of list) {
+    // 非 rule 对象直接跳过本层；递归入口自身会做空数组/非数组防御，兄弟项与内层不受影响
+    if (item && typeof item === 'object') {
+      const field = typeof item.field === 'string' ? item.field.trim() : '';
+      // 选项清单两种存放形态：rule 顶层 options（设计器生成）/ props.options（透传组件 props）
+      let opts: any[] = [];
+      if (Array.isArray(item.options)) {
+        opts = item.options;
+      } else if (Array.isArray(item.props?.options)) {
+        opts = item.props.options;
+      }
+      if (field && opts.length) {
+        out[field] ||= {};
+        const map = out[field];
+        for (const o of opts) {
+          if (o && typeof o === 'object' && 'value' in o && 'label' in o) {
+            map[String(o.value)] = String(o.label);
+          } else if (typeof o === 'string' || typeof o === 'number') {
+            // 纯字符串/数字选项：值与文字相同，映射成自身（保持统一处理口径）
+            map[String(o)] = String(o);
+          }
+        }
+      }
+      // 分组 / 子表单的字段挂在 props.rule、rule 或 children 下（与 collectRuleLabels 同路径）
+      collectRuleOptionMaps(item.props?.rule, out);
+      collectRuleOptionMaps(item.rule, out);
+      collectRuleOptionMaps(item.children, out);
+    }
+  }
+}
+
 // 暴露给父组件
 defineExpose({
   /**
@@ -272,6 +313,15 @@ defineExpose({
   getFieldLabels(): Record<string, string> {
     const out: Record<string, string> = {};
     collectRuleLabels(rule.value, out);
+    return out;
+  },
+  /**
+   * 20261203-chenweihua：取「字段名 → {选项值 → 选项文字}」映射，供父组件写操作日志时
+   * 把下拉类字段的内部 value 转成中文选项文字（FormBody 汇总后交给 detail.vue）。
+   */
+  getFieldOptionMaps(): Record<string, Record<string, string>> {
+    const out: Record<string, Record<string, string>> = {};
+    collectRuleOptionMaps(rule.value, out);
     return out;
   },
   /**

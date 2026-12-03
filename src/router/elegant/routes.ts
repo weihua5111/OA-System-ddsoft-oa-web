@@ -5181,7 +5181,6 @@ export const generatedRoutes: GeneratedRoute[] = [
             meta: {
               title: 'workflow_workflow_start',
               i18nKey: 'route.workflow_workflow_start',
-              // 20261202-chenweihua：流程设计器是全屏画布编辑场景，隐藏顶部导航 + 左侧菜单
               standalone: true
             }
           },
