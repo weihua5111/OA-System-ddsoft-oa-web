@@ -11,6 +11,11 @@
 git clone <仓库地址>
 cd oa-web
 pnpm install
+
+# .env 不入库（内含部署地址），必须先从模板生成，否则 pnpm dev 会在 Vite 配置加载阶段直接报错
+cp .env.example .env                  # Windows: copy .env.example .env
+cp .env.prod.example .env.prod        # 仅 pnpm build / build:release 需要
+
 pnpm dev
 ```
 

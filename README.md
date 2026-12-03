@@ -278,7 +278,9 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 # 1. 安装依赖（要求 pnpm >= 10.5.0）
 pnpm install
 
-# 2. 按需修改 .env（见下方「配置说明」）
+# 2. 生成 .env（本仓库不入库 .env，缺了 `pnpm dev` / `pnpm build` 会在配置加载阶段直接报错）
+cp .env.example .env                  # Windows: copy .env.example .env
+cp .env.prod.example .env.prod        # 仅 pnpm build 需要；随后按需改后端地址（见「配置说明」）
 
 # 3. 启动开发服务器（默认 http://localhost:9527）
 pnpm dev

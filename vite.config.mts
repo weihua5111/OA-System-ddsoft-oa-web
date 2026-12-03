@@ -316,8 +316,37 @@ const sheetjsShim = path.resolve(projectRoot, 'build/shims/sheetjs.js');
 // 回调的圈复杂度（该回调已贴近规则上限，多一个分支即触发 lint error）
 const oaOfficeDevUrl = process.env.OA_OFFICE_DEV_URL || 'http://127.0.0.1:8760';
 
+/**
+ * 20261203-开源就绪度审计 [M-15]：裸 clone（没有 .env）时给出可执行的报错，而不是一个看不懂的 TypeError。
+ *
+ * 【现象】只有 .env.example / .env.prod.example 入库，`git clone && pnpm install && pnpm build`
+ *   会死在配置加载阶段：`TypeError: Cannot read properties of undefined (reading 'replace')`，
+ *   栈顶指向 build/plugins/unplugin.ts 里对 VITE_ICON_LOCAL_PREFIX 的无条件 .replace()。
+ *   报错离原因隔了三层（loadEnv 返回空对象 → viteEnv 该键 undefined → 插件初始化崩），
+ *   新人基本不可能据此想到「少了一个不入库的文件」。
+ * 【处理】把这两项（即当前唯一会让配置加载直接崩掉的键）提前校验，报错文本直接给出动作。
+ * 【边界】只拦「会让构建起不来」的键，不把所有 VITE_* 都做成必填 —— 那些缺了只是功能降级
+ *   （代理地址回退 localhost、图标走远程兜底），拦下来反而挡住合法的精简配置。
+ *   .env 里有这两项时本函数零影响，构建行为与产物完全不变。
+ * 【为什么写成模块级函数】见上方 20261111 注释：defineConfig 回调已贴近 complexity 上限，
+ *   在这里加 if 分支会触发 lint error，抽成函数调用则不计入回调圈复杂度。
+ */
+function assertRequiredEnv(viteEnv: Env.ImportMeta) {
+  const env = viteEnv as unknown as Record<string, string | undefined>;
+  const missing = ['VITE_ICON_PREFIX', 'VITE_ICON_LOCAL_PREFIX'].filter(key => !env[key]);
+  if (missing.length > 0) {
+    throw new Error(
+      `[vite.config] 缺少必需的环境变量 ${missing.join('、')}。` +
+        '本仓库不入库 .env（内含部署地址），首次使用请先执行 `cp .env.example .env`' +
+        '（Windows：`copy .env.example .env`）；生产构建另需 `cp .env.prod.example .env.prod`。'
+    );
+  }
+}
+
 export default defineConfig(configEnv => {
   const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
+
+  assertRequiredEnv(viteEnv);
 
   const buildTime = getBuildTime();
   const buildFingerprint = `${buildVersion}-${buildCommit}-${buildTime}`;
