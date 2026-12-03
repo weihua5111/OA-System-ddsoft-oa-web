@@ -1021,7 +1021,12 @@ const foldedButtons = computed(() => funList.value.filter(b => b.foldFlag));
 // 20260731-修复：filteredFoldedButtons 是"折叠 dropdown 实际可见"的列表，
 //   用于控制整个折叠按钮本身的显隐（避免出现"圆形折叠按钮点开是空菜单"的情况）。
 const filteredFoldedButtons = computed(() =>
-  foldedButtons.value.filter(b => (OPERATION_KEYS.includes(b.key) ? isOperationAllowed(b.key) : true))
+  // 20261203-chenweihua：与 foldedButtonOptions 同口径——非办理人的操作类按钮不显示（holdUp 冻结态例外）
+  foldedButtons.value.filter(b =>
+    OPERATION_KEYS.includes(b.key)
+      ? isOperationAllowed(b.key) && (b.key === 'holdUp' && holdUpStatus.value === 1 ? true : isStepHandler.value)
+      : true
+  )
 );
 const hasFoldedButtons = computed(() => filteredFoldedButtons.value.length > 0);
 const allfoldFlag = computed(() => hasFoldedButtons.value);
@@ -3329,7 +3334,9 @@ function dispatchButton(key: string) {
   }
   // 非本步骤主办人/经办人：所有操作类按钮一律拦截，后端也会拒绝，
   // 在入口挡住可避免再弹"无权提交/操作该任务：当前用户不是办理人"。
-  if (OPERATION_KEYS.includes(key) && !isStepHandler.value) {
+  // 20261203-chenweihua：冻结态的「取消挂起(holdUp)」放行——管理员可能不是本步骤办理人，
+  // 若按办理人拦截将无人能解冻；激活权限由后端 activate 接口把关。
+  if (OPERATION_KEYS.includes(key) && !isStepHandler.value && !(key === 'holdUp' && holdUpStatus.value === 1)) {
     message.warning('当前用户不是本步骤主办人或经办人，无权操作');
     return;
   }
@@ -4270,12 +4277,17 @@ function isOperationAllowed(key: string): boolean {
   }
 }
 const foldedButtonOptions = computed(() =>
+  // 20261203-chenweihua：操作类按钮非本步骤办理人时直接不出现在下拉里（原灰色禁用改为隐藏）；
+  // holdUp 在冻结态保留入口（取消挂起，管理员可能非办理人），与主按钮区口径一致
   foldedButtons.value
-    .filter(b => (OPERATION_KEYS.includes(b.key) ? isOperationAllowed(b.key) : true))
+    .filter(b =>
+      OPERATION_KEYS.includes(b.key)
+        ? isOperationAllowed(b.key) && (b.key === 'holdUp' && holdUpStatus.value === 1 ? true : isStepHandler.value)
+        : true
+    )
     .map(b => ({
       key: b.key,
-      label: b.label,
-      disabled: OPERATION_KEYS.includes(b.key) ? !isStepHandler.value : false
+      label: b.label
     }))
 );
 
@@ -4497,9 +4509,9 @@ function onFoldedButtonSelect(key: string) {
             </NButton>
 
             <!-- 暂存 -->
+            <!-- 20261203-chenweihua：操作类按钮非本步骤办理人时直接不显示（原灰色禁用改为隐藏） -->
             <NButton
-              v-if="setButton('saveDraft') && !btnObj['saveDraft'].foldFlag && cmpvisi.savedraft"
-              :disabled="!isStepHandler"
+              v-if="setButton('saveDraft') && !btnObj['saveDraft'].foldFlag && cmpvisi.savedraft && isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4510,8 +4522,7 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 提交 -->
             <NButton
-              v-if="setButton('submit') && !btnObj['submit'].foldFlag && cmpvisi.submit"
-              :disabled="!isStepHandler"
+              v-if="setButton('submit') && !btnObj['submit'].foldFlag && cmpvisi.submit && isStepHandler"
               type="primary"
               size="small"
               @click="dispatchButton('submit')"
@@ -4521,8 +4532,12 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 临时加签 -->
             <NButton
-              v-if="setButton('addTempSignUser') && !btnObj['addTempSignUser'].foldFlag && !cmpvisi.addtmphdl"
-              :disabled="!isStepHandler"
+              v-if="
+                setButton('addTempSignUser') &&
+                !btnObj['addTempSignUser'].foldFlag &&
+                !cmpvisi.addtmphdl &&
+                isStepHandler
+              "
               ghost
               type="primary"
               size="small"
@@ -4555,8 +4570,7 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 退回 -->
             <NButton
-              v-if="setButton('sendBack') && !btnObj['sendBack'].foldFlag && cmpvisi.refund"
-              :disabled="!isStepHandler"
+              v-if="setButton('sendBack') && !btnObj['sendBack'].foldFlag && cmpvisi.refund && isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4567,8 +4581,7 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 抄送 -->
             <NButton
-              v-if="setButton('copyTo') && !btnObj['copyTo'].foldFlag && cmpvisi.cc"
-              :disabled="!isStepHandler"
+              v-if="setButton('copyTo') && !btnObj['copyTo'].foldFlag && cmpvisi.cc && isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4578,9 +4591,18 @@ function onFoldedButtonSelect(key: string) {
             </NButton>
 
             <!-- 挂起 / 取消挂起 -->
+            <!--
+ 20261203-chenweihua：冻结时「取消挂起」必须保留入口（管理员可能非本步骤办理人），
+                 未冻结时仅办理人可见；dispatchButton 内放行冻结态的 holdUp 
+-->
             <NButton
-              v-if="showHoldUpFlag && setButton('holdUp') && !btnObj['holdUp'].foldFlag && cmpvisi.hungup"
-              :disabled="!isStepHandler"
+              v-if="
+                showHoldUpFlag &&
+                setButton('holdUp') &&
+                !btnObj['holdUp'].foldFlag &&
+                cmpvisi.hungup &&
+                (holdUpStatus === 1 || isStepHandler)
+              "
               ghost
               type="primary"
               size="small"
@@ -4593,8 +4615,7 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 自由调转 -->
             <NButton
-              v-if="setButton('freeSubmit') && !btnObj['freeSubmit'].foldFlag && cmpvisi.submit"
-              :disabled="!isStepHandler"
+              v-if="setButton('freeSubmit') && !btnObj['freeSubmit'].foldFlag && cmpvisi.submit && isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4605,8 +4626,7 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 结束 -->
             <NButton
-              v-if="setButton('instEnd') && !btnObj['instEnd'].foldFlag && cmpvisi.complete"
-              :disabled="!isStepHandler"
+              v-if="setButton('instEnd') && !btnObj['instEnd'].foldFlag && cmpvisi.complete && isStepHandler"
               ghost
               type="primary"
               size="small"
@@ -4628,8 +4648,7 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 委托 -->
             <NButton
-              v-if="setButton('entrust') && !btnObj['entrust'].foldFlag && cmpvisi.complete"
-              :disabled="!isStepHandler"
+              v-if="setButton('entrust') && !btnObj['entrust'].foldFlag && cmpvisi.complete && isStepHandler"
               ghost
               type="primary"
               size="small"
