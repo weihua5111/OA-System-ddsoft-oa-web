@@ -1192,8 +1192,7 @@ function onUrgencySelect(key: string | number) {
 // （uploadFile → /admin/file_upload/direct，见《20260812-统一附件上传使用指南》）；
 // 扩展名白名单校验也随之下沉到 handleUpload，这里的旧 uploadAction/uploadHeaders/beforeUpload 死代码已删除。
 
-// 最近保存时间显示（对齐 tr line 38-40 顶部 alert）
-const time = ref('');
+// 20261203-chenweihua：顶部「最近保存」提示已按用户要求移除，time 状态随之删除
 
 // 头像
 // 20261110-chenweihua：按用户要求去掉默认头像占位 —— 没有头像（或加载失败）就不显示。
@@ -2519,7 +2518,6 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
       initOpinionTxt.value = opinionTxt.value;
     }
 
-    time.value = new Date().toTimeString().slice(0, 8);
     // 20260728-修复：手动暂存必须每个分支都成功才弹"暂存成功"总提示（避免子分支成功就误报整体成功）。
     // silent=true 时不弹（自动保存）。
     // 20261127-chenweihua：这是本次暂存唯一的一条成功提示（子步骤提示已删除）。
@@ -4364,10 +4362,7 @@ function onFoldedButtonSelect(key: string) {
     </NAlert>
 
     <div v-else class="wf-detail-wrap" :style="{ width: contentWidth, borderRadius: headRadius }">
-      <!-- 顶部最近保存提示（对齐 tr line 38-40） -->
-      <div v-if="time" class="wf-recent-save">
-        <NAlert type="success" :show-icon="true" :title="`最近保存：${time}`" />
-      </div>
+      <!-- 20261203-chenweihua：顶部「最近保存」提示按用户要求移除 -->
 
       <!--
         顶部信息条 topbar
@@ -5508,10 +5503,6 @@ function onFoldedButtonSelect(key: string) {
   padding-bottom: 12px;
 }
 
-.wf-recent-save {
-  margin-bottom: 8px;
-}
-
 // 20261130-chenweihua：实例级提示（删除/冻结）统一外边距，避免新增静态内联 style
 .instance-state-alert {
   margin: 16px;
@@ -6035,8 +6026,7 @@ html.dark .wf-btns :deep(.n-button--ghost) {
   .shadow-tab,
   .n-layout-sider,
   .n-layout-header,
-  .wf-btns,
-  .wf-recent-save {
+  .wf-btns {
     display: none !important;
   }
   /* 2. 放开各级容器的高度/滚动，否则长表单会被裁成一页 */
