@@ -970,7 +970,12 @@ onMounted(() => {
     </template>
 
     <!-- 右侧主内容 -->
-    <NCard :bordered="false" class="h-full">
+    <!-- 【20261203-chenweihua】monitor-card：卡片自身纵向 flex。此前依赖 global.css 的
+         .n-layout-content.table-sider-content > div > .n-card 规则，但该选择器与实际 DOM
+         （中间隔着 n-layout-scroll-container 和 h-full 包装层）不匹配、从未命中，卡片
+         不是 flex 容器导致内容区高度无约束，flex-height 表格高度循环解析塌陷成 0 高，
+         表现为"数据一条都看不到"。改为页面内显式约束（与 mine/index.vue 同模式）。 -->
+    <NCard :bordered="false" class="monitor-card h-full" content-class="monitor-card-content">
       <!-- 20261126-chenweihua：标题、筛选控件与操作按钮合并为同一行展示，flex-wrap 允许窄屏自动换行 -->
       <template #header>
         <div class="flex flex-wrap items-center gap-3">
@@ -1175,12 +1180,15 @@ onMounted(() => {
 -->
 <style scoped>
 /* 【20261203-chenweihua】fit-viewport 高度链的页面侧补全：
-   TableSiderLayout 的 fit-viewport 已把高度严格传到本页 NCard（flex:1 min-height:0），
-   但 naive 的 NCard 内容区（n-card__content）默认 block 布局且不限高，表格会把卡片
-   内容区撑出卡片、重新把整页顶高。这里让内容区成为纵向 flex 的受限容器：
-   header 搜索行固定，表格容器（monitor-table-wrap）吃掉剩余高度，
-   NDataTable 开 flex-height 后在其内部滚动。 */
-:deep(.n-card__content) {
+   fit-viewport 已把高度严格传到本页 NCard，但还需要卡片自身成为纵向 flex 容器、
+   内容区受限，表格才有确定高度（flex-height 依赖容器高度，容器塌陷则表格不可见）。
+   header 搜索行固定不压缩，表格容器吃掉剩余高度，NDataTable 在内部滚动。 */
+.monitor-card {
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.monitor-card-content) {
   flex: 1;
   min-height: 0;
   display: flex;

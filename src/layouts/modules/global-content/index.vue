@@ -158,7 +158,8 @@ function resetScroll() {
  纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条。
        20260902-统一间距（p-16px）改在此容器注入，不依赖页面根元素 $attrs 透传，见 hostClass 注释
 -->
-  <div class="page-host h-full min-h-0 flex flex-col" :class="hostClass" :style="bgStyle" v-bind="$attrs">
+  <!-- relative：骨架屏宿主 absolute inset-0 的定位基准（见下方骨架屏注释） -->
+  <div class="page-host relative h-full min-h-0 flex flex-col" :class="hostClass" :style="bgStyle" v-bind="$attrs">
     <RouterView v-slot="{ Component, route }">
       <!-- 20260903-chenweihua：不用 mode="out-in"——离场动画与懒加载 chunk 就绪、v-if 翻转叠加会渲染失配，内容区偶发卡空白。 -->
       <Transition
@@ -201,7 +202,17 @@ function resetScroll() {
              给宿主禁用过渡后 Vue 计算出时长为 0，骨架屏立即退场，并存期消失；
              页面组件自身的 enter 动画不受影响。
         -->
-        <div v-else class="content-skeleton-host min-h-0 flex-grow overflow-hidden bg-layout">
+        <!--
+ 【20261203-chenweihua】骨架屏宿主改为绝对定位浮层（page-host 已加 relative 配合）。
+             背景：Transition 未用 mode="out-in"（上文注释：用了会偶发卡空白），chunk 就绪
+             切到页面组件时骨架屏 leave 与页面 enter 并存；骨架屏宿主此前是 flex-grow:1
+             的流内元素，与页面根（也是 flex-grow:1）平分高度——骨架屏淡出后视觉不可见
+             却占着一半，页面被压到下半屏，即"刷新后上方大空白"。曾尝试给宿主
+             transition:none 让 leave 瞬时完成，实测在真实构建里仍有并存占位（样式竞争
+             不可控）。改为绝对定位后宿主脱离文档流，无论过渡何时结束都不参与布局分配，
+             页面永远独占内容区——这是不依赖过渡时序的根治方案。
+        -->
+        <div v-else class="content-skeleton-host absolute inset-0 overflow-hidden bg-layout">
           <div class="content-skeleton">
             <div class="content-skeleton__header">
               <Skeleton type="text" height="18px" width="30%" />
@@ -228,10 +239,8 @@ function resetScroll() {
 
 <!-- 20260817-性能优化（4-H）：内容区骨架屏样式 -->
 <style scoped>
-/* 【20261203-chenweihua】骨架屏宿主禁用过渡：Transition 会给它叠加 fade-slide-enter-active/
-   leave-active 类（内部设置 transition 属性）。这里用 !important 让计算样式时长归零，
-   Vue 的 getTransitionInfo 读到 0ms 后立即完成 enter/leave，骨架屏不与新页面并存占位。
-   !important 是必要的——否则与过渡类同特异性时按声明顺序胜负，覆盖不稳定。 */
+/* 【20261203-chenweihua】骨架屏宿主禁用过渡：宿主已是绝对定位浮层（不占布局），
+   这里再禁过渡让 leave/enter 视觉上瞬时完成，避免淡入淡出残影。 */
 .content-skeleton-host {
   transition: none !important;
 }

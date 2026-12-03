@@ -552,7 +552,8 @@ onMounted(async () => {
 
 <template>
   <!-- 20261111：左侧分类栏收窄到 200，与其他流程列表页保持一致 -->
-  <TableSiderLayout :sider-title="$t('workflow.category')" :sider-width="200">
+  <!-- 【20261203-chenweihua】fit-viewport：整页锁定视口高度不滚动，数据滚动收进表格内部 -->
+  <TableSiderLayout :sider-title="$t('workflow.category')" :sider-width="200" fit-viewport>
     <!-- 左侧分类树 -->
     <template #sider>
       <NSpin :show="treeLoading">
