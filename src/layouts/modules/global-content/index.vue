@@ -191,7 +191,17 @@ function resetScroll() {
           />
         </KeepAlive>
         <!-- 20260817-性能优化（4-H）：组件 chunk 加载时的内容区骨架屏（替代 NSpin 转圈，感知性能更好） -->
-        <div v-else class="min-h-0 flex-grow overflow-hidden bg-layout">
+        <!--
+ 【20261203-chenweihua】修复：刷新页面时内容区上方出现约半屏空白的根因在此。
+             首次导航期间 Component 为 undefined 渲染本骨架屏，chunk 就绪后切到页面组件。
+             Transition 未用 mode="out-in"（上文注释：用了会偶发卡空白），骨架屏 leave 与
+             页面 enter 并存 ~0.3s；骨架屏宿主与页面根都是 flex-grow:1，在 page-host
+             （flex 纵向容器）里平分高度——骨架屏淡出后视觉不可见却仍占着一半，
+             页面被压到下半屏，上半屏就是用户看到的"刷新后上方大空白"。
+             给宿主禁用过渡后 Vue 计算出时长为 0，骨架屏立即退场，并存期消失；
+             页面组件自身的 enter 动画不受影响。
+        -->
+        <div v-else class="content-skeleton-host min-h-0 flex-grow overflow-hidden bg-layout">
           <div class="content-skeleton">
             <div class="content-skeleton__header">
               <Skeleton type="text" height="18px" width="30%" />
@@ -218,6 +228,14 @@ function resetScroll() {
 
 <!-- 20260817-性能优化（4-H）：内容区骨架屏样式 -->
 <style scoped>
+/* 【20261203-chenweihua】骨架屏宿主禁用过渡：Transition 会给它叠加 fade-slide-enter-active/
+   leave-active 类（内部设置 transition 属性）。这里用 !important 让计算样式时长归零，
+   Vue 的 getTransitionInfo 读到 0ms 后立即完成 enter/leave，骨架屏不与新页面并存占位。
+   !important 是必要的——否则与过渡类同特异性时按声明顺序胜负，覆盖不稳定。 */
+.content-skeleton-host {
+  transition: none !important;
+}
+
 .content-skeleton {
   display: flex;
   flex-direction: column;
