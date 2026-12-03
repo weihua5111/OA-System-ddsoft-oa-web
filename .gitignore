@@ -57,7 +57,8 @@ scripts/*
 !scripts/migrate-blank-to-base.mjs
 # 20261203：同一口径补三条——package.json 的 `build:with-mini` / `build:release` 指向
 # sync-mini-office.mjs 与 sync-preview-dist.mjs，`gen:icons` 指向 gen-local-icons.mjs。
-# 这三个不在 check-* 白名单里，被 scripts/* 吞掉后 clone 出来直接「Cannot find module」，
+# 这三个不在 check-* 白名单里，被 scripts/* 吞掉后纯净克隆里直接报
+# `Error: Cannot find module <repo>/scripts/sync-mini-office.mjs`（在 git archive 出来的克隆里实测），
 # 而 build:release 是发布链路：缺它就等于外部无法复现我们的发布产物。
 !scripts/sync-mini-office.mjs
 !scripts/sync-preview-dist.mjs
@@ -68,9 +69,15 @@ dist
 dist-ssr
 coverage
 # 20261203：这里原本是裸规则 `target/`（Maven 式构建产物），它会连任意层级的同名
-# 源码目录一起吞掉——实测已误伤 src/views/crms/marketing/target/（7 个文件），
-# 而 src/router/elegant/imports.ts:329 静态引用了其中的 index.vue：
-# 别人 clone 后该文件不存在，构建直接 "Failed to resolve import"。
+# 源码目录一起吞掉——实测已误伤 src/views/crms/marketing/target/（7 个文件）。
+# 取证：`git archive HEAD | tar -x -C /tmp/cleanwt` 造一份纯净克隆，在里面跑构建第一步
+# `node scripts/check-named-exports.mjs` → FAIL，两处构建图内的引用解析不到：
+#   src/router/elegant/imports.ts:329      "@/views/crms/marketing/target/index.vue"
+#   src/store/modules/route/extended-views.ts:653  同上
+# 把这 7 个文件补回纯净克隆再跑同一个脚本 → PASS。也就是**公开版目前 clone 完 `pnpm build`
+# 第一步就红**，只有本机（文件在磁盘上）和 Docker（`COPY . .` 连未入库文件一起带进镜像）能构建。
+# 内部路由插件是 vite `apply:'serve'`（@elegant-router/vue/dist/shared/*.mjs），构建期不重新
+# 生成这两个文件，所以脏引用会一路带到 rollup 的链接阶段。
 # 加前导斜杠只忽略仓库根下的 target/，本仓没有其他 target 产物目录。
 /target/
 # 20261025-构建分析报告（rollup-visualizer 输出）。
