@@ -260,7 +260,12 @@ async function handleSave() {
 
         <!-- 预览缩略图 -->
         <div class="preview-area">
-          <iframe :srcdoc="previewHtmlMap[tpl.id]" class="preview-iframe" frameborder="0" scrolling="no" />
+          <!--
+            sandbox=""：srcdoc 由管理员可编辑文案拼成（标题 / 角标 / 图片地址），
+            虽已在 render-utils 里 esc() 转义，这里再关掉脚本、表单、弹窗与同源访问做纵深防御；
+            预览只需要静态 HTML + 内联样式与图片，禁用这些能力不影响观感。
+          -->
+          <iframe :srcdoc="previewHtmlMap[tpl.id]" class="preview-iframe" frameborder="0" scrolling="no" sandbox="" />
         </div>
 
         <!-- 卡片信息 -->

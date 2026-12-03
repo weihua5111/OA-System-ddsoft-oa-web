@@ -643,7 +643,11 @@ function handleBack() {
       <!-- 右侧 iframe 预览 -->
       <main class="preview-panel">
         <div class="preview-wrapper">
-          <iframe :srcdoc="previewHtml" class="preview-iframe" frameborder="0" />
+          <!--
+            sandbox=""：srcdoc 由表单里的标题 / 文案 / 图片地址拼成，内容可控性弱，
+            预览只需要静态样式，这里关掉脚本、表单、弹窗与同源访问作为第二道闸门。
+          -->
+          <iframe :srcdoc="previewHtml" class="preview-iframe" frameborder="0" sandbox="" />
         </div>
       </main>
     </div>

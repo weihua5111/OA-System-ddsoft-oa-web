@@ -92,6 +92,8 @@ function decorate(row: HTMLElement): void {
   button.setAttribute('aria-label', '展开筛选');
   button.setAttribute('title', '展开筛选');
   button.setAttribute('aria-expanded', 'false');
+  // 只拼模块级 SVG 字面量（FILTER_SVG / CHEVRON_SVG），不含任何用户或后端数据；
+  // 若日后要往里塞动态文案，需改成 createElement + textContent，别复用这行 innerHTML。
   button.innerHTML = `${FILTER_SVG}<span class="crm-filter-auto-chevron">${CHEVRON_SVG}</span>`;
 
   const syncDot = () => {
