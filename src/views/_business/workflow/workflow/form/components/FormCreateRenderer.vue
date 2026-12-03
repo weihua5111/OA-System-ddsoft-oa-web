@@ -290,9 +290,10 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
   //   保留：字符串/数字/布尔/数组（checkbox、级联等合法多值）
   const effective: Record<string, any> = {};
   for (const [key, val] of Object.entries(values)) {
-    if (val === null || val === undefined) continue;
-    if (typeof val === 'object' && !Array.isArray(val)) continue;
-    effective[key] = alignToOptionValue(key, val);
+    const isPlainObject = typeof val === 'object' && !Array.isArray(val);
+    if (val !== null && val !== undefined && !isPlainObject) {
+      effective[key] = alignToOptionValue(key, val);
+    }
   }
   if (Object.keys(effective).length === 0) return;
   // 等 form-create 实例化完成 + 内部 formData 初始化
