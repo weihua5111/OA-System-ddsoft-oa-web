@@ -95,7 +95,9 @@ jobs:
         run: pnpm check:secrets
 
       - name: 危险汇点基线（v-html / new Function 不得增长）
-        # 20261114（审计 L5）：存量约 199 处，门禁只保证不再增加。
+        # 20261114（审计 L5）：门禁只保证不再增加。
+        # 20261203 实测存量 86 个文件 / 118 处（脚本输出即此数；此前注释写「约 199 处」
+        # 是脚本口径变更前的旧统计，已在 scripts/check-dangerous-sinks.mjs 头注释一并更正）。
         # 新增汇点必须走 sanitizeHtml / safeEvaluator，或显式更新基线并说明原因。
         run: pnpm check:sinks
 

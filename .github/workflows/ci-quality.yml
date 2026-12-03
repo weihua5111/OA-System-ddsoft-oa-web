@@ -1,0 +1,330 @@
+# ============================================================
+# oa-web 质量观察流水线（非阻断）
+#
+# 【为什么单独开一条、而且先做成"观察"而不是"门禁"】
+#   2026-12-03 开源就绪度审计实测：本仓的存量债不是一次能清零的，直接上硬门禁的结果
+#   一定是所有人学会忽略它，那比没有门禁更糟。实测数字（命令见报告 §7.15）：
+#     · ESLint 全量 62257 errors（被 lint 的 6805 个文件里 3137 个有 error）；其中 50516 落在测试文件、
+#       49977 条是 @typescript-eslint/no-unused-vars → `pnpm lint` 必然红，
+#       且该脚本自带 --fix（会改写工作区），根本不能当检查用 → 这里改成"只 lint 本次改动的文件"
+#     · 单测分两层：新侧 `npx vitest run src --exclude 'tests/**'` = 13 failed / 323 passed
+#       （336 个文件、3647 条用例、28 条失败，本机 118 秒跑完 —— 见下方 KNOWN_RED）；
+#       旧侧 tests/unit/**（2261 个文件）抽样 148/182 个文件失败、274 个文件连 import 都解析不到
+#   所以这条流水线先做一件事：把失败**摊开看得见**（写进 Step Summary + 上传日志 artifact），
+#   等下面的 KNOWN_RED 清空、C-5/D13 的批量处置有结论，再逐个摘掉 continue-on-error。
+#
+# 【转成阻断的前置条件（按顺序）】
+#   1) static-gates  —— 本地 HEAD（Windows）实测 7 条全绿；但 runner 是 ubuntu-latest，
+#      路径大小写、pnpm install --frozen-lockfile 的可选依赖解析都可能因平台不同而变，
+#      平台侧还没有一次绿。首轮先观察，拿到一次 ubuntu-latest 全绿后摘掉这行的 continue-on-error。
+#   2) lint-changed  —— 口径是"只算本次改动引入的问题、存量不入账"；团队认可后摘掉
+#   3) unit-src      —— 清零 KNOWN_RED 列出的 13 个文件后摘掉
+#   4) unit-legacy   —— 等 C-5 / D13（修 / 删 / 移出默认 include）有结论再定去留
+#
+# 【这条流水线在哪里真的会跑】
+#   主远端 GitCode 不执行 .github/workflows（审计 C-3）。本仓 origin 配了两个 push URL
+#   （gitcode.com/chen-weihua/oa-web + github.com/llm52283/ddsoft-oa-web，后者 main 与本仓 HEAD 同 SHA），
+#   所以 GitHub Actions 才是这四个 job 的实际执行处；一次 push 即同时同步两边。
+#   这也正是上面"首轮全部观察、拿到平台侧证据再逐条转阻断"的理由：这份配置第一次真跑就在别人眼前跑。
+#
+# 【为什么这里没有 typecheck job】
+#   全量 vue-tsc 需要约 24GB 堆（package.json 的 typecheck 脚本写的是 --max-old-space-size=24576），
+#   GitHub 标准 runner 只有 16GB，与 ci.yml 顶部注释同一结论。类型面已有只拦新增的棘轮门禁
+#   `pnpm check:type-baseline`（基线 type-baseline.json，5995 条，updatedAt 2026-12-02），
+#   进 CI 的前提是内存充足的自建 runner —— 那属于 D3 平台决策，不在这里硬造一个跑不起来的 job。
+#
+# 【为什么这里没有 e2e job】
+#   playwright.config.ts:16,40-43 的 webServer 起 `pnpm dev`（baseURL http://localhost:9527），
+#   /dev-api 由 build/config/proxy.ts:39 `target: item.baseURL` 代理到 .env 里的真实后端地址，
+#   而 build/plugins/ 下 8 个插件里没有任何 mock 层（已逐个核对）；
+#   `grep -rliE "login|password|token" tests/e2e --include='*.spec.ts' | wc -l` = 8（共 51 个 spec）
+#   命中登录/口令/token 关键字。没有后端服务容器/mock 之前，这个 job 不是"红"，是"跑不起来"，
+#   硬写进 CI 只会制造一个常年跳过或被删掉的摆设。
+#
+# 【第三方 action 钉 SHA】沿用 ci.yml 已核验的 commit（2026-11-15 解析，见 ci.yml 头部对照表），
+#   不引入新的第三方依赖面。
+# ============================================================
+
+name: 质量观察（非阻断）
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, develop]
+  workflow_dispatch:
+  schedule:
+    # 每周日 02:30（UTC+8）。旧侧全量单测很慢，只在定时与手动触发时跑，不占 PR 队列。
+    - cron: '30 18 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '10.32.1'
+  # 与 ci.yml 同理：本仓源码量大，默认堆不够；这里只跑 lint/单测，8GB 足够且给系统留余量。
+  NODE_OPTIONS: '--max-old-space-size=8192'
+
+jobs:
+  # ------------------------------------------------------------
+  # 一、静态门禁：这 7 条在本地 HEAD（Windows）实测全绿
+  # ------------------------------------------------------------
+  static-gates:
+    name: 静态门禁（首轮观察）
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # 摘掉这行的条件：拿到一次 ubuntu-latest 全绿。本地绿只证明脚本逻辑，
+    # 不证明 Linux runner 上 `pnpm install --frozen-lockfile` 与路径大小写判定同样绿
+    # ——本仓 2026-10-25 就因 3 个 import 大小写不一致造成「Windows 构建通过、Docker(Linux) 构建失败」
+    #（见 scripts/check-import-case.mjs 头注释），平台差异在这个仓里是有先例的。
+    continue-on-error: true
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 安装 Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 密钥扫描
+        run: pnpm check:secrets
+
+      - name: 危险汇点基线
+        run: pnpm check:sinks
+
+      - name: SFC 语法
+        run: pnpm check:sfc-syntax
+
+      - name: import 路径大小写
+        run: pnpm check:import-case
+
+      - name: 具名导入/导出与依赖路径自检
+        run: pnpm check:named-exports
+
+      # 不带 --sql-dir：package.json 的 check:perms-sync 写的是 --sql-dir=../oa-service/db
+      # （后端仓的 SQL 目录），CI 上只有前端仓，硬传会让第 4 项「声明一致性」把每个权限码都判成 warn。
+      # 脚本自带的只读用法（1~3 项：硬编码字面量 / 命名规范 / 归属健全性）见其头部注释。
+      - name: 按钮权限登记一致
+        run: node scripts/check-perms-sync.mjs --quiet
+
+      - name: 路由布局与派生名单一致
+        run: pnpm check:blank-layout
+
+      # 注意：check:chunk-cycles 读的是 dist/，由 ci.yml 的构建 job 覆盖，这里不重复构建。
+      # 注意：check:ai-gate 读 git 暂存区 diff，CI 上没有暂存区语义，不在这里跑。
+      # 注意：check:studio-docs 的台账用例已因 docs/ 未发布而 describe.skip，跑它等于空转。
+      # 注意：check:docker-deploy 检的是「已经部署并起着的服务」（默认 http://127.0.0.1:8080），
+      #       属于部署后验证，不是构建期门禁；ci.yml 的冒烟步骤已覆盖同等断言。
+      # 注意：check:studio-browser-baseline 要真实浏览器 + 起着的 dev server 量「载入/首次交互/保存」
+      #       三段，与下面 e2e 不同因同理 —— 没有稳定环境就跑不出可比数据，暂不进 CI。
+
+  # ------------------------------------------------------------
+  # 二、增量 lint：只检查本次改动引入的问题（存量 62257 条不入账）
+  # ------------------------------------------------------------
+  lint-changed:
+    name: 增量 lint（观察）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 摘掉这行的条件见文件头部「前置条件 2」
+    continue-on-error: true
+
+    steps:
+      - name: 检出代码（带历史，供 diff 用）
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 安装 Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 计算本次改动的源码文件
+        id: changed
+        run: |
+          set -euo pipefail
+          # push 事件在"新建分支"时 event.before 会是全 0，PR 事件才有 base sha；
+          # 两者都取不到时不猜范围，直接跳过本 job（宁可少报，不可误报别人引入的问题）。
+          BASE=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            BEFORE="${{ github.event.before }}"
+            case "$BEFORE" in
+              ''|0000000000000000000000000000000000000000) BEFORE="" ;;
+            esac
+            BASE="$BEFORE"
+          fi
+          if [ -z "$BASE" ]; then
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only --diff-filter=ACMR "$BASE" "${GITHUB_SHA}" \
+            | grep -E '\.(ts|tsx|vue|js|jsx)$' > /tmp/changed-files || true
+          COUNT=$(wc -l < /tmp/changed-files | tr -d ' ')
+          echo "$COUNT" > /tmp/changed-count
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "### 增量 lint 范围"
+            echo ""
+            echo "本次变更命中源码文件：\`$COUNT\` 个（存量 62257 条不计入，只算改动文件）"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 只 lint 改动文件
+        if: steps.changed.outputs.skipped == 'false'
+        run: |
+          set -uo pipefail
+          if [ ! -s /tmp/changed-files ]; then
+            echo "本次没有源码改动，跳过。" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # --no-warn-ignored：改动文件若命中 eslint 的 ignores，不因"被忽略"而报错
+          # 不加 --fix：CI 里绝不能改写工作区（`pnpm lint` 的 --fix 形态只适合本地）
+          xargs -a /tmp/changed-files -d '\n' -r npx eslint --no-warn-ignored \
+            2>&1 | tee /tmp/eslint.log || true
+          ERRORS=$(grep -E 'problems? \(' /tmp/eslint.log | tail -1 || true)
+          echo "改动文件 lint 结果：${ERRORS:-无 problems 行（无问题或全部被 ignore）}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传 lint 日志
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: eslint-changed-log
+          path: /tmp/eslint.log
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------
+  # 三、新侧单测（src/**）：274 个失联测试都在旧侧，src 侧是"能绿的大部分"
+  # ------------------------------------------------------------
+  # KNOWN_RED（2026-12-03 实测，13 个文件 —— 摘掉 continue-on-error 前要清零的就是这 13 条）：
+  #   悬空 import（C-5 同族）      src/test/views/service.test.ts
+  #                               src/test/components/ProcessTable.test.vue.ts
+  #   mock 契约过期                src/test/views/recruit.test.ts（vue-i18n 未导出 createI18n）
+  #                               src/views/studio/components/biz/loginPage/LoginPage.spec.ts
+  #   依赖真实后端                 src/service/api/__tests__/okr.spec.ts（8 条 Network Error）
+  #   机器相关的性能阈值            src/test/performance/api-performance.test.ts（5074ms > 2000ms）
+  #                               src/views/studio/core/perf/studioBudget.spec.ts（相对基线退化）
+  #   断言与实现漂移               src/test/views/bi.test.ts · src/test/views/contract.test.ts
+  #                               src/views/studio/core/capabilities.spec.ts · src/views/studio/stores/prefs.spec.ts
+  #                               src/views/partner/demo/__tests__/procurement.spec.ts
+  #                               src/views/_business/database/database/__tests__/routes.spec.ts
+  unit-src:
+    name: 单测 · src 侧（观察）
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # 摘掉这行的条件见文件头部「前置条件 3」与上面的 KNOWN_RED
+    continue-on-error: true
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 安装 Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 跑 src 侧单测
+        # 三个必须保留的细节：
+        #   1) 必须带路径过滤：不带过滤的 `vitest run` 会去扫 tests/unit/**（2261 个文件），
+        #      单 PR 跑十几分钟且几乎全红（旧侧由下面的 unit-legacy 定时跑）。
+        #   2) `src` 这个参数是**子串过滤**而不是目录（实测 `vitest list src` 出 337 个文件，
+        #      里面混进 tests/unit/build/csp-connect-src.test.ts），所以再加 --exclude 'tests/**'
+        #      把范围钉死在 src/；带 exclude 后是 336 个文件。锚定写法 `^src/` 不要用——
+        #      过滤器按绝对路径匹配，`vitest list "^src/"` 命中 0 个文件。
+        #   3) --reporter=dot 而非 basic：vitest 4+ 已移除 basic reporter，会报 ERR_LOAD_URL。
+        run: |
+          set -uo pipefail
+          npx vitest run src --exclude 'tests/**' --reporter=dot 2>&1 | tee /tmp/vitest-src.log || true
+          sed 's/\x1b\[[0-9;]*m//g' /tmp/vitest-src.log | grep -E 'Test Files|Tests ' | tail -2 \
+            | tee -a "$GITHUB_STEP_SUMMARY" || echo "没抓到汇总行（多半是超时或进程崩了），看 vitest-src-log 这个 artifact" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传失败清单
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitest-src-log
+          path: /tmp/vitest-src.log
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------
+  # 四、旧侧全量单测（tests/unit/**）：只在定时与手动触发时跑，纯可见性
+  # ------------------------------------------------------------
+  unit-legacy:
+    name: 单测 · tests/unit 全量（仅定时）
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # 这条现在就是红的（抽样 148/182 个文件失败、274 个文件收集不了）。
+    # 保留它的唯一目的是：让"每修好一批"在同一个 artifact 上看得出来，而不是凭感觉。
+    # 处置路线见审计报告 C-5 / D13，不要在这里加 --passWithNoTests 之类的粉饰。
+    continue-on-error: true
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 安装 Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 跑 tests/unit 全量
+        # 耗时估算（本机实测外推，不是猜）：src 侧 336 个文件 118 秒 ⇒ 旧侧 2261 个约 13 分钟量级，
+        # 90 分钟 timeout 足够；但旧侧大量文件是"收集即失败"，实际会更早结束。
+        run: |
+          set -uo pipefail
+          npx vitest run tests/unit --reporter=dot 2>&1 | tee /tmp/vitest-legacy.log || true
+          # 先剥 ANSI 再 grep：汇总行里 "Test Files" 被粗体转义码切开，直接 grep 匹配不到（本地实测）。
+          sed 's/\x1b\[[0-9;]*m//g' /tmp/vitest-legacy.log | grep -E 'Test Files|Tests ' | tail -2 \
+            | tee -a "$GITHUB_STEP_SUMMARY" || echo "没抓到汇总行（多半是超时或进程崩了），看 vitest-legacy-log 这个 artifact" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传全量日志
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitest-legacy-log
+          path: /tmp/vitest-legacy.log
+          if-no-files-found: ignore
