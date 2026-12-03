@@ -1,12 +1,12 @@
 /**
  * Skeleton 骨架屏组件 单元测试
- * @description src/components/skeleton/skeleton.vue 骨架屏组件
+ * @description src/components/Skeleton/skeleton.vue 骨架屏组件
  * 防止 CLS (Cumulative Layout Shift)，支持多种骨架类型
  */
 import type { VueWrapper } from '@vue/test-utils';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Skeleton from '@/components/skeleton/skeleton.vue';
+import Skeleton from '@/components/Skeleton/skeleton.vue';
 
 vi.mock('@/locales', () => ({
   $t: (key: string) => key

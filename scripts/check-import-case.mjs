@@ -22,11 +22,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const roots = process.argv.slice(2).length ? process.argv.slice(2) : ['src', 'packages', 'build', 'scripts'];
+const roots = process.argv.slice(2).length
+  // 20261203-开源就绪度审计 [M-13]：默认范围补上 `tests` —— 测试文件同样在 Linux runner 上被
+  // vitest 解析（见 .github/workflows/ci-quality.yml 的 unit-legacy job），大小写错写在 Windows
+  // 上跑得起来、在 CI 上是 import 解析失败。此前只扫 src，等于把这一整类失败留在门禁之外。
+  ? process.argv.slice(2)
+  : ['src', 'tests', 'packages', 'build', 'scripts'];
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
 const EXT_RE = /\.(vue|ts|tsx|js|jsx|mjs|cjs|json|css|scss|less)$/i;
-const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g;
+// 20261203-开源就绪度审计 [M-13]：原正则只吃 `.` 开头的相对路径，而下面的 resolveImport 一直
+// 支持 `@/` `~@/` 别名 —— 也就是别名 import 的目录大小写从来没被查过（skeleton 那处就是这么漏的）。
+const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+|~?@\/[^'"]+)['"]/g;
 
 /** 取目录下所有文件路径（小写 → 真实路径），用于大小写不敏感地判断"文件存在" */
 function collectFiles(dir, out = []) {
@@ -72,57 +79,58 @@ function resolveImport(fromFile, spec) {
 const problems = [];
 let scanned = 0;
 
-for (const root of roots) {
-  const rootDir = path.resolve(repoRoot, root);
-  if (!fs.existsSync(rootDir)) continue;
+// 索引建在**全仓范围**一次性完成，而不是每个 root 各建一份。
+// 20261203-开源就绪度审计 [M-13]：原来 byLower 按 root 分别构建，于是 tests 里的
+// `import '@/components/skeleton/skeleton.vue'`（真实目录是 Skeleton）在 tests 那份索引里
+// 根本查不到目标文件 → 跨 root 的别名引用等于没校验过。这类问题只在 Linux（CI/Docker）上炸，
+// 而 `pnpm check:import-case` 本地一直报 PASS，门禁给的是假绿灯。
+const scanDirs = roots.map(root => path.resolve(repoRoot, root)).filter(dir => fs.existsSync(dir));
+const allFiles = scanDirs.flatMap(dir => collectFiles(dir));
+// 小写路径 → 真实路径（同一目录下若有仅大小写不同的两个文件，这里会暴露）
+const byLower = new Map();
+for (const f of allFiles) {
+  const key = f.toLowerCase();
+  if (!byLower.has(key)) byLower.set(key, []);
+  byLower.get(key).push(f);
+}
 
-  const allFiles = collectFiles(rootDir);
-  // 小写路径 → 真实路径（同一目录下若有仅大小写不同的两个文件，这里会暴露）
-  const byLower = new Map();
-  for (const f of allFiles) {
-    const key = f.toLowerCase();
-    if (!byLower.has(key)) byLower.set(key, []);
-    byLower.get(key).push(f);
+for (const file of allFiles) {
+  if (!/\.(vue|ts|tsx|js|jsx)$/.test(file)) continue;
+  let src;
+  try {
+    src = fs.readFileSync(file, 'utf8');
+  } catch {
+    continue;
   }
+  scanned++;
+  IMPORT_RE.lastIndex = 0;
+  let m;
+  while ((m = IMPORT_RE.exec(src))) {
+    const spec = m[1];
+    const candidates = resolveImport(file, spec);
 
-  for (const file of allFiles) {
-    if (!/\.(vue|ts|tsx|js|jsx)$/.test(file)) continue;
-    let src;
-    try {
-      src = fs.readFileSync(file, 'utf8');
-    } catch {
-      continue;
+    // 不能用 fs.existsSync 判存在：Windows 上它不区分大小写，
+    //    会把「大小写不一致」误判成「存在且正确」——本脚本就踩过这个坑。
+    //    正确做法：拿「小写路径 → 真实路径」映射反查，再逐字符比较大小写。
+    let mismatch = null;
+    let exact = false;
+    for (const c of candidates) {
+      const list = byLower.get(c.toLowerCase());
+      if (!list || !list.length) continue;
+      const real = list[0];
+      if (real === c) {
+        exact = true;
+        break;
+      }
+      mismatch = real;
     }
-    scanned++;
-    IMPORT_RE.lastIndex = 0;
-    let m;
-    while ((m = IMPORT_RE.exec(src))) {
-      const spec = m[1];
-      const candidates = resolveImport(file, spec);
-
-      // 不能用 fs.existsSync 判存在：Windows 上它不区分大小写，
-      //    会把「大小写不一致」误判成「存在且正确」——本脚本就踩过这个坑。
-      //    正确做法：拿「小写路径 → 真实路径」映射反查，再逐字符比较大小写。
-      let mismatch = null;
-      let exact = false;
-      for (const c of candidates) {
-        const list = byLower.get(c.toLowerCase());
-        if (!list || !list.length) continue;
-        const real = list[0];
-        if (real === c) {
-          exact = true;
-          break;
-        }
-        mismatch = real;
-      }
-      if (exact) continue;
-      if (mismatch) {
-        problems.push({
-          file: path.relative(repoRoot, file),
-          spec,
-          real: path.relative(repoRoot, mismatch)
-        });
-      }
+    if (exact) continue;
+    if (mismatch) {
+      problems.push({
+        file: path.relative(repoRoot, file),
+        spec,
+        real: path.relative(repoRoot, mismatch)
+      });
     }
   }
 }
