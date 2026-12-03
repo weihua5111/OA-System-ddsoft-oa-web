@@ -600,12 +600,13 @@ function collectLocalOptionMaps(rules: any[] | undefined, out: Record<string, Re
     // 非规则对象跳过本层；递归入口自带空值防御，兄弟项与内层不受影响
     if (item) {
       const field = item.field || item.name;
+      // 20261203-chenweihua：与渲染器收集逻辑同口径——options 空数组占位时继续找 props.options / props.data
       let opts: any[] = [];
-      if (Array.isArray(item.options)) {
+      if (Array.isArray(item.options) && item.options.length) {
         opts = item.options;
-      } else if (Array.isArray(item.props?.options)) {
+      } else if (Array.isArray(item.props?.options) && item.props.options.length) {
         opts = item.props.options;
-      } else if (Array.isArray(item.props?.data)) {
+      } else if (Array.isArray(item.props?.data) && item.props.data.length) {
         opts = item.props.data;
       }
       if (typeof field === 'string' && field && opts.length) {

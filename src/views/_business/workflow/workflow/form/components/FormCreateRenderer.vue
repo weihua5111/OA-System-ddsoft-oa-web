@@ -303,13 +303,16 @@ function collectRuleOptionMaps(list: any[] | undefined, out: Record<string, Reco
     // 非 rule 对象直接跳过本层；递归入口自身会做空数组/非数组防御，兄弟项与内层不受影响
     if (item && typeof item === 'object') {
       const field = typeof item.field === 'string' ? item.field.trim() : '';
-      // 三种选项来源依次尝试，第一个非空的生效（同一控件不会同时用多种形态）
+      // 三种选项来源依次尝试，第一个【非空】的生效（同一控件不会同时用多种形态）。
+      // 20261203-chenweihua：elTreeSelect 等控件规则里 options 是空数组占位、
+      // 真正的选项在 props.data——空数组命中后必须继续往下找，否则映射为空，
+      // 操作日志只能显示原始数字值
       let opts: any[] = [];
-      if (Array.isArray(item.options)) {
+      if (Array.isArray(item.options) && item.options.length) {
         opts = item.options;
-      } else if (Array.isArray(item.props?.options)) {
+      } else if (Array.isArray(item.props?.options) && item.props.options.length) {
         opts = item.props.options;
-      } else if (Array.isArray(item.props?.data)) {
+      } else if (Array.isArray(item.props?.data) && item.props.data.length) {
         opts = item.props.data;
       }
       if (field && opts.length) {
