@@ -177,9 +177,9 @@ const readByPeer = computed(() => {
               @read-change="onReadChange"
             />
           </span>
-          <!-- 已读即不可撤回：单聊里对方看过之后直接不显示，避免用户点了才报错；群聊仍按时间窗判断 -->
+          <!-- 已读即不可撤回：单聊/群聊只要被读过就直接不显示，避免用户点了才报错 -->
           <MessageWithdrawButton
-            v-if="msg.mine && (isGroup || !readByPeer)"
+            v-if="msg.mine && !readByPeer"
             :message="msg"
             :show="true"
             @withdraw="emit('withdraw', $event)"
