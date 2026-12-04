@@ -414,7 +414,25 @@ export function useWecomIm() {
   // ═══════════════════════════════════════════════
   // 生命周期清理
   // ═══════════════════════════════════════════════
+  /**
+   * 20261204-chenweihua：页面从后台回到前台时，用户实际上已经看到了当前会话，
+   * 把后台期间累积的未读回写成已读，避免「后台收到消息留红点、回来后还得点一下才消」。
+   */
+  function handleVisibilityChange() {
+    if (document.hidden) return;
+    const sid = String(store.selectMsgIndex || '');
+    if (!sid) return;
+    const session = store.messageList.find((s: any) => String(s.sessionId || s.id || '') === sid);
+    if (session && Number(session.badge || session.unRead || 0) > 0) {
+      store.markSessionRead(sid).catch(() => {
+        /* 已读回写失败不影响展示，下条消息会再次触发 */
+      });
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
   onUnmounted(() => {
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
     disconnectWs();
   });
 

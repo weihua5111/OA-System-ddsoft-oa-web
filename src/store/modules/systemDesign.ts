@@ -389,6 +389,20 @@ function findSessionByAnyId(list: any[] | undefined, id: string | number | null 
 let sessionListRefreshTimer: number | null = null;
 const SESSION_LIST_REFRESH_DELAY_MS = 2000;
 
+/** 20261204-chenweihua：页面是否可见。后台标签页收到的消息不能算「正在看」，否则不会有未读红点 */
+function isPageVisible(): boolean {
+  return typeof document === 'undefined' || !document.hidden;
+}
+
+/**
+ * 20261204-chenweihua：正在查看会话时收到新消息的「已读回写」防抖句柄。
+ * 用户停留在聊天页时消息会持续到达，每条都打一次 /clearUnread + /read 没有意义，
+ * 攒 500ms 后用最后一条消息所在会话统一回写一次即可。
+ */
+let viewingReadTimer: number | null = null;
+let viewingReadSessionId = '';
+const VIEWING_READ_DEBOUNCE_MS = 500;
+
 /** 20261027-chenweihua：取字符串字段并 trim，缺省给空串（集中一处，避免每个字段都写 || 分支） */
 function pickStr(value: any): string {
   if (value === undefined || value === null) return '';
@@ -1336,27 +1350,35 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       session.lastMsg.content = message.content;
       session.lastMsg.contentType = message.contentType;
       // 自己发的 / 当前正打开的会话：不加未读。selectMsgIndex 可能是 sessionId 或 toUserId。
+      // 20261204-chenweihua：页面不可见时用户并没有在看，不能当作 viewing，否则后台标签页永远不出未读红点。
       const viewing =
         message.mine === true ||
-        Boolean(
-          findSessionByAnyId([session], this.selectMsgIndex) ||
-          String(this.selectMsgIndex) === String(targetId) ||
-          String(getMessageSessionId(session)) === String(this.selectMsgIndex) ||
-          String(session.id) === String(this.selectMsgIndex)
-        );
+        (isPageVisible() &&
+          Boolean(
+            findSessionByAnyId([session], this.selectMsgIndex) ||
+            String(this.selectMsgIndex) === String(targetId) ||
+            String(getMessageSessionId(session)) === String(this.selectMsgIndex) ||
+            String(session.id) === String(this.selectMsgIndex)
+          ));
       if (!viewing) {
         session.badge = (session.badge || 0) + 1;
         // 20261106-新增：「有人@我」与未读同口径——正打开的会话不计数
         if (message.mentionMe) session.mentionUnread = Number(session.mentionUnread || 0) + 1;
         this.recomputeTotalUnread();
-      } else if (message.mentionMe && !message.mine) {
-        // 正在看这个会话时收到 @我：服务端已经计了一次 mention_unread，
-        // 本地不显示又会在下次刷新时突然冒出来。这里直接清零并调 /mention/read，让两端状态一致。
-        session.mentionUnread = 0;
-        readMention({
-          toUserId: String(getSessionTargetId(session) || targetId),
-          type: session.type || session.sessionType || 'friend'
-        }).catch((err: any) => console.warn('[IM] 提及清零请求异常:', err));
+      } else if (!message.mine) {
+        // 20261204-chenweihua：用户正停在这个会话里收到消息时，服务端 send 时已经
+        // 把 unread_count +1、is_read 保持 0。前端不显示角标却不回写已读，
+        // 刷新后角标就会「复活」。这里防抖回写一次，保持两端一致。
+        this.scheduleViewingMarkRead(session);
+        if (message.mentionMe) {
+          // 正在看这个会话时收到 @我：服务端已经计了一次 mention_unread，
+          // 本地不显示又会在下次刷新时突然冒出来。这里直接清零并调 /mention/read，让两端状态一致。
+          session.mentionUnread = 0;
+          readMention({
+            toUserId: String(getSessionTargetId(session) || targetId),
+            type: session.type || session.sessionType || 'friend'
+          }).catch((err: any) => console.warn('[IM] 提及清零请求异常:', err));
+        }
       }
       this.saveStateToStorage();
       return true;
@@ -1806,6 +1828,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           id: this.selectMsgIndex,
           type: sessionType,
           limit: 50
+        });
+        // 20261204-chenweihua：刷新后自动恢复的会话就是用户正在看的会话，
+        // 不回写已读会让它的角标在服务端一直留着，下次刷新又冒出来。
+        this.markSessionRead(this.selectMsgIndex).catch(() => {
+          /* 已读回写失败不影响聊天展示 */
         });
       }
     },
@@ -2496,6 +2523,27 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         this.saveStateToStorage();
         throw e;
       }
+    },
+
+    /**
+     * 正在查看的会话收到新消息时，防抖把「已读」回写到服务端（20261204-chenweihua）。
+     * 只在本页可见时执行：页面在后台时用户并没有真正看到消息，不能替他消掉未读。
+     */
+    scheduleViewingMarkRead(session: any) {
+      if (!isPageVisible()) return;
+      const sessionId = String(getMessageSessionId(session) || session?.id || '');
+      if (!sessionId) return;
+      viewingReadSessionId = sessionId;
+      if (viewingReadTimer) window.clearTimeout(viewingReadTimer);
+      const self = this;
+      viewingReadTimer = window.setTimeout(() => {
+        viewingReadTimer = null;
+        const sid = viewingReadSessionId;
+        viewingReadSessionId = '';
+        if (!sid) return;
+        // 失败只记日志：下一条消息到达时会再次触发，不阻断消息渲染
+        self.markSessionRead(sid).catch((err: any) => console.warn('[IM] 已读回写失败:', err));
+      }, VIEWING_READ_DEBOUNCE_MS);
     },
 
     /** 标记会话未读 */

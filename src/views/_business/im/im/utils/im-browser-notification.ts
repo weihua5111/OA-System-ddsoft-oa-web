@@ -109,6 +109,14 @@ function playMessageSound() {
   }
 }
 
+/**
+ * 20261204-chenweihua：页面可见时只有应用内弹窗、没有声音，用户会觉得「来消息没提醒」。
+ * 导出给查收链路复用；系统通知那条路径只在页面隐藏时执行，两边不会同时响。
+ */
+export function playImIncomingSound() {
+  playMessageSound();
+}
+
 export interface ImBrowserNotifyOptions {
   sessionId: string;
   chatType: 'friend' | 'group' | string;

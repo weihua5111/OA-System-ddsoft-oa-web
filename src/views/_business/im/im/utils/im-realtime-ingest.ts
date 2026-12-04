@@ -11,7 +11,7 @@ import {
   normalizeImMessage
 } from '@/views/_business/im/im/utils/message-normalize';
 import { canAcceptMessage, markMessageAccepted } from '@/views/_business/im/im/utils/im-message-dedupe';
-import { notifyIncomingMessage } from '@/views/_business/im/im/utils/im-browser-notification';
+import { notifyIncomingMessage, playImIncomingSound } from '@/views/_business/im/im/utils/im-browser-notification';
 import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notification-popup';
 
 // 20261126-chenweihua：跨窗口弹窗认领。同一条消息 Leader 直收、Follower 经 BroadcastChannel
@@ -130,6 +130,9 @@ export function ingestRealtimeChatMessage(
     const fireAlert = () => {
       const claimAndAlert = () => {
         if (!tryClaimPopup(alertKey)) return;
+        // 20261204-chenweihua：页面可见时系统通知整体不触发（含提示音），
+        // 这里补一声，避免「有弹窗没声音」；页面隐藏时由 notifyIncomingMessage 自己响，别重复。
+        if (!pageHidden) playImIncomingSound();
         showImMessagePopup({
           sessionId,
           chatType,
