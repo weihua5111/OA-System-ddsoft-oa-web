@@ -18,7 +18,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 16px;
+  /* 20261204-chenweihua：行间距收紧（16px → 10px），连续发文件/图片时不会显得空 */
+  margin-bottom: 10px;
 }
 
 .message-row.is-selecting {
@@ -302,8 +303,9 @@
     box-shadow 0.2s;
 }
 
+/* 20261204-chenweihua：鼠标经过不再改底色（只保留描边/文件名变色提示），
+   文件卡片和气泡同底色，一改底色整条消息会跟着闪，看起来很脏 */
 .msg-file-content:hover {
-  background: rgb(var(--primary-color) / 0.06);
   border-color: #91caff;
 }
 .msg-file-content:hover .file-name {
