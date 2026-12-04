@@ -235,6 +235,18 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
 }
 
 /**
+ * 20261204-chenweihua：同一次点击的重复打开去重。
+ *
+ * <p>历史上踩过两次同一个坑：全局自动预览拦截器与业务侧自己的点击入口会各调一次
+ * openFilePreview，Office 文档的表现是「第一个新标签页正常打开，第二个被浏览器当重复弹窗
+ * 拦截后回退成站内弹框」——用户看到新窗口和弹框同时出现。这里按「地址+文件名」在
+ * 极短窗口内只认第一次，无论调用来自哪个入口。</p>
+ */
+const OPEN_DEDUPE_MS = 300;
+let lastOpenKey = '';
+let lastOpenAt = 0;
+
+/**
  * 打开全站统一文件预览 —— 系统里唯一的一个预览阅读器，任何业务都只从这里进：
  * 图片直接显示 → PDF 走系统里的 pdf.js 插件（失败再落 kkFileView / 浏览器自带阅读器）
  * → open-file-viewer → Flyfish → kkFileView → 下载兜底。
@@ -251,6 +263,13 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
  * （典型是 await 之后调用，已丢失用户手势）时，也回退站内弹层，保证「点了有反应」。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
+  // 同一次点击被两个入口各调一次时只做第一次，避免「新窗口 + 站内弹框」同时出现
+  const key = `${pickRawHref(opts)}|${opts.fileName || ''}`;
+  const now = Date.now();
+  if (key === lastOpenKey && now - lastOpenAt < OPEN_DEDUPE_MS) return;
+  lastOpenKey = key;
+  lastOpenAt = now;
+
   // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
   // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
   if (tryOpenFilePreviewWindow(opts)) return;

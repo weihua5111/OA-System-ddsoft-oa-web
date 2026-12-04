@@ -412,6 +412,13 @@ function isReplyFile(reply: any): boolean {
   return String(reply?.contentType || '').toUpperCase() === 'FILE';
 }
 
+/**
+ * 点文件卡片：全站统一预览入口。
+ * 20261204-chenweihua：卡片带 data-no-file-preview，让全局自动预览拦截器跳过本节点 ——
+ * 否则同一次点击会被两个入口各处理一次：Office 文档第一次 window.open 弹出新标签页，
+ * 第二次被浏览器当重复弹窗拦下后又回退成站内弹框，表现为「新窗口和弹框同时出现」。
+ * 这里传的是解析过的 viewerUrl + 准确文件名/大小，比全局按 DOM 属性猜的更可靠。
+ */
 function handleFilePreview(msg: any) {
   if (!msg || msg.fileStatus === 'sending') return;
   const raw = getRawFileHref(msg);
@@ -536,6 +543,7 @@ function openMerge(payload: any) {
     :data-file-href="getRawFileHref(msg)"
     :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
     :data-file-size="getMessageFileSize(msg) || undefined"
+    data-no-file-preview
     @click.stop="handleFilePreview(msg)"
     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
