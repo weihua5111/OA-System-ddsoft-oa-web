@@ -407,6 +407,19 @@ export function fetchCCList(keyword?: string, pageSize?: number) {
   }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
+/**
+ * 20261204-chenweihua：获取「我抄送给别人」的列表（cc_form_user_id = 我）。
+ * 与 fetchCCList 走同一套适配：行 id / instanceId / readTime / ccId / ccToUserId 齐全，
+ * 否则表格 row-key 为空、点「查看」拼不出详情地址。
+ */
+export function fetchSentCcList(keyword?: string) {
+  return request<{ list: any[] }>({
+    url: '/workflow/task/copy',
+    method: 'get',
+    params: buildTaskQuery({ keyword, type: 'sent' })
+  }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
+}
+
 /** 获取全部列表 */
 export function fetchAllList(keyword?: string) {
   return request<{ list: any[] }>({

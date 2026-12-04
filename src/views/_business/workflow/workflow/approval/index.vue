@@ -41,10 +41,11 @@ import {
   fetchDoneList,
   fetchGetUserTaskNum,
   fetchMyApplyList,
+  fetchSentCcList,
   fetchTodoList,
   fetchUrgent
 } from '@/service/api/workflow/tableFlowData';
-import { fetchMySentCcList, fetchWithdrawProcess } from '@/service/api/workflow/task';
+import { fetchWithdrawProcess } from '@/service/api/workflow/task';
 import { fetchApprovalCounts, fetchCategoryInstTree, fetchMarkCCRead } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useAuthStore } from '@/store/modules/auth';
@@ -839,13 +840,11 @@ async function loadData() {
       case 'cc':
         res = await fetchCCList(searchForm.keyword);
         break;
-      case 'myCc': {
-        const result = await fetchMySentCcList({ keyword: searchForm.keyword });
-        res = result?.list || [];
-        total.value = result?.total || 0;
-        tableData.value = normalizeRows(res);
-        return;
-      }
+      case 'myCc':
+        // 20261204-chenweihua：改用带适配的 fetchSentCcList，与其它 Tab 同一套行结构
+        // （row.id / instanceId / readTime / ccId 齐全，查看、定位、角标口径才不会各走一套）
+        res = await fetchSentCcList(searchForm.keyword);
+        break;
       case 'all':
         res = await fetchAllList(searchForm.keyword);
         break;
@@ -862,9 +861,7 @@ async function loadData() {
     message.error('加载数据失败');
   } finally {
     loading.value = false;
-    // 20261112-chenweihua：数据落地后再定位目标行。
-    // 放 finally 而不是各分支末尾：我抄送的（myCc）走的是接口分页的提前 return，
-    // 一处收口就同时覆盖两条取数路径，也不会漏掉。
+    // 20261112-chenweihua：数据落地后再定位目标行（各 Tab 取数已统一收口，一处即可覆盖）
     await locateFocusedRow();
     // 20261127-chenweihua：数据/按钮变化后重新测量操作列宽（列宽需能容下最宽那一行）
     measureActionColumn();
