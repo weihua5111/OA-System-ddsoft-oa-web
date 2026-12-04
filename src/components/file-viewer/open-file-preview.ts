@@ -217,22 +217,54 @@ function isOfficeFileName(name: string): boolean {
 }
 
 /**
- * 20261204-chenweihua：记录「这份文件刚刚在新浏览器窗口里打开过」。
+ * 20261204-chenweihua：记录「刚刚在新浏览器窗口里打开过哪份文件」。
  *
- * <p>踩过的坑：同一次点击会被全局拦截器与业务侧入口各处理一次，或业务先同步开窗、
- * await 之后又补一次预览 —— 第一次新标签页打开成功，第二次被浏览器当重复弹窗拦下，
- * 于是回退成站内弹框，用户看到「新窗口和弹框同时出现」。</p>
+ * <p>必须挂在 window 上，不能用模块变量：开发环境 HMR 会重新求值本模块，
+ * 全局拦截器与业务入口可能引用不同模块实例，模块级变量互相看不见，守卫就形同虚设。</p>
  *
- * <p>判等不能用地址：同一个文件在不同入口会拿到 `/im/x.docx`、`/api/file/...` 等不同写法。
- * 这里用最稳定的「库表 ID / 归一后的文件名」，只要这份文件刚开过新窗口，
- * 其它入口在记忆窗口内一律不再往本窗口弹框 —— 即「新窗口开了，本窗口就不弹框」。</p>
+ * <p>判等不用地址 —— 同一文件在不同入口会拿到 `/im/x.docx`、`/api/file/...` 等不同写法。
+ * 这里用「归一文件名去掉扩展名」比较；另外把「名字里判不出类型」的脏调用也当作同一份文件，
+ * 否则业务入口传个没扩展名的名字（展示名退化成“文件”）就会绕过守卫，再弹一次框。</p>
  */
 const WINDOW_OPEN_MEMORY_MS = 3000;
-const windowOpenedAt = new Map<string, number>();
+const WINDOW_OPEN_MEMO_KEY = '__oaFilePreviewWindowOpenMemo';
 
-/** 文件身份：有库表 ID 用 ID，否则用归一后的文件名（跨入口最稳定的两个维度） */
-function fileIdentity(opts: OpenFilePreviewOptions, payload: ReturnType<typeof buildPreviewPayload>): string {
-  return payload.hasFileId ? `id:${opts.fileId}` : `name:${payload.name}`;
+/** 最近一次开窗记录：时间 + 展示名 + 去扩展名的主干 */
+interface WindowOpenMemo {
+  at: number;
+  name: string;
+  stem: string;
+}
+
+/** 文件名主干（去扩展名、小写）：跨入口判同一份文件最稳的维度 */
+function stemOf(name: string): string {
+  return String(name || '')
+    .replace(/\.[a-z0-9]{1,8}$/i, '')
+    .trim()
+    .toLowerCase();
+}
+
+function markWindowOpened(name: string): void {
+  if (typeof window === 'undefined') return;
+  (window as unknown as Record<string, unknown>)[WINDOW_OPEN_MEMO_KEY] = {
+    at: Date.now(),
+    name: String(name || ''),
+    stem: stemOf(name)
+  } as WindowOpenMemo;
+}
+
+/** 这份文件是不是「刚刚已经被新窗口打开过」（判不出类型时也按同一份处理，宁可不弹） */
+function openedInWindowRecently(name: string): boolean {
+  const memo =
+    (typeof window === 'undefined'
+      ? null
+      : ((window as unknown as Record<string, unknown>)[WINDOW_OPEN_MEMO_KEY] as WindowOpenMemo | undefined)) || null;
+  if (!memo || !memo.at) return false;
+  if (Date.now() - memo.at >= WINDOW_OPEN_MEMORY_MS) return false;
+  // 名字里没有合法扩展名 = 判不出类型，多半是同一次点击的另一个入口
+  if (!FILE_NAME_EXT_RE.test(String(name || ''))) return true;
+  const stem = stemOf(name);
+  return Boolean(stem) && stem === memo.stem;
 }
 
 /**
@@ -251,14 +283,10 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
   if (isDocumentOnlyUrl(payload.raw) || isDocumentOnlyUrl(payload.viewer)) return false;
   const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
   if (win === null) return false;
-  // 记住这次成功开窗，同一份文件的其它入口在记忆窗口内不再往本窗口弹框
-  if (windowOpenedAt.size > 50) windowOpenedAt.clear();
-  windowOpenedAt.set(fileIdentity(opts, payload), Date.now());
+  // 记住这次确实开出了新窗口：同一份文件的其它入口在记忆窗口内不再往本窗口弹框
+  markWindowOpened(payload.name);
   return true;
 }
-
-/** 同一次点击内的重复调用闸门：本轮事件结束后自动放开 */
-let openingInSameTick = false;
 
 /**
  * 打开全站统一文件预览 —— 系统里唯一的一个预览阅读器，任何业务都只从这里进：
@@ -278,30 +306,19 @@ let openingInSameTick = false;
  * 20261204-chenweihua：一句话口径 —— 只要新浏览器窗口成功打开了，本窗口就不弹框。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
-  // 同一次点击可能被全局拦截器与业务侧点击入口各触发一次，只认第一次
-  if (openingInSameTick) return;
-  openingInSameTick = true;
-  queueMicrotask(() => {
-    openingInSameTick = false;
-  });
-
   const payload = buildPreviewPayload(opts);
-  const identity = fileIdentity(opts, payload);
 
   // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
   // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
   if (tryOpenFilePreviewWindow(opts)) {
-    // 20261204-chenweihua：新窗口已经打开了，本窗口就不该再留预览弹框（用户口径）。
-    // 这里无条件关掉本页弹框：它可能是上一次点击（弹窗被拦/非 Office）残留的那一份，
-    // 靠文件名比对经常对不上（旧残留的展示名可能被归一过），留着就成了「新窗口 + 弹框」并存。
+    // 新窗口已经打开了，本窗口不该再有预览弹框（可能是上一次点击残留的那一份），直接关掉
     if (state.show) closeFilePreview();
     return;
   }
 
-  // 新窗口刚刚替这份文件打开过（同一点击的另一个入口 / 业务 await 后的补调用）：
+  // 这份文件刚刚已经在新窗口里打开了（同一次点击的另一个入口 / 业务 await 后的补调用）：
   // 本窗口不再弹框，否则就是「新窗口 + 弹框」两份同时出现
-  const openedAt = windowOpenedAt.get(identity) ?? 0;
-  if (Date.now() - openedAt < WINDOW_OPEN_MEMORY_MS) return;
+  if (openedInWindowRecently(payload.name)) return;
 
   openInPagePreview(opts);
 }
