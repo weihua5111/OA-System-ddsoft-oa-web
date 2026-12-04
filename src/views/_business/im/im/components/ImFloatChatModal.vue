@@ -27,7 +27,7 @@
  *   在这里断连会把其它页面的实时能力一起拆掉，故不调用。
  */
 import { ref, watch } from 'vue';
-import { NModal, NSpin } from 'naive-ui';
+import { NModal } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
 // 聊天本体：直接引用 /wecom/chat 的组件（该组件零 useRoute/useRouter，可脱离路由使用）
 import WecomChat from '@/views/wecom/components/wecom-chat.vue';
@@ -115,20 +115,27 @@ watch(
   () => props.show,
   async visible => {
     if (!visible) return;
+    // 20261204-chenweihua：先用本地缓存（IndexedDB 恢复的会话与消息）立刻定位会话，
+    // 点击即出界面；不再等 initialize 把所有接口拉完才选会话。
+    selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
     // 先占位再 await：初始化期间用户反复开关也不会触发第二次全量加载
     if (!inited) {
       inited = true;
       initializing.value = true;
       try {
         await im.initialize();
-        await loadSensitiveWords();
       } catch (e) {
         console.warn('[ImFloatChatModal] IM 初始化失败:', e);
       } finally {
         initializing.value = false;
       }
+      // 首次登录本地没有缓存时，列表到位后再选一次；已有选中的会话则不打断用户
+      if (!im.store.selectMsgIndex) {
+        selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
+      }
+      // 敏感词只用于发送校验，后台加载即可，不占首屏等待
+      loadSensitiveWords().catch(e => console.warn('[ImFloatChatModal] 敏感词配置加载失败:', e));
     }
-    selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
   },
   // 20261112-必须 immediate：本组件是 defineAsyncComponent 且由父组件「点击时才挂载」，
   // 挂载那一刻 show 已经是 true，之后不会再变化。不加 immediate 的话首帧这次打开
@@ -167,12 +174,11 @@ watch(
       <WecomChat class="im-modal-chat" :chat-list="[]" />
 
       <!--
-        首次打开的全量初始化遮罩：绝对定位浮在聊天面板之上，
-        下面已经渲染好空面板骨架，加载完直接淡出，不会出现「先白屏再弹出内容」。
+        20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，
+        体感就是「一直消息加载中」。改为顶部细条提示：不遮挡、不拦截点击，
+        下面的聊天面板用本地缓存立即渲染，数据到了自动刷新。
       -->
-      <div v-if="initializing" class="im-modal-loading">
-        <NSpin size="large" description="消息加载中…" />
-      </div>
+      <div v-if="initializing" class="im-modal-sync">消息同步中…</div>
     </div>
   </NModal>
 </template>
@@ -192,15 +198,21 @@ watch(
   min-height: 0;
 }
 
-.im-modal-loading {
+/* 同步提示条：非阻塞（不吃点击），数据到位后自动消失 */
+.im-modal-sync {
   position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(var(--container-bg-color));
-  opacity: 0.72;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-2);
+  background: rgb(var(--container-bg-color) / 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 /* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于 loading，初始化期间也能关）

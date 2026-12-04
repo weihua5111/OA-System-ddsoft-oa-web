@@ -308,9 +308,10 @@ export function useWecomIm() {
         const { getMsgList } = await import('@/service/api/im-api');
         const msgRes: any = await getMsgList();
         store.setMessageList(extractList(msgRes));
-        // 始终从服务端合并历史（多浏览器互发后刷新必须看到对方内容，不能信本地缓存）
-        await store.preloadRecentSessionHistory(5);
+        // 20261204-chenweihua：先恢复「当前/上次选中」会话的历史（一次请求即可出消息），
+        // 其它会话的预热放后台跑，别让首屏多等 5 次历史请求。
         await store.restoreSelectedSessionFromServer();
+        store.preloadRecentSessionHistory(5).catch(err => console.warn('[useWecomIm] 会话历史预热失败:', err));
       })();
 
       const groupChatChain = (async () => {

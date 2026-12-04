@@ -108,6 +108,9 @@ watch(
     if (!isLogin) return;
     void bootstrapImRuntime(); // eslint-disable-line no-void
     void loadImFloatSetting(); // eslint-disable-line no-void
+    // 20261204-chenweihua：登录后立即预热消息面板 chunk，不再依赖 hover / 空闲调度是否命中，
+    // 否则首点悬浮球要等 chunk 下载解析，表现就是「点了没反应」。
+    prefetchImModal();
   },
   { immediate: true }
 );
