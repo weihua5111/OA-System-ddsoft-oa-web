@@ -357,8 +357,7 @@ export function useWecomIm() {
   /** 选中会话：切会话并拉取服务端历史 */
   async function selectSession(sessionId: string, type: string) {
     await store.selectMessage({ id: sessionId, type });
-    // 标记已读
-    store.markSessionRead(sessionId).catch(() => {});
+    // 20261204-chenweihua：不在这里整会话标已读，改由聊天区的可视检测按「真正看到的消息」回写。
   }
 
   /** 从联系人发起新会话 */
@@ -415,25 +414,10 @@ export function useWecomIm() {
   // ═══════════════════════════════════════════════
   // 生命周期清理
   // ═══════════════════════════════════════════════
-  /**
-   * 20261204-chenweihua：页面从后台回到前台时，用户实际上已经看到了当前会话，
-   * 把后台期间累积的未读回写成已读，避免「后台收到消息留红点、回来后还得点一下才消」。
-   */
-  function handleVisibilityChange() {
-    if (document.hidden) return;
-    const sid = String(store.selectMsgIndex || '');
-    if (!sid) return;
-    const session = store.messageList.find((s: any) => String(s.sessionId || s.id || '') === sid);
-    if (session && Number(session.badge || session.unRead || 0) > 0) {
-      store.markSessionRead(sid).catch(() => {
-        /* 已读回写失败不影响展示，下条消息会再次触发 */
-      });
-    }
-  }
-  document.addEventListener('visibilitychange', handleVisibilityChange);
+  // 20261204-chenweihua：原「回到前台就把当前会话整会话标已读」已移除。
+  // 已读口径改为「消息真正出现在可视区域」，由聊天区的可视检测负责，后台期间的消息不再被误判为已读。
 
   onUnmounted(() => {
-    document.removeEventListener('visibilitychange', handleVisibilityChange);
     disconnectWs();
   });
 

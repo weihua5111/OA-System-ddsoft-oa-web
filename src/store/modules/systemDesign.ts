@@ -395,13 +395,10 @@ function isPageVisible(): boolean {
 }
 
 /**
- * 20261204-chenweihua：正在查看会话时收到新消息的「已读回写」防抖句柄。
- * 用户停留在聊天页时消息会持续到达，每条都打一次 /clearUnread + /read 没有意义，
- * 攒 500ms 后用最后一条消息所在会话统一回写一次即可。
+ * 20261204-chenweihua：本页已上报过「可视已读」的消息（sessionId -> msgId 集合）。
+ * 滚动时同一批消息会反复进入视口，没有这个集合就会重复请求、并把本地角标减多。
  */
-let viewingReadTimer: number | null = null;
-let viewingReadSessionId = '';
-const VIEWING_READ_DEBOUNCE_MS = 500;
+const reportedVisibleReadMap = new Map<string, Set<string>>();
 
 /** 20261027-chenweihua：取字符串字段并 trim，缺省给空串（集中一处，避免每个字段都写 || 分支） */
 function pickStr(value: any): string {
@@ -1366,10 +1363,9 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         if (message.mentionMe) session.mentionUnread = Number(session.mentionUnread || 0) + 1;
         this.recomputeTotalUnread();
       } else if (!message.mine) {
-        // 20261204-chenweihua：用户正停在这个会话里收到消息时，服务端 send 时已经
-        // 把 unread_count +1、is_read 保持 0。前端不显示角标却不回写已读，
-        // 刷新后角标就会「复活」。这里防抖回写一次，保持两端一致。
-        this.scheduleViewingMarkRead(session);
+        // 20261204-chenweihua：正停在这个会话里时不再「整会话回写已读」。
+        // 现在由聊天区的可视检测（IntersectionObserver）按真正出现在视口里的消息逐条置读，
+        // 打开会话但没滚到的历史消息保持未读，回写口径与用户看到的完全一致。
         if (message.mentionMe) {
           // 正在看这个会话时收到 @我：服务端已经计了一次 mention_unread，
           // 本地不显示又会在下次刷新时突然冒出来。这里直接清零并调 /mention/read，让两端状态一致。
@@ -1829,11 +1825,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           type: sessionType,
           limit: 50
         });
-        // 20261204-chenweihua：刷新后自动恢复的会话就是用户正在看的会话，
-        // 不回写已读会让它的角标在服务端一直留着，下次刷新又冒出来。
-        this.markSessionRead(this.selectMsgIndex).catch(() => {
-          /* 已读回写失败不影响聊天展示 */
-        });
+        // 20261204-chenweihua：恢复会话后不再整会话回写已读。
+        // 消息区渲染出来后会由可视检测按「真正看到的消息」逐条回写，没滚到的保持未读。
       }
     },
 
@@ -2526,24 +2519,77 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     },
 
     /**
-     * 正在查看的会话收到新消息时，防抖把「已读」回写到服务端（20261204-chenweihua）。
-     * 只在本页可见时执行：页面在后台时用户并没有真正看到消息，不能替他消掉未读。
+     * 20261204-chenweihua：可视即已读（精确到 msgId）。
+     * 聊天区用 IntersectionObserver 汇报「真正出现在可视区域」的消息 ID，只有这些才算已读：
+     * 打开会话但没滚到的历史消息保持未读，与服务端 is_read、会话未读数同口径。
+     * 服务端按 msgId 精确置读并返回剩余未读数，本地角标以它为准（不靠本地估算累积）。
      */
-    scheduleViewingMarkRead(session: any) {
-      if (!isPageVisible()) return;
-      const sessionId = String(getMessageSessionId(session) || session?.id || '');
-      if (!sessionId) return;
-      viewingReadSessionId = sessionId;
-      if (viewingReadTimer) window.clearTimeout(viewingReadTimer);
-      const self = this;
-      viewingReadTimer = window.setTimeout(() => {
-        viewingReadTimer = null;
-        const sid = viewingReadSessionId;
-        viewingReadSessionId = '';
-        if (!sid) return;
-        // 失败只记日志：下一条消息到达时会再次触发，不阻断消息渲染
-        self.markSessionRead(sid).catch((err: any) => console.warn('[IM] 已读回写失败:', err));
-      }, VIEWING_READ_DEBOUNCE_MS);
+    async markVisibleMessagesRead(sessionId: string, msgIds: string[]) {
+      if (!sessionId || !msgIds?.length) return false;
+      const session = findSessionByAnyId(this.messageList, sessionId);
+      if (!session) return false;
+
+      // 本页已上报过的消息不再重复请求：滚动会让同一批消息反复进出视口
+      let reported = reportedVisibleReadMap.get(sessionId);
+      if (!reported) {
+        reported = new Set<string>();
+        reportedVisibleReadMap.set(sessionId, reported);
+      }
+      const fresh = msgIds.map(String).filter(id => id && !reported.has(id));
+      if (!fresh.length) return false;
+      for (const id of fresh) reported.add(id);
+
+      // 先在本地把这批消息标成已读并乐观扣减角标，请求回来再用服务端剩余数覆盖
+      const freshSet = new Set(fresh);
+      const prevBadge = Number(session.badge || session.unRead || 0);
+      const messages = Array.isArray(session.message) ? session.message : [];
+      let localRead = 0;
+      for (const m of messages) {
+        if (!m || m.mine) continue;
+        if (!freshSet.has(messageKey(m))) continue;
+        m.isRead = true;
+        localRead += 1;
+      }
+      if (localRead > 0) {
+        session.badge = Math.max(0, prevBadge - localRead);
+        session.unRead = session.badge;
+        if (session.badge === 0) session.mentionUnread = 0;
+        this.recomputeTotalUnread();
+        this.saveStateToStorage();
+      }
+
+      const chatType = session.type || session.sessionType || 'friend';
+      const toUserId = String(getSessionTargetId(session) || sessionId);
+      try {
+        const res = await markMessageRead({ fromUserId: toUserId, type: chatType, msgIds: fresh });
+        if (!isOk(res)) throw new Error(res?.msg || res?.message || '可视已读回写失败');
+        // 服务端按库口径算出剩余未读，直接覆盖本地角标，避免「减一」式的长期漂移。
+        // 拿不到数值（旧后端 / 空响应）时不动角标，宁可用本地乐观值也不要错清成 0。
+        const rawRemaining = (res as any)?.data;
+        const remaining =
+          rawRemaining === null || rawRemaining === undefined || rawRemaining === '' ? -1 : Number(rawRemaining);
+        if (Number.isFinite(remaining) && remaining >= 0) {
+          session.badge = remaining;
+          session.unRead = remaining;
+          if (remaining === 0) session.mentionUnread = 0;
+          this.recomputeTotalUnread();
+          this.saveStateToStorage();
+        }
+        // 与后端同口径：只有全部读完才镜像读掉该发送人的 OA 流程通知（通知中心角标同步下降）
+        if (chatType === 'friend' && remaining === 0) {
+          useNoticeStore().syncAssistantOaRead(toUserId);
+          emitNoticeRead();
+        }
+        return true;
+      } catch (e) {
+        // 失败回滚角标并放开去重，下次滚动会重试
+        for (const id of fresh) reported.delete(id);
+        session.badge = prevBadge;
+        session.unRead = prevBadge;
+        this.recomputeTotalUnread();
+        this.saveStateToStorage();
+        throw e;
+      }
     },
 
     /** 标记会话未读 */

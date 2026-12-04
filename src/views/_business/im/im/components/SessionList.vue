@@ -569,11 +569,8 @@ function handleClickMessage(session: any) {
   // 会话消息统一从后端读取，刷新/重启后不会依赖浏览器本地缓存
   systemDesignStore.getUserChatlog({ id: sessionId, type: sessionType });
 
-  // 如果有未读，标记已读
-  const unread = getUnreadCount(session);
-  if (unread > 0) {
-    systemDesignStore.markSessionRead(sessionId);
-  }
+  // 20261204-chenweihua：打开会话不再整会话标已读。
+  // 已读改由聊天区的可视检测驱动——消息真正出现在可视区域才置读，没滚到的保持未读。
 
   emit('select', session);
 }
@@ -596,23 +593,7 @@ async function handleClickGroup(group: any) {
   });
   systemDesignStore.getUserChatlog({ id: groupId, type: 'group' });
 
-  // 与会话点击一致：打开群聊后清未读并触发已读回执
-  // markSessionRead 认的是 sessionId/主键，不能只传 groupId（库主键常与群 ID 不同）
-  const groupSession = systemDesignStore.messageList.find(
-    (s: any) =>
-      (s.type === 'group' || s.sessionType === 'group') &&
-      (String(s.id) === groupId ||
-        String(s.groupId || '') === groupId ||
-        String(s.toUserId || '') === groupId ||
-        String(s.sessionId || '') === groupId)
-  );
-  const unread = groupSession ? Number(groupSession.badge || groupSession.unRead || 0) : 0;
-  if (unread > 0 && groupSession) {
-    const readKey = String(
-      groupSession.sessionId || groupSession.msgSessionId || groupSession.chatSessionId || groupSession.id || groupId
-    );
-    systemDesignStore.markSessionRead(readKey);
-  }
+  // 20261204-chenweihua：打开群会话同样不再整会话标已读，交给聊天区的可视检测逐条置读。
 
   emit('selectGroup', group);
 }

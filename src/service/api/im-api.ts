@@ -189,12 +189,20 @@ export function setUnread(params: { toUserId: string; badge?: number; type?: str
  * 也不会向对方推送已读回执。这里单独对接 /fe/im/message/read，由后端 markAsRead
  * 落库 is_read + 主动 push msg_state 给发送方，打通「已读回执」链路。
  * 后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+ *
+ * 20261204-chenweihua：新增 msgIds。带上它表示「可视即已读」——只把真正出现在聊天可视区域
+ * 的消息标为已读，后端按 msgId 精确置读并返回会话剩余未读数；不带则是会话级全标已读。
  */
-export function markMessageRead(params: { fromUserId: string; type?: string }) {
+export function markMessageRead(params: { fromUserId: string; type?: string; msgIds?: string[] }) {
+  const msgIds = params.msgIds?.filter(Boolean) || [];
   return request({
     url: '/fe/im/message/read',
     method: 'post',
-    params: { fromUserId: params.fromUserId, type: params.type || 'friend' }
+    params: {
+      fromUserId: params.fromUserId,
+      type: params.type || 'friend',
+      ...(msgIds.length ? { msgIds: msgIds.join(',') } : {})
+    }
   });
 }
 

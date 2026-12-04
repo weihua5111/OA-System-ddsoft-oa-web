@@ -183,6 +183,11 @@ export function handleReadReceipt(data: any, currentUserId: string) {
   const readerId = String(data?.fromId || data?.id || '');
   if (!readerId || readerId === currentUserId) return;
   const endMsgId = String(data?.endMsgId || '');
+  // 20261204-chenweihua：可视即已读的回执带精确 msgIds（对方真正看到的那几条），
+  // 有它时只标这几条，不能用位点/会话兜底，否则更早没看到的消息也会被标成已读。
+  const receiptMsgIds: string[] = Array.isArray(data?.msgIds)
+    ? data.msgIds.map((x: any) => String(x || '')).filter(Boolean)
+    : [];
   // 群回执可选带 groupId/sessionId，避免无位点时串改所有群
   const groupHint = String(data?.groupId || data?.sessionId || '').trim();
 
@@ -215,7 +220,13 @@ export function handleReadReceipt(data: any, currentUserId: string) {
       if (!mine || m.readState === 1) return m;
 
       let match = false;
-      if (isGroup) {
+      if (receiptMsgIds.length) {
+        // 精确回执：只标对方真正看到的那几条
+        const mid = String(m.msgId || m.id || '');
+        match = receiptMsgIds.includes(mid);
+        // 单聊再校验收件人，避免串到别的会话
+        if (match && !isGroup) match = String(m.toUserId ?? '') === readerId;
+      } else if (isGroup) {
         // 群聊 toUserId=groupId，不能用 readerId 比对
         if (endMsgId) {
           // 只动包含该位点的会话；无位点命中则不动（防串群）

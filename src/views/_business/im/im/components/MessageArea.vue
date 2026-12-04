@@ -5,7 +5,7 @@
  * 与j前端 content.vue 100% 对齐
  * @author chenweihua
  */
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NButton, NImage, NImagePreview, NModal, NScrollbar, NSpace, useDialog } from 'naive-ui';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
@@ -928,12 +928,16 @@ function onVirtualScroll(payload: { scrollTop: number; isAtBottom: boolean }) {
     showNewMsgTip.value = false;
     newMsgNum.value = 0;
   }
+  // 虚拟列表会按滚动位置重建节点，滚动后要重扫一次才能继续观察新出现的条目（可视即已读）
+  scheduleObserveSync();
 }
 
 function handleScroll(e: Event) {
   const target = e.target as HTMLElement;
   const { scrollTop, scrollHeight, clientHeight } = target;
   isAtBottom.value = scrollTop >= scrollHeight - clientHeight - 50;
+  // 滚动后重扫消息节点：可视即已读依赖「当前真正露在视口里的那几条」
+  scheduleObserveSync();
   if (isAtBottom.value) {
     showNewMsgTip.value = false;
     newMsgNum.value = 0;
@@ -1278,6 +1282,164 @@ watch(currentSessionId, async (newId, oldId) => {
 
 onMounted(() => {
   scrollToBottom(false);
+  initVisibleReadObserver();
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   20261204-chenweihua：可视即已读
+   只有消息真正出现在聊天可视区域（打开会话能看到、并且确实滚到了这里）才算「阅读」。
+   打开会话时停在底部 → 底部消息标已读，上面的历史消息保持未读。
+   实现：IntersectionObserver 观察每个气泡节点，视口内过半可见（或露出高度够看清）才算看到，
+   400ms 合并成一批只发一次请求，交给 store 精确置读并校准角标。
+   ══════════════════════════════════════════════════════════════════ */
+
+/** 判断「已看到」的最小可见高度：长图/长文只露出一部分时也按已读处理 */
+const VISIBLE_MIN_HEIGHT = 48;
+/** 视口变化合并上报窗口：滚动过程中同一批消息只发一次请求 */
+const VISIBLE_READ_DEBOUNCE_MS = 400;
+
+/** 当前处于可视区域的条目 */
+const visibleItems = new Set<HTMLElement>();
+/** 已交给观察器的条目（滚出渲染窗口的要取消观察，避免观察器一直持有已卸载的节点） */
+const observedItems = new Set<Element>();
+
+let visibleObserver: IntersectionObserver | null = null;
+let visibleFlushTimer: number | null = null;
+let observeSyncTimer: number | null = null;
+
+/** 一条观察记录是否算「真的被看到」：与视口有交集，且露出过半或露出高度足够 */
+function isSeen(entry: IntersectionObserverEntry): boolean {
+  return (
+    entry.isIntersecting && (entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= VISIBLE_MIN_HEIGHT)
+  );
+}
+
+function onVisibleChange(entries: IntersectionObserverEntry[]) {
+  let changed = false;
+  for (const entry of entries) {
+    const el = entry.target as HTMLElement;
+    const seen = isSeen(entry);
+    if (seen === visibleItems.has(el)) continue;
+    if (seen) visibleItems.add(el);
+    else visibleItems.delete(el);
+    changed = true;
+  }
+  if (changed) scheduleVisibleFlush();
+}
+
+/** 消息滚动容器：虚拟列表的根节点 / NScrollbar 内部的滚动元素 */
+function resolveScrollHost(): HTMLElement | null {
+  if (useVirtualList.value) return (virtualListRef.value?.$el as HTMLElement) || null;
+  return (messageContainerRef.value?.scrollbarInstRef?.containerRef as HTMLElement) || null;
+}
+
+/** 把当前渲染出来的消息节点同步给观察器：新增的纳入观察，消失的取消观察 */
+function syncObservedItems() {
+  if (!visibleObserver) return;
+  const host = resolveScrollHost();
+  if (!host) return;
+  const current = new Set<Element>(host.querySelectorAll('[data-msg-id]'));
+  for (const el of Array.from(observedItems)) {
+    if (current.has(el)) continue;
+    visibleObserver.unobserve(el);
+    observedItems.delete(el);
+    visibleItems.delete(el as HTMLElement);
+  }
+  for (const el of current) {
+    if (observedItems.has(el)) continue;
+    observedItems.add(el);
+    visibleObserver.observe(el);
+  }
+}
+
+/** 滚动/重新渲染后延迟重扫：虚拟列表会回收节点，只有重扫才能继续观察新出现的条目 */
+function scheduleObserveSync() {
+  if (observeSyncTimer) return;
+  observeSyncTimer = window.setTimeout(() => {
+    observeSyncTimer = null;
+    syncObservedItems();
+  }, 120);
+}
+
+function scheduleVisibleFlush() {
+  if (visibleFlushTimer) return;
+  visibleFlushTimer = window.setTimeout(() => {
+    visibleFlushTimer = null;
+    flushVisibleRead();
+  }, VISIBLE_READ_DEBOUNCE_MS);
+}
+
+/** 把「当前可见且是别人发来」的消息 ID 交给 store，由它精确回写已读、校准角标 */
+function flushVisibleRead() {
+  // 页面在后台时用户并没有真的看到消息，不能替他消掉未读
+  if (document.hidden) return;
+  const sessionId = String(currentSessionId.value || '');
+  if (!sessionId) return;
+
+  const visibleKeys = new Set<string>();
+  for (const el of Array.from(visibleItems)) {
+    if (!el.isConnected) {
+      visibleItems.delete(el);
+      continue;
+    }
+    const key = el.dataset.msgId;
+    if (key) visibleKeys.add(key);
+  }
+  if (!visibleKeys.size) return;
+
+  const ids: string[] = [];
+  for (const msg of messages.value) {
+    if (isMine(msg) || isSystemMessage(msg)) continue;
+    const key = messageKey(msg);
+    if (!key || !visibleKeys.has(key)) continue;
+    ids.push(key);
+  }
+  if (!ids.length) return;
+  // store 内部另有「本页已上报」去重，重复调用不会重复请求，也不会重复扣角标
+  systemDesignStore.markVisibleMessagesRead(sessionId, ids).catch((err: any) => {
+    console.warn('[IM] 可视已读回写失败:', err);
+  });
+}
+
+/** 从后台切回前台：观察器在后台不会更新可视集合，这里重扫一次并补报 */
+function onPageVisibilityChange() {
+  if (document.hidden) return;
+  syncObservedItems();
+  scheduleVisibleFlush();
+}
+
+function initVisibleReadObserver() {
+  if (typeof IntersectionObserver !== 'undefined') {
+    visibleObserver = new IntersectionObserver(onVisibleChange, { threshold: [0, 0.25, 0.5] });
+  }
+  nextTick(syncObservedItems);
+  document.addEventListener('visibilitychange', onPageVisibilityChange);
+}
+
+// 切会话/消息数量变化（加载历史、收到新消息）后重新扫描：新渲染出来的气泡要尽快纳入观察
+watch(
+  () => [String(currentSessionId.value || ''), listMessages.value.length] as const,
+  ([sessionId], [prevSessionId]) => {
+    if (sessionId !== prevSessionId) {
+      // 切会话：上一个会话的可见集合作废，未发出的合并请求一并取消
+      visibleItems.clear();
+      if (visibleFlushTimer) {
+        window.clearTimeout(visibleFlushTimer);
+        visibleFlushTimer = null;
+      }
+    }
+    nextTick(syncObservedItems);
+  }
+);
+
+onUnmounted(() => {
+  visibleObserver?.disconnect();
+  visibleObserver = null;
+  observedItems.clear();
+  visibleItems.clear();
+  if (visibleFlushTimer) window.clearTimeout(visibleFlushTimer);
+  if (observeSyncTimer) window.clearTimeout(observeSyncTimer);
+  document.removeEventListener('visibilitychange', onPageVisibilityChange);
 });
 </script>
 
