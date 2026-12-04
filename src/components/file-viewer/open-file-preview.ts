@@ -237,14 +237,17 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
 /**
  * 20261204-chenweihua：同一次点击的重复打开去重。
  *
- * <p>历史上踩过两次同一个坑：全局自动预览拦截器与业务侧自己的点击入口会各调一次
- * openFilePreview，Office 文档的表现是「第一个新标签页正常打开，第二个被浏览器当重复弹窗
- * 拦截后回退成站内弹框」——用户看到新窗口和弹框同时出现。这里按「地址+文件名」在
- * 极短窗口内只认第一次，无论调用来自哪个入口。</p>
+ * <p>踩过的坑：全局自动预览拦截器与业务侧自己的点击入口会各调一次 openFilePreview，
+ * Office 文档的表现是「第一个新标签页正常打开，第二个被浏览器当重复弹窗拦截后回退成站内弹框」
+ * ——用户看到新窗口和弹框同时出现。这里做两道闸：
+ * ① 同一次点击（同一个宏任务内）只认第一次，第二个入口直接丢弃；
+ * ② 极短时间窗内同一份文件（按归一后的地址+文件名判等）也只认第一次，兼容跨入口延时调用。</p>
  */
 const OPEN_DEDUPE_MS = 300;
 let lastOpenKey = '';
 let lastOpenAt = 0;
+/** 同一次点击内的重复调用闸门：本轮事件结束后自动放开 */
+let openingInSameTick = false;
 
 /**
  * 打开全站统一文件预览 —— 系统里唯一的一个预览阅读器，任何业务都只从这里进：
@@ -260,11 +263,21 @@ let lastOpenAt = 0;
  * Office 文档（doc/docx/xls/xlsx/ppt/pptx）window.open 到 /file-preview 独立页，
  * 当前页完全不动；图片、PDF 等其它类型一律走当前页的站内弹层，不另开标签页。
  * Office 但地址是 blob:/data:（跨标签页取不到）或 window.open 被浏览器拦截
- * （典型是 await 之后调用，已丢失用户手势）时，也回退站内弹层，保证「点了有反应」。</p>
+ * （典型是 await 之后调用，已丢失用户手势）时，也回退站内弹层，保证「点了有反应」。
+ * 20261204-chenweihua：一句话口径 —— 只要新浏览器窗口成功打开了，本窗口就不弹框。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
-  // 同一次点击被两个入口各调一次时只做第一次，避免「新窗口 + 站内弹框」同时出现
-  const key = `${pickRawHref(opts)}|${opts.fileName || ''}`;
+  // 同一次点击可能被全局拦截器与业务侧点击入口各触发一次，只认第一次：
+  // 否则 Office 文件会「先弹新标签页、再因弹窗被拦回退成站内弹框」两份同时出现
+  if (openingInSameTick) return;
+  openingInSameTick = true;
+  queueMicrotask(() => {
+    openingInSameTick = false;
+  });
+
+  // 归一后的地址+文件名做 key：不同入口传的 fileName 可能一个带扩展名一个不带，不能直接比原始入参
+  const payload = buildPreviewPayload(opts);
+  const key = `${payload.raw}|${payload.viewer}|${payload.name}`;
   const now = Date.now();
   if (key === lastOpenKey && now - lastOpenAt < OPEN_DEDUPE_MS) return;
   lastOpenKey = key;
@@ -272,7 +285,14 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
 
   // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
   // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
-  if (tryOpenFilePreviewWindow(opts)) return;
+  if (tryOpenFilePreviewWindow(opts)) {
+    // 20261204-chenweihua：新窗口已经打开了，本窗口就不要再留一份弹框。
+    // 只关「同一份文件」的弹框（比如上一次点击回退到弹层、这一屏还开着），别的文件不动。
+    if (state.show && (state.fileHref === payload.raw || state.viewerUrl === payload.viewer)) {
+      closeFilePreview();
+    }
+    return;
+  }
   openInPagePreview(opts);
 }
 
