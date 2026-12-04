@@ -45,7 +45,7 @@ import {
   fetchUrgent
 } from '@/service/api/workflow/tableFlowData';
 import { fetchMySentCcList, fetchWithdrawProcess } from '@/service/api/workflow/task';
-import { fetchApprovalCounts, fetchCategoryInstTree } from '@/service/api/workflow';
+import { fetchApprovalCounts, fetchCategoryInstTree, fetchMarkCCRead } from '@/service/api/workflow';
 import type { FlowCategory } from '@/service/api/workflow/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { measureActionColumn as measureActionColumnWidth } from '@/utils/workflow/actionColumnWidth';
@@ -107,6 +107,9 @@ const taskCounts = ref({
   doneRunningCount: 0, // 20260803-新增：我已办理中运行中的实例数（用于【我已办理】tab角标）
   ccCount: 0,
   myCcCount: 0,
+  // 20261204-chenweihua：【抄送我的】【我抄送的】角标 = 抄送未被阅读的条数，读过后立即消除
+  ccUnreadCount: 0,
+  myCcUnreadCount: 0,
   // 20260804-新增：抄送相关 / 全部 三个 tab 的"运行中"实例数
   ccRunningCount: 0, // 抄送我的中运行中的实例数
   myCcRunningCount: 0, // 我抄送的中运行中的实例数
@@ -789,6 +792,35 @@ function normalizeRows(rows: any[]): any[] {
   }));
 }
 
+/**
+ * 20261204-chenweihua：紧急程度排序权重，数字越小越靠前。
+ * urgency 已在表适配层 normalizeUrgency 归一化成这三个英文枚举，未知值一律按「一般」处理。
+ */
+const URGENCY_ORDER: Record<string, number> = { very_urgent: 0, urgent: 1, general: 2 };
+
+/** 一组数据的排序口径（只影响本页展示，不改接口返回顺序，也不影响其它页面取同一批数据） */
+function sortRowsByTab(tab: string, rows: FlowApprovalData[]): FlowApprovalData[] {
+  /**
+   * 待我办理：紧急程度高的排最前面（非常紧急 > 紧急 > 一般）。
+   * 同档位内保持接口原有先后（V8 的 sort 是稳定排序），不会把最新申请打乱。
+   */
+  if (tab === 'todo') {
+    return [...rows].sort(
+      (a, b) => (URGENCY_ORDER[a.urgency ?? 'general'] ?? 2) - (URGENCY_ORDER[b.urgency ?? 'general'] ?? 2)
+    );
+  }
+  /**
+   * 我已办理 / 我的申请：流程「进行中」（status=1）的排最前面。
+   * 这两个 tab 的角标统计的就是进行中数量，列表顺序与角标口径保持一致，方便对账。
+   * status 已由 normalizeRows 转成数字，这里可以直接判等。
+   */
+  if (tab === 'done' || tab === 'myApply') {
+    return [...rows].sort((a, b) => (a.status === 1 ? 0 : 1) - (b.status === 1 ? 0 : 1));
+  }
+  // 全部 tab 的「待办优先」由后端 /task/all 排序保证，其余 tab 维持接口顺序
+  return rows;
+}
+
 async function loadData() {
   loading.value = true;
   try {
@@ -821,7 +853,7 @@ async function loadData() {
         res = [];
     }
 
-    tableData.value = normalizeRows(res || []);
+    tableData.value = sortRowsByTab(activeTab.value, normalizeRows(res || []));
     total.value = tableData.value.length;
 
     // 更新统计数量
@@ -867,6 +899,9 @@ async function updateCounts() {
         doneRunningCount: result.doneRunningCount || 0, // 保留备用
         ccCount: result.ccCount || 0,
         myCcCount: result.myCcCount || 0,
+        // 20261204-chenweihua：抄送角标改用「未读条数」，接收人读过后该数字立即消失
+        ccUnreadCount: result.ccUnreadCount || 0,
+        myCcUnreadCount: result.myCcUnreadCount || 0,
         ccRunningCount: result.ccRunningCount || 0, // 保留备用
         myCcRunningCount: result.myCcRunningCount || 0, // 保留备用
         allRunningCount: result.allRunningCount || 0,
@@ -884,6 +919,9 @@ async function updateCounts() {
         doneRunningCount: result.doneRunningCount || 0,
         ccCount: result.ccCount || 0,
         myCcCount: result.myCcCount || 0,
+        // 20261204-chenweihua：同上，按表单筛选时也用未读口径
+        ccUnreadCount: result.ccUnreadCount || 0,
+        myCcUnreadCount: result.myCcUnreadCount || 0,
         ccRunningCount: result.ccRunningCount || 0,
         myCcRunningCount: result.myCcRunningCount || 0,
         allRunningCount: result.allRunningCount || 0,
@@ -940,8 +978,32 @@ function handleReset() {
   updateCounts();
 }
 
+/**
+ * 20261204-chenweihua：打开一条抄送即视为「已阅读」，回写后刷新角标。
+ *
+ * 判定三条，缺一不可：
+ *   1) ccId 有值 —— 只有抄送来源的行才有抄送记录ID；
+ *   2) readTime 为空 —— 已读过的不重复回写（减少一次请求，也避免刷新阅读时间）；
+ *   3) ccToUserId 等于当前登录人 —— 只回写「抄给我的」那条，
+ *      否则在「我抄送的」tab 点开记录会把接收人的未读状态误清掉。
+ * 回写失败不打断查看：角标下一次刷新（切 Tab / 手动刷新）会自动按库里的真实状态纠正。
+ */
+async function markCcReadIfNeeded(row: FlowApprovalData) {
+  if (!row.ccId || row.readTime) return;
+  const currentUserId = String(authStore.userInfo?.user?.userId ?? '');
+  if (!currentUserId || String(row.ccToUserId ?? '') !== currentUserId) return;
+  // request 封装把失败放在 error 里而不是抛出，这里按 error 判断是否刷新角标
+  const { error } = await fetchMarkCCRead(String(row.ccId));
+  if (error) return;
+  // 本行标记已读：同一行再点一次时不再重复回写
+  row.readTime = new Date().toISOString();
+  updateCounts();
+}
+
 /** 查看详情 - 无导航窗口打开 */
 function handleView(row: FlowApprovalData) {
+  // 20261204-chenweihua：先回写抄送已读（不 await，打开新窗口不被接口耗时阻塞）
+  markCcReadIfNeeded(row);
   const instanceId = row.instanceId || row.dataId;
   const definitionId = (row as any).definitionId || '';
   const isReadOnly = activeTab.value !== 'todo';
@@ -1154,8 +1216,13 @@ onBeforeRouteUpdate(to => {
               <span class="flex items-center gap-1">
                 <span>抄送我的</span>
                 <!-- 20260804-角标字段：ccCount = 该 tab 列表里 status=1 的行数 -->
-                <span v-if="taskCounts.ccCount > 0" class="tab-badge" :class="{ 'is-many': taskCounts.ccCount > 99 }">
-                  {{ badgeText(taskCounts.ccCount) }}
+                <!-- 20261204-chenweihua：角标改为「抄送我的未读条数」，接收人读过即消失 -->
+                <span
+                  v-if="taskCounts.ccUnreadCount > 0"
+                  class="tab-badge"
+                  :class="{ 'is-many': taskCounts.ccUnreadCount > 99 }"
+                >
+                  {{ badgeText(taskCounts.ccUnreadCount) }}
                 </span>
               </span>
             </template>
@@ -1165,12 +1232,13 @@ onBeforeRouteUpdate(to => {
               <span class="flex items-center gap-1">
                 <span>我抄送的</span>
                 <!-- 20260804-角标字段：myCcCount = 该 tab 列表里 status=1 的行数 -->
+                <!-- 20261204-chenweihua：角标改为「我抄送出去、接收人还没读的条数」 -->
                 <span
-                  v-if="taskCounts.myCcCount > 0"
+                  v-if="taskCounts.myCcUnreadCount > 0"
                   class="tab-badge"
-                  :class="{ 'is-many': taskCounts.myCcCount > 99 }"
+                  :class="{ 'is-many': taskCounts.myCcUnreadCount > 99 }"
                 >
-                  {{ badgeText(taskCounts.myCcCount) }}
+                  {{ badgeText(taskCounts.myCcUnreadCount) }}
                 </span>
               </span>
             </template>

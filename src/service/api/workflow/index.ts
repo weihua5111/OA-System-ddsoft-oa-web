@@ -1121,6 +1121,9 @@ export function fetchApprovalCounts(userId?: string) {
     myApplyCount: number;
     ccCount: number;
     myCcCount: number;
+    // 20261204-新增：抄送未读数（阅读后立即减少），【抄送我的】【我抄送的】两个 tab 角标用这两个字段
+    ccUnreadCount: number;
+    myCcUnreadCount: number;
     // 20260804-新增：每个 tab 对应的"运行中"实例数，用于 tab 右上角角标
     myApplyRunningCount: number;
     doneRunningCount: number;

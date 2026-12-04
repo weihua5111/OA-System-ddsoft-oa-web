@@ -99,6 +99,13 @@ export interface FlowApprovalData {
   ccTime?: string;
   readTime?: string;
   updateTime?: string;
+  /**
+   * 20261204-chenweihua：抄送来源的行才有值。
+   * ccId = fe_wf_inst_cc.id，前端打开一行抄送后要靠它回写已读；
+   * ccToUserId = 接收人ID，用来确认这条抄送确实是抄给我的（避免把我抄送的误标已读）。
+   */
+  ccId?: number | string;
+  ccToUserId?: string;
 
   // 摘要
   abstractInFo?: string;
@@ -296,6 +303,9 @@ function adaptTaskToApproval(t: any): FlowApprovalData {
     startdate: startTime,
     ccTime: t.ccTime ?? '',
     readTime: t.readTime ?? '',
+    // 20261204-chenweihua：抄送记录ID / 接收人ID 原样透传（非抄送来源的行两者都为空）
+    ccId: t.ccId ?? '',
+    ccToUserId: t.ccToUserId ?? '',
     status: t.status ?? (t.dealStatus === 1 ? 3 : 2),
     deleteStatus: t.deleteStatus ?? 0,
     holdUpStatus: t.holdUpStatus ?? 0,
@@ -445,6 +455,9 @@ export function fetchGetUserTaskNum(formId?: number, _type: number = 1) {
     myApplyCount: number;
     ccCount: number;
     myCcCount: number;
+    // 20261204-新增：抄送未读数（阅读后立即减少），与 /counts 同口径
+    ccUnreadCount: number;
+    myCcUnreadCount: number;
     // 20260804-新增：每个 tab 对应的"运行中"实例数，用于 tab 右上角角标
     myApplyRunningCount: number;
     doneRunningCount: number;
