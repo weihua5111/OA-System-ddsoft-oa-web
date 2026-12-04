@@ -26,6 +26,7 @@ import MentionListPanel from '@/views/_business/im/im/components/MentionListPane
 import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue';
 import OfflineBanner from '@/views/_business/im/im/components/OfflineBanner.vue';
 import { useImNetworkStatus } from '@/views/_business/im/im/composables/useImNetworkStatus';
+import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import type { ChatItem } from '../data';
 // 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
 // ↓↓↓ 桥接层：连接 /wecom 与共享 Pinia Store
@@ -105,14 +106,24 @@ const activeSessionData = computed(() => {
     }) || null;
   if (!session) return null;
 
+  const isGroupSession = String(session.type || session.sessionType || 'friend').toLowerCase() === 'group';
   // 从 imUserProfileMap 取出联系人详细资料
   const toUserId = session.toUserId || session.userId;
-  const profile = toUserId
-    ? im.store.imUserProfileMap?.[String(toUserId)] || im.store.imUserProfileMap?.[Number(toUserId)] || null
-    : null;
+  const profile =
+    !isGroupSession && toUserId
+      ? im.store.imUserProfileMap?.[String(toUserId)] || im.store.imUserProfileMap?.[Number(toUserId)] || null
+      : null;
+
+  // 20261204-chenweihua：会话快照里的名称常是「用户<ID>」兜底串（后端建会话时写死），
+  // 通讯录里有真名时以真名为准，单聊头部/信息卡片才看得出聊的是谁。
+  const profileName = profile?.realName || profile?.nickName || '';
+  const rawName = session.name || session.toUserName || session.username || '';
 
   return {
     ...session,
+    name: isGroupSession ? rawName : profileName || rawName,
+    // 头像只认路径/URL（sys_user.avatar 是附件 ID，不是地址），空则渲染名首字
+    toUserPhoto: session.toUserPhoto || session.userPhoto || profile?.avatar || '',
     // 合并 imUserProfileMap 详细资料（优先用 profile，兜底 session 原值）
     phone: profile?.phonenumber || profile?.phoneNumber || profile?.mobile || session.phone || '',
     email: session.email || '', // email 不在 imUserProfileMap 中，从 session 原值取
@@ -140,6 +151,33 @@ const activeChatItem = computed<ChatItem | null>(() => {
 const activeSessionName = computed(() => {
   const s = activeSessionData.value;
   return s?.name || s?.toUserName || s?.username || '';
+});
+
+/**
+ * 头部真实头像地址（20261204-chenweihua）。
+ * 只认路径/完整链接：sys_user.avatar 是 bigint 附件 ID，纯数字当图片地址会破图。
+ */
+const headerAvatarUrl = computed(() => {
+  const raw = String(activeSessionData.value?.toUserPhoto || '').trim();
+  return /^(https?:\/\/|\/)/.test(raw) ? resolveImAvatarUrl(raw) : '';
+});
+
+/** 头像图片加载失败后回落到首字，避免显示破图 */
+const headerAvatarLoadFailed = ref(false);
+
+/**
+ * 头部头像文字（无真实头像时）：会话列表给的 avatar 可能是图片路径，
+ * 路径不能当文字渲染，这里过滤掉后回落到姓名首字。
+ */
+const headerAvatarText = computed(() => {
+  const raw = String(activeChatItem.value?.avatar || activeSessionData.value?.avatar || '').trim();
+  const looksLikePath = /^(https?:\/\/|\/)/.test(raw) || /\.[a-z0-9]{2,5}$/i.test(raw);
+  if (raw && !looksLikePath) return raw;
+  return activeSessionName.value?.charAt(0) || '?';
+});
+
+watch(headerAvatarUrl, () => {
+  headerAvatarLoadFailed.value = false;
 });
 
 const activeSessionType = computed(() => {
@@ -724,13 +762,15 @@ const statusLabelMap: Record<string, string> = {
                       activeChatItem?.avatarColor || activeSessionData?.avatarColor || 'rgb(var(--primary-color))'
                   }"
                 >
-                  {{
-                    activeChatItem?.avatar ||
-                    activeSessionData?.avatar ||
-                    activeSessionData?.toUserPhoto ||
-                    activeSessionName?.charAt(0) ||
-                    '?'
-                  }}
+                  <!-- 20261204-chenweihua：有真实头像才渲染图片，否则用姓名首字 -->
+                  <img
+                    v-if="headerAvatarUrl && !headerAvatarLoadFailed"
+                    :src="headerAvatarUrl"
+                    class="header-avatar-img"
+                    alt=""
+                    @error="headerAvatarLoadFailed = true"
+                  />
+                  <template v-else>{{ headerAvatarText }}</template>
                 </div>
                 <div class="header-info">
                   <h4 class="header-name">
@@ -1172,6 +1212,15 @@ const statusLabelMap: Record<string, string> = {
   color: #fff;
   font-size: 16px;
   font-weight: 600;
+  overflow: hidden; /* 真实头像图片按圆角裁切 */
+}
+
+/* 20261204-chenweihua：头部真实头像图片 */
+.header-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .header-info {
   display: flex;

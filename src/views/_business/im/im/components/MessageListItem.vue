@@ -92,7 +92,11 @@ const keyPrefix = () => {
         <img :src="otherAvatar" class="avatar-img" alt="" />
       </div>
       <div class="message-content-wrapper">
-        <div v-if="isGroup" class="sender-name">{{ senderName }}</div>
+        <!--
+          20261204-chenweihua：单聊也显示对方姓名（senderName 只在非本人消息时非空），
+          避免两边头像相同、又没有名字，看不出这条是谁发的
+        -->
+        <div v-if="isGroup || senderName" class="sender-name">{{ senderName }}</div>
         <div class="message-bubble" @contextmenu.prevent="emit('contextmenu', $event, msg)">
           <MessageBubbleContent
             :msg="msg"

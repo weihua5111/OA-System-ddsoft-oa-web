@@ -1,11 +1,11 @@
 <!--
   SessionInfoPanel - 右侧常驻的聊天对象信息卡片
   按用户提供设计稿实现（企业微信/医联体风格）：
-    - 头部：头像 + 名字 + 状态行（在线状态 | 职位 | ID）
-    - 中部：浅色底彩色文字标签
+    - 头部：头像 + 名字 + 状态行（在线状态 | 职位 | 对方用户ID）
     - 信息概况：蓝色左边框节标题 + 两列 label/value 布局，电话/邮箱可复制
-    - 工作动态：蓝色左边框节标题 + 活动列表（静态数据）
-    - 本月任务类别占比：环形图 + 图例（静态数据）
+    - 群聊：群名称 / 群公告 / 群文件夹 / 群应用 / 消息设置 / 退群
+  20261204-chenweihua：原稿里的「标签行 / 工作动态 / 本月任务类别占比 / 直属领导 / 群二维码」
+  都是写死的演示数据，与真实聊天对象无关，已移除，只保留可核实的真实资料。
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
@@ -46,6 +46,7 @@ interface SessionData {
   toUserId?: string;
   toUserName?: string;
   toUserPhoto?: string;
+  userPhoto?: string;
   name?: string;
   username?: string;
   userName?: string;
@@ -108,46 +109,10 @@ function closePanel() {
  */
 const devicesVisible = ref(false);
 
-/* ────────── 工作动态（静态数据） ────────── */
-const activities = [
-  {
-    id: 1,
-    icon: 'document',
-    bg: 'rgba(24,144,255,0.12)',
-    color: '#1890FF',
-    title: $t('wecom.actPublishReqDoc'),
-    desc: $t('wecom.actPublishReqDocDesc'),
-    time: $t('wecom.actTimeToday')
-  },
-  {
-    id: 2,
-    icon: 'task',
-    bg: 'rgba(82,196,26,0.12)',
-    color: '#52C41A',
-    title: $t('wecom.actFinishResearch'),
-    desc: $t('wecom.actFinishResearchDesc'),
-    time: $t('wecom.actTimeToday')
-  },
-  {
-    id: 3,
-    icon: 'calendar',
-    bg: 'rgba(250,140,22,0.12)',
-    color: '#FAAD14',
-    title: $t('wecom.actArrangeReview'),
-    desc: $t('wecom.actArrangeReviewDesc'),
-    time: $t('wecom.actTimeToday')
-  }
-];
-
-/* ────────── 本月任务类别占比（静态数据） ────────── */
-const taskStats = [
-  { name: $t('wecom.taskMarketing'), count: 40, color: '#1890FF' },
-  { name: $t('wecom.taskOpportunity'), count: 25, color: '#52C41A' },
-  { name: $t('wecom.taskPostLoan'), count: 15, color: '#FAAD14' },
-  { name: $t('wecom.taskCustom'), count: 12, color: '#F5222D' },
-  { name: $t('wecom.taskOther'), count: 8, color: '#87E8DE' }
-];
-const taskTotal = computed(() => taskStats.reduce((sum, item) => sum + item.count, 0));
+/* ────────── 工作动态 / 本月任务占比 ──────────
+ * 20261204-chenweihua：这两块以及头部标签行原先是写死的演示数据（产品部/设计师/年龄、
+ * 三条固定动态、固定占比），与实际聊天对象无关，已整体移除，面板只保留可核实的真实资料。
+ */
 
 /* ────────── 派生属性 ────────── */
 const isGroup = computed(() => {
@@ -166,6 +131,35 @@ const avatarText = computed(() => {
   return n ? n.charAt(0) : '?';
 });
 
+/**
+ * 单聊对端用户 ID。
+ * 20261204-chenweihua：头部「ID」要展示对方用户 ID，而不是会话键（如 1_211859… 的拼接串）。
+ */
+const peerUserId = computed(() => {
+  const s = props.session;
+  if (!s || isGroup.value) return '';
+  return String(sessionPeerId(s as any) || s.toUserId || s.userId || '');
+});
+
+/**
+ * 单聊头像地址。
+ * sys_user.avatar 是 bigint 附件 ID，不是 URL；只有路径/完整链接才当图片渲染，
+ * 其余（空值、纯数字）继续用姓名首字色块，避免出现破图。
+ */
+const avatarUrl = computed(() => {
+  const raw = String(props.session?.toUserPhoto || props.session?.userPhoto || '').trim();
+  return /^(https?:\/\/|\/)/.test(raw) ? resolveImAvatarUrl(raw) : '';
+});
+
+/** 头像图片加载失败时退回首字色块 */
+const avatarLoadFailed = ref(false);
+watch(
+  () => avatarUrl.value,
+  () => {
+    avatarLoadFailed.value = false;
+  }
+);
+
 const avatarStyle = computed(() => {
   const color = props.session?.avatarColor || 'rgb(var(--primary-color))';
   return { backgroundColor: color };
@@ -173,17 +167,12 @@ const avatarStyle = computed(() => {
 
 const memberCount = computed(() => props.session?.memberCount || props.session?.groupUserCount || 0);
 
-const sessionIdText = computed(() => {
-  const id = props.session?.sessionId || props.session?.id || '';
-  return id ? String(id) : '—';
-});
+/** 头部展示的用户标识：单聊为对端用户 ID（原先是会话键，看不出是谁） */
+const sessionIdText = computed(() => peerUserId.value || '—');
 
 /** 侧栏在线态：优先拉 /fe/im/status，再回落会话字段 */
 const peerLiveStatus = ref('');
-const peerIdForStatus = computed(() => {
-  if (isGroup.value || !props.session) return '';
-  return sessionPeerId(props.session as any) || String(props.session.toUserId || props.session.userId || '');
-});
+const peerIdForStatus = computed(() => (isGroup.value ? '' : peerUserId.value));
 
 watch(
   peerIdForStatus,
@@ -884,10 +873,7 @@ async function backfillGroupFiles() {
           <span class="gp-row-value gp-row-value-ellipsis" :title="groupDisplayName">{{ groupDisplayName }}</span>
           <CarbonIcon v-if="canManageGroup" name="edit" :size="12" class="gp-row-edit" />
         </div>
-        <div class="gp-row">
-          <span class="gp-row-label">{{ $t('wecom.groupQrCode') }}</span>
-          <span class="gp-row-value">—</span>
-        </div>
+        <!-- 20261204-chenweihua：群二维码原先恒为「—」，没有真实来源，移除该行 -->
         <!-- 群公告：有内容展示最新一条，群主/管理员可发布或修改 -->
         <div class="gp-row gp-row-notice">
           <span class="gp-row-label">{{ $t('wecom.groupNotice') }}</span>
@@ -1139,7 +1125,15 @@ async function backfillGroupFiles() {
     <!-- 单聊：个人信息头部（头像在左，信息在右） -->
     <div v-if="!isGroup" class="panel-hero">
       <div class="avatar" :style="avatarStyle">
-        {{ avatarText }}
+        <!-- 20261204-chenweihua：有真实头像地址才渲染图片，否则仍用姓名首字，避免破图 -->
+        <img
+          v-if="avatarUrl && !avatarLoadFailed"
+          :src="avatarUrl"
+          class="avatar-img"
+          alt=""
+          @error="avatarLoadFailed = true"
+        />
+        <template v-else>{{ avatarText }}</template>
       </div>
       <div class="hero-info">
         <div class="hero-name">{{ sessionName }}</div>
@@ -1162,14 +1156,7 @@ async function backfillGroupFiles() {
       </div>
     </div>
 
-    <!-- 标签行（浅色底 + 彩色文字，仅单聊） -->
-    <div v-if="!isGroup" class="panel-tags">
-      <span class="tag tag-blue">{{ $t('wecom.tagProductDept') }}</span>
-      <span class="tag tag-pink">{{ $t('wecom.tagDesigner') }}</span>
-      <span class="tag tag-orange">{{ $t('wecom.tagAge') }}</span>
-    </div>
-
-    <!-- 信息概况（仅单聊） -->
+    <!-- 信息概况（仅单聊）：只保留能从通讯录核实到的字段 -->
     <div v-if="!isGroup" class="panel-section">
       <div class="section-title">{{ $t('wecom.infoOverview') }}</div>
       <div class="section-grid">
@@ -1180,10 +1167,6 @@ async function backfillGroupFiles() {
         <div class="grid-row">
           <span class="grid-label">{{ $t('wecom.position') }}</span>
           <span class="grid-value">{{ emptyOrDash(titleText) }}</span>
-        </div>
-        <div class="grid-row">
-          <span class="grid-label">{{ $t('wecom.directLeader') }}</span>
-          <span class="grid-value">—</span>
         </div>
         <div class="grid-row">
           <span class="grid-label">{{ $t('wecom.phone') }}</span>
@@ -1214,47 +1197,6 @@ async function backfillGroupFiles() {
               <CarbonIcon name="copy" :size="12" />
             </button>
           </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 工作动态（仅单聊） -->
-    <div v-if="!isGroup" class="panel-section">
-      <div class="section-title section-title-flex">
-        <span>{{ $t('wecom.workActivity') }}</span>
-        <span class="section-more">{{ $t('wecom.viewAll') }}</span>
-      </div>
-      <div class="activity-list">
-        <div v-for="item in activities" :key="item.id" class="activity-item">
-          <div class="activity-icon" :style="{ backgroundColor: item.bg, color: item.color }">
-            <CarbonIcon :name="item.icon" :size="14" />
-          </div>
-          <div class="activity-body">
-            <div class="activity-title">{{ item.title }}</div>
-            <div class="activity-desc">{{ item.desc }}</div>
-          </div>
-          <div class="activity-time">{{ item.time }}</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 本月任务类别占比（仅单聊） -->
-    <div v-if="!isGroup" class="panel-section">
-      <div class="section-title">{{ $t('wecom.taskCategoryRatio') }}</div>
-      <div class="task-stats">
-        <div class="donut-wrap">
-          <div class="donut" />
-          <div class="donut-center">
-            <div class="donut-total-label">{{ $t('wecom.taskTotal') }}</div>
-            <div class="donut-total-num">{{ taskTotal }}</div>
-          </div>
-        </div>
-        <div class="donut-legend">
-          <div v-for="item in taskStats" :key="item.name" class="legend-row">
-            <span class="legend-dot" :style="{ backgroundColor: item.color }" />
-            <span class="legend-name">{{ item.name }}</span>
-            <span class="legend-num">{{ item.count }}</span>
-          </div>
         </div>
       </div>
     </div>
@@ -1348,7 +1290,16 @@ async function backfillGroupFiles() {
   font-size: 20px;
   font-weight: 600;
   flex-shrink: 0;
+  overflow: hidden; /* 真实头像图片按圆形裁切 */
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* 20261204-chenweihua：真实头像图片 */
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 .hero-info {
@@ -1450,38 +1401,7 @@ async function backfillGroupFiles() {
   color: #d9d9d9;
 }
 
-/* ─── 标签行（浅色底 + 彩色文字） ─── */
-.panel-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0 14px 12px;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.tag {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.6;
-}
-.tag-blue {
-  background: rgb(var(--primary-color) / 0.06);
-  color: rgb(var(--primary-color));
-}
-.tag-pink {
-  background: #fff0f6;
-  color: #eb2f96;
-}
-.tag-orange {
-  background: #fff7e6;
-  color: #fa8c16;
-}
-
-/* ─── 区块（信息概况 / 工作动态 / 任务占比） ─── */
+/* ─── 区块（信息概况） ─── */
 .panel-section {
   padding: 10px 14px;
   border-top: 1px solid var(--line-color);
@@ -1497,23 +1417,6 @@ async function backfillGroupFiles() {
   border-left: 4px solid rgb(var(--primary-color));
   padding-left: 8px;
   margin-bottom: 10px;
-}
-
-.section-title-flex {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-.section-more {
-  font-size: 12px;
-  font-weight: 400;
-  color: rgb(var(--primary-color));
-  cursor: pointer;
-}
-.section-more:hover {
-  text-decoration: underline;
 }
 
 /* 信息概况：两列布局 */
@@ -1569,141 +1472,6 @@ async function backfillGroupFiles() {
 .copy-btn:hover {
   background: rgb(var(--primary-color) / 0.06);
   color: rgb(var(--primary-color));
-}
-
-/* 工作动态：活动列表 */
-.activity-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.activity-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.activity-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.activity-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.activity-title {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-1);
-  line-height: 1.5;
-}
-
-.activity-desc {
-  font-size: 11.5px;
-  color: var(--text-3);
-  line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.activity-time {
-  font-size: 11px;
-  color: var(--text-4);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-/* 本月任务类别占比：环形图 + 图例 */
-.task-stats {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.donut-wrap {
-  position: relative;
-  width: 110px;
-  height: 110px;
-  flex-shrink: 0;
-}
-
-/* 环形图：conic-gradient 分段 + 中间镂空 */
-.donut {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: conic-gradient(#1890ff 0% 40%, #52c41a 40% 65%, #faad14 65% 80%, #f5222d 80% 92%, #87e8de 92% 100%);
-  -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%);
-  mask: radial-gradient(circle, transparent 58%, #000 59%);
-}
-
-.donut-center {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.donut-total-label {
-  font-size: 11px;
-  color: var(--text-3);
-}
-
-.donut-total-num {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-1);
-  line-height: 1.2;
-}
-
-.donut-legend {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-
-.legend-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.legend-name {
-  color: #595959;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.legend-num {
-  color: var(--text-1);
-  font-weight: 500;
 }
 
 /* ─── 群聊信息（微信群风格） ─── */

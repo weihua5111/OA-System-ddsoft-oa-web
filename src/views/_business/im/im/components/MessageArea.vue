@@ -421,12 +421,20 @@ function getSystemMessageText(msg: any): string {
   return textMap[ct] || msg.content || '';
 }
 
+/**
+ * 判断消息是否由当前登录用户发出（决定气泡左右）。
+ * 20261204-chenweihua：只要 fromId 和当前用户 ID 都存在，就以 fromId 比较为准。
+ * 原因：mine 字段可能是「上一个登录用户」写进 localStorage/IndexedDB 缓存的旧值
+ * （持久化不限用户），直接信 mine 会让对方消息也渲染到右侧，表现为左右不分。
+ */
 function isMine(msg: any): boolean {
+  const fromId = messageFromId(msg);
+  const selfId = currentUserId.value;
+  if (fromId && selfId) return fromId === selfId;
   if (msg.mine !== undefined) {
     return msg.mine === true || msg.mine === 'true' || msg.mine === 1;
   }
-  const fromId = messageFromId(msg);
-  return fromId === currentUserId.value;
+  return false;
 }
 
 /**
@@ -504,21 +512,27 @@ function isReplyFile(reply: any): boolean {
   return getReplyContentType(reply) === 'FILE';
 }
 
+/** 取第一个有值的文本（简化多级 || 兜底，避免函数复杂度过高） */
+function firstText(...values: any[]): string {
+  const hit = values.find(v => v !== undefined && v !== null && String(v) !== '');
+  return hit === undefined ? '' : String(hit);
+}
+
+/**
+ * 发送者显示名（仅对方消息）。
+ * 20261204-chenweihua：单聊也要能看出是谁发的 ——
+ * 历史消息的 fromUsername 落库的是 user_name（如 admin），可读性差，
+ * 这里优先取通讯录真名；单聊再回落到对端会话名（与聊天头部同一来源）。
+ */
 function getSenderName(msg: any): string {
   if (isMine(msg)) return '';
-  const name = msg.fromName || msg.fromUsername || msg.username || msg.fromUserName || msg.fromusername || '';
-  if (name) return name;
-
-  // Fallback: try from user profile cache using fromId
+  const direct = firstText(msg.fromName, msg.fromUsername, msg.username, msg.fromUserName, msg.fromusername);
   const fromId = messageFromId(msg);
-  if (fromId) {
-    const profile = systemDesignStore.getImUserProfileById(fromId);
-    if (profile?.name) return profile.name;
-    if (profile?.nickName) return profile.nickName;
-    if (profile?.userName) return profile.userName;
-  }
+  const profile = fromId ? systemDesignStore.getImUserProfileById(fromId) : null;
+  const realName = firstText(profile?.realName, profile?.nickName);
 
-  return '';
+  if (currentSessionType.value === 'group') return firstText(direct, realName);
+  return firstText(realName, direct, currentSession.value?.toUserName, currentSession.value?.name);
 }
 
 function getMessageText(msg: any): string {
@@ -741,14 +755,31 @@ function getMediaUrl(msg: any): string {
   return '';
 }
 
+/**
+ * 头像值转图片地址（20261204-chenweihua）。
+ * sys_user.avatar 存的是 bigint 附件 ID，纯数字当图片地址会破图，只有路径/链接才转。
+ */
+function toAvatarSrc(raw: any): string {
+  const value = String(raw ?? '').trim();
+  return /^(https?:\/\/|\/)/.test(value) ? resolveImStaticUrl(value) : '';
+}
+
 function getAvatarUrl(msg: any): string {
   const fromId = messageFromId(msg);
   const mapped = systemDesignStore.getImUserProfileById(fromId);
-  if (mapped?.avatar) return resolveImStaticUrl(mapped.avatar);
+  const mappedSrc = toAvatarSrc(mapped?.avatar);
+  if (mappedSrc) return mappedSrc;
 
-  const avatar = msg.avatar || msg.fromAvatar || msg.fromuserPhoto || msg.fromUserPhoto || '';
-  if (!avatar) return '';
-  return resolveImStaticUrl(avatar);
+  const ownSrc = toAvatarSrc(msg.avatar || msg.fromAvatar || msg.fromuserPhoto || msg.fromUserPhoto);
+  if (ownSrc) return ownSrc;
+
+  // 20261204-chenweihua：历史消息不带发送者头像（im_message 无该列），
+  // 单聊回落到对端会话头像，避免两边都显示成默认图、分不清谁是谁。
+  if (currentSessionType.value !== 'group') {
+    const peerSrc = toAvatarSrc(currentSession.value?.toUserPhoto || currentSession.value?.userPhoto);
+    if (peerSrc) return peerSrc;
+  }
+  return '';
 }
 
 function resolveMessageSex(msg: any): string {

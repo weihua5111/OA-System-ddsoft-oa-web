@@ -15,6 +15,12 @@ export interface ImPersistSnapshot {
   selectMsgType: string | null;
   tabValue: string;
   savedAt: number;
+  /**
+   * 20261204-chenweihua：快照所属登录用户。
+   * 持久化是「按浏览器」而非「按账号」，同一浏览器切换账号后，
+   * 旧账号的会话与 message.mine 会被当成本账号的数据 —— 既串号又导致气泡左右全反。
+   */
+  ownerUserId?: string;
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -93,6 +99,8 @@ export interface ImPersistMeta {
   /** 会话壳（无 message 数组或仅尾部预览） */
   messageListShell?: unknown[];
   groupChatListShell?: unknown[];
+  /** 快照所属登录用户（同 ImPersistSnapshot.ownerUserId） */
+  ownerUserId?: string;
   _savedAt?: number;
   _savedAtStr?: string;
   /** 旧版全量落盘时也会有这些字段，hydrate 时兼容 */

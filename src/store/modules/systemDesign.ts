@@ -492,15 +492,26 @@ function scheduleSessionListRefresh(store: any) {
   }, SESSION_LIST_REFRESH_DELAY_MS);
 }
 
-/** 规范化会话消息（去重截断 + sending→success） */
+/** 规范化会话消息（去重截断 + sending→success + 校正 mine） */
 function normalizePersistedSessions(list: any[] | undefined): any[] {
+  // 20261204-chenweihua：缓存不限登录用户，mine 可能是上一个账号算出的结果，
+  // 恢复时按 fromId 重算；应用启动极早期拿不到当前用户时保留原值，
+  // 渲染侧（MessageArea.isMine）还会再以 fromId 为准校正一次左右。
+  const currentUserId = String(resolveCurrentUser()?.userId || '');
   return (Array.isArray(list) ? list : []).map((s: any) => ({
     ...s,
     message: trimSessionMessages(
       (Array.isArray(s?.message) ? s.message : []).map((m: any) => {
+        if (!m) return m;
+        let next = m;
+        const fromId = m.fromId || m.userId || m.fromid || m.userid || m.uid || '';
+        if (currentUserId && fromId) {
+          const mine = String(fromId) === currentUserId;
+          if (next.mine !== mine) next = { ...next, mine };
+        }
         // 刷新后不存在进行中的发送；旧 status=sending 统一 success，避免转圈残留
-        if (m && m.status === 'sending') return { ...m, status: 'success' };
-        return m;
+        if (next.status === 'sending') return { ...next, status: 'success' };
+        return next;
       })
     )
   }));
@@ -519,6 +530,13 @@ function loadStateFromStorage(): Partial<State> {
     const isMetaV2 = Number(parsed.v) >= PERSIST_META_VERSION;
     const rawSessions = isMetaV2 ? parsed.messageListShell || parsed.messageList || [] : parsed.messageList || [];
     const rawGroups = isMetaV2 ? parsed.groupChatListShell || parsed.groupChatList || [] : parsed.groupChatList || [];
+    // 20261204-chenweihua：本地壳属于其他登录用户时不恢复，避免串号与 mine 左右全反。
+    // 启动早期拿不到当前用户（空串）时不拦截，等 hydrate 阶段再判一次。
+    const currentUid = String(resolveCurrentUser()?.userId || '');
+    if (parsed.ownerUserId && currentUid && String(parsed.ownerUserId) !== currentUid) {
+      debugLog('本地会话壳属于其他用户，跳过恢复:', { snapshotUser: parsed.ownerUserId, currentUid });
+      return {};
+    }
     debugLog('从本地存储恢复状态:', {
       v: parsed.v || 1,
       messageListCount: (rawSessions as any[]).length,
@@ -730,7 +748,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           selectMsgIndex: this.selectMsgIndex,
           selectMsgType: this.selectMsgType,
           tabValue: this.tabValue,
-          savedAt: now
+          savedAt: now,
+          ownerUserId: String(resolveCurrentUser()?.userId || '')
         });
         const meta: ImPersistMeta = {
           v: PERSIST_META_VERSION,
@@ -739,6 +758,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           tabValue: this.tabValue,
           messageListShell: stripSessionMessages(messageList),
           groupChatListShell: stripSessionMessages(groupChatList),
+          ownerUserId: String(resolveCurrentUser()?.userId || ''),
           _savedAt: now,
           _savedAtStr: new Date(now).toLocaleString(getLocale())
         };
@@ -800,6 +820,14 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           }
         }
         if (!snap) return;
+        // 20261204-chenweihua：快照属于其他登录用户时直接忽略。
+        // 否则会把上一个账号的会话与 message.mine 带进来（串号，且左右气泡全反）。
+        // 老版本快照没有 ownerUserId，放行并由 normalizePersistedSessions 重算 mine。
+        const currentUid = String(resolveCurrentUser()?.userId || '');
+        if (snap.ownerUserId && currentUid && String(snap.ownerUserId) !== currentUid) {
+          debugLog('IndexedDB 快照属于其他用户，跳过恢复:', { snapshotUser: snap.ownerUserId, currentUid });
+          return;
+        }
         const nextMessages = normalizePersistedSessions(snap.messageList as any[]);
         const nextGroups = Array.isArray(snap.groupChatList) ? snap.groupChatList : [];
         // 仅当 IDB 消息明显更完整时覆盖，避免空快照冲掉内存
@@ -1153,8 +1181,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           const id = user?.userId ?? user?.id ?? user?.userid ?? user?.uid;
           if (id === undefined || id === null || id === '') return;
 
-          const rawAvatar = user?.avatar || user?.photo || '';
-          const avatar = typeof rawAvatar === 'string' && rawAvatar ? resolveImAvatarUrl(rawAvatar) : '';
+          // 20261204-chenweihua：sys_user.avatar 是 bigint 附件 ID，不是图片地址；
+          // 只有路径/完整链接/带图片扩展名才当头像地址，否则留空由界面用姓名首字，避免破图。
+          const rawAvatar = String(user?.avatar || user?.photo || '').trim();
+          const avatar = /^(https?:\/\/|\/)|\.[a-z0-9]{2,5}$/i.test(rawAvatar) ? resolveImAvatarUrl(rawAvatar) : '';
 
           const sexRaw = user?.sex ?? user?.gender ?? user?.userSex;
           const sex = sexRaw == null ? '' : String(sexRaw);
