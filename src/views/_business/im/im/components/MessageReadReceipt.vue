@@ -2,7 +2,7 @@
 /**
  * 消息已读回执展示（与 mark-read / readInfo 同源：ImReadRecordService）
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { NAvatar, NPopover, NSpace, NTooltip, useMessage } from 'naive-ui';
 import { loadReaders } from '../utils/read-receipt-batch';
 import { getCurrentUserId } from '../utils/user-cache';
@@ -19,6 +19,10 @@ const props = withDefaults(defineProps<Props>(), {
   showDetail: false
 });
 
+// 20261204-chenweihua：把已读状态抛给父组件，用于「已读后不再显示撤回」
+const emit = defineEmits<{
+  (e: 'readChange', read: boolean): void;
+}>();
 const messageApi = useMessage();
 const readers = ref<Array<{ userId?: string; userName?: string; userAvatar?: string }>>([]);
 const loading = ref(false);
@@ -30,11 +34,18 @@ const currentUserId = computed(() => String(getCurrentUserId() || ''));
 const readCount = computed(() => readers.value.length);
 const isRead = computed(() => {
   if (!props.isGroup) {
+    // 20261204-chenweihua：以消息自身的已读态为准（对方阅读后后端会推 msg_state，
+    // 归一化时写入 readState=1 / isRead=true）；读记录接口只作补充，
+    // 否则对方早已阅读、接口还没查到记录时会一直显示「未读」。
+    const state = String(props.message.readState ?? '');
+    if (state === '1' || props.message.isRead === true) return true;
     // 单聊：对方是否已读（列表里出现非自己的读者）
     return readers.value.some(r => String(r.userId || '') !== currentUserId.value);
   }
   return readCount.value > 0;
 });
+
+watch(isRead, value => emit('readChange', value), { immediate: true });
 
 const fetchReadInfo = async () => {
   if (!props.message.msgId) return;
