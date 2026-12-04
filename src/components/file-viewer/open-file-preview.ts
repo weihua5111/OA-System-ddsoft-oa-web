@@ -217,6 +217,25 @@ function isOfficeFileName(name: string): boolean {
 }
 
 /**
+ * 20261204-chenweihua：记录「这份文件刚刚在新浏览器窗口里打开过」。
+ *
+ * <p>踩过的坑：同一次点击会被全局拦截器与业务侧入口各处理一次，或业务先同步开窗、
+ * await 之后又补一次预览 —— 第一次新标签页打开成功，第二次被浏览器当重复弹窗拦下，
+ * 于是回退成站内弹框，用户看到「新窗口和弹框同时出现」。</p>
+ *
+ * <p>判等不能用地址：同一个文件在不同入口会拿到 `/im/x.docx`、`/api/file/...` 等不同写法。
+ * 这里用最稳定的「库表 ID / 归一后的文件名」，只要这份文件刚开过新窗口，
+ * 其它入口在记忆窗口内一律不再往本窗口弹框 —— 即「新窗口开了，本窗口就不弹框」。</p>
+ */
+const WINDOW_OPEN_MEMORY_MS = 3000;
+const windowOpenedAt = new Map<string, number>();
+
+/** 文件身份：有库表 ID 用 ID，否则用归一后的文件名（跨入口最稳定的两个维度） */
+function fileIdentity(opts: OpenFilePreviewOptions, payload: ReturnType<typeof buildPreviewPayload>): string {
+  return payload.hasFileId ? `id:${opts.fileId}` : `name:${payload.name}`;
+}
+
+/**
  * 20261126-chenweihua：只尝试新标签页打开，不碰站内弹层状态；返回 false 表示本次不该/开不出来。
  *
  * <p><b>为什么要单独暴露</b>：window.open 必须发生在用户手势的同步调用栈里，
@@ -231,21 +250,13 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
   if (!isOfficeFileName(payload.name)) return false;
   if (isDocumentOnlyUrl(payload.raw) || isDocumentOnlyUrl(payload.viewer)) return false;
   const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
-  return win !== null;
+  if (win === null) return false;
+  // 记住这次成功开窗，同一份文件的其它入口在记忆窗口内不再往本窗口弹框
+  if (windowOpenedAt.size > 50) windowOpenedAt.clear();
+  windowOpenedAt.set(fileIdentity(opts, payload), Date.now());
+  return true;
 }
 
-/**
- * 20261204-chenweihua：同一次点击的重复打开去重。
- *
- * <p>踩过的坑：全局自动预览拦截器与业务侧自己的点击入口会各调一次 openFilePreview，
- * Office 文档的表现是「第一个新标签页正常打开，第二个被浏览器当重复弹窗拦截后回退成站内弹框」
- * ——用户看到新窗口和弹框同时出现。这里做两道闸：
- * ① 同一次点击（同一个宏任务内）只认第一次，第二个入口直接丢弃；
- * ② 极短时间窗内同一份文件（按归一后的地址+文件名判等）也只认第一次，兼容跨入口延时调用。</p>
- */
-const OPEN_DEDUPE_MS = 300;
-let lastOpenKey = '';
-let lastOpenAt = 0;
 /** 同一次点击内的重复调用闸门：本轮事件结束后自动放开 */
 let openingInSameTick = false;
 
@@ -267,32 +278,31 @@ let openingInSameTick = false;
  * 20261204-chenweihua：一句话口径 —— 只要新浏览器窗口成功打开了，本窗口就不弹框。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
-  // 同一次点击可能被全局拦截器与业务侧点击入口各触发一次，只认第一次：
-  // 否则 Office 文件会「先弹新标签页、再因弹窗被拦回退成站内弹框」两份同时出现
+  // 同一次点击可能被全局拦截器与业务侧点击入口各触发一次，只认第一次
   if (openingInSameTick) return;
   openingInSameTick = true;
   queueMicrotask(() => {
     openingInSameTick = false;
   });
 
-  // 归一后的地址+文件名做 key：不同入口传的 fileName 可能一个带扩展名一个不带，不能直接比原始入参
   const payload = buildPreviewPayload(opts);
-  const key = `${payload.raw}|${payload.viewer}|${payload.name}`;
-  const now = Date.now();
-  if (key === lastOpenKey && now - lastOpenAt < OPEN_DEDUPE_MS) return;
-  lastOpenKey = key;
-  lastOpenAt = now;
+  const identity = fileIdentity(opts, payload);
 
   // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
   // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
   if (tryOpenFilePreviewWindow(opts)) {
-    // 20261204-chenweihua：新窗口已经打开了，本窗口就不要再留一份弹框。
-    // 只关「同一份文件」的弹框（比如上一次点击回退到弹层、这一屏还开着），别的文件不动。
-    if (state.show && (state.fileHref === payload.raw || state.viewerUrl === payload.viewer)) {
-      closeFilePreview();
-    }
+    // 20261204-chenweihua：新窗口已经打开了，本窗口就不该再留预览弹框（用户口径）。
+    // 这里无条件关掉本页弹框：它可能是上一次点击（弹窗被拦/非 Office）残留的那一份，
+    // 靠文件名比对经常对不上（旧残留的展示名可能被归一过），留着就成了「新窗口 + 弹框」并存。
+    if (state.show) closeFilePreview();
     return;
   }
+
+  // 新窗口刚刚替这份文件打开过（同一点击的另一个入口 / 业务 await 后的补调用）：
+  // 本窗口不再弹框，否则就是「新窗口 + 弹框」两份同时出现
+  const openedAt = windowOpenedAt.get(identity) ?? 0;
+  if (Date.now() - openedAt < WINDOW_OPEN_MEMORY_MS) return;
+
   openInPagePreview(opts);
 }
 
