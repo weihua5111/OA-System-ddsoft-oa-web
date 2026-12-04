@@ -198,16 +198,21 @@ onBeforeUnmount(() => {
     @keydown.enter.prevent="emit('click')"
     @keydown.space.prevent="emit('click')"
   >
-    <!-- 有未读消息且有头像时显示头像+徽章 -->
-    <div v-if="showAvatar" class="im-avatar-wrapper">
-      <div class="im-badge">
-        <span class="badge-count">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
-      </div>
-      <img :src="avatarUrl" class="im-avatar twinkle" alt="avatar" @error="onAvatarError" />
+    <!--
+      20261204-chenweihua：未读角标与头像解耦。
+      原来角标挂在「有头像」分支里，绝大多数账号没有头像 → 有消息时只剩静态图标，
+      既不闪也没有数字。现在只要有未读就显示角标，并在没有头像时让图标一起闪烁。
+    -->
+    <div v-if="unreadCount > 0" class="im-badge">
+      <span class="badge-count">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
     </div>
-    <!-- 无未读时显示固定图标 -->
+    <!-- 有未读且能取到真实头像时，用头像 + 闪烁提示 -->
+    <img v-if="showAvatar" :src="avatarUrl" class="im-avatar twinkle" alt="avatar" @error="onAvatarError" />
+    <!-- 其余情况显示固定图标；有未读时同步闪烁 -->
     <svg
+      v-else
       class="im-icon"
+      :class="{ twinkle: unreadCount > 0 }"
       viewBox="0 0 1024 1024"
       xmlns="http://www.w3.org/2000/svg"
       xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -252,13 +257,7 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-.im-avatar-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
+/* 未读角标：直接挂在悬浮球右上角（.im-box 是 position: fixed，子元素绝对定位以它为基准） */
 .im-badge {
   position: absolute;
   top: -4px;
