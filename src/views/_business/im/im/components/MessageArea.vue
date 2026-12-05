@@ -1330,7 +1330,14 @@ function onVisibleChange(entries: IntersectionObserverEntry[]) {
 /** 消息滚动容器：虚拟列表的根节点 / NScrollbar 内部的滚动元素 */
 function resolveScrollHost(): HTMLElement | null {
   if (useVirtualList.value) return (virtualListRef.value?.$el as HTMLElement) || null;
-  return (messageContainerRef.value?.scrollbarInstRef?.containerRef as HTMLElement) || null;
+  const scrollbar = messageContainerRef.value;
+  // naive-ui 内部字段名随版本变化，取不到时从组件根节点找真正的滚动容器，
+  // 否则可视已读拿不到容器 → 可见集合永远为空（表现为「点开会话也不标已读」）
+  const inner = scrollbar?.scrollbarInstRef?.containerRef as HTMLElement | undefined;
+  if (inner) return inner;
+  const root = scrollbar?.$el as HTMLElement | undefined;
+  if (!root) return null;
+  return (root.querySelector('.n-scrollbar-container') as HTMLElement) || root;
 }
 
 /** 把当前渲染出来的消息节点同步给观察器：新增的纳入观察，消失的取消观察 */
@@ -1413,6 +1420,11 @@ function flushVisibleRead() {
   if (document.hidden) return;
   const sessionId = String(currentSessionId.value || '');
   if (!sessionId) return;
+
+  // 20261206-chenweihua：上报前按几何位置重算一次可见集合。
+  // 400ms 去抖后 DOM 已经完成布局，这时算出来才准；放在 nextTick 里算，
+  // 历史消息刚插入时高度还是 0，会得到空集合 —— 表现就是「点开会话也不标已读」。
+  recomputeVisibleItems();
 
   const visibleKeys = new Set<string>();
   for (const el of Array.from(visibleItems)) {
