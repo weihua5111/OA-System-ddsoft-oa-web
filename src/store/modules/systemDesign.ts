@@ -2588,10 +2588,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const res = await markMessageRead({ fromUserId: toUserId, type: chatType, msgIds: fresh });
         if (!isOk(res)) throw new Error(res?.msg || res?.message || '可视已读回写失败');
         // 服务端按库口径算出剩余未读，直接覆盖本地角标，避免「减一」式的长期漂移。
-        // 拿不到数值（旧后端 / 空响应）时不动角标，宁可用本地乐观值也不要错清成 0。
-        const rawRemaining = (res as any)?.data;
-        const remaining =
-          rawRemaining === null || rawRemaining === undefined || rawRemaining === '' ? -1 : Number(rawRemaining);
+        // 20261205-chenweihua：request 拦截器已把 R 解包成 data，res 本身就是剩余未读数字；
+        // 但后端 data 为空时返回的是整个 R 对象。两种形态都要能读出数字，
+        // 否则永远拿不到服务端值 —— 角标只靠本地乐观扣减，刷新后又会回到库里的真实未读。
+        const unpacked = res && typeof res === 'object' && 'data' in (res as any) ? (res as any).data : res;
+        const remaining = unpacked === null || unpacked === undefined || unpacked === '' ? -1 : Number(unpacked);
         if (Number.isFinite(remaining) && remaining >= 0) {
           session.badge = remaining;
           session.unRead = remaining;
