@@ -311,6 +311,10 @@ export function useWecomIm() {
         // 20261204-chenweihua：先恢复「当前/上次选中」会话的历史（一次请求即可出消息），
         // 其它会话的预热放后台跑，别让首屏多等 5 次历史请求。
         await store.restoreSelectedSessionFromServer();
+        // 20261205-chenweihua：首屏只是把「上次/第一个」会话直接展示出来（秒开），用户并没有主动点进来。
+        // 标记为被动展示：聊天区的可视置读会跳过它，未读数保持刚显示的值，不会「1 刚出现就被清成 0」。
+        // 用户点开会话、在消息区滚动或发消息后自动解除（见 store.setPassiveReadSession 的调用方）。
+        store.setPassiveReadSession(store.selectMsgIndex);
         store.preloadRecentSessionHistory(5).catch(err => console.warn('[useWecomIm] 会话历史预热失败:', err));
       })();
 
@@ -419,6 +423,9 @@ export function useWecomIm() {
 
   onUnmounted(() => {
     disconnectWs();
+    // 20261205-chenweihua：「被动展示」只服务 /wecom 首屏，离页即解除，
+    // 避免把限制带去浮动 IM 面板（在面板里看消息仍应正常标已读）。
+    store.setPassiveReadSession(null);
   });
 
   // ═══════════════════════════════════════════════

@@ -82,6 +82,12 @@ interface State {
   tabValue: string;
   selectMsgIndex: string | null;
   selectMsgType: string | null;
+  /**
+   * 20261205-chenweihua：首屏自动恢复展示、用户并没有主动进入的会话。
+   * 这类会话会把消息直接画在聊天区，但不能算「阅读」——可视置读对它一律跳过，
+   * 未读数保持用户刚看到的值，不会出现「1 → 0」的跳动。
+   */
+  passiveReadSessionId: string | null;
   messageList: any[];
   groupChatList: any[];
   selectGroupChatIndex: string | null;
@@ -636,6 +642,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       tabValue: savedState.tabValue || '1',
       selectMsgIndex: savedState.selectMsgIndex || null,
       selectMsgType: savedState.selectMsgType || null,
+      passiveReadSessionId: null,
       messageList: savedState.messageList || [],
       groupChatList: savedState.groupChatList || [],
       selectGroupChatIndex: null,
@@ -944,6 +951,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     async clickChat(data: any) {
       const targetId = String(data.id || data.toUserId || '');
       if (!targetId) return;
+      // 用户主动发起/进入会话 → 不再是「被动展示」，可视置读恢复正常
+      this.passiveReadSessionId = null;
 
       // 检查是否已存在于会话列表（使用标准化字符串 ID 匹配，因为同一个人只能有一个会话）
       const existingIndex = this.messageList.findIndex((m: any) => {
@@ -1030,6 +1039,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.isRobot = data.isRobot || false;
       this.isLeftCustom = false;
       this.leftCustomObj = {};
+      // 用户主动点开会话 → 解除「被动展示」，之后可视置读正常回写已读
+      this.passiveReadSessionId = null;
       this.saveStateToStorage();
 
       try {
@@ -1044,6 +1055,15 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     },
 
     // 设置会话列表
+    /**
+     * 20261205-chenweihua：登记「被动展示」的会话（首屏自动恢复/预选，用户没主动进来）。
+     * 这类会话消息会直接渲染在聊天区，但不算阅读：可视置读跳过它，未读数不会刚出现就被抹成 0。
+     * 用户点开会话、在消息区滚动或发消息时传 null 解除。
+     */
+    setPassiveReadSession(sessionId: string | null) {
+      this.passiveReadSessionId = sessionId ? String(sessionId) : null;
+    },
+
     /** 按会话 badge 重算全局未读（避免各处手写 reduce） */
     recomputeTotalUnread() {
       this.totalUnread = (this.messageList || []).reduce(
@@ -1991,6 +2011,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         if (!this.selectMsgIndex) {
           throw new Error('请先选择会话');
         }
+        // 在这个会话里发消息说明用户已经在参与对话 → 解除「被动展示」
+        this.passiveReadSessionId = null;
 
         // 获取当前用户信息（统一走 resolveCurrentUser，store 为准、sso_user 兜底）
         const current = resolveCurrentUser();
@@ -2526,6 +2548,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
      */
     async markVisibleMessagesRead(sessionId: string, msgIds: string[]) {
       if (!sessionId || !msgIds?.length) return false;
+      // 首屏自动恢复的会话只是「展示」出来，用户并没有主动进来看，不能替他清未读
+      if (this.passiveReadSessionId && String(sessionId) === String(this.passiveReadSessionId)) return false;
       const session = findSessionByAnyId(this.messageList, sessionId);
       if (!session) return false;
 

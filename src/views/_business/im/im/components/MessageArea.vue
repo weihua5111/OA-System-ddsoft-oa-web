@@ -1408,6 +1408,17 @@ function onPageVisibilityChange() {
   scheduleVisibleFlush();
 }
 
+/**
+ * 20261205-chenweihua：用户在消息区主动滚动/触摸 —— 说明他确实在看这个会话。
+ * 解除 store 的「被动展示」限制，并把当前可见的消息立刻补报已读。
+ * 只认 wheel/touchmove 这类用户输入：程序化滚到底部不会触发，避免首屏自动滚到底就被判成已读。
+ */
+function onUserReadIntent() {
+  if (!systemDesignStore.passiveReadSessionId) return;
+  systemDesignStore.setPassiveReadSession(null);
+  scheduleVisibleFlush();
+}
+
 function initVisibleReadObserver() {
   if (typeof IntersectionObserver !== 'undefined') {
     visibleObserver = new IntersectionObserver(onVisibleChange, { threshold: [0, 0.25, 0.5] });
@@ -1450,6 +1461,8 @@ onUnmounted(() => {
     role="button"
     tabindex="0"
     @click="closeContextMenu"
+    @wheel.passive="onUserReadIntent"
+    @touchmove.passive="onUserReadIntent"
     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
   >
