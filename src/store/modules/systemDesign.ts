@@ -2560,10 +2560,21 @@ export const useSystemDesignStore = defineStore('systemDesign', {
      */
     async markVisibleMessagesRead(sessionId: string, msgIds: string[]) {
       if (!sessionId || !msgIds?.length) return false;
-      // 首屏自动恢复的会话只是「展示」出来，用户并没有主动进来看，不能替他清未读
-      if (this.passiveReadSessionId && String(sessionId) === String(this.passiveReadSessionId)) return false;
       const session = findSessionByAnyId(this.messageList, sessionId);
       if (!session) return false;
+
+      // 首屏自动恢复 / 右键标为未读的会话只是「展示」出来，用户并没有主动进来看，不能替他清未读。
+      // 会话标识有好几种写法（会话主键 / sessionId / msgSessionId），任一命中都算同一个会话。
+      if (this.passiveReadSessionId) {
+        const passive = String(this.passiveReadSessionId);
+        if (
+          passive === String(sessionId) ||
+          passive === String(session.id || '') ||
+          passive === String(getMessageSessionId(session) || '')
+        ) {
+          return false;
+        }
+      }
 
       // 本页已上报过的消息不再重复请求：滚动会让同一批消息反复进出视口
       let reported = reportedVisibleReadMap.get(sessionId);

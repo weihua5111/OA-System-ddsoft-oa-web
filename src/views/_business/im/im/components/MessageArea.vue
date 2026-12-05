@@ -1361,6 +1361,44 @@ function scheduleObserveSync() {
   }, 120);
 }
 
+/**
+ * 20261205-chenweihua：按几何位置强制重算「当前视口里可见的消息节点」。
+ * <p>
+ * IntersectionObserver 只在可见状态**发生变化**时回调。用户点开会话、或在同一会话上重复点击时
+ * DOM 可能一点没变，观察器不会给任何 entry —— 这时即使去重缓存清干净了，也拿不到可上报的集合，
+ * 表现就是「右键标为未读后再点开会话，红点不动」。这里直接用节点与滚动容器的交集重算一遍，
+ * 判定口径与 isSeen 保持一致（露出过半，或露出高度足够看清）。
+ */
+function recomputeVisibleItems() {
+  const host = resolveScrollHost();
+  if (!host) return;
+  const hostRect = host.getBoundingClientRect();
+  if (hostRect.height <= 0) return;
+  // 先清掉已卸载的节点，避免它们继续占着可见集合
+  for (const el of Array.from(visibleItems)) {
+    if (!el.isConnected) visibleItems.delete(el);
+  }
+  for (const el of Array.from(host.querySelectorAll<HTMLElement>('[data-msg-id]'))) {
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) continue;
+    const visibleHeight = Math.min(rect.bottom, hostRect.bottom) - Math.max(rect.top, hostRect.top);
+    if (visibleHeight > 0 && (visibleHeight >= rect.height * 0.5 || visibleHeight >= VISIBLE_MIN_HEIGHT)) {
+      visibleItems.add(el);
+    } else {
+      visibleItems.delete(el);
+    }
+  }
+}
+
+/** 重扫观察器 + 强制重算可见集合 + 合并上报：显式操作（点开会话/标为未读）后调用 */
+function refreshVisibleRead() {
+  nextTick(() => {
+    syncObservedItems();
+    recomputeVisibleItems();
+    scheduleVisibleFlush();
+  });
+}
+
 function scheduleVisibleFlush() {
   if (visibleFlushTimer) return;
   visibleFlushTimer = window.setTimeout(() => {
@@ -1439,16 +1477,18 @@ watch(
         visibleFlushTimer = null;
       }
     }
-    nextTick(syncObservedItems);
+    // 20261205-chenweihua：历史加载完 / 新消息渲染后，重扫观察器并按几何位置重算可见集合并补报。
+    // 只靠观察器回调不够：同一会话 DOM 复用、可见状态没变化时它不会给任何 entry。
+    refreshVisibleRead();
   }
 );
 
 // 20261205-chenweihua：用户点开会话 / 右键标为未读后，store 会自增「重新判定」信号。
-// 可见状态没变化时 IntersectionObserver 不会回调，必须主动补报一次——
+// 可见状态没变化时 IntersectionObserver 不会回调，必须主动重算并补报一次——
 // 否则「标为未读后再点开会话」永远不会重新变已读（去重缓存已在 store 里清掉）。
 watch(
   () => systemDesignStore.visibleReadEpoch,
-  () => scheduleVisibleFlush()
+  () => refreshVisibleRead()
 );
 
 onUnmounted(() => {
