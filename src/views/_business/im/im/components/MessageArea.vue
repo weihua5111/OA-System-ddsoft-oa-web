@@ -1443,6 +1443,14 @@ watch(
   }
 );
 
+// 20261205-chenweihua：用户点开会话 / 右键标为未读后，store 会自增「重新判定」信号。
+// 可见状态没变化时 IntersectionObserver 不会回调，必须主动补报一次——
+// 否则「标为未读后再点开会话」永远不会重新变已读（去重缓存已在 store 里清掉）。
+watch(
+  () => systemDesignStore.visibleReadEpoch,
+  () => scheduleVisibleFlush()
+);
+
 onUnmounted(() => {
   visibleObserver?.disconnect();
   visibleObserver = null;

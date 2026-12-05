@@ -88,6 +88,12 @@ interface State {
    * 未读数保持用户刚看到的值，不会出现「1 → 0」的跳动。
    */
   passiveReadSessionId: string | null;
+  /**
+   * 20261205-chenweihua：可视已读的「重新判定」信号。
+   * 用户显式操作（点开会话、右键标为未读）后自增，聊天区据此重新上报可见消息，
+   * 否则 IntersectionObserver 在可见状态没变化时不会回调，点了也不会有任何回写。
+   */
+  visibleReadEpoch: number;
   messageList: any[];
   groupChatList: any[];
   selectGroupChatIndex: string | null;
@@ -643,6 +649,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       selectMsgIndex: savedState.selectMsgIndex || null,
       selectMsgType: savedState.selectMsgType || null,
       passiveReadSessionId: null,
+      visibleReadEpoch: 0,
       messageList: savedState.messageList || [],
       groupChatList: savedState.groupChatList || [],
       selectGroupChatIndex: null,
@@ -1041,6 +1048,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.leftCustomObj = {};
       // 用户主动点开会话 → 解除「被动展示」，之后可视置读正常回写已读
       this.passiveReadSessionId = null;
+      // 20261205-chenweihua：点击会话要能重新判定已读 ——
+      // ① 清掉「本页已上报」缓存：右键标为未读后这些 msgId 早被记过，不清就再也不会重报；
+      // ② 自增判定信号：可见状态没变时 IntersectionObserver 不会回调，必须主动触发一次上报。
+      reportedVisibleReadMap.clear();
+      this.visibleReadEpoch += 1;
       this.saveStateToStorage();
 
       try {
@@ -2644,6 +2656,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         });
         const ok = isOk(res);
         if (!ok) throw new Error(res?.msg || res?.message || '标记未读失败');
+        // 20261205-chenweihua：右键标为未读是用户显式意图，要保证「点开会话就能重新变已读」：
+        // ① 这批消息本页可能早已上报过已读，去重缓存必须清掉，否则点开也永远不会再上报；
+        // ② 消息此刻就在可视区，按「可视即已读」会立刻把红点抹掉，所以先按「被动展示」锁住，
+        //    等用户点开会话、在消息区滚动或发消息时再解除（解除后立即重新判定）。
+        reportedVisibleReadMap.clear();
+        this.passiveReadSessionId = getMessageSessionId(session) || String(sessionId);
         return true;
       } catch (e) {
         session.badge = prevBadge;
