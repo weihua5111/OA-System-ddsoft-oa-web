@@ -6,7 +6,8 @@
  * @author chenweihua
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { NButton, NImage, NImagePreview, NModal, NScrollbar, NSpace, useDialog } from 'naive-ui';
+import { NButton, NImage, NImagePreview, NInput, NModal, NScrollbar, NSelect, NSpace, useDialog } from 'naive-ui';
+import { submitMessageReport } from '@/service/api/im-social';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
@@ -142,6 +143,26 @@ const showNewMsgTip = ref(false);
 const contextMenuVisible = ref(false);
 const contextMenuPosition = ref({ x: 0, y: 0 });
 const contextMenuMessage = ref<Message | null>(null);
+
+/* ────────── 举报消息（20261206-chenweihua） ──────────
+ * 只允许举报他人发送的消息；被举报人与会话由后端按 msgId 反查落库，
+ * 前端只提交「消息 + 原因 + 补充说明」，不传 targetUserId，避免伪造举报对象。
+ */
+const reportVisible = ref(false);
+const reportMessage = ref<Message | null>(null);
+const reportReason = ref('spam');
+const reportDesc = ref('');
+const reportSubmitting = ref(false);
+
+/** 举报原因码与后端 ImMessageReportServiceImpl.REASONS 保持一致 */
+const REPORT_REASON_OPTIONS = [
+  { label: '垃圾广告', value: 'spam' },
+  { label: '色情低俗', value: 'porn' },
+  { label: '辱骂攻击', value: 'abuse' },
+  { label: '违法违规', value: 'illegal' },
+  { label: '侵犯隐私', value: 'privacy' },
+  { label: '其他', value: 'other' }
+];
 const showMultiSelect = ref(false);
 const selectedMessageIds = ref<string[]>([]);
 
@@ -1015,6 +1036,45 @@ function handleDelete(msg: Message) {
   });
 }
 
+/**
+ * 可举报判定：系统消息、自己发的消息、还没有服务端 ID 的本地消息都不能举报
+ * （后端按 msgId 反查消息行，没有 ID 时无从校验）。
+ */
+function canReportMessage(msg: any): boolean {
+  if (!msg || isSystemMessage(msg) || isMine(msg)) return false;
+  return Boolean(messageKey(msg));
+}
+
+/** 打开举报弹窗：每次重置为默认原因与空说明 */
+function openReportDialog(msg: Message) {
+  reportMessage.value = msg;
+  reportReason.value = 'spam';
+  reportDesc.value = '';
+  reportVisible.value = true;
+}
+
+/** 提交举报：同一人对同一条消息只允许一次，重复提交后端会拒绝 */
+async function submitReport() {
+  const msgId = messageKey(reportMessage.value);
+  if (!msgId || reportSubmitting.value) return;
+  reportSubmitting.value = true;
+  try {
+    const res: any = await submitMessageReport({
+      msgId,
+      reason: reportReason.value,
+      description: reportDesc.value.trim() || undefined
+    });
+    // flatRequest 断网/超时只会 resolve 成 { data: null, error }，必须显式判定
+    if (res?.error) throw res.error;
+    reportVisible.value = false;
+    window.$message?.success('举报已提交，我们会尽快处理');
+  } catch (err: any) {
+    window.$message?.error(err?.response?.data?.msg || '举报失败，请稍后重试');
+  } finally {
+    reportSubmitting.value = false;
+  }
+}
+
 function handleForward(msg: Message) {
   emit('forward', msg);
 }
@@ -1742,6 +1802,21 @@ onUnmounted(() => {
       >
         撤回
       </div>
+      <!-- 举报：仅他人发送的消息可举报（20261206-chenweihua） -->
+      <div
+        v-if="canReportMessage(contextMenuMessage!)"
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="
+          openReportDialog(contextMenuMessage!);
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+      >
+        举报
+      </div>
       <div
         class="context-menu-item danger"
         role="button"
@@ -1823,6 +1898,40 @@ onUnmounted(() => {
         </div>
       </div>
     </NModal>
+
+    <!-- 举报消息（20261206-chenweihua） -->
+    <NModal
+      :show="reportVisible"
+      preset="card"
+      title="举报消息"
+      style="width: 460px; max-width: 92vw"
+      @update:show="v => !v && (reportVisible = false)"
+    >
+      <div class="report-form">
+        <div class="report-field">
+          <span class="report-label">举报原因</span>
+          <NSelect v-model:value="reportReason" :options="REPORT_REASON_OPTIONS" size="small" />
+        </div>
+        <div class="report-field">
+          <span class="report-label">补充说明</span>
+          <NInput
+            v-model:value="reportDesc"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="500"
+            show-count
+            placeholder="选填，可说明具体情况，便于核查"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton size="small" @click="reportVisible = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="reportSubmitting" @click="submitReport">提交举报</NButton>
+        </NSpace>
+      </template>
+    </NModal>
   </div>
 </template>
 
@@ -1887,6 +1996,24 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 13px;
+}
+
+/* 举报消息弹窗 */
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.report-label {
+  font-size: 12.5px;
+  color: var(--text-3, #909399);
 }
 
 .context-menu {

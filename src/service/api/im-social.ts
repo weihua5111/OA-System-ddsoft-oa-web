@@ -200,3 +200,41 @@ export function getSensitiveWordConfig() {
     method: 'get'
   });
 }
+
+/** 黑名单（20261206-chenweihua）：拦截对方发来的单聊消息 */
+
+/** 拉黑用户（幂等） */
+export function addBlacklist(targetUserId: string) {
+  return request({
+    url: '/fe/im/blacklist/add',
+    method: 'post',
+    params: { targetUserId }
+  });
+}
+
+/** 解除拉黑（幂等） */
+export function removeBlacklist(targetUserId: string) {
+  return request({
+    url: '/fe/im/blacklist/remove',
+    method: 'delete',
+    params: { targetUserId }
+  });
+}
+
+/** 当前用户是否已拉黑目标用户 */
+export function checkBlacklist(targetUserId: string) {
+  return request({
+    url: '/fe/im/blacklist/check',
+    method: 'get',
+    params: { targetUserId }
+  });
+}
+
+/** 举报消息（20261206-chenweihua）：被举报人/会话由后端按 msgId 反查，前端只传消息与原因 */
+export function submitMessageReport(params: { msgId: string; reason: string; description?: string }) {
+  return request({
+    url: '/fe/im/report/submit',
+    method: 'post',
+    params
+  });
+}

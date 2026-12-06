@@ -11,6 +11,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
+import { addBlacklist, checkBlacklist, removeBlacklist } from '@/service/api/im-social';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { formatDateTime } from '@/utils/format';
 import { safeOpenUrl } from '@/utils/safeUrl';
@@ -234,6 +235,49 @@ async function copyText(text: string) {
 /* ────────── 群聊信息（微信群风格） ────────── */
 const store = useSystemDesignStore();
 const message = useMessage();
+
+/* ────────── 单聊隐私：拉黑（20261206-chenweihua） ──────────
+ * 拉黑后对方发来的单聊消息会被后端拒收（提示「对方拒收了你的消息」），群聊不受影响。
+ * 状态按对端用户ID随会话切换重新查询，避免切换会话后按钮沿用上一个用户的状态。
+ */
+const blocked = ref(false);
+const blockLoading = ref(false);
+
+watch(
+  peerIdForStatus,
+  async uid => {
+    blocked.value = false;
+    if (!uid) return;
+    try {
+      const res: any = await checkBlacklist(uid);
+      // flatRequest 断网/超时只会 resolve 成 { data: null, error }，必须显式判定
+      if (res?.error) return;
+      blocked.value = Boolean(res?.data ?? res);
+    } catch {
+      // 查询失败按「未拉黑」展示，不阻断面板其余内容
+    }
+  },
+  { immediate: true }
+);
+
+/** 拉黑 / 解除拉黑（按钮状态由 blocked 决定，请求期间禁用防重复点击） */
+async function toggleBlock() {
+  const uid = peerIdForStatus.value;
+  if (!uid || blockLoading.value) return;
+  blockLoading.value = true;
+  const next = !blocked.value;
+  try {
+    const res: any = next ? await addBlacklist(uid) : await removeBlacklist(uid);
+    if (res?.error) throw res.error;
+    blocked.value = next;
+    message.success(next ? $t('wecom.blockSuccess') : $t('wecom.unblockSuccess'));
+  } catch (err: any) {
+    // 后端 R.fail 的文案在 response.data.msg；err.message 只是 flatRequest 的通用英文串
+    message.error(err?.response?.data?.msg || (next ? $t('wecom.blockFailed') : $t('wecom.unblockFailed')));
+  } finally {
+    blockLoading.value = false;
+  }
+}
 
 /** 群成员展示模型 */
 interface GroupMemberView {
@@ -1281,6 +1325,25 @@ async function backfillGroupFiles() {
       </div>
     </div>
 
+    <!-- 隐私设置（仅单聊，20261206-chenweihua）：拉黑后对方无法再给你发单聊消息 -->
+    <div v-if="!isGroup" class="panel-section">
+      <div class="section-title">{{ $t('wecom.privacyTitle') }}</div>
+      <div class="section-grid">
+        <div class="grid-row">
+          <span class="grid-label">{{ $t('wecom.blockUser') }}</span>
+          <NPopconfirm placement="top" @positive-click="toggleBlock">
+            <template #trigger>
+              <NButton size="tiny" ghost :type="blocked ? 'default' : 'error'" :loading="blockLoading">
+                {{ blocked ? $t('wecom.unblockUser') : $t('wecom.blockUserAction') }}
+              </NButton>
+            </template>
+            {{ blocked ? $t('wecom.unblockConfirm') : $t('wecom.blockConfirm') }}
+          </NPopconfirm>
+        </div>
+      </div>
+      <div class="block-hint">{{ blocked ? $t('wecom.blockHintOn') : $t('wecom.blockHintOff') }}</div>
+    </div>
+
     <!--
       「实时状态与设备」弹框（20261022）：
       点击头部在线状态后打开。MyDevicesPanel 用 naive 默认的 display-directive="if"，
@@ -1529,6 +1592,14 @@ async function backfillGroupFiles() {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 190px;
+}
+
+/* 拉黑提示（仅单聊隐私区） */
+.block-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-3);
 }
 
 /* 复制按钮 */
