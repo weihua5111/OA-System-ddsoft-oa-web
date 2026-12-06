@@ -7,14 +7,25 @@ import { RefreshOutline } from '@vicons/ionicons5';
 // 20261127-chenweihua：模板 <Draggable> 在用，禁删（lint 曾误判未使用导致卡片整块不渲染）
 import Draggable from 'vuedraggable';
 import { pmIterationApi, pmTaskApi } from '@/service/api/pm';
-import type { PmIteration, PmTask } from '@/types/api/pm';
+import { usePmStore } from '@/store';
+import type { PmConfig, PmIteration, PmTask } from '@/types/api/pm';
 import TaskDrawer from '@/views/pm/components/TaskDrawer.vue';
 import KanbanCard from '../components/kanban/KanbanCard.vue';
 import { pmErrText } from '../components/kanban/types';
 import type { KanbanColumn, KanbanDragEndEvent, KanbanLane } from '../components/kanban/types';
+import { legalTransitions, statusName } from '../components/task/taskShared';
 
 const props = defineProps<{ projectId: string }>();
 const message = useMessage();
+const pmStore = usePmStore();
+
+/**
+ * 20261206-chenweihua：项目工作流配置，只用于拖卡前的合法性预判。
+ * 产品上不允许的跃迁（配置里没有这条边）在拖完当刻就给友好提示并回弹，
+ * 不再把请求丢给后端——后端拒绝时提示用的是状态 key（doing/closed），可读性差，
+ * 且会被 GlobalExceptionHandler 当成 ERROR 打日志。
+ */
+const config = ref<PmConfig | null>(null);
 
 const loading = ref(false);
 const loadFailed = ref(false);
@@ -113,7 +124,45 @@ function onDragEnd(evt: KanbanDragEndEvent) {
     applyRank(taskId, evt.to, evt.item);
     return;
   }
+  // 20261206-chenweihua：配置里没有这条跃迁时，先给友好提示并回弹，不调后端
+  const itemType = itemTypeOf(taskId);
+  if (!canTransition(fromStatus, toStatus, itemType)) {
+    message.warning(
+      `当前工作流不允许从「${statusName(config.value, itemType, fromStatus)}」流转到「${statusName(
+        config.value,
+        itemType,
+        toStatus
+      )}」，请按流程顺序操作`
+    );
+    load();
+    return;
+  }
   applyTransition(taskId, toStatus);
+}
+
+/** 拖卡后按任务ID反查工作项类型（看板行数据自带 itemType，取不到时按默认 task 处理） */
+function itemTypeOf(taskId: string): string {
+  for (const col of columns.value) {
+    const card = (col.cards ?? []).find(c => String(c.id) === String(taskId));
+    if (card?.itemType) return card.itemType;
+  }
+  return 'task';
+}
+
+/**
+ * 20261206-chenweihua：前端预判目标列是否可达。
+ * 判定口径刻意只看「配置里有没有 from → to 这条边」，不在这里过滤角色：
+ * 成员/角色接口没取到时会返回空角色，按角色判会把合法操作误拦；
+ * 角色不匹配仍交给后端拒绝（提示的是「当前角色无权执行该状态流转」）。
+ * 配置或该工作项类型的工作流还没加载出来时一律放行，仍由后端兜底。
+ */
+function canTransition(from: string, to: string, itemType: string): boolean {
+  if (!config.value) return true;
+  const workflow = config.value.workflow?.[itemType];
+  if (!workflow?.transitions?.length) return true;
+  return legalTransitions({ config: config.value, itemType, from, roleCodes: [], isSuper: true }).some(
+    t => String(t.to) === String(to)
+  );
 }
 
 /** 拖卡=状态跃迁；失败（非法跃迁）原文提示 + 刷新回弹 */
@@ -154,6 +203,16 @@ async function applyRank(taskId: string, cellEl: HTMLElement, itemEl: HTMLElemen
 onMounted(() => {
   load();
   loadIterations();
+  // 20261206-chenweihua：取项目工作流配置（store 内有缓存，与任务列表/抽屉同一份）。
+  // 失败不阻塞看板：config 为空时拖卡校验直接放行，仍由后端兜底。
+  pmStore
+    .loadConfig(props.projectId)
+    .then(c => {
+      config.value = c || null;
+    })
+    .catch(() => {
+      config.value = null;
+    });
 });
 </script>
 
