@@ -169,7 +169,9 @@ export const pmTaskApi = {
     request<PmTask[]>({ url: '/pm/task/calendar', method: 'get', params: { projectId, month } }),
   schedule: (projectId: string) => request<Q>({ url: '/pm/task/schedule', method: 'post', data: { projectId } }),
   activities: (id: string, params?: Q) =>
-    request<PmPageResult<PmActivity>>({ url: `/pm/task/${id}/activities`, method: 'get', params })
+    request<PmPageResult<PmActivity>>({ url: `/pm/task/${id}/activities`, method: 'get', params }),
+  /** 项目任务全量补同步到任务中心（历史数据一次性补齐，幂等；详情入口跳转前兜底调用） */
+  syncProject: (projectId: string) => request<number>({ url: `/pm/task/sync-project/${projectId}`, method: 'post' })
 };
 
 /* 迭代 / 基线 */
@@ -230,6 +232,8 @@ export const pmRateApi = {
 
 export const pmRiskApi = {
   page: (params?: Q) => request<PmPageResult<PmRisk>>({ url: '/pm/risk/page', method: 'get', params }),
+  /** 20261206-chenweihua：总览跨项目高分风险，后端按可见性过滤 */
+  topRed: (limit = 5) => request<PmRisk[]>({ url: '/pm/risk/top-red', method: 'get', params: { limit } }),
   detail: (id: string) => request<PmRisk>({ url: `/pm/risk/${id}`, method: 'get' }),
   create: (body: Q) => request<string>({ url: '/pm/risk', method: 'post', data: body }),
   update: (body: Q) => request<number>({ url: '/pm/risk', method: 'put', data: body }),
@@ -439,6 +443,8 @@ export const pmSearchApi = {
 
 export const pmMyApi = {
   tasks: (params?: Q) => request<PmPageResult<PmTask>>({ url: '/pm/my/tasks', method: 'get', params }),
+  /** 20261206-chenweihua：总览今日关注专用，与 dashboard 数字同源 */
+  dueTasks: (params?: Q) => request<PmPageResult<PmTask>>({ url: '/pm/my/due-tasks', method: 'get', params }),
   approvals: () => request<Q>({ url: '/pm/my/approvals', method: 'get' }),
   dashboard: () => request<Q>({ url: '/pm/my/dashboard', method: 'get' })
 };
