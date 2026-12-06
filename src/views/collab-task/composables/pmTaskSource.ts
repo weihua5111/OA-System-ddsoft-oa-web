@@ -121,3 +121,30 @@ export async function fetchPmMembers(taskId: string): Promise<{ participants: st
     (list || []).map(u => u.userName || u.userId || '').filter(Boolean);
   return { participants: names(detail?.participants), watchers: names(detail?.watchers) };
 }
+
+/** 项目任务依赖候选：同项目任务（排除自身），供「添加前置」下拉使用 */
+export async function fetchPmDependencyOptions(
+  projectId: string,
+  selfId: string
+): Promise<{ label: string; value: string }[]> {
+  const page = await pmTaskApi.page({ projectId, pageNum: 1, pageSize: 500 });
+  return (page?.rows || [])
+    .filter(t => String(t.id) !== String(selfId))
+    .map(t => ({ label: `${t.taskCode || t.taskNo || ''} ${t.title}`.trim(), value: String(t.id) }));
+}
+
+/** 新增项目任务依赖：当前任务作为后继（succId），依赖存 pm_task_dep，甘特/排程据此计算 */
+export async function addPmDependency(body: {
+  projectId: string;
+  predId: string;
+  succId: string;
+  depType: string;
+  lagDays: number;
+}): Promise<void> {
+  await pmTaskApi.addDep({ ...body });
+}
+
+/** 移除项目任务依赖（pm_task_dep 主键） */
+export async function removePmDependency(id: string): Promise<void> {
+  await pmTaskApi.removeDep(id);
+}

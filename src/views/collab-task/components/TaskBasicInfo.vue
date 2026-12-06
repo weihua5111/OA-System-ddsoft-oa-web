@@ -22,8 +22,10 @@ import {
   NSlider,
   NSpace,
   NTag,
+  NUpload,
   useMessage
 } from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import {
   ensureUserNames,
   fetchTaskAttachments,
@@ -34,6 +36,8 @@ import {
 } from '@/service/api/collab-task';
 import { fetchObjectives } from '@/service/api/okr';
 import { fetchProjectList } from '@/service/api/project';
+import { pmAttachmentApi } from '@/service/api/pm';
+import { uploadToHref } from '@/service/api/unified-upload';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import type { Task, TaskAttachment, TaskInput } from '@/types/api/collab-task';
@@ -106,6 +110,58 @@ async function onAttachmentClick(att: TaskAttachment): Promise<void> {
     return;
   }
   previewAttachment(att);
+}
+
+/**
+ * 项目任务附件上传（20261206-chenweihua）。
+ * 原先入口在 PM 任务详情的「附件」面板，抽屉合并后入口消失；这里补回最小上传能力：
+ * 走统一上传指南拿 fileHref，再写 pm_attachment，项目页与统一详情看到同一份。
+ */
+const pmUploading = ref(false);
+const PM_ATTACH_MAX = 50 * 1024 * 1024;
+
+async function onPmUpload({ file, onFinish, onError }: UploadCustomRequestOptions): Promise<void> {
+  const raw = file.file;
+  if (!raw) {
+    onError();
+    return;
+  }
+  if (raw.size > PM_ATTACH_MAX) {
+    message.error('附件大小不能超过 50MB');
+    onError();
+    return;
+  }
+  pmUploading.value = true;
+  try {
+    const info = await uploadToHref(raw, 'oaproject');
+    await pmAttachmentApi.create({
+      projectId: props.task.projectId,
+      targetType: 'task',
+      targetId: props.task.id,
+      fileHref: info.fileHref,
+      fileName: info.fileName || raw.name,
+      fileSize: info.fileSize || raw.size
+    });
+    attachments.value = (await fetchPmAttachments(props.task.id).catch(() => null)) || [];
+    message.success('附件已上传');
+    onFinish();
+  } catch {
+    // 全局请求层已提示
+    onError();
+  } finally {
+    pmUploading.value = false;
+  }
+}
+
+/** 删除项目任务附件（pm_attachment 主键） */
+async function removePmAttachment(id: string): Promise<void> {
+  try {
+    await pmAttachmentApi.remove(id);
+    attachments.value = (await fetchPmAttachments(props.task.id).catch(() => null)) || [];
+    message.success('附件已删除');
+  } catch {
+    // 全局请求层已提示
+  }
 }
 
 /** 参与人/抄送人/监控人姓名（缺失映射时由 userNameOf 回退为「用户N」） */
@@ -365,11 +421,18 @@ watch(() => props.task?.id, load, { immediate: true });
     <NDescriptionsItem v-if="task.acceptanceCriteria?.length" label="验收标准" :span="3">
       <div v-for="(c, i) in task.acceptanceCriteria" :key="i">{{ i + 1 }}. {{ c }}</div>
     </NDescriptionsItem>
-    <NDescriptionsItem v-if="attachments.length" label="附件" :span="3">
+    <NDescriptionsItem v-if="attachments.length || isPm" label="附件" :span="3">
       <NSpace :size="4" wrap>
-        <a v-for="a in attachments" :key="a.id" :href="a.fileUrl" @click.prevent="onAttachmentClick(a)">
-          <NTag size="small" :bordered="false" type="info">{{ a.fileName }}</NTag>
-        </a>
+        <template v-for="a in attachments" :key="a.id">
+          <a :href="a.fileUrl" @click.prevent="onAttachmentClick(a)">
+            <NTag size="small" :bordered="false" type="info">{{ a.fileName }}</NTag>
+          </a>
+          <!-- 项目任务附件可删除（原 PM 详情附件面板的能力） -->
+          <NButton v-if="isPm" size="tiny" text type="error" @click="removePmAttachment(a.id)">删除</NButton>
+        </template>
+        <NUpload v-if="isPm" :custom-request="onPmUpload" :show-file-list="false" :disabled="pmUploading">
+          <NButton size="tiny" text type="primary" :loading="pmUploading">上传附件</NButton>
+        </NUpload>
       </NSpace>
     </NDescriptionsItem>
 

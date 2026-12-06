@@ -70,11 +70,14 @@ import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import {
   addPmComment,
+  addPmDependency,
   fetchPmComments,
+  fetchPmDependencyOptions,
   fetchPmLogs,
   fetchPmRelations,
   fetchPmWorklogs,
-  isPmTask
+  isPmTask,
+  removePmDependency
 } from '@/views/collab-task/composables/pmTaskSource';
 import CommentList from '@/views/collab-task/components/CommentList.vue';
 import TaskBasicInfo from '@/views/collab-task/components/TaskBasicInfo.vue';
@@ -109,6 +112,25 @@ const isOwner = computed(() => {
  * 参与人/附件由 TaskBasicInfo 内部按同一判据取数。
  */
 const pmTask = computed(() => isPmTask(task.value));
+
+/**
+ * 项目任务依赖维护（20261206-chenweihua）：原先入口在 PM 任务详情抽屉的「依赖」面板，
+ * 抽屉合并到本页后入口消失，而依赖是项目甘特/排程（FS/SS/FF/SF + 滞后天数）的输入，
+ * 因此在本页「关联关系」标签内补回最小维护能力（添加前置 / 移除）。
+ */
+const depForm = ref<{ predId: string | null; depType: string; lagDays: number }>({
+  predId: null,
+  depType: 'FS',
+  lagDays: 0
+});
+const depOptions = ref<{ label: string; value: string }[]>([]);
+const depSaving = ref(false);
+const depTypeOptions = [
+  { label: 'FS 完成-开始', value: 'FS' },
+  { label: 'SS 开始-开始', value: 'SS' },
+  { label: 'FF 完成-完成', value: 'FF' },
+  { label: 'SF 开始-完成', value: 'SF' }
+];
 /**
  * 报告提交类任务（如「月度报告提交」）走整页报告布局 ReportTaskDetail，
  * 其余任务保持原通用详情不动。识别口径：类型文案 / category / 报告自定义字段三者命中其一。
@@ -226,6 +248,8 @@ async function load() {
     costs.value = costsData;
     relations.value = relationsData;
     comments.value = commentsData;
+    // 项目任务预热「添加前置」下拉：同项目其它任务；接口失败不影响详情
+    if (pm) loadDepOptions();
   } catch (e) {
     task.value = null;
     parentTask.value = null;
@@ -343,6 +367,57 @@ async function onLikeComment(id: string) {
   if (pmTask.value) return;
   await likeComment(id);
   comments.value = (await fetchComments(task.value.id)).data;
+}
+
+/** 项目任务依赖候选：同项目其它任务（PM 接口）；失败静默，下拉为空即可 */
+function loadDepOptions() {
+  const t = task.value;
+  if (!t || !isPmTask(t)) return;
+  fetchPmDependencyOptions(t.projectId, t.id)
+    .then(list => {
+      depOptions.value = list;
+    })
+    .catch(() => undefined);
+}
+
+/** 添加前置依赖：当前任务为后继，落 pm_task_dep 后重取列表 */
+async function addPmDep() {
+  const t = task.value;
+  if (!t || !depForm.value.predId) {
+    message.warning('请选择前置任务');
+    return;
+  }
+  depSaving.value = true;
+  try {
+    await addPmDependency({
+      projectId: t.projectId,
+      predId: depForm.value.predId,
+      succId: t.id,
+      depType: depForm.value.depType,
+      lagDays: depForm.value.lagDays || 0
+    });
+    relations.value = await fetchPmRelations(t.id);
+    depForm.value.predId = null;
+    depForm.value.lagDays = 0;
+    message.success('依赖已添加');
+  } catch {
+    // 全局请求层已提示
+  } finally {
+    depSaving.value = false;
+  }
+}
+
+/** 移除依赖（pm_task_dep 主键） */
+async function removePmDep(id: string) {
+  const t = task.value;
+  if (!t) return;
+  try {
+    await removePmDependency(id);
+    relations.value = await fetchPmRelations(t.id);
+    message.success('依赖已移除');
+  } catch {
+    // 全局请求层已提示
+  }
 }
 
 /** 工时审批（P1-07）：通过直接落库，驳回需填原因 */
@@ -535,6 +610,22 @@ async function confirmRejectWorklog() {
 
         <!-- 关联关系 -->
         <NTabPane name="relation" tab="关联关系">
+          <!-- 项目任务依赖维护（20261206-chenweihua）：还原 PM 依赖面板入口，依赖是甘特/排程的输入 -->
+          <NSpace v-if="pmTask" :size="6" align="center" style="padding-bottom: 8px">
+            <NSelect
+              v-model:value="depForm.predId"
+              :options="depOptions"
+              filterable
+              size="small"
+              placeholder="选择前置任务"
+              style="width: 240px"
+            />
+            <NSelect v-model:value="depForm.depType" :options="depTypeOptions" size="small" style="width: 130px" />
+            <NInputNumber v-model:value="depForm.lagDays" size="small" style="width: 110px" :min="-365" :max="365">
+              <template #suffix>天</template>
+            </NInputNumber>
+            <NButton size="small" type="primary" :loading="depSaving" @click="addPmDep">添加前置</NButton>
+          </NSpace>
           <div
             v-for="r in relations"
             :key="r.id"
@@ -554,6 +645,9 @@ async function confirmRejectWorklog() {
             <!-- 20261206-chenweihua：项目任务依赖在 PM 侧是 FS/SS/FF/SF + 滞后天数，用 targetTitle 承载 -->
             <NTag v-if="r.targetTitle" size="small" :bordered="false" type="warning">{{ r.targetTitle }}</NTag>
             <NText v-if="r.refNo" depth="3" style="margin-left: auto">外部单据：{{ r.refType }} #{{ r.refNo }}</NText>
+            <NButton v-if="pmTask" size="tiny" text type="error" style="margin-left: auto" @click="removePmDep(r.id)">
+              移除
+            </NButton>
           </div>
           <NEmpty v-if="!relations.length" description="暂无关联" />
         </NTabPane>
