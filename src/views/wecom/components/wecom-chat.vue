@@ -907,11 +907,15 @@ const statusLabelMap: Record<string, string> = {
     </NModal>
 
     <!-- 20260901-新增：转发弹窗（MessageArea 的"转发 / 多选逐条 / 多选合并"emit 触发） -->
+    <!--
+ 20261206-chenweihua：session-name 传原会话对方名称（合并转发标题要用），
+         from-name 不传，由弹窗内部按登录态取当前用户名（原来错误地把对方名称当成了发送者）。 
+-->
     <ForwardDialog
       v-model:visible="forwardDialogVisible"
       :messages="forwardMessages"
       :mode="forwardMode"
-      :from-name="activeSessionName"
+      :session-name="activeSessionName"
     />
   </div>
 </template>

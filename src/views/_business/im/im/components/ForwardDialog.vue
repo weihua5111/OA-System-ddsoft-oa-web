@@ -241,6 +241,33 @@ async function executeForward(users: UserItem[]) {
   try {
     const forwardMode = props.mode === 'merge' ? 'merge' : 'single';
 
+    /**
+     * 20261206-chenweihua：逐条核对后端结果，避免「假成功」。
+     * flatRequest 只在业务码失败时抛错，断网/超时会 resolve 成 { data: null, error }，
+     * 原来直接 await 后统一提示「转发成功」，用户以为发出去了，实际一条都没到。
+     * 另外刻意不传原消息 msgId：后端 send 会把 msgId 当作 clientMsgId 做幂等键，
+     * 多接收人循环时第 2 条会被判定为「重复的消息请求」直接返回第 1 条，
+     * 等于只转发给了第一个人。
+     */
+    let sentCount = 0;
+    let failedCount = 0;
+    const sendForward = async (payload: Record<string, unknown>) => {
+      try {
+        const res: any = await request({ url: '/fe/im/message/send', method: 'post', data: payload });
+        if (res?.error) throw res.error;
+        sentCount += 1;
+        // 后端只把消息推给接收方，发送者本地收不到回显：
+        // 把落库结果直接并入本地会话，转发后立刻能看到消息与新建的会话（addMessageToSession 按 msgId 去重）
+        const dto = res?.data;
+        if (dto && typeof dto === 'object' && dto.msgId) {
+          systemDesignStore.addMessageToSession(dto);
+        }
+      } catch (e) {
+        failedCount += 1;
+        console.warn('[ForwardDialog] 单条转发失败:', e);
+      }
+    };
+
     for (const user of users) {
       const toUserId = String(user.id ?? '').trim();
       const chatType = user.type || 'friend';
@@ -250,12 +277,11 @@ async function executeForward(users: UserItem[]) {
 
       if (forwardMode === 'merge') {
         const date = Date.now();
-        // 标题用原始会话的参与者名称
-        // sessionName = 原始对话的对方(A), fromName = 当前用户(B)
-        // 标题应该是 "A与B的聊天记录"
-        const originalFromName = props.sessionName || '未知';
-        const originalToName = props.fromName || '我';
-        const toName = user.name || user.username || '好友';
+        // 合并转发的标题是「原会话参与者」的聊天记录：对方(props.sessionName) 与 当前用户(props.fromName)。
+        // 原代码此处直接引用未声明的 fromName（脚本里必须取 props.），一进合并分支就抛
+        // ReferenceError 并被外层 catch 成「转发失败」，该功能实际不可用。
+        const fromName = props.fromName || getCurrentUserName() || '我';
+        const titleFrom = props.sessionName || fromName;
 
         // 预加载所有消息发送者的用户信息
         const uniqueFromIds = [
@@ -279,10 +305,10 @@ async function executeForward(users: UserItem[]) {
         }
 
         const mergePayload = {
-          title: `${fromName}与${toName}的聊天记录`,
+          title: `${titleFrom}与${fromName}的聊天记录`,
           createdAt: date,
-          from: fromName,
-          to: toName,
+          from: titleFrom,
+          to: fromName,
           items: selectedMessages.value.map(msg => {
             // 根据 contentType 和文件字段综合判断类型
             const contentType = normalizeContentType(msg.contentType);
@@ -325,11 +351,7 @@ async function executeForward(users: UserItem[]) {
           fileUrl: ''
         };
 
-        await request({
-          url: '/fe/im/message/send',
-          method: 'post',
-          data: payload
-        });
+        await sendForward(payload);
         continue;
       }
 
@@ -358,15 +380,20 @@ async function executeForward(users: UserItem[]) {
           payload.duration = Math.round(durationNum);
         }
 
-        await request({
-          url: '/fe/im/message/send',
-          method: 'post',
-          data: payload
-        });
+        await sendForward(payload);
       }
     }
 
-    message.success('转发成功');
+    // 只要有一条成功就刷新会话列表；全失败时保留弹窗，用户可直接重试
+    if (sentCount === 0) {
+      message.error('转发失败，请稍后重试');
+      return;
+    }
+    if (failedCount > 0) {
+      message.warning(`部分转发失败：成功 ${sentCount} 条，失败 ${failedCount} 条`);
+    } else {
+      message.success('转发成功');
+    }
     emit('success');
     handleClose();
   } catch (e: any) {
