@@ -311,6 +311,8 @@ export interface Task {
   durationDays?: number;
   estHours?: number;
   actualHours?: number;
+  /** 故事点（项目任务表单并入任务中心后保留的字段）20261206-chenweihua */
+  storyPoints?: number;
   /** 权重（父任务进度加权依据） */
   weight?: number;
   /** 进度 0-100 */

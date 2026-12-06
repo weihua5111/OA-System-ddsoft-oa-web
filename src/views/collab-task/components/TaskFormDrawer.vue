@@ -583,6 +583,12 @@ async function save() {
             <NInputNumber v-model:value="form.estHours" :min="0" style="width: 100%" />
           </NFormItem>
         </NGi>
+        <!-- 20261206-chenweihua：项目任务页新建表单并入本表单，原表单的「故事点」字段在此保留 -->
+        <NGi>
+          <NFormItem label="故事点">
+            <NInputNumber v-model:value="form.storyPoints" :min="0" style="width: 100%" />
+          </NFormItem>
+        </NGi>
         <NGi>
           <NFormItem label="里程碑">
             <NSwitch v-model:value="form.milestone" />

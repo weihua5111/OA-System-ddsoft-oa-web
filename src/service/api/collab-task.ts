@@ -256,6 +256,8 @@ export function mapTask(vo: any, nameOf?: (id?: string) => string): Task {
     actualEnd: toPickerDate(vo?.actualEnd),
     estHours: vo?.estHours,
     actualHours: vo?.actualHours,
+    // 20261206-chenweihua：项目任务表单并入后的「故事点」
+    storyPoints: vo?.storyPoints ?? undefined,
     weight: vo?.weight,
     progress: vo?.progress ?? 0,
     riskLevel: riskLevelFromInt(vo?.riskLevel),
@@ -487,6 +489,8 @@ export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
     planStart: toBackendDt(input.planStart),
     planEnd: toBackendDt(input.planEnd, true),
     estHours: input.estHours,
+    // 20261206-chenweihua：项目任务表单并入后的「故事点」
+    storyPoints: input.storyPoints,
     tags: input.tags,
     milestone: input.milestone,
     weight: input.weight,
@@ -520,6 +524,8 @@ export function updateTask(id: string, patch: TaskInput, reason?: string): Promi
     planStart: toBackendDt(patch.planStart),
     planEnd: toBackendDt(patch.planEnd, true),
     estHours: patch.estHours,
+    // 20261206-chenweihua：项目任务表单并入后的「故事点」
+    storyPoints: patch.storyPoints,
     // 20261022-chenweihua：详情可输入项 + 多选关联（空数组=清空，后端 joinLong([])=null）
     actualStart: toBackendDt(patch.actualStart),
     actualEnd: toBackendDt(patch.actualEnd, true),

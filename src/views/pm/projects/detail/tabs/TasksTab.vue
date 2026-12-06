@@ -18,7 +18,8 @@ import TaskDrawer from '@/views/pm/components/TaskDrawer.vue';
 // 20261130：任务与模块的关系——任务中心 / CRM 等其它来源关联到本项目的任务
 import RelatedTaskPanel from '@/views/collab-task/components/RelatedTaskPanel.vue';
 import type { PmConfig, PmIteration, PmTask } from '@/types/api/pm';
-import TaskCreateModal from '../components/task/TaskCreateModal.vue';
+// 20261206-chenweihua：新建任务统一走任务中心的表单，删掉项目侧精简版弹窗（TaskCreateModal）
+import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import { TASK_COLUMN_DEFS, TASK_DEFAULT_COLUMNS, buildTaskColumns } from '../components/task/taskColumns';
 import {
   PRIORITY_OPTIONS,
@@ -74,6 +75,17 @@ const createShow = ref(false);
 const drawerShow = ref(false);
 const drawerTaskId = ref<string | null>(null);
 const batchBusy = ref(false);
+/** 下方「其它来源关联任务」面板：新建后需要让它重新取数，才能立刻看到刚建的任务 */
+const relatedRef = ref<InstanceType<typeof RelatedTaskPanel> | null>(null);
+/** 新建任务的默认关联业务：本项目（落在任务中心，同时出现在本页关联任务面板） */
+const createPresetBiz = computed(() => ({ type: 'project', id: props.projectId }));
+/**
+ * 20261206-chenweihua：新建任务走任务中心表单（与 /collab-task/workbench 完全同一套字段），
+ * 任务落在任务中心总表并关联本项目，故保存后只需刷新下方关联任务面板。
+ */
+function onTaskCreated(): void {
+  relatedRef.value?.reload();
+}
 
 const iterationOptions = computed(() => iterations.value.map(i => ({ label: i.name, value: i.id })));
 /** 批量改状态跨工作项类型：合并全部工作流状态去重，逐条合法性由后端校验 */
@@ -520,6 +532,7 @@ onMounted(async () => {
 
     <!-- 20261130：项目原生任务仍在上方维护；这里显示任务中心 / CRM 等其它来源关联到本项目的任务 -->
     <RelatedTaskPanel
+      ref="relatedRef"
       biz-type="project"
       :biz-id="props.projectId"
       title="其它来源关联任务"
@@ -527,7 +540,7 @@ onMounted(async () => {
       class="pm-tasks__related"
     />
 
-    <TaskCreateModal v-model:show="createShow" :project-id="projectId" :config="config" @saved="loadData" />
+    <TaskFormDrawer v-model:show="createShow" :preset-biz="createPresetBiz" @saved="onTaskCreated" />
     <TaskDrawer v-model:show="drawerShow" :task-id="drawerTaskId" :project-id="projectId" @saved="loadData" />
   </div>
 </template>

@@ -169,6 +169,9 @@ watch(
 );
 
 onMounted(load);
+
+/** 20261206-chenweihua：宿主页用同一个新建任务表单时，保存后调用本方法刷新关联任务列表 */
+defineExpose({ reload: load });
 </script>
 
 <template>
