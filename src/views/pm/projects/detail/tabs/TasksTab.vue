@@ -82,7 +82,7 @@ const batchBusy = ref(false);
 const createPresetBiz = computed(() => ({ type: 'project', id: props.projectId }));
 /**
  * 20261206-chenweihua：新建任务统一走任务中心表单；项目任务已不再按来源拆分列表，
- * 保存后刷新主表即可看到新任务（无需再刷新"其它来源关联任务"面板）。
+ * 保存后刷新主表即可看到新任务。
  */
 function onTaskCreated(): void {
   loadData();
