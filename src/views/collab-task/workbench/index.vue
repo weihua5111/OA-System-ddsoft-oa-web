@@ -5,9 +5,8 @@
  * 20261107-chenweihua：本页接管原「看板任务面板」（/collab-task/lifecycle/create/board），
  * 成为协同任务模块唯一的进度视图：
  *
- * - 读取：`fetchViewKanban({ pageSize: 500 })` —— 与旧看板同源，后端按状态分好组返回。
- *   注意：API 层 realCall 目前仍有演示兜底（失败回退 Mock），去兜底见优化清单 P0-01，
- *   在此之前本页不能宣称「绝无假数据」。
+ * - 读取：`fetchViewKanban()` —— 与旧看板同源，后端按状态分好组返回当前筛选下的全量任务
+ *   （接口不带分页上限，统计/看板/列表都基于同一份数据）。
  * - 新建 / 编辑：复用模块里的 `TaskFormDrawer`（就是旧看板右上角「新建任务」用的同一个表单），
  *   负责人、参与人、抄送人、附件等处全部沿用它的既有逻辑，不在本页重复造表单。
  * - 拖拽改状态：`updateTaskStatus(id, status)` 落库，失败回滚到原列并提示。
@@ -21,7 +20,6 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import {
-  NAlert,
   NButton,
   NCard,
   NDatePicker,
@@ -133,10 +131,8 @@ function badgeStyle(meta: { color: string; bg: string }): Record<string, string>
 
 const tasks = ref<Task[]>([]);
 const loading = ref(false);
-/** 后端单页上限 500：达到上限说明可能有任务未加载，界面必须明示而不是静默截断 */
-const truncated = ref(false);
 // 20261130：模块页跳转带来的关联业务预筛选（bizType/bizId）。
-// 20261206-chenweihua：提前声明——load 要把它下沉到后端取数，避免超过 500 条被截断后误判无数据。
+// 20261206-chenweihua：提前声明——load 要把它下沉到后端取数，保证拿到的是筛选后的完整集合。
 const bizFilter = ref<string | null>(null);
 const bizTypeFilter = ref<string | null>(null);
 
@@ -144,33 +140,30 @@ const bizTypeFilter = ref<string | null>(null);
  * 只保留能落到列里的任务（CANCELLED/VOID 丢弃）。
  * `fetchViewKanban` 返回的是「状态 → 任务数组」的分组对象，这里拍平成一维，
  * 列内顺序交给 computed 按状态过滤，省掉一份重复的响应式结构。
+ *
+ * 20261206-chenweihua：看板接口按「当前筛选条件」返回全量分组（后端 loadAll 不带 LIMIT），
+ * 不存在 500 条截断，因此不再需要「超过单页上限」的提示；列表视图的分页是对这份全量数据的前端分页。
  */
 async function load(): Promise<void> {
   loading.value = true;
   try {
-    // 20261206-chenweihua：模块页跳转带来的 biz 预筛选下沉到后端，
-    // 避免任务总量超过 500 条时目标项目任务被前端截断，误判成「筛选后没有数据」
+    // 20261206-chenweihua：模块页跳转带来的 biz 预筛选下沉到后端，筛选后拿到的就是目标任务的完整集合
     const groups =
       (
         await fetchViewKanban({
-          pageSize: 500,
           bizType: bizTypeFilter.value || undefined,
           bizId: bizFilter.value || undefined
         })
       ).data || {};
     const list: Task[] = [];
-    let loaded = 0;
     Object.values(groups).forEach(rows => {
-      loaded += (rows || []).length;
       (rows || []).forEach(task => {
         if (STATUS_TO_COLUMN[task.status]) list.push(task);
       });
     });
     tasks.value = list;
-    truncated.value = loaded >= 500;
   } catch (e) {
     tasks.value = [];
-    truncated.value = false;
     message.error(e instanceof Error ? `任务加载失败：${e.message}` : '任务加载失败，请稍后重试');
   } finally {
     loading.value = false;
@@ -208,7 +201,7 @@ const SOURCE_OPTIONS = [
   if (bizType) bizTypeFilter.value = bizType;
 }
 
-/** 任务范围页签（P1-08）：基于已加载任务集过滤，截断上限由 NAlert 明示 */
+/** 任务范围页签（P1-08）：在已加载的全量任务集上做前端过滤 */
 type ScopeKey = 'all' | 'mine' | 'created' | 'participated' | 'cc' | 'recent';
 const scope = ref<ScopeKey>('all');
 const SCOPE_OPTIONS: { label: string; value: ScopeKey }[] = [
@@ -742,11 +735,6 @@ async function saveTemplate() {
         <NButton v-if="can('task:create')" type="primary" size="small" @click="openCreate">+ 新建任务</NButton>
       </div>
     </header>
-
-    <!-- 超过单页加载上限时明示截断，不让用户误以为看到了全部任务 -->
-    <NAlert v-if="truncated" type="warning" :bordered="false" title="任务量超过单页加载上限（500 条）">
-      当前统计与看板仅基于已加载的任务；完整数据请前往「列表视图」分页查看与筛选。
-    </NAlert>
 
     <!-- 统计卡片 -->
     <section class="wb-stats">
