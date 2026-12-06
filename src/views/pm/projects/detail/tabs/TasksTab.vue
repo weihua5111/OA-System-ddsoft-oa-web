@@ -560,6 +560,9 @@ onMounted(async () => {
   min-width: 0;
   padding: 8px 12px;
   overflow-x: auto;
+  /* 20261206-chenweihua：筛选条沿用 .pv-panel 的底色与圆角（外壳统一定义），
+     但不需要外边框，避免与下方任务表格之间出现两道横线。 */
+  border: none;
 }
 .pm-tasks__kw {
   flex: 0 1 200px;
