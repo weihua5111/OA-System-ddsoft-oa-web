@@ -208,6 +208,11 @@ export function fetchMarkAnnouncementRead(groupId: string, announcementId: strin
   return request.post('/fe/im/announcement/read', null, { params: { groupId, announcementId } });
 }
 
+/** 20261206-chenweihua：删除群公告（仅群主/管理员，后端按公告所属群校验权限） */
+export function fetchDeleteAnnouncement(id: string) {
+  return request.delete('/fe/im/announcement/delete', { params: { id } });
+}
+
 // 通讯录
 
 /** 获取通讯录数据 */

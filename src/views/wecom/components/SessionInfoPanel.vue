@@ -12,6 +12,7 @@ import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
 import { getImUserStatus } from '@/service/api/im-status';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { formatDateTime } from '@/utils/format';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
@@ -23,6 +24,7 @@ import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
 import {
   fetchAnnouncementList,
   fetchBackfillGroupFiles,
+  fetchDeleteAnnouncement,
   fetchDisbandGroup,
   fetchGroupFiles,
   fetchGroupInfo,
@@ -408,8 +410,43 @@ async function submitAnnouncement() {
   }
 }
 
-/* ────────── 群成员管理（角色 / 禁言 / 移出 / 转让群主） ────────── */
+/* ────────── 群公告历史（20261206-chenweihua） ──────────
+ * 后端早已提供 list/detail/read/delete，但面板只展示最新一条，
+ * 旧公告既看不到也删不掉。这里补上「全部公告」入口：
+ *   · 所有群成员可查看历史（内容 / 发布人 / 时间 / 已读数 / 自己是否已读）
+ *   · 群主、管理员可删除（后端按公告所属群再校验一次权限）
+ */
 
+/** 公告历史弹窗开关 */
+const noticeHistoryVisible = ref(false);
+/** 正在删除的公告ID（用于禁用按钮，防止重复点击） */
+const noticeDeletingId = ref('');
+
+/** 打开公告历史：立即展示已加载的数据，同时刷新一次保证是最新 */
+function openNoticeHistory() {
+  noticeHistoryVisible.value = true;
+  loadAnnouncements().catch(() => undefined);
+}
+
+/** 删除公告：成功后重新拉取列表，最新公告被删时面板同步回退 */
+async function removeAnnouncement(id: string) {
+  if (!id) return;
+  noticeDeletingId.value = id;
+  try {
+    const res: any = await fetchDeleteAnnouncement(id);
+    // flatRequest 对断网/超时只返回 error 而不抛错，必须显式判定，
+    // 否则会提示「已删除」但列表未变，用户会反复点击
+    if (res?.error) throw res.error;
+    message.success($t('wecom.groupNoticeDeleted'));
+    await loadAnnouncements();
+  } catch (err: any) {
+    message.error(err?.message || $t('wecom.groupNoticeDeleteFailed'));
+  } finally {
+    noticeDeletingId.value = '';
+  }
+}
+
+/* ────────── 群成员管理（角色 / 禁言 / 移出 / 转让群主） ────────── */
 /** 当前登录用户ID（模块内缓存，模板里直接比较，避免重复读取） */
 const currentUserId = getCurrentUserId();
 /** 当前用户在该群中的角色（不在成员列表里则为空） */
@@ -888,6 +925,10 @@ async function backfillGroupFiles() {
           <button v-if="canManageGroup" type="button" class="gp-notice-btn" @click="openNoticeEditor">
             {{ latestAnnouncement ? $t('wecom.groupNoticeEdit') : $t('wecom.groupNoticePublish') }}
           </button>
+          <!-- 全部公告：所有成员可查看历史，群主/管理员在弹窗内可删除 -->
+          <button v-if="announcements.length" type="button" class="gp-notice-btn" @click="openNoticeHistory">
+            {{ $t('wecom.groupNoticeHistory') }}
+          </button>
         </div>
         <!-- 群文件夹：建群时配置了才展示；点击查看群聊中发送过的文件 -->
         <div v-if="groupFolderName" class="gp-row gp-row-folder" @click="openGroupFiles">
@@ -981,6 +1022,45 @@ async function backfillGroupFiles() {
             </NButton>
           </div>
         </template>
+      </NModal>
+
+      <!-- 群公告历史：成员可查看全部公告，群主/管理员可删除 -->
+      <NModal
+        :show="noticeHistoryVisible"
+        preset="card"
+        :title="$t('wecom.groupNoticeHistoryTitle')"
+        :style="{ width: '480px' }"
+        @update:show="noticeHistoryVisible = $event"
+      >
+        <div v-if="announcements.length" class="gp-notice-list">
+          <div v-for="item in announcements" :key="item.id" class="gp-notice-item">
+            <div class="gp-notice-item-content">{{ item.content }}</div>
+            <div class="gp-notice-item-meta">
+              <span>{{ item.publisherName || '—' }}</span>
+              <span v-if="item.publishTime">
+                {{
+                  formatDateTime(item.publishTime, {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })
+                }}
+              </span>
+              <span>{{ $t('wecom.groupNoticeReadCount', { count: item.readCount }) }}</span>
+              <span v-if="!item.isRead" class="gp-notice-unread">{{ $t('wecom.groupNoticeUnread') }}</span>
+              <NPopconfirm v-if="canManageGroup" placement="top" @positive-click="removeAnnouncement(item.id)">
+                <template #trigger>
+                  <button type="button" class="gp-notice-delete" :disabled="noticeDeletingId === item.id">
+                    {{ $t('common.delete') }}
+                  </button>
+                </template>
+                {{ $t('wecom.groupNoticeDeleteConfirm') }}
+              </NPopconfirm>
+            </div>
+          </div>
+        </div>
+        <div v-else class="gp-files-empty">{{ $t('wecom.groupNoticeEmpty') }}</div>
       </NModal>
 
       <!-- 群文件：展示群文件夹中的聊天文件（后端按群成员动态鉴权） -->
@@ -1795,6 +1875,61 @@ async function backfillGroupFiles() {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* 公告历史列表（20261206-chenweihua） */
+.gp-notice-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.gp-notice-item {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--divider-color, #f0f0f0);
+}
+
+.gp-notice-item:last-child {
+  border-bottom: none;
+}
+
+/* 公告正文保留换行，长文本自动折行 */
+.gp-notice-item-content {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-1, #333);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.gp-notice-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-3, #999);
+}
+
+/* 未读提醒：与已读数的灰字区分开 */
+.gp-notice-unread {
+  color: rgb(var(--warning-color));
+}
+
+.gp-notice-delete {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgb(var(--error-color));
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.gp-notice-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 /* ────────── 20261109：群管理增强样式 ────────── */
