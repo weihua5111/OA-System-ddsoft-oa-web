@@ -2421,7 +2421,14 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         console.warn('[clearSessionMessages] 无法解析目标ID，sessionId=', sessionId);
         return;
       }
-      await clearChatHistory({ toUserId, type });
+      const res = await clearChatHistory({ toUserId, type });
+      // 20261206-chenweihua：必须确认后端真的清成功再清本地。
+      // flatRequest 只在「业务码失败」时抛错，超时/断网/HTTP 5xx 会 resolve 成 { data: null, error }，
+      // 原来直接 await 后清空本地，接口失败也把界面清空了；刷新后历史全部回来，
+      // 用户会以为「清空没生效」甚至以为消息被误删。失败时抛错，由调用方提示并保留本地消息。
+      if (res?.error || !isOk(res?.data)) {
+        throw res?.error instanceof Error ? res.error : new Error('清空聊天记录失败');
+      }
 
       session.message = [];
       session.lastMessageContent = '';
