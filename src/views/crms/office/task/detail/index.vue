@@ -30,6 +30,8 @@ import {
 } from '@/service/api/crms';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import type { FileInfo } from '@/service/api/system/personal-setting';
+// 20261206-chenweihua：任务与项目「关联即绑定」，详情页展示关联项目 + 同业务对象的其他任务
+import { pmProjectApi } from '@/service/api/pm';
 import { useAuth } from '@/hooks/business/auth';
 import CrmPageShell from '@/views/crms/components/CrmPageShell.vue';
 import CrmStatusTag from '@/views/crms/components/CrmStatusTag.vue';
@@ -44,6 +46,7 @@ import { TASK_PERMS } from '@/views/crms/office/perms';
 import TaskCommentPanel from '@/views/crms/office/components/TaskCommentPanel.vue';
 import TaskFinishModal from '@/views/crms/office/components/TaskFinishModal.vue';
 import TaskFormModal from '@/views/crms/office/components/TaskFormModal.vue';
+import RelatedTaskPanel from '@/views/collab-task/components/RelatedTaskPanel.vue';
 
 defineOptions({ name: 'CrmOfficeTaskDetail' });
 
@@ -85,6 +88,34 @@ function allowed(action: CrmDocAction): boolean {
   return actions.value.includes(action);
 }
 
+/**
+ * 20261206-chenweihua：关联项目名称。
+ * 任务行只存 projectId（同一行数据项目页也在用），名称按需查一次项目详情；
+ * 查不到时只显示「已关联项目」不显示名字，不能让整页详情因项目接口异常打不开。
+ */
+const projectName = ref('');
+
+async function loadProjectName(): Promise<void> {
+  const pid = task.value?.projectId;
+  if (!pid) {
+    projectName.value = '';
+    return;
+  }
+  try {
+    const project = await pmProjectApi.detail(String(pid));
+    projectName.value = project?.name || '';
+  } catch {
+    projectName.value = '';
+  }
+}
+
+/** 打开关联项目（项目详情任务页） */
+function openProject(): void {
+  const pid = task.value?.projectId;
+  if (!pid) return;
+  window.open(`/pm/projects/detail/${pid}?tab=tasks`, '_blank');
+}
+
 async function loadDetail(): Promise<void> {
   if (!id.value) return;
   loading.value = true;
@@ -95,6 +126,8 @@ async function loadDetail(): Promise<void> {
     task.value = detail.doc as CrmTask;
     actions.value = detail.actions ?? [];
     flow.value = detail.flow ?? [];
+    // 关联项目名称随详情一起刷新（编辑里换了项目要立即反映）
+    loadProjectName();
   } catch {
     // 20261026-chenweihua：请求层已把失败冒到全局提示；这里保留上一次的数据不置空。
   } finally {
@@ -515,6 +548,13 @@ onMounted(() => {
             <!-- 20261123-chenweihua：四字段接真值（此前写死 — / — / 准时 / 系统消息） -->
             <NDescriptionsItem label="紧要程度">{{ formatCrmText(task?.priority) }}</NDescriptionsItem>
             <NDescriptionsItem label="关联业务">{{ formatCrmText(task?.bizName) }}</NDescriptionsItem>
+            <!-- 20261206-chenweihua：关联项目（任务与项目「关联即绑定」） -->
+            <NDescriptionsItem label="关联项目">
+              <NButton v-if="task?.projectId" text type="primary" @click="openProject">
+                {{ projectName || '已关联项目' }}
+              </NButton>
+              <span v-else>—</span>
+            </NDescriptionsItem>
             <NDescriptionsItem label="任务内容" :span="2">{{ formatCrmText(task?.content) }}</NDescriptionsItem>
             <NDescriptionsItem label="备注" :span="2">{{ formatCrmText(task?.remark) }}</NDescriptionsItem>
             <NDescriptionsItem label="负责人员">{{ formatCrmText(task?.ownerName) }}</NDescriptionsItem>
@@ -558,6 +598,21 @@ onMounted(() => {
             :data="task?.attachments ?? []"
             :row-key="attachmentRowKey"
             :bordered="false"
+          />
+        </section>
+
+        <!--
+          相关任务（20261206-chenweihua）：同一客户/订单/线索下的其他任务。
+          任务已统一存 collab_task，这里按 biz_type + biz_id 取数，并排除当前任务自己。
+        -->
+        <section v-if="task?.bizType && task?.bizId" class="crm-task-detail__section">
+          <RelatedTaskPanel
+            :biz-type="task.bizType || ''"
+            :biz-id="String(task.bizId)"
+            :biz-name="task.bizName || ''"
+            :exclude-id="id"
+            title="相关任务"
+            :show-create="false"
           />
         </section>
 

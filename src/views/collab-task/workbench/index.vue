@@ -531,6 +531,12 @@ function openEdit(task: Task): void {
  * 与旧看板的打开方式保持一致，避免站内跳转把工作台整页顶掉。
  */
 function openDetail(task: Task): void {
+  // 20261206-chenweihua：CRM 任务与总表同一行，评论/附件/动态仍由 CRM 详情维护，
+  // 直接打开 CRM 详情，避免统一详情页出现空评论/空附件。
+  if (task.source === 'CRM' && task.sourceUrl) {
+    window.open(`${window.location.origin}${task.sourceUrl}`, '_blank');
+    return;
+  }
   window.open(`${window.location.origin}/collab-task/report/detail/${task.id}`, '_blank');
 }
 

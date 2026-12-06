@@ -6,8 +6,12 @@
  * - 关联业务（线索 / 客户 / 商机 / 订单）由跳转方通过 query 带入，这里只读展示 ——
  *   任务是从某条业务派生出来的，允许随手改关联对象会让「这条任务属于谁」失真；
  * - 任务状态不在表单里改，只能由「完成」「取消」两个动作推进（后端有状态流转判定）。
+ *
+ * 20261206-chenweihua：新增「关联项目」——任务与项目是「关联即绑定」关系，
+ * 绑定后在项目页任务列表直接可见（项目页对 CRM 任务只读），清空即解除绑定。
  */
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { pmProjectApi } from '@/service/api/pm';
 import {
   OFFICE_TASK_PRIORITY_OPTIONS,
   OFFICE_TASK_REMIND_TYPE_OPTIONS,
@@ -58,8 +62,30 @@ const form = reactive({
   /** 参与人员 userId 列表（提交时映射成 [{userId,name}]） */
   participants: [] as string[],
   remindType: '准时',
-  remindWay: '系统消息'
+  remindWay: '系统消息',
+  /**
+   * 20261206-chenweihua：关联项目（任务与项目「关联即绑定」）。
+   * 绑定后项目页任务列表能看到这条 CRM 任务；清空即解除绑定。
+   */
+  projectId: null as string | null
 });
+
+/** 关联项目下拉：项目数量有限，进弹窗时拉一次即可（最多 200 条，避免拖慢表单） */
+const projectOptions = ref<{ label: string; value: string }[]>([]);
+const projectsLoaded = ref(false);
+
+async function loadProjects(): Promise<void> {
+  if (projectsLoaded.value) return;
+  projectsLoaded.value = true;
+  try {
+    const res = await pmProjectApi.page({ pageNum: 1, pageSize: 200 });
+    projectOptions.value = (res?.rows || []).map(p => ({ label: p.name, value: String(p.id) }));
+  } catch {
+    // 项目接口异常时不影响任务表单本身：下拉为空，用户可先不绑定项目
+    projectOptions.value = [];
+    projectsLoaded.value = false;
+  }
+}
 
 const isEdit = computed(() => props.task !== null);
 
@@ -84,6 +110,8 @@ function fillTaskRelations(source: CrmTask | null): void {
   form.bizId = source?.bizId ?? props.bizId ?? null;
   form.bizName = source?.bizName ?? props.bizName ?? '';
   form.ownerId = source?.ownerId ?? null;
+  // 20261206-chenweihua：关联项目回填（新建时为空，可在表单里直接绑定）
+  form.projectId = source?.projectId ?? null;
 }
 
 watch(
@@ -92,6 +120,7 @@ watch(
     if (!show.value) return;
     fillTaskBase(props.task);
     fillTaskRelations(props.task);
+    loadProjects();
   },
   { immediate: true }
 );
@@ -135,7 +164,9 @@ function handleSubmit(): void {
     priority: form.priority,
     participants: form.participants.map(userId => ({ userId, name: participantNameOf(userId) })),
     remindType: form.remindType,
-    remindWay: form.remindWay
+    remindWay: form.remindWay,
+    // 20261206-chenweihua：不传或传空表示不关联项目（同时解除已有绑定）
+    projectId: form.projectId ?? undefined
   };
   if (props.task) payload.id = props.task.id;
   emit('submit', payload);
@@ -162,6 +193,17 @@ function handleSubmit(): void {
       </NFormItem>
       <NFormItem label="关联业务">
         <NInput :value="form.bizName || '无（独立任务）'" disabled />
+      </NFormItem>
+      <!-- 20261206-chenweihua：关联项目可绑定/解绑，绑定后项目页任务列表可直接看到本任务 -->
+      <NFormItem label="关联项目">
+        <NSelect
+          :value="form.projectId"
+          :options="projectOptions"
+          filterable
+          clearable
+          placeholder="选择项目（可不选）"
+          @update:value="v => (form.projectId = v)"
+        />
       </NFormItem>
       <NFormItem label="开始时间">
         <NDatePicker
@@ -195,7 +237,11 @@ function handleSubmit(): void {
       </NFormItem>
       <!-- 20261123-chenweihua：四字段只存储展示，不做定时推送 -->
       <NFormItem label="紧要程度">
-        <NSelect :value="form.priority" :options="OFFICE_TASK_PRIORITY_OPTIONS" @update:value="v => (form.priority = v)" />
+        <NSelect
+          :value="form.priority"
+          :options="OFFICE_TASK_PRIORITY_OPTIONS"
+          @update:value="v => (form.priority = v)"
+        />
       </NFormItem>
       <NFormItem label="参与人员">
         <NSelect

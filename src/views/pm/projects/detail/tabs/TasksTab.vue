@@ -109,8 +109,10 @@ const columns = computed(() =>
       }),
     onSave: (row, patch) => saveField(row, patch),
     onTransition: (row, status) => doTransition(row, status),
-    onOpen: row => openDrawer(row.id),
-    onRemove: row => removeOne(row)
+    onOpen: row => openDrawer(row),
+    onRemove: row => removeOne(row),
+    // 20261206-chenweihua：CRM 任务经「关联项目」绑进来，状态机/评论在 CRM 侧维护，项目页只读
+    rowLocked: row => row.source === 'CRM'
   })
 );
 const scrollX = computed(() =>
@@ -257,8 +259,17 @@ async function doTransition(row: PmTask, status: string) {
   }
 }
 
-function openDrawer(id: string) {
-  drawerTaskId.value = id;
+/**
+ * 20261206-chenweihua：打开任务详情。
+ * CRM 任务（经「关联项目」绑定进来的）统一在 CRM 详情里维护评论/附件/动态，
+ * 直接新开 CRM 详情页，避免打开统一详情页看到空评论、空附件造成误解。
+ */
+function openDrawer(row: PmTask) {
+  if (row.source === 'CRM') {
+    window.open(`/crms/office/task/detail?id=${row.id}`, '_blank');
+    return;
+  }
+  drawerTaskId.value = row.id;
   drawerShow.value = true;
 }
 

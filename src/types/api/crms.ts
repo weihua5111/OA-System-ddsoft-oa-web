@@ -1395,6 +1395,11 @@ export interface CrmTaskBase {
   remindWay?: string | null;
   /** 20261123-chenweihua：相关附件（只读，随详情下发；登记/移除走独立端点，不随 TaskCmd 提交） */
   attachments?: CrmTaskAttachment[];
+  /**
+   * 20261206-chenweihua：关联项目（任务与项目「关联即绑定」）。
+   * 绑定后项目页任务列表能看到这条 CRM 任务，任务中心详情回跳 CRM 详情。
+   */
+  projectId?: string | null;
 }
 
 export interface CrmTask extends CrmTaskBase, CrmAuditFields {
@@ -2694,7 +2699,8 @@ export type CrmLeadStatus = 'new' | 'following' | 'converted' | 'invalid';
  * 库里该列是 varchar(32)，后端按字符串透传，无需迁移。
  */
 /** 20261130：合同/项目也已纳入任务关联体系，任务与模块关系共用 bizType+bizId */
-export type CrmBizType = 'lead' | 'customer' | 'contact' | 'opportunity' | 'order' | 'campaign' | 'contract' | 'project';
+export type CrmBizType =
+  'lead' | 'customer' | 'contact' | 'opportunity' | 'order' | 'campaign' | 'contract' | 'project';
 export type CrmFollowType = 'visit' | 'phone' | 'wechat' | 'sms' | 'email' | 'qq' | 'other';
 export type CrmGender = 'male' | 'female' | 'unknown';
 /**

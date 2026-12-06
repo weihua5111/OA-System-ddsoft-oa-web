@@ -179,6 +179,16 @@ export interface PmTask {
   externalId?: string;
   description?: string;
   version?: number;
+  /**
+   * 20261206-chenweihua：任务来源与关联业务。
+   * PM = 项目任务本体；CRM = 通过「关联项目」绑定到本项目的 CRM 任务；空 = 任务中心原生任务。
+   * CRM 任务在项目页只读（状态机与评论在 CRM 侧维护），详情回跳 CRM 详情页。
+   */
+  source?: string | null;
+  sourceUrl?: string | null;
+  bizType?: string | null;
+  bizId?: string | null;
+  bizName?: string | null;
   children?: PmTask[];
 }
 

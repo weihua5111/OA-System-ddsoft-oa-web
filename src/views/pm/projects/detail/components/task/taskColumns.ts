@@ -18,6 +18,12 @@ export interface TaskColumnCtx {
   onTransition: (row: PmTask, status: string) => void;
   onOpen: (row: PmTask) => void;
   onRemove: (row: PmTask) => void;
+  /**
+   * 20261206-chenweihua：行是否锁定。
+   * 通过「关联项目」绑定进来的 CRM 任务在项目页只读 —— 状态机、评论、附件都在 CRM 侧维护，
+   * 项目页直接改会造成两边状态不一致，所以禁止行内编辑/删除/批量勾选。
+   */
+  rowLocked?: (row: PmTask) => boolean;
 }
 
 /** 可勾选显示列（selection/actions 固定，不进列配置） */
@@ -40,8 +46,11 @@ export const TASK_DEFAULT_COLUMNS = TASK_COLUMN_DEFS.map(c => c.key).filter(
 );
 
 export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
+  /** 锁定行判断：CRM 绑定任务在项目页只读 */
+  const locked = (row: PmTask) => ctx.rowLocked?.(row) ?? false;
   const all: DataTableColumns<PmTask> = [
-    { type: 'selection' },
+    // 锁定行不允许勾选，避免批量改状态/批量删把 CRM 任务一起改掉
+    { type: 'selection', disabled: (row: PmTask) => locked(row) },
     {
       title: '编号',
       key: 'taskCode',
@@ -59,6 +68,7 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
           row,
           field: 'title',
           config: ctx.config,
+          editable: !locked(row),
           onSave: v => ctx.onSave(row, { title: v })
         })
     },
@@ -71,6 +81,7 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
           row,
           field: 'status',
           config: ctx.config,
+          editable: !locked(row),
           statusOptions: ctx.statusOptions(row),
           onTransition: s => ctx.onTransition(row, s)
         })
@@ -83,6 +94,7 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
         h(TaskInlineCell, {
           row,
           field: 'assignee',
+          editable: !locked(row),
           onSave: v => ctx.onSave(row, { assigneeId: v })
         })
     },
@@ -100,6 +112,7 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
         h(TaskInlineCell, {
           row,
           field: 'plannedStart',
+          editable: !locked(row),
           onSave: v => ctx.onSave(row, { plannedStart: v })
         })
     },
@@ -111,6 +124,7 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
         h(TaskInlineCell, {
           row,
           field: 'plannedEnd',
+          editable: !locked(row),
           onSave: v => ctx.onSave(row, { plannedEnd: v })
         })
     },
@@ -153,11 +167,22 @@ export function buildTaskColumns(ctx: TaskColumnCtx): DataTableColumns<PmTask> {
       key: 'actions',
       width: 118,
       fixed: 'right',
-      render: row =>
-        h(NSpace, { size: 4 }, () => [
-          h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => ctx.onOpen(row) }, () => '详情'),
-          h(NButton, { size: 'tiny', quaternary: true, type: 'error', onClick: () => ctx.onRemove(row) }, () => '删除')
-        ])
+      render: row => {
+        const buttons = [
+          h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => ctx.onOpen(row) }, () => '详情')
+        ];
+        // 锁定行不提供删除：CRM 任务的删除在 CRM 详情页走自己的状态机
+        if (!locked(row)) {
+          buttons.push(
+            h(
+              NButton,
+              { size: 'tiny', quaternary: true, type: 'error', onClick: () => ctx.onRemove(row) },
+              () => '删除'
+            )
+          );
+        }
+        return h(NSpace, { size: 4 }, () => buttons);
+      }
     }
   ];
   const visible = new Set(ctx.visible);

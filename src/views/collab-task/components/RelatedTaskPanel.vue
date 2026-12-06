@@ -32,9 +32,11 @@ const props = withDefaults(
     title?: string;
     /** 排除同源任务（模块已有原生任务列表时用） */
     excludeSource?: string;
+    /** 排除指定任务 id（任务详情页展示「相关任务」时把自己排除掉） */
+    excludeId?: string;
     showCreate?: boolean;
   }>(),
-  { title: '关联任务', excludeSource: '', showCreate: true }
+  { title: '关联任务', bizName: '', excludeSource: '', excludeId: '', showCreate: true }
 );
 
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -61,8 +63,15 @@ async function load(): Promise<void> {
   try {
     const res = await fetchTaskPage({ bizType: props.bizType, bizId: props.bizId, page: 1, pageSize: PAGE_SIZE });
     const all = res.data?.list || [];
-    rows.value = props.excludeSource ? all.filter(t => (t.source || 'COLLAB') !== props.excludeSource) : all;
-    total.value = res.data?.total ?? all.length;
+    // 20261206-chenweihua：excludeId 用于任务详情页的「相关任务」，把自己从列表里去掉
+    const visible = all.filter(
+      t =>
+        String(t.id) !== String(props.excludeId || '') &&
+        (!props.excludeSource || (t.source || 'COLLAB') !== props.excludeSource)
+    );
+    rows.value = visible;
+    // 被排除的条数要从总数里扣掉，否则会出现「共 N 条但只显示 N-1 条」的错觉
+    total.value = Math.max(0, (res.data?.total ?? all.length) - (all.length - visible.length));
   } catch (e: any) {
     // 保留旧数据，查询失败不能伪装成「没有关联任务」
     loadError.value = e?.message || '加载失败';
@@ -96,11 +105,7 @@ const columns: DataTableColumns<Task> = [
     minWidth: 200,
     ellipsis: { tooltip: true },
     render: row =>
-      h(
-        NButton,
-        { quaternary: true, size: 'small', onClick: () => openTask(row) },
-        { default: () => row.title }
-      )
+      h(NButton, { quaternary: true, size: 'small', onClick: () => openTask(row) }, { default: () => row.title })
   },
   {
     title: '负责人',
