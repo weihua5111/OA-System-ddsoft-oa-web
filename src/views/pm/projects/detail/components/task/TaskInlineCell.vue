@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // 20261127-chenweihua：行内编辑单元格——标题双击、状态下拉（跃迁）、负责人弹层、日期直编。
 // 摘要任务日期禁编辑（FR-4.1 包络由后端汇总）；已关闭任务整行只读（FR-3.4）。
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import type { InputInst } from 'naive-ui';
 import PmStatusTag from '@/views/pm/components/PmStatusTag.vue';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
+import { ensureUserDirectory, userNameOf } from '@/views/collab-task/composables/useUserDirectory';
 import type { PmConfig, PmTask } from '@/types/api/pm';
 import { isSummary, statusCategory, statusName, taskEditable } from './taskShared';
 
@@ -60,6 +61,22 @@ function onTransition(key: string) {
 /* 负责人：点击弹层选人，选中即保存并收起 */
 const pickerShow = ref(false);
 
+/**
+ * 20261206-chenweihua：项目任务列表合并后，任务中心新建的任务没有 pm_assignee_name，
+ * 直接用 row.assigneeName 会显示「未指派」（实际已指派）。这里回退到全站用户目录解析姓名，
+ * 目录是单例缓存，重复调用只会请求一次。
+ */
+const assigneeLabel = computed(() => {
+  if (props.row.assigneeName) return props.row.assigneeName;
+  const id = props.row.assigneeId;
+  return id ? userNameOf(String(id)) : '未指派';
+});
+
+onMounted(() => {
+  // 没有姓名但有负责人时才需要目录，避免无关页面多发一次请求
+  if (!props.row.assigneeName && props.row.assigneeId) ensureUserDirectory();
+});
+
 function onAssignee(v: string | null) {
   pickerShow.value = false;
   if (String(v ?? '') !== String(props.row.assigneeId ?? '')) emit('save', v);
@@ -111,14 +128,14 @@ function onDate(v: string | null) {
   <!-- 负责人 -->
   <NPopover v-else-if="field === 'assignee' && canEdit" v-model:show="pickerShow" trigger="click" placement="bottom">
     <template #trigger>
-      <span class="pm-cell-editable pm-cell-assignee">{{ row.assigneeName || '未指派' }}</span>
+      <span class="pm-cell-editable pm-cell-assignee">{{ assigneeLabel }}</span>
     </template>
     <div class="pm-cell-picker">
       <PmUserPicker :model-value="row.assigneeId ?? null" @update:model-value="onAssignee" />
     </div>
   </NPopover>
-  <span v-else-if="field === 'assignee'" :class="{ 'pm-cell-muted': !row.assigneeName }">
-    {{ row.assigneeName || '未指派' }}
+  <span v-else-if="field === 'assignee'" :class="{ 'pm-cell-muted': !assigneeLabel || assigneeLabel === '未指派' }">
+    {{ assigneeLabel }}
   </span>
 
   <!-- 日期 -->

@@ -15,8 +15,6 @@ import { pmIterationApi, pmTaskApi } from '@/service/api/pm';
 import { usePmStore } from '@/store';
 import PmUserPicker from '@/views/pm/components/PmUserPicker.vue';
 import TaskDrawer from '@/views/pm/components/TaskDrawer.vue';
-// 20261130：任务与模块的关系——任务中心 / CRM 等其它来源关联到本项目的任务
-import RelatedTaskPanel from '@/views/collab-task/components/RelatedTaskPanel.vue';
 import type { PmConfig, PmIteration, PmTask } from '@/types/api/pm';
 // 20261206-chenweihua：新建任务统一走任务中心的表单，删掉项目侧精简版弹窗（TaskCreateModal）
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
@@ -80,16 +78,14 @@ const createShow = ref(false);
 const drawerShow = ref(false);
 const drawerTaskId = ref<string | null>(null);
 const batchBusy = ref(false);
-/** 下方「其它来源关联任务」面板：新建后需要让它重新取数，才能立刻看到刚建的任务 */
-const relatedRef = ref<InstanceType<typeof RelatedTaskPanel> | null>(null);
-/** 新建任务的默认关联业务：本项目（落在任务中心，同时出现在本页关联任务面板） */
+/** 新建任务的默认关联业务：本项目（任务落 collab_task 并写 project_id，主表直接可见） */
 const createPresetBiz = computed(() => ({ type: 'project', id: props.projectId }));
 /**
- * 20261206-chenweihua：新建任务走任务中心表单（与 /collab-task/workbench 完全同一套字段），
- * 任务落在任务中心总表并关联本项目，故保存后只需刷新下方关联任务面板。
+ * 20261206-chenweihua：新建任务统一走任务中心表单；项目任务已不再按来源拆分列表，
+ * 保存后刷新主表即可看到新任务（无需再刷新"其它来源关联任务"面板）。
  */
 function onTaskCreated(): void {
-  relatedRef.value?.reload();
+  loadData();
 }
 
 const iterationOptions = computed(() => iterations.value.map(i => ({ label: i.name, value: i.id })));
@@ -535,16 +531,6 @@ onMounted(async () => {
       <div v-else class="pm-tasks__tree-count">共 {{ total }} 个任务（树形模式不分页）</div>
     </div>
 
-    <!-- 20261130：项目原生任务仍在上方维护；这里显示任务中心 / CRM 等其它来源关联到本项目的任务 -->
-    <RelatedTaskPanel
-      ref="relatedRef"
-      biz-type="project"
-      :biz-id="props.projectId"
-      title="其它来源关联任务"
-      exclude-source="PM"
-      class="pm-tasks__related"
-    />
-
     <TaskFormDrawer v-model:show="createShow" :preset-biz="createPresetBiz" @saved="onTaskCreated" />
     <TaskDrawer v-model:show="drawerShow" :task-id="drawerTaskId" :project-id="projectId" @saved="loadData" />
   </div>
@@ -555,10 +541,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.pm-tasks__related {
-  padding-top: 12px;
-  border-top: 1px solid var(--n-border-color, #e5e7eb);
 }
 /* 20261127-chenweihua：筛选条与工具栏同一行；筛选条可压缩、工具栏不缩。
    整行不换行，展开后条件放不下时由筛选条自身横向滚动（见可折叠筛选条指南）。 */
