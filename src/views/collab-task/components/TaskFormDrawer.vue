@@ -24,8 +24,10 @@ import {
   NSelect,
   NSpace,
   NSwitch,
+  NTreeSelect,
   useMessage
 } from 'naive-ui';
+import type { TreeSelectOption } from 'naive-ui';
 import {
   createTask,
   createTaskRelation,
@@ -36,17 +38,25 @@ import {
   fetchRelations,
   fetchTags,
   fetchTaskAttachments,
-  fetchTaskPage,
   fetchTaskSets,
   fetchTaskTags,
   fetchUsers,
+  fetchViewTree,
   tagTask,
   updateTask,
   uploadTaskAttachment
 } from '@/service/api/collab-task';
 import { fetchObjectives, fetchSelectableProjects } from '@/service/api/okr';
 import { useAuthStore } from '@/store/modules/auth';
-import type { Priority, Task, TaskAttachment, TaskFieldDef, TaskInput, TaskStatus } from '@/types/api/collab-task';
+import type {
+  GanttNode,
+  Priority,
+  Task,
+  TaskAttachment,
+  TaskFieldDef,
+  TaskInput,
+  TaskStatus
+} from '@/types/api/collab-task';
 import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
@@ -103,7 +113,8 @@ const ownerSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const participantSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const ccSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 
-const parentOptions = ref<{ label: string; value: string }[]>([]);
+/** 父任务候选：按上下级层级展示（树选择），自己能操作的任务可选 */
+const parentOptions = ref<TreeSelectOption[]>([]);
 const goalOptions = ref<{ label: string; value: string }[]>([]);
 const projectOptions = ref<{ label: string; value: string }[]>([]);
 
@@ -120,19 +131,34 @@ const relatedRelationId = ref<string | undefined>(undefined);
 const originalRelatedTaskId = ref<string | undefined>(undefined);
 /** 关联任务标题兜底：目标任务不在当前可见候选里时仍能显示名称 */
 const relatedTaskTitle = ref<string | undefined>(undefined);
-/** 自己有权限的任务候选：父任务与相关任务共用同一次查询结果 */
+/** 自己有权限的任务候选（树已拍平）：父任务与相关任务共用同一次查询结果 */
 const taskCandidates = ref<Task[]>([]);
+
+/** 任务树节点（/oa/task/view/tree 下发带上下级层级） */
+type TaskNode = GanttNode;
+
+/** 递归判断树里是否已有某个 key（相关任务已选值兜底用） */
+function treeHasKey(options: TreeSelectOption[], key: string): boolean {
+  return options.some(
+    o => o.key === key || (o.children?.length ? treeHasKey(o.children as TreeSelectOption[], key) : false)
+  );
+}
+
+/** 把任务树拍平（相关任务被移出可见范围时按 id 反查标题） */
+function flattenTaskTree(nodes: TaskNode[]): Task[] {
+  return nodes.flatMap(n => [n, ...flattenTaskTree(n.children || [])]);
+}
 
 /**
  * 相关任务下拉候选
  *
- * 常规候选取自 taskCandidates；编辑态若关联目标已被移出可见范围（负责/参与/抄送都变了），
+ * 常规候选取自父任务同一棵树；编辑态若关联目标已被移出可见范围（负责/参与/抄送都变了），
  * 用后端关联记录里的 targetTitle 补一条，避免下拉框只显示裸 ID。
  */
-const relatedTaskOptions = computed(() => {
-  const options = taskCandidates.value.map(t => ({ label: t.title, value: t.id }));
-  if (relatedTaskId.value && !options.some(o => o.value === relatedTaskId.value) && relatedTaskTitle.value) {
-    options.unshift({ label: relatedTaskTitle.value, value: relatedTaskId.value });
+const relatedTaskOptions = computed<TreeSelectOption[]>(() => {
+  const options: TreeSelectOption[] = [...parentOptions.value];
+  if (relatedTaskId.value && !treeHasKey(options, relatedTaskId.value) && relatedTaskTitle.value) {
+    options.unshift({ key: relatedTaskId.value, label: relatedTaskTitle.value });
   }
   return options;
 });
@@ -307,17 +333,31 @@ async function loadNameMap() {
 /**
  * 任务候选：仅「自己是负责人/参与人/抄送人」且非自身（20261022-chenweihua 权限过滤）
  *
- * 20261107-chenweihua：父任务与「相关任务」共用这一份候选，避免打开表单调两次 task/page；
- * 下拉文案只显示任务名称（不再拼编号），父任务选择更直观。
+ * 20261206-chenweihua：改取上下级树（/oa/task/view/tree），父任务与相关任务都按层级级联展示；
+ * 自己无权但子树有可选项的节点保留为分组（disabled），避免拍平后子任务失去上下文。
+ * 下拉文案只显示任务名称（不再拼编号），选择更直观。
  */
 async function loadTaskOptions() {
-  const res = await fetchTaskPage({ page: 1, pageSize: 200 });
+  const res = await fetchViewTree();
   const me = currentUserId.value;
-  taskCandidates.value = (res.data?.list || []).filter(t => {
-    if (t.id === props.task?.id) return false;
-    return t.assigneeId === me || (t.participantIds || []).includes(me) || (t.ccIds || []).includes(me);
-  });
-  parentOptions.value = taskCandidates.value.map(t => ({ label: t.title, value: t.id }));
+  const selfId = props.task?.id;
+  const usable = (t: TaskNode) =>
+    t.id !== selfId && (t.assigneeId === me || (t.participantIds || []).includes(me) || (t.ccIds || []).includes(me));
+  const toOptions = (nodes: TaskNode[]): TreeSelectOption[] =>
+    nodes.reduce<TreeSelectOption[]>((acc, node) => {
+      const children = toOptions(node.children || []);
+      // 自己无权且子节点也没有可用项：整枝不展示
+      if (!usable(node) && !children.length) return acc;
+      acc.push({
+        key: node.id,
+        label: node.title,
+        disabled: !usable(node),
+        children: children.length ? children : undefined
+      });
+      return acc;
+    }, []);
+  parentOptions.value = toOptions(res.data || []);
+  taskCandidates.value = flattenTaskTree(res.data || []);
 }
 
 /** 相关目标：OKR 已新建目标（能拉到即视为可见，复用 /okr/objective/list 的用户级权限） */
@@ -424,7 +464,7 @@ async function syncRelatedTask(taskId: string) {
     if (relatedRelationId.value) await deleteTaskRelation(relatedRelationId.value);
     relatedRelationId.value = undefined;
     originalRelatedTaskId.value = next;
-    relatedTaskTitle.value = relatedTaskOptions.value.find(o => o.value === next)?.label;
+    relatedTaskTitle.value = taskCandidates.value.find(t => t.id === next)?.title;
   } catch (e: any) {
     message.warning(e?.message ? `相关任务关联未保存：${e.message}` : '相关任务关联未保存');
   }
@@ -544,11 +584,15 @@ async function save() {
 
         <NGi>
           <NFormItem label="父任务">
-            <NSelect
+            <!-- 20261206-chenweihua：与项目任务页原表单一致，按上下级层级级联选择 -->
+            <NTreeSelect
               v-model:value="form.parentId"
               :options="parentOptions"
               clearable
               filterable
+              key-field="key"
+              label-field="label"
+              children-field="children"
               placeholder="仅可选自己有权限的任务"
             />
           </NFormItem>
@@ -609,11 +653,15 @@ async function save() {
         <!-- 相关任务：放在相关目标左侧，从自己有权限的任务里单选（落库为任务关联记录） -->
         <NGi>
           <NFormItem label="相关任务">
-            <NSelect
+            <!-- 20261206-chenweihua：同样按上下级层级级联选择，父/子任务都能选 -->
+            <NTreeSelect
               v-model:value="relatedTaskId"
               :options="relatedTaskOptions"
               clearable
               filterable
+              key-field="key"
+              label-field="label"
+              children-field="children"
               placeholder="仅可选自己有权限的任务"
             />
           </NFormItem>
