@@ -2,7 +2,7 @@
 /**
  * FlowEngine IM 消息列表虚拟滚动（动态高度）
  * 用 ResizeObserver 实测行高，适合文本/图片/文件混排气泡。
- * MessageArea 当前以 DOM 窗口为主路径；本组件供后续接入与大列表场景复用。
+ * 20261206-chenweihua：MessageArea 已默认走本组件（imVirtualList=0 可回退 DOM 窗口）。
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Message } from '../types/im';
@@ -217,6 +217,9 @@ defineExpose({
 
 <template>
   <div ref="containerRef" class="virtual-message-list" :style="{ height }" @scroll="handleScroll">
+    <!-- 空会话占位：没有消息时由调用方提供与 DOM 路径一致的「暂无消息」 -->
+    <slot v-if="messages.length === 0" name="empty" />
+
     <div v-if="isLoadingMore" class="loading-more">
       <span class="loading-text">加载中...</span>
     </div>
@@ -270,6 +273,15 @@ defineExpose({
 
 .message-item {
   box-sizing: border-box;
+  /*
+   * flow-root 建立 BFC：让气泡行 .message-row 自带的 margin-bottom 计入
+   * getBoundingClientRect 的实测高度。否则逐条绝对定位时该外边距会塌陷出父节点，
+   * 测量值比真实占位少 10px，相邻气泡会互相压住。
+   */
+  display: flow-root;
+  /* 与 DOM 路径 .message-list 的 16px 内边距对齐，虚拟模式下气泡不贴左右边缘 */
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
 .scroll-bottom-btn {

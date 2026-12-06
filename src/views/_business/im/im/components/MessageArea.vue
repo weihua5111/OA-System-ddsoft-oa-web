@@ -1557,7 +1557,7 @@ onUnmounted(() => {
       </NSpace>
     </div>
 
-    <!-- C2：虚拟列表主路径（localStorage imVirtualList=1） -->
+    <!-- C2：虚拟列表主路径（默认开启，localStorage imVirtualList=0 回退 DOM 窗口） -->
     <VirtualMessageList
       v-if="useVirtualList"
       ref="virtualListRef"
@@ -1567,6 +1567,12 @@ onUnmounted(() => {
       @load-more="loadMoreHistory"
       @scroll="onVirtualScroll"
     >
+      <!-- 空会话占位：与 DOM 路径保持同一份「暂无消息」 -->
+      <template #empty>
+        <div class="empty-messages">
+          <ImEmpty text="暂无消息" />
+        </div>
+      </template>
       <template #default="{ message: msg, index }">
         <MessageListItem
           :msg="msg"
