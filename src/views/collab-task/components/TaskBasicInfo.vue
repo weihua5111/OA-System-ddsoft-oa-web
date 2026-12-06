@@ -39,6 +39,12 @@ import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import type { Task, TaskAttachment, TaskInput } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
+import {
+  downloadPmAttachment,
+  fetchPmAttachments,
+  fetchPmMembers,
+  isPmTask
+} from '@/views/collab-task/composables/pmTaskSource';
 import TaskStatusTag from './TaskStatusTag.vue';
 import TaskPriorityTag from './TaskPriorityTag.vue';
 
@@ -70,6 +76,10 @@ const attachments = ref<TaskAttachment[]>([]);
 const goalNames = ref<string[]>([]);
 const projectNames = ref<string[]>([]);
 const parentLabel = ref('');
+/** 20261206-chenweihua：项目任务的参与人/关注人在 pm_task_user，附件在 pm_attachment，按来源取 */
+const isPm = computed(() => isPmTask(props.task));
+const pmParticipantNames = ref<string[]>([]);
+const pmWatcherNames = ref<string[]>([]);
 
 /**
  * 20261110-chenweihua：附件点开走全站统一预览弹窗。
@@ -81,12 +91,30 @@ function previewAttachment(att: TaskAttachment): void {
   openFilePreview({ fileName: att.fileName, fileHref: att.fileUrl, fileSize: att.fileSize ?? null });
 }
 
+/**
+ * 附件点击（20261206-chenweihua）：
+ * - 任务中心任务：走统一预览弹窗；
+ * - 项目任务：PM 附件落盘为相对路径，不能直接预览，走 PM 下载接口保存到本地。
+ */
+async function onAttachmentClick(att: TaskAttachment): Promise<void> {
+  if (isPm.value && att.id) {
+    try {
+      await downloadPmAttachment(att.id, att.fileName);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '附件下载失败');
+    }
+    return;
+  }
+  previewAttachment(att);
+}
+
 /** 参与人/抄送人/监控人姓名（缺失映射时由 userNameOf 回退为「用户N」） */
 function namesOf(ids?: string[]): string[] {
   return (ids || []).map(id => userNameOf(id));
 }
-const participantNames = computed(() => namesOf(props.task?.participantIds));
-const ccNames = computed(() => namesOf(props.task?.ccIds));
+// 项目任务：参与者 → 参与人，关注者 → 抄送人（PM 没有独立的抄送概念，这是最接近的展示位）
+const participantNames = computed(() => (isPm.value ? pmParticipantNames.value : namesOf(props.task?.participantIds)));
+const ccNames = computed(() => (isPm.value ? pmWatcherNames.value : namesOf(props.task?.ccIds)));
 const monitorNames = computed(() => namesOf(props.task?.monitorIds));
 
 /** 工期：后端无该列，按计划起止日推算（含首日） */
@@ -168,18 +196,40 @@ async function saveActual() {
   message.success('实际信息已自动保存');
 }
 
+/** 项目任务附件/参与人/关注人（PM 侧表）单独加载：跨模块调用失败只留空，不影响详情主体 */
+async function loadPmExtras(taskId: string): Promise<void> {
+  const [atts, members] = await Promise.all([
+    fetchPmAttachments(taskId).catch(() => null),
+    fetchPmMembers(taskId).catch(() => null)
+  ]);
+  attachments.value = atts || [];
+  pmParticipantNames.value = members?.participants || [];
+  pmWatcherNames.value = members?.watchers || [];
+}
+
+/** 附件按任务来源分流：项目任务走 PM 表，任务中心任务走自己的附件接口 */
+function loadAttachments(taskId: string): Promise<void> {
+  if (isPmTask(props.task)) return loadPmExtras(taskId);
+  return fetchTaskAttachments(taskId)
+    .then(res => {
+      attachments.value = res.data || [];
+    })
+    .catch(() => {
+      attachments.value = [];
+    });
+}
+
 async function load() {
   const t = props.task;
   if (!t?.id) return;
   await ensureUserNames();
   // 附件/目标/项目/父任务为辅助信息：接口异常时保持空值即可，不打断详情
-  const [atts, goals, projects, parent] = await Promise.all([
-    fetchTaskAttachments(t.id).catch(() => null),
+  const [goals, projects, parent] = await Promise.all([
     t.goalIds?.length ? fetchObjectives().catch(() => null) : Promise.resolve(null),
     t.projectIds?.length ? fetchProjectList({}).catch(() => null) : Promise.resolve(null),
-    t.parentId ? fetchTaskDetail(t.parentId).catch(() => null) : Promise.resolve(null)
+    t.parentId ? fetchTaskDetail(t.parentId).catch(() => null) : Promise.resolve(null),
+    loadAttachments(t.id)
   ]);
-  attachments.value = atts?.data || [];
   const goalMap = new Map((goals?.data || []).map(o => [String(o.id), o.title]));
   goalNames.value = (t.goalIds || []).map(id => goalMap.get(id) || id);
   const projectMap = new Map((projects?.data || []).map(p => [String(p.id), p.title || p.name || '']));
@@ -317,7 +367,7 @@ watch(() => props.task?.id, load, { immediate: true });
     </NDescriptionsItem>
     <NDescriptionsItem v-if="attachments.length" label="附件" :span="3">
       <NSpace :size="4" wrap>
-        <a v-for="a in attachments" :key="a.id" :href="a.fileUrl" @click.prevent="previewAttachment(a)">
+        <a v-for="a in attachments" :key="a.id" :href="a.fileUrl" @click.prevent="onAttachmentClick(a)">
           <NTag size="small" :bordered="false" type="info">{{ a.fileName }}</NTag>
         </a>
       </NSpace>

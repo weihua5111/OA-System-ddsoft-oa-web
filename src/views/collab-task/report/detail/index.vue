@@ -68,6 +68,14 @@ import type {
 import { ACCEPT_METHOD_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
+import {
+  addPmComment,
+  fetchPmComments,
+  fetchPmLogs,
+  fetchPmRelations,
+  fetchPmWorklogs,
+  isPmTask
+} from '@/views/collab-task/composables/pmTaskSource';
 import CommentList from '@/views/collab-task/components/CommentList.vue';
 import TaskBasicInfo from '@/views/collab-task/components/TaskBasicInfo.vue';
 import TaskChecklistPanel from '@/views/collab-task/components/TaskChecklistPanel.vue';
@@ -95,6 +103,12 @@ const isOwner = computed(() => {
   const t = task.value;
   return t !== null && t.assigneeId === getCurrentUserId();
 });
+/**
+ * 20261206-chenweihua：项目任务（source=PM）的评论/附件/工时/依赖/日志仍在 PM 侧表里，
+ * 详情统一后必须按来源取数，否则这些标签页对项目任务永远空白（合并去重不能丢功能）。
+ * 参与人/附件由 TaskBasicInfo 内部按同一判据取数。
+ */
+const pmTask = computed(() => isPmTask(task.value));
 /**
  * 报告提交类任务（如「月度报告提交」）走整页报告布局 ReportTaskDetail，
  * 其余任务保持原通用详情不动。识别口径：类型文案 / category / 报告自定义字段三者命中其一。
@@ -182,27 +196,36 @@ async function load() {
 
     // 状态菜单的合法目标态随任务本体一起刷新（状态变更后 load 会重取）
     const statusCode = STATUS_CODE[data.status];
-    const [logRes, subRes, worklogRes, costRes, relationRes, commentRes, parentRes, nextRes] = await Promise.all([
-      fetchTaskLogs(taskId.value),
-      fetchSubTasks(taskId.value),
-      fetchWorklogs(taskId.value),
-      fetchCosts(taskId.value),
-      fetchRelations(taskId.value),
-      fetchComments(taskId.value),
-      // 父任务单独失败不拖垮整页（catch 收敛为 null，面板不显示父任务行）
-      data.parentId ? fetchTaskDetail(data.parentId).catch(() => null) : Promise.resolve(null),
-      // 目标态接口失败同样不拖垮整页：收敛为 null 后菜单回退全量，非法流转仍由后端拒绝
-      statusCode === undefined ? Promise.resolve(null) : fetchNextStatuses(data.projectId, statusCode).catch(() => null)
-    ]);
+    // 项目任务按来源分流的四份数据：评论/日志/工时/依赖；子任务与父任务同表（parent_id 同列）不分流
+    const pm = isPmTask(data);
+    const [subRes, parentRes, nextRes, logsData, worklogsData, costsData, relationsData, commentsData] =
+      await Promise.all([
+        fetchSubTasks(taskId.value),
+        // 父任务单独失败不拖垮整页（catch 收敛为 null，面板不显示父任务行）
+        data.parentId ? fetchTaskDetail(data.parentId).catch(() => null) : Promise.resolve(null),
+        // 目标态接口失败同样不拖垮整页：收敛为 null 后菜单回退全量，非法流转仍由后端拒绝
+        statusCode === undefined
+          ? Promise.resolve(null)
+          : fetchNextStatuses(data.projectId, statusCode).catch(() => null),
+        // PM 侧接口是跨模块调用（用户可能没有对应 PM 权限）：失败按空处理，不能拖垮整个详情页
+        pm ? fetchPmLogs(data.id).catch(() => [] as TaskLog[]) : fetchTaskLogs(taskId.value).then(r => r.data),
+        pm ? fetchPmWorklogs(data.id).catch(() => [] as Worklog[]) : fetchWorklogs(taskId.value).then(r => r.data),
+        // 项目任务无成本明细（成本在项目预算页），直接给空数组，避免无谓请求
+        pm ? Promise.resolve([] as CostItem[]) : fetchCosts(taskId.value).then(r => r.data),
+        pm
+          ? fetchPmRelations(data.id).catch(() => [] as TaskRelation[])
+          : fetchRelations(taskId.value).then(r => r.data),
+        pm ? fetchPmComments(data.id).catch(() => [] as TaskComment[]) : fetchComments(taskId.value).then(r => r.data)
+      ]);
     nextStatusCodes.value = nextRes ? nextRes.data : null;
     parentTask.value = parentRes ? parentRes.data : null;
-    logs.value = logRes.data;
     // 子任务一次取回，子任务面板与检查事项面板（关联子任务必选）共用
     subtasks.value = subRes.data;
-    worklogs.value = worklogRes.data;
-    costs.value = costRes.data;
-    relations.value = relationRes.data;
-    comments.value = commentRes.data;
+    logs.value = logsData;
+    worklogs.value = worklogsData;
+    costs.value = costsData;
+    relations.value = relationsData;
+    comments.value = commentsData;
   } catch (e) {
     task.value = null;
     parentTask.value = null;
@@ -232,9 +255,10 @@ let logRefreshSeq = 0;
 function refreshLogs() {
   logRefreshSeq += 1;
   const seq = logRefreshSeq;
-  fetchTaskLogs(taskId.value)
-    .then(res => {
-      if (seq === logRefreshSeq) logs.value = res.data;
+  const loadLogs = pmTask.value ? fetchPmLogs(taskId.value) : fetchTaskLogs(taskId.value).then(r => r.data);
+  loadLogs
+    .then(list => {
+      if (seq === logRefreshSeq) logs.value = list;
     })
     .catch(() => undefined);
 }
@@ -301,6 +325,12 @@ async function submitAccept() {
 
 async function onAddComment(payload: { content: string; parentId?: string; scope: TaskComment['scope'] }) {
   if (!task.value) return;
+  // 项目任务评论落 pm_comment（项目页与统一详情同一条），普通任务走任务中心评论表
+  if (pmTask.value) {
+    await addPmComment(task.value.id, task.value.projectId, payload.content);
+    comments.value = await fetchPmComments(task.value.id);
+    return;
+  }
   await addComment(task.value.id, payload.content, payload);
   comments.value = (await fetchComments(task.value.id)).data;
   store.bump();
@@ -309,6 +339,8 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
 /** 评论点赞：此前详情页只绑了 @add，@like 事件悬空（点了没反应） */
 async function onLikeComment(id: string) {
   if (!task.value) return;
+  // PM 评论没有点赞能力（pm_comment 无点赞列），按钮已隐藏，这里再兜一层防止误调
+  if (pmTask.value) return;
   await likeComment(id);
   comments.value = (await fetchComments(task.value.id)).data;
 }
@@ -456,7 +488,7 @@ async function confirmRejectWorklog() {
             <NText depth="3" ellipsis style="max-width: 300px">{{ w.note }}</NText>
             <!-- 20261116-chenweihua：size 需数值绑定，字符串 "4" 不符合 SpaceSize 类型 -->
             <NSpace
-              v-if="canApproveWorklog && w.status !== 'APPROVED' && w.status !== 'REJECTED'"
+              v-if="!pmTask && canApproveWorklog && w.status !== 'APPROVED' && w.status !== 'REJECTED'"
               :size="4"
               style="margin-left: auto"
             >
@@ -477,7 +509,7 @@ async function confirmRejectWorklog() {
 
         <!-- 评论协作 -->
         <NTabPane name="comment" tab="评论协作">
-          <CommentList :comments="comments" @add="onAddComment" @like="onLikeComment" />
+          <CommentList :comments="comments" :allow-like="!pmTask" @add="onAddComment" @like="onLikeComment" />
         </NTabPane>
 
         <!-- 操作日志 -->
@@ -519,6 +551,8 @@ async function confirmRejectWorklog() {
               {{ { PREDECESSOR: '前置', SUCCESSOR: '后置', BLOCK: '阻塞', REFERENCE: '引用', SAME: '同类' }[r.type] }}
             </NTag>
             <span>{{ r.targetId ? `任务 ${r.targetId}` : '' }}</span>
+            <!-- 20261206-chenweihua：项目任务依赖在 PM 侧是 FS/SS/FF/SF + 滞后天数，用 targetTitle 承载 -->
+            <NTag v-if="r.targetTitle" size="small" :bordered="false" type="warning">{{ r.targetTitle }}</NTag>
             <NText v-if="r.refNo" depth="3" style="margin-left: auto">外部单据：{{ r.refType }} #{{ r.refNo }}</NText>
           </div>
           <NEmpty v-if="!relations.length" description="暂无关联" />

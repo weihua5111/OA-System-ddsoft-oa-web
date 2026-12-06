@@ -17,9 +17,10 @@
  * - 列表数据由抽屉统一 fetchSubTasks 后下传（检查事项面板共用同一份，避免重复请求），
  *   本面板只做新增/编辑/删除，成功后向上抛 changed 让抽屉重新取数。
  */
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { NButton, NPopconfirm, NRadioButton, NRadioGroup, NSpace, NSpin, NText } from 'naive-ui';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { NButton, NInput, NModal, NPopconfirm, NRadioButton, NRadioGroup, NSpace, NSpin, NText, useMessage } from 'naive-ui';
 import { deleteTask, fetchSubTasks, fetchTaskDetail, userNameOf } from '@/service/api/collab-task';
+import { pmTaskApi } from '@/service/api/pm';
 import type { Task } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
@@ -30,13 +31,48 @@ const props = defineProps<{ taskId: string; task: Task; subTasks: Task[]; parent
 const emit = defineEmits<{ (e: 'changed'): void; (e: 'open', id: string): void }>();
 
 const { can } = usePerms();
+const message = useMessage();
 const showForm = ref(false);
 /** 非空表示编辑既有子任务，空表示新建分解 */
 const editing = ref<Task | null>(null);
 
+/**
+ * 20261206-chenweihua：项目任务（source=PM）的分解必须走 PM 接口。
+ * 直接复用任务中心表单会把子任务建成 source 为空的「任务中心原生任务」，项目 WBS 树看不到，
+ * 等于分解后数据跑到了另一个入口里。这里对 PM 任务给一个只填标题的最简创建弹窗。
+ */
+const isPm = computed(() => props.task?.source === 'PM');
+const showPmForm = ref(false);
+const pmTitle = ref('');
+const pmSaving = ref(false);
+
 function openCreate() {
+  if (isPm.value) {
+    pmTitle.value = '';
+    showPmForm.value = true;
+    return;
+  }
   editing.value = null;
   showForm.value = true;
+}
+
+async function submitPmCreate() {
+  const title = pmTitle.value.trim();
+  if (!title) {
+    message.warning('请输入子任务标题');
+    return;
+  }
+  pmSaving.value = true;
+  try {
+    await pmTaskApi.create({ projectId: props.task.projectId, parentId: props.taskId, title });
+    message.success('子任务已创建');
+    showPmForm.value = false;
+    emit('changed');
+  } catch {
+    // 全局请求层已提示
+  } finally {
+    pmSaving.value = false;
+  }
 }
 function openEdit(t: Task) {
   editing.value = t;
@@ -258,5 +294,17 @@ watch([view, () => props.task, () => props.subTasks, () => props.parentTask], ()
 
     <!-- 复用新建任务表单：presetParentId 预置为当前任务，字段与顶级任务完全一致 -->
     <TaskFormDrawer v-model:show="showForm" :task="editing" :preset-parent-id="taskId" @saved="emit('changed')" />
+
+    <!-- 项目任务分解：只填标题，其余字段（编号/路径/默认状态）由 PM 服务端按项目规则补齐 -->
+    <NModal
+      v-model:show="showPmForm"
+      preset="dialog"
+      title="新增子任务"
+      positive-text="创建"
+      :loading="pmSaving"
+      @positive-click="submitPmCreate"
+    >
+      <NInput v-model:value="pmTitle" placeholder="子任务标题" :maxlength="300" @keyup.enter="submitPmCreate" />
+    </NModal>
   </div>
 </template>

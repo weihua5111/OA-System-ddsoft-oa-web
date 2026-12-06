@@ -11,7 +11,11 @@ import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import type { TaskComment, UserInfo } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 
-const props = withDefaults(defineProps<{ comments: TaskComment[]; currentUser?: string }>(), { currentUser: '' });
+const props = withDefaults(
+  defineProps<{ comments: TaskComment[]; currentUser?: string; allowLike?: boolean }>(),
+  // 20261206-chenweihua：项目任务评论来自 pm_comment（无点赞列），详情页按来源关闭点赞入口
+  { currentUser: '', allowLike: true }
+);
 
 const emit = defineEmits<{
   (e: 'add', payload: { content: string; parentId?: string; scope: TaskComment['scope']; mentions?: string[] }): void;
@@ -142,7 +146,9 @@ function toggleScope() {
         </NTag>
       </NSpace>
       <NSpace size="12" style="margin-top: 4px">
-        <NButton size="tiny" text type="primary" @click="emit('like', c.id)">点赞({{ c.likes }})</NButton>
+        <NButton v-if="allowLike" size="tiny" text type="primary" @click="emit('like', c.id)">
+          点赞({{ c.likes }})
+        </NButton>
         <NButton size="tiny" text @click="replyingTo = replyingTo === c.id ? undefined : c.id">回复</NButton>
       </NSpace>
 
