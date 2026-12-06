@@ -147,7 +147,8 @@ function handleQrCode() {
           </div>
           <div class="detail-item">
             <div class="detail-label">
-              <i class="i-carbon-mobile-phone detail-icon" />
+              <!-- 20261206-chenweihua：carbon 集里手机图标名是 mobile，mobile-phone 不存在（会触发 failed to load icon） -->
+              <i class="detail-icon i-carbon-mobile" />
               <span>手机</span>
             </div>
             <div class="detail-value">{{ formatPhone(props.userInfo.mobile) }}</div>

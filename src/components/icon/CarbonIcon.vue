@@ -8,7 +8,7 @@
   若子元素本身已使用 NIcon 将导致 "don't wrap n-icon inside n-icon" 警告。
   因此这里直接渲染图标 Vue 组件，保持与 NButton 的兼容性。
 
-  用法（与 UnoCSS i-carbon-* 等价）：
+  用法（与 UnoCSS 的 carbon 图标类名等价）：
     <CarbonIcon name="search" :size="18" />
     <CarbonIcon name="face-activated" :size="18" />
     <CarbonIcon name="stop-filled" :size="20" />
@@ -74,7 +74,7 @@ interface Props {
 
 /**
  * kebab-case 名称 -> 图标组件。
- * 键统一用 carbon 官方名的小写连字符形式（与 UnoCSS 的 i-carbon-xxx 完全一致），
+ * 键统一用 carbon 官方名的小写连字符形式（与 UnoCSS 的 carbon 图标类名规则完全一致），
  * 调用方传 "search" / "i-carbon-search" / "Search" 都能命中。
  */
 const iconMap: Record<string, Component> = {
@@ -111,7 +111,7 @@ const iconMap: Record<string, Component> = {
 
 /**
  * 把调用方传入的名称归一成 kebab-case：
- * 去掉 i-carbon- 前缀，"FaceActivated" -> "face-activated"，"face_activated" -> "face-activated"。
+ * 去掉 carbon 图标类名前缀，"FaceActivated" -> "face-activated"，"face_activated" -> "face-activated"。
  */
 function toKebab(name: string): string {
   return name

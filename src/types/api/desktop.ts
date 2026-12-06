@@ -67,6 +67,8 @@ export const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   { name: '我的申请', icon: 'i-carbon-task-complete', url: '/workflow/my-apply' },
   { name: '我的待办', icon: 'i-carbon-task-view', url: '/workflow/my-todo' },
   { name: '我的已办', icon: 'i-carbon-task-view', url: '/workflow/my-done' },
-  { name: '流程监控', icon: 'i-carbon-monitor', url: '/workflow/monitor' },
+  // 20261206-chenweihua：carbon 图标集没有 monitor，改用等义的 view（监控/查看），
+  // 否则 UnoCSS preset-icons 会打印 failed to load icon 告警且该入口没有图标。
+  { name: '流程监控', icon: 'i-carbon-view', url: '/workflow/monitor' },
   { name: '表单设计', icon: 'i-carbon-data-structured', url: '/form/design' }
 ];

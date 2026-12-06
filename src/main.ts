@@ -57,7 +57,9 @@ async function setupApp() {
   const app = createApp(App);
 
   // 20260809-方案 B：全局注册 CarbonIcon 组件，脱离 UnoCSS preset-icons，
-  // 所有 <i class="i-carbon-xxx"> 后续逐步替换为 <CarbonIcon name="xxx" />
+  // 所有 carbon 图标类写法（UnoCSS 的 i 前缀原子类）后续逐步替换为 <CarbonIcon name="xxx" />
+  // 注意：注释里不要写出「i 前缀 + carbon 集合 + 非法图标名」的整词，
+  // UnoCSS 会把注释当源码扫描，拼不出图标时会打印 failed to load icon 告警。
   // 这里先注册，后续再按需替换以保证即使 UnoCSS 没生成 CSS 也能显示图标
   app.component('CarbonIcon', CarbonIcon);
 
