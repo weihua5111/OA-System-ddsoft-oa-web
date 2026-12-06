@@ -465,16 +465,6 @@ export function fetchTaskDetail(id: string): Promise<ApiResult<Task>> {
   );
 }
 
-/**
- * 按来源 + 来源任务 ID 查任务中心同步副本主键（20261206-chenweihua）
- *
- * 项目任务页等模块的详情入口统一跳任务中心详情页时使用；
- * 副本尚未生成（历史数据未同步）时 data 为 null，由调用方先补同步再重试。
- */
-export function fetchTaskIdBySource(source: string, sourceId: string): Promise<ApiResult<string | null>> {
-  return realCall(request<string | null>({ url: '/oa/task/by-source', method: 'get', params: { source, sourceId } }));
-}
-
 /** 创建任务 */
 export function createTask(input: TaskInput): Promise<ApiResult<Task>> {
   const dto: Record<string, unknown> = {

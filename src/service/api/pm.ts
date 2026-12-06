@@ -169,9 +169,7 @@ export const pmTaskApi = {
     request<PmTask[]>({ url: '/pm/task/calendar', method: 'get', params: { projectId, month } }),
   schedule: (projectId: string) => request<Q>({ url: '/pm/task/schedule', method: 'post', data: { projectId } }),
   activities: (id: string, params?: Q) =>
-    request<PmPageResult<PmActivity>>({ url: `/pm/task/${id}/activities`, method: 'get', params }),
-  /** 项目任务全量补同步到任务中心（历史数据一次性补齐，幂等；详情入口跳转前兜底调用） */
-  syncProject: (projectId: string) => request<number>({ url: `/pm/task/sync-project/${projectId}`, method: 'post' })
+    request<PmPageResult<PmActivity>>({ url: `/pm/task/${id}/activities`, method: 'get', params })
 };
 
 /* 迭代 / 基线 */
