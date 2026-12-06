@@ -42,9 +42,14 @@ const message = useMessage();
 const dialog = useDialog();
 const pmStore = usePmStore();
 
-/** 20261130：跳转任务管理中心（总入口），带 PM 来源与本项目的预筛选 */
+/**
+ * 20261130：跳转任务管理中心（总入口），带本项目的预筛选。
+ * 20261206-chenweihua：只按关联业务（bizType=project + bizId）筛选，不锁 source=PM——
+ * 项目原生任务在总表里是 PM 副本，而从项目页新建的任务是任务中心原生任务（source 为空），
+ * 锁来源会把后者过滤掉，表现为「筛选了但没有数据」。
+ */
 function openTaskCenter(): void {
-  window.open(`${window.location.origin}/collab-task/workbench?source=PM&bizId=${props.projectId}`, '_blank');
+  window.open(`${window.location.origin}/collab-task/workbench?bizType=project&bizId=${props.projectId}`, '_blank');
 }
 
 /* 状态 */

@@ -135,6 +135,10 @@ const tasks = ref<Task[]>([]);
 const loading = ref(false);
 /** 后端单页上限 500：达到上限说明可能有任务未加载，界面必须明示而不是静默截断 */
 const truncated = ref(false);
+// 20261130：模块页跳转带来的关联业务预筛选（bizType/bizId）。
+// 20261206-chenweihua：提前声明——load 要把它下沉到后端取数，避免超过 500 条被截断后误判无数据。
+const bizFilter = ref<string | null>(null);
+const bizTypeFilter = ref<string | null>(null);
 
 /**
  * 只保留能落到列里的任务（CANCELLED/VOID 丢弃）。
@@ -144,7 +148,16 @@ const truncated = ref(false);
 async function load(): Promise<void> {
   loading.value = true;
   try {
-    const groups = (await fetchViewKanban({ pageSize: 500 })).data || {};
+    // 20261206-chenweihua：模块页跳转带来的 biz 预筛选下沉到后端，
+    // 避免任务总量超过 500 条时目标项目任务被前端截断，误判成「筛选后没有数据」
+    const groups =
+      (
+        await fetchViewKanban({
+          pageSize: 500,
+          bizType: bizTypeFilter.value || undefined,
+          bizId: bizFilter.value || undefined
+        })
+      ).data || {};
     const list: Task[] = [];
     let loaded = 0;
     Object.values(groups).forEach(rows => {
@@ -183,9 +196,6 @@ const SOURCE_OPTIONS = [
   { label: '项目管理', value: 'PM' }
 ];
 // 20261130：支持从 CRM / 项目页跳转过来时带 ?source=CRM|PM&bizId=xxx 预筛选
-const bizFilter = ref<string | null>(null);
-/** 20261130：模块任务面板回跳时同时带 bizType，避免同名 ID 跨模块串数据 */
-const bizTypeFilter = ref<string | null>(null);
 {
   const params = new URLSearchParams(window.location.search);
   const fromUrl = params.get('source');
@@ -364,6 +374,9 @@ const pagedRows = computed<TreeRow[]>(() => {
 watch([scope, columnFilter, priorityFilter, ownerFilter, sourceFilter, bizFilter, bizTypeFilter, keyword], () => {
   page.value = 1;
 });
+
+// 20261206-chenweihua：biz 预筛选决定后端取数范围，清除后需回全量重新加载，否则数据仍停在项目范围内
+watch([bizFilter, bizTypeFilter], load);
 
 function setViewMode(value: string | number): void {
   viewMode.value = value === 'board' ? 'board' : 'list';
