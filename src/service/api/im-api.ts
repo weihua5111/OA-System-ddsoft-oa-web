@@ -346,80 +346,11 @@ export function getIMUserInfo(userId: string) {
 }
 
 /**
- * 搜索消息
+ * 20261206-chenweihua：此处原有 searchMessages / getSearchHistory / getHotSearches 三个函数，
+ * 指向后端并不存在的 /fe/im/search/message|history|hot（调用必然 404）。
+ * 真实可用的消息检索在 im-message.ts 的 searchMessages（走 /fe/im/message/search），
+ * SearchDialog 与 HistoryMessage 都在用它，本文件这三个函数与配套类型已无任何引用，整体删除。
  */
-export interface MessageSearchRequest {
-  keyword: string;
-  sessionId?: string;
-  sessionType?: string;
-  contentTypes?: string[];
-  searchType?: 'all' | 'session';
-  startTime?: number;
-  endTime?: number;
-  pageNum?: number;
-  pageSize?: number;
-}
-
-export interface MessageSearchResult {
-  msgId: string;
-  sessionId: string;
-  sessionType: string;
-  fromId: string;
-  fromName: string;
-  toUserId: string;
-  toUserName: string;
-  groupId: string;
-  groupName: string;
-  content: string;
-  contentType: string;
-  timestamp: number;
-  highlightedContent: string;
-  attachmentUrl: string;
-  attachmentName: string;
-}
-
-export interface MessageSearchResponse {
-  keyword: string;
-  searchType: string;
-  totalCount: number;
-  currentCount: number;
-  totalPages: number;
-  pageNum: number;
-  pageSize: number;
-  results: MessageSearchResult[];
-  searchDuration: number;
-  suggestions: string[];
-}
-
-export function searchMessages(data: MessageSearchRequest) {
-  return request<MessageSearchResponse>({
-    url: '/fe/im/search/message',
-    method: 'post',
-    data
-  });
-}
-
-/**
- * 获取搜索历史
- */
-export function getSearchHistory(limit: number = 20) {
-  return request({
-    url: '/fe/im/search/history',
-    method: 'get',
-    params: { limit }
-  });
-}
-
-/**
- * 获取热门搜索
- */
-export function getHotSearches(limit: number = 10) {
-  return request({
-    url: '/fe/im/search/hot',
-    method: 'get',
-    params: { limit }
-  });
-}
 
 // 前端持久化配置 API
 
