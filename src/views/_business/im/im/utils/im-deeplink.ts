@@ -32,6 +32,21 @@ export function buildImCustomScheme(sessionId: string, chatType: ImDeepLinkChatT
   return `flowengine-im:${kind}:${id}`;
 }
 
+/**
+ * 生成群邀请落地链接（20261206-chenweihua）。
+ * 落地页 /wecom 读取 inviteToken 后弹出「加入群聊」确认框，确认即调接口入群。
+ * hash 路由部署时真实路径必须放在 # 之后，否则刷新会落到根路由丢参数。
+ */
+export function buildGroupInviteLink(token: string, origin?: string): string {
+  const t = String(token || '').trim();
+  if (!t) return '';
+  const base = (origin || (typeof window !== 'undefined' ? window.location.origin : '') || '').replace(/\/$/, '');
+  const query = `/wecom?inviteToken=${encodeURIComponent(t)}`;
+  const hashMode = typeof window !== 'undefined' && window.location.hash.startsWith('#/');
+  const path = hashMode && !origin ? `/#${query}` : query;
+  return base ? `${base}${path}` : path;
+}
+
 /** 解析任意深链字符串 / URL / 当前 location */
 export function parseImDeepLink(raw?: string | null): ImDeepLinkTarget | null {
   if (raw === undefined || raw === null) return null;

@@ -30,6 +30,7 @@ import WecomHall from './components/wecom-hall.vue';
 import WecomServices from './components/wecom-services.vue';
 import WecomServicesEditor from './components/wecom-services-editor.vue';
 import WecomProfile from './components/wecom-profile.vue';
+import GroupInviteJoinDialog from './components/GroupInviteJoinDialog.vue';
 // 20261022：「待办」子 Tab 在页内内容区直接承载日程管理页（与独立路由 /rili-calendar 同一组件）
 // 智能体页面（页内右侧承载，不跳新窗口）
 
@@ -271,11 +272,39 @@ async function openSessionFromRoute() {
   }
 }
 
+/* ────────── 群邀请落地（20261206-chenweihua） ──────────
+ * 群二维码/邀请链接形如 /wecom?inviteToken=xxx：落地后由 GroupInviteJoinDialog
+ * 拉取邀请信息并确认入群；成功后这里刷新群列表、打开该群会话，并清掉地址栏 token。
+ */
+const inviteToken = computed(() => (route.query.inviteToken ? String(route.query.inviteToken) : ''));
+
+/** 清掉地址栏里的 inviteToken，避免刷新页面后重复弹出入群确认 */
+function clearInviteToken() {
+  if (!route.query.inviteToken) return;
+  const query = { ...route.query };
+  delete query.inviteToken;
+  router.replace({ path: route.path, query });
+}
+
+/** 入群成功：刷新群聊列表并直接进入该群会话 */
+async function onGroupInviteJoined(payload: { groupId: string; groupName: string }) {
+  clearInviteToken();
+  try {
+    await im.store.getGroupChatList();
+  } catch {
+    // 群列表刷新失败不影响进入会话本身
+  }
+  activeTab.value = 'chat';
+  chatSubTab.value = 'chat';
+  // clickChat 在会话不存在时会按群资料本地补一条群会话并拉历史，
+  // 正好覆盖「刚入群、还没有任何群消息/会话行」的情况。
+  await im.startChat({ id: payload.groupId, type: 'group', name: payload.groupName });
+}
+
 onMounted(async () => {
   await im.initialize();
   await openSessionFromRoute();
   loadTodoCount();
-
   // 20260912-新增：加载敏感词配置（仅在已登录时加载，避免未登录场景触发 401）
   if (authStore.isLogin) {
     try {
@@ -450,6 +479,9 @@ onUnmounted(() => {
       <WecomProfile v-else-if="activeTab === 'profile'" />
     </main>
   </div>
+
+  <!-- 群邀请落地确认框：地址栏带 inviteToken 时弹出（NModal 内部 teleport，不受布局影响） -->
+  <GroupInviteJoinDialog :token="inviteToken" @joined="onGroupInviteJoined" @dismiss="clearInviteToken" />
 </template>
 
 <style scoped>

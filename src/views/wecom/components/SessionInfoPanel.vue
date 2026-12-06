@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSwitch, useMessage } from 'naive-ui';
+import { encodeData, rendererRect } from 'beautify-qrcode';
 import { getImUserStatus } from '@/service/api/im-status';
 import { addBlacklist, checkBlacklist, removeBlacklist } from '@/service/api/im-social';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
@@ -19,12 +20,14 @@ import { $t } from '@/locales';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import AddGroupMemberDialog from '@/views/_business/im/im/components/AddGroupMemberDialog.vue';
 import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
+import { buildGroupInviteLink } from '@/views/_business/im/im/utils/im-deeplink';
 import { resolveImAvatarUrl, resolveImStaticUrl } from '@/views/_business/im/im/utils/media-url';
 import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
 import {
   fetchAnnouncementList,
   fetchBackfillGroupFiles,
+  fetchCreateGroupInvite,
   fetchDeleteAnnouncement,
   fetchDisbandGroup,
   fetchGroupFiles,
@@ -305,6 +308,13 @@ const existingMemberIds = computed(() => groupMembers.value.map(m => m.id));
 
 /** 添加群成员弹窗 */
 const addMemberVisible = ref(false);
+
+/**
+ * 群二维码弹窗开关。
+ * 声明在切群 watch（immediate）之前：切群时要先关掉上一个群的二维码弹窗，
+ * 否则会在新群的资料卡上展示旧群的邀请链接。
+ */
+const inviteVisible = ref(false);
 
 /** 成员头像底色：按名称哈希取色，保证同一个人颜色稳定 */
 const AVATAR_COLORS = ['#1485FF', '#FA5151', '#FF8C00', '#9C27B0', '#1AAD19', '#B47AEC', '#6F4F28'];
@@ -694,6 +704,8 @@ async function disbandGroup() {
 watch(
   () => [isGroup.value, groupId.value, props.session?.sessionId] as const,
   () => {
+    // 切群/切单聊时收起二维码弹窗，避免把上一个群的邀请链接留在新会话上
+    inviteVisible.value = false;
     loadGroupMembers().catch(() => undefined);
     loadGroupInfo().catch(() => undefined);
     loadAnnouncements().catch(() => undefined);
@@ -704,6 +716,66 @@ watch(
 /** 添加成员成功后刷新成员列表 */
 function onMembersAdded() {
   loadGroupMembers().catch(() => undefined);
+}
+
+/* ────────── 群二维码 / 邀请链接（20261206-chenweihua） ──────────
+ * 原先只能由群主/管理员从通讯录逐个拉人，群外用户没有自助入群入口。
+ * 现在由后端签发邀请 token，前端展示链接 + 二维码；扫码/打开链接的人在
+ * /wecom 落地页确认后自助入群（见 GroupInviteJoinDialog）。
+ * 入口仅对群主/管理员展示，与后端 createGroupInvite 的权限校验一致。
+ */
+const inviteLoading = ref(false);
+/** 邀请落地链接：二维码内容与可复制文本完全一致 */
+const inviteLink = ref('');
+const inviteQrUrl = ref('');
+/** 有效期展示文案（后端返回的 expireTime） */
+const inviteExpireText = ref('');
+
+/** 文本转二维码 SVG data URL；编码失败返回空串，弹窗里仍可复制链接 */
+function toQrDataUrl(text: string): string {
+  try {
+    const svg = rendererRect(encodeData({ text, width: 220, height: 220, correctLevel: 0, isSpace: false }));
+    return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+  } catch {
+    return '';
+  }
+}
+
+/** 打开群二维码弹窗：拉取（或复用）邀请链接后再渲染二维码 */
+async function openGroupInvite() {
+  const gid = groupId.value;
+  if (!gid || inviteLoading.value) return;
+  inviteVisible.value = true;
+  inviteLoading.value = true;
+  inviteLink.value = '';
+  inviteQrUrl.value = '';
+  inviteExpireText.value = '';
+  try {
+    const res: any = await fetchCreateGroupInvite(gid);
+    // 业务失败会被 flatRequest 抛错；断网/超时只 resolve 出 error，需显式判定
+    if (res?.error) throw res.error;
+    const data: any = res?.data ?? res;
+    if (!data?.token) throw new Error($t('wecom.groupQrCodeFailed'));
+    inviteLink.value = buildGroupInviteLink(String(data.token));
+    inviteQrUrl.value = toQrDataUrl(inviteLink.value);
+    inviteExpireText.value = data.expireTime ? formatDateTime(data.expireTime) : '';
+  } catch (err: any) {
+    message.error(err?.response?.data?.msg || err?.message || $t('wecom.groupQrCodeFailed'));
+    inviteVisible.value = false;
+  } finally {
+    inviteLoading.value = false;
+  }
+}
+
+/** 复制邀请链接（剪贴板不可用场景给明确提示，不静默失败） */
+async function copyInviteLink() {
+  if (!inviteLink.value) return;
+  try {
+    await navigator.clipboard.writeText(inviteLink.value);
+    message.success($t('wecom.groupQrCodeCopied'));
+  } catch {
+    message.error($t('wecom.groupQrCodeCopyFailed'));
+  }
 }
 
 /** 消息免打扰开关（复用系统会话的免打扰接口，群聊同样生效） */
@@ -974,6 +1046,12 @@ async function backfillGroupFiles() {
             {{ $t('wecom.groupNoticeHistory') }}
           </button>
         </div>
+        <!-- 群二维码：群主/管理员点击生成可分享的邀请链接与二维码（20261206-chenweihua） -->
+        <div v-if="canManageGroup" class="gp-row gp-row-folder" @click="openGroupInvite">
+          <span class="gp-row-label">{{ $t('wecom.groupQrCode') }}</span>
+          <span class="gp-row-value gp-folder">{{ $t('wecom.groupQrCodeEntryHint') }}</span>
+          <CarbonIcon name="chevron-right" :size="12" class="gp-folder-arrow" />
+        </div>
         <!-- 群文件夹：建群时配置了才展示；点击查看群聊中发送过的文件 -->
         <div v-if="groupFolderName" class="gp-row gp-row-folder" @click="openGroupFiles">
           <span class="gp-row-label">{{ $t('wecom.groupFolder') }}</span>
@@ -1039,6 +1117,38 @@ async function backfillGroupFiles() {
         @update:visible="addMemberVisible = $event"
         @success="onMembersAdded"
       />
+
+      <!-- 群二维码 / 邀请链接：群主/管理员生成，群外用户扫码或打开链接后确认入群 -->
+      <NModal
+        :show="inviteVisible"
+        preset="card"
+        :title="$t('wecom.groupQrCodeTitle')"
+        :style="{ width: '360px' }"
+        @update:show="inviteVisible = $event"
+      >
+        <div class="gp-invite">
+          <div v-if="inviteLoading" class="gp-invite-loading">{{ $t('wecom.groupQrCodeLoading') }}</div>
+          <template v-else>
+            <img v-if="inviteQrUrl" :src="inviteQrUrl" class="gp-invite-qr" alt="qr" />
+            <!-- 链接完整可选中，扫码不便时可直接复制发给对方 -->
+            <div class="gp-invite-link" :title="inviteLink">{{ inviteLink }}</div>
+            <div class="gp-invite-tip">{{ $t('wecom.groupQrCodeTip') }}</div>
+            <div v-if="inviteExpireText" class="gp-invite-tip">
+              {{ $t('wecom.groupQrCodeExpire', { time: inviteExpireText }) }}
+            </div>
+          </template>
+        </div>
+        <template #footer>
+          <div class="notice-modal-footer">
+            <NButton size="small" :disabled="!inviteLink" @click="copyInviteLink">
+              {{ $t('wecom.groupQrCodeCopy') }}
+            </NButton>
+            <NButton size="small" type="primary" @click="inviteVisible = false">
+              {{ $t('common.confirm') }}
+            </NButton>
+          </div>
+        </template>
+      </NModal>
 
       <!-- 发布/修改群公告 -->
       <NModal
@@ -2057,6 +2167,49 @@ async function backfillGroupFiles() {
   flex-direction: column;
   gap: 8px;
   padding-top: 4px;
+}
+
+/* 群二维码弹窗：二维码居中 + 链接可选中复制 + 说明文案（20261206-chenweihua） */
+.gp-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gp-invite-loading {
+  padding: 40px 0;
+  font-size: 13px;
+  color: var(--text-2, #666);
+}
+
+.gp-invite-qr {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+  border: 1px solid var(--divider-color, #eee);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+}
+
+.gp-invite-link {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2, #666);
+  word-break: break-all;
+  text-align: center;
+  background: var(--body-color, #f7f8fa);
+  border-radius: 6px;
+  user-select: all;
+}
+
+.gp-invite-tip {
+  font-size: 12px;
+  color: var(--text-3, #999);
+  text-align: center;
 }
 
 /* 成员操作弹窗内容 */

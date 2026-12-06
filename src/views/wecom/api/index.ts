@@ -8,6 +8,7 @@ import type {
   GroupFilePage,
   ImContactData,
   ImGroup,
+  ImGroupInvite,
   ImMessage,
   ImSession,
   ImUserInfo,
@@ -189,6 +190,23 @@ export function fetchGroupFiles(params: { groupId: string; keyword?: string; pag
 /** 20261109：回填历史群文件（仅群主，幂等） */
 export function fetchBackfillGroupFiles(groupId: string) {
   return request.post('/fe/im/group/files/backfill', null, { params: { groupId } });
+}
+
+// 群邀请链接 / 二维码（20261206-chenweihua）
+
+/** 生成（或复用）群邀请链接：仅群主/管理员，已有有效链接时返回同一条 */
+export function fetchCreateGroupInvite(groupId: string) {
+  return request.post<ImGroupInvite>('/fe/im/group/invite/create', null, { params: { groupId } });
+}
+
+/** 查看邀请信息：扫码/打开链接后展示群名、人数、邀请人 */
+export function fetchGroupInviteInfo(token: string) {
+  return request.get<ImGroupInvite>('/fe/im/group/invite/info', { params: { token } });
+}
+
+/** 凭邀请链接入群（幂等：已是成员时直接返回群信息） */
+export function fetchJoinGroupByInvite(token: string) {
+  return request.post<ImGroupInvite>('/fe/im/group/invite/join', null, { params: { token } });
 }
 
 // 群公告

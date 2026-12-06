@@ -108,6 +108,23 @@ export interface ImGroupMember {
   isEstoppel: boolean;
 }
 
+/** 群邀请链接（GroupInviteDTO）：扫码/打开链接后可自助入群，20261206-chenweihua */
+export interface ImGroupInvite {
+  /** 邀请令牌，前端拼成 /wecom?inviteToken=xxx */
+  token: string;
+  groupId: string;
+  groupName: string;
+  groupAvatar?: string;
+  memberCount: number;
+  /** 邀请人生成时的名称 */
+  inviterName?: string;
+  /** 过期时间（此后链接不可用） */
+  expireTime?: string;
+  /** 最大使用次数，0 表示不限 */
+  maxUses?: number;
+  usedCount?: number;
+}
+
 /** 群文件条目（GroupFileDTO）：群聊消息附件归档到群文件夹后的展示数据 */
 export interface GroupFileItem {
   id: number;
