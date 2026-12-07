@@ -125,6 +125,12 @@ export interface NoteRecord {
   operateIp?: string;
   createTime?: string;
 
+  // /api/note 后端记录字段
+  recordType?: string;
+  recordInfo?: string;
+  accIp?: string;
+  accDriver?: string;
+
   // 兼容前端字段
   operationType?: number;
   operationDesc?: string;

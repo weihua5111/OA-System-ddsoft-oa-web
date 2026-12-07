@@ -14,6 +14,7 @@ import {
 import {
   deleteNote,
   deleteTag,
+  fetchNoteSearch as fetchNoteSearchBase,
   fetchNoteList as fetchNotesBaseList,
   fetchTagList,
   saveNote,
@@ -201,16 +202,16 @@ export interface CommunityNoteLabel {
 }
 
 export function fetchNotesMyList(params?: Record<string, any>) {
-  return fetchNotesBaseList(params as any).then((res: any) => ({
-    list: res?.data || [],
-    total: res?.totalCount || 0
+  return fetchNotesBaseList(params as any).then((list: any[]) => ({
+    list: list || [],
+    total: list?.length || 0
   }));
 }
 
 export function fetchNotesList(params?: Record<string, any>) {
-  return fetchNotesBaseList(params as any).then((res: any) => ({
-    list: res?.data || [],
-    total: res?.totalCount || 0
+  return fetchNotesBaseList(params as any).then((list: any[]) => ({
+    list: list || [],
+    total: list?.length || 0
   }));
 }
 
@@ -239,9 +240,9 @@ export function fetchNoteLabelDelete(id: string | number) {
 }
 
 export function fetchNoteSearch(keyword: string, params?: Record<string, any>) {
-  return fetchNotesBaseList({ ...(params || {}), keyword } as any).then((res: any) => ({
-    list: res?.data || [],
-    total: res?.totalCount || 0
+  return fetchNoteSearchBase(keyword, params as any).then((list: any[]) => ({
+    list: list || [],
+    total: list?.length || 0
   }));
 }
 
@@ -342,7 +343,7 @@ export function fetchWorkChapterDelete(workId: string | number, chapterId: strin
  * 备注：当前阶段尚未与后端联调，因此这里的请求实际会返回空数据，
  * 仅保证视图层（vote/index.vue、VoteList.vue）能够正常挂载并显示空列表。
  * 后端就绪后只需把 mock 分支替换为真实 request 调用即可。
-*/
+ */
 
 const VOTE_BACKEND_READY = false;
 

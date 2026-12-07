@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 import { NButton, NDatePicker, NInput, NModal, NSpace, useMessage } from 'naive-ui';
+import { createNoteShare } from '@/service/api/notes';
 
 const props = defineProps<{
   visible: boolean;

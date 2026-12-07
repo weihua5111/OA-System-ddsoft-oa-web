@@ -11,10 +11,22 @@ import {
   NSpin,
   NTabPane,
   NTabs,
-  NTag,
   useMessage
 } from 'naive-ui';
-import { deleteNote, fetchNoteDetail, fetchNoteList, restoreNote } from '@/service/api/notes';
+import {
+  createNote,
+  deleteNote,
+  fetchNoteDetail,
+  fetchNoteList,
+  fetchNoteRecycleBin,
+  fetchStarNotes,
+  fetchTopNotes,
+  restoreNote,
+  searchNotes,
+  toggleNoteStar,
+  toggleNoteTop,
+  updateNote
+} from '@/service/api/notes';
 import type { Note } from '@/types/api/note';
 import NoteEditor from './modules/note-editor.vue';
 import NoteShareModal from './modules/note-share-modal.vue';
@@ -66,6 +78,9 @@ async function loadData() {
         } else {
           data = [];
         }
+        break;
+      case 'trash':
+        data = await fetchNoteRecycleBin();
         break;
       default:
         data = await fetchNoteList({

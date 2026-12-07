@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { h, ref, watch } from 'vue';
 import { NButton, NDataTable, NModal, NSpace, NTag, useMessage } from 'naive-ui';
 import type { ColumnsType } from 'naive-ui';
+import { fetchNoteRecords } from '@/service/api/notes';
 import type { NoteRecord } from '@/types/api/note';
 const props = defineProps<{
   visible: boolean;
@@ -33,25 +34,27 @@ const columns: ColumnsType<NoteRecord> = [
     key: 'operateType',
     width: 100,
     render: row => {
-      const type = operateTypeMap[row.operateType || ''] || { label: '未知', type: 'default' };
+      const type = operateTypeMap[row.operateType || row.recordType || ''] || { label: '未知', type: 'default' };
       return h(NTag, { type: type.type as any }, { default: () => type.label });
     }
   },
   {
     title: '操作描述',
     key: 'operateDesc',
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    render: row => row.operateDesc || row.recordInfo || '-'
   },
   {
     title: '操作人',
     key: 'operateName',
     width: 120,
-    render: row => row.operateName || row.operateBy || '-'
+    render: row => row.operateName || row.operateBy || row.userId || '-'
   },
   {
     title: 'IP地址',
     key: 'operateIp',
-    width: 130
+    width: 130,
+    render: row => row.operateIp || row.accIp || '-'
   },
   {
     title: '操作时间',
