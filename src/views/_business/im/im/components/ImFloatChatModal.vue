@@ -32,6 +32,7 @@
 import { ref, watch } from 'vue';
 import { NModal } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
+import { $t } from '@/locales';
 // 聊天本体：直接引用 /wecom/chat 的组件（该组件零 useRoute/useRouter，可脱离路由使用）
 import WecomChat from '@/views/wecom/components/wecom-chat.vue';
 import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
@@ -56,6 +57,27 @@ let inited = false;
 const initializing = ref(false);
 
 /**
+ * 聊天本体是否已挂载（20261207-chenweihua）。
+ * WecomChat 体量大（会话列表 + 消息区 + 输入框 + 各类弹窗），与弹框壳同帧挂载会把首帧
+ * 拖到几百毫秒甚至更久，表现就是「点了悬浮球好久才弹出」。
+ * 现在首帧只画弹框壳，聊天本体放到首帧绘制完成后再挂载，点击到弹框出现不再等待它。
+ */
+const chatReady = ref(false);
+
+/**
+ * 把任务推迟到当前帧绘制之后执行。
+ * 用双 rAF 而不是 setTimeout(0)：rAF 与渲染帧对齐，第二帧回调时弹框壳已经真正画到屏幕上；
+ * 无 rAF 的低版本环境退化为 32ms 定时器（约两帧）兜底。
+ */
+function afterPaint(task: () => void) {
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(task));
+    return;
+  }
+  setTimeout(task, 32);
+}
+
+/**
  * 弹框尺寸（20261207-chenweihua：由全屏 100vw×100vh 改为固定尺寸浮层）。
  * 悬浮球是「随手看一眼消息」的入口，全屏会遮住当前业务页面、关掉后还要重新找回位置；
  * 这里给聊天三栏（会话列表 / 消息区 / 资料面板）够用的宽高，屏幕更小时按 92vw/86vh 收缩。
@@ -64,7 +86,7 @@ const initializing = ref(false);
  * 三段才有可伸展的父级。
  */
 const modalStyle = {
-  width: 'min(1120px, 92vw)',
+  width: 'min(1240px, 92vw)',
   height: 'min(760px, 86vh)',
   borderRadius: '12px',
   maxWidth: '92vw',
@@ -112,31 +134,41 @@ async function loadSensitiveWords() {
   }
 }
 
+/**
+ * 打开后的数据初始化（20261207-chenweihua：从 watch 内联改为独立函数，便于延后到首帧之后执行）。
+ * 顺序不变：先直达未读会话（本地缓存秒出），再做首次全量初始化。
+ */
+async function bootstrapOnOpen() {
+  selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
+  // 先占位再 await：初始化期间用户反复开关也不会触发第二次全量加载
+  if (inited) return;
+  inited = true;
+  initializing.value = true;
+  try {
+    await im.initialize();
+  } catch (e) {
+    console.warn('[ImFloatChatModal] IM 初始化失败:', e);
+  } finally {
+    initializing.value = false;
+  }
+  // 首次登录本地没有缓存时，列表到位后再选一次；已有选中的会话则不打断用户
+  if (!im.store.selectMsgIndex) {
+    selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
+  }
+  // 敏感词只用于发送校验，后台加载即可，不占首屏等待
+  loadSensitiveWords().catch(e => console.warn('[ImFloatChatModal] 敏感词配置加载失败:', e));
+}
+
 watch(
   () => props.show,
-  async visible => {
+  visible => {
     if (!visible) return;
-    // 20261204-chenweihua：先用本地缓存（IndexedDB 恢复的会话与消息）立刻定位会话，
-    // 点击即出界面；不再等 initialize 把所有接口拉完才选会话。
-    selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
-    // 先占位再 await：初始化期间用户反复开关也不会触发第二次全量加载
-    if (!inited) {
-      inited = true;
-      initializing.value = true;
-      try {
-        await im.initialize();
-      } catch (e) {
-        console.warn('[ImFloatChatModal] IM 初始化失败:', e);
-      } finally {
-        initializing.value = false;
-      }
-      // 首次登录本地没有缓存时，列表到位后再选一次；已有选中的会话则不打断用户
-      if (!im.store.selectMsgIndex) {
-        selectUnreadSession().catch(e => console.warn('[ImFloatChatModal] 直达未读会话失败:', e));
-      }
-      // 敏感词只用于发送校验，后台加载即可，不占首屏等待
-      loadSensitiveWords().catch(e => console.warn('[ImFloatChatModal] 敏感词配置加载失败:', e));
-    }
+    // 首帧只出弹框壳：数据初始化（IndexedDB 补齐 + 会话列表等请求）与聊天本体挂载
+    // 全部推到首帧绘制之后，避免点击瞬间主线程被初始化/大组件渲染占住而迟迟不弹框。
+    afterPaint(() => {
+      chatReady.value = true;
+      bootstrapOnOpen();
+    });
   },
   // 20261112-必须 immediate：本组件是 defineAsyncComponent 且由父组件「点击时才挂载」，
   // 挂载那一刻 show 已经是 true，之后不会再变化。不加 immediate 的话首帧这次打开
@@ -146,11 +178,16 @@ watch(
 </script>
 
 <template>
+  <!--
+    20261207-chenweihua：display-directive 由 if 改为 show。
+    if 会在关闭时把聊天组件整棵卸载，下次点开又要重新挂载（会话列表/消息区全部重建），
+    表现就是「每次点都要等好久」；show 只切显隐，首次打开后再次点击立即出现。
+  -->
   <NModal
     :show="props.show"
     preset="card"
     :closable="false"
-    display-directive="if"
+    display-directive="show"
     transform-origin="center"
     :bordered="false"
     :segmented="{ content: 'soft' }"
@@ -171,8 +208,11 @@ watch(
         </svg>
       </button>
 
+      <!-- 首帧占位：聊天本体推迟到弹框壳绘制完成后再挂载，保证点击后弹框立即可见 -->
+      <div v-if="!chatReady" class="im-modal-placeholder">{{ $t('wecom.loading') }}</div>
+
       <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
-      <WecomChat class="im-modal-chat" :chat-list="[]" />
+      <WecomChat v-else class="im-modal-chat" :chat-list="[]" />
 
       <!--
         20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，
@@ -191,6 +231,17 @@ watch(
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* 首帧占位：聊天本体尚未挂载时撑满内容区，只显示一行「加载中…」 */
+.im-modal-placeholder {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--text-3);
 }
 
 /* 聊天面板根元素吃掉内容区全部高度（组件自身 height:100% 依赖这里的确定高度） */
