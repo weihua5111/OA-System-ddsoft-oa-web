@@ -467,7 +467,10 @@ onMounted(() => {
    *     这里改用自己的令牌。
    * 浅色取值与原字面量逐字一致 ⇒ 浅色主题零回归。
    */
-  --fd-search-bg: #fafafa;
+  /* 20261207：列表卡片内容区与搜索区统一显式白底。
+     页面启用自定义背景时，global.css 会把 n-card 背景置为透明，卡片直接露出底图；
+     搜索区原来用 #fafafa 又会在卡片上形成一道灰带。两处都不再依赖继承/半灰色。 */
+  --fd-card-bg: #ffffff;
   --fd-line: #f0f0f0;
   --fd-label: #333333;
 }
@@ -478,14 +481,19 @@ onMounted(() => {
  * 会被编译成裸 html.dark（后半段整段丢弃），暗色值就挂到了 <html> 上。
  */
 html.dark .form-list-container {
-  --fd-search-bg: #1f1f1f;
+  --fd-card-bg: #1f1f1f;
   --fd-line: rgba(255, 255, 255, 0.08);
   --fd-label: #a3a3a3;
 }
 
+/* n-card-content 是 naive-ui 内部节点（content-style 只给了 padding:0），需 :deep 才能命中 */
+.form-list-container :deep(.n-card-content) {
+  background-color: var(--fd-card-bg);
+}
+
 .search-wrapper {
   padding: 16px;
-  background: var(--fd-search-bg);
+  background-color: var(--fd-card-bg);
   border-bottom: 1px solid var(--fd-line);
 }
 
