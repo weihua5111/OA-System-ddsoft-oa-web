@@ -235,6 +235,53 @@ function resetScroll() {
 .footer-var {
   --calc-footer-height: var(--soy-footer-height);
 }
+
+/*
+  【20261207-chenweihua】修复"刷新/切页瞬间内容区上方出现约半屏空白"的真正根因。
+
+  现象：刷新 /workflow/workflow/monitor 等页面时，内容区上半屏是空的，页面卡片被压到
+        下半屏，数据加载完成后恢复正常。
+
+  根因：本文件的 <Transition> 没有用 mode="out-in"（原因见模板注释：用了会偶发卡空白），
+        切换瞬间「离场中的旧页面」与「进入中的新页面」会同时在 .page-host 里存在约 300ms。
+        两者都是 .page-root.flex-grow，而 .page-host 是纵向 flex 容器，
+        于是按 flex-grow 平分高度（实测内容区 799px → 旧页 400 + 新页 400），
+        新页面就被压到下半屏；旧页面此时已淡出（opacity≈0）看不见，视觉上只剩"上方一大片空白"。
+        刷新时路由会先重定向再回到原地址，必然触发一次页面切换，所以每次刷新都能看到。
+
+  修法：离场中的旧页面本来就在淡出，不需要占布局高度——改成绝对定位原地浮层
+        （四个方向按其自身内边距回缩到原内容盒，尺寸位置与离场前完全一致），
+        它不再参与 flex 高度分配，新页面在切换瞬间就拿到整屏高度；旧页面继续淡出，
+        交叉淡出的观感保持不变。与 20261203 的骨架屏绝对定位改造互补：
+        那条管"骨架屏阶段"，这条管"页面切换阶段"。
+*/
+/* 离场页绝对定位要精确落回原内容盒，先把 page-host 自身的内边距暴露成变量
+   （与 hostClass 的 p-16px / p-12px / 无间距三种情况一一对应） */
+.page-host {
+  --page-host-pad: 0px;
+}
+
+.page-host.p-16px {
+  --page-host-pad: 16px;
+}
+
+.page-host.p-12px {
+  --page-host-pad: 12px;
+}
+
+.page-host > .page-root[class*='-leave-active'] {
+  position: absolute;
+  top: var(--page-host-pad);
+  right: var(--page-host-pad);
+  bottom: var(--page-host-pad);
+  left: var(--page-host-pad);
+  /* 页面根可能自带 h-full（如 TableSiderLayout 的 NLayout），绝对定位下要按四边拉伸，
+     否则 height:100% 会按 padding box 解析、比内容盒高出一圈 */
+  height: auto;
+  min-height: 0 !important;
+  /* 离场页只负责淡出，不能再接收点击（避免"看不见的旧页面"挡住新页面） */
+  pointer-events: none;
+}
 </style>
 
 <!-- 20260817-性能优化（4-H）：内容区骨架屏样式 -->
