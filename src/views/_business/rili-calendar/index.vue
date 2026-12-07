@@ -27,7 +27,7 @@
  *  5. 数据范围 = 主视图可见区间 ∪ 选中日：月视图翻页不改变选中日，
  *     侧栏仍要能显示选中日那天的日程，所以两边取并集（后端单次查询上限 366 天，超限时退回可见区间）。
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/api/oa/calendar';
@@ -208,10 +208,28 @@ const {
   reload: reloadAgendaCategories
 } = useAgendaCategories(viewMonth, agendaViewActive);
 
-/** 当前选中的分段器分类，默认「日程」保持原列表体验 */
+/**
+ * 当前选中的分段器分类。
+ * 20261207-chenweihua：初值仍是「日程」（月/周/日视图不渲染分段器，这个值只在列表视图可见），
+ * 进入列表视图时由下面的 watch 切到「流程」。
+ */
 const activeCategory = ref<AgendaCategoryKey>('schedule');
 /** 流程分类内的二级页签，默认「待办」 */
 const flowTab = ref<AgendaFlowTab>('todo');
+
+/**
+ * 20261207-chenweihua：切到「列表」视图时，分类默认落在「流程」。
+ *
+ * 列表视图是「今天有哪些事要处理」的入口，流程待办是其中使用频率最高的一档，
+ * 默认停在「日程」会让用户每次进列表都先多点一次分类。
+ * 这里用 watch 盯 viewMode 而不是改写 setViewMode 的调用点：
+ * 工具栏点击、快捷键 L、以及外部切视图都会经过 viewMode，一处收口不会漏。
+ * 只在「进入列表」时重置，停留在列表里切换分类（流程→任务→…）不会被覆盖，
+ * 翻月也只是 viewMonth 变化，不影响当前分类。
+ */
+watch(viewMode, mode => {
+  if (mode === 'agenda') activeCategory.value = 'flow';
+});
 
 /**
  * 当前分类是否仍有在途数据源。
