@@ -175,17 +175,6 @@ onBeforeUnmount(() => {
   <div class="im-float-layer" :class="{ 'is-hidden': !props.show }" @click.self="closeModal">
     <div class="im-float-card" role="dialog" aria-modal="true">
       <div class="im-modal-body">
-        <!-- 右上角关闭按钮：替代原 n-card-header 里的 close，去掉标题行后单独浮动在此 -->
-        <button type="button" class="im-modal-close" aria-label="close" @click="closeModal">
-          <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
-            <path
-              fill="currentColor"
-              fill-rule="nonzero"
-              d="M2.08859116,2.2156945 L2.14644661,2.14644661 C2.32001296,1.97288026 2.58943736,1.95359511 2.7843055,2.08859116 L2.85355339,2.14644661 L6,5.293 L9.14644661,2.14644661 C9.34170876,1.95118446 9.65829124,1.95118446 9.85355339,2.14644661 C10.0488155,2.34170876 10.0488155,2.65829124 9.85355339,2.85355339 L6.707,6 L9.85355339,9.14644661 C10.0271197,9.32001296 10.0464049,9.58943736 9.91140884,9.7843055 L9.85355339,9.85355339 C9.67998704,10.0271197 9.41056264,10.0464049 9.2156945,9.91140884 L9.14644661,9.85355339 L6,6.707 L2.85355339,9.85355339 C2.65829124,10.0488155 2.34170876,10.0488155 2.14644661,9.85355339 C1.95118446,9.65829124 1.95118446,9.34170876 2.14644661,9.14644661 L5.293,6 L2.14644661,2.85355339 C1.97288026,2.67998704 1.95359511,2.41056264 2.08859116,2.2156945 L2.14644661,2.14644661 L2.08859116,2.2156945 Z"
-            />
-          </svg>
-        </button>
-
         <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
         <WecomChat class="im-modal-chat" :chat-list="[]" />
 
@@ -280,38 +269,5 @@ onBeforeUnmount(() => {
   color: var(--text-2);
   background: rgb(var(--container-bg-color) / 0.92);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
-/* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于同步提示，初始化期间也能关）
-   20261207-chenweihua：卡片改为浮层后不再贴屏幕右边，按钮收回到卡片内，避免被圆角裁掉 */
-.im-modal-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  color: var(--text-3);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.im-modal-close:hover {
-  color: var(--text-1);
-  background: var(--hover-color, rgba(0, 0, 0, 0.06));
-}
-
-.im-modal-close:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgb(var(--primary-color) / 35%);
 }
 </style>
