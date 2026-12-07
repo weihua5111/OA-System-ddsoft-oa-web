@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /**
- * 悬浮 IM —— 全屏消息面板
+ * 悬浮 IM —— 消息面板浮层
  *
  * 20261112-chenweihua：
- *   点悬浮球不再 `router.push('/wecom')`，而是在当前页弹出全屏弹框，弹框里直接
- *   import /wecom/chat 的聊天组件 WecomChat。组件内嵌意味着：
+ *   点悬浮球不再 `router.push('/wecom')`，而是在当前页弹出消息面板，
+ *   弹框里直接 import /wecom/chat 的聊天组件 WecomChat。组件内嵌意味着：
  *     - 不产生路由跳转 → 框架的「URL 访问进度条」不会出现，也没有切页白屏；
  *     - 当前页的表单滚动位置、已填内容全部保留，关掉弹框就回到原处。
+ *
+ * 20261207-chenweihua：弹框由全屏改为固定尺寸浮层（见 modalStyle）——
+ *   全屏会整块盖住业务页面，而悬浮球只是随手看消息，不需要吃掉整个视口。
  *
  * 为什么只嵌 WecomChat、不嵌整个 /wecom 外壳：
  *   /wecom 外壳还带左侧模块导航（消息/通讯录/应用/服务/我的）与子 Tab 栏。
@@ -53,21 +56,19 @@ let inited = false;
 const initializing = ref(false);
 
 /**
- * 全屏卡片样式：与 CascadeFilePreviewModal 的全屏预览同一套写法。
- * 不再传 title、closable=false —— naive 不渲染整条 n-card-header（省掉一行标题高度），
- * 关闭改用右上角一个绝对定位的自定义按钮（见模板 .im-modal-close）。
- * 卡片纵向 flex：内容区 flex:1 吃掉全部高度，聊天面板的
- * 「会话列表 / 消息区 / 输入框」三段才有可伸展的父级。
+ * 弹框尺寸（20261207-chenweihua：由全屏 100vw×100vh 改为固定尺寸浮层）。
+ * 悬浮球是「随手看一眼消息」的入口，全屏会遮住当前业务页面、关掉后还要重新找回位置；
+ * 这里给聊天三栏（会话列表 / 消息区 / 资料面板）够用的宽高，屏幕更小时按 92vw/86vh 收缩。
+ * 不传 top/left/margin，交给 naive 默认居中；maxWidth/maxHeight 兜底防止超出视口。
+ * 卡片纵向 flex：内容区 flex:1 吃掉全部高度，聊天面板的「会话列表 / 消息区 / 输入框」
+ * 三段才有可伸展的父级。
  */
 const modalStyle = {
-  width: '100vw',
-  height: '100vh',
-  top: '0',
-  left: '0',
-  margin: '0',
-  borderRadius: '0',
-  maxWidth: '100vw',
-  maxHeight: '100vh',
+  width: 'min(1120px, 92vw)',
+  height: 'min(760px, 86vh)',
+  borderRadius: '12px',
+  maxWidth: '92vw',
+  maxHeight: '86vh',
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden'
@@ -215,12 +216,12 @@ watch(
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于 loading，初始化期间也能关）
-   20261118 chenweihua：整体右移 4px，热区少量出血到屏幕外，让图标更贴右边缘 */
+/* 右上角关闭按钮：绝对定位浮在面板内容之上（z-index 高于同步提示，初始化期间也能关）
+   20261207-chenweihua：卡片改为浮层后不再贴屏幕右边，按钮收回到卡片内，避免被圆角裁掉 */
 .im-modal-close {
   position: absolute;
   top: 8px;
-  right: -4px;
+  right: 8px;
   z-index: 4;
   display: flex;
   align-items: center;

@@ -7,7 +7,7 @@
  *   项目里大量 layout.blank 页面（登录、/svc/*、/wecom/training、日历、门户、
  *   匿名分享、设计器等）不挂载 BaseLayout，于是这些页面既没有悬浮球、也没有角标数据，
  *   表现为「有的页面显示、有的不显示」。
- *   现把悬浮球 + 全屏消息面板 + IM 轻量引导整体提到根组件 App.vue（挂在 RouterView 之外），
+ *   现把悬浮球 + 消息面板浮层 + IM 轻量引导整体提到根组件 App.vue（挂在 RouterView 之外），
  *   与布局无关，因此 base / blank 两套布局下的所有页面都会显示，真正做到全局。
  *
  * 判据补充 isLogin：悬浮球是 IM 入口，未登录（登录页 / 错误页 / 匿名分享页）不该出现，
@@ -122,7 +122,7 @@ watch(
     消息面板用 :show + @update:show 显式双向绑定（项目 eslint 规则不接受 v-model: 带参数写法）。
   -->
   <div>
-    <!-- 悬浮球 + 全屏消息面板：所有页面（base / blank 两套布局）统一在此挂载 -->
+    <!-- 悬浮球 + 消息面板浮层：所有页面（base / blank 两套布局）统一在此挂载 -->
     <!-- 指针移入即立刻预热（用户已表现出意向，不再等空闲），点击时 chunk 多已就绪 -->
     <ImFloatButton v-if="showImFloatButton" @click="openImModal" @pointerenter="prefetchImModal" />
     <ImFloatChatModal
