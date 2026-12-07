@@ -497,6 +497,12 @@ html.dark .form-list-container {
   border-bottom: 1px solid var(--fd-line);
 }
 
+/* 20261207：表格外框不再单独圆角——圆角由 .form-list-container（overflow:hidden）统一裁切，
+   否则表格底部两个内圆角会在卡片里多出一道弧线。 */
+.form-list-container :deep(.n-data-table-wrapper) {
+  border-radius: 0;
+}
+
 .form-label {
   /* 与 n-input 视觉中线对齐: 字号/行高统一, 加 nowrap 避免折行 */
   font-size: 14px;
