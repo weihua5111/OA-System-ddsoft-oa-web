@@ -2662,6 +2662,15 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.recomputeTotalUnread();
       this.saveStateToStorage();
 
+      // 20261205-chenweihua：右键标为未读是用户显式意图，要保证「点开会话就能重新变已读」：
+      // ① 这批消息本页可能早已上报过已读，去重缓存必须清掉，否则点开也永远不会再上报；
+      // ② 消息此刻就在可视区，按「可视即已读」会立刻把红点抹掉，所以先按「被动展示」锁住，
+      //    等用户点开会话、在消息区滚动或发消息时再解除（解除后立即重新判定）。
+      // 20261207-chenweihua：这两步必须在发请求之前同步完成。请求期间用户点开会话会解除锁定，
+      // 若等响应回来再上锁，就会把刚解除的锁定重新加上，红点从此永远清不掉。
+      reportedVisibleReadMap.clear();
+      this.passiveReadSessionId = getMessageSessionId(session) || String(sessionId);
+
       try {
         // 20260808-修复：原代码调用 setUnread（实际是 /fe/im/session/clearUnread 接口），
         // 后端会把 unread_count 置 0，与【标为未读】语义相反，导致刷新后红点消失。
@@ -2674,12 +2683,6 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         });
         const ok = isOk(res);
         if (!ok) throw new Error(res?.msg || res?.message || '标记未读失败');
-        // 20261205-chenweihua：右键标为未读是用户显式意图，要保证「点开会话就能重新变已读」：
-        // ① 这批消息本页可能早已上报过已读，去重缓存必须清掉，否则点开也永远不会再上报；
-        // ② 消息此刻就在可视区，按「可视即已读」会立刻把红点抹掉，所以先按「被动展示」锁住，
-        //    等用户点开会话、在消息区滚动或发消息时再解除（解除后立即重新判定）。
-        reportedVisibleReadMap.clear();
-        this.passiveReadSessionId = getMessageSessionId(session) || String(sessionId);
         return true;
       } catch (e) {
         session.badge = prevBadge;
@@ -2688,6 +2691,28 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         this.saveStateToStorage();
         throw e;
       }
+    },
+
+    /**
+     * 点击会话时的未读兜底清理（20261207-chenweihua）。
+     *
+     * 问题：右键「标为未读」只把 im_session.unread_count 置 1，并不会把 im_message.is_read
+     * 改回 0；而「可视即已读」只能回写真正 is_read=0 的消息行 —— 没有可回写的行，
+     * 红点就永远清不掉，表现就是「点这个会话也无法变为已读」。
+     *
+     * 处理：只有「会话消息已加载出来、且本地一条未读都没有」时才按会话级已读清理（纯计数角标）；
+     * 只要还存在真正未读的消息就保持原设计，交给消息区可视置读，不整会话清。
+     */
+    async clearSyntheticUnread(sessionId: string) {
+      if (!sessionId) return;
+      const session = findSessionByAnyId(this.messageList, sessionId);
+      if (!session) return;
+      if (Number(session.badge || session.unRead || 0) <= 0) return;
+      const list: any[] = Array.isArray(session.message) ? session.message : [];
+      // 消息还没加载出来（如网络失败）时无法判断，宁可不清，避免误清真正的未读
+      if (list.length === 0) return;
+      if (list.some((m: any) => m && !m.mine && m.isRead !== true)) return;
+      await this.markSessionRead(sessionId);
     },
 
     /** 删除会话 */

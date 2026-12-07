@@ -334,7 +334,12 @@ function selectChat(chatId: string | number) {
   if (session) {
     const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
     const stype = session.type || session.sessionType || 'friend';
-    im.selectSession(String(sid), stype);
+    // 20261207-chenweihua：点击会话是明确的阅读意图。
+    // 打开会话后补一次兜底：右键「标为未读」只置会话计数、没有对应的未读消息行，
+    // 可视置读无从回写，红点会一直留着；有真正未读消息时该方法内部会跳过，不影响原设计。
+    im.selectSession(String(sid), stype)
+      .then(() => im.store.clearSyntheticUnread(String(sid)))
+      .catch((e: any) => console.warn('[wecom-chat] 打开会话失败:', e));
   } else {
     console.warn('[wecom-chat] selectChat 未找到 session:', targetId);
   }
