@@ -94,12 +94,13 @@ const showImFloatButton = computed(() => {
 });
 
 /**
- * 预挂载消息面板外壳（20261207-chenweihua）。
+ * 预挂载消息面板（20261207-chenweihua）。
  *
- * 目标：点悬浮球弹框立即出现。只挂「弹框壳」，不挂聊天本体：
- *   · 壳的 DOM 极小（一个卡片 + 占位文案），挂载成本可忽略，点击时只剩一次显隐切换；
- *   · 聊天本体必须等弹框真正可见后再挂载 —— 隐藏态（display:none）下消息区虚拟列表
- *     测量到的行高全是 0，显示后气泡会叠在一起，要等重新测量才恢复。
+ * 目标：点悬浮球弹框立即出现、消息立即显示。
+ * 这里把整个面板（含聊天本体）在登录后就挂载好，面板自身用「移出视口 + visibility」
+ * 隐藏，布局与尺寸照常计算 —— 点击时只切一次可见性，没有 chunk 下载、组件挂载、
+ * 首次渲染或行高重测的等待。隐藏态不会误标已读：面板被移到视口外，IntersectionObserver
+ * 不会判定消息可见。
  */
 function prewarmImModal() {
   if (!showImFloatButton.value || imModalVisible.value) return;
@@ -132,7 +133,7 @@ watch(
     if (!isLogin) return;
     void bootstrapImRuntime(); // eslint-disable-line no-void
     void loadImFloatSetting(); // eslint-disable-line no-void
-    // 外壳预挂载 + chunk 预下载都在登录后立即发起，首点悬浮球不再等任何加载
+    // 面板（含聊天本体）预挂载 + chunk 预下载都在登录后立即发起，首点悬浮球不再等任何加载
     prewarmImModal();
     prefetchImModal();
   },
@@ -147,7 +148,7 @@ watch(
   -->
   <div>
     <!-- 悬浮球 + 消息面板浮层：所有页面（base / blank 两套布局）统一在此挂载 -->
-    <!-- 指针移入即立刻预热 chunk 并预挂载外壳（用户已表现出意向），点击时弹框立即出现 -->
+    <!-- 指针移入时补一次预挂载（登录即已挂载，这里主要覆盖「设置较晚才开启悬浮球」的场景） -->
     <ImFloatButton v-if="showImFloatButton" @click="openImModal" @pointerenter="onFloatHover" />
     <ImFloatChatModal
       v-if="showImFloatButton && imModalMounted"

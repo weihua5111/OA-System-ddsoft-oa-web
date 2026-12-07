@@ -8,8 +8,9 @@
  *     - 不产生路由跳转 → 框架的「URL 访问进度条」不会出现，也没有切页白屏；
  *     - 当前页的表单滚动位置、已填内容全部保留，关掉弹框就回到原处。
  *
- * 20261207-chenweihua：弹框由全屏改为固定尺寸浮层（见 modalStyle）——
+ * 20261207-chenweihua：弹框由全屏改为固定尺寸浮层（见 .im-float-card 样式）——
  *   全屏会整块盖住业务页面，而悬浮球只是随手看消息，不需要吃掉整个视口。
+ *   浮层不再用 NModal：NModal 隐藏是 display:none，无法安全预挂载聊天本体（虚拟列表量不到行高）。
  *
  * 为什么只嵌 WecomChat、不嵌整个 /wecom 外壳：
  *   /wecom 外壳还带左侧模块导航（消息/通讯录/应用/服务/我的）与子 Tab 栏。
@@ -29,10 +30,8 @@
  *   本弹框关闭只是隐藏，全局悬浮球未读角标仍依赖这条连接，
  *   在这里断连会把其它页面的实时能力一起拆掉，故不调用。
  */
-import { ref, watch } from 'vue';
-import { NModal } from 'naive-ui';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
-import { $t } from '@/locales';
 // 聊天本体：直接引用 /wecom/chat 的组件（该组件零 useRoute/useRouter，可脱离路由使用）
 import WecomChat from '@/views/wecom/components/wecom-chat.vue';
 import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
@@ -57,71 +56,13 @@ let inited = false;
 const initializing = ref(false);
 
 /**
- * 聊天本体是否已挂载（20261207-chenweihua）。
- * WecomChat 体量大（会话列表 + 消息区 + 输入框 + 各类弹窗），与弹框壳同帧挂载会把首帧
- * 拖到几百毫秒甚至更久，表现就是「点了悬浮球好久才弹出」。
- * 现在首帧只画弹框壳，聊天本体放到首帧绘制完成后再挂载，点击到弹框出现不再等待它。
+ * 弹框壳在登录后即预挂载，聊天本体也随之渲染（隐藏但保留布局），
+ * 点击悬浮球只是把浮层从 visibility:hidden 切回可见，做到「点开即出现、数据已在」。
  *
- * 注意：不能在弹框隐藏（display:none）时提前挂载聊天本体 —— 消息区虚拟列表依赖
- * 真实行高测量，隐藏态高度全为 0，显示后气泡会叠在一起，要等重新测量才恢复。
+ * 关键：不能用 NModal / display:none 做隐藏 —— 消息区虚拟列表依赖真实行高测量，
+ * display:none 下所有行高为 0，显示后气泡会叠在一起。这里改成「移出视口 + visibility 隐藏」，
+ * 布局与尺寸照常计算，测量始终准确，也不会被 IntersectionObserver 误判为已读。
  */
-const chatReady = ref(false);
-
-/**
- * 把任务推迟到当前帧绘制之后执行。
- * 用双 rAF 而不是 setTimeout(0)：rAF 与渲染帧对齐，第二帧回调时弹框壳已经真正画到屏幕上；
- * 无 rAF 的低版本环境退化为 32ms 定时器（约两帧）兜底。
- */
-function afterPaint(task: () => void) {
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => requestAnimationFrame(task));
-    return;
-  }
-  setTimeout(task, 32);
-}
-
-/** 预挂载的只是弹框壳：聊天本体始终等弹框真正可见后再挂载，避免隐藏态高度测量失真 */
-
-/**
- * 弹框尺寸（20261207-chenweihua：由全屏 100vw×100vh 改为固定尺寸浮层）。
- * 悬浮球是「随手看一眼消息」的入口，全屏会遮住当前业务页面、关掉后还要重新找回位置；
- * 这里给聊天三栏（会话列表 / 消息区 / 资料面板）够用的宽高，屏幕更小时按 92vw/86vh 收缩。
- * 不传 top/left/margin，交给 naive 默认居中；maxWidth/maxHeight 兜底防止超出视口。
- * 卡片纵向 flex：内容区 flex:1 吃掉全部高度，聊天面板的「会话列表 / 消息区 / 输入框」
- * 三段才有可伸展的父级。
- */
-const modalStyle = {
-  width: 'min(1240px, 92vw)',
-  height: 'min(760px, 86vh)',
-  borderRadius: '12px',
-  maxWidth: '92vw',
-  maxHeight: '86vh',
-  display: 'flex',
-  flexDirection: 'column',
-  overflow: 'hidden',
-  /* 20261207-chenweihua：清零卡片内边距变量。naive 的 preset card 会用这些变量给
-     header/content 补 16px 内边距，聊天面板要铺满整个弹框，这里彻底关掉。 */
-  '--n-padding-top': '0px',
-  '--n-padding-bottom': '0px',
-  '--n-padding-left': '0px',
-  '--n-padding-right': '0px'
-} as const;
-
-/**
- * 内容区：内边距/外边距全部清零。
- * 注意 naive 的 content-soft-segmented 会给 .n-card-content 加 margin: 0 16px，
- * 只清 padding 会留下左右各 16px 的缝，必须把 margin 一起写成 0。
- * 同时必须是 flex 列，下面 .im-modal-body 的 flex:1 才有效。
- */
-const contentStyle = {
-  flex: 1,
-  minHeight: '0',
-  margin: '0',
-  display: 'flex',
-  flexDirection: 'column',
-  padding: '0',
-  overflow: 'hidden'
-} as const;
 
 /**
  * 打开弹框时直达有未读消息的会话。
@@ -173,89 +114,142 @@ async function bootstrapOnOpen() {
   loadSensitiveWords().catch(e => console.warn('[ImFloatChatModal] 敏感词配置加载失败:', e));
 }
 
+/** 关闭浮层（关闭按钮 / 遮罩 / ESC 共用） */
+function closeModal() {
+  emit('update:show', false);
+}
+
+/** ESC 关闭：只在可见时监听，避免全局常驻 */
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') closeModal();
+}
+
+/** 记住打开前的 body overflow，关闭/卸载时原样恢复（替代原 NModal 的背景滚动锁定） */
+let prevBodyOverflow = '';
+/** 只在自己锁过的时候还原，避免把页面上其它弹框的滚动锁定一起解掉 */
+let bodyLocked = false;
+
+function lockBodyScroll(lock: boolean) {
+  if (lock) {
+    if (bodyLocked) return;
+    prevBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    bodyLocked = true;
+    return;
+  }
+  if (!bodyLocked) return;
+  document.body.style.overflow = prevBodyOverflow;
+  bodyLocked = false;
+}
+
 watch(
   () => props.show,
   visible => {
-    if (!visible) return;
-    // 首帧只出弹框壳：数据初始化（IndexedDB 补齐 + 会话列表等请求）与聊天本体挂载
-    // 全部推到首帧绘制之后，避免点击瞬间主线程被初始化/大组件渲染占住而迟迟不弹框。
-    afterPaint(() => {
-      chatReady.value = true;
-      bootstrapOnOpen();
-    });
+    // 显隐只是切换 visibility（见下方样式），这里只维护数据初始化、键盘监听与滚动锁定：
+    // 浮层与聊天本体在登录后已预挂载，点击瞬间就能出现，无任何挂载/渲染等待。
+    if (!visible) {
+      window.removeEventListener('keydown', onKeydown);
+      lockBodyScroll(false);
+      return;
+    }
+    window.addEventListener('keydown', onKeydown);
+    lockBodyScroll(true);
+    bootstrapOnOpen();
   },
-  // 20261112-必须 immediate：本组件是 defineAsyncComponent 且由父组件「点击时才挂载」，
-  // 挂载那一刻 show 已经是 true，之后不会再变化。不加 immediate 的话首帧这次打开
-  // 根本不会触发 watch → 不做初始化 → 弹框里是一片空会话列表。
   { immediate: true }
 );
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown);
+  lockBodyScroll(false);
+});
 </script>
 
 <template>
   <!--
-    20261207-chenweihua：display-directive 由 if 改为 show。
-    if 会在关闭时把聊天组件整棵卸载，下次点开又要重新挂载（会话列表/消息区全部重建），
-    表现就是「每次点都要等好久」；show 只切显隐，首次打开后再次点击立即出现。
+    20261207-chenweihua：浮层由 NModal 改为自绘，隐藏用 visibility 而不是 display:none。
+    原因：悬浮球要「点开即出现」，聊天本体必须提前在后台渲染好；
+    而 display:none 下消息区虚拟列表量不到真实行高，显示后气泡会叠在一起。
+    visibility:hidden 会保留完整布局与尺寸，测量始终准确，点击只切一下可见性。
   -->
-  <NModal
-    :show="props.show"
-    preset="card"
-    :closable="false"
-    display-directive="show"
-    transform-origin="center"
-    :bordered="false"
-    :segmented="{ content: 'soft' }"
-    :auto-focus="false"
-    :style="modalStyle"
-    :content-style="contentStyle"
-    @update:show="emit('update:show', $event)"
-  >
-    <div class="im-modal-body">
-      <!-- 右上角关闭按钮：替代原 n-card-header 里的 close，去掉标题行后单独浮动在此 -->
-      <button type="button" class="im-modal-close" aria-label="close" @click="emit('update:show', false)">
-        <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
-          <path
-            fill="currentColor"
-            fill-rule="nonzero"
-            d="M2.08859116,2.2156945 L2.14644661,2.14644661 C2.32001296,1.97288026 2.58943736,1.95359511 2.7843055,2.08859116 L2.85355339,2.14644661 L6,5.293 L9.14644661,2.14644661 C9.34170876,1.95118446 9.65829124,1.95118446 9.85355339,2.14644661 C10.0488155,2.34170876 10.0488155,2.65829124 9.85355339,2.85355339 L6.707,6 L9.85355339,9.14644661 C10.0271197,9.32001296 10.0464049,9.58943736 9.91140884,9.7843055 L9.85355339,9.85355339 C9.67998704,10.0271197 9.41056264,10.0464049 9.2156945,9.91140884 L9.14644661,9.85355339 L6,6.707 L2.85355339,9.85355339 C2.65829124,10.0488155 2.34170876,10.0488155 2.14644661,9.85355339 C1.95118446,9.65829124 1.95118446,9.34170876 2.14644661,9.14644661 L5.293,6 L2.14644661,2.85355339 C1.97288026,2.67998704 1.95359511,2.41056264 2.08859116,2.2156945 L2.14644661,2.14644661 L2.08859116,2.2156945 Z"
-          />
-        </svg>
-      </button>
+  <div class="im-float-layer" :class="{ 'is-hidden': !props.show }" @click.self="closeModal">
+    <div class="im-float-card" role="dialog" aria-modal="true">
+      <div class="im-modal-body">
+        <!-- 右上角关闭按钮：替代原 n-card-header 里的 close，去掉标题行后单独浮动在此 -->
+        <button type="button" class="im-modal-close" aria-label="close" @click="closeModal">
+          <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
+            <path
+              fill="currentColor"
+              fill-rule="nonzero"
+              d="M2.08859116,2.2156945 L2.14644661,2.14644661 C2.32001296,1.97288026 2.58943736,1.95359511 2.7843055,2.08859116 L2.85355339,2.14644661 L6,5.293 L9.14644661,2.14644661 C9.34170876,1.95118446 9.65829124,1.95118446 9.85355339,2.14644661 C10.0488155,2.34170876 10.0488155,2.65829124 9.85355339,2.85355339 L6.707,6 L9.85355339,9.14644661 C10.0271197,9.32001296 10.0464049,9.58943736 9.91140884,9.7843055 L9.85355339,9.85355339 C9.67998704,10.0271197 9.41056264,10.0464049 9.2156945,9.91140884 L9.14644661,9.85355339 L6,6.707 L2.85355339,9.85355339 C2.65829124,10.0488155 2.34170876,10.0488155 2.14644661,9.85355339 C1.95118446,9.65829124 1.95118446,9.34170876 2.14644661,9.14644661 L5.293,6 L2.14644661,2.85355339 C1.97288026,2.67998704 1.95359511,2.41056264 2.08859116,2.2156945 L2.14644661,2.14644661 L2.08859116,2.2156945 Z"
+            />
+          </svg>
+        </button>
 
-      <!-- 首帧占位：聊天本体推迟到弹框壳绘制完成后再挂载，保证点击后弹框立即可见 -->
-      <div v-if="!chatReady" class="im-modal-placeholder">{{ $t('wecom.loading') }}</div>
+        <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
+        <WecomChat class="im-modal-chat" :chat-list="[]" />
 
-      <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
-      <WecomChat v-else class="im-modal-chat" :chat-list="[]" />
-
-      <!--
-        20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，
-        体感就是「一直消息加载中」。改为顶部细条提示：不遮挡、不拦截点击，
-        下面的聊天面板用本地缓存立即渲染，数据到了自动刷新。
-      -->
-      <div v-if="initializing" class="im-modal-sync">消息同步中…</div>
+        <!--
+          20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，
+          体感就是「一直消息加载中」。改为顶部细条提示：不遮挡、不拦截点击，
+          下面的聊天面板用本地缓存立即渲染，数据到了自动刷新。
+        -->
+        <div v-if="initializing" class="im-modal-sync">消息同步中…</div>
+      </div>
     </div>
-  </NModal>
+  </div>
 </template>
 
 <style scoped>
+/*
+  浮层：全屏遮罩 + 居中固定尺寸卡片。
+  隐藏时把整层移出视口（保留布局与尺寸），不参与点击与绘制；
+  不做任何显隐过渡动画 —— 点击到出现之间不额外加 0.2~0.3s 的淡入。
+*/
+.im-float-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/*
+  隐藏态：整体平移到视口左侧外 + visibility:hidden。
+  · 不用 display:none：消息区虚拟列表靠 ResizeObserver 量行高，display:none 下量到 0，
+    重新显示后气泡会叠在一起；
+  · 必须移出视口：消息区的已读判定用 IntersectionObserver，它只看几何相交、不看可见性，
+    若只加 visibility:hidden，弹框关着时消息仍会被判定为「已看到」而误清未读。
+*/
+.im-float-layer.is-hidden {
+  left: -10000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 卡片尺寸：给聊天三栏（会话列表 / 消息区 / 资料面板）够用的宽高，小屏按比例收缩 */
+.im-float-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1240px, 92vw);
+  height: min(760px, 86vh);
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(var(--container-bg-color));
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+
 .im-modal-body {
   position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-/* 首帧占位：聊天本体尚未挂载时撑满内容区，只显示一行「加载中…」 */
-.im-modal-placeholder {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  color: var(--text-3);
 }
 
 /* 聊天面板根元素吃掉内容区全部高度（组件自身 height:100% 依赖这里的确定高度） */
