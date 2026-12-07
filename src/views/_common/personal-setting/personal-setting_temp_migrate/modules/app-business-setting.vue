@@ -271,7 +271,7 @@ async function loadAllData() {
       request<any>({ url: '/system/quicklyApp/list', method: 'get' }),
       request<any>({ url: '/system/menuTab/list', method: 'get' }),
       request<any>({ url: '/system/addBusiness/list', method: 'get' }),
-      request<any>({ url: '/system/carousel/list', method: 'get' })
+      request<any>({ url: '/carousel/list', method: 'get' })
     ]);
     if (classifyRes.data) classifyList.value = classifyRes.data;
     if (majorRes.data) majorAppList.value = majorRes.data;
@@ -342,7 +342,7 @@ async function deleteAddBusiness(row: AddBusinessItem) {
 
 async function deleteCarousel(row: any) {
   if (!row.id) return;
-  await request({ url: `/system/carousel/delete/${row.id}`, method: 'delete' });
+  await request({ url: `/carousel/delete/${row.id}`, method: 'delete' });
   carouselData.topCarousel = carouselData.topCarousel.filter(item => item.id !== row.id);
   window.$message?.success($t('common.deleteSuccess'));
 }

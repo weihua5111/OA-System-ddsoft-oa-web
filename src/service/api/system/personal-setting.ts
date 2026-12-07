@@ -1,3 +1,13 @@
+import {
+  addCarouselImage,
+  createCarousel,
+  deleteCarousel,
+  deleteCarouselImage,
+  fetchAllCarousels,
+  fetchCarouselById,
+  updateCarousel,
+  updateCarouselImage
+} from '@/service/api/carousel';
 import { request } from '@/service/request';
 import { dedupeInFlight } from '@/utils/request-dedupe';
 import { assertUploadableFile } from '@/utils/upload-guard';
@@ -370,13 +380,22 @@ export function fetchSaveWeiboConfig(data: defs.flowengine.WeiboConfig) {
   });
 }
 
-/** 获取轮播图列表 */
-export function fetchGetCarouselList(params: { pageNo: number; pageSize: number }) {
-  return request<defs.flowengine.Carousel[]>({
-    url: '/system/carousel/list',
-    method: 'get',
-    params
-  });
+/**
+ * 获取轮播图列表
+ *
+ * 委托 carousel 四件套：四件套返回 CarouselDetail（images / styleId），
+ * 这里映射成旧页面期望的 imgList / carouselStyle，保持页面数据结构不变。
+ */
+export async function fetchGetCarouselList(params: { pageNo: number; pageSize: number }) {
+  const list = await fetchAllCarousels({ pageNum: params.pageNo, pageSize: params.pageSize });
+  return {
+    data: list.map(item => ({
+      ...item,
+      imgList: item.images || [],
+      carouselStyle: item.styleId ?? 0
+    })) as defs.flowengine.Carousel[],
+    error: null
+  };
 }
 
 /** 获取应用列表 */
@@ -505,88 +524,76 @@ export function fetchSaveSmsConfig(data: defs.flowengine.SmsConfig) {
   });
 }
 
-/** 获取轮播图详情 */
-export function fetchGetCarouselDetail(id: string | number) {
-  return request<defs.flowengine.Carousel>({
-    url: '/system/carousel/detail',
-    method: 'get',
-    params: { id }
-  });
+/** 获取轮播图详情（委托 carousel 四件套，映射 imgList 给旧页面） */
+export async function fetchGetCarouselDetail(id: string | number) {
+  const detail = await fetchCarouselById(id);
+  return {
+    data: { ...detail, imgList: detail.images || [] } as defs.flowengine.Carousel,
+    error: null
+  };
 }
 
-/** 新增轮播图 */
-export function fetchAddCarousel(data: defs.flowengine.Carousel) {
-  return request<boolean>({
-    url: '/system/carousel/add',
-    method: 'post',
-    data
-  });
+/** 新增轮播图（委托 carousel 四件套） */
+export async function fetchAddCarousel(data: defs.flowengine.Carousel) {
+  await createCarousel(data as any);
+  return { data: true as const, error: null };
 }
 
-/** 更新轮播图 */
-export function fetchUpdateCarousel(data: defs.flowengine.Carousel) {
-  return request<boolean>({
-    url: '/system/carousel/update',
-    method: 'post',
-    data
-  });
+/** 更新轮播图（委托 carousel 四件套） */
+export async function fetchUpdateCarousel(data: defs.flowengine.Carousel) {
+  await updateCarousel(data.id as string | number, data as any);
+  return { data: true as const, error: null };
 }
 
-/** 删除轮播图 */
-export function fetchDeleteCarousel(id: string | number) {
-  return request<boolean>({
-    url: '/system/carousel/delete',
-    method: 'delete',
-    params: { id }
-  });
+/** 删除轮播图（委托 carousel 四件套） */
+export async function fetchDeleteCarousel(id: string | number) {
+  await deleteCarousel(id);
+  return { data: true as const, error: null };
 }
 
-/** 添加轮播图片 */
-export function fetchAddCarouselImage(data: {
+/**
+ * 图片字段适配：老页面的 imgUrl/title 映射到四件套的 imageUrl/description。
+ * titleFontSize/titleColor/titlePosition/subtitle 未落库，按四件套口径丢弃。
+ */
+function toCarouselImagePayload(data: Record<string, any>) {
+  return {
+    id: data.id,
+    carouselId: data.carouselId,
+    imageUrl: data.imgUrl,
+    description: data.title || data.name,
+    sortOrder: data.sortOrder
+  };
+}
+
+/** 添加轮播图片（委托 carousel 四件套） */
+export async function fetchAddCarouselImage(data: {
   carouselId: string | number;
   name: string;
   imgUrl: string;
   title?: string;
-  titleFontSize?: number;
-  titleColor?: string;
-  titlePosition?: string;
-  subtitle?: string;
   sortOrder?: number;
 }) {
-  return request<boolean>({
-    url: '/system/carousel/image/add',
-    method: 'post',
-    data
-  });
+  await addCarouselImage(toCarouselImagePayload(data) as any);
+  return { data: true as const, error: null };
 }
 
-/** 更新轮播图片 */
-export function fetchUpdateCarouselImage(data: {
+/** 更新轮播图片（委托 carousel 四件套） */
+export async function fetchUpdateCarouselImage(data: {
   id: string | number;
   carouselId: string | number;
   name: string;
   imgUrl: string;
   title?: string;
-  titleFontSize?: number;
-  titleColor?: string;
-  titlePosition?: string;
-  subtitle?: string;
   sortOrder?: number;
 }) {
-  return request<boolean>({
-    url: '/system/carousel/image/update',
-    method: 'post',
-    data
-  });
+  await updateCarouselImage(toCarouselImagePayload(data) as any);
+  return { data: true as const, error: null };
 }
 
-/** 删除轮播图片 */
-export function fetchDeleteCarouselImage(id: string | number) {
-  return request<boolean>({
-    url: '/system/carousel/image/delete',
-    method: 'delete',
-    params: { id }
-  });
+/** 删除轮播图片（委托 carousel 四件套） */
+export async function fetchDeleteCarouselImage(id: string | number) {
+  await deleteCarouselImage(id);
+  return { data: true as const, error: null };
 }
 
 /**
@@ -598,7 +605,7 @@ export function fetchDeleteCarouselImage(id: string | number) {
 export async function fetchUploadCarouselImage(carouselId: string | number, file: File) {
   const info: any = await uploadFile(file, 'carousel');
   return request<string>({
-    url: '/system/carousel/image/upload',
+    url: '/carousel/image/upload',
     method: 'post',
     params: {
       carouselId,
@@ -1942,13 +1949,13 @@ export async function uploadFile(
       url: '/admin/file_upload/direct',
       method: 'post',
       data: formData,
-      // 20261202-chenweihua：可选上传进度。只在调用方传入时挂，axios 进度事件换算成 0-100。
-      // 不传时零开销，全站其它上传调用方行为不变。
+      // 20261204-chenweihua：透传上传进度给 ElUpload 的 onProgress，列表才能显示百分比/进度条。
+      // 只在新回调存在时挂 onUploadProgress，老调用方零影响；total 为 0 时（个别环境不报长度）不回调。
       ...(onProgress
         ? {
             onUploadProgress: (event: { loaded: number; total?: number }) => {
-              const total = event.total || 0;
-              onProgress(total > 0 ? Math.min(100, Math.round((event.loaded / total) * 100)) : 0);
+              const total = event.total ?? 0;
+              if (total > 0) onProgress(Math.min(100, Math.round((event.loaded * 100) / total)));
             }
           }
         : {})
