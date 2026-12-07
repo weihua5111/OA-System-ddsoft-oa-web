@@ -395,28 +395,7 @@ html.dark .wecom-side-nav {
   box-shadow: none;
 }
 
-/* 激活态：左侧绿色竖条 */
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  /*
-   * 20261022-修正越界：侧栏 72→60 收窄时 .nav-body 横向 padding 从 8px 改成了 6px，
-   * 而这里的 left 仍按旧的 8px 写 —— 导航项左边缘在卡片内 6px 处，
-   * 再往左 8px 就落到卡片外面 2px，竖条会溢出到页面背景上。
-   * 改成 -6px 后正好贴在卡片左内边缘。
-   */
-  left: -6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 22px;
-  background: linear-gradient(
-    180deg,
-    rgb(var(--primary-color)),
-    color-mix(in srgb, rgb(var(--primary-color)) 80%, black)
-  );
-  border-radius: 0 3px 3px 0;
-}
+/* 激活态不再画左侧竖条（20261207-chenweihua：按需求去掉，选中态只保留淡色底 + 文字/图标着色） */
 
 /* 图标容器 */
 .nav-item > :deep(.wecom-icon) {
