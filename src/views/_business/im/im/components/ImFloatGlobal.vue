@@ -94,39 +94,27 @@ const showImFloatButton = computed(() => {
 });
 
 /**
- * 空闲预挂载消息面板（20261207-chenweihua）。
+ * 预挂载消息面板外壳（20261207-chenweihua）。
  *
- * 目标：点悬浮球要「立即打开、数据立即显示」。
- * 只预下载 chunk 还不够 —— 真正耗时的是首次挂载整棵聊天组件（会话列表/消息区/输入框）。
- * 这里在 IM 运行时（会话列表 + 实时通道）就绪后的浏览器空闲期，把面板以隐藏状态挂载好，
- * 点击时只剩 NModal 的显隐切换，不再有组件挂载与首次渲染的成本。
- *
- * 只做一次；手机端、当前页不显示悬浮球、或用户已经点开过面板时直接跳过。
+ * 目标：点悬浮球弹框立即出现。只挂「弹框壳」，不挂聊天本体：
+ *   · 壳的 DOM 极小（一个卡片 + 占位文案），挂载成本可忽略，点击时只剩一次显隐切换；
+ *   · 聊天本体必须等弹框真正可见后再挂载 —— 隐藏态（display:none）下消息区虚拟列表
+ *     测量到的行高全是 0，显示后气泡会叠在一起，要等重新测量才恢复。
  */
-let prewarmStarted = false;
-
-function schedulePrewarmImModal() {
-  if (prewarmStarted) return;
-  prewarmStarted = true;
-  const run = () => {
-    // 条件不满足（如还在 /wecom IM 页、已点开过、移动端）时复位标记，
-    // 等下次路由切到普通业务页再重新排一次空闲预挂载。
-    if (!showImFloatButton.value || imModalVisible.value) {
-      prewarmStarted = false;
-      return;
-    }
-    imModalMounted.value = true;
-  };
-  const win = window as unknown as {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
-  };
-  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(run, { timeout: 5000 });
-  else setTimeout(run, 3000);
+function prewarmImModal() {
+  if (!showImFloatButton.value || imModalVisible.value) return;
+  imModalMounted.value = true;
 }
 
-/** 悬浮球从不可见变为可见（登录完成 / 离开 IM 页面）时补排一次预挂载 */
+/** 悬浮球指针移入：预下载 chunk + 预挂载外壳（用户已表现出打开意向，提前做好一切） */
+function onFloatHover() {
+  prefetchImModal();
+  prewarmImModal();
+}
+
+/** 悬浮球从不可见变为可见（登录完成 / 离开 IM 页面）时立即预挂载外壳 */
 watch(showImFloatButton, visible => {
-  if (visible && authStore.isLogin) schedulePrewarmImModal();
+  if (visible && authStore.isLogin) prewarmImModal();
 });
 
 /**
@@ -142,13 +130,10 @@ watch(
   () => authStore.isLogin,
   isLogin => {
     if (!isLogin) return;
-    // 运行时就绪（会话列表已入 store）后再空闲预挂载，保证预挂载出来的面板里有数据可渲染
-    bootstrapImRuntime()
-      .catch(() => undefined)
-      .finally(schedulePrewarmImModal);
+    void bootstrapImRuntime(); // eslint-disable-line no-void
     void loadImFloatSetting(); // eslint-disable-line no-void
-    // 20261204-chenweihua：登录后立即预热消息面板 chunk，不再依赖 hover / 空闲调度是否命中，
-    // 否则首点悬浮球要等 chunk 下载解析，表现就是「点了没反应」。
+    // 外壳预挂载 + chunk 预下载都在登录后立即发起，首点悬浮球不再等任何加载
+    prewarmImModal();
     prefetchImModal();
   },
   { immediate: true }
@@ -162,12 +147,11 @@ watch(
   -->
   <div>
     <!-- 悬浮球 + 消息面板浮层：所有页面（base / blank 两套布局）统一在此挂载 -->
-    <!-- 指针移入即立刻预热（用户已表现出意向，不再等空闲），点击时 chunk 多已就绪 -->
-    <ImFloatButton v-if="showImFloatButton" @click="openImModal" @pointerenter="prefetchImModal" />
+    <!-- 指针移入即立刻预热 chunk 并预挂载外壳（用户已表现出意向），点击时弹框立即出现 -->
+    <ImFloatButton v-if="showImFloatButton" @click="openImModal" @pointerenter="onFloatHover" />
     <ImFloatChatModal
       v-if="showImFloatButton && imModalMounted"
       :show="imModalVisible"
-      :prewarm="!imModalVisible"
       @update:show="imModalVisible = $event"
     />
   </div>

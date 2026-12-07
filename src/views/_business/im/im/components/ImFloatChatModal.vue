@@ -42,12 +42,6 @@ import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
 const props = defineProps<{
   /** 显隐（父组件用 v-model:show 绑定） */
   show: boolean;
-  /**
-   * 预挂载模式（20261207-chenweihua）：
-   * 父组件在浏览器空闲时先把本弹框挂载好（show=false 隐藏），聊天组件也一并渲染，
-   * 用户真正点击悬浮球时只剩一次显隐切换，做到「点开即出现、数据已在」。
-   */
-  prewarm?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -67,6 +61,9 @@ const initializing = ref(false);
  * WecomChat 体量大（会话列表 + 消息区 + 输入框 + 各类弹窗），与弹框壳同帧挂载会把首帧
  * 拖到几百毫秒甚至更久，表现就是「点了悬浮球好久才弹出」。
  * 现在首帧只画弹框壳，聊天本体放到首帧绘制完成后再挂载，点击到弹框出现不再等待它。
+ *
+ * 注意：不能在弹框隐藏（display:none）时提前挂载聊天本体 —— 消息区虚拟列表依赖
+ * 真实行高测量，隐藏态高度全为 0，显示后气泡会叠在一起，要等重新测量才恢复。
  */
 const chatReady = ref(false);
 
@@ -83,14 +80,7 @@ function afterPaint(task: () => void) {
   setTimeout(task, 32);
 }
 
-/** 预挂载：父组件在空闲时就把聊天组件渲染好（弹框此时仍隐藏），点击时零挂载开销 */
-watch(
-  () => props.prewarm,
-  prewarm => {
-    if (prewarm) chatReady.value = true;
-  },
-  { immediate: true }
-);
+/** 预挂载的只是弹框壳：聊天本体始终等弹框真正可见后再挂载，避免隐藏态高度测量失真 */
 
 /**
  * 弹框尺寸（20261207-chenweihua：由全屏 100vw×100vh 改为固定尺寸浮层）。
@@ -236,8 +226,7 @@ watch(
       <div v-if="!chatReady" class="im-modal-placeholder">{{ $t('wecom.loading') }}</div>
 
       <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
-      <!-- active：预挂载（隐藏）期间为 false，聊天组件据此推迟后台任务并在真正显示时补滚到底部 -->
-      <WecomChat v-else class="im-modal-chat" :chat-list="[]" :active="props.show" />
+      <WecomChat v-else class="im-modal-chat" :chat-list="[]" />
 
       <!--
         20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，

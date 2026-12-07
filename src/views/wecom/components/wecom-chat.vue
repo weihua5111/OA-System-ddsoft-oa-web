@@ -36,14 +36,8 @@ import WecomIcon from './WecomIcon.vue';
 
 /* ────────── Props & Emits ────────── */
 // chatList prop 保留仅用于兼容父组件传参，实际数据来源于 useWecomIm → Store
-const props = defineProps<{
+defineProps<{
   chatList: ChatItem[];
-  /**
-   * 是否真正可见（20261207-chenweihua）。
-   * 悬浮弹框会「空闲预挂载」本组件以减少点击延迟，预挂载期间父级传 false：
-   * 隐藏态不做后台收藏拉取，并在转为 true（真正显示）时补一次滚到最新消息。
-   */
-  active?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -87,11 +81,7 @@ const mentionVisible = ref(false);
 const sendBoxRef = ref<{ setReplyMessage?: (msg: any) => void; cancelReply?: () => void } | null>(null);
 
 // MessageArea：搜索/历史跳转定位
-const messageAreaRef = ref<{
-  scrollToMessage?: (msgId: string) => Promise<boolean> | boolean;
-  /** 预挂载转可见时补滚到底部（隐藏态高度为 0，挂载期的滚动是空操作） */
-  scrollToBottom?: (smooth?: boolean) => void;
-} | null>(null);
+const messageAreaRef = ref<{ scrollToMessage?: (msgId: string) => Promise<boolean> | boolean } | null>(null);
 
 // 浮动信息卡片（右侧）显隐状态：默认 true，自动展开
 const sessionInfoVisible = ref(true);
@@ -490,44 +480,21 @@ function hideContextMenu() {
 function onDocumentClick() {
   hideContextMenu();
 }
-/* ────────── 收藏列表：首次可见后空闲拉取（20261207-chenweihua） ──────────
- * 悬浮弹框会预挂载本组件（隐藏），此时拉 100 条收藏纯属浪费：
- * 该接口响应体大、后端慢，会长期占住浏览器连接，把其它请求挤进等待队列。
- * 改为「首次真正可见 + 空闲」时才拉，且只拉一次；/wecom 页面挂载即可见，行为不变。
- */
-let favoritesLoadScheduled = false;
-
-function scheduleLoadFavorites() {
-  if (favoritesLoadScheduled) return;
-  favoritesLoadScheduled = true;
-  const loadFavorites = () => {
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick);
+  // 20261128-chenweihua：收藏列表从「挂载即拉 100 条」改为空闲时再拉。
+  // 该请求响应体大、后端慢（实测 download 近 10s），首屏 20+ 请求时它长期占住浏览器连接，
+  // 把后面的请求全挤进等待队列；而收藏数据只服务两处——右键菜单判断「已收藏/取消收藏」、
+  // 收藏面板首次展示（收藏面板自身 onMounted 还会再拉一次），都不属于首屏可见内容。
+  // 用 requestIdleCallback 挪到主线程空闲后，无该 API 的环境兜底 1.5s 后取。
+  const loadFavoritesWhenIdle = () => {
     im.store.getFavoriteListAction({ page: 1, pageSize: 100 }).catch(() => {});
   };
   const win = window as unknown as {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
   };
-  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(loadFavorites, { timeout: 3000 });
-  else setTimeout(loadFavorites, 1500);
-}
-
-/**
- * 预挂载（隐藏）→ 真正显示（20261207-chenweihua）：
- * 隐藏期间容器 display:none、高度为 0，挂载时「滚到底部」是空操作，
- * 这里在显示后补一次，避免弹框打开后停在这段会话的最顶部。
- */
-watch(
-  () => props.active,
-  active => {
-    if (active === false) return;
-    scheduleLoadFavorites();
-    nextTick(() => requestAnimationFrame(() => messageAreaRef.value?.scrollToBottom?.(false)));
-  }
-);
-
-onMounted(() => {
-  document.addEventListener('click', onDocumentClick);
-  // 正常聊天页（未传 active 或为 true）：挂载即可见，维持原「空闲拉收藏」行为
-  if (props.active !== false) scheduleLoadFavorites();
+  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(loadFavoritesWhenIdle, { timeout: 3000 });
+  else setTimeout(loadFavoritesWhenIdle, 1500);
 });
 onUnmounted(() => document.removeEventListener('click', onDocumentClick));
 
