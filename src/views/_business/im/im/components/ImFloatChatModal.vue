@@ -172,7 +172,13 @@ onBeforeUnmount(() => {
     而 display:none 下消息区虚拟列表量不到真实行高，显示后气泡会叠在一起。
     visibility:hidden 会保留完整布局与尺寸，测量始终准确，点击只切一下可见性。
   -->
-  <div class="im-float-layer" :class="{ 'is-hidden': !props.show }" @click.self="closeModal">
+  <!--
+    20261207-chenweihua：点击遮罩关闭改用 pointerdown，而不是 click。
+    click 要求 mousedown / mouseup 落在同一元素上（否则会被派发到二者共同祖先，
+    .self 判定失败），面板打开后首帧还在补渲染时容易出现「第一次点没反应、要再点一次」；
+    pointerdown 在按下的瞬间就触发，一次必关。
+  -->
+  <div class="im-float-layer" :class="{ 'is-hidden': !props.show }" @pointerdown.self="closeModal">
     <div class="im-float-card" role="dialog" aria-modal="true">
       <div class="im-modal-body">
         <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
