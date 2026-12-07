@@ -275,6 +275,13 @@ watch(
   min-height: 0;
 }
 
+/* 20261207-chenweihua：右侧资料面板贴齐弹框右边缘。
+   SessionInfoPanel 自身带 margin-right: 8px（/wecom 整页需要这段留白），
+   弹框里要铺满整个卡片，这里仅在弹框作用域内把这段留白去掉。 */
+.im-modal-chat :deep(.session-info-panel) {
+  margin-right: 0;
+}
+
 /* 同步提示条：非阻塞（不吃点击），数据到位后自动消失 */
 .im-modal-sync {
   position: absolute;
