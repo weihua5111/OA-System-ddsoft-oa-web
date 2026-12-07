@@ -189,15 +189,6 @@ const columns: DataTableColumns<FormDesignVo> = [
             onClick: () => handleFormDesign(row)
           },
           { default: () => '设计表单' }
-        ),
-        h(
-          NButton,
-          {
-            size: 'small',
-            text: true,
-            onClick: () => handleTableDef(row)
-          },
-          { default: () => '设计表格' }
         )
       ]);
     }
@@ -367,12 +358,6 @@ function handleFormDesign(row: FormDesignVo) {
   const currentFormId = row.id || row.formId;
   const currentFormName = row.formName || row.name || '未命名表单';
   window.open(`/form-create/designer?formId=${currentFormId}&formName=${currentFormName}`);
-}
-
-// 设计表格
-function handleTableDef(row: FormDesignVo) {
-  const currentFormId = row.id || row.formId;
-  window.open(`/form-create/designer?formId=${currentFormId}&mode=table`);
 }
 
 // 成功回调
