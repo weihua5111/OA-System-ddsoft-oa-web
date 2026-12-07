@@ -25,6 +25,33 @@ function onWsStateChange(connected: boolean) {
 }
 
 /**
+ * 空闲期预热会话历史（20261207-chenweihua）。
+ *
+ * 悬浮弹框要做「点开即显示消息」：会话列表在上面已入 store，但消息体还没拉。
+ * 这里在浏览器空闲时补「上次选中会话」的历史（与 /wecom 首屏同一口径），
+ * 再把最近 5 个会话预热进内存，弹框首次打开时消息区直接有内容。
+ * 只做普通历史拉取，不触发已读回写（restore 后标记为被动词条，与 useWecomIm 首屏一致）。
+ * 失败只记日志，不影响会话列表与实时通道。
+ */
+function scheduleHistoryPrewarm(store: ReturnType<typeof useSystemDesignStore>) {
+  const run = () => {
+    if (!store.messageList?.length) return;
+    store
+      .restoreSelectedSessionFromServer()
+      .then(() => store.setPassiveReadSession(store.selectMsgIndex))
+      .catch(e => console.warn('[useImBootstrap] 选中会话历史预热失败:', e))
+      .finally(() => {
+        store.preloadRecentSessionHistory(5).catch(e => console.warn('[useImBootstrap] 最近会话预热失败:', e));
+      });
+  };
+  const win = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+  };
+  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 2500);
+}
+
+/**
  * 布局级 IM 轻量引导（幂等）
  * - 仅拉会话列表（不预热历史）
  * - 多 Tab Leader Election 后由 Leader 连接实时通道
@@ -48,6 +75,9 @@ export async function bootstrapImRuntime(): Promise<void> {
     } catch (e) {
       console.warn('[useImBootstrap] 会话列表加载失败:', e);
     }
+
+    // 会话列表就绪后，空闲期把最近会话的历史预热到内存（悬浮弹框点开即有消息）
+    scheduleHistoryPrewarm(store);
 
     // 先选举；Follower 的 connect 会被守卫跳过，Leader 切换时 onBecomeLeader 再建连
     ensureImTabLeadership();

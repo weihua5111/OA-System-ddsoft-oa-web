@@ -42,6 +42,12 @@ import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
 const props = defineProps<{
   /** 显隐（父组件用 v-model:show 绑定） */
   show: boolean;
+  /**
+   * 预挂载模式（20261207-chenweihua）：
+   * 父组件在浏览器空闲时先把本弹框挂载好（show=false 隐藏），聊天组件也一并渲染，
+   * 用户真正点击悬浮球时只剩一次显隐切换，做到「点开即出现、数据已在」。
+   */
+  prewarm?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -76,6 +82,15 @@ function afterPaint(task: () => void) {
   }
   setTimeout(task, 32);
 }
+
+/** 预挂载：父组件在空闲时就把聊天组件渲染好（弹框此时仍隐藏），点击时零挂载开销 */
+watch(
+  () => props.prewarm,
+  prewarm => {
+    if (prewarm) chatReady.value = true;
+  },
+  { immediate: true }
+);
 
 /**
  * 弹框尺寸（20261207-chenweihua：由全屏 100vw×100vh 改为固定尺寸浮层）。
@@ -212,7 +227,8 @@ watch(
       <div v-if="!chatReady" class="im-modal-placeholder">{{ $t('wecom.loading') }}</div>
 
       <!-- chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store -->
-      <WecomChat v-else class="im-modal-chat" :chat-list="[]" />
+      <!-- active：预挂载（隐藏）期间为 false，聊天组件据此推迟后台任务并在真正显示时补滚到底部 -->
+      <WecomChat v-else class="im-modal-chat" :chat-list="[]" :active="props.show" />
 
       <!--
         20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，

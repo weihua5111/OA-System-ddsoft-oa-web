@@ -94,6 +94,42 @@ const showImFloatButton = computed(() => {
 });
 
 /**
+ * 空闲预挂载消息面板（20261207-chenweihua）。
+ *
+ * 目标：点悬浮球要「立即打开、数据立即显示」。
+ * 只预下载 chunk 还不够 —— 真正耗时的是首次挂载整棵聊天组件（会话列表/消息区/输入框）。
+ * 这里在 IM 运行时（会话列表 + 实时通道）就绪后的浏览器空闲期，把面板以隐藏状态挂载好，
+ * 点击时只剩 NModal 的显隐切换，不再有组件挂载与首次渲染的成本。
+ *
+ * 只做一次；手机端、当前页不显示悬浮球、或用户已经点开过面板时直接跳过。
+ */
+let prewarmStarted = false;
+
+function schedulePrewarmImModal() {
+  if (prewarmStarted) return;
+  prewarmStarted = true;
+  const run = () => {
+    // 条件不满足（如还在 /wecom IM 页、已点开过、移动端）时复位标记，
+    // 等下次路由切到普通业务页再重新排一次空闲预挂载。
+    if (!showImFloatButton.value || imModalVisible.value) {
+      prewarmStarted = false;
+      return;
+    }
+    imModalMounted.value = true;
+  };
+  const win = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+  };
+  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(run, { timeout: 5000 });
+  else setTimeout(run, 3000);
+}
+
+/** 悬浮球从不可见变为可见（登录完成 / 离开 IM 页面）时补排一次预挂载 */
+watch(showImFloatButton, visible => {
+  if (visible && authStore.isLogin) schedulePrewarmImModal();
+});
+
+/**
  * 登录后启动 IM 运行时（幂等）：
  * 1) bootstrapImRuntime —— 会话列表 + IM 实时通道，悬浮球角标全靠它实时刷新；
  * 2) loadImFloatSetting —— 读取「启动悬浮IM」开关，失败 / 未存过一律按开启处理。
@@ -106,7 +142,10 @@ watch(
   () => authStore.isLogin,
   isLogin => {
     if (!isLogin) return;
-    void bootstrapImRuntime(); // eslint-disable-line no-void
+    // 运行时就绪（会话列表已入 store）后再空闲预挂载，保证预挂载出来的面板里有数据可渲染
+    bootstrapImRuntime()
+      .catch(() => undefined)
+      .finally(schedulePrewarmImModal);
     void loadImFloatSetting(); // eslint-disable-line no-void
     // 20261204-chenweihua：登录后立即预热消息面板 chunk，不再依赖 hover / 空闲调度是否命中，
     // 否则首点悬浮球要等 chunk 下载解析，表现就是「点了没反应」。
@@ -128,6 +167,7 @@ watch(
     <ImFloatChatModal
       v-if="showImFloatButton && imModalMounted"
       :show="imModalVisible"
+      :prewarm="!imModalVisible"
       @update:show="imModalVisible = $event"
     />
   </div>
