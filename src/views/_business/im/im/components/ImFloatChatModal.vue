@@ -108,16 +108,25 @@ const modalStyle = {
   maxHeight: '86vh',
   display: 'flex',
   flexDirection: 'column',
-  overflow: 'hidden'
+  overflow: 'hidden',
+  /* 20261207-chenweihua：清零卡片内边距变量。naive 的 preset card 会用这些变量给
+     header/content 补 16px 内边距，聊天面板要铺满整个弹框，这里彻底关掉。 */
+  '--n-padding-top': '0px',
+  '--n-padding-bottom': '0px',
+  '--n-padding-left': '0px',
+  '--n-padding-right': '0px'
 } as const;
 
 /**
- * 内容区：内边距清零（聊天面板自带边框与背景，留白会露出卡片底色），
+ * 内容区：内边距/外边距全部清零。
+ * 注意 naive 的 content-soft-segmented 会给 .n-card-content 加 margin: 0 16px，
+ * 只清 padding 会留下左右各 16px 的缝，必须把 margin 一起写成 0。
  * 同时必须是 flex 列，下面 .im-modal-body 的 flex:1 才有效。
  */
 const contentStyle = {
   flex: 1,
   minHeight: '0',
+  margin: '0',
   display: 'flex',
   flexDirection: 'column',
   padding: '0',
