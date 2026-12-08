@@ -5,16 +5,13 @@
  * 功能：
  * 1. 个人信息展示
  * 2. 基本信息修改
- * 3. 修改密码
+ * 3. 账号与安全（与 /svc/basic 共用同一组件）
  * 4. 社交账号绑定
- * 5. 在线设备管理
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { computed, defineOptions, onMounted, ref } from 'vue';
-import { h } from 'vue';
+import { defineOptions, onMounted, ref } from 'vue';
 import {
-  NAlert,
   NAvatar,
   NButton,
   NCard,
@@ -23,10 +20,8 @@ import {
   NFormItem,
   NGi,
   NGrid,
-  NImage,
   NInput,
   NSpace,
-  NSpin,
   NTabPane,
   NTabs,
   NTag,
@@ -34,21 +29,11 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
 import { CallOutline, CameraOutline, MailOutline, PersonOutline } from '@vicons/ionicons5';
-import {
-  getOnlineDevices,
-  getSocialAccounts,
-  getUserInfo,
-  logoutDevice,
-  unbindSocialAccount,
-  updatePassword,
-  updateUserInfo
-} from '@/service/api/user';
-import type { OnlineDevice, SocialAccount, UserInfo } from '@/service/model/user';
-
-// 导入h函数
+import { type SocialAccount, getUserInfo, unbindSocialAccount, updateUserInfo } from '@/service/api/user';
+import { createUploadRequest } from '@/service/api/unified-upload';
 import { getLocale } from '@/utils/format';
+import AccountSecurity from '@/views/_common/account-security/index.vue';
 
 defineOptions({ name: 'UserCenter' });
 
@@ -72,44 +57,12 @@ const userForm = ref({
   description: ''
 });
 
-// 密码表单
-const passwordFormRef = ref();
-const passwordForm = ref({
-  oldPassword: '',
-  newPassword: '',
-  confirmPassword: ''
-});
-
 // 社交账号
 const socialAccounts = ref<SocialAccount[]>([]);
 
-// 在线设备
-const onlineDevices = ref<OnlineDevice[]>([]);
-
-// 用户信息
-const userInfo = ref<UserInfo | null>(null);
-
-// 校验规则
-const passwordRules = {
-  oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
-  newPassword: [
-    { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
-  ],
-  confirmPassword: [
-    { required: true, message: '请确认新密码', trigger: 'blur' },
-    {
-      validator: (rule: any, value: string) => {
-        return value === passwordForm.value.newPassword;
-      },
-      message: '两次输入的密码不一致',
-      trigger: 'blur'
-    }
-  ]
-};
-
-// 计算属性
-const isCurrentDevice = (device: OnlineDevice) => device.isCurrent;
+// 后端扩展字段 description 未进公共类型，本地补上以免表单值被丢弃
+type ProfileUser = Partial<Api.System.User> & { description?: string };
+const userInfo = ref<ProfileUser | null>(null);
 
 // 方法
 
@@ -117,22 +70,23 @@ const isCurrentDevice = (device: OnlineDevice) => device.isCurrent;
 async function loadUserInfo() {
   loading.value = true;
   try {
-    const res = await getUserInfo();
-    if (res) {
-      userInfo.value = res as UserInfo;
-      const data = (res as any).data || res;
-      userForm.value = {
-        userName: data.userName || '',
-        nickName: data.nickName || '',
-        email: data.email || '',
-        phoneNumber: data.phonenumber || '',
-        sex: data.sex || '0',
-        avatar: data.avatar || '',
-        description: data.description || ''
-      };
-    } else {
+    // 请求层是扁平结构 { data, error }，getInfo 的资料在 data.user
+    const { data: info, error } = await getUserInfo();
+    if (error || !info?.user) {
       useMockData();
+      return;
     }
+    const data = info.user as ProfileUser;
+    userInfo.value = data;
+    userForm.value = {
+      userName: data.userName || '',
+      nickName: data.nickName || '',
+      email: data.email || '',
+      phoneNumber: data.phonenumber || '',
+      sex: data.sex || '0',
+      avatar: data.avatar || '',
+      description: data.description || ''
+    };
   } catch (error) {
     console.error('加载用户信息失败:', error);
     useMockData();
@@ -144,13 +98,14 @@ async function loadUserInfo() {
 /** 使用模拟数据 */
 function useMockData() {
   userInfo.value = {
-    userId: '1',
+    userId: 1,
     userName: 'admin',
     nickName: '管理员',
     email: 'admin@example.com',
-    phoneNumber: '13800138000',
+    phonenumber: '13800138000',
     sex: '0',
     avatar: '',
+    status: '0',
     description: '系统管理员账号'
   };
 
@@ -190,31 +145,6 @@ function useMockData() {
       bound: false
     }
   ];
-
-  onlineDevices.value = [
-    {
-      id: '1',
-      deviceType: 'desktop',
-      deviceName: 'Windows Chrome',
-      browser: 'Chrome 120.0',
-      os: 'Windows 11',
-      ip: '192.168.1.100',
-      location: '广东省深圳市',
-      loginTime: new Date(Date.now() - 3600000).toISOString(),
-      isCurrent: true
-    },
-    {
-      id: '2',
-      deviceType: 'mobile',
-      deviceName: 'iOS Safari',
-      browser: 'Safari 17.2',
-      os: 'iOS 17.2',
-      ip: '192.168.1.101',
-      location: '广东省深圳市',
-      loginTime: new Date(Date.now() - 86400000).toISOString(),
-      isCurrent: false
-    }
-  ];
 }
 
 /** 更新用户信息 */
@@ -232,45 +162,10 @@ async function handleUpdateUserInfo() {
   }
 }
 
-/** 修改密码 */
-async function handleChangePassword() {
-  try {
-    await passwordFormRef.value?.validate();
-  } catch {
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    await updatePassword({
-      oldPassword: passwordForm.value.oldPassword,
-      newPassword: passwordForm.value.newPassword
-    });
-    message.success('密码修改成功');
-    // 重置表单
-    passwordForm.value = {
-      oldPassword: '',
-      newPassword: '',
-      confirmPassword: ''
-    };
-  } catch (error) {
-    console.error('修改密码失败:', error);
-    message.error('修改密码失败');
-  } finally {
-    submitting.value = false;
-  }
-}
-
-/** 头像上传 */
-function handleAvatarUpload({ file }: { file: UploadFileInfo }) {
-  if (file.status === 'finished') {
-    const response = file.response;
-    if (response && response.data) {
-      userForm.value.avatar = response.data.url;
-    }
-  }
-  return false;
-}
+/** 头像上传：custom-request 下 naive-ui 不填 file.response，统一由适配器上传并取 fileHref */
+const handleAvatarUpload = createUploadRequest('avatar', result => {
+  userForm.value.avatar = result.fileHref;
+});
 
 /** 解绑社交账号 */
 function handleUnbindSocial(account: SocialAccount) {
@@ -286,45 +181,11 @@ function handleUnbindSocial(account: SocialAccount) {
         account.nickname = '';
         account.bindTime = '';
         message.success('解绑成功');
-      } catch (error) {
+      } catch {
         message.error('解绑失败');
       }
     }
   });
-}
-
-/** 踢出设备 */
-function handleLogoutDevice(device: OnlineDevice) {
-  if (device.isCurrent) {
-    message.warning('不能踢出当前设备');
-    return;
-  }
-
-  dialog.warning({
-    title: '确认踢出',
-    content: `确定要将该设备（${device.deviceName}）踢出吗？`,
-    positiveText: '确定',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        await logoutDevice(device.id);
-        onlineDevices.value = onlineDevices.value.filter(d => d.id !== device.id);
-        message.success('设备已踢出');
-      } catch (error) {
-        message.error('操作失败');
-      }
-    }
-  });
-}
-
-/** 获取设备图标名称 */
-function getDeviceIcon(deviceType: string) {
-  return deviceType === 'mobile' ? 'ion:phone-portrait-outline' : 'ion:desktop-outline';
-}
-
-/** 获取设备图标颜色 */
-function getDeviceColor(device: OnlineDevice) {
-  return device.isCurrent ? '#52c41a' : '#666';
 }
 
 /** 格式化时间 */
@@ -441,60 +302,9 @@ onMounted(() => {
               </NForm>
             </NTabPane>
 
-            <!-- 修改密码 -->
-            <NTabPane name="password" tab="修改密码">
-              <NForm
-                ref="passwordFormRef"
-                :model="passwordForm"
-                :rules="passwordRules"
-                label-placement="left"
-                label-width="120"
-                class="mt-4"
-              >
-                <NFormItem label="原密码" path="oldPassword">
-                  <NInput
-                    v-model:value="passwordForm.oldPassword"
-                    type="password"
-                    placeholder="请输入原密码"
-                    show-password-on="click"
-                  />
-                </NFormItem>
-                <NFormItem label="新密码" path="newPassword">
-                  <NInput
-                    v-model:value="passwordForm.newPassword"
-                    type="password"
-                    placeholder="请输入新密码"
-                    show-password-on="click"
-                  />
-                </NFormItem>
-                <NFormItem label="确认密码" path="confirmPassword">
-                  <NInput
-                    v-model:value="passwordForm.confirmPassword"
-                    type="password"
-                    placeholder="请再次输入新密码"
-                    show-password-on="click"
-                  />
-                </NFormItem>
-
-                <NDivider />
-
-                <NSpace justify="end">
-                  <NButton @click="passwordForm = { oldPassword: '', newPassword: '', confirmPassword: '' }">
-                    重置
-                  </NButton>
-                  <NButton type="primary" :loading="submitting" @click="handleChangePassword">确定修改</NButton>
-                </NSpace>
-              </NForm>
-
-              <NAlert type="info" class="mt-4">
-                <template #header>密码安全提示</template>
-                <ul class="password-tips">
-                  <li>密码长度至少为6位</li>
-                  <li>建议包含大小写字母、数字和特殊字符</li>
-                  <li>不要使用与其他网站相同的密码</li>
-                  <li>定期更换密码有助于账户安全</li>
-                </ul>
-              </NAlert>
+            <!-- 账号与安全：与 /svc/basic 共用同一实现，合并原修改密码 / 在线设备两页签 -->
+            <NTabPane name="security" tab="账号与安全">
+              <AccountSecurity class="mt-4" />
             </NTabPane>
 
             <!-- 社交账号 -->
@@ -524,47 +334,6 @@ onMounted(() => {
                 </template>
               </div>
             </NTabPane>
-
-            <!-- 在线设备 -->
-            <NTabPane name="devices" tab="在线设备">
-              <div class="devices-list mt-4">
-                <template v-for="device in onlineDevices" :key="device.id">
-                  <div v-if="device" class="device-item" :class="{ current: device.isCurrent }">
-                    <div class="device-icon">
-                      <Icon
-                        :icon="getDeviceIcon(device.deviceType)"
-                        :size="32"
-                        :color="getDeviceColor(device)"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div class="device-info">
-                      <div class="device-name">
-                        {{ device.deviceName }}
-                        <NTag v-if="device.isCurrent" type="success" size="small">当前设备</NTag>
-                      </div>
-                      <div class="device-detail">
-                        <span>{{ device.browser }}</span>
-                        <span>{{ device.os }}</span>
-                        <span>{{ device.ip }}</span>
-                        <span>{{ device.location }}</span>
-                      </div>
-                      <div class="device-time">登录时间: {{ formatTime(device.loginTime) }}</div>
-                    </div>
-                    <div class="device-action">
-                      <NButton v-if="!device.isCurrent" type="error" size="small" @click="handleLogoutDevice(device)">
-                        踢出
-                      </NButton>
-                    </div>
-                  </div>
-                </template>
-              </div>
-
-              <NAlert v-if="onlineDevices.length > 1" type="warning" class="mt-4">
-                <template #header>安全提示</template>
-                如果发现陌生设备，请立即点击"踢出"按钮将其移除，并建议修改密码。
-              </NAlert>
-            </NTabPane>
           </NTabs>
         </NCard>
       </NGi>
@@ -574,8 +343,11 @@ onMounted(() => {
 
 <style scoped>
 .user-center {
-  padding: 24px;
-  background: var(--hover-bg-color);
+  /* 20261208-chenweihua：外层 padding/背景去掉，由父级 page-host 统一提供容器。
+     原先的 padding:24px + hover-bg-color 让左侧个人信息卡被再包一层白边，
+     与其他业务页面内容区视觉不一致；改成 0/transparent 后直接贴合父壳。 */
+  padding: 0;
+  background: transparent;
   min-height: calc(100vh - 120px);
 }
 
@@ -678,73 +450,5 @@ onMounted(() => {
 
 .account-unbound {
   color: var(--text-3);
-}
-
-.devices-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.device-item {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  background: var(--hover-bg-color);
-  border-radius: 8px;
-  border: 1px solid transparent;
-}
-
-.device-item.current {
-  background: #f6ffed;
-  border-color: #b7eb8f;
-}
-
-.device-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(var(--container-bg-color));
-  border-radius: 8px;
-}
-
-.device-info {
-  flex: 1;
-}
-
-.device-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-  color: var(--text-1);
-  margin-bottom: 4px;
-}
-
-.device-detail {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--text-2);
-  margin-bottom: 4px;
-}
-
-.device-time {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.password-tips {
-  margin: 0;
-  padding-left: 20px;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-.password-tips li {
-  margin-bottom: 4px;
 }
 </style>
