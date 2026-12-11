@@ -339,7 +339,9 @@ export const initWebSocket = (url: string) => {
           // 写入通知 Store（内存列表 + 未读计数 +1）
           // 20261109-chenweihua：改用 pushMessage —— 同一条消息在站内信与 IM 两个通道各推一次时，
           // 未读角标只 +1（pushMessage 内部按「跳转地址+正文」去重）。
-          useNoticeStore().pushMessage({
+          // 20261211：接住返回值。后端对同一条通知 WS 与 SSE 各推一次，
+          // 只有首次收到的那次才弹窗，否则一条通知弹两遍、列表里也两条。
+          const isNewNotice = useNoticeStore().pushMessage({
             id: notice.id,
             title,
             message: content,
@@ -371,16 +373,18 @@ export const initWebSocket = (url: string) => {
             }
           };
 
-          window.$notification?.create({
-            title,
-            content,
-            type: 'info',
-            duration: 5000,
-            onClick: () => {
-              markNoticeRead();
-              openNoticeUrl();
-            }
-          });
+          if (isNewNotice) {
+            window.$notification?.create({
+              title,
+              content,
+              type: 'info',
+              duration: 5000,
+              onClick: () => {
+                markNoticeRead();
+                openNoticeUrl();
+              }
+            });
+          }
           return;
         }
 

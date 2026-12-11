@@ -100,14 +100,31 @@ export const useNoticeStore = defineStore(SetupStoreId.Notice, () => {
    * <p>
    * 与 addNotice 的区别：这里会按去重键判断这条消息是不是「新的未读消息」，
    * 只有新的才把未读角标 +1 —— 同一条消息在站内信和 IM 各推一次时不会重复计数。
+   *
+   * <p>20261211：返回「是否首次收到」，供调用方决定要不要弹窗。
+   * 后端 pushNoticeToUser 对同一条通知**无条件先推 WebSocket 再推 SSE**，
+   * 而 web 端两条通道都连（base-layout 里 initSSE + 全局 WS），
+   * 两侧又都调 $notification.create —— 结果一条通知弹两次、列表里两条，
+   * 只有角标因为 countedKeys 才是对的。
+   *
+   * <p>去重放在这里而不是各通道里：一处生效，将来新增通道也自动受保护。
+   * **只对 kind==='oa' 按通知 id 去重**——IM 预览与系统消息有自己的合并语义
+   * （addImNotice 按会话合并），不能拿站内信的 id 规则去套。
    */
-  const pushMessage = (notice: NoticeItem) => {
+  const pushMessage = (notice: NoticeItem): boolean => {
+    if (notice.kind === 'oa' && notice.id !== undefined && notice.id !== null) {
+      const dup = state.notices.some(n => n.kind === 'oa' && String(n.id) === String(notice.id));
+      if (dup) {
+        return false;
+      }
+    }
     const key = messageKey(notice.contentUrl, notice.message);
     addNotice(notice);
     if (!notice.read && !countedKeys.has(key)) {
       countedKeys.add(key);
       unreadCount.value += 1;
     }
+    return true;
   };
 
   /**

@@ -276,4 +276,65 @@ describe('useNoticeStore', () => {
       expect(store.state.notices.length).toBe(0);
     });
   });
+
+  /**
+   * 同一条通知后端会 WebSocket + SSE 各推一次（pushNoticeToUser 两条都无条件发），
+   * web 端两条通道都连，两侧又都弹窗 —— 不去重就是一条通知弹两遍、列表两条。
+   * 这里锁住「按通知 id 去重」，且只对站内信生效，不碰 IM 的合并语义。
+   */
+  describe('pushMessage - 跨通道去重', () => {
+    const oa = (id: number | string) => ({
+      id,
+      title: '流程待办',
+      read: false,
+      message: '你有一条待办',
+      contentUrl: '/workflow/detail/1',
+      time: '2026-12-11 10:00:00',
+      kind: 'oa' as const
+    });
+
+    it('同一 id 第二次推送返回 false 且不重复入列', () => {
+      const store = useNoticeStore();
+      expect(store.pushMessage(oa(1001))).toBe(true);
+      expect(store.pushMessage(oa(1001))).toBe(false);
+      expect(store.state.notices.length).toBe(1);
+    });
+
+    it('重复推送不重复累加未读角标', () => {
+      const store = useNoticeStore();
+      store.pushMessage(oa(1002));
+      const afterFirst = store.unreadCount;
+      store.pushMessage(oa(1002));
+      expect(store.unreadCount).toBe(afterFirst);
+    });
+
+    it('不同 id 各自入列并各自计数', () => {
+      const store = useNoticeStore();
+      expect(store.pushMessage(oa(2001))).toBe(true);
+      expect(store.pushMessage(oa(2002))).toBe(true);
+      expect(store.state.notices.length).toBe(2);
+    });
+
+    it('id 类型不同但值相同仍视为同一条（服务端可能下发字符串）', () => {
+      const store = useNoticeStore();
+      store.pushMessage(oa(3001));
+      expect(store.pushMessage(oa('3001'))).toBe(false);
+      expect(store.state.notices.length).toBe(1);
+    });
+
+    it('IM 预览不受站内信 id 规则影响', () => {
+      const store = useNoticeStore();
+      const im = { id: 4001, title: '会话', read: false, message: '预览', time: '2026-12-11', kind: 'im' as const };
+      expect(store.pushMessage(im)).toBe(true);
+      expect(store.pushMessage(im)).toBe(true);
+    });
+
+    it('无 id 的站内信不做 id 去重（避免把不同消息误判成同一条）', () => {
+      const store = useNoticeStore();
+      const noId = { title: '无 id', read: false, message: 'A', time: '2026-12-11', kind: 'oa' as const };
+      expect(store.pushMessage(noId)).toBe(true);
+      expect(store.pushMessage({ ...noId, message: 'B' })).toBe(true);
+      expect(store.state.notices.length).toBe(2);
+    });
+  });
 });

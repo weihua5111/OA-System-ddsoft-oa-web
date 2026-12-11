@@ -181,7 +181,9 @@ export const initSSE = async (url: string) => {
       const content = notice.content || '您有一条新通知';
       const title = notice.moduleName || notice.functionName || '站内通知';
 
-      useNoticeStore().pushMessage({
+      // 同一条通知后端会 WS + SSE 各推一次，只有首次收到的那次才弹窗，
+      // 否则用户看到两个一样的弹窗、列表里也两条（去重在 store 里按通知 id 做）
+      const isNewNotice = useNoticeStore().pushMessage({
         id: notice.id,
         title,
         message: content,
@@ -192,26 +194,28 @@ export const initSSE = async (url: string) => {
       });
 
       // 点击标记已读 + 跳转
-      window.$notification?.create({
-        title,
-        content,
-        type: 'info',
-        duration: 5000,
-        onClick: () => {
-          // 20261017-chenweihua：原裸 fetch 不带鉴权头必 401；改用封装 API，
-          // silent=true 静默失败（后台标已读不打扰用户）
-          if (notice.id) {
-            markMessageAsRead(Number(notice.id), true).catch(() => {});
+      if (isNewNotice) {
+        window.$notification?.create({
+          title,
+          content,
+          type: 'info',
+          duration: 5000,
+          onClick: () => {
+            // 20261017-chenweihua：原裸 fetch 不带鉴权头必 401；改用封装 API，
+            // silent=true 静默失败（后台标已读不打扰用户）
+            if (notice.id) {
+              markMessageAsRead(Number(notice.id), true).catch(() => {});
+            }
+            // 20261019-安全加固（SEC-15-07）：改走 safeOpenUrl。
+            // 原先是 window.open(notice.contentUrl, '_blank')，contentUrl 由服务端下发、
+            // 无协议白名单；javascript:/data: 载荷会在受害者浏览器以 OA 域执行。
+            // 与 websocket.ts、message-button.vue 收口到同一处（@/utils/safeUrl）。
+            if (notice.contentUrl && !safeOpenUrl(notice.contentUrl, '_blank')) {
+              console.warn('[sse notice] contentUrl 被安全协议白名单拦截:', notice.contentUrl);
+            }
           }
-          // 20261019-安全加固（SEC-15-07）：改走 safeOpenUrl。
-          // 原先是 window.open(notice.contentUrl, '_blank')，contentUrl 由服务端下发、
-          // 无协议白名单；javascript:/data: 载荷会在受害者浏览器以 OA 域执行。
-          // 与 websocket.ts、message-button.vue 收口到同一处（@/utils/safeUrl）。
-          if (notice.contentUrl && !safeOpenUrl(notice.contentUrl, '_blank')) {
-            console.warn('[sse notice] contentUrl 被安全协议白名单拦截:', notice.contentUrl);
-          }
-        }
-      });
+        });
+      }
       data.value = null;
       return;
     }
