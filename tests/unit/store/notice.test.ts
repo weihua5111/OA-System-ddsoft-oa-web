@@ -46,7 +46,9 @@ describe('useNoticeStore', () => {
       expect(store.state.notices.length).toBe(2);
     });
 
-    it('should preserve notice order (FIFO)', () => {
+    // addNotice 用 unshift，通知列表有意「最新在前」（超长时从头部截断保留最近 50 条）。
+    // 原用例名为 FIFO 并断言最早那条在 [0]，与实现意图相反，属测试期望写错。
+    it('should keep newest notice first', () => {
       const store = useNoticeStore();
       const notice1 = { title: 'First', read: false, message: {}, time: '2024-01-01' };
       const notice2 = { title: 'Second', read: false, message: {}, time: '2024-01-02' };
@@ -54,8 +56,8 @@ describe('useNoticeStore', () => {
       store.addNotice(notice1);
       store.addNotice(notice2);
 
-      expect(store.state.notices[0].title).toBe('First');
-      expect(store.state.notices[1].title).toBe('Second');
+      expect(store.state.notices[0].title).toBe('Second');
+      expect(store.state.notices[1].title).toBe('First');
     });
 
     it('should handle notice with all fields', () => {
@@ -110,8 +112,11 @@ describe('useNoticeStore', () => {
       store.removeNotice(notice2);
 
       expect(store.state.notices.length).toBe(2);
-      expect(store.state.notices[0].title).toBe('First');
-      expect(store.state.notices[1].title).toBe('Last');
+      // 按 title 定位而非下标：列表是最新在前，下标会随插入顺序变化
+      const titles = store.state.notices.map(n => n.title);
+      expect(titles).toContain('First');
+      expect(titles).toContain('Last');
+      expect(titles).not.toContain('Middle');
     });
   });
 
@@ -136,8 +141,10 @@ describe('useNoticeStore', () => {
       store.addNotice(notice2);
       store.readNotice(notice1);
 
-      expect(store.state.notices[0].read).toBe(true);
-      expect(store.state.notices[1].read).toBe(false);
+      // 按 title 定位：列表最新在前，[0] 是 notice2 而不是 notice1
+      const byTitle = (t: string) => store.state.notices.find(n => n.title === t);
+      expect(byTitle('Notice 1')?.read).toBe(true);
+      expect(byTitle('Notice 2')?.read).toBe(false);
     });
 
     it('should handle already read notice', () => {
@@ -152,7 +159,7 @@ describe('useNoticeStore', () => {
   });
 
   describe('Actions - readAll', () => {
-    it('should mark all notices as read', () => {
+    it('should mark all notices as read', async () => {
       const store = useNoticeStore();
       const notice1 = { title: 'Notice 1', read: false, message: {}, time: '2024-01-01' };
       const notice2 = { title: 'Notice 2', read: false, message: {}, time: '2024-01-02' };
@@ -162,7 +169,7 @@ describe('useNoticeStore', () => {
       store.addNotice(notice2);
       store.addNotice(notice3);
 
-      store.readAll();
+      await store.readAll();
 
       expect(store.state.notices.every(n => n.read)).toBe(true);
     });
@@ -172,14 +179,14 @@ describe('useNoticeStore', () => {
       expect(() => store.readAll()).not.toThrow();
     });
 
-    it('should handle mixed read/unread states', () => {
+    it('should handle mixed read/unread states', async () => {
       const store = useNoticeStore();
       const notice1 = { title: 'Read', read: true, message: {}, time: '2024-01-01' };
       const notice2 = { title: 'Unread', read: false, message: {}, time: '2024-01-02' };
 
       store.addNotice(notice1);
       store.addNotice(notice2);
-      store.readAll();
+      await store.readAll();
 
       expect(store.state.notices.every(n => n.read)).toBe(true);
     });
@@ -224,7 +231,7 @@ describe('useNoticeStore', () => {
       expect(store.state.notices.length).toBe(0);
     });
 
-    it('should handle batch operations', () => {
+    it('should handle batch operations', async () => {
       const store = useNoticeStore();
 
       // Add multiple notifications
@@ -234,7 +241,7 @@ describe('useNoticeStore', () => {
       expect(store.state.notices.length).toBe(5);
 
       // Mark all as read
-      store.readAll();
+      await store.readAll();
       expect(store.state.notices.every(n => n.read)).toBe(true);
 
       // Clear all
