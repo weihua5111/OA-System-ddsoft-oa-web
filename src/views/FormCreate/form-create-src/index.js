@@ -134,6 +134,38 @@ addComponent('richTextEditor', FcRichTextEditor);
 const FcUploadHttpRequest = createElUploadRequest();
 const originUpload = formCreate.component('fcUpload') || designerForm.component('fcUpload');
 if (originUpload) {
+  // 20261213-chenweihua：modelValue → ElUpload fileList 的转换。
+  // 原 fcUpload 闭包里的 Lt(t, e) 函数对 object 类型直接原样返回：
+  //   function Lt(t, e) { return typeof t == 'object' ? t : { url: t, name: Mn(t), uid: e }; }
+  // 覆盖 update emit {name,url} 对象数组后，刷新回来 modelValue=[{name,url}]，
+  // Lt 直接返回这个对象，没有 uid/status/is_string → ElUpload 不认，文件名空、打不开。
+  // 这里统一补齐 ElUpload 必需字段，同时兼容字符串（老数据）和对象（新数据）两种格式。
+  function modelValueToFileList(val) {
+    const arr = Array.isArray(val) ? val : [null, undefined, ''].includes(val) ? [] : [val];
+    return arr
+      .map((item, idx) => {
+        let file;
+        if (item && typeof item === 'object') {
+          // 新格式：{name, url}（覆盖后 update emit 的），或完整 UploadFile 对象
+          file = {
+            ...item,
+            name: item.name || item.fileName || (item.url ? item.url.split('/').pop() : ''),
+            url: item.url || item.fileHref || '',
+            uid: item.uid || Date.now() + idx,
+            status: item.status || 'success'
+          };
+        } else if (typeof item === 'string' && item) {
+          // 老格式：纯 URL 字符串
+          file = { url: item, name: item.split('/').pop(), uid: Date.now() + idx, status: 'success' };
+        } else {
+          return undefined;
+        }
+        // 原 Bt 包一层 { ...file, file, value }，保持与原组件一致
+        return { ...file, file: file, value: file };
+      })
+      .filter(Boolean);
+  }
+
   const FcUpload = {
     ...originUpload,
     props: {
@@ -147,18 +179,23 @@ if (originUpload) {
         type: Function,
         default: function (file) {
           const info = file && typeof file === 'object' ? file : {};
-          // 20261202-chenweihua：上传中 URL 还没回写到 file.url，此时点预览会拿空地址
-          // 误报「文件地址不存在」。明确提示等上传完成，避免误判为文件丢失。
-          if (info.status === 'uploading') {
-            window.$message?.warning('文件正在上传中，请上传完成后再预览');
-            return;
-          }
           openFilePreview({
             fileName: info.name || info.fileName || '文件',
             fileHref: info.url || info.fileHref || '',
             fileSize: info.size ?? info.fileSize ?? null
           });
         }
+      }
+    },
+    // 20261213-chenweihua：覆盖 created 和 watch.modelValue。
+    // 原逻辑用闭包里的 he().map(Lt).map(Bt)，Lt 对 object 直接原样返回，
+    // 缺 uid/status → ElUpload 不认。改用上面的 modelValueToFileList 统一补齐。
+    created() {
+      this.fileList = modelValueToFileList(this.modelValue);
+    },
+    watch: {
+      modelValue(val) {
+        this.fileList = modelValueToFileList(val);
       }
     },
     methods: {
