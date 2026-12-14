@@ -4849,8 +4849,8 @@ textarea.studio-input,
   transition: border-color var(--st-motion-fast) ease;
 }
 
-/* 聚焦高亮：与编辑器素材面板的 .studio-search:focus-within 同款。
-   首页这个搜索框原先只有内部 input 的 outline:none，键盘聚焦时整块没有任何反馈。 */
+/* 聚焦高亮：首页这个搜索框原先只有内部 input 的 outline:none，键盘聚焦时整块没有任何反馈，故保留高亮。
+   编辑器内的 .studio-search 已按要求去掉聚焦变色（见下文 .studio-search），两者不再同款。 */
 .studio-home__search:focus-within {
   border-color: var(--st-accent);
   box-shadow: 0 0 0 2px var(--st-accent-weak);
@@ -5142,7 +5142,9 @@ textarea.studio-input,
    M4：素材面板与 DOM 画布
 */
 
-/* 搜索框：图标 + 输入框一体，focus 时描边高亮（Figma 式输入） */
+/* 搜索框：图标 + 输入框一体。
+   20261214-chenweihua：去掉 focus 时的描边高亮与外发光 —— 点进去边框变色很抢视觉，
+   素材/组件/资产/图标选择器用的是同一个 .studio-search，一并改回静态描边。 */
 .studio-search {
   display: flex;
   flex: none;
@@ -5154,7 +5156,6 @@ textarea.studio-input,
   border: 1px solid var(--st-border);
   border-radius: var(--studio-radius-sm);
   background-color: var(--st-bg);
-  transition: border-color var(--st-motion-fast) ease;
 }
 
 /*
@@ -5166,11 +5167,6 @@ textarea.studio-input,
   min-width: 0;
   height: 26px;
   margin: 0;
-}
-
-.studio-search:focus-within {
-  border-color: var(--st-accent);
-  box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
 .studio-search__icon {
@@ -5189,6 +5185,15 @@ textarea.studio-input,
   color: var(--st-text);
   border: none;
   background: transparent;
+  outline: none;
+}
+
+/* 20261214-chenweihua：文本输入框在任何浏览器里都会命中 :focus-visible（鼠标点击也算），
+   于是被文件开头的「键盘焦点兜底」规则 :is(.studio-app, …) :focus-visible 刷上 2px 主色描边；
+   上面 .studio-search__input 的 outline:none 优先级(0,1,0)低于兜底(0,2,0)，压不住，
+   这里用同优先级且更靠后的规则显式取消 —— 点搜索框不再出现变色边框。
+   代价：搜索框没有键盘焦点描边了，聚焦状态靠输入光标闪烁提示。 */
+.studio-search__input:focus-visible {
   outline: none;
 }
 
