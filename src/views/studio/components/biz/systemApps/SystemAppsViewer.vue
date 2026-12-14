@@ -228,10 +228,13 @@ function openApp(app: AppView) {
 .app-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  /* 行高按可用高度均分，先把卡片纵向撑满（同工作台「常用入口」的等分行高），
+     74px 是磁贴不塌陷的下限：上下内边距 28 + 图标 44 + 边框 2。
+     应用多到均分后仍装不下时才停在下限并纵向滚动 —— 不会再出现底部一大片空白。 */
+  grid-auto-rows: minmax(74px, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
-  align-content: start;
   overflow-y: auto;
   /* 磁贴 hover 上浮 3px，滚动容器按 padding box 裁切，留等量顶部内边距兜住上边框 */
   padding-top: 3px;
@@ -334,11 +337,13 @@ function openApp(app: AppView) {
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  /* 同长方形磁贴：行高按剩余高度均分，把宫格纵向撑满，节点再高也不会底部空一片。
+     84px 是格子不塌陷的下限（上下内边距 8 + 图标 48 + 间距 6 + 名称行 18 + 余量），
+     应用多到均分后仍放不下时才停在下限并纵向滚动。 */
+  grid-auto-rows: minmax(84px, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
-  /* 画布节点高度由用户拖动决定，不做工作台那种「每页 6 个等分行高」，改为内容自然成行 + 纵向滚动 */
-  align-content: start;
   overflow-y: auto;
   padding-top: 3px;
 }
