@@ -129,7 +129,8 @@ export function useInfoColumnTree() {
     try {
       const { data, error } = await fetchGetAllAppClassifyList();
       if (error) return;
-      tree.value = buildClassifyTree((data || []) as AppClassify[], '信息');
+      // 「信息」在分类表里存在中文名与英文码两种写法，两个都传才能拿全（口径同 /info/system/config）
+      tree.value = buildClassifyTree((data || []) as AppClassify[], ['信息', 'info']);
     } catch (e) {
       // eslint-disable-next-line no-console -- 配置面板加载信息栏目失败需输出调试信息
       console.error('[workbenchOptions] 加载信息栏目分类失败', e);

@@ -171,20 +171,41 @@ function classifyKey(id: unknown): string {
  * 设计器「通知公告」素材的信息栏目下拉要复用同一份口径，避免两处各写一套组树规则。
  *
  * 20261202-chenweihua：旧集市下线时 /hhy/business-type 整套后端接口一起砍掉了，
- * 分类表 businessType 字段实际存的就是中文名（"信息"/"首页应用"），直接名字匹配即可，
+ * 分类表 businessType 字段存的是业务类型本身（"信息"/"首页应用"），直接名字匹配即可，
  * 不需要再调已下线的 business-type 字典来做 name→code 映射。
+ * 但存量数据里「信息」这一类同时存在中文名与英文码 'info' 两种写法，
+ * 所以匹配必须多值兼容 —— /info/system/config 与 /wecom 服务大厅配置取信息栏目时
+ * 用的就是 businessType === 'info' || businessType === '信息'，本函数保持同一口径。
  *
  * 规则：
  * 1. 先把「嵌套 children」与「平铺 parentId」两种返回形态统一摊平成 id→节点、parentId→子节点集，
  *    保证无论后端怎么给都能还原出完整层级；
  * 2. 业务类型判定沿层级向下继承：父级命中则该分支整体可选（子分类通常不再单独标业务类型）；
  *    父级未命中但子孙命中时，父级仍出现在树里，但置 disabled 只作层级容器；
- * 3. 禁用分类（status=0）整支剔除；同级按 sort 升序。
+ * 3. 停用分类（sys_normal_disable 口径：1-停用、0-正常）整支剔除；同级按 sort 升序。
  *
  * @param raw fetchGetAllAppClassifyList() 返回的全量分类
- * @param businessName 业务类型中文名（分类表 businessType 实际存的就是中文名，如「信息」）
+ * @param businessNames 业务类型，可传一个或多个等价写法（如 ['信息', 'info']）；
+ *                      比对前统一 trim + 转小写，忽略大小写与首尾空格差异
  */
-export function buildClassifyTree(raw: AppClassify[], businessName: string): ClassifyTreeOption[] {
+export function buildClassifyTree(raw: AppClassify[], businessNames: string | string[]): ClassifyTreeOption[] {
+  // 目标业务类型归一化：空串丢弃，避免 businessType 为空的分类被误判命中
+  const wanted = new Set(
+    (Array.isArray(businessNames) ? businessNames : [businessNames])
+      .map(name =>
+        String(name ?? '')
+          .trim()
+          .toLowerCase()
+      )
+      .filter(Boolean)
+  );
+  const hitBusinessType = (node: AppClassify) =>
+    wanted.has(
+      String(node.businessType ?? '')
+        .trim()
+        .toLowerCase()
+    );
+
   const nodeMap = new Map<string, AppClassify>();
   const collect = (list: AppClassify[]) => {
     list.forEach(n => {
@@ -212,9 +233,15 @@ export function buildClassifyTree(raw: AppClassify[], businessName: string): Cla
 
   const bySort = (a: AppClassify, b: AppClassify) => (a.sort ?? 0) - (b.sort ?? 0);
   const walk = (node: AppClassify, inherited: boolean): ClassifyTreeOption | null => {
-    if (node.status === 0) return null;
+    // 状态取值沿用 RuoYi 字典 sys_normal_disable：0-正常、1-停用（后端 AppClassifyEntity.STATUS_ENABLED = 0，
+    // 并注明现网信息系统栏目 8 条全部 status=0 且功能正常）。
+    // 20261214-chenweihua：这里原先写的是 status === 0 就跳过，把语义整个反了 ——
+    // 等于只保留「已停用」的分类，于是信息栏目树永远为空（工作台设置页与设计器「通知公告」素材
+    // 的信息栏目下拉都选不到东西）。改成 1 才剔除；status 缺省按正常保留（列默认值曾是 1，
+    // 属错误语义的残留，缺省比按停用处理更安全）。Number() 兜住接口返回 '0'/'1' 字符串的情况。
+    if (Number(node.status ?? 0) === 1) return null;
     const key = String(node.id);
-    const selectable = inherited || String(node.businessType ?? '') === businessName;
+    const selectable = inherited || hitBusinessType(node);
     const kids = (childMap.get(key) || [])
       .slice()
       .sort(bySort)

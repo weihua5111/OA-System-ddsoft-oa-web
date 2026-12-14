@@ -133,7 +133,8 @@ async function loadClassifyOptions() {
       message.error('加载应用分类列表失败');
       return;
     }
-    noticeColumnTree.value = buildClassifyTree((data || []) as AppClassify[], '信息');
+    // 「信息」在分类表里存在中文名与英文码两种写法，两个都传才能拿全（口径同 /info/system/config）
+    noticeColumnTree.value = buildClassifyTree((data || []) as AppClassify[], ['信息', 'info']);
   } catch (err) {
     console.error(err);
     message.error('加载应用分类列表失败');

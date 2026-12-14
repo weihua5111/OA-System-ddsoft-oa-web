@@ -184,7 +184,7 @@ const hasBinding = computed(() => carouselId.value !== null || columns.value.len
     <div class="config-row wide">
       <span class="config-label">顶部轮播图：</span>
       <NSelect
-        class="flex-1"
+        class="np2-ctl flex-1"
         :value="carouselId"
         :options="carouselOptions"
         :loading="carouselLoading"
@@ -196,8 +196,9 @@ const hasBinding = computed(() => carouselId.value !== null || columns.value.len
     </div>
     <div class="config-row wide">
       <span class="config-label">信息栏目：</span>
+      <!-- 信息栏目可多选，已选标签超过 3 个折叠成 +N，避免把这一行撑高（同工作台设置页口径） -->
       <NTreeSelect
-        class="flex-1"
+        class="np2-ctl flex-1"
         :value="columns"
         :data="columnTree"
         :loading="columnLoading"
@@ -206,6 +207,7 @@ const hasBinding = computed(() => carouselId.value !== null || columns.value.len
         :cascade="false"
         filterable
         clearable
+        :max-tag-count="3"
         placeholder="选择展示的信息栏目（可多选，不选则显示全部文章）"
         @update:value="onColumns"
       />
@@ -223,5 +225,11 @@ const hasBinding = computed(() => carouselId.value !== null || columns.value.len
 </template>
 
 <style scoped>
-/* 布局统一走全局 config-block.css（两列网格 / .config-tip 整行），本处不覆盖。 */
+/* 布局统一走全局 config-block.css（两列网格 / .config-tip 整行），本处不覆盖。
+ * 独立前缀类（铁律：不得在 scoped 里重定义 .config-* 全局类）只补一件事 —— 给两个下拉封顶宽度。
+ * 不设上限时控件会撑满弹窗剩余宽（约 800px），而 naive-ui 的下拉面板宽度跟随触发器，
+ * 于是展开时整块顶到甚至越过弹窗右边界；420px 与其余设置块的控件比例一致。 */
+.np2-ctl {
+  max-width: 420px;
+}
 </style>
