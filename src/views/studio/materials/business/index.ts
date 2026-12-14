@@ -130,7 +130,12 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-folder',
     type: 'folder',
     category: 'shape',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    // 20261214-chenweihua：观感对齐工作台「常用资料」后，卡片外壳（背景/圆角/描边/阴影）由节点承载，
+    // 圆角只挂到节点默认样式上（右侧【样式】面板可改），Viewer 侧不再自带外壳避免双圆角
+    radius: 14,
+    // materials 留空 = 跟随【工作台设置】里已配置的常用资料；默认列表视图
+    config: { materialView: 'list' }
   },
   {
     key: 'shape.articleList',

@@ -1,30 +1,29 @@
 <!--
-  2026-10-08 chenweihua
-  FolderConfigBlock — 文件组件设置块
-  对齐 design/editor FolderConfig.vue 布局（config-row 行式 + label 70px 右对齐），
-  控件全部替换为 naive-ui（NRadioGroup/NRadio/NSelect/NInputNumber/NButton）。
-  保留 script 逻辑、emit commit 契约与 uploadDesignAsset 上传行为。
+  20261214-chenweihua
+  FolderConfigBlock — 「文件」素材设置块
+  配置项与【工作台设置】(/svc/basic?menu=workbench) 的「常用资料」完全同口径：
+  · 选择文件/文件夹 → 复用文件系统 FileSelector（可选目录、可多选），资料标识存 folder:<id> / file:<id>；
+  · 已选资料以可关闭标签回显名称（名称走文件系统接口现取，取不到落回显示原始标识）；
+  · 默认布局 列表/宫格 → materialView，与工作台的卡片视图切换一致。
+  20261214：原先的「本地上传/手工录入文件夹」整块废弃 —— 预览要和工作台的常用资料长得一样、
+  数据也要真能点开，本地假数据既对不上样式也对不上口径。
 -->
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import { NButton, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
-import { mockFolderList } from '@/views/design/mocks/businessContainer';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NRadio, NRadioGroup, NTag } from 'naive-ui';
+// 与工作台设置同一个选择器（弹窗内部自带目录钻取与多选）
+import { fileDetail, fileFolders, fileList } from '@/service/api/filemanager';
+import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
+import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import type { BusinessComponentConfig } from '../../../types/business';
-import { deepToRaw } from '../../../utils/biz/safeClone';
+import './config-block.css';
 
-type FileItemLike = { id?: string; name?: string; size?: number; url?: string; type?: 'folder' | 'file' };
-
-type FolderLike = {
-  source?: 'api' | 'local';
-  localFolders?: Array<{
-    id?: string;
-    name?: string;
-    secondaryFolderName?: string;
-    items?: FileItemLike[];
-  }>;
-  layout?: { columns?: number; rows?: number; gap?: number };
-  folderIds?: string[];
-};
+interface FolderLike {
+  /** 资料标识：folder:<文件夹id> / file:<文件id> */
+  materials?: unknown;
+  /** 默认布局：list / grid */
+  materialView?: unknown;
+}
 
 const props = defineProps<{
   config: BusinessComponentConfig;
@@ -34,301 +33,174 @@ const emit = defineEmits<{
   (e: 'commit', patch: Record<string, unknown>): void;
 }>();
 
-const cfg = () => props.config as unknown as FolderLike;
+const cfg = computed(() => props.config as unknown as FolderLike);
 
-const source = ref<'api' | 'local'>(cfg().source ?? 'local');
-const folders = ref<NonNullable<FolderLike['localFolders']>>(deepToRaw(cfg().localFolders ?? []));
-const columns = ref(cfg().layout?.columns ?? 3);
-const rows = ref(cfg().layout?.rows ?? 4);
-const folderIds = ref<string[]>(cfg().folderIds ?? []);
-const folderOptions = mockFolderList.map(f => ({ label: f.name, value: f.id }));
-
-watch(cfg, val => {
-  source.value = val.source ?? 'local';
-  folders.value = deepToRaw(val.localFolders ?? []);
-  columns.value = val.layout?.columns ?? 3;
-  rows.value = val.layout?.rows ?? 4;
-  folderIds.value = val.folderIds ?? [];
+/** 已选资料标识（归一化：只认 folder:/file: 前缀、去重、保持顺序） */
+const materials = computed<string[]>(() => {
+  const raw = cfg.value.materials;
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const list: string[] = [];
+  raw.forEach(item => {
+    if (typeof item !== 'string') return;
+    if (!item.startsWith('folder:') && !item.startsWith('file:')) return;
+    if (seen.has(item)) return;
+    seen.add(item);
+    list.push(item);
+  });
+  return list;
 });
+
+const materialView = computed<'list' | 'grid'>(() => (cfg.value.materialView === 'grid' ? 'grid' : 'list'));
+
+/* ── 资料名称回显 ── */
+
+/** 标识 → 展示名；接口查不到的（历史数据/已删除）落回显示原始标识 */
+const nameMap = ref<Record<string, string>>({});
+/** 已单独查过详情的标识：查不到也不重复发请求 */
+const queried = new Set<string>();
+
+/**
+ * 雪花 id 一律按字符串处理：后端是 Long，Number() 超安全整数会丢精度，
+ * 拼出来的标识和渲染侧对不上（同名资料会被当成两条）。
+ */
+function keyOf(id: unknown): string {
+  return id === null || id === undefined ? '' : String(id);
+}
+
+function nameOf(key: string): string {
+  return nameMap.value[key] || key;
+}
+
+/**
+ * 名称补全：先批量回查（文件夹全量 + 文件首页大分页，与工作台设置同一口径），
+ * 剩下的（多在子目录里，首页取不到）逐个查详情 —— 已选资料通常只有几条，请求量可控。
+ */
+async function fillNames(): Promise<void> {
+  const missing = materials.value.filter(k => !nameMap.value[k] && !queried.has(k));
+  if (!missing.length) return;
+  missing.forEach(k => queried.add(k));
+  try {
+    const [folderRes, fileRes] = await Promise.all([fileFolders(), fileList({ pageNo: 1, pageSize: 500 })]);
+    const map: Record<string, string> = {};
+    ((folderRes.data || []) as FolderItem[]).forEach(f => {
+      const id = keyOf(f?.id);
+      if (id && f.fileName) map[`folder:${id}`] = f.fileName;
+    });
+    ((fileRes.data?.list || []) as FileListItem[]).forEach(f => {
+      const id = keyOf(f?.id);
+      if (id && f.fileName && f.fileType !== 'folder' && f.fileType !== 'dir') map[`file:${id}`] = f.fileName;
+    });
+    // 选择器确认时已即时回显的名称优先，不被接口旧数据覆盖
+    Object.keys(map).forEach(k => {
+      if (!nameMap.value[k]) nameMap.value[k] = map[k];
+    });
+  } catch {
+    // 批量回查失败不阻断设置，未命中的继续走详情
+  }
+  const rest = missing.filter(k => !nameMap.value[k]);
+  await Promise.all(
+    rest.map(async key => {
+      const id = key.slice(key.indexOf(':') + 1);
+      if (!id) return;
+      const { data } = await fileDetail(id);
+      if (data?.fileName) nameMap.value[key] = data.fileName;
+    })
+  );
+}
+
+onMounted(() => {
+  void fillNames();
+});
+// 复制节点/撤销重做带进来新标识时补齐名称
+watch(
+  () => materials.value.join('|'),
+  () => void fillNames()
+);
+
+/* ── 写回 ── */
 
 function commit(patch: Record<string, unknown>) {
   emit('commit', patch);
 }
 
-function genId(): string {
-  return `folder_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-}
+const showFileSelector = ref(false);
 
-function onSource(val: 'api' | 'local') {
-  source.value = val;
-  commit({ source: val });
-}
-
-function addFolder() {
-  folders.value.push({
-    id: genId(),
-    name: `一级文件夹${folders.value.length + 1}`,
-    secondaryFolderName: '',
-    items: []
+/** 选择器确认：按 fileType 区分目录/文件拼标识，追加到已有配置后去重 */
+function onMaterialConfirm(files: FileListItem[]) {
+  const keys = new Set(materials.value);
+  files.forEach(f => {
+    const id = keyOf(f?.id);
+    if (!id) return;
+    const isFolder = f.fileType === 'folder' || f.fileType === 'dir';
+    const key = `${isFolder ? 'folder' : 'file'}:${id}`;
+    keys.add(key);
+    if (f.fileName) {
+      nameMap.value[key] = f.fileName;
+      queried.add(key);
+    }
   });
-  emitFolders();
+  commit({ materials: Array.from(keys) });
 }
 
-function removeFolder(i: number) {
-  folders.value.splice(i, 1);
-  emitFolders();
+function removeMaterial(key: string) {
+  commit({ materials: materials.value.filter(k => k !== key) });
 }
 
-function updateFolderName(i: number, val: string) {
-  folders.value[i].name = val;
-  emitFolders();
+function clearMaterials() {
+  commit({ materials: [] });
 }
 
-function updateSecondaryName(i: number, val: string) {
-  folders.value[i].secondaryFolderName = val;
-  emitFolders();
-}
-
-async function onFileUpload(e: Event, i: number) {
-  const files = (e.target as HTMLInputElement).files;
-  if (!files || files.length === 0) return;
-  try {
-    const { uploadDesignAsset } = await import('@/views/design/api/file');
-    const uploaded = await Promise.all(
-      Array.from(files, file =>
-        uploadDesignAsset(file).then(url => ({
-          id: genId(),
-          name: file.name,
-          size: file.size,
-          url,
-          type: 'file' as const
-        }))
-      )
-    );
-    folders.value[i].items?.push(...uploaded);
-    emitFolders();
-  } catch {
-    // 上传失败静默
-  } finally {
-    (e.target as HTMLInputElement).value = '';
-  }
-}
-
-function removeFile(folderIndex: number, fileIndex: number) {
-  folders.value[folderIndex].items?.splice(fileIndex, 1);
-  emitFolders();
-}
-
-function onColumns(val: number | null) {
-  const v = val ?? 3;
-  columns.value = v;
-  emitLayout();
-}
-function onRows(val: number | null) {
-  const v = val ?? 4;
-  rows.value = v;
-  emitLayout();
-}
-function emitFolders() {
-  commit({ localFolders: deepToRaw(folders.value) });
-}
-function emitLayout() {
-  commit({ layout: { columns: columns.value, rows: rows.value, gap: 12 } });
+function onViewChange(val: 'list' | 'grid') {
+  commit({ materialView: val });
 }
 </script>
 
 <template>
-  <div class="folder-config-block config-stack">
-    <!-- 文件来源 -->
+  <div class="folder-config-block config-panel">
+    <div class="config-row wide">
+      <span class="config-label">常用资料：</span>
+      <NButton size="small" @click="showFileSelector = true">选择文件/文件夹</NButton>
+      <NButton v-if="materials.length" size="small" text type="error" @click="clearMaterials">清空</NButton>
+    </div>
+
+    <div v-if="materials.length" class="config-row wide">
+      <span class="config-label"></span>
+      <div class="fcb-tags">
+        <NTag v-for="key in materials" :key="key" size="small" closable :title="key" @close="removeMaterial(key)">
+          {{ nameOf(key) }}
+        </NTag>
+      </div>
+    </div>
+
     <div class="config-row">
-      <span class="config-label">文件来源：</span>
-      <NRadioGroup :value="source" @update:value="onSource">
-        <NRadio value="api">接口数据</NRadio>
-        <NRadio value="local">本地上传</NRadio>
+      <span class="config-label">默认布局：</span>
+      <NRadioGroup :value="materialView" size="small" @update:value="onViewChange">
+        <NRadio value="list">列表</NRadio>
+        <NRadio value="grid">宫格</NRadio>
       </NRadioGroup>
     </div>
 
-    <!-- 行列配置 -->
-    <div class="config-row">
-      <span class="config-label">每行：</span>
-      <NInputNumber :value="columns" :min="1" :max="10" size="small" class="num-input" @update:value="onColumns" />
-      <span class="unit">列</span>
-      <span class="config-label" style="margin-left: 16px">每列：</span>
-      <NInputNumber :value="rows" :min="1" :max="20" size="small" class="num-input" @update:value="onRows" />
-      <span class="unit">行</span>
-    </div>
+    <p class="config-hint">
+      与【工作台设置-常用资料】同一份数据口径：这里留空时，预览直接跟随工作台已配置的资料与布局。
+    </p>
 
-    <!-- 接口数据模式 -->
-    <template v-if="source === 'api'">
-      <div class="config-row">
-        <span class="config-label">选择文件夹：</span>
-        <NSelect
-          :value="folderIds"
-          :options="folderOptions"
-          placeholder="选择文件夹(可多选)"
-          size="small"
-          class="flex-1"
-          multiple
-          @update:value="val => commit({ folderIds: val })"
-        />
-      </div>
-    </template>
-
-    <!-- 本地上传模式 -->
-    <template v-if="source === 'local'">
-      <div class="config-row">
-        <span class="config-label"></span>
-        <NButton type="primary" size="small" @click="addFolder">新建文件夹</NButton>
-      </div>
-
-      <!-- 文件夹管理列表 -->
-      <div class="folder-table">
-        <div v-for="(f, i) in folders" :key="f.id ?? i" class="folder-row">
-          <div class="folder-cell name-cell">
-            <NInput
-              :value="f.name ?? ''"
-              size="small"
-              placeholder="输入文件夹名称"
-              @update:value="val => updateFolderName(i, val)"
-            />
-          </div>
-          <div class="folder-cell name-cell">
-            <NInput
-              :value="f.secondaryFolderName ?? ''"
-              size="small"
-              placeholder="二级文件夹（可选）"
-              @update:value="val => updateSecondaryName(i, val)"
-            />
-          </div>
-          <div class="folder-cell upload-cell">
-            <label class="file-upload">
-              <input type="file" multiple class="is-hidden" @change="onFileUpload($event, i)" />
-              <NButton type="primary" size="small">点击上传</NButton>
-            </label>
-            <span v-if="f.items && f.items.length > 0" class="file-count">({{ f.items.length }}个文件)</span>
-          </div>
-          <div class="folder-cell action-cell">
-            <NButton type="error" size="small" text @click="removeFolder(i)">删除</NButton>
-          </div>
-        </div>
-      </div>
-
-      <!-- 已上传文件列表 -->
-      <div v-if="folders.some(f => f.items && f.items.length > 0)" class="uploaded-files">
-        <div class="section-title">已上传文件</div>
-        <div v-for="(folder, folderIndex) in folders" :key="folder.id" class="folder-files">
-          <template v-if="folder.items && folder.items.length > 0">
-            <div class="folder-path">
-              {{ folder.name || '未命名文件夹' }}
-              <template v-if="folder.secondaryFolderName">
-                <span class="path-separator">&gt;</span>
-                {{ folder.secondaryFolderName }}
-              </template>
-            </div>
-            <div class="file-list">
-              <div v-for="(item, fi) in folder.items" :key="item.id" class="file-item">
-                <span class="file-icon">{{ item.type === 'folder' ? '📁' : '📄' }}</span>
-                <span class="file-name">{{ item.name }}</span>
-                <NButton type="error" size="small" text @click="removeFile(folderIndex, fi)">✕</NButton>
-              </div>
-            </div>
-          </template>
-        </div>
-      </div>
-    </template>
+    <FileSelector
+      v-model="showFileSelector"
+      title="选择常用资料"
+      :allow-folder="true"
+      :allow-multiple="true"
+      @confirm="onMaterialConfirm"
+    />
   </div>
 </template>
 
 <style scoped>
-.folder-table {
-  margin-bottom: 16px;
-}
-.folder-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 6px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
-}
-.folder-cell {
-  min-width: 0;
-}
-.name-cell {
-  width: 160px;
-}
-.upload-cell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-}
-.action-cell {
-  flex-shrink: 0;
-}
-.file-upload {
-  display: inline-flex;
-  cursor: pointer;
-}
-.file-count {
-  font-size: 12px;
-  color: var(--text-3, rgb(136, 136, 136));
-}
-.is-hidden {
-  display: none;
-}
-.uploaded-files {
-  margin-top: 16px;
-  padding: 12px;
-  background: var(--fill-2, rgb(247, 248, 250));
-  border-radius: 4px;
-}
-.section-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-1, rgb(26, 26, 26));
-  margin-bottom: 12px;
-}
-.folder-files {
-  margin-bottom: 12px;
-}
-.folder-files:last-child {
-  margin-bottom: 0;
-}
-.folder-path {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2, rgb(102, 102, 102));
-  margin-bottom: 8px;
-}
-.path-separator {
-  color: var(--text-3, rgb(136, 136, 136));
-  margin: 0 4px;
-}
-.file-list {
+/* 标签容器（.config-* 布局类一律走 config-block.css，这里只加自有前缀类） */
+.fcb-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-.file-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
-  border-radius: 4px;
-  font-size: 12px;
-}
-.file-icon {
-  font-size: 14px;
-}
-.file-name {
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: 6px;
+  min-width: 0;
 }
 </style>

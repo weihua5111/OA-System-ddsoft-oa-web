@@ -315,22 +315,14 @@ export interface FolderItem {
 export interface FolderConfig extends BusinessComponentConfig {
   type: 'folder';
   /**
-   * design 兼容：一级文件夹列表。
-   * secondaryFolderName 存在时表示该项为二级文件夹下的文件项，
-   * 同名一级文件夹与同名二级文件夹在渲染时自动合并。
+   * 20261214-chenweihua：常用资料标识列表，与【工作台设置】(/svc/basic?menu=workbench) 同一口径 ——
+   * `folder:<文件夹id>` / `file:<文件id>`，id 来自文件系统。后端是雪花 Long，
+   * 前端一律按字符串承载与比较（Number() 会丢精度导致接口查不到）。
+   * 留空时渲染侧回落到工作台的全局常用资料配置，保证预览默认就有内容。
    */
-  localFolders?: Array<{
-    id?: string;
-    name: string;
-    secondaryFolderName?: string;
-    items?: FolderItem[];
-  }>;
-  /** 网格布局（design 兼容：columns×rows 决定分页每页数量） */
-  layout?: { columns?: number; rows?: number; gap?: number };
-  /** 根文件夹（树形导航模式） */
-  rootFolder?: FolderItem;
-  /** 是否显示返回按钮 */
-  showBack?: boolean;
+  materials?: string[];
+  /** 20261214-chenweihua：默认视图（list=列表 / grid=宫格），同工作台 materialView；缺省 list */
+  materialView?: 'list' | 'grid';
 }
 
 /** 文章列表配置 */
