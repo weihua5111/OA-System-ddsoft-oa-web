@@ -385,7 +385,12 @@ function handleMore(action: MoreAction) {
   align-items: flex-start;
   justify-content: center;
   height: 140px;
-  padding: 20px;
+  /*
+   * 20261214-chenweihua：下内边距收到 10px（其余三边维持 20px）。
+   * 标题靠 margin-top: auto 贴在内容盒底部，贴底距离完全由这条下内边距决定，
+   * 按用户要求再往下挪一点，故只改下边、不影响顶部徽标与左右留白。
+   */
+  padding: 20px 20px 10px;
   border-radius: 8px;
   color: #fff;
   overflow: hidden;
