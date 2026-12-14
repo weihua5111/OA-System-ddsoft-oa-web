@@ -111,6 +111,95 @@ export function snapshotPageEdit(
 }
 
 /**
+ * 深等比较（只覆盖普通对象 / 数组 / 原始值）。
+ *
+ * 用于「改后快照结构共享」：相等就复用改前那份拷贝，不等才 clone。
+ * 刻意不用 JSON.stringify：① 会丢 undefined 字段（与 deepToRaw 的语义不一致）；
+ * ② 要为两侧各造一个完整字符串，本身就是一次整档分配。
+ */
+export function isDeepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const aIsArray = Array.isArray(a);
+  if (aIsArray !== Array.isArray(b)) return false;
+  if (aIsArray) {
+    const left = a as unknown[];
+    const right = b as unknown[];
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i += 1) {
+      if (!isDeepEqual(left[i], right[i])) return false;
+    }
+    return true;
+  }
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const leftKeys = Object.keys(left);
+  if (leftKeys.length !== Object.keys(right).length) return false;
+  for (const key of leftKeys) {
+    if (!Object.hasOwn(right, key)) return false;
+    if (!isDeepEqual(left[key], right[key])) return false;
+  }
+  return true;
+}
+
+/** 节点数组共享：同 id 且深等的节点直接复用 prev 里那份拷贝，其余深拷 */
+function shareComponents(prev: ComponentSchema[], next: ComponentSchema[]): ComponentSchema[] {
+  if (prev.length === 0 || next.length === 0) return cloneValue(next);
+  const prevById = new Map<string, ComponentSchema>();
+  for (const node of prev) prevById.set(node.id, node);
+  const out: ComponentSchema[] = Array.from({ length: next.length });
+  for (let i = 0; i < next.length; i += 1) {
+    const node = next[i]!;
+    const old = prevById.get(node.id);
+    out[i] = old !== undefined && isDeepEqual(old, node) ? old : cloneValue(node);
+  }
+  return out;
+}
+
+/** 小片段共享：深等则复用 prev，否则深拷 next */
+function shareValue<T>(prev: T | undefined, next: T | undefined): T | undefined {
+  if (prev !== undefined && next !== undefined && isDeepEqual(prev, next)) return prev;
+  if (next === undefined) return undefined;
+  return cloneValue(next);
+}
+
+/**
+ * 「改后」快照 = 改前快照的结构共享版本（优化清单 C1）。
+ *
+ * 逐字段与 snapshotPageEdit 的输出等价（撤销/重做结果逐字节一致），
+ * 差别只在分配量：没变的节点不再复制一份。
+ * 调用方必须传**改前**那次 snapPage 的结果；applyPageEdit 应用快照时会整份深拷，
+ * 所以共享出去的节点对象永远不会被就地改写。
+ */
+export function snapshotPageEditShared(
+  before: PageEditSnapshot,
+  live: {
+    components: ComponentSchema[];
+    background: CanvasBackground | null;
+    guides: Guide[];
+    comments?: CommentPin[];
+    events?: StudioEvent[];
+    variables?: VariableDef[];
+    breakpoints?: DesignBreakpoint[];
+    activeBreakpointId: string;
+  }
+): PageEditSnapshot {
+  const background = live.background === null ? null : (shareValue(before.background, live.background) ?? null);
+  const snap: PageEditSnapshot = {
+    components: shareComponents(before.components, live.components),
+    background,
+    guides: shareValue(before.guides, live.guides) ?? []
+  };
+  // 与 snapshotPageEdit 同语义：undefined 表示调用方不提供评论，撤销不碰评论
+  snap.comments = live.comments === undefined ? undefined : shareValue(before.comments, live.comments);
+  snap.events = shareValue(before.events ?? [], live.events ?? []) ?? [];
+  snap.variables = shareValue(before.variables ?? [], live.variables ?? []) ?? [];
+  snap.breakpoints = shareValue(before.breakpoints ?? [], live.breakpoints ?? []) ?? [];
+  snap.activeBreakpointId = live.activeBreakpointId;
+  return snap;
+}
+
+/**
  * UTF-16 码元估算：与 JS 字符串 length 口径一致，够用做双预算裁剪。
  *
  * 口径说明：JSON.stringify 的结果长度受键名与结构影响，不是各段长度简单相加，

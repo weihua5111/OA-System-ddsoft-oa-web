@@ -22,6 +22,8 @@ import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
 import { axisThreshold, createSnapSticky, updateSticky } from '../core/snapSticky';
 import type { SpacingIndex } from '../core/spacing';
+import { buildSizeMatchIndex } from '../core/sizeMatch';
+import type { SizeMatchIndex } from '../core/sizeMatch';
 import { SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import { guidesToAlignCandidates } from '../core/guides';
 import { spacingIndexOf } from '../core/spacingCache';
@@ -101,6 +103,11 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
   let spacingGroupId: string | null = null;
   /** 等高宽扫描池（起手冻结） */
   let sizePool: NodeBox[] = [];
+  /**
+   * 等高宽候选索引（优化清单 B4）：起手建一次，每帧只做两次二分区间查询。
+   * 池在拖拽期不变，与 alignIndex / spacingIndex 同一生命周期，end() 一并置空。
+   */
+  let sizeIndex: SizeMatchIndex | null = null;
   /** 被拖的组件 id：索引是全量建的，查询时按它排除 */
   let excludeIds: ReadonlySet<string> | null = null;
   /**
@@ -116,6 +123,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     startBox = bounds;
     spacingGroupId = sharedGroup(next.boxes);
     sizePool = next.spacingPool ?? next.pool;
+    sizeIndex = buildSizeMatchIndex(sizePool);
     excludeIds = new Set(next.ids);
     // 新一轮拖动从「未吸住」起步，否则上一次拖到一半的状态会延续过来。20261006-chenweihua
     sticky.x = false;
@@ -151,7 +159,8 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       pool: sizePool,
       excludeIds,
       page: options.getPageRect(),
-      sizeThreshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom
+      sizeThreshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom,
+      sizeIndex
     });
     if (assist.length === 0) return gaps;
     return gaps.concat(assist);
@@ -228,6 +237,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     spacingGroupId = null;
     startBox = null;
     sizePool = [];
+    sizeIndex = null;
     excludeIds = null;
     sticky.x = false;
     sticky.y = false;

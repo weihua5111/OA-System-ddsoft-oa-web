@@ -22,6 +22,7 @@ import { type LastLocation, loadLastLocation, saveLastLocation } from '../core/l
 import { captureCoverFile } from '../core/coverCapture';
 import { confirmStudioUnsavedPage } from '../core/confirmDanger';
 import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
+import { listPagesForLoad } from '../repository/remote/studioDocumentLoad';
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
@@ -91,6 +92,13 @@ const SAVE_CONCURRENCY = 3;
  * 真分歧该由人裁决；2 轮足够覆盖「票号过期」这一唯一可自愈的冲突形态。
  */
 const SAVE_MAX_ATTEMPTS = 2;
+
+/**
+ * 后台水合的预取并发槽数（优化清单 A3 / P0-7）：25 页 × 3 = 75 个请求原来严格串行。
+ * 只约束「页详情」网络往返的并发，解析与水合仍逐页串行 —— 上限取 4~6 之间，
+ * 既能吃掉 RTT、又不会一次把后端与主线程同时顶上。
+ */
+const BACKGROUND_HYDRATE_CONCURRENCY = 5;
 
 /**
  * 以受限并发（SAVE_CONCURRENCY 个工作槽）保存 pages，返回按页序最后一个成功保存的新版本号
@@ -194,6 +202,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   let lastSavedPageRevs: Record<string, number> = {};
   /** 页水合去重。20260924-chenweihua */
   const hydrateFlight = new Map<string, Promise<void>>();
+  /**
+   * 后台预取到的页详情（优化清单 A3）：前台切到同一页时直接吃掉这份记录，
+   * 不再重复发一次 getPage —— 这是「同 id 重复请求 = 0」的第二道保险
+   * （第一道是 hydrateFlight 的在途复用）。load() 清场。
+   */
+  const pagePrefetch = new Map<string, StudioPageRecord>();
   /**
    * 前台（用户切到）正在等水合的页 id：提示条只认这一份集合，后台预热不进这里，
    * 否则页壳串行水合会让「正在加载页面内容…」反复出现/消失、画布来回弹跳。
@@ -354,6 +368,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     pendingSideFlush.clear();
     pendingPeerSaved = null;
     hydrateFlight.clear();
+    pagePrefetch.clear();
     foregroundHydrateWaiters.clear();
     eventPersist.reset();
     loading.value = true;
@@ -367,9 +382,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
     try {
       // 项目 / 页列表 / 画布 / 文件夹 / 上次会话位置互不依赖，并行拉以缩短首屏
+      // 页列表走 studioDocumentLoad 适配层：A1（列表带回首页 content）开关就绪后在此层切换，
+      // 这里不必再改。20261214-chenweihua
       const [project, pageRecords, canvasRecords, folderRecords, lastLocation] = await Promise.all([
         studioRepository.getProject(id),
-        studioRepository.listPages(id),
+        listPagesForLoad(id),
         studioRepository.listCanvases(id),
         studioRepository.listFolders(id),
         loadLastLocation(id)
@@ -460,7 +477,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * silent 供后台预热传 true：不打断用户，否则页壳串行水合会让「正在加载页面内容…」
    * 反复插入/移除、画布来回弹跳；提示条只留给前台（用户切到尚未加载的页时才亮）。
    */
-  async function ensurePageHydrated(pageId: string, silent = false): Promise<void> {
+  async function ensurePageHydrated(pageId: string, silent = false, prefetched?: StudioPageRecord): Promise<void> {
     const page = documentStore.doc?.pages.find(p => p.id === pageId);
     if (!page || page.contentReady !== false) return;
 
@@ -478,7 +495,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       }
       const task = (async () => {
         try {
-          const record = await studioRepository.getPage(pageId);
+          // 预取来的记录优先（省一次网络往返）：后台水合段传 prefetched，
+          // 前台水合则吃会话级 pagePrefetch 里已经下好的那份。20261214-chenweihua
+          const carried = prefetched ?? pagePrefetch.get(pageId);
+          if (carried) pagePrefetch.delete(pageId);
+          const record = carried ?? (await studioRepository.getPage(pageId));
           // 脏页壳勿覆盖用户未落库改动（理论上壳不可编辑，双保险）
           if (dirtyPageIds.has(pageId)) return;
           const heal = createHealStats();
@@ -528,15 +549,73 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
-   * 空闲时串行水合非当前页，避免打开后抢主线程。
-   * 用递归而不是 for：项目 ESLint 禁 no-await-in-loop，且必须一页等一页（并发拉会抢主线程）。
+   * 后台水合非当前页。20261214-chenweihua（优化清单 A3）
+   *
+   * 原实现「必须一页等一页」，25 页 × 3 = 75 个请求严格串行（实测相邻间隔约 40ms，
+   * 合计约 3s），编辑繁忙时 idle 回调被饿死，页长期停在壳状态。
+   *
+   * 改成两段，把「并发」严格限制在网络往返上：
+   *   ① 预取段：限并发 BACKGROUND_HYDRATE_CONCURRENCY 个 worker 抢队列，只做 getPage 的
+   *      网络往返，不解析、不落 store —— 因此不会同时解析/渲染多页（初衷不变）；
+   *      开工前照旧等一次 nextIdle()，不抢首屏。
+   *   ② 落库段：逐页串行 ensurePageHydrated(pageId, true, record)，一页等一页地解析 + 水合
+   *      事件/变量，页与页之间仍隔一次 nextIdle()。
+   *
+   * 同 id 重复请求的两道保险：① 预取段开工前先看 hydrateFlight（前台在飞就等它）；
+   * ② 预取结果进会话级 pagePrefetch，前台切到同一页时直接吃掉，不再发 getPage；
+   * 事件/变量那一层由 persistBridge 的 hydratePage 在途复用兜底。
    */
-  async function backgroundHydratePages(ids: string[], index = 0): Promise<void> {
-    if (index >= ids.length || !documentStore.doc) return;
-    await nextIdle();
-    // 静默水合：不亮提示条。20260929-chenweihua
-    await ensurePageHydrated(ids[index], true);
-    await backgroundHydratePages(ids, index + 1);
+  async function backgroundHydratePages(ids: string[]): Promise<void> {
+    if (!documentStore.doc) return;
+    const pendingIds = ids.filter(pageId => {
+      const page = documentStore.doc?.pages.find(item => item.id === pageId);
+      return page?.contentReady === false;
+    });
+    if (pendingIds.length === 0) return;
+
+    // 共享游标：读取与自增之间没有 await，单线程下两个工作槽不会抢到同一格
+    let cursor = 0;
+    const prefetchWorker = async (): Promise<void> => {
+      const pageId = pendingIds[cursor];
+      if (pageId === undefined || !documentStore.doc) return;
+      cursor += 1;
+      const flying = hydrateFlight.get(pageId);
+      if (flying) {
+        // 前台已经在拉同一页：等它收尾即可，绝不重复发请求
+        await flying.catch(() => undefined);
+        await prefetchWorker();
+        return;
+      }
+      await nextIdle();
+      const page = documentStore.doc?.pages.find(item => item.id === pageId);
+      if (page && page.contentReady === false) {
+        try {
+          pagePrefetch.set(pageId, await studioRepository.getPage(pageId));
+        } catch (error) {
+          // 预取失败不挡后续页，落库段会跳过它，交给切页时的前台水合重试
+          console.warn('[studio] 后台预取页失败', pageId, error);
+        }
+      }
+      await prefetchWorker();
+    };
+    const workerCount = Math.min(BACKGROUND_HYDRATE_CONCURRENCY, pendingIds.length);
+    await Promise.all(Array.from({ length: workerCount }, prefetchWorker));
+
+    // 落库段：逐页串行（解析 + 事件/变量水合），页间让出空闲
+    const applySequentially = async (index: number): Promise<void> => {
+      if (index >= pendingIds.length || !documentStore.doc) return;
+      const pageId = pendingIds[index];
+      const record = pagePrefetch.get(pageId);
+      if (!record) {
+        await applySequentially(index + 1);
+        return;
+      }
+      await nextIdle();
+      // 静默水合：不亮提示条。20260929-chenweihua
+      await ensurePageHydrated(pageId, true, record);
+      await applySequentially(index + 1);
+    };
+    await applySequentially(0);
   }
 
   /**

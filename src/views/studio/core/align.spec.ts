@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GuideCandidate, Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
-import { buildAlignIndex, findBestAlign, solveAxis } from './align';
+import { buildAlignIndex, findBestAlign, snapPositionsOf, solveAxis } from './align';
 
 function box(id: string, area: [number, number, number, number]): NodeBox {
   const [left, top, width, height] = area;
@@ -166,6 +166,67 @@ describe('core/align solveAxis', () => {
     });
     // 严格相等判定会把 b 丢掉，只剩一条线 —— 这正是 es-drager 只画一条的根因
     expect(result.lines.map(line => line.pos).sort((a, b) => a - b)).toEqual([150, 156.005]);
+  });
+
+  it('交叉配对不再吸附：只有「中心贴候选边」对齐时不出线（20261214-chenweihua）', () => {
+    // 活动盒宽 200 → 三条线 100 / 200 / 300；候选宽 80 → 三条线 120 / 160 / 200。
+    // 唯一对得上的是「活动中心 200 ↔ 候选末边 200」（交叉配对），同类配对最近也有 20。
+    const result = solveAxis({
+      axis: 'x',
+      dragValues: [100, 200, 300],
+      candidates: [candidate('a', [120, 0, 80, 100])],
+      threshold: 6,
+      dragBox: rect([100, 0, 200, 100])
+    });
+    expect(result.offset).toBe(0);
+    expect(result.lines).toEqual([]);
+  });
+
+  it('同类配对照常吸附：边缘对边缘、中心对中心（20261214-chenweihua）', () => {
+    const edge = solveAxis({
+      axis: 'x',
+      dragValues: [103, 203, 303],
+      candidates: [candidate('a', [100, 0, 80, 100])], // 120/160/200 都离边缘远，只有左边 100 近
+      threshold: 6,
+      dragBox: rect([103, 0, 200, 100])
+    });
+    expect(edge.offset).toBeCloseTo(-3, 6);
+    expect(edge.lines[0].kind).toBe('edge');
+
+    const center = solveAxis({
+      axis: 'x',
+      dragValues: [103, 203, 303],
+      candidates: [candidate('a', [156, 0, 100, 100])], // 候选中心 206，距活动中心 203 差 3
+      threshold: 6,
+      dragBox: rect([103, 0, 200, 100])
+    });
+    expect(center.offset).toBeCloseTo(3, 6);
+    expect(center.lines[0].kind).toBe('center');
+  });
+});
+
+describe('core/align snapPositionsOf', () => {
+  it('只含同类配对落点，升序去重', () => {
+    // 候选 xs = [100, 150, 200]，活动盒宽 200
+    // 边缘：(0,0)=100 (0,2)=200 (2,0)=100-200=-100 (2,2)=200-200=0；中心：(1,1)=150-100=50
+    expect(snapPositionsOf([candidate('a', [100, 0, 100, 100])], rect([0, 0, 200, 100]), 'x')).toEqual([
+      -100, 0, 50, 100, 200
+    ]);
+  });
+
+  it('异轴 Infinity 不进落点（页面参考线只在同轴贡献）', () => {
+    const guide: GuideCandidate = {
+      id: 'g',
+      xs: [200, 200, 200],
+      ys: [Infinity, Infinity, Infinity],
+      box: rect([200, 0, 0, 100])
+    };
+    expect(snapPositionsOf([guide], rect([0, 0, 100, 100]), 'y')).toEqual([]);
+    expect(snapPositionsOf([guide], rect([0, 0, 100, 100]), 'x')).toEqual([100, 150, 200]);
+  });
+
+  it('没有候选时返回空数组', () => {
+    expect(snapPositionsOf([], rect([0, 0, 100, 100]), 'x')).toEqual([]);
   });
 });
 

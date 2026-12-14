@@ -5,7 +5,15 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../types';
-import { buildHistoryEntry, canMergeEntries, cloneValue, mergeIntoTop, snapshotPageEdit } from './historySnapshot';
+import {
+  buildHistoryEntry,
+  canMergeEntries,
+  cloneValue,
+  isDeepEqual,
+  mergeIntoTop,
+  snapshotPageEdit,
+  snapshotPageEditShared
+} from './historySnapshot';
 
 function makeNode(id: string): ComponentSchema {
   return {
@@ -96,5 +104,73 @@ describe('core/historySnapshot', () => {
     expect(top.after.components[0].id).toBe('c');
     expect(top.at).toBe(1200);
     expect(top.bytes).toBeGreaterThan(0);
+  });
+
+  describe('snapshotPageEditShared（优化清单 C1：改后快照结构共享）', () => {
+    it('isDeepEqual 覆盖对象/数组/undefined 字段', () => {
+      expect(isDeepEqual({ a: 1, b: { c: [1, 2] } }, { a: 1, b: { c: [1, 2] } })).toBe(true);
+      expect(isDeepEqual({ a: 1, b: { c: [1, 2] } }, { a: 1, b: { c: [1, 3] } })).toBe(false);
+      expect(isDeepEqual({ a: undefined }, {})).toBe(false);
+      expect(isDeepEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);
+      expect(isDeepEqual([1, 2], [1, 2, 3])).toBe(false);
+    });
+
+    it('未改动节点复用改前那份拷贝（零分配），改动节点重新深拷', () => {
+      const before = snapshotPageEdit([makeNode('a'), makeNode('b')], null);
+      const live = [makeNode('a'), makeNode('b')];
+      live[1]!.left = 40;
+      const shared = snapshotPageEditShared(before, {
+        components: live,
+        background: null,
+        guides: [],
+        activeBreakpointId: ''
+      });
+      // 未改的节点是同一份对象（结构共享）
+      expect(shared.components[0]).toBe(before.components[0]);
+      // 改过的节点是新拷贝，且与源脱钩
+      expect(shared.components[1]).not.toBe(before.components[1]);
+      live[1]!.left = 99;
+      expect(shared.components[1]!.left).toBe(40);
+    });
+
+    it('与整页深拷贝逐字段等价（撤销/重做结果必须一致）', () => {
+      const before = snapshotPageEdit([makeNode('a'), makeNode('b')], { type: 'solid', color: '#fff' }, [
+        { id: 'g1', axis: 'x' as const, position: 10 }
+      ]);
+      const live = [makeNode('b'), makeNode('c')];
+      live[0]!.zIndex = 3;
+      const shared = snapshotPageEditShared(before, {
+        components: live,
+        background: { type: 'solid', color: '#000' },
+        guides: [{ id: 'g1', axis: 'x', position: 10 }],
+        activeBreakpointId: 'bp1'
+      });
+      const full = snapshotPageEdit(
+        live,
+        { type: 'solid', color: '#000' },
+        [{ id: 'g1', axis: 'x', position: 10 }],
+        undefined,
+        {
+          activeBreakpointId: 'bp1'
+        }
+      );
+      expect(shared).toEqual(full);
+      // 引用可以不同，内容必须逐字节一致
+      expect(JSON.stringify(shared)).toBe(JSON.stringify(full));
+    });
+
+    it('数组顺序变化（重排/新增）按 id 对位，不会误共享', () => {
+      const before = snapshotPageEdit([makeNode('a'), makeNode('b')], null);
+      const reshuffled = [makeNode('b'), makeNode('a'), makeNode('z')];
+      const shared = snapshotPageEditShared(before, {
+        components: reshuffled,
+        background: null,
+        guides: [],
+        activeBreakpointId: ''
+      });
+      expect(shared.components.map(node => node.id)).toEqual(['b', 'a', 'z']);
+      expect(shared.components[0]).toBe(before.components[1]);
+      expect(shared.components[1]).toBe(before.components[0]);
+    });
   });
 });

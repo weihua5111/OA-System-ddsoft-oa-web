@@ -69,6 +69,13 @@ const REPLAY_ID_LIMIT = 400;
 const PRESENCE_INTERVAL_MS = 33;
 /** 视角帧合并窗口：平移/缩放是被帧驱动的，逐帧发会把小帧塞满通道 */
 const VIEW_INTERVAL_MS = 50;
+/**
+ * baseline 播种重试节奏。20261214-chenweihua（P0-9）
+ * 页壳水合是后台串行的，1 秒一查足够；上限 120 次（约 2 分钟）只为兜住「永远水合不完」
+ * 的异常文档，超限后放弃播种 —— 不播种不会丢数据（服务端缺页会从库补）。
+ */
+const BASELINE_RETRY_MS = 1000;
+const BASELINE_RETRY_LIMIT = 120;
 let sender: ((body: unknown) => void) | null = null;
 let noticeTimer = 0;
 
@@ -410,10 +417,66 @@ export function useOnlineCollab(projectId: Ref<string>) {
   /** 待发的最新视角与合并窗口句柄；在一行帧里反复平移只发最新一帧 */
   let viewPending: { x: number; y: number; zoom: number; pageId: string } | null = null;
   let viewTimer = 0;
+  /** baseline 播种的重试句柄与已重试次数（页壳水合完成前不发）。20261214-chenweihua */
+  let baselineTimer = 0;
+  let baselineRetries = 0;
 
   function send(body: unknown) {
     if (socket?.readyState !== WebSocket.OPEN) return;
     socket.send(JSON.stringify(body));
+  }
+
+  /**
+   * 本机页是否「全部已水合」，可以整批推给房间做播种。
+   *
+   * 20261214-chenweihua（P0-9）：首屏只水合首页，其余页是懒加载页壳
+   * （contentReady=false / components 为空数组）。旧实现把页壳一起推给房间播种，
+   * 服务端把这些页全部记脏并立刻压实，于是「打开项目什么都没干，库里整页内容被清空」。
+   * 这里改成「全部就绪才发」，没就绪就等水合完成再补发。
+   *
+   * 为什么不发「已就绪的那部分」：服务端压实会把房间页整体写成协作快照，
+   * 残缺快照会让后来加入的人按快照裁剪本机页列表，等于把没播种的页从界面上抹掉。
+   */
+  function pagesReadyForBaseline(): boolean {
+    const pages = document.doc?.pages ?? [];
+    if (pages.length === 0) return false;
+    return pages.every(page => page.contentReady !== false && Array.isArray(page.components));
+  }
+
+  /**
+   * 房间还没有内容（seq=0）时把本机页推上去播种；页壳没水合完就排队重试。
+   *
+   * 服务端对 baseline 也有同样的闸（整批拒绝未就绪页），这里是第一道：
+   * 不发出去就不会有往返，也不会让服务端打告警。
+   * 重试有上限：水合是后台串行完成的，正常几十秒内结束；超限只放弃播种，
+   * 期间用户编辑照常走 op 通道（服务端缺页会从库补），不影响可用性。
+   */
+  function trySendBaseline(seq: number) {
+    if (baselineTimer) {
+      window.clearTimeout(baselineTimer);
+      baselineTimer = 0;
+    }
+    if (seq !== 0) return;
+    if (!pagesReadyForBaseline()) {
+      if (baselineRetries >= BASELINE_RETRY_LIMIT || !collabConnected.value) return;
+      baselineRetries += 1;
+      baselineTimer = window.setTimeout(() => {
+        baselineTimer = 0;
+        trySendBaseline(seq);
+      }, BASELINE_RETRY_MS);
+      return;
+    }
+    baselineRetries = 0;
+    send({ t: 'baseline', pages: document.doc?.pages ?? [] });
+  }
+
+  /** 清掉在等的播种重试：断线/销毁后再发没有意义 */
+  function dropPendingBaseline() {
+    baselineRetries = 0;
+    if (baselineTimer) {
+      window.clearTimeout(baselineTimer);
+      baselineTimer = 0;
+    }
   }
 
   /** 合并窗口到点：把窗口内最后一个指针位置发出去 */
@@ -516,7 +579,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
         return;
       }
       if (seq === 0 && document.doc && document.doc.pages.length > 0) {
-        send({ t: 'baseline', pages: document.doc.pages });
+        trySendBaseline(seq);
       }
       return;
     }
@@ -727,6 +790,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
   function disconnect() {
     sender = null;
     dropPendingFrames();
+    dropPendingBaseline();
     // 重放要经 op 通道，连接没了就发不出去；留着只会在下次连接时用旧内容误伤房间
     dropPendingReplay();
     // 断线时在飞的落库请求不会再有回音，直接按失败结束，别让点保存的人干等 8 秒超时

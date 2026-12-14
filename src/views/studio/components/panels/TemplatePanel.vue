@@ -73,7 +73,8 @@ function canvasSize() {
 
 function commitNodes(nodes: ComponentSchema[], label: string) {
   if (!document.currentPage || nodes.length === 0) return;
-  document.addComponents(nodes, label);
+  // 超限整批拒绝：不选中、不跟视口
+  if (!document.addComponents(nodes, label)) return;
   selection.set(nodes.map(n => n.id));
   // 仅平移确保可见，不改 zoom。20260923-chenweihua
   const box = nodesBounds(nodes.filter(n => n.type !== 'connector'));

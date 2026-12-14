@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
-import { detectSizeMatch } from './sizeMatch';
+import { buildSizeMatchIndex, detectSizeMatch, detectSizeMatchFromIndex } from './sizeMatch';
 
 function box(id: string, area: [number, number, number, number]): NodeBox {
   return { id, left: area[0], top: area[1], width: area[2], height: area[3] };
@@ -104,5 +104,47 @@ describe('core/sizeMatch', () => {
     const empty = detectSizeMatch({ box: rect([0, 0, 120, 80]), pool, threshold: 3, excludeIds: new Set() });
 
     expect(empty).toEqual(omited);
+  });
+
+  /**
+   * 优化清单 B4：拖拽帧改用「起手建一次的高度/宽度排序索引 + 二分区间查询」。
+   * 索引路径必须与全池线性扫描**逐条等价**（顺序、文案、截断都一样），
+   * 否则拖拽时标记会在两个实现之间跳变。
+   */
+  describe('索引查询与全池扫描等价（B4）', () => {
+    const pool = [
+      box('a', [0, 0, 120, 80]),
+      box('b', [10, 0, 121, 10]),
+      box('c', [20, 0, 40, 79]),
+      box('d', [30, 0, 119, 300]),
+      box('e', [40, 0, 118, 78]),
+      box('f', [50, 0, 400, 1200])
+    ];
+
+    function compare(boxRect: Rect, threshold: number, maxPairs?: number, excludeIds?: Set<string>) {
+      const linear = detectSizeMatch({ box: boxRect, pool, threshold, maxPairs, excludeIds });
+      const indexed = detectSizeMatchFromIndex({
+        index: buildSizeMatchIndex(pool),
+        box: boxRect,
+        threshold,
+        maxPairs,
+        excludeIds
+      });
+      expect(indexed).toEqual(linear);
+    }
+
+    it('常规 / 阈值外 / 排除自身 三种输入下结果一致', () => {
+      compare(rect([0, 0, 120, 80]), 3);
+      compare(rect([0, 0, 120, 80]), 0.4);
+      compare(rect([0, 0, 120, 80]), 3, 2);
+      compare(rect([0, 0, 120, 80]), 3, undefined, new Set(['a', 'c']));
+      compare(rect([0, 0, 0, 0]), 3);
+    });
+
+    it('索引为空池时不炸', () => {
+      expect(
+        detectSizeMatchFromIndex({ index: buildSizeMatchIndex([]), box: rect([0, 0, 10, 10]), threshold: 3 })
+      ).toEqual([]);
+    });
   });
 });

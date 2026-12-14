@@ -54,6 +54,9 @@ export function useMarquee(options: UseMarqueeOptions): UseMarqueeReturn {
   let additive = false;
   /** 起手时建一次的空间索引与节点快照，见文件头约束 2 */
   let snapshot: { index: ReturnType<typeof buildSpatialIndex>; byId: Map<string, NodeBox> } | null = null;
+  /** pointermove 合批句柄与最后一次事件（优化清单 B3） */
+  let moveRaf = 0;
+  let pendingMove: PointerEvent | null = null;
 
   function collect(box: Rect, reversed: boolean): string[] {
     if (!snapshot) return [];
@@ -75,6 +78,31 @@ export function useMarquee(options: UseMarqueeOptions): UseMarqueeReturn {
   }
 
   function onMove(event: PointerEvent) {
+    // pointermove 合批（优化清单 B3 / P0-3）：原先每个指针事件都要
+    // getBoundingClientRect + 空间索引 range query + filter，120Hz 指针下每帧跑两遍。
+    // 现在只记最后一次事件，帧末统一算一次；松手前由 onUp 同步冲刷，最终结果不丢。
+    pendingMove = event;
+    if (moveRaf) return;
+    moveRaf = requestAnimationFrame(() => {
+      moveRaf = 0;
+      const latest = pendingMove;
+      pendingMove = null;
+      if (latest) applyMove(latest);
+    });
+  }
+
+  /** 把挂了的那一帧算掉（松手时必须调，否则选区停在上一个指针位置） */
+  function flushMove(): void {
+    if (moveRaf) {
+      cancelAnimationFrame(moveRaf);
+      moveRaf = 0;
+    }
+    const latest = pendingMove;
+    pendingMove = null;
+    if (latest) applyMove(latest);
+  }
+
+  function applyMove(event: PointerEvent) {
     if (!startScreen || !startWorld) return;
     const world = currentWorld(event);
     if (!world) return;
@@ -96,6 +124,8 @@ export function useMarquee(options: UseMarqueeOptions): UseMarqueeReturn {
   }
 
   function onUp() {
+    // 先落地最后一帧，避免「松手位置与选区不一致」
+    flushMove();
     if (startScreen && rect.value) {
       options.onCommit(hits.value, additive);
     }
@@ -103,6 +133,11 @@ export function useMarquee(options: UseMarqueeOptions): UseMarqueeReturn {
   }
 
   function stop() {
+    if (moveRaf) {
+      cancelAnimationFrame(moveRaf);
+      moveRaf = 0;
+    }
+    pendingMove = null;
     startScreen = null;
     startWorld = null;
     snapshot = null;

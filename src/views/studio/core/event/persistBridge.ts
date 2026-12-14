@@ -15,6 +15,7 @@ import type {
   StudioVariableUpsertPayload
 } from '../../repository/remote/studioEventHttp';
 import { studioEventHttp, studioVariableHttp } from '../../repository/remote/studioEventHttp';
+import { loadProjectSideTables } from '../../repository/remote/studioDocumentLoad';
 
 /** 雪花 ID：纯数字且够长，才当作已落库主键 */
 export function isSnowflakeId(id: string | undefined | null): boolean {
@@ -394,6 +395,67 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
   }
 
   /**
+   * 首屏走项目级批量接口（优化清单 A2）。20261214-chenweihua
+   *
+   * 只有 studioDocumentLoad 的开关打开、且批量接口确实拿到数据时才走这里；否则返回 null，
+   * hydrateDocument 原样回落到按页路径 —— 也就是说未就绪时行为与改造前完全一致。
+   *
+   * 事件/变量行齐全的页直接落内存；批量结果里没有该页行的，仍交给按页路径处理
+   * （那里才有「content 内嵌事件惰性迁出」的写逻辑，批量接口只读不写）。
+   * @returns null = 批量不可用，调用方回落按页水合；boolean = 已处理完，值表示是否发生过迁出
+   */
+  async function hydrateFromProjectBatch(doc: StudioDocument): Promise<boolean | null> {
+    const batch = await loadProjectSideTables(doc.id);
+    if (!batch) return null;
+    let migrated = false;
+    const pagesMissingEvents: StudioPage[] = [];
+    const pagesMissingVariables: StudioPage[] = [];
+    for (const page of doc.pages) {
+      const eventRows = batch.eventsByPage.get(page.id) ?? [];
+      if (eventRows.length > 0) {
+        applyEventRecordsToPage(page, eventRows);
+        rememberEvents(page.id, eventRows);
+        externalizedPages.add(page.id);
+      } else {
+        const { pageEvents, nodeEvents } = collectPageEvents(page);
+        if (pageEvents.length > 0 || nodeEvents.length > 0) {
+          // 批量里没有行但 content 里内嵌了事件/节点事件：留给按页路径迁移
+          pagesMissingEvents.push(page);
+        } else {
+          rememberEvents(page.id, []);
+        }
+      }
+      const varRows = batch.variablesByPage.get(page.id) ?? [];
+      if (varRows.length > 0) {
+        page.variables = varRows.map(recordToVariable);
+        rememberVariables(page.id, varRows, false);
+        externalizedPages.add(page.id);
+      } else if (page.variables?.length) {
+        pagesMissingVariables.push(page);
+      } else {
+        rememberVariables(page.id, [], false);
+      }
+    }
+    if (batch.globalVariables.length > 0) {
+      doc.variables = batch.globalVariables.map(recordToVariable);
+      rememberVariables(doc.id, batch.globalVariables, true);
+    }
+    // 缺行的页退回按页水合（会顺带完成迁移）。用递归而不是 for-await：项目 ESLint 禁 no-await-in-loop
+    const hydrateMissing = async (
+      list: StudioPage[],
+      run: (page: StudioPage) => Promise<boolean>,
+      index: number
+    ): Promise<boolean> => {
+      if (index >= list.length) return false;
+      const hit = await run(list[index]);
+      return (await hydrateMissing(list, run, index + 1)) || hit;
+    };
+    migrated = (await hydrateMissing(pagesMissingEvents, page => hydratePageEvents(page, doc.id), 0)) || migrated;
+    migrated = (await hydrateMissing(pagesMissingVariables, page => hydratePageVariables(page, doc.id), 0)) || migrated;
+    return migrated;
+  }
+
+  /**
    * 单页事件水合（独立表 → page；空则 content 内嵌迁出）。
    * 供 hydrateDocument 与 ensurePageHydrated 复用。
    * 20260929-chenweihua
@@ -477,17 +539,37 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
    * 半迁移只会让下次打开更难判断。只读会话两条都是纯 GET、写的是 page 上的不同字段
    * （events / variables），互不依赖，并行把 2 个 RTT 压成 1 个 —— 预览首屏的主要耗时之一。
    */
+  /**
+   * 同一页的在途水合。20261214-chenweihua（优化清单 A3 / P0-7）
+   *
+   * 实测首屏里同一 pageId 的 `event` 与 `variable/page` 各重复发过一次：hydrateDocument（首页）
+   * 与 ensurePageHydrated / discardPageChanges 的回填互不知情，各自发起一遍 GET。
+   * 这里按 pageId 复用同一个 Promise —— 重复调用拿到的是同一份结果，请求数归零。
+   * 注意只覆盖「读」：flushPage 是写通道，绝不能被去重吃掉。
+   */
+  const pageHydrateFlight = new Map<string, Promise<boolean>>();
+
   async function hydratePage(page: StudioPage, projectId: string): Promise<boolean> {
-    if (canMigrate) {
-      const eventMigrated = await hydratePageEvents(page, projectId);
-      const variableMigrated = await hydratePageVariables(page, projectId);
+    const flying = pageHydrateFlight.get(page.id);
+    if (flying) return flying;
+    const task = (async () => {
+      if (canMigrate) {
+        const eventMigrated = await hydratePageEvents(page, projectId);
+        const variableMigrated = await hydratePageVariables(page, projectId);
+        return eventMigrated || variableMigrated;
+      }
+      const [eventMigrated, variableMigrated] = await Promise.all([
+        hydratePageEvents(page, projectId),
+        hydratePageVariables(page, projectId)
+      ]);
       return eventMigrated || variableMigrated;
+    })();
+    pageHydrateFlight.set(page.id, task);
+    try {
+      return await task;
+    } finally {
+      pageHydrateFlight.delete(page.id);
     }
-    const [eventMigrated, variableMigrated] = await Promise.all([
-      hydratePageEvents(page, projectId),
-      hydratePageVariables(page, projectId)
-    ]);
-    return eventMigrated || variableMigrated;
   }
 
   /**
@@ -535,6 +617,10 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
    */
   async function hydrateDocument(doc: StudioDocument): Promise<boolean> {
     const projectId = doc.id;
+    // A2 开关打开时先试项目级批量（一次请求覆盖全项目页）；返回 null 说明批量不可用，
+    // 原样回落下面的按页路径。20261214-chenweihua
+    const batchMigrated = await hydrateFromProjectBatch(doc);
+    if (batchMigrated !== null) return batchMigrated;
     // 只水合当前页（首页），其余页切到时由 ensurePageHydrated 触发 hydratePage
     const currentPage = doc.pages.find(p => p.id === doc.currentPageId);
     const [globalMigrated, pageMigrated] = await Promise.all([
@@ -618,6 +704,7 @@ export function createEventPersistSession(options?: { readonly?: boolean }) {
     globalExternalized = false;
     eventFingerprint.clear();
     variableFingerprint.clear();
+    pageHydrateFlight.clear();
   }
 
   return {

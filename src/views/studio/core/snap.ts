@@ -16,9 +16,9 @@
 
 import type { GapMark, GuideLine, Rect } from '../types/geometry';
 import type { ViewState } from '../types/schema';
-import { findBestAlign, solveEdge } from './align';
+import { findBestAlign, snapPositionsOf, solveEdge } from './align';
 import type { buildAlignIndex } from './align';
-import { SNAP_THRESHOLD_SCREEN } from './constants';
+import { SNAP_MIN_FREE_SCREEN, SNAP_THRESHOLD_SCREEN } from './constants';
 import { resolveMoveSpacing } from './spacing';
 import type { SpacingIndex } from './spacing';
 
@@ -81,6 +81,50 @@ const RESIZE_EPSILON = 0.01;
 function snapToGridValue(value: number, size: number): number {
   if (!(size > 0)) return value;
   return Math.round(value / size) * size;
+}
+
+/**
+ * 按「相邻吸附位的间距」收窄本帧阈值，保证捕获带之间留得出可停区间。20261214-chenweihua
+ *
+ * @param options.positions 该轴上的全部吸附落点（升序去重，见 align.ts 的 snapPositionsOf）
+ * @param options.raw 活动对象未经修正的起边坐标
+ * @param options.threshold 本帧想用的阈值（进入或释放阈值，世界坐标）
+ * @param options.minFree 相邻吸附位之间必须留出的自由区宽度（世界坐标）
+ * @returns 收窄后的阈值；0 表示这一帧该轴不吸附
+ *
+ * 规则：先找离 raw 最近的落点（也就是本来会吸上的那条），再把它左右「间隔不足 minFree」
+ * 的邻居并成同一簇（几条线几乎重合时不能让它们互相挤掉吸附能力），
+ * 最后用簇边界到最近的外侧落点的间距收窄阈值：cap = (间距 - minFree) / 2。
+ *
+ * 为什么是「离 raw 最近的那个落点」而不是全局最小间距：全局收窄会让远处一对挨得很近的线
+ * 把整条轴的吸附都废掉；只看本帧要吸的那一条，既保证它不与邻居重叠，又不影响别处。
+ *
+ * 为什么不直接「只保留最近的一个候选」：那只是换一条线吸，中间照样停不住；
+ * 真正要保证的是「两个捕获带之间存在能停下来的位置」。
+ */
+export function capThresholdBySpacing(options: {
+  positions: number[];
+  raw: number;
+  threshold: number;
+  minFree: number;
+}): number {
+  const { positions, raw, threshold, minFree } = options;
+  if (!(threshold > 0) || positions.length === 0) return threshold;
+
+  let nearest = 0;
+  for (let i = 1; i < positions.length; i += 1) {
+    if (Math.abs(positions[i] - raw) < Math.abs(positions[nearest] - raw)) nearest = i;
+  }
+
+  let left = nearest;
+  while (left > 0 && positions[left] - positions[left - 1] < minFree) left -= 1;
+  let right = nearest;
+  while (right < positions.length - 1 && positions[right + 1] - positions[right] < minFree) right += 1;
+
+  let cap = threshold;
+  if (left > 0) cap = Math.min(cap, (positions[left] - positions[left - 1] - minFree) / 2);
+  if (right < positions.length - 1) cap = Math.min(cap, (positions[right + 1] - positions[right] - minFree) / 2);
+  return cap > 0 ? cap : 0;
 }
 
 /**
@@ -300,10 +344,30 @@ export function resolveSnap(options: SnapOptions): SnapDecision {
   // 「X 吸住」顺带把 Y 也放宽，Y 于是错误地吸上（表现为横着吸附时纵向也跳）。
   // 不做「阈值相同就走简化路径」的分支：分轴与同值的结果逐位相同，
   // 多一个分支只多一处会漂移的条件判断。20261006-chenweihua
+  //
+  // 捕获带收窄（20261214-chenweihua）：吸附位靠得太近时两个捕获带会重叠，
+  // 对象离开前一条线就落进后一条线的带里 —— 中间停不住，表现为拖动时一帧内瞬移。
+  // 这里按「离指针最近的落点与左右邻居的间距」把阈值收窄，保证留得出可停区间。
+  const minFree = SNAP_MIN_FREE_SCREEN / (options.view.zoom || 1);
+  const wantX = options.thresholdOverride?.x ?? base;
+  const wantY = options.thresholdOverride?.y ?? base;
   const align = findBestAlign({
     box: options.box,
     index: options.alignIndex,
-    threshold: { x: options.thresholdOverride?.x ?? base, y: options.thresholdOverride?.y ?? base }
+    threshold: {
+      x: capThresholdBySpacing({
+        positions: snapPositionsOf(options.alignIndex, options.box, 'x'),
+        raw: options.box.left,
+        threshold: wantX,
+        minFree
+      }),
+      y: capThresholdBySpacing({
+        positions: snapPositionsOf(options.alignIndex, options.box, 'y'),
+        raw: options.box.top,
+        threshold: wantY,
+        minFree
+      })
+    }
   });
   const heldX = align.lines.some(line => line.axis === 'x');
   const heldY = align.lines.some(line => line.axis === 'y');

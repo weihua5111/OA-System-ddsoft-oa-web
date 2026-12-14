@@ -64,28 +64,89 @@ export interface VersionEntry {
 
 type VersionBucket = Record<string, VersionEntry[]>;
 
+/**
+ * 整桶缓存。20261214-chenweihua（优化清单 C2）
+ *
+ * 每次自动保存原先都「JSON.parse 整桶 → 改一个项目 → JSON.stringify 整桶」，
+ * 桶里每个项目最多 5 条快照、每条快照是一次整档序列化，解析/Stringify 的成本随
+ * 项目数与快照体积线性增长，而这一串动作全在自动保存的同步路径上。
+ *
+ * 现在：① 解析结果按 localStorage 原文缓存，原文没变（没有别的标签页写过）就复用；
+ *      ② 写回时按项目复用已序列化片段，未改动的项目不再重新序列化它的整页快照。
+ * 落盘格式与读取语义完全不变，仍是 `{ [projectId]: VersionEntry[] }` 单键。
+ */
+let bucketCache: { raw: string; store: VersionBucket } | null = null;
+/** projectId → 该项目数组已序列化的 JSON 片段 */
+const projectFragments = new Map<string, string>();
+
 function readStore(): VersionBucket {
+  let text = '';
   try {
-    const raw = localStorage.getItem(LS_VERSIONS);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as VersionBucket) : {};
+    text = localStorage.getItem(LS_VERSIONS) ?? '';
   } catch {
-    return {};
+    text = '';
+  }
+  if (bucketCache && bucketCache.raw === text) return bucketCache.store;
+  projectFragments.clear();
+  if (!text) {
+    bucketCache = { raw: text, store: {} };
+    return bucketCache.store;
+  }
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    const store = parsed && typeof parsed === 'object' ? (parsed as VersionBucket) : {};
+    bucketCache = { raw: text, store };
+    return store;
+  } catch {
+    bucketCache = { raw: text, store: {} };
+    return bucketCache.store;
   }
 }
 
-function writeStore(store: VersionBucket): void {
+/** 按项目拼装整桶 JSON：未改动的项目直接复用上次的片段，不重新序列化 */
+function serializeBucket(store: VersionBucket): string {
+  const parts: string[] = [];
+  for (const key of Object.keys(store)) {
+    let fragment = projectFragments.get(key);
+    if (fragment === undefined) {
+      fragment = JSON.stringify(store[key] ?? []);
+      projectFragments.set(key, fragment);
+    }
+    parts.push(`${JSON.stringify(key)}:${fragment}`);
+  }
+  return `{${parts.join(',')}}`;
+}
+
+/** 桶里已不存在的项目，片段一并丢弃，避免缓存无限增长 */
+function dropStaleFragments(store: VersionBucket): void {
+  for (const key of [...projectFragments.keys()]) {
+    if (!(key in store)) projectFragments.delete(key);
+  }
+}
+
+/**
+ * @param touched 本次写过内容的项目：它们的片段必须重新序列化，其余项目复用缓存
+ */
+function writeStore(store: VersionBucket, touched: readonly string[] = []): void {
+  for (const projectId of touched) projectFragments.delete(projectId);
+  dropStaleFragments(store);
   try {
-    localStorage.setItem(LS_VERSIONS, JSON.stringify(store));
+    const text = serializeBucket(store);
+    localStorage.setItem(LS_VERSIONS, text);
+    bucketCache = { raw: text, store };
   } catch {
     for (const key of Object.keys(store)) {
       store[key] = (store[key] || []).slice(-VERSION_OVERFLOW);
     }
+    projectFragments.clear();
     try {
-      localStorage.setItem(LS_VERSIONS, JSON.stringify(store));
+      const text = serializeBucket(store);
+      localStorage.setItem(LS_VERSIONS, text);
+      bucketCache = { raw: text, store };
     } catch {
-      /* 仍失败则丢弃本次写入 */
+      /* 仍失败则丢弃本次写入；缓存作废，下次读走真实 localStorage */
+      bucketCache = null;
+      projectFragments.clear();
     }
   }
 }
@@ -183,7 +244,7 @@ export function pushVersion(
   };
   arr.push(entry);
   while (arr.length > VERSION_MAX) arr.shift();
-  writeStore(store);
+  writeStore(store, [projectId]);
   // 本地即时返回；后台异步双写经 2s 防抖合并批量补推（文档 35 §7 4.3）
   scheduleVersionSync(projectId);
   return entry;
@@ -209,7 +270,7 @@ export function renameVersion(projectId: string, versionId: string, label: strin
   if (!entry) return null;
   if (entry.label === next) return entry;
   entry.label = next;
-  writeStore(store);
+  writeStore(store, [projectId]);
   return entry;
 }
 
@@ -226,7 +287,7 @@ export function deleteVersion(projectId: string, versionId: string): boolean {
   if (index < 0) return false;
   arr.splice(index, 1);
   if (arr.length === 0) delete store[projectId];
-  writeStore(store);
+  writeStore(store, [projectId]);
   return true;
 }
 
@@ -286,7 +347,7 @@ export async function syncLocalVersions(projectId: string): Promise<number> {
     const found = target.find(item => item.id === entry.id);
     if (found) found.backendId = entry.backendId;
   }
-  writeStore(latest);
+  writeStore(latest, [projectId]);
   return synced;
 }
 

@@ -290,7 +290,8 @@ useCanvasDropTarget({
     if (props.readonly) return;
     const node = createPlacedNode(materialKey, world, canvasSize.value, 'topLeft');
     if (!node) return;
-    document.addComponent(node);
+    // 超出单页素材组件上限时 store 整批拒绝：没加进去就不能选中，否则选中的是文档里不存在的节点
+    if (!document.addComponent(node)) return;
     selection.select(node.id);
   },
   // 模板面板投放：与素材同落点口径（左上角 + 钳画布）；钳后跟视口。20260923-chenweihua
@@ -298,7 +299,7 @@ useCanvasDropTarget({
     if (props.readonly) return;
     const nodes = placeTemplateAtWorld(payload.source, payload.id, world, canvasSize.value);
     if (!nodes || nodes.length === 0) return;
-    document.addComponents(nodes, templateInsertLabel(payload.source));
+    if (!document.addComponents(nodes, templateInsertLabel(payload.source))) return;
     selection.set(nodes.map(n => n.id));
     const box = nodesBounds(nodes.filter(n => n.type !== 'connector'));
     if (box) viewport.ensureWorldRectVisible(box);
@@ -599,7 +600,8 @@ function tryCommitAltDuplicate(node: ComponentSchema, members: DragMember[], pay
   );
   if (!clones || clones.length === 0) return false;
   dropCandidates = null;
-  document.addComponents(clones, '拖动复制');
+  // 超限时 store 整批拒绝：返回 false，让调用方退回普通移动提交（原件照常落位）
+  if (!document.addComponents(clones, '拖动复制')) return false;
   selection.set(clones.map(item => item.id));
   return true;
 }
@@ -1187,25 +1189,47 @@ function snapshotLayoutGridCandidatesForSnap() {
 /** 覆盖层画布局/基线网格（色带→格线；池化 + 视口 cull + effectiveHidden）。20260923-chenweihua */
 const layoutGridDrawBuf: GridBandLine[] = [];
 const layoutGridFillBuf: GridBandFill[] = [];
+/**
+ * 上一次收集时的输入签名（优化清单 B4 / P0-3）。
+ *
+ * 覆盖层每帧整块重画，而网格/安全区每次都要遍历整棵节点树做 inherit + 视口相交判断。
+ * 网格与安全区默认开启，于是「鼠标扫过、框选、拖拽」这些每帧动作都在重复算一份
+ * 完全相同的缓冲。这里把「文档 version + 视口矩形 + 画布尺寸 + 开关」做成签名，
+ * 没变就跳过收集直接复用上一帧的缓冲数组（绘制仍每帧做，画布本身每帧会被清空）。
+ */
+let layoutGridCacheKey = '';
+let safeAreaCacheKey = '';
+
+function overlayDataKey(target: PaintTarget): string {
+  const view = viewport.peek();
+  const zoom = view.zoom || 1;
+  const rect = viewportWorldRect(view, target.size);
+  // 只保留 3 位小数：亚像素抖动不该引起重收集，但仍能识别真实的视口移动
+  return `${document.version}|${target.size.width}x${target.size.height}|${zoom.toFixed(3)}|${rect.left.toFixed(3)},${rect.top.toFixed(3)},${rect.width.toFixed(3)},${rect.height.toFixed(3)}`;
+}
 
 function paintLayoutGrids(target: PaintTarget) {
   if (!prefs.prefs.layoutGridsVisible) return;
-  beginBandCollect();
-  layoutGridDrawBuf.length = 0;
-  layoutGridFillBuf.length = 0;
-  const inherit = inheritById.value;
-  const viewRect = viewportWorldRect(viewport.peek(), target.size);
-  for (const n of document.orderedComponents) {
-    if (layoutGridDrawBuf.length >= MAX_BANDS_PAGE && layoutGridFillBuf.length >= MAX_FILLS_PAGE) break;
-    if (inheritOf(inherit, n.id).effectiveHidden) continue;
-    if (!hostHasVisibleGrids(n)) continue;
-    if (!hostIntersectsView(n, viewRect)) continue;
-    if (layoutGridFillBuf.length < MAX_FILLS_PAGE) {
-      collectLayoutGridFills(n, layoutGridFillBuf, MAX_FILLS_PAGE - layoutGridFillBuf.length);
-    }
-    if (layoutGridDrawBuf.length < MAX_BANDS_PAGE) {
-      collectLayoutGridLines(n, layoutGridDrawBuf, MAX_BANDS_PAGE - layoutGridDrawBuf.length);
-      collectBaselineLines(n, layoutGridDrawBuf, MAX_BANDS_PAGE - layoutGridDrawBuf.length);
+  const key = overlayDataKey(target);
+  if (key !== layoutGridCacheKey) {
+    layoutGridCacheKey = key;
+    beginBandCollect();
+    layoutGridDrawBuf.length = 0;
+    layoutGridFillBuf.length = 0;
+    const inherit = inheritById.value;
+    const viewRect = viewportWorldRect(viewport.peek(), target.size);
+    for (const n of document.orderedComponents) {
+      if (layoutGridDrawBuf.length >= MAX_BANDS_PAGE && layoutGridFillBuf.length >= MAX_FILLS_PAGE) break;
+      if (inheritOf(inherit, n.id).effectiveHidden) continue;
+      if (!hostHasVisibleGrids(n)) continue;
+      if (!hostIntersectsView(n, viewRect)) continue;
+      if (layoutGridFillBuf.length < MAX_FILLS_PAGE) {
+        collectLayoutGridFills(n, layoutGridFillBuf, MAX_FILLS_PAGE - layoutGridFillBuf.length);
+      }
+      if (layoutGridDrawBuf.length < MAX_BANDS_PAGE) {
+        collectLayoutGridLines(n, layoutGridDrawBuf, MAX_BANDS_PAGE - layoutGridDrawBuf.length);
+        collectBaselineLines(n, layoutGridDrawBuf, MAX_BANDS_PAGE - layoutGridDrawBuf.length);
+      }
     }
   }
   drawLayoutGridFills(target, layoutGridFillBuf);
@@ -1221,22 +1245,32 @@ const safeAreaDrawBuf: SafeAreaGuideLine[] = [];
  */
 function paintSafeAreaGuides(target: PaintTarget) {
   if (!prefs.prefs.safeAreaGuidesVisible) return;
-  beginSafeAreaCollect();
-  safeAreaDrawBuf.length = 0;
-  const inherit = inheritById.value;
-  const viewRect = viewportWorldRect(viewport.peek(), target.size);
-  collectSafeAreaGuideLines(
-    document.orderedComponents,
-    safeAreaDrawBuf,
-    SAFE_AREA_LINE_CAP,
-    node => inheritOf(inherit, node.id).effectiveHidden || !hostIntersectsView(node, viewRect)
-  );
+  const key = overlayDataKey(target);
+  if (key !== safeAreaCacheKey) {
+    safeAreaCacheKey = key;
+    beginSafeAreaCollect();
+    safeAreaDrawBuf.length = 0;
+    const inherit = inheritById.value;
+    const viewRect = viewportWorldRect(viewport.peek(), target.size);
+    collectSafeAreaGuideLines(
+      document.orderedComponents,
+      safeAreaDrawBuf,
+      SAFE_AREA_LINE_CAP,
+      node => inheritOf(inherit, node.id).effectiveHidden || !hostIntersectsView(node, viewRect)
+    );
+  }
   drawSafeAreaGuides(target, safeAreaDrawBuf, safeAreaGuideColor());
 }
 
 function onNodeDragStart(node: ComponentSchema) {
   if (props.readonly) return;
   moveAxisLock = null;
+  // 新手势不许继承上一手势残留的待算帧。20261214-chenweihua
+  if (dragFrameRaf) {
+    cancelAnimationFrame(dragFrameRaf);
+    dragFrameRaf = 0;
+  }
+  pendingDragFrame = null;
   batchDrag.onDragStart(node);
   beginReorderSession(node);
   beginDragSession();
@@ -1248,8 +1282,41 @@ function onNodeDragStart(node: ComponentSchema) {
  */
 let moveAxisLock: MoveAxis | null = null;
 
+/**
+ * pointermove 合批（优化清单 B3 / P0-3）。
+ *
+ * es-drager 的 mousemove 监听没有任何节流（见 node_modules/es-drager/lib/index.es.js
+ * 的 Z()：直接 addEventListener("mousemove", handler)），120Hz 指针就是每秒 120 次
+ * 「钉轴 + 吸附 + 量化」。吸附是 O(候选池) 的重活，同一帧算两遍没有意义。
+ *
+ * 合批安全性：es-drager 每次移动都用「起手快照 + 指针位移」**绝对**重算 dragData.left/top
+ * （不是累加），所以我们上一帧叠加的吸附修正量会被下一次移动覆盖，不会累积成双倍偏移。
+ * payload 是同一个活对象，攒到帧末再算就等于用最后一次指针位置算一次。
+ *
+ * 松手前必须冲刷（onNodeDragEnd 里调 flushDragFrame）：否则最后一次 pointermove
+ * 停在未吸附的位置，最终提交会差一帧。
+ */
+let dragFrameRaf = 0;
+let pendingDragFrame: { node: ComponentSchema; payload: DragPayload } | null = null;
+
+function flushDragFrame(): void {
+  const pending = pendingDragFrame;
+  pendingDragFrame = null;
+  if (!pending) return;
+  applyDragFrame(pending.node, pending.payload);
+}
+
 function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
+  pendingDragFrame = { node, payload };
+  if (dragFrameRaf) return;
+  dragFrameRaf = requestAnimationFrame(() => {
+    dragFrameRaf = 0;
+    flushDragFrame();
+  });
+}
+
+function applyDragFrame(node: ComponentSchema, payload: DragPayload) {
   const start = transient.primaryStart;
   if (start) {
     let dx = payload.left - start.left;
@@ -1280,6 +1347,12 @@ function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
 
 function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
+  // 松手：还没到点的那一帧必须同步补上，否则最终位置停在未吸附、未量化的中间态。20261214-chenweihua
+  if (dragFrameRaf) {
+    cancelAnimationFrame(dragFrameRaf);
+    dragFrameRaf = 0;
+  }
+  flushDragFrame();
   moveAxisLock = null;
   // 不再重复算一次吸附：drag-end 的 payload 就是最后一次 drag 里被改过的那个对象，
   // 已经带上了修正量，再算一遍会变成双倍偏移
@@ -1577,6 +1650,62 @@ const renderNodes = computed(() => {
   return nodes.filter((node, index) => keep.has(node.id) || index < renderBatchCount.value);
 });
 
+// 节点级失效信号（优化清单 B1 / P0-2）
+
+/**
+ * DomNode 的缓存槽（表格帧 / 进度视图 / 遮罩几何…）以 `revision` 为键。
+ * 原先传的是 document.version：任何一次编辑都会让**所有可见节点**的缓存同时失效，
+ * 改一个节点等于把整页节点的 frame 重算一遍。
+ *
+ * 这里改成「节点自身引用 + 节点自身字段签名」：
+ *   - 用 WeakMap 按节点对象记账，不占 id 命名空间，节点被替换后旧槽自然回收；
+ *   - 判据是该节点自有字段的浅层逐字段比对（数字/字符串直接比，对象比引用）。
+ *     这与本仓的写入约定吻合：props / style / overrides / cells 都是「整对象替换」写入
+ *     （见 setNodeProps / setNodeStyle / collab apply 的 MERGE_FIELDS 分支），
+ *     所以字段引用变化即可判定节点变了；只有「就地改嵌套对象内部字段」是盲区，
+ *     全仓目前没有这种写法（store 的写入 helper 全部先展开再赋值）。
+ *   - 组件库 / Token / 文本样式整表变化不属于任何单节点，由 store 的 libraryVersion
+ *     整体作废（与改造前同口径），避免实例节点读到过期 token。
+ */
+interface NodeRevisionSlot {
+  rev: number;
+  keys: string[];
+  values: unknown[];
+}
+
+let nodeRevisionSlots = new WeakMap<ComponentSchema, NodeRevisionSlot>();
+let nodeRevisionSeq = 0;
+let nodeRevisionLibrary = -1;
+
+function nodeRevisionFor(node: ComponentSchema): number {
+  if (nodeRevisionLibrary !== document.libraryVersion) {
+    nodeRevisionLibrary = document.libraryVersion;
+    nodeRevisionSlots = new WeakMap();
+  }
+  const slot = nodeRevisionSlots.get(node);
+  if (slot) {
+    const record = node as unknown as Record<string, unknown>;
+    let same = true;
+    for (let i = 0; i < slot.keys.length; i += 1) {
+      if (!Object.is(record[slot.keys[i]!], slot.values[i])) {
+        same = false;
+        break;
+      }
+    }
+    // 键集合也校验：新增/删除字段（如 runs 增删）必须算变化
+    if (same) {
+      let count = 0;
+      for (const _key in record) count += 1;
+      if (count === slot.keys.length) return slot.rev;
+    }
+  }
+  const keys = Object.keys(node as object);
+  const record = node as unknown as Record<string, unknown>;
+  nodeRevisionSeq += 1;
+  nodeRevisionSlots.set(node, { rev: nodeRevisionSeq, keys, values: keys.map(key => record[key]) });
+  return nodeRevisionSeq;
+}
+
 // 覆盖层绘制（框选 + 参考线 + 等间距）
 
 /**
@@ -1845,16 +1974,35 @@ function scheduleSpacingWarm(): void {
   }, SPACING_WARM_QUIET_MS);
 }
 
-// 节点集合变化才重建量测 / 点命中空间索引（不进每帧）
+/**
+ * 节点集合 / 几何变化才重建量测 / 点命中 / 裁剪空间索引（不进每帧）。
+ *
+ * 20261214-chenweihua（优化清单 B1 / P0-1）：原先监听 document.version，任何编辑（改颜色、
+ * 改文案、方向键微移）都会**同步**重建三张全量索引 —— 2000 节点实测冷建 340~600ms。
+ * 现在改监听 document.geometryVersion（store 里逐字段比对节点集合 + 位置尺寸 + 层级 + 隐藏锁定
+ * + 父子关系得出），外观类改动不再触发重建。
+ *
+ * 仍然监听 version 的是「间距预热」：它读的是整页候选池，池内容由几何决定，但改完外观后
+ * 用户很可能马上再选中，提前预热依旧划算 —— 这里不额外分叉，跟几何一起排程即可。
+ */
 watch(
-  () => document.version,
+  () => document.geometryVersion,
   () => {
-    measure.rebuildIndex();
+    // 顺序要新：measure.rebuildIndex() 只是把量测层绑定到命中索引那份对象上，
+    // 先绑后建会一直绑着上一代索引（原来靠每次 version 变化自愈，现在按几何门控就绑死了）。
     rebuildHitSpatial();
     rebuildCullSpatial();
+    measure.rebuildIndex();
     scheduleSpacingWarm();
   },
   { immediate: true }
+);
+
+// 纯外观改动不进索引，但候选池可能已经不同（新增/删除了别的页不算，池只取当前页），
+// 这里只重排一次空闲预热，不重建任何索引。
+watch(
+  () => document.version,
+  () => scheduleSpacingWarm()
 );
 
 watch(
@@ -2367,7 +2515,7 @@ function placeFromTool(world: Point): boolean {
   if (!key) return false;
   const node = createPlacedNode(key, world, canvasSize.value, 'center');
   if (!node) return false;
-  document.addComponent(node);
+  if (!document.addComponent(node)) return false;
   selection.select(node.id);
   return true;
 }
@@ -2378,7 +2526,7 @@ function placeFromDragRect(rect: { left: number; top: number; width: number; hei
   if (!key) return false;
   const node = createNodeFromRect(key, rect, canvasSize.value);
   if (!node) return false;
-  document.addComponent(node);
+  if (!document.addComponent(node)) return false;
   selection.select(node.id);
   return true;
 }
@@ -2496,7 +2644,7 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
     layoutConnector(node, new Map(nodes.map(item => [item.id, item])));
     setConnToolRoute(node.props?.route);
   }
-  document.addComponent(node);
+  if (!document.addComponent(node)) return;
   selection.select(node.id);
 }
 
@@ -2803,7 +2951,7 @@ function onViewportDblClick(event: MouseEvent) {
   const node = material.create(box.left, box.top);
   // 新建即进编辑：占位文案清空，避免用户先删再打字
   if (node.props) node.props = { ...node.props, text: '' };
-  document.addComponent(node);
+  if (!document.addComponent(node)) return;
   selection.select(node.id);
   tool.setTool('select');
   void nextTick(() => requestTextEdit(node.id));
@@ -2950,7 +3098,7 @@ onBeforeUnmount(() => {
         :zoom="viewport.view.zoom"
         :selected="!readonly && selection.isSelected(node.id)"
         :marquee-hit="!readonly && marqueeHits.has(node.id)"
-        :revision="document.version"
+        :revision="nodeRevisionFor(node)"
         :path-editing="!readonly && vectorEdit.nodeId === node.id"
         :crop-editing="!readonly && cropsEdit.nodeId === node.id"
         :readonly="readonly"

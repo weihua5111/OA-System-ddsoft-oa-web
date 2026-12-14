@@ -179,7 +179,8 @@ function onApply() {
       error.value = '没有可应用的节点';
       return;
     }
-    document.addComponents(nodes, 'AI 生成');
+    // 超限整批拒绝：保留生成结果，用户删掉几个组件后可以直接再点一次应用
+    if (!document.addComponents(nodes, 'AI 生成')) return;
     result.value = null;
     deltaText.value = '';
     return;

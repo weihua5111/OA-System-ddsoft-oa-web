@@ -3401,6 +3401,22 @@ html.is-resizing-panel .studio-panel {
   gap: 2px;
 }
 
+/* 素材页标题栏的额度读数「已用/60」。满了变红，提示先删再加。20261214-chenweihua */
+.studio-panel__quota {
+  flex: none;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--st-text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-panel__quota.is-full {
+  color: #dc2626;
+  font-weight: 600;
+}
+
 /* 左栏 AI 助手：标题 + 右上角配置入口 */
 .studio-panel__head--with-actions {
   justify-content: space-between;
@@ -5785,6 +5801,21 @@ textarea.studio-input,
 }
 .studio-node.es-drager.selected::after {
   display: none;
+}
+
+/*
+ * 画布节点必须是 absolute + transform 定位，这是 es-drager 自己的 `.es-drager{position:absolute}`。
+ * 但全局引入的 @umoteam/editor 样式表里有一条 `.es-drager{position:relative}`，加载顺序在 es-drager 之后，
+ * 会把节点打回常规流 —— 渲染位置变成「top + DOM 顺序里排在它前面的兄弟节点高度之和」，实测后果：
+ *   1. 几何一个数都没改，只把 A 提到最上层（拖拽首帧就会调 bringToFront），A 的渲染位置就从世界 y=300 跳到 500，
+ *      B、C 各上移 100 —— 用户看到的就是「点 A 再点 B，A 与 B 交换」；
+ *   2. 永远够不到画布最顶部：前面兄弟越多被顶得越低，top=0 也只到不了画布上沿；
+ *   3. 组件互相重叠，按 A 的中心点按下，实际拖走的是排在后面的 C。
+ * 这里用 `.studio-node.es-drager`（两个类）压过它的单类选择器，与样式表加载顺序无关。
+ * 20261214-chenweihua
+ */
+.studio-node.es-drager {
+  position: absolute;
 }
 
 /* 旋转原点手柄（D2.29）。十字 + 圆点，随节点 CSS 旋转。20260924-chenweihua */

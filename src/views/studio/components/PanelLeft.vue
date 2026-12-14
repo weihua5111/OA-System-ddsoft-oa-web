@@ -25,7 +25,8 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import type { ObjectDirective } from 'vue';
 import type { LeftPanelTab } from '../route';
-import { useUiStore } from '../stores';
+import { useDocumentStore, useUiStore } from '../stores';
+import { MAX_MATERIAL_NODES_PER_PAGE } from '../core/constants';
 import { MATERIALS, MATERIAL_GROUPS } from '../materials';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
@@ -77,7 +78,17 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
 ];
 
 const ui = useUiStore();
+const documentStore = useDocumentStore();
 const { bind, unbind } = useMaterialDrag();
+
+/**
+ * 素材页标题栏的额度读数：当前页已用 / 上限。
+ * 口径与新增拦截同源（store.materialNodeCount → core/nodeLimit），面板显示的数不会和实际拦截对不上。
+ * 20261214-chenweihua
+ */
+const materialUsage = computed(() => documentStore.materialNodeCount);
+const materialUsageText = computed(() => `${materialUsage.value}/${MAX_MATERIAL_NODES_PER_PAGE}`);
+const materialFull = computed(() => materialUsage.value >= MAX_MATERIAL_NODES_PER_PAGE);
 
 const vMaterialDrag: ObjectDirective<HTMLElement, MaterialItem> = {
   mounted(el, binding) {
@@ -270,6 +281,15 @@ function onAiConfigSaved() {
         </label>
         <span v-else class="studio-panel__title">{{ currentTab().label }}</span>
         <div v-if="headHasActions" class="studio-panel__head-actions">
+          <!-- 20261214-chenweihua：素材页显示当前页已用额度，满了变红；拦截仍以 store 为准 -->
+          <span
+            v-if="activeTab === 'materials'"
+            class="studio-panel__quota"
+            :class="{ 'is-full': materialFull }"
+            :title="materialFull ? '已达上限，先删除部分组件才能继续添加' : '当前页面素材组件数量'"
+          >
+            {{ materialUsageText }}
+          </span>
           <!--
             20260930-chenweihua：搜索按钮放标题栏，点了才在下方展开搜索框（同「搜索画布」），
             再点收起；展开态保持高亮，免得看不出当前是开是关。

@@ -112,7 +112,7 @@ export function useLayerActions(): UseLayerActionsReturn {
       node.height = size.height;
       if (sizeOverride.name) node.name = sizeOverride.name;
     }
-    document.addComponent(node);
+    if (!document.addComponent(node)) return null;
     selection.select(node.id);
     nextTick(() => scrollRowIntoView(node.id)).catch(() => undefined);
     return node.id;

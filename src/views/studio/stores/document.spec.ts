@@ -857,6 +857,88 @@ describe('stores/document', () => {
       expect(store.doc?.pages[0].components.map(node => node.id)).toEqual(['local']);
       expect(store.doc?.pages[1].components).toHaveLength(0);
     });
+
+    /**
+     * 20261214-chenweihua（P0-9）：快照里「内容未就绪」的页（懒加载页壳）绝不能覆盖本机。
+     *
+     * 旧实现无条件 `page.components = cloneValue(next.components ?? [])`：
+     * 服务端房间里的页壳是空数组，一覆盖本机这一页就被洗空，随后压实把空内容写回库 ——
+     * 表现是「打开项目什么都没干，页面内容没了」，且不报错、不提示。
+     * 判定口径与服务端 isPageContentNotReady 一致：显式 contentReady=false，或 components 不是数组。
+     */
+    it('applyCollabSnapshot 遇到未就绪页壳（contentReady=false）时不覆盖本机内容', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      const other = createPage('页面 2');
+      store.load({ document: makeDocument([page, other], page.id) });
+      store.addComponent(makeNode('local'));
+
+      const first = store.doc?.pages[0];
+      expect(first).toBeTruthy();
+      if (!first) return;
+
+      const ok = store.applyCollabSnapshot([{ ...first, contentReady: false, components: [] }, other]);
+      expect(ok).toBe(true);
+      expect(store.doc?.pages[0].components.map(node => node.id)).toEqual(['local']);
+    });
+
+    it('applyCollabSnapshot 遇到 components 缺失的页时不覆盖本机内容', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      const other = createPage('页面 2');
+      store.load({ document: makeDocument([page, other], page.id) });
+      store.addComponent(makeNode('local'));
+
+      const first = store.doc?.pages[0];
+      expect(first).toBeTruthy();
+      if (!first) return;
+
+      const ok = store.applyCollabSnapshot([{ ...first, components: undefined as never }, other]);
+      expect(ok).toBe(true);
+      expect(store.doc?.pages[0].components.map(node => node.id)).toEqual(['local']);
+    });
+
+    it('applyCollabSnapshot 对已就绪的空页照常覆盖（用户真的清空了这一页）', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      const other = createPage('页面 2');
+      store.load({ document: makeDocument([page, other], page.id) });
+      store.addComponent(makeNode('local'));
+
+      const first = store.doc?.pages[0];
+      expect(first).toBeTruthy();
+      if (!first) return;
+
+      const ok = store.applyCollabSnapshot([{ ...first, contentReady: true, components: [] }, other]);
+      expect(ok).toBe(true);
+      expect(store.doc?.pages[0].components).toHaveLength(0);
+    });
+
+    /**
+     * 20261214-chenweihua（P0-9 续）：快照里没有的页不能当「已被删除」。
+     *
+     * 房间可能是残缺的 —— 客户端 baseline 因页壳未水合被推迟、或被服务端整批拒绝时房间为空，
+     * 之后任意一条 op 只会让 healRoom 从库补进「被触及的那一页」，压实出来的快照就只有这一页。
+     * 旧实现按快照裁剪本机页列表（filter keep.has），其余页会从界面上消失，不报错、不提示。
+     */
+    it('applyCollabSnapshot 不删除快照里没有的本机页', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      const other = createPage('页面 2');
+      store.load({ document: makeDocument([page, other], page.id) });
+      store.addComponent(makeNode('local'));
+
+      const first = store.doc?.pages[0];
+      expect(first).toBeTruthy();
+      if (!first) return;
+
+      // 残缺快照：只带第一页
+      const ok = store.applyCollabSnapshot([{ ...first, components: [makeNode('remote')] }]);
+      expect(ok).toBe(true);
+      expect(store.doc?.pages).toHaveLength(2);
+      expect(store.doc?.pages.map(item => item.id).sort()).toEqual([page.id, other.id].sort());
+      expect(store.doc?.pages[0].components[0]?.id).toBe('remote');
+    });
   });
 
   describe('表格 setNodeCells / setNodeColWidths（文档 25）', () => {

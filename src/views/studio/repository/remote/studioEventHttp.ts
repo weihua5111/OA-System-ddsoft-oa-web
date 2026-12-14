@@ -132,6 +132,23 @@ export const studioEventHttp = {
     return normalizeList(raw, normalizeEvent);
   },
 
+  /**
+   * 项目级批量：一次取回全项目事件（优化清单 A2）。
+   *
+   * 后端就绪前不要调用它 —— 唯一调用点在 repository/remote/studioDocumentLoad.ts 的
+   * loadProjectSideTables()，那里由 DOCUMENT_LOAD_FLAGS.projectBatchSideTables 把关。
+   * TODO(A2)：确认服务端路径与返回结构（含 pageId / scope / nodeId），不一致只改这一处。
+   */
+  async listByProject(projectId: string): Promise<StudioEventRecord[]> {
+    const raw = await unwrap<unknown>(
+      request({
+        url: `${BASE}/event/project/${encodeURIComponent(projectId)}`,
+        method: 'get'
+      })
+    );
+    return normalizeList(raw, normalizeEvent);
+  },
+
   async batchSave(data: {
     projectId: string;
     pageId: string;
@@ -165,6 +182,20 @@ export const studioVariableHttp = {
     const raw = await unwrap<unknown>(
       request({
         url: `${BASE}/variable/page/${encodeURIComponent(pageId)}`,
+        method: 'get'
+      })
+    );
+    return normalizeList(raw, normalizeVariable);
+  },
+
+  /**
+   * 项目级批量：一次取回全项目变量（含 scope=global 的行，pageId 为空）。
+   * 同 studioEventHttp.listByProject，只允许经 studioDocumentLoad 调用。TODO(A2)
+   */
+  async listByProject(projectId: string): Promise<StudioVariableRecord[]> {
+    const raw = await unwrap<unknown>(
+      request({
+        url: `${BASE}/variable/project/${encodeURIComponent(projectId)}`,
         method: 'get'
       })
     );

@@ -47,6 +47,7 @@ import { companionSize } from '../core/aspectLock';
 import { planContentScale } from '../core/scaleProps';
 import { applyRotateKeepingOrigin, resolveOrigin } from '../core/transformOrigin';
 import { canUseAsMask } from '../core/mask';
+import { canAddMaterialNodes, countMaterialNodes, materialLimitMessage } from '../core/nodeLimit';
 import { defaultAutoLayout, isAutoLayoutActive } from '../core/layout/types';
 import { sameBaselineGrid, sameLayoutGrids } from '../core/layoutGrid/bands';
 import type { AutoLayout, BaselineGrid, LayoutGrid } from '../types/layout';
@@ -116,7 +117,7 @@ import {
 import { resetSpacingIndexCache } from '../core/spacingCache';
 import { sameElementLink } from '../core/elementLink';
 import type { AttributeClipboardPayload } from '../core/styleClipboard';
-import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
+import { type PageEditSnapshot, cloneValue, snapshotPageEdit, snapshotPageEditShared } from '../core/historySnapshot';
 import { nextId } from '../core/id';
 import type {
   BoolOp,
@@ -275,6 +276,20 @@ function syncFlatPages(value: StudioDocument) {
 export const useDocumentStore = defineStore('studio-document', () => {
   const doc = shallowRef<StudioDocument | null>(null);
   const version = ref(0);
+  /**
+   * 几何签名（优化清单 B1 / P0-1）：节点集合或「位置尺寸 / 层级 / 隐藏锁定 / 父子」变化才推进。
+   * 画布三张空间索引（量测 / 点命中 / 裁剪）只随它重建：改颜色、改文案不再白白重排索引。
+   * 判据逐字段比对而不是指纹求和 —— 求和会漏判「两节点互换位置」（理由与实测见
+   * CanvasDom.vue 的 sameCullGeometry 注释）。
+   */
+  const geometryVersion = ref(0);
+  /** 外观签名：任何一次 markStruct 都推进（颜色/字号/文案等不改索引的改动都落在这里） */
+  const appearanceVersion = ref(0);
+  /**
+   * 库签名：组件库 / Token / 文本样式 / 数据源 / 项目变量整表变化时推进。
+   * 这类改动不属于任何单个节点，节点级失效信号（DomNode 缓存键）靠它整体作废。
+   */
+  const libraryVersion = ref(0);
   const pageRevisions = ref<PageRevisionMap>({});
   const canvasRevisions = ref<CanvasRevisionMap>({});
   const projectRevision = ref(0);
@@ -299,33 +314,109 @@ export const useDocumentStore = defineStore('studio-document', () => {
   });
 
   /**
+   * 当前页已占用的素材组件额度（左面板「已用 / 上限」读数）。
+   *
+   * 口径与新增拦截完全同源（core/nodeLimit），避免面板显示一套、拦截用另一套。
+   * 这里刻意**直接查 doc 并读 version**，不写成 `currentPage.value?.components`：
+   * markStruct 后 currentPage 重算仍是同一个页面对象，Vue 的 computed 稳定性会让下游不重算，
+   * 读数就会停在旧值（实测：页面只剩 3 个组件，面板还显示 60/60）。
+   * 与 componentById 同一处理方式。20261214-chenweihua
+   */
+  const materialNodeCount = computed(() => {
+    const value = doc.value;
+    if (!value || version.value < 0) return 0;
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    return countMaterialNodes(page?.components ?? []);
+  });
+
+  /**
    * 当前页组件，按 zIndex 升序（数组顺序即渲染顺序），返回新数组，避免调用方 sort 掉原数组顺序。
    * 抽成 computed：zIndex 只在结构性变更时改动，渲染期排序只发生一次。
    * 20260917-chenweihua: 不通过 currentPage 取组件而直接查 doc —— markStruct 后 currentPage 重算仍是同一页面对象，
    * Vue 用 Object.is 判定值没变而不通知下游，新拖入的组件数据进了数组但画布不渲染且全程不报错。
+   *
+   * 20261214-chenweihua（优化清单 C3）：排序结果按「源数组引用 + 逐位 id/zIndex」门控复用，
+   * 内容没动就不再 sort（O(n log n) → O(n) 无分配比对）。仍返回**新数组**：
+   * 依赖它的 computed 靠数组 identity 失效，返回同一实例会让下游不再重算。
    */
+  let orderedCache: {
+    src: readonly ComponentSchema[];
+    order: readonly ComponentSchema[];
+    zIndexes: number[];
+    sorted: ComponentSchema[];
+  } | null = null;
+
   const orderedComponents = computed<ComponentSchema[]>(() => {
     const value = doc.value;
     if (!value) return [];
     const page = value.pages.find(item => item.id === value.currentPageId);
-    return [...(page?.components ?? [])].sort((a, b) => a.zIndex - b.zIndex);
+    const src = page?.components ?? [];
+    const cached = orderedCache;
+    if (cached && cached.src === src && cached.order.length === src.length) {
+      let same = true;
+      for (let i = 0; i < src.length; i += 1) {
+        const node = src[i]!;
+        if (cached.order[i] !== node || cached.zIndexes[i] !== node.zIndex) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return cached.sorted.slice();
+    }
+    const sorted = [...src].sort((a, b) => a.zIndex - b.zIndex);
+    orderedCache = {
+      src,
+      order: [...src],
+      zIndexes: src.map(node => node.zIndex),
+      sorted
+    };
+    return sorted.slice();
   });
 
   /**
    * 画布显示列表：普通节点原样；实例展开为根 + 虚拟子（不写回 schema）。
    * 20260919-chenweihua
+   *
+   * 20261214-chenweihua（优化清单 C3）：实例展开（buildDisplayComponents）是这里的大头，
+   * 按「有序列表逐位引用 + 库字段引用」门控复用，内容没动就不重新展开。
    */
+  let displayCache: {
+    ordered: readonly ComponentSchema[];
+    defs: unknown;
+    sets: unknown;
+    tokens: unknown;
+    built: ComponentSchema[];
+  } | null = null;
+
   const displayComponents = computed<ComponentSchema[]>(() => {
     const value = doc.value;
     if (!value) return [];
-    const page = value.pages.find(item => item.id === value.currentPageId);
-    const sorted = [...(page?.components ?? [])].sort((a, b) => a.zIndex - b.zIndex);
-    const library = {
-      defs: value.componentDefs ?? [],
-      sets: value.componentSets ?? [],
-      tokens: value.tokenCollections ?? []
-    };
-    return buildDisplayComponents(sorted, library, def => componentsHosting(value, def.mainNodeId));
+    const ordered = orderedComponents.value;
+    const defs = value.componentDefs ?? [];
+    const sets = value.componentSets ?? [];
+    const tokens = value.tokenCollections ?? [];
+    const cached = displayCache;
+    if (
+      cached &&
+      cached.defs === defs &&
+      cached.sets === sets &&
+      cached.tokens === tokens &&
+      cached.ordered.length === ordered.length
+    ) {
+      let same = true;
+      for (let i = 0; i < ordered.length; i += 1) {
+        if (cached.ordered[i] !== ordered[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return cached.built.slice();
+    }
+    const built = buildDisplayComponents(ordered, { defs, sets, tokens }, def =>
+      componentsHosting(value, def.mainNodeId)
+    );
+    displayCache = { ordered: [...ordered], defs, sets, tokens, built };
+    return built.slice();
   });
 
   /**
@@ -409,17 +500,128 @@ export const useDocumentStore = defineStore('studio-document', () => {
   });
 
   /**
+   * 几何判据快照：逐字段比对（不求和、不拼字符串）。
+   * 节点对象可能被就地改写，所以存的是值而不是引用 —— 与 CanvasDom.sameCullGeometry 同一口径。
+   */
+  let geometrySnapshot: {
+    pageId: string;
+    ids: string[];
+    parents: string[];
+    flags: number[];
+    boxes: number[];
+  } | null = null;
+
+  /** 每节点 6 个几何量：left / top / width / height / rotate / zIndex */
+  const GEOMETRY_STRIDE = 6;
+
+  /**
+   * 当前页几何是否变了（并把快照推进到当前值）。
+   * 覆盖索引真正关心的全部输入：节点集合（ids）、位置尺寸（boxes）、层级（zIndex）、
+   * 父子关系与隐藏/锁定（hit 索引按 effectiveHidden / selectBlocked 过滤）。
+   */
+  function geometryChanged(value: StudioDocument): boolean {
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    const nodes = page?.components ?? [];
+    const prev = geometrySnapshot;
+    if (prev && prev.pageId === value.currentPageId && prev.ids.length === nodes.length) {
+      let same = true;
+      for (let i = 0; i < nodes.length; i += 1) {
+        const node = nodes[i]!;
+        const base = i * GEOMETRY_STRIDE;
+        const flag = (node.hidden ? 1 : 0) | (node.locked ? 2 : 0);
+        if (
+          prev.ids[i] !== node.id ||
+          prev.parents[i] !== (node.parentId ?? '') ||
+          prev.flags[i] !== flag ||
+          prev.boxes[base] !== node.left ||
+          prev.boxes[base + 1] !== node.top ||
+          prev.boxes[base + 2] !== node.width ||
+          prev.boxes[base + 3] !== node.height ||
+          prev.boxes[base + 4] !== (node.rotate ?? 0) ||
+          prev.boxes[base + 5] !== node.zIndex
+        ) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return false;
+    }
+    const ids: string[] = Array.from({ length: nodes.length });
+    const parents: string[] = Array.from({ length: nodes.length });
+    const flags: number[] = Array.from({ length: nodes.length });
+    const boxes: number[] = Array.from({ length: nodes.length * GEOMETRY_STRIDE });
+    for (let i = 0; i < nodes.length; i += 1) {
+      const node = nodes[i]!;
+      const base = i * GEOMETRY_STRIDE;
+      ids[i] = node.id;
+      parents[i] = node.parentId ?? '';
+      flags[i] = (node.hidden ? 1 : 0) | (node.locked ? 2 : 0);
+      boxes[base] = node.left;
+      boxes[base + 1] = node.top;
+      boxes[base + 2] = node.width;
+      boxes[base + 3] = node.height;
+      boxes[base + 4] = node.rotate ?? 0;
+      boxes[base + 5] = node.zIndex;
+    }
+    geometrySnapshot = { pageId: value.currentPageId, ids, parents, flags, boxes };
+    return true;
+  }
+
+  /** 库相关整表字段的引用快照：组件库 / Token / 文本样式 / 数据源 / 项目变量 */
+  let libraryRefs: {
+    defs: unknown;
+    sets: unknown;
+    tokens: unknown;
+    textStyles: unknown;
+    dataSources: unknown;
+    variables: unknown;
+  } | null = null;
+
+  function libraryChanged(value: StudioDocument): boolean {
+    const next = {
+      defs: value.componentDefs,
+      sets: value.componentSets,
+      tokens: value.tokenCollections,
+      textStyles: value.textStyles,
+      dataSources: value.dataSources,
+      variables: value.variables
+    };
+    const prev = libraryRefs;
+    libraryRefs = next;
+    if (!prev) return true;
+    return (
+      prev.defs !== next.defs ||
+      prev.sets !== next.sets ||
+      prev.tokens !== next.tokens ||
+      prev.textStyles !== next.textStyles ||
+      prev.dataSources !== next.dataSources ||
+      prev.variables !== next.variables
+    );
+  }
+
+  /**
    * 显式通知一次结构性变更，所有改动了数据的动作末尾都必须调用。
    * 对外也导出：缩放与平移由 stores/viewport.ts 改写页面的 view 字段，同样需要触发重渲染并让自动保存落库。
    * 20260917-chenweihua: 除 version 自增，这里还把 doc 浅拷贝后重新赋值 —— doc 是 shallowRef，只改内部字段
    * （push 组件、切 currentPageId、平移缩放改 view）不会触发响应，doc 派生的 computed 全部不重算，
    * 表现为「数据确实加了，但界面上什么都没有、也不报错」；浅拷贝成新对象让它们一次性失效。
    * 拷贝的只是文档对象的字段，pages 数组仍是同一引用，没有复制任何节点数据。
+   *
+   * 20261214-chenweihua（优化清单 B1 / P0-1）：version 语义不变（128 处调用点全部照旧），
+   * 额外推进三路独立信号 —— 几何 / 外观 / 库。空间索引只认几何，节点缓存只认自己那份。
    */
   function markStruct() {
     version.value += 1;
     const current = doc.value;
-    if (current) doc.value = { ...current };
+    if (!current) return;
+    doc.value = { ...current };
+    const geometryMoved = geometryChanged(current);
+    const libraryTouched = libraryChanged(current);
+    if (libraryTouched) libraryVersion.value += 1;
+    // 库变了也必须重建索引：实例的虚拟子节点几何来自主组件定义，页面节点本身没动，
+    // 但裁剪索引与命中索引里是展开后的那份。宁可多建一次，不能漏判。20261214-chenweihua
+    if (geometryMoved || libraryTouched) geometryVersion.value += 1;
+    appearanceVersion.value += 1;
   }
 
   /**
@@ -668,6 +870,28 @@ export const useDocumentStore = defineStore('studio-document', () => {
     });
   }
 
+  /**
+   * 一次提交的「改后」快照：以改前那份快照做结构共享，只深拷真正变了的节点。
+   *
+   * 20261214-chenweihua（优化清单 C1 / P0-2）：runUndoable 原先改前改后各做一次整页深拷贝
+   * （一次编辑两份整档对象图），而绝大多数提交只动一两个节点。现在：
+   *   - 改前仍是一次整页深拷贝（撤销必须有一份完整基线，不能省）；
+   *   - 改后逐节点深等比较，内容相同的直接复用改前那份拷贝，只有变了的节点才 clone。
+   * 结果与「整页深拷贝」逐字段一致（撤销/重做结果不变），分配量随改动节点数而不是页面大小增长。
+   */
+  function snapPageShared(page: StudioPage, before: PageEditSnapshot): PageEditSnapshot {
+    return snapshotPageEditShared(before, {
+      components: page.components,
+      background: page.background,
+      guides: page.guides ?? [],
+      comments: page.comments ?? [],
+      events: page.events ?? [],
+      variables: page.variables ?? [],
+      breakpoints: page.breakpoints ?? [],
+      activeBreakpointId: page.activeBreakpointId ?? ''
+    });
+  }
+
   function sealPluginTx(): boolean {
     const held = pluginTx;
     pluginTx = null;
@@ -675,7 +899,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const value = doc.value;
     const page = value?.pages.find(item => item.id === held.pageId);
     if (!value || !page) return false;
-    const after = snapPage(page);
+    // 与 runUndoable 同口径：改后快照复用改前那份，只深拷变了的节点。20261214-chenweihua
+    const after = snapPageShared(page, held.before);
     useHistoryStore().push({ label: '插件', pageId: held.pageId, before: held.before, after }, { merge: false });
     return true;
   }
@@ -768,7 +993,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!changed) return;
     const pageAfter = value.pages.find(item => item.id === pageId);
     if (!pageAfter) return;
-    const after = snapPage(pageAfter);
+    const after = snapPageShared(pageAfter, before);
     const documentBackground =
       options?.documentBackgroundBefore !== undefined
         ? { before: options.documentBackgroundBefore, after: cloneValue(value.background) }
@@ -936,6 +1161,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
     clearTokenCache();
     resetSpacingIndexCache();
     useHistoryStore().clear();
+    // 清场后签名快照必须作废：否则重新载入同一项目时几何「看起来没变」，索引不会重建。20261214-chenweihua
+    geometrySnapshot = null;
+    libraryRefs = null;
+    orderedCache = null;
+    displayCache = null;
+    geometryVersion.value += 1;
+    libraryVersion.value += 1;
     version.value += 1;
   }
 
@@ -1541,47 +1773,76 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 超出单页素材组件上限时的提示。走编辑器统一的轻提示，不阻塞操作。
+   * 20261214-chenweihua
+   */
+  function notifyMaterialLimit() {
+    if (typeof window === 'undefined') return;
+    window.$message?.warning(materialLimitMessage());
+  }
+
+  /**
    * 追加组件到当前页
    *
    * zIndex 取同页最大值 +1，由 store 统一分配而不是交给调用方 ——
    * 素材工厂（materials/）不该知道当前页已有多少层，重复的 zIndex 会让层级顺序变得不确定。
+   *
+   * 20261214：返回是否真的加进去了。单页素材组件超过上限时整批拒绝并提示，
+   * 调用方必须「加成功才选中」—— 否则会选中一个文档里根本不存在的节点，右面板跟着出错。
    */
-  function addComponent(node: ComponentSchema) {
+  function addComponent(node: ComponentSchema): boolean {
+    const page = currentPage.value;
+    if (!page) return false;
+    if (!canAddMaterialNodes(page.components, [node])) {
+      notifyMaterialLimit();
+      return false;
+    }
     runUndoable('添加', () => {
-      const page = currentPage.value;
-      if (!page) return false;
-      const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      const target = currentPage.value;
+      if (!target) return false;
+      const maxZ = target.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
       node.zIndex = maxZ + 1;
-      page.components.push(node);
-      reflowFromIds(page.components, [node.id]);
+      target.components.push(node);
+      reflowFromIds(target.components, [node.id]);
       markStruct();
-      emitCollab('node.upsert', page.id, { node });
+      emitCollab('node.upsert', target.id, { node });
       return true;
     });
+    return true;
   }
 
   /**
    * 批量写入节点（粘贴 / 创建副本）：同批一条历史、连续分配 zIndex。
    * 20260918-chenweihua
+   *
+   * 20261214：返回是否真的加进去了。超限时**整批拒绝**（一个都不加），
+   * 不做「能加多少加多少」—— 半截结果会在撤销栈里留下一条说不清的历史。
    */
-  function addComponents(nodes: ComponentSchema[], label = '粘贴') {
+  function addComponents(nodes: ComponentSchema[], label = '粘贴'): boolean {
+    const page = currentPage.value;
+    if (!page || nodes.length === 0) return false;
+    if (!canAddMaterialNodes(page.components, nodes)) {
+      notifyMaterialLimit();
+      return false;
+    }
     runUndoable(label, () => {
-      const page = currentPage.value;
-      if (!page || nodes.length === 0) return false;
-      let maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      const target = currentPage.value;
+      if (!target || nodes.length === 0) return false;
+      let maxZ = target.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
       for (const node of nodes) {
         maxZ += 1;
         node.zIndex = maxZ;
-        page.components.push(node);
+        target.components.push(node);
       }
       reflowFromIds(
-        page.components,
+        target.components,
         nodes.map(item => item.id)
       );
       markStruct();
-      for (const node of nodes) emitCollab('node.upsert', page.id, { node });
+      for (const node of nodes) emitCollab('node.upsert', target.id, { node });
       return true;
     });
+    return true;
   }
 
   /**
@@ -1599,7 +1860,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
     };
     const pair = spawnMindmapPair(parentId, page.components, size);
     if (!pair) return null;
-    addComponents([pair.child, pair.connector], '思维导图');
+    // 超限时整批拒绝（提示已在 addComponents 里给过），不能返回一个没进文档的 id
+    if (!addComponents([pair.child, pair.connector], '思维导图')) return null;
     return pair.child.id;
   }
 
@@ -1617,7 +1879,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     };
     const pair = spawnMindmapSiblingPair(nodeId, page.components, size);
     if (!pair) return null;
-    addComponents([pair.child, pair.connector], '思维导图');
+    if (!addComponents([pair.child, pair.connector], '思维导图')) return null;
     return pair.child.id;
   }
 
@@ -3378,12 +3640,18 @@ export const useDocumentStore = defineStore('studio-document', () => {
       for (const page of [...value.pages]) {
         const next = incoming.get(page.id);
         if (!next) continue;
-        // 本机为准的页：只把这一条快照消费掉（不参与后面的「快照新页搬运/补挂」），内容一行不动
-        if (keepLocal?.has(page.id)) {
+        // 两种情况都只把这一条快照消费掉（不参与后面的「快照新页搬运/补挂」），本机内容一行不动：
+        //  ① 本机为准的页（keepLocal）；
+        //  ② 快照里这一页「内容未就绪」（懒加载页壳 / 修复前写进快照的页壳）——页壳的 components
+        //     是空数组，覆盖下去等于把这一页清空，而会话层的脏账还挂着，表现是「不报错、不提示，
+        //     这一页的内容没了」。20261214-chenweihua（P0-9）
+        // 判定口径与服务端 isPageContentNotReady 一致：显式 contentReady=false，或压根不是数组。
+        // 只挡「本机已有这一页」的覆盖；本机没有的新页仍照常补挂（不凭空造内容，也不隐藏页）。
+        if (keepLocal?.has(page.id) || next.contentReady === false || !Array.isArray(next.components)) {
           incoming.delete(page.id);
           continue;
         }
-        page.components = cloneValue(next.components ?? []);
+        page.components = cloneValue(next.components);
         normalizeRemoteTableCells(page.components);
         page.comments = cloneValue(next.comments ?? []);
         page.guides = cloneValue(next.guides ?? []);
@@ -3399,10 +3667,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
         page.guides = page.guides ?? [];
         canvas.pages.push(page);
       }
-      const keep = new Set(pages.map(page => page.id));
+      // 快照里没有的页一律保留本机，绝不当作「已被删除」。20261214-chenweihua（P0-9 续）
+      // 房间可能是残缺的：客户端 baseline 因页壳未水合被推迟、或被服务端整批拒绝时，房间为空；
+      // 之后任意一条 op 会让 healRoom 只从库补进「被触及的那一页」，压实出来的快照就只有这一页。
+      // 原实现按快照裁剪本机页列表（filter keep.has），其余页会从界面上消失 —— 不报错、不提示。
+      // 删除走 page.delete op（先在内存里删掉），不靠「快照里没有」表达。
       const attached = new Set<string>();
       for (const item of value.canvases) {
-        item.pages = item.pages.filter(page => keep.has(page.id));
         for (const page of item.pages) attached.add(page.id);
       }
       for (const item of value.canvases) {
@@ -5118,6 +5389,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
   return {
     doc,
     version,
+    // 三路独立失效信号（优化清单 B1）：几何 → 空间索引；外观 → 覆盖层/装饰；库 → 节点缓存整体作废。
+    // version 仍是「任何提交都推进」的总信号，既有 128 处调用点与消费者不受影响。
+    geometryVersion,
+    appearanceVersion,
+    libraryVersion,
     // 20261006-chenweihua：原先导出 blockedLocal 是打算给 UI 做禁用态用的，
     // 但全仓零调用 —— 权限判定归store 是本项目既定范式（见 role 机制），
     // UI 不做权限判断。零引用的导出只会扩大 API 面，等真有需求再加。
@@ -5132,6 +5408,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     folderList,
     orderedComponents,
     displayComponents,
+    materialNodeCount,
     componentById,
     displayById,
     effectiveBackground,

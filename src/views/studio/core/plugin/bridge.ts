@@ -149,9 +149,11 @@ export function createPluginApi(): PluginApi {
         opacity: 1,
         props: raw.props && typeof raw.props === 'object' ? { ...(raw.props as object) } : {}
       };
+      let added = false;
       document.runPluginMutate(() => {
-        document.addComponent(node);
+        added = document.addComponent(node);
       });
+      if (!added) throw new Error('当前页面素材组件已达上限，无法新增节点');
       return id;
     },
     updateNode(id: string, patch: unknown) {

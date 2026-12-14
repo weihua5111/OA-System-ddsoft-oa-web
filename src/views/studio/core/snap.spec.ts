@@ -15,7 +15,7 @@ import { buildAlignIndex } from './align';
 import { createGuide, guidesToAlignCandidates } from './guides';
 import { SHOW_PAGE_MARGINS } from './pageMargin';
 import { buildSpacingIndex } from './spacing';
-import { inferResizeSide, resolveResizeSnap, resolveSnap } from './snap';
+import { capThresholdBySpacing, inferResizeSide, resolveResizeSnap, resolveSnap } from './snap';
 
 function box(id: string, area: [number, number, number, number]): NodeBox {
   const [left, top, width, height] = area;
@@ -225,6 +225,63 @@ describe('core/snap resolveSnap', () => {
     );
     expect(decision.dx).toBe(0);
     expect(decision.dy).toBeCloseTo(2, 6);
+  });
+});
+
+describe('core/snap 捕获带收窄（20261214-chenweihua）', () => {
+  /**
+   * 两个候选让活动盒（宽 100）在 x 轴上的落点为 0 / 12 / 100 / 112 / 200 / 212：
+   * 0 与 12 相距 12，正好等于两个进入阈值（6+6）之和 —— 不收窄时两条带首尾相接，
+   * 对象离开 0 就必然落进 12，中间没有可停位置。
+   */
+  function denseOptions(overrides: Partial<Parameters<typeof resolveSnap>[0]> = {}) {
+    return makeOptions({
+      alignIndex: buildAlignIndex({
+        nodes: [box('a', [100, 0, 100, 100]), box('b', [112, 0, 100, 100])],
+        draggingIds: [],
+        dragBox: rect([0, 0, 100, 100]),
+        viewSize: { width: 1200, height: 800 }
+      }),
+      spacingIndex: null,
+      box: rect([6, 500, 100, 100]),
+      ...overrides
+    });
+  }
+
+  it('两个落点正中间：不吸附（留出可停区间）', () => {
+    const decision = resolveSnap(denseOptions());
+    expect(decision.dx).toBe(0);
+    expect(decision.lines.filter(line => line.axis === 'x')).toEqual([]);
+  });
+
+  it('靠近其中一个落点：照常吸附', () => {
+    const decision = resolveSnap(denseOptions({ box: rect([3, 500, 100, 100]) }));
+    expect(decision.dx).toBeCloseTo(-3, 6);
+  });
+
+  it('收窄只影响这一对：别的落点仍按收窄后的阈值正常吸附', () => {
+    // raw=97 离落点 100 只差 3；它右侧邻居 112 把阈值收窄到 5，仍然够吸
+    const decision = resolveSnap(denseOptions({ box: rect([97, 500, 100, 100]) }));
+    expect(decision.dx).toBeCloseTo(3, 6);
+  });
+
+  it('capThresholdBySpacing：稀疏落点不收窄', () => {
+    expect(capThresholdBySpacing({ positions: [0, 100], raw: 50, threshold: 6, minFree: 2 })).toBe(6);
+  });
+
+  it('capThresholdBySpacing：密集落点按 (间距 - minFree) / 2 收窄', () => {
+    expect(capThresholdBySpacing({ positions: [0, 12], raw: 6, threshold: 6, minFree: 2 })).toBe(5);
+    // 释放阈值（滞回）同样被收窄，否则「吸住」状态下照样会瞬移
+    expect(capThresholdBySpacing({ positions: [0, 12], raw: 6, threshold: 10, minFree: 2 })).toBe(5);
+  });
+
+  it('capThresholdBySpacing：几乎重合的落点并成一簇，不互相挤掉', () => {
+    expect(capThresholdBySpacing({ positions: [0, 1], raw: 0.5, threshold: 6, minFree: 2 })).toBe(6);
+  });
+
+  it('capThresholdBySpacing：没有候选时原样返回；阈值非正时不动', () => {
+    expect(capThresholdBySpacing({ positions: [], raw: 0, threshold: 6, minFree: 2 })).toBe(6);
+    expect(capThresholdBySpacing({ positions: [0, 12], raw: 6, threshold: 0, minFree: 2 })).toBe(0);
   });
 });
 

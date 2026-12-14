@@ -174,21 +174,57 @@ function candidateAxisValues(candidate: GuideCandidate, axis: Axis): [number, nu
 }
 
 /**
- * 预先生成「活动值下标 × 候选值下标」的组合。
+ * 允许参与吸附的配对表：只认同类线（边缘↔边缘、中心↔中心）。20261214-chenweihua
  *
- * 判据是「这一对里有没有中心线」（任一侧索引为 1 即算中心），所以结果只取决于 centerOnly，
- * 可以在主循环外算好。好处是主循环里不用再写 if-continue，
- * 且「中心 / 边缘」的口径只有这一处定义，nearestDistance 与 collectGuides 不会走偏。
+ * 下标含义：di = 活动对象的三条线（0 起边 / 1 中心 / 2 末边），ci = 候选的三条线（同）。
+ *
+ * 为什么要改：原先是 3×3 全配对，「被拖对象的中心贴到别人的边」这类交叉配对也算数，
+ * 于是每个候选在单轴上贡献 9 个吸附位。两个以上组件时吸附位密到捕获带互相重叠，
+ * 对象只能「吸住 → 瞬移到下一条线」，中间没有可停位置；而且会出现「中心贴别人底边」
+ * 这种用户看不懂的对齐。同类配对把每候选每轴的吸附位降到 5 个（边缘 4 + 中心 1），
+ * 交叉对齐一律不再发生。
+ *
+ * 这张表同时是 snapPositionsOf 的唯一口径来源 —— 「哪些配对算数」只在这里定义一次，
+ * 决议层按它算落点间距，不会与实际吸附行为走偏。
  */
+const SAME_KIND_PAIRS: ReadonlyArray<{ di: number; ci: number; center: boolean }> = [
+  { di: 0, ci: 0, center: false },
+  { di: 0, ci: 2, center: false },
+  { di: 2, ci: 0, center: false },
+  { di: 2, ci: 2, center: false },
+  { di: 1, ci: 1, center: true }
+];
+
 function axisPairs(centerOnly: boolean): Array<[number, number]> {
-  const pairs: Array<[number, number]> = [];
-  for (let di = 0; di < 3; di += 1) {
-    for (let ci = 0; ci < 3; ci += 1) {
-      const involvesCenter = ci === 1 || di === 1;
-      if (involvesCenter === centerOnly) pairs.push([di, ci]);
+  return SAME_KIND_PAIRS.filter(pair => pair.center === centerOnly).map(pair => [pair.di, pair.ci]);
+}
+
+/**
+ * 活动盒在某轴上的全部吸附落点（用「盒子起边坐标」表示），升序、已去重。20261214-chenweihua
+ *
+ * 供决议层按「相邻落点间距」收窄捕获带（core/snap.ts 的 capThresholdBySpacing）：
+ * 只有知道落点有多密，才能保证两个捕获带之间留得出可停区间。
+ * 非有限值（页面参考线在异轴上填的 Infinity）直接跳过，避免把 Infinity 当成落点。
+ */
+export function snapPositionsOf(candidates: GuideCandidate[], box: Rect, axis: Axis): number[] {
+  const size = axis === 'x' ? box.width : box.height;
+  // 活动对象三条线相对起边的偏移：起边 0、中心 size/2、末边 size（下标即 di）
+  const lineOffsets = [0, size / 2, size];
+  const raw: number[] = [];
+  for (const candidate of candidates) {
+    const values = candidateAxisValues(candidate, axis);
+    for (const pair of SAME_KIND_PAIRS) {
+      const target = values[pair.ci];
+      if (Number.isFinite(target)) raw.push(target - lineOffsets[pair.di]);
     }
   }
-  return pairs;
+  raw.sort((a, b) => a - b);
+  // 去重：同一条线常被多个候选共同贡献，落点完全相同
+  const unique: number[] = [];
+  for (const pos of raw) {
+    if (unique.length === 0 || pos - unique[unique.length - 1] > GUIDE_EPSILON) unique.push(pos);
+  }
+  return unique;
 }
 
 /** 单边求解时要比的候选下标：按「这轮是中心线胜还是边缘线胜」二选一 */
