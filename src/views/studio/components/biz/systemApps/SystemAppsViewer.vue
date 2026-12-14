@@ -517,6 +517,10 @@ function openApp(app: AppView) {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  /* 只有一行 26px 的分页条，配卡片那套 12px gap + 16px 底内边距显得太松。
+     gap 是整个 .sys-viewer 共用的，直接调小会把标题行也拽近，所以这里用负外边距单独收紧：
+     距宫格 6px、距卡片下沿 8px；网格高度随之变大，measure() 会重算行数，不会错位。 */
+  margin: -6px 0 -8px;
 }
 .sys-page-btn {
   width: 26px;
