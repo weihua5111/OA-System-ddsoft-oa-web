@@ -9,7 +9,7 @@
                       行尾箭头随之显示 ↗；无 url 的演示数据仍走折叠。
   20261214-chenweihua: 详情地址改由 itemHref 统一给出 —— url 是后补字段，此前同步进文档的公告没有它，
                       只认 url 会让这批存量条目点开仍是折叠；改按 id 类型兜底（雪花串=真实文章）后即可直接跳详情。
-  20261214-chenweihua: 轮播底部指示点（div.nop2__dots）整条移除，帧标题 div.nop2__banner-title 改为贴帧底 + 黑色半透明底。
+  20261214-chenweihua: 轮播底部指示点（div.nop2__dots）整条移除，帧标题 div.nop2__banner-title 改为通栏贴帧底的黑色半透明条。
   20261214-chenweihua: 公告行尾的折叠箭头 span.nop2__fold-arrow（↗ / ▾）整条移除，行内只剩徽标 + 标题 + 日期。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
@@ -385,11 +385,11 @@ function handleMore(action: MoreAction) {
   justify-content: center;
   height: 140px;
   /*
-   * 20261214-chenweihua：下内边距收到 10px（其余三边维持 20px）。
-   * 标题靠 margin-top: auto 贴在内容盒底部，贴底距离完全由这条下内边距决定，
-   * 按用户要求再往下挪一点，故只改下边、不影响顶部徽标与左右留白。
+   * 20261214-chenweihua：下内边距归零。标题是一条通栏深色底，按用户要求要贴到帧的下边缘，
+   * 贴底距离完全由这条下内边距决定；左右 20px 必须保留 —— 通栏条是用等值负外边距撑出去的，
+   * 改这里会连带把条挤出帧外。
    */
-  padding: 20px 20px 10px;
+  padding: 20px 20px 0;
   border-radius: 8px;
   color: #fff;
   overflow: hidden;
@@ -415,26 +415,32 @@ function handleMore(action: MoreAction) {
   margin-bottom: 12px;
 }
 /*
- * 20261214-chenweihua：标题由「垂直居中」改为贴帧底。
- * .nop2__slide 是 flex 列，auto 外边距的分配优先级高于 justify-content: center，
- * 标题拿到全部剩余空间后，它（及后面的时间）就整体沉到底部；
- * 原本挂在标题上的 8px 间距移到时间上，避免最后一行还留着下边距、标题贴不到底。
- * 另加黑色半透明底：绑定后台轮播图后标题压在任意图片上，浅色系底图会让白字糊成一片，
- * 垫一层深色比继续加深整帧遮罩更划算 —— 遮罩是一整张图都压暗，这里只影响标题本身。
- * .nop2__slide 是 align-items: flex-start，故底色收成文字宽度的色块而非整行横条。
+ * 20261214-chenweihua：标题由「垂直居中」改为贴帧底 + 通栏黑色半透明底。
+ * · 贴底：.nop2__slide 是 flex 列，auto 外边距的分配优先级高于 justify-content: center，
+ *   标题拿到全部剩余空间后整体沉到底部，再配帧的 0 下内边距正好贴住帧的下边缘。
+ * · 通栏：.nop2__slide 是 align-items: flex-start，只写 align-self: stretch 最多铺到内容盒
+ *   （左右各有 20px 内边距），故再用等值负外边距撑到帧的左右边缘，并用同值内边距把文字
+ *   推回原来的左起点；色块的下圆角不用管，.nop2__slide 的 overflow: hidden + 8px 圆角会裁掉。
+ * · 深色底：绑定后台轮播图后标题压在任意图片上，浅色底图会让白字糊成一片，
+ *   垫一层深色比加深整帧遮罩划算 —— 遮罩会把整张图一起压暗。
  */
 .nop2__banner-title {
   font-size: 18px;
   font-weight: 600;
   margin-top: auto;
-  padding: 6px 12px;
-  border-radius: 4px;
+  align-self: stretch;
+  margin-right: -20px;
+  margin-left: -20px;
+  padding: 6px 20px;
   background: rgba(0, 0, 0, 0.45);
 }
 .nop2__banner-time {
   font-size: 12px;
   opacity: 0.8;
   margin-top: 8px;
+  /* 帧的下内边距已归零给标题让位；内置演示帧还有这一行排在标题之后，
+     补 6px 下边距避免日期直接粘在帧的下边缘（绑定后台轮播图时 time 为空，不受影响） */
+  padding-bottom: 6px;
 }
 .nop2__arrow {
   position: absolute;
