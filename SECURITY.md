@@ -38,13 +38,15 @@
 | `fabric@6.x` SVG 序列化 XSS（GHSA 1113328 / 1123703） | 画布内容导出 SVG 时可能携带脚本 | 全部 SVG 出口（`useCanvasExport.getSVGData()`、两个 `ExportSVG.vue` 的 `v-html`）统一经 `sanitizeRichTextHtml`（DOMPurify）消毒 | 升级 `fabric@7.4+` 后移除；新增任何 `toSVG()` 出口必须先接入消毒 |
 | `xlsx`（SheetJS）原型污染，官方停止 npm 发版 | 解析恶意表格 | 已改用 `exceljs`；残留副本经构建期 alias 剥离 + 扩展名/Content-Type 门禁三层隔离 | 上游恢复发版或彻底移除 `@open-file-viewer/*` 依赖 |
 | `new Function` 表单代码编辑器（`FormCreate` 的 `FnEditor`） | 设计者写入的 JS 会被执行 | **2026-11-15 起生产 CSP 默认 `script-src 'self'`（无 `unsafe-eval`）**，该能力在未显式开启开关的部署中被浏览器直接禁用；仅设计态可见、需表单设计权限；渲染态由 `formCreateRuleSecurity` 剥离函数字符串；`Struct` 与 avue 配置器已走 `safeEvaluator` 受限求值 | 后续改为受限求值或后端沙箱；彻底移除后可删掉 `VITE_CSP_UNSAFE_EVAL` 开关 |
-| `VITE_CSP_UNSAFE_EVAL=Y`（**默认关闭**） | 生产 CSP 放行 `'unsafe-eval'`，XSS 可用 `eval` 绕过 CSP 其它限制 | 仅当部署方确实需要「表单设计器自定义函数」时才允许开启；构建时打印告警；`preview.html`（外部访客入口）永不读取该开关；`FnEditor.vue` 在严格 CSP 下给出可操作提示而非白屏 | **开启即视为风险接受，必须在本表登记部署方、域名与原因**；建议把设计器部署在独立内网域名，主站保持严格 |
+| `VITE_CSP_UNSAFE_EVAL=Y`（**默认关闭**） | 生产 CSP 放行 `'unsafe-eval'`，XSS 可用 `eval` 绕过 CSP 其它限制 | 仅当部署方确实需要「表单设计器自定义函数」时才允许开启；构建时打印告警；`FnEditor.vue` 在严格 CSP 下给出可操作提示而非白屏 | **开启即视为风险接受，必须在本表登记部署方、域名与原因**；建议把设计器部署在独立内网域名，主站保持严格 |
 
-**CSP 现状（2026-11-15，审计 H1 收尾）**：`index.html` / `preview.html` 的 `script-src` 改为构建期
+**CSP 现状（2026-11-15，审计 H1 收尾；2026-12-14 更新）**：`index.html` 的 `script-src` 改为构建期
 占位符 `__CSP_SCRIPT_EXTRA__`（`build/plugins/html.ts`）。`--mode prod` 默认产物为 `script-src 'self'`；
-dev/test 保留两个 unsafe-* 供 Vite HMR，但这些值不进发布产物。两处首帧内联脚本已外置为
+dev/test 保留两个 unsafe-* 供 Vite HMR，但这些值不进发布产物。首帧内联脚本已外置为
 `public/boot/first-paint.js` / `public/boot/loading-brand.js`。`style-src 'unsafe-inline'` 保留，
 用于内联 loading 样式与 Flyfish shadow DOM 的 `data:` 样式表，不构成脚本注入面。
+（2026-12-14：轻量预览入口 `preview.html` 已整体删除，外部访客与登录用户统一走主应用入口，
+该开关不再有「访客入口永不读取」这一层隔离。）
 网关强制 CSP 模板见 `deploy/nginx/security-headers.conf`（含 `Content-Security-Policy` 头与注释说明）。
 灰度切换的分步流程原先记录在 `docs/20261017-安全部署指南.md` §11.6，该目录属本地工作文档、
 未随仓库发布，因此公开版没有对应的分步文档——按上述模板逐网关启用即可。

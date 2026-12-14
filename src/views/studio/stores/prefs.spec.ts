@@ -21,6 +21,7 @@ import {
   readRecentColors,
   readThemeMode,
   resetPreferenceSyncForTest,
+  setPreferencesReadonly,
   usePrefsStore
 } from './prefs';
 
@@ -69,7 +70,14 @@ describe('stores/prefs', () => {
     });
 
     it('逐字段回落：坏掉的字段用默认值，好的字段保留', () => {
-      localStorage.setItem(LS_PREFS, JSON.stringify({ showGrid: true, gridSize: '不是数字', snapToGuide: false }));
+      localStorage.setItem(
+        LS_PREFS,
+        JSON.stringify({
+          showGrid: true,
+          gridSize: '不是数字',
+          snapToGuide: false
+        })
+      );
       const prefs = readPrefs();
 
       expect(prefs.showGrid).toBe(true);
@@ -277,7 +285,10 @@ describe('stores/prefs', () => {
 
       expect(await store.flushPreferencesToBackend()).toBe(true);
       expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ recentColors: ['#123456'], recentCommands: ['cmd-a'] })
+        expect.objectContaining({
+          recentColors: ['#123456'],
+          recentCommands: ['cmd-a']
+        })
       );
     });
 
@@ -291,10 +302,14 @@ describe('stores/prefs', () => {
       expect(readRecentColors()).toEqual(['#aaa111']);
 
       // 后台恢复：拉到后台既有值，并集收敛（本机在前、后台特有项追加），等防抖窗口过期真实上推并清草稿
-      prefHttp.listUserPreferences.mockResolvedValueOnce({ recentColors: ['#bbb222'] });
+      prefHttp.listUserPreferences.mockResolvedValueOnce({
+        recentColors: ['#bbb222']
+      });
       await store.syncPreferences();
       expect(store.recentColors).toEqual(['#aaa111', '#bbb222']);
-      await new Promise(resolve => setTimeout(resolve, 550));
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 550);
+      });
       expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
         expect.objectContaining({ recentColors: ['#aaa111', '#bbb222'] })
       );
@@ -324,7 +339,9 @@ describe('stores/prefs', () => {
       vi.useRealTimers();
       // 前序用例可能遗留 500ms 防抖 timer：先让其真实过期落定，避免 then 链污染脏标记；
       // 本套件改用假定时器，自身埋的防抖 timer 不再跨用例泄漏。
-      await new Promise(resolve => setTimeout(resolve, 550));
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 550);
+      });
       vi.useFakeTimers();
       resetPreferenceSyncForTest();
       prefHttp.listUserPreferences.mockReset().mockResolvedValue({});
@@ -346,7 +363,10 @@ describe('stores/prefs', () => {
       await flushAsync();
       expect(hasPendingPreferenceSync()).toBe(false);
 
-      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'dark', showGrid: true });
+      prefHttp.listUserPreferences.mockResolvedValue({
+        theme: 'dark',
+        showGrid: true
+      });
       await store.syncPreferences();
       await flushAsync();
 
@@ -402,7 +422,11 @@ describe('stores/prefs', () => {
       expect(await store.flushPreferencesToBackend()).toBe(true);
       expect(prefHttp.batchSaveUserPreferences).toHaveBeenCalledTimes(1);
       expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ theme: 'dark', showGrid: true, snapToGuide: false })
+        expect.objectContaining({
+          theme: 'dark',
+          showGrid: true,
+          snapToGuide: false
+        })
       );
       expect(store.theme).toBe('dark');
       expect(store.prefs.showGrid).toBe(true);
@@ -417,7 +441,10 @@ describe('stores/prefs', () => {
       store.updatePrefs({ showGrid: true });
       await nextTick();
 
-      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light', showGrid: false });
+      prefHttp.listUserPreferences.mockResolvedValue({
+        theme: 'light',
+        showGrid: false
+      });
       await store.syncPreferences();
       await flushAsync();
 
@@ -473,7 +500,10 @@ describe('stores/prefs', () => {
       store.setTheme('dark');
       store.updatePrefs({ showGrid: true });
       await nextTick();
-      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light', showGrid: false });
+      prefHttp.listUserPreferences.mockResolvedValue({
+        theme: 'light',
+        showGrid: false
+      });
 
       // 并发调用两次 syncPreferences，均应采用后台值，冲突框始终为空
       const [r1, r2] = await Promise.all([store.syncPreferences(), store.syncPreferences()]);
@@ -484,6 +514,58 @@ describe('stores/prefs', () => {
       expect(store.theme).toBe('light');
       expect(store.prefs.showGrid).toBe(false);
       expect(hasPendingPreferenceSync()).toBe(false);
+    });
+  });
+
+  /**
+   * 20261214：只读模式（只读预览深链）。
+   * 预览页只该「读」偏好 —— store 一创建就跑同步，迁移台账 / 最近使用并集回写都会顺手写后台，
+   * 实测每次打开预览都白打一条 POST /studio/preference/user。
+   */
+  describe('只读模式（预览深链）', () => {
+    afterEach(() => {
+      setPreferencesReadonly(false);
+    });
+
+    it('只读时改偏好不上推后台', async () => {
+      setPreferencesReadonly(true);
+      const store = usePrefsStore();
+      await settleSync(store);
+      prefHttp.batchSaveUserPreferences.mockClear();
+
+      store.setTheme('dark');
+      store.updatePrefs({ showGrid: true });
+      await nextTick();
+      // 等过 500ms 防抖窗口，确认真的没有发出请求
+      await new Promise<void>(resolve => {
+        setTimeout(() => resolve(), 700);
+      });
+
+      expect(prefHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
+    });
+
+    it('只读时 flush 不写后台（直接返回成功）', async () => {
+      setPreferencesReadonly(true);
+      const store = usePrefsStore();
+      await settleSync(store);
+      prefHttp.batchSaveUserPreferences.mockClear();
+
+      const ok = await store.flushPreferencesToBackend();
+
+      expect(ok).toBe(true);
+      expect(prefHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
+    });
+
+    it('关闭只读后恢复上推', async () => {
+      setPreferencesReadonly(false);
+      const store = usePrefsStore();
+      await settleSync(store);
+      prefHttp.batchSaveUserPreferences.mockClear();
+
+      const ok = await store.flushPreferencesToBackend();
+
+      expect(ok).toBe(true);
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenCalled();
     });
   });
 });

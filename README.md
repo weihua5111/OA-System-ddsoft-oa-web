@@ -383,8 +383,7 @@ pnpm build:test         # 测试环境（--mode test）
 pnpm build:with-oa      # 主应用 + 把 ../oa-office/public 并进 dist/oa-office/
 pnpm build:with-mini    # 主应用 + 把 mini-office 产物并进 dist/mini-office/
 pnpm sync:oa-office     # 只做 oa-office 合并（可单独重跑）
-pnpm build:preview      # 轻量预览产物（vite.config.preview.mts，供 /studio/preview/ 等轻量入口）
-pnpm build:release      # 发布组合：build → sync-mini-office → build:preview → sync-preview-dist
+pnpm build:release      # 发布组合：build → sync-mini-office
 
 pnpm preview            # 本地预览 dist/ 构建结果
 ```

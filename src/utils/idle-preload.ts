@@ -25,6 +25,7 @@
 import { getPendingRequestCount } from '@sa/axios';
 import { ensureRevoGrid } from '@/utils/revogrid';
 import { requestFilePreviewHost } from '@/components/file-viewer/host-bootstrap';
+import { isStudioPreviewPathname } from '@/views/studio/route';
 
 /** 判定「真闲」所需的用户交互静默时长（毫秒） */
 const IDLE_AFTER_MS = 5000;
@@ -77,7 +78,10 @@ function isTrulyIdle(): boolean {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   if (conn?.saveData) return false;
   const path = window.location.pathname || '';
+  // 20261214：路径早已从 /design/* 改名为 /studio/*，这里原先只挡了旧前缀，
+  // 于是 Studio 编辑器/预览深链会被当成普通页面持续预热（实测预览页首屏后仍在拉 hr/recruit 等无关路由 chunk）。
   if (path.startsWith('/design/editor') || path.startsWith('/design/preview')) return false;
+  if (path.startsWith('/studio/editor') || path.startsWith('/studio/preview')) return false;
   return true;
 }
 
@@ -129,6 +133,9 @@ function registerTask(run: () => Promise<void>, minDelayMs = 0): void {
  */
 export function startIdleScheduler(): void {
   if (started || typeof window === 'undefined') return;
+  // 20261214：只读预览深链是「发给别人看的一屏」，不需要任何暖机。
+  // 这里直接不启动（而不是启动后靠 isTrulyIdle 一直空转重排），省掉监听与调度本身的开销。
+  if (isStudioPreviewPathname(window.location.pathname || '')) return;
   started = true;
 
   lastUserInteractionAt = Date.now();

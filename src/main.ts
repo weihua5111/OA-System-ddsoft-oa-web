@@ -8,6 +8,8 @@ import { resolveWsScheme } from '@/utils/wsScheme';
 import { lockDocumentTitle, readTitleFromUrl } from '@/utils/document-title';
 import { registerServiceWorker } from '@/utils/serviceWorker';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+// 20261214：只读预览深链的轻装判定（按 pathname，冷启动路由尚未注册时也能判）
+import { isStudioPreviewPathname } from '@/views/studio/route';
 import {
   removeLoading,
   setupAppVersionNotification,
@@ -160,7 +162,13 @@ async function setupApp() {
   // 需逐个现转译，实测 mount 后立即启动会在首屏窗口内追加 355 个请求 / 数十 MB，
   // 与关键资源抢带宽和主线程。仅 dev 推迟到空闲窗口；深链设计器在上方已提前启动，
   // 其余依赖方仍由 ensure*() 即时拉起，生产构建保持原有行为。
-  if (import.meta.env.DEV) {
+  // 20261214：只读预览深链**永不启动** —— 预览页用不到 EP/FormCreate/Umo，
+  // 实测它会在预览首屏后持续追加数百个请求（dev 12s 后、prod mount 后立即），与预览内容抢主线程。
+  // 真有业务 viewer 需要 EP 时，由它自己的 ensureElementPlusReady() 即时拉起，语义不变。
+  const isStudioPreviewEntry = isStudioPreviewPathname(window.location.pathname || '');
+  if (isStudioPreviewEntry) {
+    // 预览深链：不做任何延迟装载
+  } else if (import.meta.env.DEV) {
     window.setTimeout(() => {
       const win = window as Window & {
         requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;

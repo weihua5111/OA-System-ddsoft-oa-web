@@ -601,6 +601,26 @@ export function resetPreferenceSyncForTest(): void {
 }
 
 /**
+ * 20261214：偏好只读模式（只读预览深链用）。
+ *
+ * 预览页只需要「读」偏好（主题/深浅色），但 store 一创建就会跑 syncPreferences：
+ * 一次性迁移（migrateSnapGridDefault）、最近使用列表的并集回写等都会顺手 POST
+ * /studio/preference/user。实测预览页每次打开都白打一条写请求 —— 预览是只读视图，
+ * 不该改用户的编辑器偏好（编辑器那边随后打开时会把这些值当权威读回去）。
+ *
+ * 开关由预览页在创建 store 之前打开、卸载时关闭；编辑器/列表页行为完全不变。
+ */
+let readonlyMode = false;
+
+export function setPreferencesReadonly(readonly: boolean): void {
+  readonlyMode = readonly;
+}
+
+export function isPreferencesReadonly(): boolean {
+  return readonlyMode;
+}
+
+/**
  * 防抖合并写后台（文档 35 §4.2.1 步骤 3）。
  *
  * 500ms 内多次变更叠加成一次批量请求。后台不可达时把载荷落成 localStorage 草稿
@@ -608,6 +628,8 @@ export function resetPreferenceSyncForTest(): void {
  * 下次变更会带上最新值重试。
  */
 function scheduleBackendSave(next: Record<string, unknown>): void {
+  // 20261214：只读模式下不上推（预览页不该写用户偏好）
+  if (readonlyMode) return;
   pendingRemote = pendingRemote ? { ...pendingRemote, ...next } : { ...next };
   if (remoteTimer) return;
   remoteTimer = setTimeout(() => {
@@ -831,6 +853,8 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
    * 20260930-chenweihua（20261001 载荷并入 recent 两键）
    */
   async function flushPreferencesToBackend(): Promise<boolean> {
+    // 20261214：只读模式（预览深链）下不写后台，直接当作「无需同步」
+    if (readonlyMode) return true;
     if (remoteTimer) {
       clearTimeout(remoteTimer);
       remoteTimer = null;

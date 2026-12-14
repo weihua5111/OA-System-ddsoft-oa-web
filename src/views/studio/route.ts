@@ -55,6 +55,17 @@ export function studioPreviewHref(
   return `${origin}${studioPreviewPath(projectId, pageId)}`;
 }
 
+/**
+ * 20261214：当前 pathname 是不是 Studio 只读预览深链。
+ *
+ * 启动期（main.ts / App.vue / 空闲预热调度器）要在路由尚未注册时判断「这一屏是不是只读预览」，
+ * 因此只能按 pathname 判定，不能用 route.name / to.meta（冷启动首帧它们还是 undefined）。
+ * 语义与 router/guard/route.ts 的 isStudioPreviewPath 保持一致。
+ */
+export function isStudioPreviewPathname(path: string): boolean {
+  return path === STUDIO_PREVIEW_PATH || path.startsWith(`${STUDIO_PREVIEW_PATH}/`);
+}
+
 /** 页签与菜单标题 */
 export const STUDIO_TITLE = 'Studio 综合设计工具';
 

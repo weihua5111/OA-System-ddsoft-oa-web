@@ -26,12 +26,18 @@ import { PROTOTYPE_OVERRIDE_KEY } from '../core/event/prototypeContext';
 import { previewFrameStyle, resolvePagePreview } from '../core/previewSettings';
 import { readElementLink, resolveLinkTarget } from '../core/elementLink';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
+// 20261214：预览是只读视图 —— 偏好 store 一创建就会跑同步（迁移台账、最近使用并集回写等），
+// 每次打开预览都白打一条 POST /studio/preference/user。这里在创建 store 之前打开只读开关，
+// 卸载时关闭（同一标签内从预览跳到编辑器时，编辑器仍能正常写偏好）。
+import { setPreferencesReadonly } from '../stores/prefs';
 // 20261022-chenweihua：预览页同样没有订阅深浅色来源，auto 时恒为亮色；
 // 与列表页 / 编辑器页统一接入宿主应用主题跟随（理由见 useHostTheme.ts）。
 import { useHostTheme } from '../composables/useHostTheme';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioPreview' });
+
+setPreferencesReadonly(true);
 
 const route = useRoute();
 const prefs = usePrefsStore();
@@ -297,6 +303,8 @@ onBeforeUnmount(() => {
   frameRo?.disconnect();
   frameRo = null;
   window.removeEventListener('keydown', onLinkModalKey);
+  // 20261214：离开预览即恢复偏好可写（同一标签内跳到编辑器时不受影响）
+  setPreferencesReadonly(false);
 });
 </script>
 

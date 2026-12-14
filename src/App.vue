@@ -9,7 +9,7 @@ import { startIdleScheduler } from '@/utils/idle-preload';
 import { refreshSessionToken } from '@/utils/auth/tokenStore';
 import { installFilePreviewAutoOpen } from '@/components/file-viewer/file-preview-auto';
 // 20261113-chenweihua：IM 悬浮球全局宿主，挂在根组件、与布局无关，保证 base/blank 所有登录页都显示（详见组件头注释）
-import ImFloatGlobal from '@/views/_business/im/im/components/ImFloatGlobal.vue';
+// 20261214：改为异步组件（见下方 ImFloatGlobal 定义处注释），预览深链不渲染。
 // 20261117-chenweihua：访问弹框的站内直达判定必须在应用启动时注册（全屏/独立访问页不渲染 GlobalMenu）
 import { ensureMenuPopupCheck } from '@/layouts/modules/global-menu/composables/use-default-menu';
 import {
@@ -19,6 +19,8 @@ import {
   unregisterFilePreviewHostLauncher,
   useFilePreviewHostRequested
 } from '@/components/file-viewer/host-bootstrap';
+// 20261214：只读预览深链的「轻装」判定（按 pathname，不依赖路由注册状态）
+import { isStudioPreviewPathname } from '@/views/studio/route';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
 import { useSiteSettingsStore } from './store/modules/site-settings';
@@ -33,6 +35,16 @@ const MenuVisitPopup = defineAsyncComponent(
 const MenuPasswordModal = defineAsyncComponent(
   () => import('@/layouts/modules/global-menu/components/MenuPasswordModal.vue')
 );
+
+/**
+ * 20261214：IM 悬浮球改异步组件。
+ *
+ * 原来它是静态 import，IM 整条依赖图（im store / useImBootstrap / 会话与消息接口）会跟着
+ * App.vue 进所有页面的首屏 —— 包括只读预览深链。实测预览页首屏后仍在发 IM 会话/历史/黑名单等
+ * 十余个请求，与预览内容毫无关系。改成异步后：渲染时才下载 chunk（悬浮球仍在所有页面显示，
+ * 只是晚一个 chunk 的时间），预览深链则完全不渲染、整条 IM 链不进首屏。
+ */
+const ImFloatGlobal = defineAsyncComponent(() => import('@/views/_business/im/im/components/ImFloatGlobal.vue'));
 
 // 代码高亮只在真正渲染代码块时才需要，首屏不下载语言包；
 // 类型级 import 不会把 highlight.js 拉回静态依赖图。
@@ -68,10 +80,30 @@ const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
+/**
+ * 20261214：当前是不是 Studio 只读预览深链（/studio/preview/:projectId[/:pageId]）。
+ *
+ * 预览是「发给别人看的一屏」：不需要 IM 悬浮球、菜单访问弹框、文件预览宿主与代码高亮。
+ * 这些宿主过去挂在根组件上无条件渲染，实测把 IM/菜单整条依赖图拖进预览首屏，
+ * 首屏后还在持续发 IM 会话、历史消息、黑名单等无关请求。
+ *
+ * 为什么不能只看 route.path：App 挂载早于首次导航落定，首帧 route.path 还是 '/'，
+ * 用它判定会让 IM 悬浮球先渲染一帧 —— bootstrapImRuntime 一旦跑起来就已经在发请求了，
+ * 之后 v-if 再把它关掉也于事无补。所以再叠一条「入口 pathname 就是预览深链」的静态判定。
+ */
+const entryIsStudioPreview = isStudioPreviewPathname(
+  typeof window === 'undefined' ? '' : window.location.pathname || ''
+);
+const isStudioPreviewRoute = computed(() => entryIsStudioPreview || isStudioPreviewPathname(route.path || ''));
+
 // 20261117-chenweihua：访问弹框的 afterEach 判定原先挂在 useDefaultMenu（GlobalMenu 渲染时才执行）上，
 // 全屏首屏直连 / 刷新 / meta.standalone 独立访问页都没有 GlobalMenu → 判定从没注册 → 配了弹框也不弹。
 // 这里在应用启动时注册一次（内部幂等，且会补记当前路由，登录后的首次落点也能判定）。
-ensureMenuPopupCheck(router);
+// 20261214：只读预览深链不注册 —— 它一启动就会拉默认菜单（fe/sys/menu/type/default + getMenuByMenuType），
+// 预览页没有菜单可点，这两个请求纯属白打。
+if (!entryIsStudioPreview) {
+  ensureMenuPopupCheck(router);
+}
 
 /**
  * 监听登录状态，登录完成后加载站点设置。
@@ -202,21 +234,24 @@ watch(
 
 onMounted(() => {
   // 高亮器异步补齐：NConfigProvider 的 hljs 是可选 prop，未就绪时代码块只是暂不高亮，不影响任何页面显隐。
-  Promise.all([
-    import('highlight.js/lib/core'),
-    import('highlight.js/lib/languages/json'),
-    import('highlight.js/lib/languages/bash'),
-    import('highlight.js/lib/languages/xml')
-  ])
-    .then(([core, json, bash, xml]) => {
-      core.default.registerLanguage('json', json.default);
-      core.default.registerLanguage('bash', bash.default);
-      core.default.registerLanguage('xml', xml.default);
-      core.default.registerLanguage('html', xml.default);
-      core.default.registerLanguage('vue', xml.default);
-      hljsInstance.value = core.default;
-    })
-    .catch(() => undefined);
+  // 20261214：只读预览深链不补 —— 预览页没有代码块场景，这 4 个 chunk 属于白下载。
+  if (!isStudioPreviewRoute.value) {
+    Promise.all([
+      import('highlight.js/lib/core'),
+      import('highlight.js/lib/languages/json'),
+      import('highlight.js/lib/languages/bash'),
+      import('highlight.js/lib/languages/xml')
+    ])
+      .then(([core, json, bash, xml]) => {
+        core.default.registerLanguage('json', json.default);
+        core.default.registerLanguage('bash', bash.default);
+        core.default.registerLanguage('xml', xml.default);
+        core.default.registerLanguage('html', xml.default);
+        core.default.registerLanguage('vue', xml.default);
+        hljsInstance.value = core.default;
+      })
+      .catch(() => undefined);
+  }
 
   installFilePreviewAutoOpen();
   // 20261114-chenweihua：把「让宿主挂上」的动作注册到 window。
@@ -310,12 +345,15 @@ onUnmounted(() => {
   >
     <AppProvider>
       <RouterView class="h-full min-h-0" :class="{ 'bg-layout': !themeStore.hasCustomBackground }" />
-      <!-- 20261113-IM 悬浮球全局宿主：挂在 RouterView 之外，所有页面（含 layout.blank 独立页）统一显示 -->
-      <ImFloatGlobal />
-      <!-- 20261116-菜单访问弹框：菜单配置开启后，访问对应链接时展示 -->
-      <MenuVisitPopup />
-      <!-- 20261118-菜单访问密码：菜单配置 verifyType 后，点击菜单时先校验口令 -->
-      <MenuPasswordModal />
+      <!-- 20261214：只读预览深链不挂 IM 悬浮球与菜单弹框（它们与预览内容无关，却会把整条 IM/菜单依赖图拖进首屏） -->
+      <template v-if="!isStudioPreviewRoute">
+        <!-- 20261113-IM 悬浮球全局宿主：挂在 RouterView 之外，所有页面（含 layout.blank 独立页）统一显示 -->
+        <ImFloatGlobal />
+        <!-- 20261116-菜单访问弹框：菜单配置开启后，访问对应链接时展示 -->
+        <MenuVisitPopup />
+        <!-- 20261118-菜单访问密码：菜单配置 verifyType 后，点击菜单时先校验口令 -->
+        <MenuPasswordModal />
+      </template>
       <FilePreviewHost v-if="previewHostRequested" />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>

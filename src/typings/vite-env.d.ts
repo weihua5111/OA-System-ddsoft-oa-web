@@ -148,7 +148,7 @@ declare namespace Env {
      * 20261115（审计 H1）：生产构建是否放行 `script-src 'unsafe-eval'`。
      * 默认留空/否 = 生产 script-src 只有 'self'（严格，无 unsafe-*）。
      * 仅当部署方确实需要「表单设计器自定义函数」时设 Y，并必须在 SECURITY.md
-     * 风险登记表登记；预览入口 preview.html 永远不读此开关。
+     * 风险登记表登记。（20261214：轻量预览入口已删除，不再有「访客入口不读此开关」这层隔离。）
      */
     readonly VITE_CSP_UNSAFE_EVAL?: string;
     /** Teable 站点地址（若以 iframe 嵌入，会自动加入 frame-src 白名单） */

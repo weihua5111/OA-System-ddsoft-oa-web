@@ -151,12 +151,13 @@ describe('script-src 严格化（审计 H1 收尾）', () => {
     expect(out).not.toContain('__CSP_');
   });
 
-  it('index.html 与 preview.html 的 script-src 必须含占位符（防止有人写死 unsafe-*）', async () => {
+  it('index.html 的 script-src 必须含占位符（防止有人写死 unsafe-*）', async () => {
     const { readFile } = await import('node:fs/promises');
     const { resolve } = await import('node:path');
     // vitest 的 import.meta.url 不是 file:// 协议，用项目根 cwd 定位更稳
     const root = process.cwd();
-    for (const name of ['index.html', 'preview.html']) {
+    // 20261214：轻量预览入口（preview.html）已整体删除，入口只剩 index.html
+    for (const name of ['index.html']) {
       const html = await readFile(resolve(root, name), 'utf8');
       // 只取 CSP meta 标签的 content，避免匹配到 HTML 注释里的说明文字
       const content = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/u.exec(html)?.[1] ?? '';

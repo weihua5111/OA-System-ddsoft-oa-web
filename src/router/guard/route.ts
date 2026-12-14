@@ -979,10 +979,23 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
     const isDesignDeepLinkHit = designDeepLinkPath && !isNotFoundRoute && Boolean(to.meta.constant);
 
     if (isDesignDeepLinkHit) {
-      // 20261120-chenweihua：已有 .catch 兜底 rejection，去掉 void 前缀即满足 no-void；刻意不 await，保持后台初始化与放行并行的原时序
-      ensureAuthRouteInit(routeStore).catch(e => {
-        console.error('[initAuthRoute] 后台初始化失败:', e);
-      });
+      if (isStudioPreviewPath(to.path)) {
+        // 20261214：只读预览深链只要「有没有会话」，不要菜单与动态路由。
+        // 原来这里后台跑完整 initAuthRoute（getUserInfo + getRoutes + 默认菜单 + 动态路由注册），
+        // 实测预览页因此白发 3 个请求并把整套路由表注册了一遍 —— 预览页一个菜单都用不到。
+        // 只补用户信息：保住 authStore.isLogin（token 定时续期依赖它），
+        // 之后若在本标签内跳到普通页面，守卫会因 isInitAuthRoute 仍为 false 正常补做完整初始化。
+        if (!authStore.userInfo.user?.userId) {
+          authStore.initUserInfo().catch(e => {
+            console.error('[initUserInfo] 预览深链后台初始化失败:', e);
+          });
+        }
+      } else {
+        // 20261120-chenweihua：已有 .catch 兜底 rejection，去掉 void 前缀即满足 no-void；刻意不 await，保持后台初始化与放行并行的原时序
+        ensureAuthRouteInit(routeStore).catch(e => {
+          console.error('[initAuthRoute] 后台初始化失败:', e);
+        });
+      }
       routeStore.onRouteSwitchWhenLoggedIn();
       return null;
     }
