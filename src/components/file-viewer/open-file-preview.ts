@@ -230,20 +230,60 @@ const WINDOW_OPEN_MEMORY_MS = 3000;
 const WINDOW_OPEN_MEMO_KEY = '__oaFilePreviewWindowOpenMemo';
 
 /**
- * 20261215-chenweihua：判定「属于同一次点击」的时间上限。
+ * 20261215-chenweihua：判定「属于同一次点击」的兜底时间上限。
  *
- * <p>一次点击可能派生出好几个预览调用（业务自己的 @click、事件冒泡到节点动作、全局拦截器、
- * await 之后的补调用），它们之间的间隔是毫秒级；而人手再点另一个文件，光是移动鼠标就远超过
- * 这个值。所以落在窗口内的一律当作「同一次点击的重复入口」处理，只保留先打开的那一份；
- * 隔了一会儿再点别的文件仍走正常通道，不会被误吞。</p>
+ * <p>主判据是下面的手势序号；这个值只用来兜「没有手势事件参与」的纯程序调用
+ * （几个入口连着同步调预览，中间隔着 await）。一次点击派生的补调用间隔是毫秒级，
+ * 人手再点另一个文件光是移动鼠标就远超过这个值，所以落在窗口内一律当作重复入口。</p>
  */
 const SAME_CLICK_MEMORY_MS = 400;
 
-/** 最近一次开窗记录：时间 + 展示名 + 去扩展名的主干 */
+/**
+ * 20261215-chenweihua：手势序号的有效期上限 —— 防止某个流程长时间不再产生手势事件，
+ * 把之后的预览请求一直误当成「那次点击的补调用」给吞掉。
+ */
+const GESTURE_MEMORY_MS = 10000;
+
+/**
+ * 20261215-chenweihua：同一次用户手势的序号，用 pointerdown / keydown 当事件边界。
+ *
+ * <p><b>为什么光靠时间差不够</b>：第二个入口可能夹着 await（先取字节、先问后端路由），
+ * 几百毫秒甚至几秒后才回来；而「用户又点了一次」必然先触发 pointerdown / keydown。
+ * 于是每次手势自增序号，开预览时把当时的序号记进 memo：序号没变 = 还是那一次点击，
+ * 无论中间隔了多久都不允许再走第二条通道（弹框 / 新浏览器窗口只能出一个）。</p>
+ *
+ * <p>和预览状态一样挂 window：HMR 重新求值本模块要共用同一份计数，且监听器只绑一次。</p>
+ */
+const GESTURE_SEQ_KEY = '__oaFilePreviewGestureSeq';
+const GESTURE_BOUND_KEY = '__oaFilePreviewGestureBound';
+
+/** 当前手势序号；没有 window（SSR / 单测环境未就绪）时恒为 0，退化成只按时间判 */
+function currentGestureSeq(): number {
+  if (typeof window === 'undefined') return 0;
+  return Number((window as unknown as Record<string, unknown>)[GESTURE_SEQ_KEY]) || 0;
+}
+
+/** 绑定手势边界监听（捕获阶段，先于业务自己的监听器看到这次点击/按键） */
+function bindGestureTracker(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const win = window as unknown as Record<string, unknown>;
+  if (win[GESTURE_BOUND_KEY]) return;
+  win[GESTURE_BOUND_KEY] = true;
+  const onGesture = () => {
+    win[GESTURE_SEQ_KEY] = currentGestureSeq() + 1;
+  };
+  document.addEventListener('pointerdown', onGesture, true);
+  document.addEventListener('keydown', onGesture, true);
+}
+
+bindGestureTracker();
+
+/** 最近一次开窗记录：时间 + 展示名 + 去扩展名的主干 + 当时的手势序号 */
 interface WindowOpenMemo {
   at: number;
   name: string;
   stem: string;
+  seq: number;
 }
 
 /** 文件名主干（去扩展名、小写）：跨入口判同一份文件最稳的维度 */
@@ -259,11 +299,18 @@ function markWindowOpened(name: string): void {
   (window as unknown as Record<string, unknown>)[WINDOW_OPEN_MEMO_KEY] = {
     at: Date.now(),
     name: String(name || ''),
-    stem: stemOf(name)
+    stem: stemOf(name),
+    seq: currentGestureSeq()
   } as WindowOpenMemo;
 }
 
-/** 这份文件是不是「刚刚已经被新窗口打开过」（同一次点击内不看文件名；判不出类型时也按同一份处理，宁可不弹） */
+/**
+ * 20261215-chenweihua：这次预览请求是不是「刚已经被新窗口那一条通道接走了」。
+ *
+ * <p>判据由强到弱：同一次手势（不看文件名，中间有 await 也认）→ 400ms 内的补调用 →
+ * 名字判不出类型 → 3 秒内同名（双击同一个文件不重复开）。命中任何一条都不再走站内弹层，
+ * 保证一次点击只出现一种打开方式。</p>
+ */
 function openedInWindowRecently(name: string): boolean {
   const memo =
     (typeof window === 'undefined'
@@ -271,9 +318,10 @@ function openedInWindowRecently(name: string): boolean {
       : ((window as unknown as Record<string, unknown>)[WINDOW_OPEN_MEMO_KEY] as WindowOpenMemo | undefined)) || null;
   if (!memo || !memo.at) return false;
   const elapsed = Date.now() - memo.at;
+  // 同一次用户手势内的重复入口：哪怕两边名字对不上（一路拿库表原始名、一路拿下载地址末段名）、
+  // 哪怕中间夹了几百毫秒的 await，也只认已经开出的那个新窗口
+  if (elapsed < GESTURE_MEMORY_MS && memo.seq === currentGestureSeq()) return true;
   if (elapsed >= WINDOW_OPEN_MEMORY_MS) return false;
-  // 20261215-chenweihua：同一次点击的另一个入口（哪怕两边名字对不上：一路拿库表 ID 推导的名字、
-  // 一路拿下载地址末段的名字），一律只认已经开出的那个新窗口，本窗口不再弹框
   if (elapsed < SAME_CLICK_MEMORY_MS) return true;
   // 名字里没有合法扩展名 = 判不出类型，多半是同一次点击的另一个入口
   if (!FILE_NAME_EXT_RE.test(String(name || ''))) return true;
@@ -306,14 +354,13 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
   //    被 patchWindowOpen 认成「这是要预览文件」再转一道 openFilePreview，两边各进一次这里；
   // ② 业务自己的 @click 之外，同一次点击还可能冒泡到节点跳转 / 链接动作，两边各调一次，
   //    且两边拿到的展示名未必一致（一路是库表里的原始文件名，一路是从下载地址末段推出来的），
-  //    所以这里只能靠上面的同一次点击时间判定，光比文件名会漏。
+  //    所以这里靠「同一次手势 / 同一次点击」判定挡掉，光比文件名会漏。
   if (openedInWindowRecently(payload.name)) return true;
-  // 20261215-chenweihua：页面上已经挂着站内预览弹层时，不再另开浏览器标签页 ——
-  // 用户的口径是「弹框已经开着就别再开新窗口」，同一个文件在弹层和标签页各开一份就是重复。
-  // 这里返回 false 让调用方把这份文件直接换进现有弹层（openInPagePreview 会重算标题/地址/模式），
-  // 整屏始终只有一份预览；额外要求宿主确已挂载，是因为万一预览组件没加载出来
-  // （state.show 为真却没人渲染它），放行开新窗口才不至于退化成「点了文件没反应」。
-  if (state.show && isFilePreviewHostMounted()) return false;
+  // 20261215-chenweihua：站内弹层这条通道已经占用（页面上有预览弹层，或本次刚把弹层置开还没挂载）
+  // 时，不再另开浏览器标签页 —— 一次点击只允许一种打开方式。这里返回 false 让调用方把这份文件
+  // 直接换进现有弹层（openInPagePreview 会重算标题/地址/模式），整屏始终只有一份预览。
+  // 弹层挂载失败导致 show 悬空的情况，由 openInPagePreview 里那句 closeFilePreview 兜掉。
+  if (state.show) return false;
   const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
   if (win === null) return false;
   // 记住这次确实开出了新窗口：同一份文件的其它入口在记忆窗口内不再往本窗口弹框，
@@ -338,8 +385,8 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
  * Office 但地址是 blob:/data:（跨标签页取不到）或 window.open 被浏览器拦截
  * （典型是 await 之后调用，已丢失用户手势）时，也回退站内弹层，保证「点了有反应」。
  * 20261204-chenweihua：一句话口径 —— 只要新浏览器窗口成功打开了，本窗口就不弹框。
- * 20261215-chenweihua：反方向同理 —— 本窗口已开着预览弹层时也不再开新标签页，
- * 而是把这份文件换进现有弹层；一次点击在页面上只留一份预览。</p>
+ * 20261215-chenweihua：反向同理，且合起来是一条硬规矩 —— 一次点击只允许一种打开方式：
+ * 弹层已占用就不再开新标签页（把文件换进现有弹层），新窗口已开出就不再弹层。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
   const payload = buildPreviewPayload(opts);
@@ -347,8 +394,8 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
   // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
   if (tryOpenFilePreviewWindow(opts)) {
-    // 能走到这里还把 show 置着，只剩一种情况：宿主还没挂上（弹层实际没渲染），
-    // 关掉这份残留值，免得宿主 chunk 迟到后又凭空补弹一份盖在新标签页后面
+    // 走到这里还带着 show，只剩一种组合：同一次点击里先弹了层、后又命中「已开过新窗口」的判定。
+    // 以已经开出的新窗口为准，把本窗口这份弹层关掉，仍然只留一种打开方式
     if (state.show) closeFilePreview();
     return;
   }
@@ -400,6 +447,10 @@ function openInPagePreview(opts: OpenFilePreviewOptions): void {
   if (!isFilePreviewHostMounted()) {
     void waitForFilePreviewHost().then(() => {
       if (!isFilePreviewHostMounted() && state.show) {
+        // 20261215-chenweihua：弹层既然渲染不出来，就把这份 show 一起收掉 ——
+        // openFilePreview 现在以 state.show 为准判断「站内弹层这条通道已经占用」，
+        // 留着它会让之后的 Office 文档永远不再开新窗口，退化成点了没反应。
+        closeFilePreview();
         window.$message?.warning('预览组件加载失败，请刷新页面后重试');
       }
     });
