@@ -1693,11 +1693,7 @@ function nodeRevisionFor(node: ComponentSchema): number {
       }
     }
     // 键集合也校验：新增/删除字段（如 runs 增删）必须算变化
-    if (same) {
-      let count = 0;
-      for (const _key in record) count += 1;
-      if (count === slot.keys.length) return slot.rev;
-    }
+    if (same && Object.keys(record).length === slot.keys.length) return slot.rev;
   }
   const keys = Object.keys(node as object);
   const record = node as unknown as Record<string, unknown>;

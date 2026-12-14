@@ -142,7 +142,6 @@ function onPointerMove(event: PointerEvent) {
 
 function onPointerUp() {
   if (!session) return;
-  const handle = session.handle;
   session = null;
   window.removeEventListener('pointermove', onPointerMove);
   window.removeEventListener('pointerup', onPointerUp);

@@ -104,7 +104,11 @@ describe('stores/document', () => {
   it('load 会带上乐观锁版本；未给出的项目版本按 0 处理', () => {
     const store = useDocumentStore();
     const page = createPage('页面 1');
-    store.load({ document: makeDocument([page], page.id), pageRevisions: { [page.id]: 7 }, projectRevision: 3 });
+    store.load({
+      document: makeDocument([page], page.id),
+      pageRevisions: { [page.id]: 7 },
+      projectRevision: 3
+    });
 
     expect(store.pageRevisions[page.id]).toBe(7);
     expect(store.projectRevision).toBe(3);
@@ -149,13 +153,25 @@ describe('stores/document', () => {
 
     const listBefore = page.components;
     const nodeBefore = page.components[0];
-    store.commitGeometry('a', { left: 30, top: 40, width: 50, height: 60, rotate: 15 });
+    store.commitGeometry('a', {
+      left: 30,
+      top: 40,
+      width: 50,
+      height: 60,
+      rotate: 15
+    });
 
     // 引用不变 = 渲染层不会被整体替换；isReactive 为假 = 这次赋值不会触发响应（文档 01 §5.2-①）
     expect(page.components).toBe(listBefore);
     expect(page.components[0]).toBe(nodeBefore);
     expect(isReactive(page.components[0])).toBe(false);
-    expect(page.components[0]).toMatchObject({ left: 30, top: 40, width: 50, height: 60, rotate: 15 });
+    expect(page.components[0]).toMatchObject({
+      left: 30,
+      top: 40,
+      width: 50,
+      height: 60,
+      rotate: 15
+    });
   });
 
   it('commitGeometry 对不存在的 id 不产生版本变更', () => {
@@ -164,7 +180,13 @@ describe('stores/document', () => {
     store.load({ document: makeDocument([page], page.id) });
     const before = store.version;
 
-    store.commitGeometry('missing', { left: 1, top: 1, width: 1, height: 1, rotate: 0 });
+    store.commitGeometry('missing', {
+      left: 1,
+      top: 1,
+      width: 1,
+      height: 1,
+      rotate: 0
+    });
 
     expect(store.version).toBe(before);
   });
@@ -302,8 +324,14 @@ describe('stores/document', () => {
     const before = store.version;
 
     store.commitGeometries([
-      { id: 'a', geometry: { left: 10, top: 10, width: 5, height: 5, rotate: 0 } },
-      { id: 'b', geometry: { left: 20, top: 20, width: 5, height: 5, rotate: 0 } }
+      {
+        id: 'a',
+        geometry: { left: 10, top: 10, width: 5, height: 5, rotate: 0 }
+      },
+      {
+        id: 'b',
+        geometry: { left: 20, top: 20, width: 5, height: 5, rotate: 0 }
+      }
     ]);
 
     expect(page.components.find(node => node.id === 'a')?.left).toBe(10);
@@ -430,7 +458,10 @@ describe('stores/document', () => {
   it('addPage 追加页面并写入 revision；同 id 不重复', () => {
     const store = useDocumentStore();
     const first = createPage('页面 1');
-    store.load({ document: makeDocument([first], first.id), pageRevisions: { [first.id]: 1 } });
+    store.load({
+      document: makeDocument([first], first.id),
+      pageRevisions: { [first.id]: 1 }
+    });
 
     const second = createPage('页面 2');
     store.addPage(second, 3);
@@ -459,7 +490,11 @@ describe('stores/document', () => {
   it('reset 清空文档与版本号', () => {
     const store = useDocumentStore();
     const page = createPage('页面 1');
-    store.load({ document: makeDocument([page], page.id), pageRevisions: { [page.id]: 5 }, projectRevision: 5 });
+    store.load({
+      document: makeDocument([page], page.id),
+      pageRevisions: { [page.id]: 5 },
+      projectRevision: 5
+    });
 
     store.reset();
 
@@ -476,14 +511,20 @@ describe('stores/document', () => {
       store.load({ document: makeDocument([page], page.id) });
 
       // 出厂文档背景是白色纯色
-      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ffffff' });
+      expect(store.effectiveBackground).toEqual({
+        type: 'solid',
+        color: '#ffffff'
+      });
 
       store.setBackground({ type: 'grid', size: 40, color: '#ccc', bg: '#fff' }, 'page');
       expect(store.effectiveBackground.type).toBe('grid');
 
       // 传 null = 恢复继承，与「设成 none」是两件事
       store.setBackground(null, 'page');
-      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ffffff' });
+      expect(store.effectiveBackground).toEqual({
+        type: 'solid',
+        color: '#ffffff'
+      });
     });
 
     it('「全部页」写文档背景，本页覆盖仍在时本页优先', () => {
@@ -494,9 +535,15 @@ describe('stores/document', () => {
 
       store.setBackground({ type: 'solid', color: '#00ff00' }, 'document');
 
-      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ff0000' });
+      expect(store.effectiveBackground).toEqual({
+        type: 'solid',
+        color: '#ff0000'
+      });
       store.setBackground(null, 'page');
-      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#00ff00' });
+      expect(store.effectiveBackground).toEqual({
+        type: 'solid',
+        color: '#00ff00'
+      });
     });
 
     it('applyBackgroundToAllPages：写入文档并清本页覆盖', () => {
@@ -508,8 +555,14 @@ describe('stores/document', () => {
       store.applyBackgroundToAllPages({ type: 'solid', color: '#00ff00' });
 
       expect(store.currentPage?.background ?? null).toBeNull();
-      expect(store.doc?.background).toEqual({ type: 'solid', color: '#00ff00' });
-      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#00ff00' });
+      expect(store.doc?.background).toEqual({
+        type: 'solid',
+        color: '#00ff00'
+      });
+      expect(store.effectiveBackground).toEqual({
+        type: 'solid',
+        color: '#00ff00'
+      });
     });
 
     it('本页写入 clone，不与文档背景共享引用', () => {
@@ -522,7 +575,10 @@ describe('stores/document', () => {
       expect(pageBg).toBeTruthy();
       expect(pageBg).not.toBe(store.doc?.background);
       if (pageBg && pageBg.type === 'solid') pageBg.color = '#111111';
-      expect(store.doc?.background).toEqual({ type: 'solid', color: '#ff0000' });
+      expect(store.doc?.background).toEqual({
+        type: 'solid',
+        color: '#ff0000'
+      });
     });
 
     it('文档背景不接受 null，避免画布失去兜底', () => {
@@ -532,7 +588,10 @@ describe('stores/document', () => {
 
       store.setBackground(null, 'document');
 
-      expect(store.doc?.background).toEqual({ type: 'solid', color: '#ffffff' });
+      expect(store.doc?.background).toEqual({
+        type: 'solid',
+        color: '#ffffff'
+      });
     });
 
     it('改背景会推进 version 并换掉 doc 引用（否则界面不变色）', () => {
@@ -653,7 +712,12 @@ describe('stores/document', () => {
 
     it('aspectLock 时只改宽则按节点自身比例补高', () => {
       const store = useDocumentStore();
-      const node = withNode(store, { ...makeNode('a'), width: 200, height: 100, aspectLock: true });
+      const node = withNode(store, {
+        ...makeNode('a'),
+        width: 200,
+        height: 100,
+        aspectLock: true
+      });
 
       store.setNodeField(['a'], { width: 300 });
 
@@ -663,7 +727,11 @@ describe('stores/document', () => {
 
     it('未锁定时只改宽不改高', () => {
       const store = useDocumentStore();
-      const node = withNode(store, { ...makeNode('a'), width: 200, height: 100 });
+      const node = withNode(store, {
+        ...makeNode('a'),
+        width: 200,
+        height: 100
+      });
 
       store.setNodeField(['a'], { width: 300 });
 
@@ -711,7 +779,10 @@ describe('stores/document', () => {
 
       // 面板的修法：让中间层产出新对象（把版本号一起装进快照），依赖链就不会断
       const revision = computed(() => store.version);
-      const freshNodes = computed(() => ({ revision: revision.value, node: nodes.value[0] ?? null }));
+      const freshNodes = computed(() => ({
+        revision: revision.value,
+        node: nodes.value[0] ?? null
+      }));
       const fresh = computed(() => (freshNodes.value.node?.style.stroke?.width ?? 0) > 0);
 
       expect(stale.value).toBe(false);
@@ -828,7 +899,10 @@ describe('stores/document', () => {
       expect(ok).toBe(true);
       expect(store.doc?.currentPageId).toBe(currentId);
       expect(store.doc?.pages[0].name).toBe('改名');
-      expect(store.doc?.pages[0].background).toEqual({ type: 'solid', color: '#112233' });
+      expect(store.doc?.pages[0].background).toEqual({
+        type: 'solid',
+        color: '#112233'
+      });
       expect(store.doc?.pages[0].components[0]?.id).toBe('remote');
       expect(store.doc?.pages[1].components).toHaveLength(0);
       expect(history.undoCount).toBe(0);
@@ -1022,7 +1096,15 @@ describe('stores/document', () => {
       store.load({ document: makeDocument([page], page.id) });
       expect(store.currentPage?.variables).toBeUndefined();
       store.setPageVariables(
-        [{ id: 'v1', name: 'score', type: 'number', scope: 'page', defaultValue: 1 }],
+        [
+          {
+            id: 'v1',
+            name: 'score',
+            type: 'number',
+            scope: 'page',
+            defaultValue: 1
+          }
+        ],
         '添加页面变量'
       );
       expect(store.currentPage?.variables).toHaveLength(1);
@@ -1107,7 +1189,13 @@ describe('stores/document', () => {
       store.load({ document: makeDocument([page], page.id) });
 
       store.setDocumentDataSources([
-        { id: 'ds1', name: 'demo', type: 'static', staticData: { title: 'Hi' }, mock: { title: 'Hi' } }
+        {
+          id: 'ds1',
+          name: 'demo',
+          type: 'static',
+          staticData: { title: 'Hi' },
+          mock: { title: 'Hi' }
+        }
       ]);
       expect(store.doc?.dataSources).toHaveLength(1);
 
@@ -1167,7 +1255,9 @@ describe('stores/document', () => {
 
     /** 等一个真实防抖周期（500ms），让上推真正发出 */
     function waitFlush(): Promise<void> {
-      return new Promise(resolve => setTimeout(resolve, 520));
+      return new Promise<void>(resolve => {
+        setTimeout(resolve, 520);
+      });
     }
 
     it('后台通切换模式：只防抖写后台，不落本地副本', async () => {
@@ -1213,7 +1303,9 @@ describe('stores/document', () => {
       store.load({ document: makeDocument([createPage('p1')], 'p1') });
       // loadRemoteTokenMode 是 setup 里 fire-and-forget 的异步，等一个宏任务把微任务队列排空
       // （await Promise.resolve() 次数依赖具体实现层数，不稳健）
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 0);
+      });
 
       expect(store.tokenMode).toBe('dark');
       expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();

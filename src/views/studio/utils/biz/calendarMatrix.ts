@@ -35,8 +35,6 @@ export function buildMonthMatrix(
 
   // 当月第一天
   const firstDay = new Date(year, month, 1);
-  // 当月最后一天
-  const lastDay = new Date(year, month + 1, 0);
 
   // 当月第一天是星期几（0=周日）
   const firstWeekDay = firstDay.getDay();
@@ -80,7 +78,7 @@ export function buildMonthMatrix(
  */
 export function formatDateKey(date: Date | string | number): string {
   const d = date instanceof Date ? date : new Date(date);
-  if (isNaN(d.getTime())) return '';
+  if (Number.isNaN(d.getTime())) return '';
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');

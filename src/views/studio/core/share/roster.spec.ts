@@ -7,7 +7,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ensureShare,
-  linkPermissionOf,
   memberRole,
   refreshShareRecords,
   resetShareBackendForTest,
@@ -33,7 +32,9 @@ vi.mock('../../repository/remote/studioPreferenceHttp', () => ({
 
 /** 等防抖窗口过期（真实定时器），让待写后台载荷真实落定 */
 async function settleDebounce(): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, 550));
+  await new Promise<void>(resolve => {
+    setTimeout(resolve, 550);
+  });
 }
 
 describe('share/roster', () => {
@@ -64,10 +65,19 @@ describe('share/roster', () => {
 
   it('后台有记录时 refresh 采用后台 token（跨设备同一链接），冗余草稿清除', async () => {
     prefHttp.listProjectPreferences.mockResolvedValue({
-      share: { token: 'sh-backend', roles: { 'peer-a': 'editor' }, linkPermission: 'commenter' }
+      share: {
+        token: 'sh-backend',
+        roles: { 'peer-a': 'editor' },
+        linkPermission: 'commenter'
+      }
     });
     // 离线上次遗留的旧 token 草稿
-    localStorage.setItem(LS_SHARE, JSON.stringify({ p1: { token: 'sh-stale', roles: {}, linkPermission: 'viewer' } }));
+    localStorage.setItem(
+      LS_SHARE,
+      JSON.stringify({
+        p1: { token: 'sh-stale', roles: {}, linkPermission: 'viewer' }
+      })
+    );
 
     await refreshShareRecords('p1');
 
@@ -89,7 +99,9 @@ describe('share/roster', () => {
 
     expect(prefHttp.batchSaveProjectPreferences).toHaveBeenCalledWith(
       'p1',
-      expect.objectContaining({ share: expect.objectContaining({ token: 'sh-draft' }) })
+      expect.objectContaining({
+        share: expect.objectContaining({ token: 'sh-draft' })
+      })
     );
     expect(localStorage.getItem(LS_SHARE)).toBeNull();
   });
@@ -113,7 +125,10 @@ describe('share/roster', () => {
     expect(prefHttp.batchSaveProjectPreferences).toHaveBeenCalledWith(
       'p1',
       expect.objectContaining({
-        share: expect.objectContaining({ roles: { 'peer-a': 'viewer' }, linkPermission: 'commenter' })
+        share: expect.objectContaining({
+          roles: { 'peer-a': 'viewer' },
+          linkPermission: 'commenter'
+        })
       })
     );
     // 后台已确认：草稿转正为后台值后清除

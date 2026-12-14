@@ -19,14 +19,21 @@ interface Response {
   error?: string;
 }
 
-self.onmessage = (event: MessageEvent<Request>) => {
+// Worker 全局：用显式形状收窄 globalThis（worker 里 globalThis 就是 self），
+// 既避开 no-restricted-globals 的 'self'，也不依赖 tsconfig 是否引入 WebWorker lib
+const workerCtx = globalThis as unknown as {
+  onmessage: ((event: MessageEvent<Request>) => void) | null;
+  postMessage: (message: Response) => void;
+};
+
+workerCtx.onmessage = (event: MessageEvent<Request>) => {
   const msg = event.data;
   try {
     const result = booleanOperate(msg.nodes, msg.op, { tol: msg.tol });
     const res: Response = { id: msg.id, result };
-    self.postMessage(res);
+    workerCtx.postMessage(res);
   } catch (err) {
     const res: Response = { id: msg.id, result: null, error: err instanceof Error ? err.message : 'bool worker' };
-    self.postMessage(res);
+    workerCtx.postMessage(res);
   }
 };

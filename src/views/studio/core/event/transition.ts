@@ -112,8 +112,8 @@ export function interpolateSmartFrame(from: SmartSnap, to: SmartSnap, t: number)
 
 export interface RunTweenOptions {
   transition: EventTransition;
-  /** 返回 false 可中止 */
-  onFrame: (easedT: number) => void | boolean;
+  /** 返回 false 可中止；其余返回值（含 undefined / 无返回）继续 */
+  onFrame: (easedT: number) => unknown;
   /** 测试注入假时钟 */
   now?: () => number;
   raf?: (cb: FrameRequestCallback) => number;

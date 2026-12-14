@@ -189,15 +189,18 @@ export async function runActions(
   try {
     for (const action of actions) {
       const type = action.type;
+      // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
       await waitDebugContinue(type);
 
       if (type === 'navigate') {
         const id = action.targetId?.trim();
+        // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
         if (id) await hooks.navigate(id, action.transition);
         else warn(hooks, 'navigate 缺少 targetId，已跳过');
         continue;
       }
       if (type === 'back') {
+        // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
         await hooks.back(action.transition);
         continue;
       }
@@ -209,6 +212,7 @@ export async function runActions(
       }
       if (type === 'wait') {
         const ms = Number(action.delayMs) || 0;
+        // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
         await (hooks.wait ?? sleep)(ms);
         continue;
       }
@@ -252,6 +256,7 @@ export async function runActions(
           const id = requireTarget(action, hooks);
           if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
         } else if (lowcode) {
+          // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
           await runLowcode(action, hooks);
         }
         continue;
@@ -283,6 +288,7 @@ export async function runActions(
           builtins: runtime.builtins
         };
         const next = pickConditionActions(action.conditions, ctx);
+        // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
         if (next.length) await runActions(next, hooks, options);
         continue;
       }
@@ -299,6 +305,7 @@ export async function runActions(
         // 非即时：从透明淡入（与页过渡共用缓动）。20260923-chenweihua
         if (tr.type !== 'instant' && tr.durationMs > 0) {
           patchNode(runtime, id, { opacity: 0, hidden: false });
+          // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
           await runTween({
             transition: tr,
             onFrame(t) {
@@ -451,6 +458,7 @@ export async function runActions(
       }
 
       if (lowcode) {
+        // eslint-disable-next-line no-await-in-loop -- 事件动作必须按声明顺序串行执行（等待跳转/动效/低代码调用返回后才轮到下一步）
         await runLowcode(action, hooks);
       }
     }

@@ -182,7 +182,7 @@ export function resolveSegmentStarts(
     const totalGutter = g * Math.max(0, n - 1);
     const seg = (inner - totalGutter) / n;
     if (seg <= MIN_SIZE) return [];
-    const starts: number[] = new Array(n);
+    const starts: number[] = Array.from({ length: n });
     for (let i = 0; i < n; i += 1) {
       starts[i] = m + i * (seg + g);
     }
@@ -194,7 +194,7 @@ export function resolveSegmentStarts(
   let origin = m;
   if (alignment === 'center') origin = m + (inner - span) / 2;
   else if (alignment === 'max') origin = length - m - span;
-  const starts: number[] = new Array(n);
+  const starts: number[] = Array.from({ length: n });
   for (let i = 0; i < n; i += 1) {
     starts[i] = origin + i * (size + g);
   }

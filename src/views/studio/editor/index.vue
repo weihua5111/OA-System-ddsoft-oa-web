@@ -388,6 +388,8 @@ async function runEyedropper() {
 async function onPeerSaveReload() {
   await autosave.flush();
   if (hasLocalDirty()) {
+    // 必须是同步阻塞确认：对端刷新/更新在拿到答案后才继续，换成异步弹窗无法在此处等待
+    // eslint-disable-next-line no-alert
     const ok = window.confirm('本地仍有未保存改动，刷新将丢失。仍要刷新？');
     if (!ok) return;
   }
@@ -401,6 +403,8 @@ async function onPeerSaveReload() {
 async function onApplyPwaUpdate() {
   await autosave.flush();
   if (hasLocalDirty()) {
+    // 同上：PWA 更新前需同步确认
+    // eslint-disable-next-line no-alert
     const ok = window.confirm('本地仍有未保存改动，更新刷新将丢失。仍要更新？');
     if (!ok) return;
   }
@@ -935,8 +939,8 @@ function runEditCommand(id: string): boolean {
       document.groupSelected(selectedIds());
       return true;
     case 'wrap-in-frame': {
-      const id = document.wrapInFrame(selectedIds());
-      if (id) selection.set([id]);
+      const frameId = document.wrapInFrame(selectedIds());
+      if (frameId) selection.set([frameId]);
       return true;
     }
     case 'ungroup':
@@ -946,8 +950,8 @@ function runEditCommand(id: string): boolean {
       document.createMainComponent(selectedIds());
       return true;
     case 'create-instance': {
-      const id = document.createInstance(selectedIds());
-      if (id) selection.set([id]);
+      const instanceId = document.createInstance(selectedIds());
+      if (instanceId) selection.set([instanceId]);
       return true;
     }
     case 'detach-instance':
@@ -980,6 +984,8 @@ function runEditCommand(id: string): boolean {
     case 'guide-clear-all': {
       // 快捷键/菜单共用：有线才确认，避免空页弹窗。20260923-chenweihua
       if (guidesStore.pageGuides.length === 0) return true;
+      // 右键菜单处理函数要求同步返回 boolean，故用原生确认
+      // eslint-disable-next-line no-alert
       const ok = window.confirm(`清除当前页全部 ${guidesStore.pageGuides.length} 条参考线？`);
       if (!ok) return true;
       guidesStore.clearAll();
@@ -1123,23 +1129,23 @@ function runArrangeCommand(id: string): boolean {
       vectorEdit.armPen();
       return true;
     case 'refit-vector': {
-      const id = vectorEdit.nodeId ?? selectedIds()[0];
-      if (id) document.refitVector(id);
+      const targetId = vectorEdit.nodeId ?? selectedIds()[0];
+      if (targetId) document.refitVector(targetId);
       return true;
     }
     case 'simplify-vector': {
-      const id = vectorEdit.nodeId ?? selectedIds()[0];
-      if (id) document.simplifyVector(id);
+      const targetId = vectorEdit.nodeId ?? selectedIds()[0];
+      if (targetId) document.simplifyVector(targetId);
       return true;
     }
     case 'reverse-vector': {
-      const id = vectorEdit.nodeId ?? selectedIds()[0];
-      if (id) document.reverseVector(id);
+      const targetId = vectorEdit.nodeId ?? selectedIds()[0];
+      if (targetId) document.reverseVector(targetId);
       return true;
     }
     case 'close-vector': {
-      const id = vectorEdit.nodeId ?? selectedIds()[0];
-      if (id) document.closeVector(id);
+      const targetId = vectorEdit.nodeId ?? selectedIds()[0];
+      if (targetId) document.closeVector(targetId);
       return true;
     }
     // 路径编辑下轮换选中端点类型（角点/平滑/对称）。20260924-chenweihua（D3.20）
@@ -1288,9 +1294,9 @@ function runSelectionCommand(id: string): boolean {
       requestTableEdit();
       return true;
     case 'add-comment': {
-      const id = document.addCommentPin(contextMenu.worldX.value, contextMenu.worldY.value);
-      if (id) {
-        focusComment(id);
+      const pinId = document.addCommentPin(contextMenu.worldX.value, contextMenu.worldY.value);
+      if (pinId) {
+        focusComment(pinId);
         ui.setLeftTab('comments');
       }
       return true;

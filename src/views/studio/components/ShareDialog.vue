@@ -64,6 +64,8 @@ watch(
 );
 
 const link = computed(() => {
+  // 空读取：只用于把 linkPermTick 登记为本 computed 的依赖（后台刷新/权限变更后重算链接）
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
   linkPermTick.value;
   if (!props.projectId) return '';
   const origin = typeof location === 'undefined' ? '' : location.origin;
@@ -73,6 +75,8 @@ const link = computed(() => {
 
 const linkPermTick = ref(0);
 const linkPermission = computed(() => {
+  // 同上：依赖 linkPermTick
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
   linkPermTick.value;
   return linkPermissionOf(props.projectId);
 });
@@ -89,6 +93,8 @@ const liveIds = computed(() => new Set(collabPeers.value.map(peer => peer.id)));
 const iAmOwner = computed(() => !collabConnected.value || collabRole.value === 'owner');
 
 const members = computed(() => {
+  // 同上：依赖 roleTick（成员角色变更后重算）
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
   roleTick.value;
   const self = collabSelf.value;
   const rows: { id: string; name: string; color: string; role: ShareRole; live: boolean; owner: boolean }[] = [

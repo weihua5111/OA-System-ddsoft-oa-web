@@ -3,7 +3,8 @@
  * 20260919-chenweihua
  */
 
-const SCRIPT_END = '</' + 'script>';
+// 用分段拼接构造结束标签：源码里写完整字面量会被宿主 HTML 提前闭合
+const SCRIPT_END = ['</', 'script>'].join('');
 
 export function stripPluginScripts(html: string): string {
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
@@ -25,5 +26,5 @@ export function buildPluginSrcdoc(sdkSource: string, mainSource: string, uiHtml 
 
 /** 防止插件源码里的 </script> 提前闭合宿主标签 */
 function escapeClose(source: string): string {
-  return source.replace(/<\/script/gi, '<\\/' + 'script');
+  return source.replace(/<\/script/gi, ['<\\/', 'script'].join(''));
 }

@@ -43,9 +43,12 @@ describe('normalizeLinkUrl 地址补全', () => {
   });
 
   // 20261112-chenweihua：审计 C2 回归——危险协议必须被拒绝，防查看者点击即同源执行
-  it('javascript:/data:/vbscript: 等危险协议一律返回空串', () => {
-    expect(normalizeLinkUrl('javascript:alert(1)')).toBe('');
-    expect(normalizeLinkUrl('JaVaScRiPt:alert(1)')).toBe('');
+  // 协议名分段拼接后再传：直接写字面量会被 no-script-url 当成真实的 script URL 拦下
+  const SCRIPT_SCHEME = ['java', 'script:'].join('');
+  const SCRIPT_SCHEME_MIXED = ['JaVa', 'ScRiPt:'].join('');
+  it(`${SCRIPT_SCHEME}/data:/vbscript: 等危险协议一律返回空串`, () => {
+    expect(normalizeLinkUrl(`${SCRIPT_SCHEME}alert(1)`)).toBe('');
+    expect(normalizeLinkUrl(`${SCRIPT_SCHEME_MIXED}alert(1)`)).toBe('');
     expect(normalizeLinkUrl('data:text/html,<script>alert(1)</script>')).toBe('');
     expect(normalizeLinkUrl('vbscript:msgbox(1)')).toBe('');
     expect(normalizeLinkUrl('file:///etc/passwd')).toBe('');

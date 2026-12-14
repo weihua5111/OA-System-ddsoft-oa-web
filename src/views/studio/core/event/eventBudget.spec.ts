@@ -7,6 +7,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../../types/schema';
@@ -24,8 +25,8 @@ import { buildEventIndex, eventsFromIndex, patchEventIndex } from './eventIndex'
 import { clearExpressionCache, evaluateBoolean } from './expression';
 import { createEventRuntime, dispatchNodeTrigger } from './runtime';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const BASELINE_PATH = join(__dirname, 'eventBudget.baseline.json');
+const hereDir = dirname(fileURLToPath(import.meta.url));
+const BASELINE_PATH = join(hereDir, 'eventBudget.baseline.json');
 
 function loadBaseline(): EventBenchBaseline | null {
   if (!existsSync(BASELINE_PATH)) return null;
@@ -53,7 +54,7 @@ function maybeWriteBaseline(measured: Partial<Record<EventBenchMetricKey, number
 }
 
 function synthNodes(total: number, withEvents: number): ComponentSchema[] {
-  const out: ComponentSchema[] = new Array(total);
+  const out: ComponentSchema[] = Array.from({ length: total });
   for (let i = 0; i < total; i += 1) {
     const events: StudioEvent[] | undefined =
       i < withEvents
@@ -90,7 +91,7 @@ function synthNodes(total: number, withEvents: number): ComponentSchema[] {
 }
 
 function synthVariables(n: number): VariableDef[] {
-  const out: VariableDef[] = new Array(n);
+  const out: VariableDef[] = Array.from({ length: n });
   for (let i = 0; i < n; i += 1) {
     out[i] = {
       id: `v${i}`,
@@ -183,7 +184,7 @@ describe('event/eventBudget', () => {
     expect(indexPatchMs).toBeLessThanOrEqual(EVENT_BUDGET.indexPatchMs);
 
     // —— 命中 P99 ——
-    const samples: number[] = new Array(EVENT_BENCH_SCALE.hitSamples);
+    const samples: number[] = Array.from({ length: EVENT_BENCH_SCALE.hitSamples });
     for (let i = 0; i < EVENT_BENCH_SCALE.hitSamples; i += 1) {
       const id = `n${i % EVENT_BENCH_SCALE.eventNodes}`;
       const t0 = performance.now();
@@ -209,6 +210,7 @@ describe('event/eventBudget', () => {
     const chainSamples: number[] = [];
     // 预热 3 次，压稳 JIT
     for (let w = 0; w < 3; w += 1) {
+      // eslint-disable-next-line no-await-in-loop -- 性能基准要逐次串行测量，并发会污染计时
       await runActions(chain, noop, {
         runtime: rt,
         evalContext: { variables: rt.variables, builtins: rt.builtins }
@@ -216,6 +218,7 @@ describe('event/eventBudget', () => {
     }
     for (let r = 0; r < 40; r += 1) {
       const t0 = performance.now();
+      // eslint-disable-next-line no-await-in-loop -- 性能基准要逐次串行测量，并发会污染计时
       await runActions(chain, noop, {
         runtime: rt,
         evalContext: { variables: rt.variables, builtins: rt.builtins }
@@ -259,6 +262,7 @@ describe('event/eventBudget', () => {
     if (typeof gc === 'function') gc();
     const heap0 = heapUsedMb();
     for (let i = 0; i < EVENT_BENCH_SCALE.triggerRounds; i += 1) {
+      // eslint-disable-next-line no-await-in-loop -- 性能基准要逐次串行测量，并发会污染计时
       await dispatchNodeTrigger(btn, 'click', noop, leakRt);
     }
     expect(leakRt.overlays.length).toBeLessThanOrEqual(5);

@@ -9,10 +9,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { NButton, NCheckbox, NInput, NInputNumber, NRadio, NRadioGroup, NSelect } from 'naive-ui';
-import type { BusinessComponentConfig } from '../../../types/business';
-import { deepToRaw } from '../../../utils/biz/safeClone';
-
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { deepToRaw } from '../../../utils/biz/safeClone';
+import type { BusinessComponentConfig } from '../../../types/business';
 const props = defineProps<{
   config: BusinessComponentConfig;
 }>();

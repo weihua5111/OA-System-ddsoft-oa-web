@@ -201,7 +201,7 @@ export function scrubTokenBinding(
     const field = BIND_FIELDS[i]!;
     const id = next[field];
     if (id && deadIds.has(id)) {
-      delete next[field];
+      Reflect.deleteProperty(next, field);
       touched = true;
     }
   }

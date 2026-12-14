@@ -230,7 +230,8 @@ export function pushVersion(
   const slices = capturePageSlices(pages);
   const data = encodeVersionData(slices);
   const store = readStore();
-  const arr = (store[projectId] ||= []);
+  if (!store[projectId]) store[projectId] = [];
+  const arr = store[projectId];
   const last = arr[arr.length - 1];
   if (last && last.data === data) return null;
   const entry: VersionEntry = {
@@ -286,7 +287,7 @@ export function deleteVersion(projectId: string, versionId: string): boolean {
   const index = arr.findIndex(item => item.id === versionId);
   if (index < 0) return false;
   arr.splice(index, 1);
-  if (arr.length === 0) delete store[projectId];
+  if (arr.length === 0) Reflect.deleteProperty(store, projectId);
   writeStore(store, [projectId]);
   return true;
 }
@@ -324,6 +325,7 @@ export async function syncLocalVersions(projectId: string): Promise<number> {
       const entry = pending[cursor];
       cursor += 1;
       try {
+        // eslint-disable-next-line no-await-in-loop -- 版本逐个上推后端：失败要单独标记重试，不能并发后互相覆盖
         const backendId = await studioVersionHttp.createStudioVersion({
           projectId,
           pageId: null,

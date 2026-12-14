@@ -53,6 +53,7 @@ async function loadCatalog() {
     const next: ListedPlugin[] = [];
     for (const folder of folders) {
       if (!/^[a-z0-9-]+$/.test(folder)) continue;
+      // eslint-disable-next-line no-await-in-loop -- 插件清单逐个读取：并发打开大量文件反而更慢，且失败要能定位到具体插件目录
       const parsed = parseManifest(JSON.parse(await readText(asset(`studio-plugins/${folder}/manifest.json`))));
       if (!parsed.ok) {
         loadError.value = `${folder}: ${parsed.error}`;

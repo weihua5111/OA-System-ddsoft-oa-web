@@ -80,7 +80,7 @@ function writeStore(store: ShareStore) {
 function removeDraftShare(projectId: string): void {
   const store = readStore();
   if (!(projectId in store)) return;
-  delete store[projectId];
+  Reflect.deleteProperty(store, projectId);
   if (Object.keys(store).length === 0) {
     try {
       localStorage.removeItem(LS_SHARE);

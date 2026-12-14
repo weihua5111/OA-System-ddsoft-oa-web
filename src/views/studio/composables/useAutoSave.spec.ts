@@ -46,7 +46,9 @@ describe('composables/useAutoSave', () => {
     const { autosave, callsOf, release } = createAutoSave();
     autosave.schedule();
     // 等防抖自己触发，制造「一次保存在飞」的状态
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 20);
+    });
     expect(callsOf()).toBe(1);
 
     let flushed = false;
@@ -54,7 +56,9 @@ describe('composables/useAutoSave', () => {
       flushed = true;
     });
     // 保存还挂着，flush 不能提前 resolve
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 10);
+    });
     expect(flushed).toBe(false);
     expect(callsOf()).toBe(1);
 
@@ -68,7 +72,9 @@ describe('composables/useAutoSave', () => {
     const { autosave, callsOf, release } = createAutoSave(5000);
     autosave.schedule();
     const pending = autosave.flush();
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 10);
+    });
     expect(callsOf()).toBe(1);
     release();
     await pending;
@@ -91,7 +97,9 @@ describe('composables/useAutoSave', () => {
   it('force=true：无脏标记也发起一轮，且成功后不再追加', async () => {
     const { autosave, callsOf, release } = createAutoSave(5000);
     const pending = autosave.flush(true);
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 10);
+    });
     expect(callsOf()).toBe(1);
 
     release();
@@ -106,13 +114,17 @@ describe('composables/useAutoSave', () => {
     const { autosave, callsOf, release } = createAutoSave(5000);
     autosave.schedule();
     const first = autosave.flush();
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 10);
+    });
     expect(callsOf()).toBe(1);
 
     autosave.schedule();
     const second = autosave.flush();
     release();
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 10);
+    });
     expect(callsOf()).toBe(2);
 
     release();

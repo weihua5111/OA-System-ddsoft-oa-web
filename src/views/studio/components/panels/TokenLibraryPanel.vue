@@ -157,7 +157,7 @@ function onAddMode(collectionId: string) {
   document.addTokenMode(collectionId);
 }
 
-function canRemoveToken(collection: TokenCollection, tokenId: string): boolean {
+function canRemoveToken(tokenId: string): boolean {
   return !isBuiltinTokenId(tokenId);
 }
 
@@ -306,7 +306,7 @@ function currentAliasId(collection: TokenCollection, token: Token): string {
             {{ isBrokenAlias(collection, token) ? '失效' : '别名' }}
           </span>
           <button
-            v-if="canRemoveToken(collection, token.id)"
+            v-if="canRemoveToken(token.id)"
             type="button"
             class="studio-chip studio-token-lib__icon-btn"
             title="删除变量"

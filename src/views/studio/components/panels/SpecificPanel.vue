@@ -38,7 +38,6 @@ import {
   clampOptionsWrite,
   clampSelectIndicesWrite,
   clampSelectOptionTreeWrite,
-  clampStringListWrite,
   clampTagItemsWrite,
   coerceBadgeCount,
   coerceBadgeText,
@@ -68,10 +67,8 @@ import {
   readCardActions,
   readCardBordered,
   readCardCover,
-  readCardDesc,
   readCardExtra,
   readCardHoverable,
-  readCardTitle,
   readCarouselActive,
   readCarouselInterval,
   readCheckControlSize,
@@ -79,7 +76,6 @@ import {
   readCheckGap,
   readCheckOptions,
   readCheckboxFlags,
-  readConnectorLabel,
   readControlSize,
   readDash,
   readDateType,
@@ -204,7 +200,6 @@ import { hasActiveImageFilters, readImageFilters } from '../../core/imageFilters
 import type { ImageFilters, ImageGrayscaleMode } from '../../types/imageFilters';
 import { findIcon } from '../../core/specific/icons';
 import type { IconItem } from '../../core/specific/icons';
-import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/route';
 import IconPicker from './IconPicker.vue';
 
 defineOptions({ name: 'StudioSpecificPanel' });
@@ -340,10 +335,6 @@ const startMixed = computed(() => !same(value => readLineCap(value, 'none'), 'st
 const endCapDefault = computed(() => (first.value?.type === 'connector' ? 'arrow' : 'none'));
 const endCap = computed(() => readLineCap(propOf(first.value, 'endCap'), endCapDefault.value));
 const endMixed = computed(() => !same(value => readLineCap(value, endCapDefault.value), 'endCap'));
-const connectorRoute = computed(() => readRouteKind(propOf(first.value, 'route')));
-const connectorRouteMixed = computed(() => !same(value => readRouteKind(value), 'route'));
-const connectorLabel = computed(() => readConnectorLabel(propOf(first.value, 'label')));
-const connectorLabelMixed = computed(() => !same(value => readConnectorLabel(value), 'label'));
 const direction = computed(() => readDividerDirection(propOf(first.value, 'direction')));
 const directionMixed = computed(() => !same(value => readDividerDirection(value), 'direction'));
 const dividerText = computed(() => readDividerText(propOf(first.value, 'text')));
@@ -857,8 +848,6 @@ const modalCenteredMixed = computed(() => !same(value => readModalCentered(value
 const modalWidthPreset = computed(() => readModalWidthPreset(propOf(first.value, 'widthPreset')));
 const modalWidthPresetMixed = computed(() => !same(value => readModalWidthPreset(value), 'widthPreset'));
 const modalCenterHint = ref('');
-const TABS_FALLBACK = ['页签一', '页签二', '页签三'];
-const NAV_FALLBACK = ['首页', '产品', '关于'];
 const tabsItems = computed(() => {
   void document.version;
   return readSelectOptionTree(propOf(first.value, 'items'), TABS_TREE_FALLBACK).map(item => item.text);
@@ -969,13 +958,17 @@ function onDateType(event: Event) {
 
 /** 上传格式预设。'' = 不限格式（仍排除可执行文件，判定见 core/specific/uploadRules.ts）。 */
 function onUploadFormat(event: Event) {
-  write({ format: readUploadFormat((event.target as HTMLSelectElement).value) });
+  write({
+    format: readUploadFormat((event.target as HTMLSelectElement).value)
+  });
 }
 
 /** 上传的两个数量限制，钳界口径与预览态共用读取器，避免面板与控件各算一套。 */
 function onUploadLimit(key: 'maxSize' | 'maxCount', event: Event) {
   const value = numInput(event);
-  write({ [key]: key === 'maxSize' ? readUploadMaxSize(value) : readUploadMaxCount(value) });
+  write({
+    [key]: key === 'maxSize' ? readUploadMaxSize(value) : readUploadMaxCount(value)
+  });
 }
 
 function onPoints(event: Event) {
@@ -1001,15 +994,21 @@ function writeEllipseArc(patch: Partial<{ startAngle: number; endAngle: number; 
 }
 
 function onEllipseStart(event: Event) {
-  writeEllipseArc({ startAngle: readEllipseAngle((event.target as HTMLInputElement).value, 0) });
+  writeEllipseArc({
+    startAngle: readEllipseAngle((event.target as HTMLInputElement).value, 0)
+  });
 }
 
 function onEllipseEnd(event: Event) {
-  writeEllipseArc({ endAngle: readEllipseAngle((event.target as HTMLInputElement).value, 360) });
+  writeEllipseArc({
+    endAngle: readEllipseAngle((event.target as HTMLInputElement).value, 360)
+  });
 }
 
 function onEllipseInner(event: Event) {
-  writeEllipseArc({ innerRatio: readEllipseInnerRatio((event.target as HTMLInputElement).value) });
+  writeEllipseArc({
+    innerRatio: readEllipseInnerRatio((event.target as HTMLInputElement).value)
+  });
 }
 
 function onDividerText(event: Event) {
@@ -1021,11 +1020,15 @@ function setDividerPlain(value: boolean) {
 }
 
 function onDividerOrientationMargin(event: Event) {
-  write({ orientationMargin: readDividerOrientationMargin((event.target as HTMLInputElement).value) });
+  write({
+    orientationMargin: readDividerOrientationMargin((event.target as HTMLInputElement).value)
+  });
 }
 
 function onPolygonRotate(event: Event) {
-  write({ rotate: readPolygonRotate((event.target as HTMLInputElement).value) });
+  write({
+    rotate: readPolygonRotate((event.target as HTMLInputElement).value)
+  });
 }
 
 /** 直线描边宽快捷档，写 style.stroke.width，保留色与虚线。20260922-chenweihua */
@@ -1069,14 +1072,6 @@ function setCap(key: 'startCap' | 'endCap', value: LineCap) {
   write({ [key]: value });
 }
 
-function setConnectorRoute(value: ConnectorRouteKind) {
-  write({ route: value });
-}
-
-function onConnectorLabel(event: Event) {
-  write({ label: readConnectorLabel((event.target as HTMLInputElement).value) });
-}
-
 function setDirection(value: DividerDirection) {
   write({ direction: value });
 }
@@ -1098,7 +1093,9 @@ function setProgressType(value: ProgressType) {
 }
 
 function onProgressStrokeWidth(event: Event) {
-  write({ strokeWidth: readProgressStrokeWidth((event.target as HTMLInputElement).value) });
+  write({
+    strokeWidth: readProgressStrokeWidth((event.target as HTMLInputElement).value)
+  });
 }
 
 function setShowInfo(value: boolean) {
@@ -1107,7 +1104,9 @@ function setShowInfo(value: boolean) {
 
 function onFormText(key: 'label' | 'placeholder' | 'value', event: Event) {
   const max = key === 'value' && first.value?.type === 'textarea' ? 2000 : 200;
-  write({ [key]: readSingleLine((event.target as HTMLInputElement | HTMLTextAreaElement).value, '', max) });
+  write({
+    [key]: readSingleLine((event.target as HTMLInputElement | HTMLTextAreaElement).value, '', max)
+  });
 }
 
 function setControlSize(next: ControlSize) {
@@ -1161,7 +1160,9 @@ function setSelectExpandPreview(value: boolean) {
 }
 
 function onSelectMaxTagCount(event: Event) {
-  write({ maxTagCount: readMaxTagCount((event.target as HTMLInputElement).value) });
+  write({
+    maxTagCount: readMaxTagCount((event.target as HTMLInputElement).value)
+  });
 }
 
 function setCheckControlSize(value: CheckControlSize) {
@@ -1181,13 +1182,13 @@ function writeOptionsList(lines: string[]) {
     const prev = readCheckboxFlags(first.value?.props, options.value.length);
     const flags = next.map((_, i) => prev[i] === true);
     write({ options: next, checked: flags, text: next[0] ?? '选项' });
-    syncCheckGroupSize(checkDirection.value, checkGap.value, next.length);
+    syncCheckGroupSize(checkGap.value, next.length);
     return;
   }
   if (type === 'radio') {
     const index = readSelectIndex(propOf(first.value, 'index'), next.length);
     write({ options: next, index, text: next[0] ?? '选项' });
-    syncCheckGroupSize(checkDirection.value, checkGap.value, next.length);
+    syncCheckGroupSize(checkGap.value, next.length);
     return;
   }
   writeSelectTree(next.map(text => ({ text })));
@@ -1251,7 +1252,12 @@ function onOptionText(index: number, event: Event) {
   if (first.value?.type === 'select') {
     const leaf = selectLeaves.value[index];
     if (!leaf) return;
-    writeSelectTree(mapSelectOptionAt(selectTree.value, leaf.path, node => ({ ...node, text })));
+    writeSelectTree(
+      mapSelectOptionAt(selectTree.value, leaf.path, node => ({
+        ...node,
+        text
+      }))
+    );
     return;
   }
   const next = options.value.map((item, i) => (i === index ? text : item));
@@ -1268,7 +1274,10 @@ function isSelectPathExpanded(path: number[]): boolean {
 
 function toggleSelectPath(path: number[]) {
   const key = pathKey(path);
-  selectExpanded.value = { ...selectExpanded.value, [key]: !isSelectPathExpanded(path) };
+  selectExpanded.value = {
+    ...selectExpanded.value,
+    [key]: !isSelectPathExpanded(path)
+  };
 }
 
 function onSelectTreeText(path: number[], event: Event) {
@@ -1333,7 +1342,10 @@ function onMenuTypePick(event: Event) {
 }
 
 function onOptionApiUrl(event: Event) {
-  write({ apiUrl: readOptionApiUrl((event.target as HTMLInputElement).value), optionSource: 'api' });
+  write({
+    apiUrl: readOptionApiUrl((event.target as HTMLInputElement).value),
+    optionSource: 'api'
+  });
 }
 
 function setOptionApiMethod(value: 'GET' | 'POST') {
@@ -1378,7 +1390,11 @@ async function syncOptionSource() {
 function setSelectMultiple(value: boolean) {
   if (value) {
     const index = selectIndex.value >= 0 ? selectIndex.value : 0;
-    write({ multiple: true, indices: options.value.length ? [index] : [], index });
+    write({
+      multiple: true,
+      indices: options.value.length ? [index] : [],
+      index
+    });
     return;
   }
   const index = selectIndices.value[0] ?? (options.value.length ? 0 : -1);
@@ -1470,20 +1486,20 @@ function setCheckboxFlag(index: number, value: boolean) {
 
 function setCheckDirection(value: CheckDirection) {
   write({ direction: value });
-  syncCheckGroupSize(value, checkGap.value, options.value.length);
+  syncCheckGroupSize(checkGap.value, options.value.length);
 }
 
 function onCheckGap(event: Event) {
   const gap = readCheckGap((event.target as HTMLInputElement).value);
   write({ gap });
-  syncCheckGroupSize(checkDirection.value, gap, options.value.length);
+  syncCheckGroupSize(gap, options.value.length);
 }
 
 /**
  * 单选/复选改排列、间距、选项数后撑开节点，避免 overflow 裁掉纵排项。
  * 20260922-chenweihua
  */
-function syncCheckGroupSize(direction: CheckDirection, gap: number, count: number) {
+function syncCheckGroupSize(gap: number, count: number) {
   if (!isCheckGroup.value) return;
   const type = first.value?.type;
   const targets = selected.value.filter(node => node.type === type);
@@ -1511,11 +1527,15 @@ function setSwitchSize(value: SwitchSize) {
 }
 
 function onSwitchCheckedText(event: Event) {
-  write({ checkedText: readSwitchLabel((event.target as HTMLInputElement).value) });
+  write({
+    checkedText: readSwitchLabel((event.target as HTMLInputElement).value)
+  });
 }
 
 function onSwitchUncheckedText(event: Event) {
-  write({ uncheckedText: readSwitchLabel((event.target as HTMLInputElement).value) });
+  write({
+    uncheckedText: readSwitchLabel((event.target as HTMLInputElement).value)
+  });
 }
 
 function setSwitchLoading(value: boolean) {
@@ -1610,14 +1630,78 @@ const IMAGE_FILTER_SLIDERS: {
   inert: number;
   digits: number;
 }[] = [
-  { key: 'brightness', label: '亮度', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
-  { key: 'contrast', label: '对比度', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
-  { key: 'saturation', label: '饱和度', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
-  { key: 'vibrance', label: '鲜艳', min: -1, max: 1, step: 0.01, inert: 0, digits: 2 },
-  { key: 'hue', label: '色相', min: -2, max: 2, step: 0.002, inert: 0, digits: 3 },
-  { key: 'blur', label: '模糊', min: 0, max: 1, step: 0.01, inert: 0, digits: 2 },
-  { key: 'noise', label: '噪点', min: 0, max: 1000, step: 100, inert: 0, digits: 0 },
-  { key: 'pixelate', label: '像素化', min: 0, max: 20, step: 1, inert: 1, digits: 0 }
+  {
+    key: 'brightness',
+    label: '亮度',
+    min: -1,
+    max: 1,
+    step: 0.01,
+    inert: 0,
+    digits: 2
+  },
+  {
+    key: 'contrast',
+    label: '对比度',
+    min: -1,
+    max: 1,
+    step: 0.01,
+    inert: 0,
+    digits: 2
+  },
+  {
+    key: 'saturation',
+    label: '饱和度',
+    min: -1,
+    max: 1,
+    step: 0.01,
+    inert: 0,
+    digits: 2
+  },
+  {
+    key: 'vibrance',
+    label: '鲜艳',
+    min: -1,
+    max: 1,
+    step: 0.01,
+    inert: 0,
+    digits: 2
+  },
+  {
+    key: 'hue',
+    label: '色相',
+    min: -2,
+    max: 2,
+    step: 0.002,
+    inert: 0,
+    digits: 3
+  },
+  {
+    key: 'blur',
+    label: '模糊',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    inert: 0,
+    digits: 2
+  },
+  {
+    key: 'noise',
+    label: '噪点',
+    min: 0,
+    max: 1000,
+    step: 100,
+    inert: 0,
+    digits: 0
+  },
+  {
+    key: 'pixelate',
+    label: '像素化',
+    min: 0,
+    max: 20,
+    step: 1,
+    inert: 1,
+    digits: 0
+  }
 ];
 
 const imageFilters = computed<ImageFilters>(() => readImageFilters(first.value?.props));
@@ -1651,7 +1735,7 @@ function onImageFilterInput(key: FilterNumberKey, event: Event) {
 function patchImageFilters(patch: ImageFilters) {
   const next: Record<string, unknown> = { ...imageFilters.value };
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined || value === false) delete next[key];
+    if (value === undefined || value === false) Reflect.deleteProperty(next, key);
     else next[key] = value;
   }
   // 写 null 而不是 undefined：store 会剥掉值为 undefined 的键，清空会退化成空补丁被丢弃；
@@ -1661,23 +1745,31 @@ function patchImageFilters(patch: ImageFilters) {
 }
 
 function toggleImageFilterFlag(key: FilterFlagKey) {
-  patchImageFilters({ [key]: imageFilters.value[key] === true ? undefined : true } as ImageFilters);
+  patchImageFilters({
+    [key]: imageFilters.value[key] === true ? undefined : true
+  } as ImageFilters);
 }
 
 /** 灰度模式单选；再点当前模式即取消 */
 function toggleImageGrayscale(mode: ImageGrayscaleMode) {
-  patchImageFilters({ grayscaleMode: imageFilters.value.grayscaleMode === mode ? undefined : mode });
+  patchImageFilters({
+    grayscaleMode: imageFilters.value.grayscaleMode === mode ? undefined : mode
+  });
 }
 
 function onImageFilterSlider(key: FilterNumberKey, inert: number, event: Event) {
-  delete filterDraft.value[key];
+  Reflect.deleteProperty(filterDraft.value, key);
   const raw = Number((event.target as HTMLInputElement).value);
   if (!Number.isFinite(raw)) return;
-  patchImageFilters({ [key]: Math.abs(raw) > inert ? raw : undefined } as ImageFilters);
+  patchImageFilters({
+    [key]: Math.abs(raw) > inert ? raw : undefined
+  } as ImageFilters);
 }
 
 function onImageAlt(event: Event) {
-  write({ alt: readSingleLine((event.target as HTMLInputElement).value, '图片') });
+  write({
+    alt: readSingleLine((event.target as HTMLInputElement).value, '图片')
+  });
 }
 
 function pickImageFiles() {
@@ -1716,6 +1808,7 @@ async function onImageFiles(event: Event) {
   imageUploadHint.value = '上传中…';
   for (const file of take) {
     try {
+      // eslint-disable-next-line no-await-in-loop -- 图片按顺序上传：需逐张拿到服务端地址并即时回显
       added.push(await uploadImageFile(file));
     } catch (err) {
       errors.push(mapUploadError(err, file.name));
@@ -1770,7 +1863,9 @@ function setImageAutoplay(value: boolean) {
 }
 
 function onImageInterval(event: Event) {
-  write({ interval: readCarouselInterval((event.target as HTMLInputElement).value) });
+  write({
+    interval: readCarouselInterval((event.target as HTMLInputElement).value)
+  });
 }
 
 function setImageShowDots(value: boolean) {
@@ -1790,7 +1885,9 @@ function setImagePauseOnHover(value: boolean) {
 }
 
 function onImageActive(event: Event) {
-  write({ active: readCarouselActive((event.target as HTMLInputElement).value, imageSources.value.length) });
+  write({
+    active: readCarouselActive((event.target as HTMLInputElement).value, imageSources.value.length)
+  });
 }
 
 function onAvatarText(event: Event) {
@@ -1824,7 +1921,10 @@ function setAvatarSize(next: AvatarSize) {
 
 function setIconId(value: string) {
   const item = findIcon(value);
-  write({ icon: value, label: item?.label ?? readIconLabel(propOf(first.value, 'label'), value) });
+  write({
+    icon: value,
+    label: item?.label ?? readIconLabel(propOf(first.value, 'label'), value)
+  });
 }
 
 function onIconPick(item: IconItem | null) {
@@ -1833,7 +1933,9 @@ function onIconPick(item: IconItem | null) {
 }
 
 function onIconLabel(event: Event) {
-  write({ label: readIconLabel((event.target as HTMLInputElement).value, iconId.value) });
+  write({
+    label: readIconLabel((event.target as HTMLInputElement).value, iconId.value)
+  });
 }
 
 function setIconStrokeWidth(value: number) {
@@ -1942,7 +2044,9 @@ function onBadgeCount(event: Event) {
 }
 
 function onBadgeOverflow(event: Event) {
-  write({ overflow: readBadgeOverflow((event.target as HTMLInputElement).value) });
+  write({
+    overflow: readBadgeOverflow((event.target as HTMLInputElement).value)
+  });
 }
 
 function setBadgeDataKind(value: BadgeDataKind) {
@@ -1951,7 +2055,9 @@ function setBadgeDataKind(value: BadgeDataKind) {
 }
 
 function onBadgeApiUrl(event: Event) {
-  write({ apiUrl: (event.target as HTMLInputElement).value.trim().slice(0, 2000) });
+  write({
+    apiUrl: (event.target as HTMLInputElement).value.trim().slice(0, 2000)
+  });
 }
 
 function setBadgeApiMethod(value: BadgeApiMethod) {
@@ -1969,15 +2075,21 @@ function onBadgeApiTextPath(event: Event) {
 }
 
 function onBadgeSqlDatasetId(event: Event) {
-  write({ sqlDatasetId: (event.target as HTMLInputElement).value.trim().slice(0, 64) });
+  write({
+    sqlDatasetId: (event.target as HTMLInputElement).value.trim().slice(0, 64)
+  });
 }
 
 function onBadgeSqlCountField(event: Event) {
-  write({ sqlCountField: (event.target as HTMLInputElement).value.trim().slice(0, 200) });
+  write({
+    sqlCountField: (event.target as HTMLInputElement).value.trim().slice(0, 200)
+  });
 }
 
 function onBadgeSqlTextField(event: Event) {
-  write({ sqlTextField: (event.target as HTMLInputElement).value.trim().slice(0, 200) });
+  write({
+    sqlTextField: (event.target as HTMLInputElement).value.trim().slice(0, 200)
+  });
 }
 
 /**
@@ -2113,7 +2225,12 @@ function writeTagItems(items: TagItem[]) {
   const next = clampTagItemsWrite(items);
   if (next === null) return;
   const active = readTagActive(propOf(first.value, 'active'), next.length);
-  write({ items: next, active, text: next[0]?.text ?? '标签', closable: next[0]?.closable ?? false });
+  write({
+    items: next,
+    active,
+    text: next[0]?.text ?? '标签',
+    closable: next[0]?.closable ?? false
+  });
 }
 
 function addTagItem() {
@@ -2163,7 +2280,9 @@ function setModalShowFooter(value: boolean) {
 }
 
 function onModalCancelText(event: Event) {
-  write({ cancelText: readModalCancelText((event.target as HTMLInputElement).value) });
+  write({
+    cancelText: readModalCancelText((event.target as HTMLInputElement).value)
+  });
 }
 
 function onModalOkText(event: Event) {
@@ -2217,35 +2336,11 @@ function setModalWidthPreset(value: ModalWidthPreset) {
   }
 }
 
-function writeListItems(next: string[]) {
-  const clamped = clampStringListWrite(next);
-  if (clamped === null) return;
-  write({ items: clamped, active: readListActive(propOf(first.value, 'active'), clamped.length) });
-}
-
-function addListItem() {
-  const current = first.value?.type === 'nav' ? navItems.value : tabsItems.value;
-  if (current.length >= 20) return;
-  const label = first.value?.type === 'nav' ? `项${current.length + 1}` : `页签${current.length + 1}`;
-  writeListItems([...current, label]);
-}
-
-function removeListItem(index: number) {
-  const current = first.value?.type === 'nav' ? navItems.value : tabsItems.value;
-  if (current.length <= 1) return;
-  writeListItems(current.filter((_, i) => i !== index));
-}
-
-function onListItemText(index: number, event: Event) {
-  const text = readSingleLine((event.target as HTMLInputElement).value, '', 200);
-  if (!text) return;
-  const current = first.value?.type === 'nav' ? navItems.value : tabsItems.value;
-  writeListItems(current.map((item, i) => (i === index ? text : item)));
-}
-
 function onListActive(event: Event) {
   const current = first.value?.type === 'nav' ? navItems.value : tabsItems.value;
-  write({ active: readListActive((event.target as HTMLInputElement).value, current.length) });
+  write({
+    active: readListActive((event.target as HTMLInputElement).value, current.length)
+  });
 }
 
 function setTabsVariant(value: TabsVariant) {
@@ -2265,7 +2360,9 @@ function setTabsCentered(value: boolean) {
 }
 
 function onNavItemWidth(event: Event) {
-  write({ itemWidth: readNavItemWidth((event.target as HTMLInputElement).value) });
+  write({
+    itemWidth: readNavItemWidth((event.target as HTMLInputElement).value)
+  });
 }
 
 function setNavMode(value: NavMode) {
@@ -2290,7 +2387,9 @@ function setNavCollapsed(value: boolean) {
 }
 
 function onCardTitle(event: Event) {
-  write({ title: (event.target as HTMLInputElement).value.trim().slice(0, 200) });
+  write({
+    title: (event.target as HTMLInputElement).value.trim().slice(0, 200)
+  });
 }
 
 function onCardExtra(event: Event) {
@@ -2298,7 +2397,9 @@ function onCardExtra(event: Event) {
 }
 
 function onCardDesc(event: Event) {
-  write({ desc: (event.target as HTMLTextAreaElement).value.trim().slice(0, 2000) });
+  write({
+    desc: (event.target as HTMLTextAreaElement).value.trim().slice(0, 2000)
+  });
 }
 
 function onCardCover(event: Event) {
@@ -2406,7 +2507,9 @@ function onCardActionText(index: number, event: Event) {
             :key="w"
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !lineStrokeWidthMixed && lineStrokeWidth === w }"
+            :class="{
+              'is-active': !lineStrokeWidthMixed && lineStrokeWidth === w
+            }"
             @click="setLineStrokeWidth(w)"
           >
             {{ w === 1 ? '细' : w === 2 ? '中' : '粗' }} {{ w }}
@@ -2472,7 +2575,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !directionMixed && direction === 'horizontal' }"
+            :class="{
+              'is-active': !directionMixed && direction === 'horizontal'
+            }"
             @click="setDirection('horizontal')"
           >
             横向
@@ -2480,7 +2585,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !directionMixed && direction === 'vertical' }"
+            :class="{
+              'is-active': !directionMixed && direction === 'vertical'
+            }"
             @click="setDirection('vertical')"
           >
             纵向
@@ -2576,7 +2683,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'right' }"
+            :class="{
+              'is-active': !arrowDirectionMixed && arrowDirection === 'right'
+            }"
             @click="setArrowDirection('right')"
           >
             右
@@ -2584,7 +2693,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'left' }"
+            :class="{
+              'is-active': !arrowDirectionMixed && arrowDirection === 'left'
+            }"
             @click="setArrowDirection('left')"
           >
             左
@@ -2592,7 +2703,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'up' }"
+            :class="{
+              'is-active': !arrowDirectionMixed && arrowDirection === 'up'
+            }"
             @click="setArrowDirection('up')"
           >
             上
@@ -2600,7 +2713,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'down' }"
+            :class="{
+              'is-active': !arrowDirectionMixed && arrowDirection === 'down'
+            }"
             @click="setArrowDirection('down')"
           >
             下
@@ -2711,7 +2826,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !progressTypeMixed && progressType === 'line' }"
+            :class="{
+              'is-active': !progressTypeMixed && progressType === 'line'
+            }"
             @click="setProgressType('line')"
           >
             线
@@ -2719,7 +2836,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !progressTypeMixed && progressType === 'circle' }"
+            :class="{
+              'is-active': !progressTypeMixed && progressType === 'circle'
+            }"
             @click="setProgressType('circle')"
           >
             环
@@ -2727,7 +2846,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !progressTypeMixed && progressType === 'dashboard' }"
+            :class="{
+              'is-active': !progressTypeMixed && progressType === 'dashboard'
+            }"
             @click="setProgressType('dashboard')"
           >
             仪表
@@ -2769,7 +2890,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !progressStatusMixed && progressStatus === 'normal' }"
+            :class="{
+              'is-active': !progressStatusMixed && progressStatus === 'normal'
+            }"
             @click="setProgressStatus('normal')"
           >
             正常
@@ -2777,7 +2900,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !progressStatusMixed && progressStatus === 'success' }"
+            :class="{
+              'is-active': !progressStatusMixed && progressStatus === 'success'
+            }"
             @click="setProgressStatus('success')"
           >
             成功
@@ -2785,7 +2910,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !progressStatusMixed && progressStatus === 'exception' }"
+            :class="{
+              'is-active': !progressStatusMixed && progressStatus === 'exception'
+            }"
             @click="setProgressStatus('exception')"
           >
             异常
@@ -2843,7 +2970,11 @@ function onCardActionText(index: number, event: Event) {
             class="studio-input"
             type="number"
             :value="Number(propOf(first, 'value') ?? 40)"
-            @change="write({ value: Number(($event.target as HTMLInputElement).value) })"
+            @change="
+              write({
+                value: Number(($event.target as HTMLInputElement).value)
+              })
+            "
           />
         </div>
       </div>
@@ -2877,7 +3008,11 @@ function onCardActionText(index: number, event: Event) {
             max="10"
             step="0.5"
             :value="Number(propOf(first, 'value') ?? 3)"
-            @change="write({ value: Number(($event.target as HTMLInputElement).value) })"
+            @change="
+              write({
+                value: Number(($event.target as HTMLInputElement).value)
+              })
+            "
           />
         </div>
       </div>
@@ -2890,7 +3025,11 @@ function onCardActionText(index: number, event: Event) {
             min="1"
             max="10"
             :value="Number(propOf(first, 'count') ?? 5)"
-            @change="write({ count: Number(($event.target as HTMLInputElement).value) })"
+            @change="
+              write({
+                count: Number(($event.target as HTMLInputElement).value)
+              })
+            "
           />
         </div>
       </div>
@@ -2905,7 +3044,11 @@ function onCardActionText(index: number, event: Event) {
             type="number"
             min="0"
             :value="Number(propOf(first, 'current') ?? 0)"
-            @change="write({ current: Number(($event.target as HTMLInputElement).value) })"
+            @change="
+              write({
+                current: Number(($event.target as HTMLInputElement).value)
+              })
+            "
           />
         </div>
       </div>
@@ -2930,7 +3073,9 @@ function onCardActionText(index: number, event: Event) {
         <span class="studio-prop__label">类型</span>
         <div class="studio-prop__body">
           <select class="studio-input" :value="readDateType(propOf(first, 'dateType'))" @change="onDateType">
-            <option v-for="item in DATE_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
+            <option v-for="item in DATE_TYPES" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
           </select>
         </div>
       </div>
@@ -2987,7 +3132,9 @@ function onCardActionText(index: number, event: Event) {
         <span class="studio-prop__label">格式预设</span>
         <div class="studio-prop__body">
           <select class="studio-input" :value="readUploadFormat(propOf(first, 'format'))" @change="onUploadFormat">
-            <option v-for="item in UPLOAD_FORMATS" :key="item.value" :value="item.value">{{ item.label }}</option>
+            <option v-for="item in UPLOAD_FORMATS" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
           </select>
         </div>
       </div>
@@ -3132,7 +3279,10 @@ function onCardActionText(index: number, event: Event) {
                   .map(line => {
                     const i = line.indexOf('|');
                     if (i < 0) return { title: line, time: '' };
-                    return { title: line.slice(0, i).trim() || '事件', time: line.slice(i + 1).trim() };
+                    return {
+                      title: line.slice(0, i).trim() || '事件',
+                      time: line.slice(i + 1).trim()
+                    };
                   })
               })
             "
@@ -3174,7 +3324,9 @@ function onCardActionText(index: number, event: Event) {
             :key="place"
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': String(propOf(first, 'placement') ?? 'top') === place }"
+            :class="{
+              'is-active': String(propOf(first, 'placement') ?? 'top') === place
+            }"
             @click="write({ placement: place })"
           >
             {{ place === 'top' ? '上' : place === 'bottom' ? '下' : place === 'left' ? '左' : '右' }}
@@ -3283,7 +3435,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !formStatusMixed && formStatus === 'default' }"
+            :class="{
+              'is-active': !formStatusMixed && formStatus === 'default'
+            }"
             @click="setFormStatus('default')"
           >
             默认
@@ -3455,7 +3609,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !selectExpandPreviewMixed && !selectExpandPreview }"
+            :class="{
+              'is-active': !selectExpandPreviewMixed && !selectExpandPreview
+            }"
             @click="setSelectExpandPreview(false)"
           >
             关
@@ -3463,7 +3619,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !selectExpandPreviewMixed && selectExpandPreview }"
+            :class="{
+              'is-active': !selectExpandPreviewMixed && selectExpandPreview
+            }"
             @click="setSelectExpandPreview(true)"
           >
             开
@@ -3494,7 +3652,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'line' }"
+            :class="{
+              'is-active': !tabsVariantMixed && tabsVariant === 'line'
+            }"
             @click="setTabsVariant('line')"
           >
             下划线
@@ -3502,7 +3662,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'card' }"
+            :class="{
+              'is-active': !tabsVariantMixed && tabsVariant === 'card'
+            }"
             @click="setTabsVariant('card')"
           >
             卡片
@@ -3510,7 +3672,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'pill' }"
+            :class="{
+              'is-active': !tabsVariantMixed && tabsVariant === 'pill'
+            }"
             @click="setTabsVariant('pill')"
           >
             胶囊
@@ -3518,7 +3682,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'segment' }"
+            :class="{
+              'is-active': !tabsVariantMixed && tabsVariant === 'segment'
+            }"
             @click="setTabsVariant('segment')"
           >
             分段
@@ -3526,7 +3692,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'text' }"
+            :class="{
+              'is-active': !tabsVariantMixed && tabsVariant === 'text'
+            }"
             @click="setTabsVariant('text')"
           >
             文字
@@ -3540,7 +3708,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsPositionMixed && tabsPosition === 'top' }"
+            :class="{
+              'is-active': !tabsPositionMixed && tabsPosition === 'top'
+            }"
             @click="setTabsPosition('top')"
           >
             上
@@ -3548,7 +3718,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsPositionMixed && tabsPosition === 'left' }"
+            :class="{
+              'is-active': !tabsPositionMixed && tabsPosition === 'left'
+            }"
             @click="setTabsPosition('left')"
           >
             左
@@ -3716,7 +3888,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !checkDirectionMixed && checkDirection === 'h' }"
+            :class="{
+              'is-active': !checkDirectionMixed && checkDirection === 'h'
+            }"
             title="横向"
             @click="setCheckDirection('h')"
           >
@@ -3725,7 +3899,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !checkDirectionMixed && checkDirection === 'v' }"
+            :class="{
+              'is-active': !checkDirectionMixed && checkDirection === 'v'
+            }"
             title="纵向"
             @click="setCheckDirection('v')"
           >
@@ -3754,7 +3930,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !checkControlSizeMixed && checkControlSize === 'sm' }"
+            :class="{
+              'is-active': !checkControlSizeMixed && checkControlSize === 'sm'
+            }"
             @click="setCheckControlSize('sm')"
           >
             小
@@ -3762,7 +3940,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !checkControlSizeMixed && checkControlSize === 'md' }"
+            :class="{
+              'is-active': !checkControlSizeMixed && checkControlSize === 'md'
+            }"
             @click="setCheckControlSize('md')"
           >
             中
@@ -3776,7 +3956,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !radioOptionTypeMixed && radioOptionType === 'default' }"
+            :class="{
+              'is-active': !radioOptionTypeMixed && radioOptionType === 'default'
+            }"
             @click="setRadioOptionType('default')"
           >
             默认
@@ -3784,7 +3966,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !radioOptionTypeMixed && radioOptionType === 'button' }"
+            :class="{
+              'is-active': !radioOptionTypeMixed && radioOptionType === 'button'
+            }"
             @click="setRadioOptionType('button')"
           >
             按钮组
@@ -3799,7 +3983,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !optionSourceMixed && optionSource === 'custom' }"
+              :class="{
+                'is-active': !optionSourceMixed && optionSource === 'custom'
+              }"
               @click="setOptionSource('custom')"
             >
               自定义
@@ -3807,7 +3993,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !optionSourceMixed && optionSource === 'menu' }"
+              :class="{
+                'is-active': !optionSourceMixed && optionSource === 'menu'
+              }"
               @click="setOptionSource('menu')"
             >
               菜单
@@ -3815,7 +4003,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !optionSourceMixed && optionSource === 'api' }"
+              :class="{
+                'is-active': !optionSourceMixed && optionSource === 'api'
+              }"
               @click="setOptionSource('api')"
             >
               接口
@@ -3828,7 +4018,9 @@ function onCardActionText(index: number, event: Event) {
           <div class="studio-prop__body">
             <select class="studio-input" :value="menuTypeId" @change="onMenuTypePick">
               <option value="">请选择</option>
-              <option v-for="item in menuTypeList" :key="item.id" :value="item.id">{{ item.name }}</option>
+              <option v-for="item in menuTypeList" :key="item.id" :value="item.id">
+                {{ item.name }}
+              </option>
             </select>
             <button
               type="button"
@@ -3884,7 +4076,9 @@ function onCardActionText(index: number, event: Event) {
             </div>
           </div>
         </template>
-        <p v-if="optionSourceHint" class="studio-panel__hint">{{ optionSourceHint }}</p>
+        <p v-if="optionSourceHint" class="studio-panel__hint">
+          {{ optionSourceHint }}
+        </p>
       </template>
       <div class="studio-prop studio-prop--stack">
         <div class="studio-option-head">
@@ -3986,7 +4180,9 @@ function onCardActionText(index: number, event: Event) {
               v-if="first.type === 'radio'"
               type="button"
               class="studio-option-pick"
-              :class="{ 'is-active': !selectIndexMixed && selectIndex === index }"
+              :class="{
+                'is-active': !selectIndexMixed && selectIndex === index
+              }"
               title="设为选中"
               @click="setSelectIndex(index)"
             />
@@ -3994,7 +4190,9 @@ function onCardActionText(index: number, event: Event) {
               v-else
               type="button"
               class="studio-option-pick is-check"
-              :class="{ 'is-active': !checkboxFlagsMixed && checkboxFlags[index] }"
+              :class="{
+                'is-active': !checkboxFlagsMixed && checkboxFlags[index]
+              }"
               title="勾选"
               @click="setCheckboxFlag(index, !checkboxFlags[index])"
             />
@@ -4263,7 +4461,9 @@ function onCardActionText(index: number, event: Event) {
           <button type="button" class="studio-chip" @click="addImageUrl">添加</button>
         </div>
       </div>
-      <p v-if="imageUploadHint" class="studio-panel__hint">{{ imageUploadHint }}</p>
+      <p v-if="imageUploadHint" class="studio-panel__hint">
+        {{ imageUploadHint }}
+      </p>
       <p v-if="imageSourcesMixed" class="studio-panel__hint">多选图片列表不一致，写入会整批覆盖。</p>
       <div v-if="imageSources.length > 0" class="studio-prop studio-prop--block">
         <span class="studio-prop__label">图片列表</span>
@@ -4330,7 +4530,9 @@ function onCardActionText(index: number, event: Event) {
             :key="cell.type"
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !imageClipShapeMixed && imageClipShape === cell.type }"
+            :class="{
+              'is-active': !imageClipShapeMixed && imageClipShape === cell.type
+            }"
             @click="setImageClipShape(cell.type)"
           >
             {{ cell.label }}
@@ -4507,7 +4709,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !imageShowArrowsMixed && !imageShowArrows }"
+              :class="{
+                'is-active': !imageShowArrowsMixed && !imageShowArrows
+              }"
               @click="setImageShowArrows(false)"
             >
               关
@@ -4551,7 +4755,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !imagePauseOnHoverMixed && !imagePauseOnHover }"
+              :class="{
+                'is-active': !imagePauseOnHoverMixed && !imagePauseOnHover
+              }"
               @click="setImagePauseOnHover(false)"
             >
               关
@@ -4559,7 +4765,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !imagePauseOnHoverMixed && imagePauseOnHover }"
+              :class="{
+                'is-active': !imagePauseOnHoverMixed && imagePauseOnHover
+              }"
               @click="setImagePauseOnHover(true)"
             >
               开
@@ -4591,7 +4799,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !avatarShapeMixed && avatarShape === 'circle' }"
+            :class="{
+              'is-active': !avatarShapeMixed && avatarShape === 'circle'
+            }"
             @click="setAvatarShape('circle')"
           >
             圆
@@ -4599,7 +4809,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !avatarShapeMixed && avatarShape === 'square' }"
+            :class="{
+              'is-active': !avatarShapeMixed && avatarShape === 'square'
+            }"
             @click="setAvatarShape('square')"
           >
             方
@@ -4669,7 +4881,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !avatarStatusMixed && avatarStatus === 'none' }"
+            :class="{
+              'is-active': !avatarStatusMixed && avatarStatus === 'none'
+            }"
             @click="setAvatarStatus('none')"
           >
             无
@@ -4677,7 +4891,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !avatarStatusMixed && avatarStatus === 'online' }"
+            :class="{
+              'is-active': !avatarStatusMixed && avatarStatus === 'online'
+            }"
             @click="setAvatarStatus('online')"
           >
             在线
@@ -4685,7 +4901,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !avatarStatusMixed && avatarStatus === 'busy' }"
+            :class="{
+              'is-active': !avatarStatusMixed && avatarStatus === 'busy'
+            }"
             @click="setAvatarStatus('busy')"
           >
             忙碌
@@ -4693,7 +4911,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !avatarStatusMixed && avatarStatus === 'offline' }"
+            :class="{
+              'is-active': !avatarStatusMixed && avatarStatus === 'offline'
+            }"
             @click="setAvatarStatus('offline')"
           >
             离线
@@ -4729,7 +4949,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 1 }"
+            :class="{
+              'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 1
+            }"
             @click="setIconStrokeWidth(1)"
           >
             1
@@ -4737,7 +4959,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 2 }"
+            :class="{
+              'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 2
+            }"
             @click="setIconStrokeWidth(2)"
           >
             2
@@ -4745,7 +4969,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 3 }"
+            :class="{
+              'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 3
+            }"
             @click="setIconStrokeWidth(3)"
           >
             3
@@ -4762,7 +4988,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonToneMixed && buttonTone === 'primary' }"
+            :class="{
+              'is-active': !buttonToneMixed && buttonTone === 'primary'
+            }"
             @click="setButtonTone('primary')"
           >
             主要
@@ -4770,7 +4998,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonToneMixed && buttonTone === 'secondary' }"
+            :class="{
+              'is-active': !buttonToneMixed && buttonTone === 'secondary'
+            }"
             @click="setButtonTone('secondary')"
           >
             次要
@@ -4778,7 +5008,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonToneMixed && buttonTone === 'dashed' }"
+            :class="{
+              'is-active': !buttonToneMixed && buttonTone === 'dashed'
+            }"
             @click="setButtonTone('dashed')"
           >
             虚线
@@ -4794,7 +5026,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonToneMixed && buttonTone === 'danger' }"
+            :class="{
+              'is-active': !buttonToneMixed && buttonTone === 'danger'
+            }"
             @click="setButtonTone('danger')"
           >
             危险
@@ -4808,7 +5042,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonShapeMixed && buttonShape === 'default' }"
+            :class="{
+              'is-active': !buttonShapeMixed && buttonShape === 'default'
+            }"
             @click="setButtonShape('default')"
           >
             默认
@@ -4816,7 +5052,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonShapeMixed && buttonShape === 'round' }"
+            :class="{
+              'is-active': !buttonShapeMixed && buttonShape === 'round'
+            }"
             @click="setButtonShape('round')"
           >
             圆角
@@ -4824,7 +5062,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonShapeMixed && buttonShape === 'circle' }"
+            :class="{
+              'is-active': !buttonShapeMixed && buttonShape === 'circle'
+            }"
             @click="setButtonShape('circle')"
           >
             圆形
@@ -4923,7 +5163,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonIconPlacementMixed && buttonIconPlacement === 'left' }"
+            :class="{
+              'is-active': !buttonIconPlacementMixed && buttonIconPlacement === 'left'
+            }"
             @click="setButtonIconPlacement('left')"
           >
             左
@@ -4931,7 +5173,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonIconPlacementMixed && buttonIconPlacement === 'right' }"
+            :class="{
+              'is-active': !buttonIconPlacementMixed && buttonIconPlacement === 'right'
+            }"
             @click="setButtonIconPlacement('right')"
           >
             右
@@ -5006,7 +5250,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !buttonHrefNewTabMixed && !buttonHrefNewTab }"
+            :class="{
+              'is-active': !buttonHrefNewTabMixed && !buttonHrefNewTab
+            }"
             @click="setButtonHrefNewTab(false)"
           >
             关
@@ -5031,7 +5277,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeVariantMixed && badgeVariant === 'text' }"
+            :class="{
+              'is-active': !badgeVariantMixed && badgeVariant === 'text'
+            }"
             @click="setBadgeVariant('text')"
           >
             文字
@@ -5039,7 +5287,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeVariantMixed && badgeVariant === 'count' }"
+            :class="{
+              'is-active': !badgeVariantMixed && badgeVariant === 'count'
+            }"
             @click="setBadgeVariant('count')"
           >
             数字
@@ -5047,7 +5297,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeVariantMixed && badgeVariant === 'dot' }"
+            :class="{
+              'is-active': !badgeVariantMixed && badgeVariant === 'dot'
+            }"
             @click="setBadgeVariant('dot')"
           >
             圆点
@@ -5061,7 +5313,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'default' }"
+            :class="{
+              'is-active': !badgeColorMixed && badgeColor === 'default'
+            }"
             @click="setBadgeColor('default')"
           >
             默认
@@ -5069,7 +5323,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'success' }"
+            :class="{
+              'is-active': !badgeColorMixed && badgeColor === 'success'
+            }"
             @click="setBadgeColor('success')"
           >
             成功
@@ -5077,7 +5333,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'warning' }"
+            :class="{
+              'is-active': !badgeColorMixed && badgeColor === 'warning'
+            }"
             @click="setBadgeColor('warning')"
           >
             警告
@@ -5093,7 +5351,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'processing' }"
+            :class="{
+              'is-active': !badgeColorMixed && badgeColor === 'processing'
+            }"
             @click="setBadgeColor('processing')"
           >
             处理中
@@ -5135,7 +5395,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeDataKindMixed && badgeDataKind === 'manual' }"
+            :class="{
+              'is-active': !badgeDataKindMixed && badgeDataKind === 'manual'
+            }"
             @click="setBadgeDataKind('manual')"
           >
             手动
@@ -5143,7 +5405,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeDataKindMixed && badgeDataKind === 'api' }"
+            :class="{
+              'is-active': !badgeDataKindMixed && badgeDataKind === 'api'
+            }"
             @click="setBadgeDataKind('api')"
           >
             接口
@@ -5151,7 +5415,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !badgeDataKindMixed && badgeDataKind === 'sql' }"
+            :class="{
+              'is-active': !badgeDataKindMixed && badgeDataKind === 'sql'
+            }"
             @click="setBadgeDataKind('sql')"
           >
             SQL
@@ -5180,7 +5446,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !badgeApiMethodMixed && badgeApiMethod === 'GET' }"
+              :class="{
+                'is-active': !badgeApiMethodMixed && badgeApiMethod === 'GET'
+              }"
               @click="setBadgeApiMethod('GET')"
             >
               GET
@@ -5188,7 +5456,9 @@ function onCardActionText(index: number, event: Event) {
             <button
               type="button"
               class="studio-chip"
-              :class="{ 'is-active': !badgeApiMethodMixed && badgeApiMethod === 'POST' }"
+              :class="{
+                'is-active': !badgeApiMethodMixed && badgeApiMethod === 'POST'
+              }"
               @click="setBadgeApiMethod('POST')"
             >
               POST
@@ -5230,7 +5500,9 @@ function onCardActionText(index: number, event: Event) {
             </button>
           </div>
         </div>
-        <p v-if="badgeFetchHint" class="studio-panel__hint">{{ badgeFetchHint }}</p>
+        <p v-if="badgeFetchHint" class="studio-panel__hint">
+          {{ badgeFetchHint }}
+        </p>
       </template>
       <template v-else-if="badgeDataKind === 'sql'">
         <div class="studio-prop">
@@ -5283,7 +5555,9 @@ function onCardActionText(index: number, event: Event) {
             </button>
           </div>
         </div>
-        <p v-if="badgeFetchHint" class="studio-panel__hint">{{ badgeFetchHint }}</p>
+        <p v-if="badgeFetchHint" class="studio-panel__hint">
+          {{ badgeFetchHint }}
+        </p>
         <p class="studio-panel__hint">
           已注册：badge_unread（未解决评论）、badge_pages（页面数）。SQL 只在服务端，刷新后写入画布缓存。
         </p>
@@ -5415,7 +5689,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tagPresetMixed && tagPreset === 'processing' }"
+            :class="{
+              'is-active': !tagPresetMixed && tagPreset === 'processing'
+            }"
             @click="setTagPreset('processing')"
           >
             处理中
@@ -5568,7 +5844,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !scrollOverflowMixed && scrollOverflow === 'visible' }"
+            :class="{
+              'is-active': !scrollOverflowMixed && scrollOverflow === 'visible'
+            }"
             @click="setScrollOverflow('visible')"
           >
             可见
@@ -5576,7 +5854,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !scrollOverflowMixed && scrollOverflow === 'hidden' }"
+            :class="{
+              'is-active': !scrollOverflowMixed && scrollOverflow === 'hidden'
+            }"
             @click="setScrollOverflow('hidden')"
           >
             隐藏
@@ -5584,7 +5864,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !scrollOverflowMixed && scrollOverflow === 'scroll' }"
+            :class="{
+              'is-active': !scrollOverflowMixed && scrollOverflow === 'scroll'
+            }"
             @click="setScrollOverflow('scroll')"
           >
             滚动
@@ -5724,14 +6006,18 @@ function onCardActionText(index: number, event: Event) {
           <span v-if="modalCenteredMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
-      <p v-if="modalCenterHint" class="studio-panel__hint">{{ modalCenterHint }}</p>
+      <p v-if="modalCenterHint" class="studio-panel__hint">
+        {{ modalCenterHint }}
+      </p>
       <div class="studio-prop studio-prop--stack">
         <span class="studio-prop__label">宽度</span>
         <div class="studio-prop__body studio-prop__body--wrap">
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'sm' }"
+            :class="{
+              'is-active': !modalWidthPresetMixed && modalWidthPreset === 'sm'
+            }"
             @click="setModalWidthPreset('sm')"
           >
             小 360
@@ -5739,7 +6025,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'md' }"
+            :class="{
+              'is-active': !modalWidthPresetMixed && modalWidthPreset === 'md'
+            }"
             @click="setModalWidthPreset('md')"
           >
             中 520
@@ -5747,7 +6035,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'lg' }"
+            :class="{
+              'is-active': !modalWidthPresetMixed && modalWidthPreset === 'lg'
+            }"
             @click="setModalWidthPreset('lg')"
           >
             大 720
@@ -5755,7 +6045,9 @@ function onCardActionText(index: number, event: Event) {
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'custom' }"
+            :class="{
+              'is-active': !modalWidthPresetMixed && modalWidthPreset === 'custom'
+            }"
             @click="setModalWidthPreset('custom')"
           >
             自定义
@@ -5828,7 +6120,9 @@ function onCardActionText(index: number, event: Event) {
             @change="onCardCoverFile"
           />
         </div>
-        <p v-if="cardCoverHint" class="studio-panel__hint">{{ cardCoverHint }}</p>
+        <p v-if="cardCoverHint" class="studio-panel__hint">
+          {{ cardCoverHint }}
+        </p>
       </div>
       <div class="studio-prop">
         <span class="studio-prop__label">边框</span>

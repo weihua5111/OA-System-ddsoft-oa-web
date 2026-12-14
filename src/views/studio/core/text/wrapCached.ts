@@ -59,7 +59,10 @@ let measureCtx: CanvasRenderingContext2D | null | undefined;
 function getMeasureCtx(): CanvasRenderingContext2D | null {
   if (measureCtx !== undefined) return measureCtx;
   try {
-    if (typeof process !== 'undefined' && process.env.VITEST) {
+    // 单测环境（Vitest）没有 2D 上下文，直接走 null 分支。
+    // 用 Vite 注入的 import.meta.env 判模式，而不是裸取全局 process —— 后者会把
+    // node 内置符号带进浏览器包，n/prefer-global/process 也不允许这种写法。
+    if (import.meta.env.MODE === 'test') {
       measureCtx = null;
       return null;
     }

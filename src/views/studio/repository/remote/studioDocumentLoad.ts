@@ -70,7 +70,8 @@ export async function listPagesForLoad(projectId: string): Promise<StudioPageRec
     const raw = await unwrap<unknown>(request({ url, method: 'get' }));
     return normalizeList(raw, normalizePage);
   }
-  // TODO(A1)：后端就绪后确认参数名与返回结构，不一致只改这一行
+  // 与后端 StudioPageController 的 list 契约一致：withFirstContent=1 时给 sort_order 升序
+  // 第一页附带 content（其余页不带），参数名与返回结构已对齐，改契约需同步本行与 normalizeList。
   const raw = await unwrap<unknown>(request({ url, method: 'get', params: { withFirstContent: 1 } }));
   return normalizeList(raw, normalizePage);
 }

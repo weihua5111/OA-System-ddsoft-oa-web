@@ -333,12 +333,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 视口提交只写这里（不标脏、不随整页 PUT 落库），所以这是主通路而非兜底：
    * 拉到即覆盖 page.view，拉不到（无记录/失败）维持文档 view，静默。
    */
-  function restoreCurrentViewFromBackend(projectId: string): void {
+  function restoreCurrentViewFromBackend(targetProjectId: string): void {
     const doc = documentStore.doc;
     const page = doc?.pages.find(item => item.id === doc.currentPageId);
     if (!doc || !page) return;
     studioViewSessionHttp
-      .getViewSession(projectId, page.id)
+      .getViewSession(targetProjectId, page.id)
       .then(cached => {
         if (!cached) return;
         if (page.view.x === cached.x && page.view.y === cached.y && page.view.zoom === cached.zoom) return;

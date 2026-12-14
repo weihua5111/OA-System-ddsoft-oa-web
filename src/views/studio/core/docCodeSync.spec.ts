@@ -18,9 +18,9 @@ import {
   summarizeIssuesGrouped
 } from './docCodeSync';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const hereDir = dirname(fileURLToPath(import.meta.url));
 /** src/views/studio */
-const STUDIO_ROOT = join(__dirname, '..');
+const STUDIO_ROOT = join(hereDir, '..');
 /** docs/Studio（studio → views → src → 仓根 → docs/Studio） */
 const DOCS_STUDIO = join(STUDIO_ROOT, '../../../docs/Studio');
 

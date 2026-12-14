@@ -190,7 +190,10 @@ function setMainPad(side: 'top' | 'right' | 'bottom' | 'left' | 'all', value: nu
   const n = Math.max(0, Math.min(120, Math.floor(value || 0)));
   const p = mainPadding.value;
   if (side === 'all' || p.linked) {
-    p.top = p.right = p.bottom = p.left = n;
+    p.top = n;
+    p.right = n;
+    p.bottom = n;
+    p.left = n;
     emit('commit', { mainPadding: { ...p } } as Partial<BusinessComponentConfig>);
     return;
   }

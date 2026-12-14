@@ -309,7 +309,7 @@ export function buildTableFrame(
   const merges = normalizeMerges(props?.merges, rows, cols);
   const widths =
     draftWidths && draftWidths.length === cols ? draftWidths.slice() : normalizeColWidths(props?.colWidths, cols);
-  const binds: (TableCellBind | null)[] = new Array(rows * cols);
+  const binds: (TableCellBind | null)[] = Array.from({ length: rows * cols });
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       const role = cellRole(merges, r, c);
@@ -435,10 +435,6 @@ export function unmergeRect(
  * 行列增删后整理 merges（面板：末行/末列）。
  * 插末行/末列不动；删末行/末列裁掉越界。
  */
-export function syncMerges(
-  raw: unknown,
-  from: { rows: number; cols: number },
-  to: { rows: number; cols: number }
-): TableMerge[] {
+export function syncMerges(raw: unknown, to: { rows: number; cols: number }): TableMerge[] {
   return normalizeMerges(raw, to.rows, to.cols);
 }

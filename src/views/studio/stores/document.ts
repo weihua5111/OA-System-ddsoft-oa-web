@@ -563,7 +563,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
       boxes[base + 4] = node.rotate ?? 0;
       boxes[base + 5] = node.zIndex;
     }
-    geometrySnapshot = { pageId: value.currentPageId, ids, parents, flags, boxes };
+    geometrySnapshot = {
+      pageId: value.currentPageId,
+      ids,
+      parents,
+      flags,
+      boxes
+    };
     return true;
   }
 
@@ -858,7 +864,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 20260919-chenweihua
    */
   let pluginMute = 0;
-  let pluginTx: { pageId: string; before: PageEditSnapshot; dirty: boolean } | null = null;
+  let pluginTx: {
+    pageId: string;
+    before: PageEditSnapshot;
+    dirty: boolean;
+  } | null = null;
 
   /** 页面编辑快照（含页面事件/变量，保证撤销可还原）。20260923-chenweihua */
   function snapPage(page: StudioPage): PageEditSnapshot {
@@ -996,7 +1006,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const after = snapPageShared(pageAfter, before);
     const documentBackground =
       options?.documentBackgroundBefore !== undefined
-        ? { before: options.documentBackgroundBefore, after: cloneValue(value.background) }
+        ? {
+            before: options.documentBackgroundBefore,
+            after: cloneValue(value.background)
+          }
         : undefined;
     const componentLibrary =
       options?.libraryBefore !== undefined
@@ -1297,7 +1310,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
     value.height = canvas.height;
     pageRevisions.value = { ...pageRevisions.value, [page.id]: revision };
     if (options?.canvasRevision !== undefined) {
-      canvasRevisions.value = { ...canvasRevisions.value, [canvas.id]: options.canvasRevision };
+      canvasRevisions.value = {
+        ...canvasRevisions.value,
+        [canvas.id]: options.canvasRevision
+      };
     }
     markStruct();
     return canvas.id;
@@ -1360,7 +1376,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!Array.isArray(value.folders)) value.folders = [];
     if (value.folders.some(f => f.id === folder.id)) return false;
     const order = folder.sortOrder ?? value.folders.reduce((m, f) => Math.max(m, f.sortOrder), -1) + 1;
-    value.folders.push({ id: folder.id, name: folder.name.trim() || '文件夹', sortOrder: order });
+    value.folders.push({
+      id: folder.id,
+      name: folder.name.trim() || '文件夹',
+      sortOrder: order
+    });
     markStruct();
     return true;
   }
@@ -1524,7 +1544,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       value.canvases.push(canvas);
     }
     if (canvasRevision !== undefined) {
-      canvasRevisions.value = { ...canvasRevisions.value, [canvas.id]: canvasRevision };
+      canvasRevisions.value = {
+        ...canvasRevisions.value,
+        [canvas.id]: canvasRevision
+      };
     }
     syncFlatPages(value);
     markStruct();
@@ -1759,7 +1782,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         nestIntoPrev: Boolean(nestIntoPrev)
       });
       if (nextParent && blockIfNestCycle([movedId], nextParent)) return false;
-      changed = applyLayerFlatDrag(page.components, orderedIds, { movedId, nestIntoPrev });
+      changed = applyLayerFlatDrag(page.components, orderedIds, {
+        movedId,
+        nestIntoPrev
+      });
       if (changed) {
         const seeds = [movedId];
         if (oldParent) seeds.push(oldParent);
@@ -1920,7 +1946,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const page = currentPage.value;
       const node = findComponent(id);
       if (!page || !node) return false;
-      const oldBox = { left: node.left, top: node.top, width: node.width, height: node.height };
+      const oldBox = {
+        left: node.left,
+        top: node.top,
+        width: node.width,
+        height: node.height
+      };
       Object.assign(node, geometry);
       const sizeChanged = oldBox.width !== node.width || oldBox.height !== node.height;
       if (sizeChanged) {
@@ -1963,7 +1994,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const page = currentPage.value;
       const node = findComponent(id);
       if (!page || !node) return false;
-      const oldBox = { left: node.left, top: node.top, width: node.width, height: node.height };
+      const oldBox = {
+        left: node.left,
+        top: node.top,
+        width: node.width,
+        height: node.height
+      };
       Object.assign(node, geometry);
       const plan = planContentScale({ radius: node.radius, style: node.style, props: node.props }, factor);
       if (plan) {
@@ -2471,7 +2507,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
         let walk: string | null = parent.parentId;
         while (walk) {
           if (walk === childId) return false;
-          walk = page.components.find(c => c.id === walk)?.parentId ?? null;
+          const cursor = walk;
+          walk = page.components.find(c => c.id === cursor)?.parentId ?? null;
         }
       }
 
@@ -2626,10 +2663,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
         emitCollab('document.patch', current.currentPageId, {
           fields: { background: cloneValue(next) }
         });
-        const currentPage = current.pages.find(item => item.id === current.currentPageId);
-        if (currentPage && currentPage.background != null) {
-          currentPage.background = null;
-          emitCollab('page.patch', currentPage.id, { fields: { background: null } });
+        const activePage = current.pages.find(item => item.id === current.currentPageId);
+        if (activePage && activePage.background != null) {
+          activePage.background = null;
+          emitCollab('page.patch', activePage.id, {
+            fields: { background: null }
+          });
         }
         // 文档级是全局兜底：清掉所有画布的背景覆盖，否则「同画布」会挡住它。
         // 20261006-chenweihua
@@ -2665,7 +2704,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
         const target = resolveOverrideWriteTarget(id, page.components);
         if (!target) continue;
         if (target.kind === 'override') {
-          if (!mergeInstanceOverride(target.instance, target.path, { style: clean })) continue;
+          if (
+            !mergeInstanceOverride(target.instance, target.path, {
+              style: clean
+            })
+          )
+            continue;
           touchedShells.set(target.instance.id, target.instance);
           changed = true;
         } else {
@@ -2683,9 +2727,15 @@ export const useDocumentStore = defineStore('studio-document', () => {
       markStruct();
       for (const [id, node] of touchedShells) {
         if (node.componentId) {
-          emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+          emitCollab('node.patch', page.id, {
+            id,
+            fields: { overrides: node.overrides ?? {} }
+          });
         } else {
-          emitCollab('node.patch', page.id, { id, fields: { style: node.style } });
+          emitCollab('node.patch', page.id, {
+            id,
+            fields: { style: node.style }
+          });
         }
       }
       return true;
@@ -3048,7 +3098,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!node) continue;
         emitCollab('node.patch', page.id, {
           id,
-          fields: { style: node.style, opacity: node.opacity, radius: node.radius }
+          fields: {
+            style: node.style,
+            opacity: node.opacity,
+            radius: node.radius
+          }
         });
       }
       return true;
@@ -3076,11 +3130,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
         const target = resolveOverrideWriteTarget(id, page.components);
         if (!target) continue;
         if (target.kind === 'override') {
-          if (!mergeInstanceOverride(target.instance, target.path, { props: clean })) continue;
+          if (
+            !mergeInstanceOverride(target.instance, target.path, {
+              props: clean
+            })
+          )
+            continue;
           touchedShells.set(target.instance.id, target.instance);
           changed = true;
         } else {
-          const nextProps: Record<string, unknown> = { ...target.node.props, ...clean };
+          const nextProps: Record<string, unknown> = {
+            ...target.node.props,
+            ...clean
+          };
           // 改 text 时按公共前缀重映射区间 runs，避免样式错位。20260923-chenweihua（P3-T39-02）
           if (typeof clean.text === 'string') {
             const oldText = typeof target.node.props?.text === 'string' ? target.node.props.text : '';
@@ -3104,7 +3166,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       markStruct();
       for (const [id, node] of touchedShells) {
         if (node.componentId) {
-          emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+          emitCollab('node.patch', page.id, {
+            id,
+            fields: { overrides: node.overrides ?? {} }
+          });
         } else {
           emitCollab('node.patch', page.id, { id, fields: { props: clean } });
         }
@@ -3152,7 +3217,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
       markStruct();
       for (const id of touched) {
         const node = page.components.find(n => n.id === id);
-        if (node) emitCollab('node.patch', page.id, { id, fields: { props: { runs: node.props.runs } } });
+        if (node)
+          emitCollab('node.patch', page.id, {
+            id,
+            fields: { props: { runs: node.props.runs } }
+          });
       }
       ok = true;
       return true;
@@ -3383,7 +3452,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
           const prevSize = cellSize(normalizeCells(node.cells));
           const box = tableOuterSize(node.width, node.height, prevSize, nextSize);
           const nextWidths = syncColWidths(node.props?.colWidths, prevSize.cols, nextSize.cols);
-          const nextMerges = syncMerges(node.props?.merges, prevSize, nextSize);
+          const nextMerges = syncMerges(node.props?.merges, nextSize);
           const sameCells = JSON.stringify(normalizeCells(node.cells)) === JSON.stringify(next);
           const sameWidths =
             JSON.stringify(normalizeColWidths(node.props?.colWidths, prevSize.cols)) === JSON.stringify(nextWidths);
@@ -3394,7 +3463,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
           node.cells = cloneValue(next);
           node.width = box.width;
           node.height = box.height;
-          node.props = { ...node.props, colWidths: nextWidths, merges: nextMerges };
+          node.props = {
+            ...node.props,
+            colWidths: nextWidths,
+            merges: nextMerges
+          };
           changed = true;
           emitCollab('node.patch', page.id, {
             id: node.id,
@@ -3432,7 +3505,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           if (JSON.stringify(prev) === JSON.stringify(next)) continue;
           node.props = { ...node.props, colWidths: next };
           changed = true;
-          emitCollab('node.patch', page.id, { id: node.id, fields: { props: { colWidths: next } } });
+          emitCollab('node.patch', page.id, {
+            id: node.id,
+            fields: { props: { colWidths: next } }
+          });
         }
         if (!changed) return false;
         touchMainsContaining(ids);
@@ -3661,10 +3737,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       for (const page of incoming.values()) {
         page.canvasId = canvas.id;
-        page.components = page.components ?? [];
+        page.components ??= [];
         normalizeRemoteTableCells(page.components);
-        page.comments = page.comments ?? [];
-        page.guides = page.guides ?? [];
+        page.comments ??= [];
+        page.guides ??= [];
         canvas.pages.push(page);
       }
       // 快照里没有的页一律保留本机，绝不当作「已被删除」。20261214-chenweihua（P0-9 续）
@@ -3982,7 +4058,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       vector.subPaths = vector.subPaths.map(sub => {
         const pts = flattenSubPath(sub, 0.5);
         if (pts.length < 2) return sub;
-        return { ...cubicsToSubPath(fitCubic(pts, 0.5), sub.closed), id: sub.id };
+        return {
+          ...cubicsToSubPath(fitCubic(pts, 0.5), sub.closed),
+          id: sub.id
+        };
       });
       reframeVector(vector);
       markStruct();
@@ -4106,7 +4185,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         hidden: false,
         groupId: null,
         parentId: null,
-        style: { stroke: { color: '#1e1e1e', width: 2 }, fill: { type: 'none' } },
+        style: {
+          stroke: { color: '#1e1e1e', width: 2 },
+          fill: { type: 'none' }
+        },
         radius: 0,
         opacity: 1,
         props: {},
@@ -4115,7 +4197,16 @@ export const useDocumentStore = defineStore('studio-document', () => {
           {
             id: subId,
             closed: false,
-            anchors: [{ id: anchorId, x: 0, y: 0, hIn: null, hOut: null, smooth: false }]
+            anchors: [
+              {
+                id: anchorId,
+                x: 0,
+                y: 0,
+                hIn: null,
+                hOut: null,
+                smooth: false
+              }
+            ]
           }
         ]
       };
@@ -4156,7 +4247,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const target = current?.subPaths[0];
       if (!current || !target) return false;
       const p = worldToLocalPoint(world, current);
-      target.anchors.push({ id: nextId('an'), x: p.x, y: p.y, hIn: null, hOut: null, smooth: false });
+      target.anchors.push({
+        id: nextId('an'),
+        x: p.x,
+        y: p.y,
+        hIn: null,
+        hOut: null,
+        smooth: false
+      });
       reframeVector(current);
       markStruct();
       return true;
@@ -4168,7 +4266,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value.componentDefs) value.componentDefs = [];
     if (!value.componentSets) value.componentSets = [];
     if (!value.tokenCollections) value.tokenCollections = [];
-    return { defs: value.componentDefs, sets: value.componentSets, tokens: value.tokenCollections };
+    return {
+      defs: value.componentDefs,
+      sets: value.componentSets,
+      tokens: value.tokenCollections
+    };
   }
 
   /** 选中根（含子孙）转为主组件。20260919-chenweihua */
@@ -4229,7 +4331,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!found) return false;
         main = found;
       }
-      const shell = buildInstanceShell(main, defId, { left: node.left + 24, top: node.top + 24 });
+      const shell = buildInstanceShell(main, defId, {
+        left: node.left + 24,
+        top: node.top + 24
+      });
       if (variantValues) shell.variantValues = { ...variantValues };
       if (propValues) shell.propValues = { ...propValues };
       const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
@@ -4321,7 +4426,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       if (!changed) return false;
       for (const [id, node] of touched) {
-        emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+        emitCollab('node.patch', page.id, {
+          id,
+          fields: { overrides: node.overrides ?? {} }
+        });
       }
       clearExpandCache();
       markStruct();
@@ -4349,7 +4457,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       if (!changed) return false;
       for (const [id, node] of touched) {
-        emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+        emitCollab('node.patch', page.id, {
+          id,
+          fields: { overrides: node.overrides ?? {} }
+        });
       }
       clearExpandCache();
       markStruct();
@@ -4533,7 +4644,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
   function exposeComponentProp(
     mainNodeId: string,
     targetNodeId: string,
-    prop: { name: string; type: 'boolean' | 'text' | 'swap'; default?: boolean | string | null }
+    prop: {
+      name: string;
+      type: 'boolean' | 'text' | 'swap';
+      default?: boolean | string | null;
+    }
   ): boolean {
     const value = doc.value;
     if (!value) return false;
@@ -4642,7 +4757,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         const next: TokenBinding = { ...(node.tokenBindings ?? {}) };
         if (tokenId === null) {
           if (next[field] === undefined) continue;
-          delete next[field];
+          Reflect.deleteProperty(next, field);
         } else if (next[field] === tokenId) {
           continue;
         } else {
@@ -4741,7 +4856,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         const collection = (valueDoc.tokenCollections ?? []).find(c => c.id === collectionId);
         const token = collection?.tokens.find(t => t.id === tokenId);
         if (!collection || !token) return false;
-        token.values = { ...token.values, [modeId]: { kind: 'literal', value } };
+        token.values = {
+          ...token.values,
+          [modeId]: { kind: 'literal', value }
+        };
         markLibraryDirty();
         clearTokenCache();
         markStruct();
@@ -4989,7 +5107,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           delete node.link;
         }
         changed = true;
-        emitCollab('node.patch', page.id, { id, fields: { link: node.link ?? null } });
+        emitCollab('node.patch', page.id, {
+          id,
+          fields: { link: node.link ?? null }
+        });
       }
       if (!changed) return false;
       markStruct();
@@ -5010,7 +5131,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (events.length === 0) delete page.events;
         else page.events = cloneValue(events);
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { events: page.events ?? null } });
+        emitCollab('page.patch', page.id, {
+          fields: { events: page.events ?? null }
+        });
         return true;
       },
       { merge: false }
@@ -5030,7 +5153,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (variables.length === 0) delete page.variables;
         else page.variables = cloneValue(variables);
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { variables: page.variables ?? null } });
+        emitCollab('page.patch', page.id, {
+          fields: { variables: page.variables ?? null }
+        });
         return true;
       },
       { merge: false }
@@ -5120,7 +5245,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!next) delete page.workspaceBackground;
         else page.workspaceBackground = next;
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { workspaceBackground: page.workspaceBackground ?? null } });
+        emitCollab('page.patch', page.id, {
+          fields: { workspaceBackground: page.workspaceBackground ?? null }
+        });
         return true;
       },
       needsLibrary ? { libraryBefore, merge: false } : { merge: false }
@@ -5154,7 +5281,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!next) delete page.preview;
         else page.preview = cloneValue(next);
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { preview: page.preview ?? null } });
+        emitCollab('page.patch', page.id, {
+          fields: { preview: page.preview ?? null }
+        });
         return true;
       },
       { merge: false }
@@ -5180,7 +5309,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         rematchOrphanFrameBreakpoints(page.components, next);
         markStruct();
         emitCollab('page.patch', page.id, {
-          fields: { breakpoints: page.breakpoints ?? null, activeBreakpointId: page.activeBreakpointId ?? null }
+          fields: {
+            breakpoints: page.breakpoints ?? null,
+            activeBreakpointId: page.activeBreakpointId ?? null
+          }
         });
         return true;
       },
@@ -5209,7 +5341,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
       page.activeBreakpointId = breakpointId;
     }
     markStruct();
-    emitCollab('page.patch', page.id, { fields: { activeBreakpointId: page.activeBreakpointId ?? null } });
+    emitCollab('page.patch', page.id, {
+      fields: { activeBreakpointId: page.activeBreakpointId ?? null }
+    });
   }
 
   /**
@@ -5250,7 +5384,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (plan.nodes.length === 0) {
           markStruct();
           // 已有节点必须 patch：upsert 对端会 noop。20260923-chenweihua
-          emitCollab('node.patch', pg.id, { id: master.id, fields: { responsive: master.responsive } });
+          emitCollab('node.patch', pg.id, {
+            id: master.id,
+            fields: { responsive: master.responsive }
+          });
           return true;
         }
 
@@ -5265,7 +5402,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           plan.nodes.map(n => n.id)
         );
         markStruct();
-        emitCollab('node.patch', pg.id, { id: master.id, fields: { responsive: master.responsive } });
+        emitCollab('node.patch', pg.id, {
+          id: master.id,
+          fields: { responsive: master.responsive }
+        });
         for (const node of plan.nodes) emitCollab('node.upsert', pg.id, { node });
         created = [...plan.createdRootIds];
         return true;

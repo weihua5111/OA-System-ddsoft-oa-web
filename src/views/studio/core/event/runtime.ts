@@ -152,6 +152,7 @@ export async function dispatchPageLifecycle(
     if (!events.length) continue;
     state.seq += 1;
     const actions = events.flatMap(e => e.actions);
+    // eslint-disable-next-line no-await-in-loop -- 节点触发器按顺序执行，前一个动作可能改变后一个的前置条件
     await runActions(actions, hooks, {
       runtime: state,
       evalContext: { variables: state.variables, builtins: state.builtins }

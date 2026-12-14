@@ -58,10 +58,6 @@ const BG_DIRECTIONS = [
   { value: 'to-bottom-right', label: '从左上到右下' },
   { value: 'to-bottom-left', label: '从右上到左下' }
 ];
-const OPEN_MODES = [
-  { value: 'modal', label: '模态弹窗' },
-  { value: 'newWindow', label: '新浏览器窗口' }
-] as const;
 const SIZE_MODES = [
   { value: 'default', label: '默认大小' },
   { value: 'custom', label: '自定义大小' }
@@ -252,111 +248,10 @@ const moreWidthUnit = ref(cfg().more?.modalSize?.widthUnit ?? 'px');
 const moreHeight = ref(cfg().more?.modalSize?.height ?? 600);
 const moreHeightUnit = ref(cfg().more?.modalSize?.heightUnit ?? 'px');
 
-/* 监听 props 变化回显 */
-function syncText(c: TitleLike) {
-  textMode.value = c.titleText?.mode ?? 'default';
-  textFontSize.value = c.titleText?.fontSize ?? 14;
-  textColor.value = c.titleText?.color ?? '#333333';
-  textFontFamily.value = c.titleText?.fontFamily ?? 'system';
-  textAlign.value = c.titleText?.textAlign ?? 'left';
-}
-function syncHeight(c: TitleLike) {
-  heightMode.value = c.height?.mode ?? 'default';
-  heightValue.value = c.height?.value ?? 41;
-}
-function syncBg(c: TitleLike) {
-  bgMode.value = c.background?.mode ?? 'default';
-  bgType.value = c.background?.type ?? 'color';
-  bgColor.value = c.background?.color ?? '#ffffff';
-  gradStart.value = c.background?.gradientStart ?? '#ffffff';
-  gradEnd.value = c.background?.gradientEnd ?? '#000000';
-  gradDir.value = c.background?.gradientDirection ?? 'to-right';
-  bgImage.value = c.background?.image ?? '';
-}
-function syncIcon(c: TitleLike) {
-  iconMode.value = c.icon?.mode ?? 'default';
-  iconImage.value = c.icon?.image ?? '';
-}
-function syncBorder(c: TitleLike) {
-  borderEnabled.value = c.border?.enabled ?? false;
-  borderMode.value = c.border?.mode ?? 'all';
-  borderStyle.value = c.border?.style ?? 'solid';
-  borderColor.value = c.border?.color ?? '#BBBBBB';
-  borderWidth.value = c.border?.width ?? 1;
-  for (const side of BORDER_SIDES) {
-    const src = c.border?.[side];
-    const t = borderSides[side];
-    t.enabled = src?.enabled ?? true;
-    t.style = src?.style ?? 'solid';
-    t.color = src?.color ?? '#BBBBBB';
-    t.width = src?.width ?? 1;
-  }
-}
-function syncRadius(c: TitleLike) {
-  radiusEnabled.value = c.borderRadius?.enabled ?? false;
-  radiusTL.value = c.borderRadius?.topLeft ?? 0;
-  radiusTR.value = c.borderRadius?.topRight ?? 0;
-  radiusLinked.value = c.borderRadius?.linked ?? true;
-}
-function syncShadow(c: TitleLike) {
-  shadowEnabled.value = c.boxShadow?.enabled ?? false;
-  shadowColor.value = c.boxShadow?.color ?? 'rgba(0,0,0,0.1)';
-  shadowX.value = c.boxShadow?.x ?? 0;
-  shadowY.value = c.boxShadow?.y ?? 2;
-  shadowBlur.value = c.boxShadow?.blur ?? 4;
-}
-function syncMoreText(c: TitleLike) {
-  moreTextContent.value = c.more?.text?.content ?? '更多';
-  moreTextMode.value = c.more?.text?.mode ?? 'default';
-  moreTextFontSize.value = c.more?.text?.fontSize ?? 12;
-  moreTextColor.value = c.more?.text?.color ?? '#333333';
-}
-function syncMoreIcon(c: TitleLike) {
-  moreIconMode.value = c.more?.icon?.mode ?? 'default';
-  moreIconImage.value = c.more?.icon?.image ?? '';
-}
-function syncMoreMeta(c: TitleLike) {
-  // 与初始化保持同一回退顺序，避免面板重开后勾选态与画布不一致
-  moreEnabled.value = c.more?.enabled ?? c.builtinMore?.enabled ?? false;
-  moreUrl.value = c.more?.url ?? '';
-  moreOpenMode.value = c.more?.openMode ?? 'newWindow';
-}
-function syncMoreSize(c: TitleLike) {
-  moreSizeMode.value = c.more?.modalSize?.sizeMode ?? 'default';
-  moreWidth.value = c.more?.modalSize?.width ?? 800;
-  moreWidthUnit.value = c.more?.modalSize?.widthUnit ?? 'px';
-  moreHeight.value = c.more?.modalSize?.height ?? 600;
-  moreHeightUnit.value = c.more?.modalSize?.heightUnit ?? 'px';
-}
-function syncMore(c: TitleLike) {
-  syncMoreText(c);
-  syncMoreIcon(c);
-  syncMoreMeta(c);
-  syncMoreSize(c);
-}
-function syncFromProps() {
-  // 2026-10-07 chenweihua：同步基础标题配置
-  showBuiltinTitle.value = props.config.showBuiltinTitle ?? true;
-  builtinTitleText.value = props.config.title ?? '';
-  const c = cfg();
-  syncText(c);
-  syncHeight(c);
-  syncBg(c);
-  syncIcon(c);
-  syncBorder(c);
-  syncRadius(c);
-  syncShadow(c);
-  syncMore(c);
-}
-/**
- * 2026-10-08 chenweihua
- * 刻意不用 watch 反向同步 props.config → 本地 ref。
- * 原因：弹窗内编辑走「本地 ref → debounce → setNodeProps」单向流；
- * 若 store 更新后反向 syncFromProps，会把用户正在输入但 debounce 未提交的字段覆盖为旧值，
- * 表现为「改了 A 配置后 B 配置回滚/消失」。
- * 初始化已由 setup 期的 ref(props.config.xxx) 完成，无需 watch 兜底。
- */
-
+/* 回显策略：只用 setup 期的 ref(props.config.x) 初始化，不做 props → 本地的反向同步。
+   原因（2026-10-08 chenweihua）：弹窗编辑走「本地 ref → debounce → setNodeProps」单向流，
+   若 store 更新后再反向回填，会把用户正在输入但 debounce 未提交的字段覆盖为旧值，
+   表现为「改了 A 配置，B 配置回滚/消失」。故原本的 syncFromProps 全量回填函数已整体移除。 */
 /* 提交辅助 */
 function commitTitleText() {
   commit({

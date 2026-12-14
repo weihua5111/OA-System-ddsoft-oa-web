@@ -58,6 +58,8 @@ const node = computed(() => {
 });
 
 const subs = computed(() => {
+  // 空读取：只用于把 draftTick 登记为本 computed 的依赖（钢笔追加后重算子路径）
+  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
   draftTick.value;
   return draft.value ?? node.value?.subPaths ?? [];
 });

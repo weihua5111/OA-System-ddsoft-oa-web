@@ -1279,7 +1279,6 @@ export function buttonGhostChrome(tone: ButtonTone): {
   color: string;
   stroke: { color: string; width: number } | null;
 } {
-  const base = buttonToneChrome(tone);
   const accent = tone === 'danger' ? '#dc2626' : tone === 'text' || tone === 'primary' ? '#2563eb' : '#9ca3af';
   return {
     fill: { type: 'none' },

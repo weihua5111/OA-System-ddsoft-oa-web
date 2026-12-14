@@ -77,32 +77,6 @@ function overlapOf(a: NodeBox, b: NodeBox, axis: Axis): { start: number; size: n
   return { start: size === 0 ? end : a1 < b0 ? a1 : b1, size: 0 };
 }
 
-/**
- * 量缝用的交叉带宽。同行/同列用重叠段；对角则夹缝整段用来判遮挡，绘制落在中线细色块。
- * 20260922-chenweihua
- */
-function crossBand(
-  a: NodeBox,
-  b: NodeBox,
-  axis: Axis
-): { paint: { start: number; size: number }; clear: { start: number; size: number } } | null {
-  const overlap = overlapOf(a, b, axis);
-  if (overlap) return { paint: overlap, clear: overlap };
-  const a0 = axis === 'x' ? a.top : a.left;
-  const a1 = axis === 'x' ? a.top + a.height : a.left + a.width;
-  const b0 = axis === 'x' ? b.top : b.left;
-  const b1 = axis === 'x' ? b.top + b.height : b.left + b.width;
-  if (a1 < b0) {
-    const clear = { start: a1, size: b0 - a1 };
-    return { paint: { start: a1 + clear.size / 2, size: 0 }, clear };
-  }
-  if (b1 < a0) {
-    const clear = { start: b1, size: a0 - b1 };
-    return { paint: { start: b1 + clear.size / 2, size: 0 }, clear };
-  }
-  return null;
-}
-
 /** 一条轴上的预展开表：建索引时把所有盒子的轴向跨度与交叉两端各算一次，配对循环里只读不建对象 */
 interface AxisTable {
   n: number;

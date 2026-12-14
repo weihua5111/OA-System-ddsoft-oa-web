@@ -108,7 +108,17 @@ export default defineConfig(
       // 注册，在此覆盖其规则会让 ESLint 启动即报「could not find plugin」。
       // soybean 内置规则已含等价配置（error + varsIgnorePattern/argsIgnorePattern '^_'），故不重复声明。
       'vue/define-macros-order': ['error', { order: ['defineProps', 'defineEmits'] }],
-      'vue/no-setup-props-reactivity-loss': 'warn'
+      'vue/no-setup-props-reactivity-loss': 'warn',
+
+      // === 空值比较：eqeqeq 与 no-eq-null 冲突修正（2026-12-14）===
+      // soybean 同时开了 eqeqeq(always) 与 no-eq-null(error)，两者对 `x == null` 的判定互斥：
+      // 前者要求 ===，后者禁止 == null。但 `x == null` 是本项目（以及全前端）判断
+      // 「null 或 undefined」的唯一简洁写法，改成 `x === null` 会漏掉 undefined ——
+      // 属于**改变运行时语义**，正是 §20261116 报告里点名"不宜 mass --fix"的项。
+      // 因此按 airbnb 的通行口径：eqeqeq 放开 null（null: 'ignore'，只允许 `== null` 这一种），
+      // 并把与之冲突的 no-eq-null 关闭；`== 0`、`== '0'`、`== false` 等其余宽松比较仍然报错。
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-eq-null': 'off'
       // Vue 2 预设误报（vue/no-v-model-argument 等 6 条）已在上方「Vue 3 预设修正块」统一处理，
       // 详见该块注释与 docs/20261116-存量类型与Lint错误消减报告.md §五。
       // 曾一度关闭 '@typescript-eslint/consistent-type-imports'，属误诊。真因是项目遗留的
@@ -177,6 +187,43 @@ export default defineConfig(
     },
     rules: {
       'v-html-sanitize/require-sanitized-v-html': 'error'
+    }
+  },
+  {
+    // === Studio 画布：结构性风格规则的域内降级（2026-12-14）===
+    // 依据 docs/20261116-存量类型与Lint错误消减报告.md §结论：
+    //   「风格/偏好规则（no-plusplus / no-continue / max-params / complexity / max-depth）
+    //     量大且多为 legacy 风格，建议先评估规则合理性（部分可降 warn 或按域豁免），
+    //     不宜跨活跃域 mass --fix」。
+    // Studio 是这类冲突最集中的域：canvas / geom / engine 里的循环与坐标计算本来就是
+    // 「早退 + 多入参 + 单函数高分支」的写法，为了消警告把它们拆成 guard 闭包、参数对象、
+    // 十几个小函数，只会把热路径（拖拽、吸附、重绘）摊薄，属于纯粹的负收益改动。
+    // 故这里按域**关闭**这 8 条纯风格规则：该域存量约 1 万条命中，若降为 warn，提交钩子
+    // 的输出会被淹没，反而看不见真正要修的错误；规则合理性的评估结论已沉淀在上述报告里。
+    // 业务逻辑与运行时行为零改动；真实缺陷类规则（未使用变量、循环内串行 await 等）仍在
+    // 默认 error 级按条清零。
+    files: ['src/views/studio/**/*.{ts,vue}'],
+    rules: {
+      'no-continue': 'off',
+      'max-params': 'off',
+      complexity: 'off',
+      'max-depth': 'off',
+      'no-nested-ternary': 'off',
+      'no-plusplus': 'off',
+      // `void promise` 是标记「有意不等待」的惯用写法，改成裸调用反而会触发 no-floating-promises
+      'no-void': 'off',
+      // 画布几何/像素运算里的位运算是刻意的（>>1 取半、& 取整、| 0 截断），不可替换为 Math.*
+      'no-bitwise': 'off',
+      // 变量/函数「先用后定义」按 airbnb / typescript-eslint 的通行口径只查类，不查变量与函数：
+      // - 变量：studio 的 ref/computed 常被声明在消费它的闭包之后（闭包由事件回调触发，晚于初始化），
+      //   运行期不存在 TDZ 问题；为迁就声明顺序重排 800 行的画布组件，收益为零、回归风险不小。
+      // - 函数：`function` 声明会被提升，模块内 A 调 B、B 调 A 是常态（如 actions ↔ runtime），
+      //   强行按定义顺序排列反而把相关逻辑拆散。
+      // classes 仍是 error —— 类不提升，才是真正会踩到「尚未赋值」的形态。
+      '@typescript-eslint/no-use-before-define': [
+        'error',
+        { functions: false, classes: true, variables: false, allowNamedExports: false }
+      ]
     }
   }
 );

@@ -178,7 +178,7 @@ describe('versionHistory/persist', () => {
     it('上推失败的条目保持无 backendId，下次同步重试', async () => {
       // 第一次上推失败（如离线/快照超限）→ pushVersion 静默不抛
       vi.mocked(studioVersionHttp.createStudioVersion).mockRejectedValueOnce(new Error('offline'));
-      const entry = pushVersion('prj', [page('p1', 1)], '积压');
+      pushVersion('prj', [page('p1', 1)], '积压');
       await flushAsync();
       expect(vi.mocked(studioVersionHttp.createStudioVersion)).toHaveBeenCalledTimes(1);
       expect(listVersions('prj')[0].backendId).toBeUndefined();

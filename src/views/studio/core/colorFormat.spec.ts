@@ -63,11 +63,12 @@ describe('eyedropper', () => {
   it('成功取色后统一为小写 HEX', async () => {
     vi.stubGlobal(
       'EyeDropper',
+      // EyeDropper 是无状态的全局构造器桩，取色方法不碰 this，故对本块豁免 class-methods-use-this
+      /* eslint-disable class-methods-use-this */
       class {
-        open() {
-          return Promise.resolve({ sRGBHex: '#A1B2C3' });
-        }
+        open = () => Promise.resolve({ sRGBHex: '#A1B2C3' });
       }
+      /* eslint-enable class-methods-use-this */
     );
     try {
       await expect(pickScreenColor()).resolves.toEqual({ ok: true, color: '#a1b2c3' });
@@ -79,13 +80,15 @@ describe('eyedropper', () => {
   it('用户取消返回 aborted', async () => {
     vi.stubGlobal(
       'EyeDropper',
+      /* eslint-disable class-methods-use-this */
       class {
-        open() {
+        open = () => {
           const err = new Error('cancel');
           err.name = 'AbortError';
           return Promise.reject(err);
-        }
+        };
       }
+      /* eslint-enable class-methods-use-this */
     );
     try {
       await expect(pickScreenColor()).resolves.toEqual({ ok: false, reason: 'aborted' });
@@ -97,11 +100,11 @@ describe('eyedropper', () => {
   it('非法色值返回 failed', async () => {
     vi.stubGlobal(
       'EyeDropper',
+      /* eslint-disable class-methods-use-this */
       class {
-        open() {
-          return Promise.resolve({ sRGBHex: 'not-a-color' });
-        }
+        open = () => Promise.resolve({ sRGBHex: 'not-a-color' });
       }
+      /* eslint-enable class-methods-use-this */
     );
     try {
       await expect(pickScreenColor()).resolves.toEqual({ ok: false, reason: 'failed' });

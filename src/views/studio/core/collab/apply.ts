@@ -144,7 +144,10 @@ function patchNode(node: ComponentSchema, fields: Record<string, unknown>): bool
       } else {
         const next = asRecord(value);
         if (!next || typeof next.groupId !== 'string' || typeof next.breakpointId !== 'string') continue;
-        node.responsive = { groupId: next.groupId, breakpointId: next.breakpointId };
+        node.responsive = {
+          groupId: next.groupId,
+          breakpointId: next.breakpointId
+        };
       }
       changed = true;
       continue;
@@ -179,9 +182,9 @@ export function applyCollabOp(pages: StudioPage[], op: CollabOp): ApplyOutcome {
     if (!raw || typeof raw.id !== 'string') return { type: 'reject' };
     if (findPage(pages, raw.id)) return { type: 'noop' };
     const page = raw as unknown as StudioPage;
-    page.components = page.components ?? [];
-    page.comments = page.comments ?? [];
-    page.guides = page.guides ?? [];
+    page.components ??= [];
+    page.comments ??= [];
+    page.guides ??= [];
     sealComponentCells(page.components);
     return { type: 'add-page', page };
   }

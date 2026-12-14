@@ -138,7 +138,7 @@ export function applyTextRunPatch(
     }
   }
   const merged: TextSpanStyle = { ...hit, ...patchClean };
-  for (const key of clear) delete merged[key];
+  for (const key of clear) Reflect.deleteProperty(merged, key);
   if (!isEmptyStyle(merged)) next.push({ start, end, style: cleanStyle(merged) });
 
   return normalizeTextRuns(next, len);
@@ -261,7 +261,7 @@ export function spanStyleInRange(
       continue;
     }
     for (const key of SPAN_KEYS) {
-      if (acc[key] !== run.style[key]) delete acc[key];
+      if (acc[key] !== run.style[key]) Reflect.deleteProperty(acc, key);
     }
   }
   return acc ?? {};

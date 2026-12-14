@@ -71,7 +71,7 @@ export function simplify(pts: readonly Point[], tol: number): Point[] {
   for (let i = 0; i < pts.length; i++) {
     if (keep[i]) count++;
   }
-  const out: Point[] = new Array(count);
+  const out: Point[] = Array.from({ length: count });
   let j = 0;
   for (let i = 0; i < pts.length; i++) {
     if (keep[i]) out[j++] = { x: pts[i].x, y: pts[i].y };

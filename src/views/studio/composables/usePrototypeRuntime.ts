@@ -213,7 +213,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       }
       window.open(safe, newWindow === false ? '_self' : '_blank', 'noopener,noreferrer');
     },
-    toast(message) {
+    toast() {
       // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
     },
     async fetchData(action) {
@@ -318,6 +318,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     for (const source of sources) {
       if (!source.auto) continue;
       try {
+        // eslint-disable-next-line no-await-in-loop -- 原型运行时按声明顺序串行：数据源/动作链/触发器都有先后依赖
         const payload = await fetchDataSource(source);
         dataRuntime.set(source.id, payload);
       } catch (err) {
@@ -371,7 +372,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     actions: readonly EventAction[],
     nodeId?: string
   ) {
-    const seq = pushEventLog({
+    pushEventLog({
       kind,
       trigger,
       nodeId,
@@ -482,6 +483,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       if (!evs.length) continue;
       state.value.seq += 1;
       const actions = evs.flatMap(e => e.actions);
+      // eslint-disable-next-line no-await-in-loop -- 原型运行时按声明顺序串行：数据源/动作链/触发器都有先后依赖
       await runActions(actions, hooks, runOpts());
       logDispatch('page', phase, actions);
     }
@@ -624,6 +626,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
             e.trigger === trigger && e.enabled !== false && (e.triggerParam === code || String(e.triggerParam) === code)
         );
         if (!matched.length) continue;
+        // eslint-disable-next-line no-await-in-loop -- 原型运行时按声明顺序串行：数据源/动作链/触发器都有先后依赖
         await fireTrigger(nodeId, trigger, code);
       }
     } finally {

@@ -43,7 +43,7 @@ describe('readImageFilters', () => {
   });
 
   it('非法类型与非 true 的开关一律丢弃', () => {
-    expect(readImageFilters({ filters: { brightness: '0.5', contrast: NaN, blur: Infinity } })).toEqual({});
+    expect(readImageFilters({ filters: { brightness: '0.5', contrast: Number.NaN, blur: Infinity } })).toEqual({});
     expect(readImageFilters({ filters: { invert: 1, sharpen: 'true', sepia: false } })).toEqual({});
     expect(readImageFilters({ filters: { grayscaleMode: 'rainbow' } })).toEqual({});
     expect(readImageFilters({ filters: { grayscaleMode: 'luminosity' } })).toEqual({ grayscaleMode: 'luminosity' });

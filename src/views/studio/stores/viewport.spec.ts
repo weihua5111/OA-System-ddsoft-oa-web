@@ -66,7 +66,9 @@ function nextFrame(): Promise<void> {
 
 /** 等一个真实防抖周期（500ms），让后台写真正发出 */
 function waitSyncFlush(): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, 520));
+  return new Promise<void>(resolve => {
+    setTimeout(resolve, 520);
+  });
 }
 
 describe('viewport pan', () => {
@@ -76,7 +78,10 @@ describe('viewport pan', () => {
     vi.clearAllMocks();
     const document = useDocumentStore();
     const page = createPage('页 1');
-    document.load({ document: makeDocument([page]), pageRevisions: { [page.id]: 1 } });
+    document.load({
+      document: makeDocument([page]),
+      pageRevisions: { [page.id]: 1 }
+    });
   });
 
   afterEach(() => {

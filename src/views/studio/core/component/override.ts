@@ -92,7 +92,7 @@ export function mergeInstanceOverride(
   Object.assign(prev, incoming);
 
   if (Object.keys(prev).length === 0) {
-    delete overrides[path];
+    Reflect.deleteProperty(overrides, path);
   } else {
     overrides[path] = prev;
   }
@@ -104,7 +104,7 @@ export function mergeInstanceOverride(
 export function clearOverridePath(instance: ComponentSchema, path: string): boolean {
   if (!instance.overrides || !(path in instance.overrides)) return false;
   const next = { ...instance.overrides };
-  delete next[path];
+  Reflect.deleteProperty(next, path);
   instance.overrides = next;
   return true;
 }
@@ -132,7 +132,7 @@ export function clearOverrideFields(
       let styleChanged = false;
       for (const sk of styleKeys) {
         if (sk in styleNext) {
-          delete styleNext[sk];
+          Reflect.deleteProperty(styleNext, sk);
           styleChanged = true;
         }
       }
@@ -143,7 +143,7 @@ export function clearOverrideFields(
       continue;
     }
     if (key in next) {
-      delete next[key];
+      Reflect.deleteProperty(next, key);
       changed = true;
     }
   }
