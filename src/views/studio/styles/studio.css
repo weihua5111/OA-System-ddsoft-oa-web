@@ -6959,7 +6959,17 @@ textarea.studio-input,
   flex: 1 1 auto;
   min-width: 0;
   height: 28px;
-  /*accent-color: var(--st-accent);*/
+  /*
+   * 滑杆的轨道填充与滑块用主题色。20261214-chenweihua
+   * 这行先前被整行注释掉了（6d58d374 顺带带进来的改动），type="range" 于是回落到
+   * 浏览器默认色，和同一面板里选中的 .studio-chip.is-active 明显不是一个蓝。
+   * 取 --st-accent-solid 而非 --st-accent：选中态 chip 的底色就是这个令牌
+   * （编辑器打开时它被注入成主页主题色，见 editor/index.vue 的 accentStyle），
+   * 两处同令牌才会一起跟主题变，不会出现「按钮一个蓝、滑杆另一个蓝」。
+   * 只影响原生 type="range"：取色面板展开后的 SV / 色相 / 透明三条色条是自绘
+   * div（.studio-picker__*）不是滑杆输入框，渐变轨道不受这条影响。
+   */
+  accent-color: var(--st-accent-solid);
 }
 
 /* 色行：色号/吸管/色板单行；透明度见 --alpha。20260923-chenweihua */
