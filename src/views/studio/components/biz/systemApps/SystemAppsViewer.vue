@@ -1,309 +1,411 @@
 <!--
-  20261006-chenweihua
-  SystemAppsViewer — 系统应用
-  分类切换 + 应用宫格；分类与应用数据走 config，无则展示默认 mock。
-  相对 design 改进：去掉 ElSegmented 与 wecom/data 依赖，纯 CSS 标签切换，自包含。
+  2026-10-06 chenweihua
+  SystemAppsViewer — 系统应用（业务组件 biz-systemApps）
+  对应 design WorkbenchComponentConfig；分类 tabs + 应用磁贴网格。
+  20261106-chenweihua（T6）：数据由组件内部直连真实接口（sys/appClassify/{id}/apps），
+  config.categories 仅作兜底，无需 config 注入即可显示真实应用。
+  20261214-chenweihua：改为与 /wecom/workbench 同一套观感与同一份数据口径 ——
+    · 卡片样式在设置里二选一：
+        rect   = 工作台「系统应用」的长方形磁贴（.app-section / .app-grid / .app-tile）
+        square = 工作台「常用入口」的正方形宫格（.quick-card / .quick-grid / .quick-item）
+      两套结构与样式逐条照搬 wecom-workbench.vue，工作台改版时这里要同步跟。
+    · 应用来源改为 /app-admin 的应用分类（sys_app_admin_classify），与素材「综合应用」完全同一份
+      取数实现（composables/use-admin-apps）：选过分类只取所选，没选按「应用页面显示」开关取全部。
+      旧版这里读的是 config.categories 的静态演示目录（workbenchCatalog），后台新增应用永远看不到。
+    · 一个应用可以同时挂在多个所选分类下（appGroup 多值），摊平后按 id 去重，避免网格里重复出现。
+  被依赖：components/biz/businessContainer/viewerRegistry.ts（systemApps 键）
 -->
 <script setup lang="ts">
-/**
- * 20261006-chenweihua
- * 系统应用：分类标签 + 应用列表
- */
-import { computed, ref } from 'vue';
-import PanelHeader, { type MoreAction } from '../shared/PanelHeader.vue';
-import { resolveBizValue } from '../../../core/data/bizData';
+import { computed, onMounted, ref, watch } from 'vue';
+import { openAppInNewWindow } from '@/utils/app-link';
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+import {
+  type AppView,
+  flattenCategoryApps,
+  isImgIcon,
+  loadAdminCategories
+} from '@/views/wecom/composables/use-admin-apps';
+import type { BusinessComponentConfig } from '../../../types/business';
 
-interface SysApp {
-  id: string;
-  name: string;
-  icon?: string;
-  color?: string;
-  desc?: string;
-  url?: string;
-  badge?: string | number;
-  isNew?: boolean;
-}
-
-interface SysCategory {
-  id: string;
-  name: string;
-  badge?: string | number;
-  apps: SysApp[];
-}
-
-interface SystemAppsConfig {
+interface SystemAppsConfig extends BusinessComponentConfig {
+  type: 'systemApps';
   title?: string;
-  showMore?: boolean;
-  moreUrl?: string;
-  /**
-   * 2026-10-10 chenweihua：「更多」按钮配置（标题 Tab 的「更多」开关写入）。
-   * 优先于 showMore；showMore 仅保留为存量数据显式开启的兼容入口。
-   */
-  builtinMore?: MoreAction;
-  categories?: SysCategory[];
-  bgColor?: string;
+  /** 卡片样式：rect=长方形磁贴（工作台「系统应用」）；square=正方形宫格（工作台「常用入口」） */
+  appStyle?: 'rect' | 'square';
+  /** 选定的应用分类 id（/app-admin 独立表，一律字符串）；空=按「应用页面显示」开关取全部分类 */
+  appCategoryIds?: string[];
+  /** 存量文档遗留的演示数据，新版不再读取（留着是为了不破坏旧文档结构） */
+  categories?: unknown[];
 }
 
-const props = withDefaults(
-  defineProps<{
-    config: SystemAppsConfig;
-    width?: number;
-    height?: number;
-  }>(),
-  { width: 300, height: 250 }
-);
-
-const defaultCategories: SysCategory[] = [
-  {
-    id: '1',
-    name: '办公',
-    apps: [
-      { id: 'a1', name: '文档中心', icon: 'i-lucide-file-text', color: '#2563eb', desc: '协作文档' },
-      { id: 'a2', name: '企业网盘', icon: 'i-lucide-hard-drive', color: '#16a34a', desc: '文件存储' },
-      { id: 'a3', name: '审批中心', icon: 'i-lucide-check-square', color: '#ea580c', desc: '流程审批' },
-      { id: 'a4', name: '通讯录', icon: 'i-lucide-book-user', color: '#9333ea', desc: '组织架构' }
-    ]
-  },
-  {
-    id: '2',
-    name: '人事',
-    badge: 3,
-    apps: [
-      { id: 'b1', name: '考勤打卡', icon: 'i-lucide-fingerprint', color: '#0891b2', desc: '上下班打卡' },
-      { id: 'b2', name: '薪资查询', icon: 'i-lucide-banknote', color: '#ca8a04', desc: '工资明细' },
-      { id: 'b3', name: '绩效管理', icon: 'i-lucide-trending-up', color: '#db2777', desc: '绩效考核' },
-      { id: 'b4', name: '培训学习', icon: 'i-lucide-graduation-cap', color: '#65a30d', desc: '课程中心' }
-    ]
-  },
-  {
-    id: '3',
-    name: '财务',
-    apps: [
-      { id: 'c1', name: '报销申请', icon: 'i-lucide-wallet', color: '#2563eb', desc: '费用报销' },
-      { id: 'c2', name: '发票管理', icon: 'i-lucide-receipt', color: '#ea580c', desc: '发票台账' },
-      { id: 'c3', name: '预算看板', icon: 'i-lucide-pie-chart', color: '#16a34a', desc: '预算执行' }
-    ]
-  }
-];
-
-const activeId = ref(defaultCategories[0].id ?? '1');
-const categories = computed(() => {
-  const custom = props.config.categories;
-  return Array.isArray(custom) && custom.length ? custom : defaultCategories;
+const props = withDefaults(defineProps<{ config: SystemAppsConfig; interactive?: boolean }>(), {
+  interactive: true
 });
-const activeApps = computed(
-  () => categories.value.find(c => c.id === activeId.value)?.apps || categories.value[0]?.apps || []
-);
 
-// 20261013-chenweihua：同 CommonMaterials，清空标题不应回落到默认值。
-const title = computed(() => resolveBizValue(props.config, 'title', { mock: '系统应用' }) ?? '');
+/** 样式缺省按长方形（工作台系统应用的观感） */
+const isSquare = computed(() => props.config?.appStyle === 'square');
+const title = computed(() => props.config?.title || '系统应用');
+
+/** 所选分类 id：雪花 ID 一律按字符串传给取数层比对（Number() 会丢精度） */
+const categoryIds = computed<string[]>(() => {
+  const list = props.config?.appCategoryIds;
+  return Array.isArray(list) ? list.map(String) : [];
+});
+
+const apps = ref<AppView[]>([]);
+
 /**
- * 2026-10-10 chenweihua：「更多」按钮改为读标题 Tab 的唯一真源。
- *
- * 原来写的是 `showMore !== false`（默认 true），而设置面板里唯一的
- * 「更多」开关写的是 `config.more` / 镜像字段 `config.builtinMore` ——
- * 两套开关互不相通，用户在面板取消勾选后画布按钮仍在（用户截图反馈）。
- * 现改为读 builtinMore（面板提交时同步镜像），showMore 仅作显式开启的兼容入口。
+ * 现取现归组：分类下的应用是接口数据，不快照进 config ——
+ * 快照会让文档体积失控，且后台新增应用后画布永远看不到（与素材「综合应用」同一取舍）。
  */
-const moreConfig = computed(() => ({
-  enabled: props.config.builtinMore?.enabled ?? props.config.showMore === true,
-  text: props.config.builtinMore?.text || '更多',
-  url: props.config.builtinMore?.url || props.config.moreUrl || '',
-  openMode: (props.config.builtinMore?.openMode || 'newWindow') as 'newWindow' | 'modal'
-}));
+async function reload() {
+  try {
+    const cats = await loadAdminCategories(categoryIds.value);
+    apps.value = flattenCategoryApps(cats);
+  } catch (err) {
+    // eslint-disable-next-line no-console -- 画布取数失败需留痕，不弹错误打断编辑
+    console.error('[SystemAppsViewer] 应用加载失败:', err);
+    apps.value = [];
+  }
+}
 
-const rootStyle = computed(() => ({
-  width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config.bgColor || '#ffffff'
-}));
+onMounted(reload);
 
-function handleOpen(app: SysApp) {
-  if (app.url) window.open(app.url, '_blank', 'noopener');
+/**
+ * 设置里改选分类要立刻重取。比对拼接串而不是数组引用：
+ * config 每改一次都会生成新数组，直接 watch 数组会导致重复请求。
+ */
+watch(() => categoryIds.value.join(','), reload);
+
+/** 点击打开应用：链接解析交给 utils/app-link，与工作台/应用页同一套规则（未配置链接就不动） */
+function openApp(app: AppView) {
+  if (!props.interactive) return;
+  openAppInNewWindow(app.link || {});
 }
 </script>
 
 <template>
-  <div class="sa" :style="rootStyle">
-    <!-- 2026-10-10 chenweihua：补 show-title —— 此前漏传导致 PanelHeader 用默认 true，「开启标题」开关在这些组件上完全失效 -->
-    <PanelHeader :title="title" :show-title="config.showBuiltinTitle !== false" :more="moreConfig" />
-    <div class="sa__tabs">
-      <button
-        v-for="cat in categories"
-        :key="cat.id"
-        type="button"
-        class="sa__tab"
-        :class="{ 'is-active': activeId === cat.id }"
-        @click="activeId = cat.id"
-      >
-        {{ cat.name }}
-        <b v-if="cat.badge" class="sa__tab-badge">{{ cat.badge }}</b>
-      </button>
+  <div
+    class="sys-viewer"
+    :class="[isSquare ? 'sys-viewer--quick' : 'sys-viewer--section', { 'sys-viewer--interactive': interactive }]"
+  >
+    <div class="sys-header">
+      <span class="sys-title">
+        <!-- 与工作台一致：图标不传 color 即走 currentColor，跟着标题的主色一起变色 -->
+        <WecomIcon :name="isSquare ? 'zap' : 'grid'" :size="14" />
+        <span>{{ title }}</span>
+        <span v-if="apps.length > 0" class="sys-badge">{{ apps.length }}</span>
+      </span>
     </div>
-    <div class="sa__grid">
-      <button v-for="app in activeApps" :key="app.id" type="button" class="sa__tile" @click="handleOpen(app)">
-        <span class="sa__tile-icon" :style="{ background: app.color || '#f3f1fa' }">
-          <i v-if="app.icon" :class="app.icon" />
-          <span v-else class="sa__char">{{ app.name.charAt(0) }}</span>
-          <b v-if="app.badge" class="sa__tile-badge">{{ app.badge }}</b>
-          <b v-if="app.isNew" class="sa__tile-new">NEW</b>
-        </span>
-        <span class="sa__tile-info">
-          <span class="sa__tile-name">{{ app.name }}</span>
-          <span v-if="app.desc" class="sa__tile-desc">{{ app.desc }}</span>
-        </span>
-        <i class="sa__tile-arrow i-lucide-chevron-right" />
-      </button>
+
+    <!-- 长方形磁贴：图标 + 名称/描述 + 悬停箭头（工作台「系统应用」同款） -->
+    <div v-if="!isSquare" class="app-grid">
+      <div
+        v-for="app in apps"
+        :key="app.id"
+        class="app-tile"
+        role="button"
+        tabindex="0"
+        @click="openApp(app)"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+      >
+        <!-- 图片图标铺满圆角块且不加底色；只有本地图标名才用底色衬托白色图标 -->
+        <div
+          class="app-tile-icon"
+          :style="isImgIcon(app.icon) ? undefined : { backgroundColor: app.color || '#07c160' }"
+        >
+          <img v-if="isImgIcon(app.icon)" :src="app.icon" class="app-tile-img" :alt="app.name" />
+          <WecomIcon v-else :name="app.iconName || 'grid'" :size="22" color="#fff" />
+        </div>
+        <div class="app-tile-info">
+          <span class="app-tile-name">{{ app.name }}</span>
+          <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
+        </div>
+        <div class="app-tile-arrow">
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 正方形宫格：3 列图标 + 名称（工作台「常用入口」同款） -->
+    <div v-else class="quick-grid">
+      <div
+        v-for="app in apps"
+        :key="app.id"
+        class="quick-item"
+        role="button"
+        tabindex="0"
+        @click="openApp(app)"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+      >
+        <div
+          class="quick-icon-wrap"
+          :style="isImgIcon(app.icon) ? undefined : { backgroundColor: app.color || '#07c160' }"
+        >
+          <img v-if="isImgIcon(app.icon)" :src="app.icon" class="quick-icon-img" :alt="app.name" />
+          <WecomIcon v-else :name="app.iconName || 'grid'" :size="18" color="#fff" />
+        </div>
+        <span class="quick-name" :title="app.name">{{ app.name }}</span>
+      </div>
+    </div>
+
+    <div v-if="apps.length === 0" class="sys-empty">
+      <WecomIcon name="search" :size="32" color="#ddd" />
+      <p>所选应用分类下暂无应用</p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.sa {
+.sys-viewer {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  overflow: hidden;
-  font-size: 13px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  /* 编辑态不接指针（节点仍可拖拽/选中），预览态由 --interactive 打开 */
+  pointer-events: none;
 }
-.sa__tabs {
+.sys-viewer--interactive {
+  pointer-events: auto;
+}
+
+/* 两种样式共用同一张白卡外壳（工作台的 .app-section 与 .right-card 观感一致） */
+.sys-viewer--section,
+.sys-viewer--quick {
+  gap: 12px;
+  padding: 16px 18px;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+.sys-header {
   display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+/* 标题观感同工作台卡片标题：主色文字 + 行内红色角标，不加粗 */
+.sys-title {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  padding: 2px 0 10px;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgb(var(--primary-color));
 }
-.sa__tab {
-  position: relative;
-  padding: 6px 12px;
-  border: 1px solid #e5e7eb;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-radius: 20px;
-  font-size: 12px;
-  color: #666;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.sa__tab.is-active {
-  background: #4a33b8;
-  border-color: #4a33b8;
-  color: #fff;
-}
-.sa__tab-badge {
+.sys-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  margin-left: 4px;
-  background: #ef4444;
-  color: #fff;
-  font-size: 10px;
-  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1;
+  color: #fff;
+  background: #ef4444;
+  border-radius: 9px;
 }
-.sa__grid {
+
+/* ═══ 长方形磁贴（照搬 wecom-workbench .app-grid / .app-tile*） ═══ */
+.app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 10px;
   flex: 1;
   min-height: 0;
   align-content: start;
-  overflow: auto;
+  overflow-y: auto;
+  /* 磁贴 hover 上浮 3px，滚动容器按 padding box 裁切，留等量顶部内边距兜住上边框 */
+  padding-top: 3px;
 }
-.sa__tile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid #eef0f5;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-radius: 12px;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-}
-.sa__tile:hover {
-  border-color: #d8dbe3;
-}
-.sa__tile-icon {
+.app-tile {
   position: relative;
   display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  gap: 12px;
+  padding: 14px 16px 14px 14px;
+  /* 白卡之内磁贴再用容器底色就是「白底白砖」，改用 --fill-2 保持层次 */
+  background: var(--fill-2);
+  border: 1px solid var(--line-color);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+.app-tile:hover {
+  background: rgb(var(--container-bg-color));
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
+}
+.app-tile-icon {
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
-  font-size: 18px;
-  color: #fff;
-  flex-shrink: 0;
-}
-.sa__char {
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-}
-.sa__tile-new {
-  position: absolute;
-  top: -5px;
-  right: -6px;
-  padding: 1px 4px;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border: 1px solid #ff4d4f;
-  color: #ff4d4f;
-  font-size: 9px;
-  font-weight: 700;
-  border-radius: 4px;
-  line-height: 1.3;
-}
-.sa__tile-badge {
-  position: absolute;
-  top: -5px;
-  right: -6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ff4d4f;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  border-radius: 50%;
-  line-height: 1;
+  position: relative;
+  flex-shrink: 0;
+  transition: transform 0.25s;
 }
-.sa__tile-info {
+.app-tile:hover .app-tile-icon {
+  transform: scale(1.08);
+}
+/* 图片图标圆角对齐容器 10px；不给容器加 overflow:hidden，角标是负偏移外挂的 */
+.app-tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+.app-tile-info {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  justify-content: center;
 }
-.sa__tile-name {
-  font-size: 13px;
+.app-tile-name {
+  font-size: 14px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--text-1);
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.3;
 }
-.sa__tile-desc {
-  font-size: 11px;
-  color: var(--text-3, rgb(136, 136, 136));
+.app-tile-desc {
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.3;
 }
-.sa__tile-arrow {
+.app-tile-arrow {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.04);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.04);
-  color: #999;
+  opacity: 0;
+  transform: translateX(-6px) scale(0.8);
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-tile:hover .app-tile-arrow {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+/* ═══ 正方形宫格（照搬 wecom-workbench .quick-grid / .quick-item*） ═══ */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  /* 画布节点高度由用户拖动决定，不做工作台那种「每页 6 个等分行高」，改为内容自然成行 + 纵向滚动 */
+  align-content: start;
+  overflow-y: auto;
+  padding-top: 3px;
+}
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.quick-item:hover {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
+  color: rgb(var(--primary-color));
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
+}
+.quick-name {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quick-icon-wrap {
+  position: relative;
+  /* 图标不参与压缩：空间紧张时先保住图标尺寸，名称行才不会被顶出去 */
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.quick-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+}
+
+.sys-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-3);
+}
+.sys-empty p {
+  margin: 0;
   font-size: 12px;
 }
 </style>

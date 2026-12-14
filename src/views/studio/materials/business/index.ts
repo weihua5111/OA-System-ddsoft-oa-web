@@ -670,7 +670,9 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-app-window-mac',
     type: 'systemApps',
     category: 'biz',
-    defaultSize: { width: 300, height: 250 }
+    defaultSize: { width: 300, height: 250 },
+    // 20261214-chenweihua：默认长方形（工作台「系统应用」观感）；不指定分类 = 取全部已启用分类下的应用
+    config: { appStyle: 'rect', appCategoryIds: [] }
   },
   {
     key: 'biz.commonMaterials',

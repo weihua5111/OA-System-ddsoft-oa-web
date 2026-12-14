@@ -20,8 +20,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { type CarouselDetail, fetchCarouselById } from '@/service/api/carousel';
-import { type AppClassify, fetchGetAppClassifyTree } from '@/service/api/system/app-admin';
 import type { BusinessComponentConfig } from '../../../types/business';
+// 20261214-chenweihua：应用分类树下拉与素材「系统应用」共用一份实现
+import { useAppClassifyOptions } from './useAppClassifyOptions';
 import { useCarouselOptions } from './workbenchOptions';
 
 const props = defineProps<{ config: BusinessComponentConfig }>();
@@ -29,19 +30,11 @@ const emit = defineEmits<{ (e: 'commit', patch: Record<string, unknown>): void }
 
 const { options: carouselOptions, loading: carouselLoading, load: loadCarousels } = useCarouselOptions();
 
-/**
- * NTreeSelect 的选项模型。
- * 必须是 type 别名而不是 interface：naive-ui 的 TreeOption = TreeOptionBase & Record<string, unknown>，
- * interface 没有隐式索引签名，赋值会报 TS2322（同 app-classify.ts 里 ClassifyTreeOption 的坑）。
- */
-type ClassifyOption = {
-  key: string;
-  label: string;
-  children?: ClassifyOption[];
-};
-
-const categoryOptions = ref<ClassifyOption[]>([]);
-const categoryLoading = ref(false);
+const {
+  options: categoryOptions,
+  loading: categoryLoading,
+  load: loadCategories
+} = useAppClassifyOptions('AppsHubConfig');
 const syncing = ref(false);
 
 const cfg = () => props.config as Record<string, unknown>;
@@ -72,33 +65,6 @@ onMounted(() => {
   const id = carouselId.value;
   if (id !== null && !bannerImages.value.length) syncBanners(id);
 });
-
-/** getTree 已按 parentId 组好树，这里只把展示名与字符串 key 归一成 NTreeSelect 需要的形状 */
-function toOptions(nodes?: AppClassify[]): ClassifyOption[] {
-  return (nodes || [])
-    .filter(n => n && n.id !== undefined && n.id !== null)
-    .map(n => ({
-      key: String(n.id),
-      // 名称口径同 /app-admin：独立表以 groupName 为准，另两个字段是历史别名兜底
-      label: n.groupName || n.classifyName || n.classifyCode || String(n.id),
-      children: n.children?.length ? toOptions(n.children) : undefined
-    }));
-}
-
-/** 加载应用分类树（接口失败只让下拉空掉，不动文档里已选的 id） */
-async function loadCategories() {
-  categoryLoading.value = true;
-  try {
-    const { data, error } = await fetchGetAppClassifyTree();
-    categoryOptions.value = error ? [] : toOptions(data as AppClassify[]);
-  } catch (e) {
-    // eslint-disable-next-line no-console -- 取数失败要留现场
-    console.error('[AppsHubConfig] 加载应用分类失败', e);
-    categoryOptions.value = [];
-  } finally {
-    categoryLoading.value = false;
-  }
-}
 
 /** 轮播明细 → 宣传图地址：只收有图的帧，顺序沿用后台配置，跳转链接不带（内置宣传图本来也不可点） */
 function toBannerImages(detail?: CarouselDetail) {

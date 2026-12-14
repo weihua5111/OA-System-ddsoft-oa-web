@@ -19,19 +19,16 @@ import {
   fetchGetAllAppClassifyList,
   fetchGetClassifyApps
 } from '@/service/api/app-classify';
-import {
-  type App as AdminApp,
-  type AppClassify as AdminAppClassify,
-  fetchGetAppClassifyTree
-} from '@/service/api/system/app-admin';
-import { type AppOpenLink, openAppInNewWindow } from '@/utils/app-link';
+import { openAppInNewWindow } from '@/utils/app-link';
 import promoBanner1 from '@/assets/images/office-banner-1.jpg';
 import promoBanner2 from '@/assets/images/office-banner-2.jpg';
 import promoBanner3 from '@/assets/images/office-banner-3.jpg';
 import promoBanner4 from '@/assets/images/office-banner-4.jpg';
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import { $t } from '@/locales';
-import { fetchAppSimpleListShared } from '../composables/shared-request';
+// 20261214-chenweihua：/app-admin 同源取数（分类树 + appGroup 归组）已提取到 composable，
+// 与设计器素材「综合应用」「系统应用」共用一份实现，避免三处口径各写一遍。
+import { type AppView, type CategoryView, isImgIcon, loadAdminCategories } from '../composables/use-admin-apps';
 import WecomIcon from './WecomIcon.vue';
 
 /**
@@ -77,31 +74,7 @@ const promoBanners = computed(() => (props.banners.length ? props.banners : buil
 const searchQuery = ref('');
 const activeCategoryId = ref<string | null>(null);
 
-/** 应用统一展示模型（后端 AppEntity 字段 → 卡片模板字段，与工作台同一口径） */
-interface AppView {
-  id: string;
-  name: string;
-  desc: string;
-  color: string;
-  icon: string;
-  iconName: string;
-  /** 20261109-chenweihua：原始应用记录（仅 /app-admin 同源数据有），点击卡片时按【设置链接】打开 */
-  link?: AppOpenLink | null;
-}
-/** 分类视图模型（标题=分类名，icon=分类配置的图标编码） */
-interface CategoryView {
-  id: string;
-  name: string;
-  icon: string;
-  apps: AppView[];
-}
-
 const categories = ref<CategoryView[]>([]);
-
-/** 图标是否为图片地址（http(s)://、站内绝对路径、data:image）——与工作台同规则 */
-function isImgIcon(icon?: string): boolean {
-  return typeof icon === 'string' && /^(https?:\/\/|\/|data:image)/.test(icon);
-}
 
 /** 后端 AppEntity → 卡片展示模型 */
 function toAppView(a: ClassifyAppLink, index: number): AppView {
@@ -124,76 +97,15 @@ function applyCategories(cats: CategoryView[]) {
 }
 
 /**
- * 20261109-chenweihua：独立页改用 /app-admin 同源数据。
- * 分类来自 POST /sys/appAdminClassify/getTree（/app-admin 独立表 sys_app_admin_classify），
- * 应用来自 GET /sys/form/app/findSubscriptAppList，
- * 与 /app-admin 宫格视图一样按 app.appGroup（逗号分隔）归组；只要分类表单里
- * 「应用页面显示」已开启（showInApps='1'）就展示该分类，分类下暂时没挂应用也照常出现，
- * 也不走 /{id}/apps 的 category_id 口径（该列在存量数据里全为空，应用永远取不到）。
+ * 20261109-chenweihua：独立页改用 /app-admin 同源数据 —— 分类来自
+ * POST /sys/appAdminClassify/getTree，应用来自 /sys/form/app/list，按 app.appGroup 归组，
+ * 不走 /{id}/apps 的 category_id 口径（该列在存量数据里全为空，应用永远取不到）。
+ * 20261214-chenweihua：具体取数与归组实现移入 composables/use-admin-apps（三处共用一份口径）。
+ * props.categoryIds 非空 = 设计器素材选过分类，只取所选且忽略「应用页面显示」开关；
+ * 为空 = 按开关取全部启用分类，与本页改版前表现一致。
  */
-function flattenClassifyTree(nodes: AdminAppClassify[]): AdminAppClassify[] {
-  const flat: AdminAppClassify[] = [];
-  for (const node of nodes || []) {
-    if (node && node.id !== undefined && node.id !== null) {
-      flat.push(node);
-      if (node.children?.length) flat.push(...flattenClassifyTree(node.children));
-    }
-  }
-  return flat;
-}
-
-/** /sys/form/app/list 正常返回裸数组，兼容下部分环境包成 { data: [] } 的情况 */
-function unwrapAdminApps(data: unknown): AdminApp[] {
-  if (Array.isArray(data)) return data as AdminApp[];
-  const inner = (data as { data?: unknown } | null)?.data;
-  return Array.isArray(inner) ? (inner as AdminApp[]) : [];
-}
-
-/** /app-admin 应用模型 → 卡片模型；webIcon 是该页面实际用于卡片封面的字段 */
-function toAdminAppView(a: AdminApp, index: number): AppView {
-  const icon = a.webIcon || a.appIcon || '';
-  return {
-    id: String(a.id ?? `${a.appName ?? 'app'}-${index}`),
-    name: a.appName || '',
-    desc: a.appDescription || '',
-    // App 模型没有背景色字段，留空让卡片用默认主色
-    color: '',
-    icon,
-    iconName: icon && !isImgIcon(icon) ? icon : 'grid',
-    // 保留原始记录，点击时交给 utils/app-link 解析链接（与 /app-admin「查看」同一套规则）
-    link: a
-  };
-}
-
 async function loadCategoriesFromAppAdmin() {
-  // 20261109-chenweihua：这里用 /sys/form/app/list（不过滤 app_show_status），
-  // 不能用 findSubscriptAppList——后者后端写死只返回 app_show_status=1 的应用，
-  // 关闭「手机显示」的应用在分类下会算成 0 个，与 /app-admin 看到的对不上。
-  const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchAppSimpleListShared()]);
-  const tree: AdminAppClassify[] = treeRes.error ? [] : treeRes.data || [];
-  const apps = appRes.error ? [] : unwrapAdminApps(appRes.data);
-  // 20261214-chenweihua：设计器素材选过分类就只取所选（含没开「应用页面显示」的分类），没选才按开关取全部
-  const picked = props.categoryIds;
-  const cats: CategoryView[] = flattenClassifyTree(tree)
-    // 分类表单「应用页面显示」才是展示开关；后端 getTree 不过滤，因为 /app-admin 管理页
-    // 需要看到全部分类，所以只在这里按开关收口。String() 兼容历史数据里的数字 1。
-    .filter(c => (picked.length ? picked.includes(String(c.id)) : String(c.showInApps ?? '') === '1'))
-    .map(c => {
-      const id = String(c.id);
-      const matched = apps.filter(a =>
-        String(a.appGroup || '')
-          .split(',')
-          .map(s => s.trim())
-          .includes(id)
-      );
-      return {
-        id,
-        name: c.groupName || c.classifyName || c.classifyCode || id,
-        icon: c.icon || '',
-        apps: matched.filter(a => a.appName).map(toAdminAppView)
-      };
-    });
-  applyCategories(cats);
+  applyCategories(await loadAdminCategories(props.categoryIds));
 }
 
 async function loadCategories() {
