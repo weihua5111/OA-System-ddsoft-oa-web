@@ -425,6 +425,9 @@ function handleMore(action: MoreAction) {
  *   垫一层深色比加深整帧遮罩划算 —— 遮罩会把整张图一起压暗。
  * · 字号字重与下方列表行的 span.nop2__item-title 取同一档（14px / 500）并同样单行省略，
  *   整帧 140px，再用 18px 粗体加 12px 纵向内边距，色块会吃掉近三分之一高度。
+ * · 左右内边距 13px 让文字与下方列表标题在同一条竖线上：色块用负外边距铺到帧边缘，
+ *   而轮播帧与列表行的左缘都停在 body 的 16px 内边距上，列表标题再往里是
+ *   1px 行边框 + 12px 行内边距 = 13px，色块内照抄这个值即可。
  */
 .nop2__banner-title {
   font-size: 14px;
@@ -436,7 +439,7 @@ function handleMore(action: MoreAction) {
   align-self: stretch;
   margin-right: -20px;
   margin-left: -20px;
-  padding: 3px 20px;
+  padding: 3px 13px;
   background: rgba(0, 0, 0, 0.45);
 }
 .nop2__banner-time {
