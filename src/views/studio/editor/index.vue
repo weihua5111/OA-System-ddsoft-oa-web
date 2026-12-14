@@ -647,7 +647,8 @@ async function onPaste(mode: 'default' | 'here' = 'default') {
   const stackStep = anchor ? PASTE_OFFSET : clipboard.takeDefaultPasteOffset();
   const delta = pasteDelta(source.bounds, anchor, stackStep);
   const nodes = offsetNodes(remapClipboardNodes(source.nodes), delta.dx, delta.dy);
-  document.addComponents(nodes, mode === 'here' ? '粘贴到此处' : '粘贴');
+  // 超限整批拒绝：一个都不加，也就不选中
+  if (!document.addComponents(nodes, mode === 'here' ? '粘贴到此处' : '粘贴')) return;
   selection.set(nodes.map(n => n.id));
 }
 
@@ -660,7 +661,7 @@ function onDuplicateSelected() {
   if (!payload) return;
   clipboard.setPayload(payload);
   const nodes = offsetNodes(remapClipboardNodes(payload.nodes), PASTE_OFFSET, PASTE_OFFSET);
-  document.addComponents(nodes, '创建副本');
+  if (!document.addComponents(nodes, '创建副本')) return;
   selection.set(nodes.map(n => n.id));
 }
 
@@ -1552,24 +1553,33 @@ async function saveNow() {
 /**
  * 打开当前页永久预览链（新标签；可配菜单）。
  *
- * 20260930-chenweihua：预览页是全新上下文，只会重新拉服务端的
- * 已落库内容，内存里的预览快照跨标签不共享 —— 不等落库就打开，看到的是上一次落库的版本。
- * 但仍要保住弹窗手势：window.open 必须同步发起，await 之后再开会被拦截，
- * 所以先同步开一个空白窗占位，落库完成后再把地址写进去；没存成（服务器未确认）就关掉占位窗，
- * 并明确告诉用户「为什么没开」，不给他看一份内容不全的预览。
- * 占位窗不能带 noopener —— 带 noopener 时 window.open 返回 null，拿不到句柄就没法改地址；
- * 这里换成同源内部只读页，代价只是新标签能读到 window.opener，可以接受。
+ * 20260930-chenweihua：预览页是全新上下文，只会重新拉服务端的已落库内容，
+ * 内存里的预览快照跨标签不共享 —— 所以点击时要同步发起一次显式落库（协作场景还要求服务端立即压实）。
+ * 20261214-chenweihua：去掉「先开 about:blank 占位窗、落库后再把地址写进去」的写法，改为一次开到位。
+ *   占位窗的前提是「拿到句柄 + 改它的地址」这两步在任何浏览器、任何弹窗拦截设置下都成立，
+ *   实际并不成立：拦截器可能把标签开出来却只返回 null（也可能把这条延迟导航当成
+ *   「重定向自动开窗」挡掉，标签停在 about:blank），而落库后的兜底分支又会开一个真预览标签 ——
+ *   用户点一次就看到两个标签页，其中一个停在 about:blank。
+ *   同类坑在 business-table/index.vue 的 handleCreate 里已按同一结论修过
+ *   （「不再先开 about:blank 占位窗（会多出一个空白窗口）」）。
+ *   现在整个函数只有一次 window.open，且直接开真实地址：仍在点击的同步调用里发起，弹窗手势不丢；
+ *   落库在它背后 await，没存成就关掉这个标签并说明原因，与原先「取消预览 + 提示」的观感一致。
+ *   代价：预览标签要先加载 JS 再拉文档，一般晚于落库往返，极端情况下会读到上一次落库的版本 ——
+ *   那种情况底栏本来就有「保存未确认」的提示可依。
+ *   不带 noopener：需要句柄来关标签（带 noopener 时 window.open 直接返回 null）；
+ *   同源内部只读页，代价只是新标签能读到 window.opener，可以接受。
  */
 async function openPreview() {
   const id = projectId.value;
   if (!id) return;
-  const placeholder = window.open('about:blank', '_blank');
   const page = document.doc?.currentPageId ?? '';
   const path = studioPreviewPath(id, page || undefined);
-  // 显式落库（协作中会要求服务端立即压实），拿到服务器确认再开预览
+  // 参数只能有两个：window.open 的第三参会整体替换前两个，写成 'noopener,noreferrer'
+  // 等于把 URL 顶掉（第二参 '_blank' 是窗口名，不是 feature 串）。
+  const previewWin = window.open(path, '_blank');
   const saved = await flushToServer();
   if (!saved) {
-    placeholder?.close();
+    previewWin?.close();
     // 20261013-chenweihua：文案不再只说「保存未获服务器确认」。
     // 实测根因多为登录态失效（后端重启 ⇒ Redis 会话清空 ⇒ 内存里那张 access token
     // 后端不认 ⇒ 每个保存 4ms 内 401；一次点不动的窗口内 24 次 401、0 次成功）。
@@ -1581,11 +1591,8 @@ async function openPreview() {
       : '保存未获服务器确认，已取消预览：预览读的是服务器内容，现在打开会看到旧版本';
     return;
   }
-  if (placeholder && !placeholder.closed) placeholder.location.replace(path);
-  // 占位窗被拦截器吃掉时兜底；此时已落库，直接正常开窗即可
-  // 参数只能有两个：window.open 的第三参会整体替换前两个，写成 'noopener,noreferrer'
-  // 等于把 URL 顶掉（第二参 '_blank' 是窗口名，不是 feature 串）。
-  else window.open(path, '_blank');
+  // 已落库但标签没开出来 = 被弹窗拦截，给一句可操作的提示，不再另开第二个窗口
+  if (!previewWin) noticeText.value = '预览标签被浏览器拦截：请允许本站打开弹出窗口后重试';
 }
 
 /**
