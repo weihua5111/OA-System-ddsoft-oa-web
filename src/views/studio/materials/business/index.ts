@@ -290,7 +290,7 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
   },
   {
     key: 'biz.noticePanel2',
-    label: '公司公告(二)',
+    label: '通知公告',
     icon: 'i-lucide-bell-ring',
     type: 'noticePanel2',
     category: 'biz',
