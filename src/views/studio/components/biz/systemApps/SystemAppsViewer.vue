@@ -184,15 +184,14 @@ function openApp(app: AppView) {
   pointer-events: auto;
 }
 
-/* 两种样式共用同一张白卡外壳（工作台的 .app-section 与 .right-card 观感一致） */
+/* 20261214-chenweihua：卡片外壳（背景 / 圆角 / 描边 / 阴影）不在这里写死 ——
+   节点的 studio-node__body 已经套用右侧【样式】面板设置的填充、圆角、描边、阴影
+   （core/paint.ts 的 nodeVisualStyle），Viewer 再画一层会和用户设的圆角打架出现「双圆角」，
+   且用户在面板里改背景也看不到效果。这里只保留内边距与纵向布局。 */
 .sys-viewer--section,
 .sys-viewer--quick {
   gap: 12px;
   padding: 16px 18px;
-  background: rgb(var(--container-bg-color));
-  border: 1px solid var(--line-color);
-  border-radius: 14px;
-  box-shadow: var(--shadow-1);
 }
 
 .sys-header {

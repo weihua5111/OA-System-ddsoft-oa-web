@@ -59,6 +59,12 @@ interface BizMaterialMeta {
   category: 'shape' | 'biz';
   defaultSize: { width: number; height: number };
   /**
+   * 20261214-chenweihua：拖入时写进节点的默认圆角。
+   * 外观（背景/圆角/描边/阴影）统一由节点的 style + radius 承载，右侧【样式】面板随时可改，
+   * 素材若要「拖入就有圆角」只需给这个值，Viewer 侧不要再画一层卡片外壳（会和节点圆角冲突）。
+   */
+  radius?: number;
+  /**
    * 20261008-chenweihua：拖入时写进 props.config 的初始配置。
    * 缺省只写 `{ type }`，渲染侧靠自己兜默认值；登录页面这类「整页有默认文案」的组件
    * 必须带全量默认值 —— 否则画布上是一片空壳，设置面板也回显不出默认文案。
@@ -672,6 +678,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     category: 'biz',
     defaultSize: { width: 300, height: 250 },
     // 20261214-chenweihua：默认长方形（工作台「系统应用」观感）；不指定分类 = 取全部已启用分类下的应用
+    // 圆角挂在节点上（右侧【样式】面板可改），Viewer 侧不再自带卡片外壳
+    radius: 14,
     config: { appStyle: 'rect', appCategoryIds: [] }
   },
   {
@@ -736,6 +744,7 @@ function toMaterialItem(meta: BizMaterialMeta): MaterialItem {
         height: meta.defaultSize.height,
         name: meta.label,
         extra: {
+          ...(meta.radius == null ? {} : { radius: meta.radius }),
           props: {
             type: meta.type,
             config: { type: meta.type, ...(meta.config ?? {}) }
