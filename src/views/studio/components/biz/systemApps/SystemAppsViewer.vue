@@ -93,20 +93,31 @@ const TILE = { rect: { w: 240, h: 74 }, square: { w: 120, h: 100 } };
 const gridEl = ref<HTMLElement | null>(null);
 /** 一页可容纳的应用数 = 行数 × 列数；未完成首次测量前为 0 */
 const pageSize = ref(0);
+/** 网格渲染的行数，写进 grid-template-rows；首帧未测量时先按 1 行 */
+const gridRows = ref(1);
 /** 当前页码（从 1 开始） */
 const page = ref(1);
 
 const tileSize = computed(() => (isSquare.value ? TILE.square : TILE.rect));
 
-/** 反推行列数：取整公式与 CSS 的 repeat(auto-fill, <固定高>) 完全相同 */
+/**
+ * 按节点实测宽高反推行列数。
+ * 行数用 round 不用 floor：floor 会留下最多一整行的空白（分页上方那条空带就是这么来的），
+ * round 之后行高由 minmax(0, 1fr) 等分掉整块高度 —— 既不空着，也只比 100px 上下浮动一点，
+ * 不会把格子拉得很高。列数仍用 floor：列宽有下限，多塞一列应用名就挤断了。
+ */
 function measure() {
   const el = gridEl.value;
   if (!el) return;
   const { w, h } = tileSize.value;
   const cols = Math.max(1, Math.floor((el.clientWidth + GAP) / (w + GAP)));
-  const rows = Math.max(1, Math.floor((el.clientHeight - PAD_TOP + GAP) / (h + GAP)));
+  const rows = Math.max(1, Math.round((el.clientHeight - PAD_TOP + GAP) / (h + GAP)));
+  gridRows.value = rows;
   pageSize.value = cols * rows;
 }
+
+/** 行高交给实测行数等分，覆盖 CSS 里按内容成行的缺省值 */
+const gridRowsStyle = computed(() => ({ gridTemplateRows: `repeat(${gridRows.value}, minmax(0, 1fr))` }));
 
 /**
  * 节点在画布上随时可被拖动缩放、两种样式又是两个不同的 DOM，
@@ -178,7 +189,7 @@ function openApp(app: AppView) {
     </div>
 
     <!-- 长方形磁贴：图标 + 名称/描述 + 悬停箭头（工作台「系统应用」同款） -->
-    <div v-if="!isSquare" ref="gridEl" class="app-grid">
+    <div v-if="!isSquare" ref="gridEl" class="app-grid" :style="gridRowsStyle">
       <div
         v-for="app in shownApps"
         :key="app.id"
@@ -219,7 +230,7 @@ function openApp(app: AppView) {
     </div>
 
     <!-- 正方形宫格：竖向先摆满一列再换列，超出一页的应用翻页显示（工作台「常用入口」同款） -->
-    <div v-else ref="gridEl" class="quick-grid">
+    <div v-else ref="gridEl" class="quick-grid" :style="gridRowsStyle">
       <div
         v-for="app in shownApps"
         :key="app.id"
@@ -317,11 +328,10 @@ function openApp(app: AppView) {
 .app-grid {
   display: grid;
   /* 竖向优先（先摆满第一列再换第二列）：
-     · 行 —— 按节点高度自动铺，每行固定 74px = 上下内边距 28 + 图标 44 + 边框 2，
-       高度能放下几行，第一列就摆几个应用，摆满才往右换列，格子不会被拉伸；
+     · 行 —— 行数与行高由 measure() 按节点高度算出后用行内样式写死（基准 74px = 上下内边距 28 + 图标 44 + 边框 2），
+       高度能放下几行，第一列就摆几个应用，摆满才往右换列；
      · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 240px 并均分剩余宽度；
-       一页摆满后余下的应用走底部分页，网格自身不再滚动（每页容量由 measure() 实测得出）。 */
-  grid-template-rows: repeat(auto-fill, 74px);
+       一页摆满后余下的应用走底部分页，网格自身不再滚动。 */
   grid-auto-flow: column;
   grid-auto-columns: minmax(240px, 1fr);
   gap: 10px;
@@ -429,11 +439,11 @@ function openApp(app: AppView) {
 .quick-grid {
   display: grid;
   /* 竖向优先（先摆满第一列再换第二列），与长方形磁贴同一套规则：
-     · 行 —— 按节点高度自动铺，每行固定 100px = 上下内边距 8 + 图标 48 + 图标与名称间距 6 + 名称两行 36，
-       节点高度能放下几行，第一列就摆几个应用，摆满才往右换列，格子不会被拉伸；
+     · 行 —— 行数与行高由 measure() 按节点高度算出后用行内样式写死
+       （基准 100px = 上下内边距 8 + 图标 48 + 图标与名称间距 6 + 名称两行 36），
+       节点高度能放下几行，第一列就摆几个应用，摆满才往右换列；
      · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 120px（一行约 8 个字）并均分剩余宽度；
-       一页摆满后余下的应用走底部分页，网格自身不再滚动（每页容量由 measure() 实测得出）。 */
-  grid-template-rows: repeat(auto-fill, 100px);
+       一页摆满后余下的应用走底部分页，网格自身不再滚动。 */
   grid-auto-flow: column;
   grid-auto-columns: minmax(120px, 1fr);
   gap: 10px;
@@ -498,14 +508,15 @@ function openApp(app: AppView) {
   display: block;
 }
 
-/* 分页控件：照搬工作台「常用入口」的 .quick-pagination，尺寸/配色/禁用态保持一致 */
+/* 分页控件：照搬工作台「常用入口」的 .quick-pagination，尺寸/配色/禁用态保持一致。
+   与宫格之间的间距由 .sys-viewer 的 gap:12px 负责，这里不再叠 margin，
+   整块高度就是按钮的 26px —— 宫格下方不会再多出一条空带。 */
 .sys-pagination {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-top: 12px;
 }
 .sys-page-btn {
   width: 26px;
