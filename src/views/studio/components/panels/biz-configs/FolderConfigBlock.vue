@@ -185,11 +185,18 @@ function onViewChange(val: 'list' | 'grid') {
       与【工作台设置-常用资料】同一份数据口径：这里留空时，预览直接跟随工作台已配置的资料与布局。
     </p>
 
+    <!--
+      20261215-chenweihua：必须显式抬高层级。本设置弹窗（.studio-cheat-sheet）overlay 是 z-index 12000，
+      naive-ui 弹窗默认层级远低于它，选择文件框会被压在设置弹窗下面完全点不到；
+      取 12500 —— 高于设置弹窗、低于 config-block.css 里抬到 13000 的下拉/取色面板，
+      保证选择框内部的「文件类型」下拉与分页选择仍能被点开。
+    -->
     <FileSelector
       v-model="showFileSelector"
       title="选择常用资料"
       :allow-folder="true"
       :allow-multiple="true"
+      :z-index="12500"
       @confirm="onMaterialConfirm"
     />
   </div>

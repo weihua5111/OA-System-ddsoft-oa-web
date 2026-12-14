@@ -31,11 +31,18 @@ const props = withDefaults(
     allowMultiple?: boolean;
     /** 弹窗标题 */
     title?: string;
+    /**
+     * 20261215-chenweihua：弹层层级。默认不传，沿用 naive-ui 自己的层级；
+     * 仅当宿主本身是高层级浮层（如页面设计器悬浮工作条的设置弹窗 z-index 12000）时需要显式抬高，
+     * 否则本弹窗会被宿主浮层盖住、点不了。
+     */
+    zIndex?: number;
   }>(),
   {
     allowFolder: false,
     allowMultiple: false,
-    title: ''
+    title: '',
+    zIndex: undefined
   }
 );
 
@@ -432,7 +439,14 @@ watch(dialogVisible, val => {
 </script>
 
 <template>
-  <NModal v-model:show="dialogVisible" preset="dialog" :title="dialogTitle" style="width: 900px" :mask-closable="false">
+  <NModal
+    v-model:show="dialogVisible"
+    preset="dialog"
+    :title="dialogTitle"
+    style="width: 900px"
+    :mask-closable="false"
+    :z-index="props.zIndex"
+  >
     <!-- 搜索和筛选 -->
     <div class="selector-toolbar">
       <NInput
