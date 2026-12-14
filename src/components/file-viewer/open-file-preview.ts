@@ -445,7 +445,7 @@ function openInPagePreview(opts: OpenFilePreviewOptions): void {
   // state 改了却没人渲染，用户看到的就是「点了文件没反应」。等一轮，仍挂不上就明说，
   // 不要静默 —— 静默正是「偶发不预览、刷新才好」最大的迷惑来源。
   if (!isFilePreviewHostMounted()) {
-    void waitForFilePreviewHost().then(() => {
+    waitForFilePreviewHost().then(() => {
       if (!isFilePreviewHostMounted() && state.show) {
         // 20261215-chenweihua：弹层既然渲染不出来，就把这份 show 一起收掉 ——
         // openFilePreview 现在以 state.show 为准判断「站内弹层这条通道已经占用」，
