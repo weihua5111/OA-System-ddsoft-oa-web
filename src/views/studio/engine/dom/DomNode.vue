@@ -480,6 +480,27 @@ function applyTokenBindings(style: Record<string, string>): Record<string, strin
   return applyTokenPaintToCss(style, resolveTokenPaint(bindings, collections, documentStore.tokenMode));
 }
 
+/**
+ * 节点是否设了「盒外」阴影（右侧【效果】分组 → style.shadow）。
+ *
+ * 为什么要单独问这一次、并落到 class 上：
+ * .studio-node 带 contain: layout style paint，paint containment 相当于给节点盒加了一层
+ * overflow:clip，它裁掉的是「后代画到盒外的墨迹」；而外阴影正是 .studio-node__body 盒外的
+ * box-shadow —— 画在盒内就等于永远被自己的节点盒裁掉。业务节点悬停时 is-biz-toolbar-open
+ * 会临时去掉 paint containment，阴影这才冒出来，用户看到的现象就是「【效果】要鼠标经过才生效」。
+ * 解法见 studio.css 的 .studio-node.is-shadow-bleed：给真的设了外阴影的节点常态解除 paint。
+ *
+ * 判定只看 style.shadow 的层数，不复用 visualStyle() 的结果：后者每帧要做 token 覆写与命名
+ * 文本样式合并，为拿一个布尔值再算一遍不划算。而 paint.ts 里 body 的 boxShadow 只有两个来源
+ * —— style.shadow（盒外，会被裁）与 style.innerShadow 加 inset 前缀（盒内，不受裁切），
+ * 文本样式字段表（core/text/styles.ts 的 PAYLOAD_KEYS）不含 shadow，变量覆写
+ * （applyTokenPaintToCss）也只处理填充/描边/文本/圆角/间距，所以 style.shadow 就是完备判据。
+ * 20261214-chenweihua
+ */
+function hasOuterShadow(): boolean {
+  return (props.node.style?.shadow?.length ?? 0) > 0;
+}
+
 // eslint-disable-next-line complexity -- 多节点类型视觉样式聚合（文档 D-11），拆分即改渲染结构。20261007
 function visualStyle(): Record<string, string> {
   // 命名文本样式作底，节点 style 覆盖。20260923-chenweihua（P3-T39-02）
@@ -3197,6 +3218,8 @@ function onListSubEnter(index: number) {
         'is-list-menu-open': listMenuOpen >= 0 || selectMenuOpen,
         // 业务容器悬停工具条伸出盒外：解除 paint containment。20261006-chenweihua
         'is-biz-toolbar-open': isBizNode() && showBizToolbar,
+        // 设了外阴影：常态解除 paint containment，否则阴影被节点盒自身裁掉。20261214-chenweihua
+        'is-shadow-bleed': hasOuterShadow(),
         'is-frame-label': Boolean(frameLabelChrome()),
         'is-mask': isActiveMask(node),
         'is-frame': node.type === 'frame',

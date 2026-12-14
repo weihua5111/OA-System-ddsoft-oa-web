@@ -5534,6 +5534,27 @@ textarea.studio-input,
   overflow: visible;
 }
 
+/*
+ * 节点设了【效果】外阴影：常态解除 paint containment。20261214-chenweihua
+ *
+ * 盒外阴影是 .studio-node__body 画到盒子外面的 box-shadow，而 .studio-node 默认
+ * contain: layout style paint —— paint containment 会像 overflow:clip 那样把后代伸到
+ * 盒外的墨迹裁掉，于是阴影平时看不见，只有业务节点悬停（.is-biz-toolbar-open 临时去掉
+ * paint）时才闪现，表现为「效果要鼠标经过才生效」。这里为真的设了外阴影的节点常态留出口。
+ *
+ * 只去掉 paint，layout/style 隔离保留：绝对/固定定位后代的 containing block 由 layout
+ * containment 继续提供，素材里的弹层遮罩（如 .tp__mask: position:fixed; inset:0）不会因为
+ * 这一步改挂到视口上。isolation 用来补回 paint containment 顺带建立的层叠上下文，
+ * 否则节点内的高 z-index 后代（同上遮罩）会越出本节点去和兄弟节点抢绘制顺序。
+ * 内容本身仍被 .studio-node__body 的 overflow:hidden 裁住，不会因为这个类而溢出。
+ * 代价只有「该节点真的画了阴影」时重绘范围变大，与上面 is-list-menu-open、
+ * is-biz-toolbar-open 是同一套取舍。
+ */
+.studio-node.is-shadow-bleed {
+  contain: layout style;
+  isolation: isolate;
+}
+
 /* 画框名条伸出盒外。20260922-chenweihua */
 .studio-node.is-frame-label {
   contain: layout style;
