@@ -39,6 +39,8 @@ import NoticeColumnConfigBlock from './biz-configs/NoticeColumnConfigBlock.vue';
 import SystemAppsConfigBlock from './biz-configs/SystemAppsConfigBlock.vue';
 import QuickEntryConfigBlock from './biz-configs/QuickEntryConfigBlock.vue';
 import CommonMaterialsConfigBlock from './biz-configs/CommonMaterialsConfigBlock.vue';
+// 20261214-chenweihua：通知公告（noticePanel2）专属设置块（后台轮播图 + 信息栏目取数）
+import NoticePanel2ConfigBlock from './biz-configs/NoticePanel2ConfigBlock.vue';
 // 2026-10-06 chenweihua-批次3：办事通专属配置块（对齐 design/BanShiTongConfig.vue）
 import BanShiTongConfigBlock from './biz-configs/BanShiTongConfigBlock.vue';
 // 2026-10-07 chenweihua-B3P10：轮播面板/思维导图专属配置块（对齐 design CarouselPanelViewer / MindMapViewer props）
@@ -104,7 +106,7 @@ const typeLabel = computed(() => {
     newsPanel: '新闻面板',
     newsPanel2: '新闻面板2',
     noticePanel: '公告面板',
-    noticePanel2: '公告面板2',
+    noticePanel2: '通知公告',
     calendar: '日历',
     calendar1: '日历1',
     calendar2: '日历2',
@@ -237,6 +239,13 @@ function patchConfig(patch: Record<string, unknown>) {
     </template>
     <template v-else-if="bizType === 'noticeColumn'">
       <NoticeColumnConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!--
+      20261214-chenweihua：素材「通知公告」（noticePanel2）此前没有专属设置块，点【设置】只有通用项。
+      现补上后台轮播图绑定 + 信息栏目多选，交互与 /svc/basic?menu=workbench 的信息栏目设置一致。
+    -->
+    <template v-else-if="bizType === 'noticePanel2'">
+      <NoticePanel2ConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <template v-else-if="bizType === 'systemApps'">
       <SystemAppsConfigBlock :config="firstConfig" @commit="patchConfig" />

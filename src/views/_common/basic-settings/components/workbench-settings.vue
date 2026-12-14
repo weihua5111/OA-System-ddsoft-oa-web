@@ -17,10 +17,8 @@ import {
   NSelect,
   NSwitch,
   NTag,
-  // 信息栏目存在「父级—子级—子子级」的层级，用框架的 NTreeSelect（树形下拉）承载，
-  // 数据模型为 TreeOption（key/label/children/disabled/isLeaf）。
+  // 信息栏目存在「父级—子级—子子级」的层级，用框架的 NTreeSelect（树形下拉）承载。
   NTreeSelect,
-  type TreeOption,
   type UploadFileInfo,
   useMessage
 } from 'naive-ui';
@@ -28,7 +26,13 @@ import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchActiveCarousels } from '@/service/api/carousel';
 // 20261105-chenweihua：request 包装器对 data 推断为 any，接口返回需显式断言为契约类型，
 // 否则下游 lambda 参数会触发 TS7006（隐式 any）
-import { type AppClassify, fetchGetAllAppClassifyList } from '@/service/api/app-classify';
+// 20261214-chenweihua：组树逻辑上移到 app-classify（设计器「通知公告」素材要复用同一口径）
+import {
+  type AppClassify,
+  type ClassifyTreeOption,
+  buildClassifyTree,
+  fetchGetAllAppClassifyList
+} from '@/service/api/app-classify';
 // 20261118-chenweihua：常用应用/系统应用改绑 /app-admin 的应用（与 /app-admin 列表同一接口）
 import { type App, fetchGetAppSimpleList } from '@/service/api/system/app-admin';
 import { fileFolders, fileList } from '@/service/api/filemanager';
@@ -97,7 +101,7 @@ const carouselLoading = ref(false);
 // ══════════════════════════════════════════════════════════════
 
 /** 信息栏目分类树（业务类型=信息，含子分类层级） */
-const noticeColumnTree = ref<TreeOption[]>([]);
+const noticeColumnTree = ref<ClassifyTreeOption[]>([]);
 /** 信息栏目分类下拉加载中 */
 const classifyLoading = ref(false);
 
@@ -111,28 +115,6 @@ const materialNameMap = ref<Record<string, string>>({});
 const showFileSelector = ref(false);
 
 /**
- * 20261202-chenweihua：旧集市下线时 /hhy/business-type 整套后端接口一起砍掉了，
- * 分类表 businessType 字段实际存的就是中文名（"信息"/"首页应用"），直接名字匹配即可，
- * 不需要再调已下线的 business-type 字典来做 name→code 映射。
- */
-/** 判断分类是否属于指定业务类型（直接中文名匹配） */
-function matchBusinessType(businessType: unknown, name: string): boolean {
-  const v = String(businessType ?? '');
-  return v === name;
-}
-
-/** 分类节点的公共形状：后端既可能返回嵌套 children，也可能返回平铺 parentId，两者都要能吃下 */
-interface ClassifyNode {
-  id: number | string;
-  parentId?: number | string | null;
-  name?: string;
-  businessType?: string;
-  status?: number;
-  sort?: number;
-  children?: ClassifyNode[];
-}
-
-/**
  * 后端 id → 树节点 key（字符串）
  * id 是雪花 ID，后端用 ToStringSerializer 序列化成字符串，这里不能再 Number()（会丢精度）；
  * null / undefined 统一收敛成空串，由调用方决定「跳过」还是「按根级处理」。
@@ -140,65 +122,6 @@ interface ClassifyNode {
 function keyOf(id: unknown): string {
   const s = String(id ?? '');
   return s === 'undefined' || s === 'null' ? '' : s;
-}
-
-/**
- * 分类列表 → 树形下拉数据（按业务类型裁剪）
- *
- * 规则：
- * 1. 先把「嵌套 children」与「平铺 parentId」两种返回形态统一摊平成 id→节点、parentId→子节点集，
- *    保证无论后端怎么给都能还原出完整层级；
- * 2. 业务类型判定沿层级向下继承：父级命中则该分支整体可选（子分类通常不再单独标业务类型）；
- *    父级未命中但子孙命中时，父级仍出现在树里，但置 disabled 只作层级容器；
- * 3. 禁用分类（status=0）整支剔除；同级按 sort 升序。
- */
-function buildClassifyTree(raw: ClassifyNode[], businessName: string): TreeOption[] {
-  const nodeMap = new Map<string, ClassifyNode>();
-  const collect = (list: ClassifyNode[]) => {
-    list.forEach(n => {
-      if (!n) return;
-      const key = keyOf(n.id);
-      if (!key) return;
-      if (!nodeMap.has(key)) nodeMap.set(key, n);
-      if (Array.isArray(n.children) && n.children.length) collect(n.children);
-    });
-  };
-  collect(raw);
-
-  const childMap = new Map<string, ClassifyNode[]>();
-  const roots: ClassifyNode[] = [];
-  nodeMap.forEach(n => {
-    const pk = String(n.parentId ?? '');
-    // parentId 为空/0 或指向不存在的节点（数据被删）时按根处理，避免整支丢失
-    if (!pk || pk === '0' || !nodeMap.has(pk)) roots.push(n);
-    else {
-      const arr = childMap.get(pk);
-      if (arr) arr.push(n);
-      else childMap.set(pk, [n]);
-    }
-  });
-
-  const bySort = (a: ClassifyNode, b: ClassifyNode) => (a.sort ?? 0) - (b.sort ?? 0);
-  const walk = (node: ClassifyNode, inherited: boolean): TreeOption | null => {
-    if (node.status === 0) return null;
-    const key = String(node.id);
-    const selectable = inherited || matchBusinessType(node.businessType, businessName);
-    const kids = (childMap.get(key) || [])
-      .slice()
-      .sort(bySort)
-      .map(c => walk(c, selectable));
-    const children = kids.filter((x): x is TreeOption => x !== null);
-    if (!selectable && !children.length) return null;
-    const opt: TreeOption = { key, label: node.name || key, disabled: !selectable };
-    if (children.length) opt.children = children;
-    return opt;
-  };
-
-  return roots
-    .slice()
-    .sort(bySort)
-    .map(r => walk(r, false))
-    .filter((x): x is TreeOption => x !== null);
 }
 
 /** 加载信息栏目分类树（GET 全量分类，本地按业务类型=信息裁剪） */

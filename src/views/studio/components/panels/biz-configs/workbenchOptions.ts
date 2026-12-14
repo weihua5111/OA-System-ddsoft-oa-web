@@ -10,6 +10,13 @@
 import { ref } from 'vue';
 import type { CarouselDetail } from '@/service/api/carousel';
 import { fetchActiveCarousels } from '@/service/api/carousel';
+// 20261214-chenweihua：信息栏目下拉与工作台设置 / 信息中心配置同源（GET 全量应用分类 + 本地组树）
+import {
+  type AppClassify,
+  type ClassifyTreeOption,
+  buildClassifyTree,
+  fetchGetAllAppClassifyList
+} from '@/service/api/app-classify';
 // 20261106-chenweihua（T6）：预览静态目录迁出 wecom/data.ts，见 ./workbenchCatalog（自包含静态数据）
 import { materialList, quickAppList, workbenchCategories } from './workbenchCatalog';
 import type { MaterialItem, QuickApp, WorkbenchCategory } from './workbenchCatalog';
@@ -103,6 +110,35 @@ export function useCarouselOptions() {
   }
 
   return { options, loading, load };
+}
+
+/**
+ * 组合式函数：加载「信息栏目」分类树（业务类型=信息 的应用分类，含子栏目层级）。
+ *
+ * 20261214-chenweihua：供设计器「通知公告」素材设置面板使用，数据口径与
+ * /svc/basic?menu=workbench 的信息栏目多选、/info/system/config 的栏目选择完全一致：
+ * 都取 GET /sys/appClassify/list 全量分类，再用 buildClassifyTree 按业务类型「信息」裁剪。
+ * 必须用不分页的 GET：POST /list 是分页接口，分类一多「信息」栏目会整块丢失。
+ */
+export function useInfoColumnTree() {
+  const tree = ref<ClassifyTreeOption[]>([]);
+  const loading = ref(false);
+
+  async function load() {
+    loading.value = true;
+    try {
+      const { data, error } = await fetchGetAllAppClassifyList();
+      if (error) return;
+      tree.value = buildClassifyTree((data || []) as AppClassify[], '信息');
+    } catch (e) {
+      // eslint-disable-next-line no-console -- 配置面板加载信息栏目失败需输出调试信息
+      console.error('[workbenchOptions] 加载信息栏目分类失败', e);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  return { tree, loading, load };
 }
 
 /* design 契约 id 列表 -> studio viewer 扁平数据映射 */

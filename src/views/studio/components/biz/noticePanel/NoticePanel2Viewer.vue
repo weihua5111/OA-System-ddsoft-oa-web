@@ -3,6 +3,8 @@
   NoticePanel2Viewer — 公告中心
   轮播公告 + 折叠公告列表（重要标记/附件）
   20261214-chenweihua: 去掉标题栏右侧的「全部/重要/普通」筛选条（用户要求不要）。
+  20261214-chenweihua: 顶部轮播可绑定后台轮播图（图片背景 + 链接跳转），列表可绑定信息栏目（真实文章）；
+                      帧数为 0 时整块轮播不渲染，idx 越界统一走 cur 兜底。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
@@ -11,6 +13,8 @@
  * 公告中心：轮播 + 折叠列表
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+// 20261214-chenweihua：轮播帧可配置跳转链接，外链统一走协议白名单
+import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 import { resolveBizList } from '../../../core/data/bizData';
@@ -22,9 +26,24 @@ interface TopNotice {
   type: string;
   color1: string;
   color2: string;
+  /**
+   * 20261214-chenweihua：设置面板绑定后台轮播图后写入图片地址。
+   * 有值 → 该帧渲染图片背景（渐变兜底不再使用），图标/徽章/标题/时间按需隐藏；
+   * 无值 → 维持原来的渐变文案帧。
+   */
+  image?: string;
+  /** 点击跳转地址（轮播明细 linkUrl），为空则整帧不可点 */
+  url?: string;
+  /** 打开方式：'new' 新窗口，其余当前窗口 */
+  openMode?: string;
 }
 interface Notice {
-  id: number;
+  /**
+   * 20261214-chenweihua：改为 number | string。
+   * 后台文章 id 是雪花 ID（字符串，Number() 会丢精度），写进 config 后这里的折叠展开
+   * 靠 id 全等比对，必须保持字符串原样，不能强转数字。
+   */
+  id: number | string;
   title: string;
   content: string;
   dept: string;
@@ -119,10 +138,16 @@ const defaultNotices: Notice[] = [
 ];
 
 const idx = ref(0);
-const openId = ref<number | null>(1);
+const openId = ref<number | string | null>(1);
 const downloadLogs = ref<string[]>([]);
 
 const banners = computed(() => resolveBizList<TopNotice>(props.config, 'topNotices', { mock: defaultBanners }));
+/**
+ * 20261214-chenweihua：当前帧统一从这里取，不再在模板里直接 banners[idx]。
+ * 设置面板改绑轮播图 / 清空栏目会实时改写 config，帧数可能变少，
+ * 越界时（idx >= length）直接取会抛 undefined 读属性，画布整块白掉。
+ */
+const cur = computed<TopNotice | null>(() => banners.value[idx.value] ?? banners.value[0] ?? null);
 const notices = computed(() => resolveBizList<Notice>(props.config, 'notices', { mock: defaultNotices }));
 const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 6000);
 const title = computed(() => props.config?.title || '公告中心');
@@ -138,9 +163,41 @@ function slide(delta: number) {
   idx.value = (idx.value + delta + len) % len;
 }
 
+/**
+ * 20261214-chenweihua：绑定后台轮播图的帧走图片背景，未绑定的帧维持渐变。
+ * 图片上压一层半透明黑，保证白色文案（徽章/标题/时间）在任何底图上都可读。
+ */
+function slideStyle(b: TopNotice) {
+  if (b.image) {
+    // 地址里的引号/反斜杠会被 url("...") 截断，先剔除，防止整条 background 被改写
+    const src = b.image.replace(/["\\]/g, '');
+    return {
+      background: `linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url("${src}") center / cover no-repeat`
+    };
+  }
+  return { background: `linear-gradient(135deg, ${b.color1} 0%, ${b.color2} 100%)` };
+}
+
+/**
+ * 点击轮播帧：与工作台 / 服务大厅横幅同一口径 ——
+ * 链接来自后台轮播配置，javascript:/data: 载荷点击即执行，跳转前统一过协议白名单，
+ * 不在白名单（resolveSafeUrl 返回空串）时静默忽略。
+ */
+function openSlide(b: TopNotice) {
+  if (!b.url) return;
+  if (b.openMode === 'new') {
+    safeOpenUrl(b.url);
+    return;
+  }
+  const safe = resolveSafeUrl(b.url);
+  if (safe) window.location.href = safe;
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
   timer = setInterval(() => {
+    // 清空轮播（config.topNotices = []）后帧数为 0，取模会得 NaN，这里直接跳过
+    if (!banners.value.length) return;
     idx.value = (idx.value + 1) % banners.value.length;
   }, autoPlayMs.value);
 });
@@ -148,7 +205,7 @@ onBeforeUnmount(() => {
   if (timer) clearInterval(timer);
 });
 
-function toggle(id: number) {
+function toggle(id: number | string) {
   openId.value = openId.value === id ? null : id;
 }
 function handleDownload(file: string) {
@@ -169,19 +226,46 @@ function handleMore(action: MoreAction) {
       <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
     </div>
     <div class="nop2__body">
-      <div class="nop2__carousel">
-        <button class="nop2__arrow nop2__arrow--prev" type="button" aria-label="上一张" @click="slide(-1)">‹</button>
-        <button class="nop2__arrow nop2__arrow--next" type="button" aria-label="下一张" @click="slide(1)">›</button>
+      <!--
+        20261214-chenweihua：轮播帧改为可绑定后台轮播图（设置面板写回 config.topNotices）。
+        帧数为 0（清空轮播图 / 该轮播无图片）时整块不渲染，与工作台卡片同一处理；
+        只剩 1 帧时左右箭头和指示点没有意义，一并隐藏。
+      -->
+      <div v-if="cur" class="nop2__carousel">
+        <button
+          v-if="banners.length > 1"
+          class="nop2__arrow nop2__arrow--prev"
+          type="button"
+          aria-label="上一张"
+          @click="slide(-1)"
+        >
+          ‹
+        </button>
+        <button
+          v-if="banners.length > 1"
+          class="nop2__arrow nop2__arrow--next"
+          type="button"
+          aria-label="下一张"
+          @click="slide(1)"
+        >
+          ›
+        </button>
         <div
           class="nop2__slide"
-          :style="{ background: `linear-gradient(135deg, ${banners[idx].color1} 0%, ${banners[idx].color2} 100%)` }"
+          :class="{ 'nop2__slide--link': !!cur.url }"
+          :style="slideStyle(cur)"
+          :role="cur.url ? 'button' : undefined"
+          :tabindex="cur.url ? 0 : undefined"
+          @click="openSlide(cur)"
+          @keydown.enter="openSlide(cur)"
         >
-          <i class="nop2__banner-icon i-lucide-megaphone" />
-          <span class="nop2__badge">{{ banners[idx].type }}</span>
-          <div class="nop2__banner-title">{{ banners[idx].title }}</div>
-          <div class="nop2__banner-time">{{ banners[idx].time }}</div>
+          <!-- 图片帧不再叠内置喇叭图标，渐变帧维持原样 -->
+          <i v-if="!cur.image" class="nop2__banner-icon i-lucide-megaphone" />
+          <span v-if="cur.type" class="nop2__badge">{{ cur.type }}</span>
+          <div v-if="cur.title" class="nop2__banner-title">{{ cur.title }}</div>
+          <div v-if="cur.time" class="nop2__banner-time">{{ cur.time }}</div>
         </div>
-        <div class="nop2__dots">
+        <div v-if="banners.length > 1" class="nop2__dots">
           <button
             v-for="(b, i) in banners"
             :key="`dot-${b.id}`"
@@ -286,6 +370,10 @@ function handleMore(action: MoreAction) {
   width: 36px;
   height: 36px;
   opacity: 0.35;
+}
+/* 20261214-chenweihua：绑定后台轮播图且配了链接的帧才可点，光标提示要跟着链接走 */
+.nop2__slide--link {
+  cursor: pointer;
 }
 .nop2__badge {
   display: inline-flex;

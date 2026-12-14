@@ -143,6 +143,97 @@ export function fetchGetAllAppClassifyList() {
 }
 
 /**
+ * 分类树形下拉的节点（20261214-chenweihua）
+ * 字段结构与 naive-ui 的 TreeOption 兼容，可直接喂给 NTreeSelect 的 data。
+ * 这里不复用 naive-ui 的类型，是为了不让 service 层反向依赖 UI 库。
+ */
+export interface ClassifyTreeOption {
+  key: string;
+  label: string;
+  disabled?: boolean;
+  children?: ClassifyTreeOption[];
+}
+
+/**
+ * 雪花 ID → 字符串 key
+ * id 后端用 ToStringSerializer 序列化成字符串，这里不能再 Number()（会丢精度）；
+ * null / undefined 统一收敛成空串，由调用方决定「跳过」还是「按根级处理」。
+ */
+function classifyKey(id: unknown): string {
+  const s = String(id ?? '');
+  return s === 'undefined' || s === 'null' ? '' : s;
+}
+
+/**
+ * 分类列表 → 树形下拉数据（按业务类型裁剪）
+ *
+ * 20261214-chenweihua：从工作台设置页（workbench-settings.vue）原样上移到此处，
+ * 设计器「通知公告」素材的信息栏目下拉要复用同一份口径，避免两处各写一套组树规则。
+ *
+ * 20261202-chenweihua：旧集市下线时 /hhy/business-type 整套后端接口一起砍掉了，
+ * 分类表 businessType 字段实际存的就是中文名（"信息"/"首页应用"），直接名字匹配即可，
+ * 不需要再调已下线的 business-type 字典来做 name→code 映射。
+ *
+ * 规则：
+ * 1. 先把「嵌套 children」与「平铺 parentId」两种返回形态统一摊平成 id→节点、parentId→子节点集，
+ *    保证无论后端怎么给都能还原出完整层级；
+ * 2. 业务类型判定沿层级向下继承：父级命中则该分支整体可选（子分类通常不再单独标业务类型）；
+ *    父级未命中但子孙命中时，父级仍出现在树里，但置 disabled 只作层级容器；
+ * 3. 禁用分类（status=0）整支剔除；同级按 sort 升序。
+ *
+ * @param raw fetchGetAllAppClassifyList() 返回的全量分类
+ * @param businessName 业务类型中文名（分类表 businessType 实际存的就是中文名，如「信息」）
+ */
+export function buildClassifyTree(raw: AppClassify[], businessName: string): ClassifyTreeOption[] {
+  const nodeMap = new Map<string, AppClassify>();
+  const collect = (list: AppClassify[]) => {
+    list.forEach(n => {
+      if (!n) return;
+      const key = classifyKey(n.id);
+      if (!key) return;
+      if (!nodeMap.has(key)) nodeMap.set(key, n);
+      if (Array.isArray(n.children) && n.children.length) collect(n.children);
+    });
+  };
+  collect(raw || []);
+
+  const childMap = new Map<string, AppClassify[]>();
+  const roots: AppClassify[] = [];
+  nodeMap.forEach(n => {
+    const pk = String(n.parentId ?? '');
+    // parentId 为空/0 或指向不存在的节点（数据被删）时按根处理，避免整支丢失
+    if (!pk || pk === '0' || !nodeMap.has(pk)) roots.push(n);
+    else {
+      const arr = childMap.get(pk);
+      if (arr) arr.push(n);
+      else childMap.set(pk, [n]);
+    }
+  });
+
+  const bySort = (a: AppClassify, b: AppClassify) => (a.sort ?? 0) - (b.sort ?? 0);
+  const walk = (node: AppClassify, inherited: boolean): ClassifyTreeOption | null => {
+    if (node.status === 0) return null;
+    const key = String(node.id);
+    const selectable = inherited || String(node.businessType ?? '') === businessName;
+    const kids = (childMap.get(key) || [])
+      .slice()
+      .sort(bySort)
+      .map(c => walk(c, selectable));
+    const children = kids.filter((x): x is ClassifyTreeOption => x !== null);
+    if (!selectable && !children.length) return null;
+    const opt: ClassifyTreeOption = { key, label: node.name || key, disabled: !selectable };
+    if (children.length) opt.children = children;
+    return opt;
+  };
+
+  return roots
+    .slice()
+    .sort(bySort)
+    .map(r => walk(r, false))
+    .filter((x): x is ClassifyTreeOption => x !== null);
+}
+
+/**
  * 获取「在应用页面显示」开关已打开的分类（/wecom/apps-standalone 等应用页面专用）。
  * 服务端直接过滤，分类不返回时前端不会去拉其下应用，保证分类不显示则应用不显示。
  */
