@@ -647,7 +647,11 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-activity',
     type: 'dynamicData',
     category: 'biz',
-    defaultSize: { width: 350, height: 100 }
+    // 20261215-chenweihua：预览改为工作台顶部那排统计卡（四张等宽、强制一行），
+    // 默认宽度按「四张卡各 ~150px + 3 个 12px 间距 + 内边距」给到 700，太窄会把数字挤没
+    defaultSize: { width: 700, height: 100 },
+    // 外壳（背景 / 圆角）归节点盒，与「文件」「系统应用」同档；四张卡各自仍保留 12px 圆角
+    radius: 14
   },
   {
     key: 'biz.todoData',
