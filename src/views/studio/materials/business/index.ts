@@ -644,7 +644,9 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-check-circle',
     type: 'todoData',
     category: 'biz',
-    defaultSize: { width: 300, height: 150 }
+    // 20261214-chenweihua：改为复用工作台的「日历 + 待办」合并卡片，300×150 装不下左右两栏
+    // （左栏日历固定 210px 宽、右栏待办列表），按工作台该行的实际尺寸（400 高）量级取默认值。
+    defaultSize: { width: 720, height: 360 }
   },
   {
     key: 'biz.noticeColumn',
