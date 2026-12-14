@@ -258,7 +258,7 @@ ddsoft-oa-desktop / ddsoft-oa-electron（桌面外壳）── 加载 ──▶ 
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | 贡献流程与提交规范 |
 | [`SECURITY.md`](./SECURITY.md) | 漏洞披露渠道与威胁模型 |
 | [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) | 社区行为准则 |
-| [`EULA.md`](./EULA.md) / [`COMMERCIAL.md`](./COMMERCIAL.md) | 历史文件（已废止，仅作归档） |
+| [`COMMERCIAL.md`](./COMMERCIAL.md) | 商业授权；3.x 终端许可已废止（内部归档，不随仓库发布） |
 
 > 本软件基于 RuoYi-Vue-Plus（MIT, © 2024 xlsea）与 Soybean Admin 构建，其上游部分仍遵循上游 MIT 许可证；第三方组件按其各自原始许可处理，不受本协议约束（见 [`NOTICE`](./NOTICE)）。
 
@@ -490,7 +490,7 @@ pnpm bench:studio         # Studio 性能预算
 - 容器化部署：`Dockerfile`、`Dockerfile.prebuilt`、`docker-compose.yml`、`deploy/`
 - 贡献流程：[`CONTRIBUTING.md`](./CONTRIBUTING.md)、[`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
 - 第三方许可清单：[`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md)
-- 商业授权与终端许可：[`COMMERCIAL.md`](./COMMERCIAL.md)、[`EULA.md`](./EULA.md)
+- 商业授权：[`COMMERCIAL.md`](./COMMERCIAL.md)（3.x 终端许可已废止，内部归档）
 - E2E 测试说明：[`tests/e2e/README.md`](./tests/e2e/README.md)
 - 文件预览组件：`src/components/file-viewer/README.md`
 - 许可与授权：`LICENSE`、`LICENSE.en.md`、`NOTICE`、`TRADEMARK.md`、`CLA.md`

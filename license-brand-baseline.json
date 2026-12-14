@@ -4,7 +4,6 @@
     "LICENSE",
     "LICENSE.en.md",
     "NOTICE",
-    "EULA.md",
     "COMMERCIAL.md",
     "TRADEMARK.md",
     "CLA.md"
@@ -50,8 +49,7 @@
     {
       "pattern": "example\\.com",
       "paths": [
-        "LICENSE",
-        "EULA.md"
+        "LICENSE"
       ]
     }
   ],
@@ -90,6 +88,6 @@
     "登录模板的 techSupportText 若被置空，useLoginSettings.mergeWithDefaults 会强制回退默认文案「技术支持」；render-utils.techSupportHtml 同样兜底，入口不会因配置为空而消失。",
     "public/legal/LICENSE.txt 为随应用分发的副本，必须与根目录 LICENSE 保持一致。",
     "本协议仅含一条条件（界面标识保留），不是 OSI 认证许可，对外不得标注为 OSI-approved。",
-    "EULA.md 与 COMMERCIAL.md 已改为历史归档说明，不再具有约束力。"
+    "3.x 终端许可（已废止，内部归档）与 COMMERCIAL.md 均已改为历史归档说明，不再具有约束力。"
   ]
 }

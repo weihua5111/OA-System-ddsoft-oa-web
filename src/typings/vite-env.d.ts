@@ -182,7 +182,7 @@ declare namespace Env {
      * http://localhost:8083。生产不经过 dev server，此项无意义
      */
     readonly VITE_WEBSOCKET_URL?: string;
-    /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
+    /** 终端协议详情地址（登录页勾选框的协议链接，默认指向站点 legal 页） */
     readonly VITE_EULA_URL?: string;
     /**
      * 20261013-chenweihua：登录页《DDSoft 软件许可及服务协议》勾选框的初始默认态。
