@@ -229,6 +229,16 @@ function isOfficeFileName(name: string): boolean {
 const WINDOW_OPEN_MEMORY_MS = 3000;
 const WINDOW_OPEN_MEMO_KEY = '__oaFilePreviewWindowOpenMemo';
 
+/**
+ * 20261215-chenweihua：判定「属于同一次点击」的时间上限。
+ *
+ * <p>一次点击可能派生出好几个预览调用（业务自己的 @click、事件冒泡到节点动作、全局拦截器、
+ * await 之后的补调用），它们之间的间隔是毫秒级；而人手再点另一个文件，光是移动鼠标就远超过
+ * 这个值。所以落在窗口内的一律当作「同一次点击的重复入口」处理，只保留先打开的那一份；
+ * 隔了一会儿再点别的文件仍走正常通道，不会被误吞。</p>
+ */
+const SAME_CLICK_MEMORY_MS = 400;
+
 /** 最近一次开窗记录：时间 + 展示名 + 去扩展名的主干 */
 interface WindowOpenMemo {
   at: number;
@@ -260,7 +270,11 @@ function openedInWindowRecently(name: string): boolean {
       ? null
       : ((window as unknown as Record<string, unknown>)[WINDOW_OPEN_MEMO_KEY] as WindowOpenMemo | undefined)) || null;
   if (!memo || !memo.at) return false;
-  if (Date.now() - memo.at >= WINDOW_OPEN_MEMORY_MS) return false;
+  const elapsed = Date.now() - memo.at;
+  if (elapsed >= WINDOW_OPEN_MEMORY_MS) return false;
+  // 20261215-chenweihua：同一次点击的另一个入口（哪怕两边名字对不上：一路拿库表 ID 推导的名字、
+  // 一路拿下载地址末段的名字），一律只认已经开出的那个新窗口，本窗口不再弹框
+  if (elapsed < SAME_CLICK_MEMORY_MS) return true;
   // 名字里没有合法扩展名 = 判不出类型，多半是同一次点击的另一个入口
   if (!FILE_NAME_EXT_RE.test(String(name || ''))) return true;
   const stem = stemOf(name);
@@ -272,7 +286,10 @@ function openedInWindowRecently(name: string): boolean {
  *
  * <p><b>为什么要单独暴露</b>：window.open 必须发生在用户手势的同步调用栈里，
  * 任何 await 之后再开都会被 Chrome 判为弹窗拦截。文件管理器等调用方需要先同步走这里，
- * 返回 false（非 Office 类型、地址是 blob:/data:、或弹窗被拦截）再走站内弹层通道。</p>
+ * 返回 false（非 Office 类型、地址是 blob:/data:、站内弹层已开着、或弹窗被拦截）再走站内弹层通道。</p>
+ *
+ * <p>20261215-chenweihua：返回值只看「这份文件归哪条通道」，不等于「本次真的新建了标签页」——
+ * 同一次点击已经开出过窗口时这里同样返回 true，调用方照常收尾，不要再回退弹层。</p>
  */
 export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean {
   const payload = buildPreviewPayload(opts);
@@ -281,6 +298,16 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
   // 类型判定收口在这一个函数里，openFilePreview 与文件管理器两条入口共用，不会各判各的
   if (!isOfficeFileName(payload.name)) return false;
   if (isDocumentOnlyUrl(payload.raw) || isDocumentOnlyUrl(payload.viewer)) return false;
+  // 20261215-chenweihua：同一次点击已经开出新窗口的（多个入口各调一次本函数），不再开第二个标签页。
+  // 返回 true 而不是 false —— 语义是「这份文件已经由新窗口那条通道接管」，调用方据此收尾，
+  // 不能回退到站内弹层，否则又变成「弹框 + 新窗口」两份。
+  if (openedInWindowRecently(payload.name)) return true;
+  // 20261215-chenweihua：页面上已经挂着站内预览弹层时，不再另开浏览器标签页 ——
+  // 用户的口径是「弹框已经开着就别再开新窗口」，同一个文件在弹层和标签页各开一份就是重复。
+  // 这里返回 false 让调用方把这份文件直接换进现有弹层（openInPagePreview 会重算标题/地址/模式），
+  // 整屏始终只有一份预览；额外要求宿主确已挂载，是因为万一预览组件没加载出来
+  // （state.show 为真却没人渲染它），放行开新窗口才不至于退化成「点了文件没反应」。
+  if (state.show && isFilePreviewHostMounted()) return false;
   const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
   if (win === null) return false;
   // 记住这次确实开出了新窗口：同一份文件的其它入口在记忆窗口内不再往本窗口弹框
@@ -303,7 +330,9 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
  * 当前页完全不动；图片、PDF 等其它类型一律走当前页的站内弹层，不另开标签页。
  * Office 但地址是 blob:/data:（跨标签页取不到）或 window.open 被浏览器拦截
  * （典型是 await 之后调用，已丢失用户手势）时，也回退站内弹层，保证「点了有反应」。
- * 20261204-chenweihua：一句话口径 —— 只要新浏览器窗口成功打开了，本窗口就不弹框。</p>
+ * 20261204-chenweihua：一句话口径 —— 只要新浏览器窗口成功打开了，本窗口就不弹框。
+ * 20261215-chenweihua：反方向同理 —— 本窗口已开着预览弹层时也不再开新标签页，
+ * 而是把这份文件换进现有弹层；一次点击在页面上只留一份预览。</p>
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
   const payload = buildPreviewPayload(opts);
@@ -311,7 +340,8 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
   // 20261126-chenweihua：Office 新标签页开成功就直接返回 —— 引擎预热/字节预拉都发生在
   // 新标签页自己的窗口里，这里再预热纯属白占当前页带宽；非 Office 恒走下面的站内弹层
   if (tryOpenFilePreviewWindow(opts)) {
-    // 新窗口已经打开了，本窗口不该再有预览弹框（可能是上一次点击残留的那一份），直接关掉
+    // 能走到这里还把 show 置着，只剩一种情况：宿主还没挂上（弹层实际没渲染），
+    // 关掉这份残留值，免得宿主 chunk 迟到后又凭空补弹一份盖在新标签页后面
     if (state.show) closeFilePreview();
     return;
   }
