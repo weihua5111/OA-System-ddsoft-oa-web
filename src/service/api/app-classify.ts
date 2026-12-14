@@ -43,6 +43,8 @@ export type AppClassify = {
   id: number | string;
   parentId: number | string;
   name: string;
+  /** 兼容后端旧字段名，部分历史数据只有 classifyName */
+  classifyName?: string;
   code: string;
   type?: string;
   businessType?: string;
@@ -165,10 +167,17 @@ function classifyKey(id: unknown): string {
 }
 
 /**
- * 分类列表 → 树形下拉数据（按业务类型裁剪）
+ * 分类列表 → 信息栏目树（与 /info/system/config 的【信息首页栏目配置】逐条同口径）
  *
- * 20261214-chenweihua：从工作台设置页（workbench-settings.vue）原样上移到此处，
- * 设计器「通知公告」素材的信息栏目下拉要复用同一份口径，避免两处各写一套组树规则。
+ * 20261214-chenweihua：从工作台设置页（workbench-settings.vue）上移到此处，设计器「通知公告」素材
+ * 的信息栏目下拉与工作台设置页共用同一份组树规则，避免三处各写一套导致「参考页有数据、这里没数据」。
+ * 口径以 /info/system/config 的 loadClassifyTree() 为准（同接口 GET /sys/appClassify/list 全量分类）：
+ *   业务类型命中的分类算「一级栏目」，沿 parentId 链能追溯到一级栏目的子孙一并保留；
+ *   一级栏目的父级若本身不在保留集合内，该一级栏目直接顶成根节点（对应参考页 !map[parentId] 分支）。
+ *
+ * 20261214-chenweihua 修订：先前两版按 status 剔过停用分类、并把未命中的父级留成 disabled 容器，
+ * 结果现网拿不到数据 —— 信息栏目的挂载父级本身是被停用/未标业务类型的分类，整支被砍掉后
+ * 下拉里一个栏目都不剩。这里彻底跟参考页对齐，不再引入额外过滤条件。
  *
  * 20261202-chenweihua：旧集市下线时 /hhy/business-type 整套后端接口一起砍掉了，
  * 分类表 businessType 字段存的是业务类型本身（"信息"/"首页应用"），直接名字匹配即可，
@@ -177,87 +186,84 @@ function classifyKey(id: unknown): string {
  * 所以匹配必须多值兼容 —— /info/system/config 与 /wecom 服务大厅配置取信息栏目时
  * 用的就是 businessType === 'info' || businessType === '信息'，本函数保持同一口径。
  *
- * 规则：
- * 1. 先把「嵌套 children」与「平铺 parentId」两种返回形态统一摊平成 id→节点、parentId→子节点集，
- *    保证无论后端怎么给都能还原出完整层级；
- * 2. 业务类型判定沿层级向下继承：父级命中则该分支整体可选（子分类通常不再单独标业务类型）；
- *    父级未命中但子孙命中时，父级仍出现在树里，但置 disabled 只作层级容器；
- * 3. 停用分类（sys_normal_disable 口径：1-停用、0-正常）整支剔除；同级按 sort 升序。
- *
- * @param raw fetchGetAllAppClassifyList() 返回的全量分类
+ * @param raw fetchGetAllAppClassifyList() 返回的全量分类（嵌套树或平铺列表都能吃）
  * @param businessNames 业务类型，可传一个或多个等价写法（如 ['信息', 'info']）；
  *                      比对前统一 trim + 转小写，忽略大小写与首尾空格差异
  */
 export function buildClassifyTree(raw: AppClassify[], businessNames: string | string[]): ClassifyTreeOption[] {
-  // 目标业务类型归一化：空串丢弃，避免 businessType 为空的分类被误判命中
-  const wanted = new Set(
-    (Array.isArray(businessNames) ? businessNames : [businessNames])
-      .map(name =>
-        String(name ?? '')
-          .trim()
-          .toLowerCase()
-      )
-      .filter(Boolean)
-  );
-  const hitBusinessType = (node: AppClassify) =>
-    wanted.has(
-      String(node.businessType ?? '')
-        .trim()
-        .toLowerCase()
-    );
+  const norm = (val: unknown) =>
+    String(val ?? '')
+      .trim()
+      .toLowerCase();
+  // 空串丢弃，避免 businessType 为空的分类被误判命中
+  const wanted = new Set((Array.isArray(businessNames) ? businessNames : [businessNames]).map(norm).filter(Boolean));
 
+  // 摊平：接口给「嵌套 children」或「平铺 parentId」两种形态都能还原出完整层级
   const nodeMap = new Map<string, AppClassify>();
   const collect = (list: AppClassify[]) => {
-    list.forEach(n => {
-      if (!n) return;
-      const key = classifyKey(n.id);
-      if (!key) return;
-      if (!nodeMap.has(key)) nodeMap.set(key, n);
-      if (Array.isArray(n.children) && n.children.length) collect(n.children);
+    list.forEach(node => {
+      if (!node) return;
+      const key = classifyKey(node.id);
+      if (!key || nodeMap.has(key)) return;
+      nodeMap.set(key, node);
+      if (Array.isArray(node.children) && node.children.length) collect(node.children);
     });
   };
   collect(raw || []);
 
-  const childMap = new Map<string, AppClassify[]>();
-  const roots: AppClassify[] = [];
-  nodeMap.forEach(n => {
-    const pk = String(n.parentId ?? '');
-    // parentId 为空/0 或指向不存在的节点（数据被删）时按根处理，避免整支丢失
-    if (!pk || pk === '0' || !nodeMap.has(pk)) roots.push(n);
-    else {
-      const arr = childMap.get(pk);
-      if (arr) arr.push(n);
-      else childMap.set(pk, [n]);
+  /** 有效父级 key：parentId 为空/0 或指向不存在的节点（数据被删）时返回空串，即按一级栏目处理 */
+  const parentKeyOf = (node: AppClassify) => {
+    const pk = classifyKey(node.parentId);
+    return pk && nodeMap.has(pk) ? pk : '';
+  };
+  /** 是否「一级栏目」：业务类型直接命中 */
+  const hitRoot = (key: string) => wanted.has(norm(nodeMap.get(key)?.businessType));
+
+  // 保留集合 = 命中的一级栏目 + 其所有子孙（与参考页的 keep 计算等价，只是这里用 key 集合表达）
+  const kept = new Set<string>();
+  nodeMap.forEach((_node, key) => {
+    if (hitRoot(key)) {
+      kept.add(key);
+      return;
+    }
+    // 沿 parentId 向上找一级栏目；seen 兜住脏数据里的父子成环，避免死循环
+    const seen = new Set<string>();
+    let pk = parentKeyOf(nodeMap.get(key)!);
+    while (pk && !seen.has(pk)) {
+      if (hitRoot(pk) || kept.has(pk)) {
+        kept.add(key);
+        break;
+      }
+      seen.add(pk);
+      pk = parentKeyOf(nodeMap.get(pk)!);
     }
   });
 
-  const bySort = (a: AppClassify, b: AppClassify) => (a.sort ?? 0) - (b.sort ?? 0);
-  const walk = (node: AppClassify, inherited: boolean): ClassifyTreeOption | null => {
-    // 状态取值沿用 RuoYi 字典 sys_normal_disable：0-正常、1-停用（后端 AppClassifyEntity.STATUS_ENABLED = 0，
-    // 并注明现网信息系统栏目 8 条全部 status=0 且功能正常）。
-    // 20261214-chenweihua：这里原先写的是 status === 0 就跳过，把语义整个反了 ——
-    // 等于只保留「已停用」的分类，于是信息栏目树永远为空（工作台设置页与设计器「通知公告」素材
-    // 的信息栏目下拉都选不到东西）。改成 1 才剔除；status 缺省按正常保留（列默认值曾是 1，
-    // 属错误语义的残留，缺省比按停用处理更安全）。Number() 兜住接口返回 '0'/'1' 字符串的情况。
-    if (Number(node.status ?? 0) === 1) return null;
-    const key = String(node.id);
-    const selectable = inherited || hitBusinessType(node);
-    const kids = (childMap.get(key) || [])
-      .slice()
-      .sort(bySort)
-      .map(c => walk(c, selectable));
-    const children = kids.filter((x): x is ClassifyTreeOption => x !== null);
-    if (!selectable && !children.length) return null;
-    const opt: ClassifyTreeOption = { key, label: node.name || key, disabled: !selectable };
+  // 组树：父级不在保留集合内的一级栏目直接当根，保证参考页能看到的栏目这里一定看得到
+  const childMap = new Map<string, string[]>();
+  const roots: string[] = [];
+  kept.forEach(key => {
+    const pk = parentKeyOf(nodeMap.get(key)!);
+    if (!pk || !kept.has(pk)) {
+      roots.push(key);
+      return;
+    }
+    const arr = childMap.get(pk);
+    if (arr) arr.push(key);
+    else childMap.set(pk, [key]);
+  });
+
+  const bySort = (a: string, b: string) => (nodeMap.get(a)?.sort ?? 0) - (nodeMap.get(b)?.sort ?? 0);
+  const toOption = (key: string): ClassifyTreeOption => {
+    const node = nodeMap.get(key)!;
+    // 参考页的显示名同样是 name 优先、classifyName 兜底
+    const opt: ClassifyTreeOption = { key, label: node.name || node.classifyName || key };
+    const children = (childMap.get(key) ?? []).slice().sort(bySort).map(toOption);
     if (children.length) opt.children = children;
     return opt;
   };
 
-  return roots
-    .slice()
-    .sort(bySort)
-    .map(r => walk(r, false))
-    .filter((x): x is ClassifyTreeOption => x !== null);
+  return roots.slice().sort(bySort).map(toOption);
 }
 
 /**
