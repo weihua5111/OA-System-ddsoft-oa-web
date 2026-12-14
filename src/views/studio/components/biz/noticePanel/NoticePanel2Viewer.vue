@@ -1,7 +1,8 @@
 <!--
   20261006-chenweihua
   NoticePanel2Viewer — 公告中心
-  轮播公告 + 折叠公告列表（重要标记/附件/筛选）
+  轮播公告 + 折叠公告列表（重要标记/附件）
+  20261214-chenweihua: 去掉标题栏右侧的「全部/重要/普通」筛选条（用户要求不要）。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
@@ -117,15 +118,8 @@ const defaultNotices: Notice[] = [
   }
 ];
 
-const filters = [
-  { label: '全部', value: 'all' },
-  { label: '重要', value: 'important' },
-  { label: '普通', value: 'normal' }
-];
-
 const idx = ref(0);
 const openId = ref<number | null>(1);
-const activeFilter = ref('all');
 const downloadLogs = ref<string[]>([]);
 
 const banners = computed(() => resolveBizList<TopNotice>(props.config, 'topNotices', { mock: defaultBanners }));
@@ -137,11 +131,6 @@ const rootStyle = computed(() => ({
   height: `${props.height}px`,
   background: props.config?.bgColor || '#fff'
 }));
-const filteredList = computed(() => {
-  if (activeFilter.value === 'important') return notices.value.filter(n => n.isImportant);
-  if (activeFilter.value === 'normal') return notices.value.filter(n => !n.isImportant);
-  return notices.value;
-});
 
 function slide(delta: number) {
   const len = banners.value.length;
@@ -178,18 +167,6 @@ function handleMore(action: MoreAction) {
   <div class="nop2" :style="rootStyle">
     <div class="nop2__header">
       <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
-      <div class="nop2__seg">
-        <button
-          v-for="f in filters"
-          :key="f.value"
-          class="nop2__seg-btn"
-          :class="{ 'nop2__seg-btn--active': activeFilter === f.value }"
-          type="button"
-          @click="activeFilter = f.value"
-        >
-          {{ f.label }}
-        </button>
-      </div>
     </div>
     <div class="nop2__body">
       <div class="nop2__carousel">
@@ -217,7 +194,7 @@ function handleMore(action: MoreAction) {
       </div>
       <div class="nop2__list">
         <div
-          v-for="notice in filteredList"
+          v-for="notice in notices"
           :key="notice.id"
           class="nop2__item"
           :class="{ 'nop2__item--open': openId === notice.id }"
@@ -253,7 +230,7 @@ function handleMore(action: MoreAction) {
             </div>
           </div>
         </div>
-        <div v-if="filteredList.length === 0" class="nop2__empty">暂无公告</div>
+        <div v-if="notices.length === 0" class="nop2__empty">暂无公告</div>
       </div>
       <div v-if="downloadLogs.length" class="nop2__logs">
         <div v-for="(log, li) in downloadLogs" :key="li" class="nop2__log">{{ log }}</div>
@@ -270,38 +247,14 @@ function handleMore(action: MoreAction) {
   overflow: hidden;
   font-size: 14px;
 }
+/*
+ * 20261214-chenweihua：这里原先右侧并排了「全部/重要/普通」筛选条（.nop2__seg 一组样式），
+ * 按用户要求整条删除。头部现在只剩 PanelHeader 一个子元素：父级 .nop2 是 flex 列、
+ * 交叉轴默认 stretch，标题栏自身就会占满整行，所以外层不再需要 flex + :deep 撑宽，
+ * 只保留底色。
+ */
 .nop2__header {
-  display: flex;
-  align-items: center;
   background: rgb(var(--container-bg-color, 255 255 255));
-  gap: 8px;
-}
-.nop2__header :deep(.panel-header) {
-  flex: 1;
-  min-width: 0;
-}
-.nop2__seg {
-  display: flex;
-  border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
-  border-radius: 4px;
-  overflow: hidden;
-  margin-right: 16px;
-  flex-shrink: 0;
-}
-.nop2__seg-btn {
-  padding: 4px 10px;
-  border: none;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  font-size: 12px;
-  color: var(--text-2, rgb(102, 102, 102));
-  cursor: pointer;
-}
-.nop2__seg-btn + .nop2__seg-btn {
-  border-left: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
-}
-.nop2__seg-btn--active {
-  background: #409eff;
-  color: #fff;
 }
 .nop2__body {
   flex: 1;
