@@ -5,6 +5,8 @@
   20261214-chenweihua: 去掉标题栏右侧的「全部/重要/普通」筛选条（用户要求不要）。
   20261214-chenweihua: 顶部轮播可绑定后台轮播图（图片背景 + 链接跳转），列表可绑定信息栏目（真实文章）；
                       帧数为 0 时整块轮播不渲染，idx 越界统一走 cur 兜底。
+  20261214-chenweihua: 公告行绑定真实文章后点击改为在新窗口打开文章详情（不再在卡片内折叠展开），
+                      行尾箭头随之显示 ↗；无 url 的演示数据仍走折叠。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
@@ -52,6 +54,12 @@ interface Notice {
   type: string;
   isImportant: boolean;
   attachments?: string[];
+  /**
+   * 20261214-chenweihua：设置面板绑定信息栏目后写入的文章地址。
+   * 有值 → 点击整行在新窗口打开文章详情（不再在卡片内折叠展开）；
+   * 无值 → 维持演示数据的卡片内折叠，正文 / 附件仍可查看。
+   */
+  url?: string;
 }
 interface NoticePanel2Config {
   title?: string;
@@ -208,6 +216,20 @@ onBeforeUnmount(() => {
 function toggle(id: number | string) {
   openId.value = openId.value === id ? null : id;
 }
+
+/**
+ * 20261214-chenweihua：点击公告行。
+ * 绑定后台栏目的条目带 url，直接在新窗口打开文章详情（和轮播帧同一协议白名单，
+ * javascript:/data: 载荷点击即执行，必须先过 resolveSafeUrl）；
+ * 演示数据没有 url，保留原来的卡片内折叠展开。
+ */
+function onItemClick(notice: Notice) {
+  if (notice.url) {
+    safeOpenUrl(notice.url);
+    return;
+  }
+  toggle(notice.id);
+}
 function handleDownload(file: string) {
   const log = `已下载 ${file}（${new Date().toLocaleTimeString('zh-CN', { hour12: false })}）`;
   downloadLogs.value = [log, ...downloadLogs.value].slice(0, 3);
@@ -283,11 +305,12 @@ function handleMore(action: MoreAction) {
           class="nop2__item"
           :class="{ 'nop2__item--open': openId === notice.id }"
         >
-          <button class="nop2__item-header" type="button" @click="toggle(notice.id)">
+          <button class="nop2__item-header" type="button" @click="onItemClick(notice)">
             <span v-if="notice.isImportant" class="nop2__important">重要</span>
             <span class="nop2__item-title">{{ notice.title }}</span>
             <span class="nop2__item-time">{{ notice.time }}</span>
-            <span class="nop2__fold-arrow">▾</span>
+            <!-- 带 url 的条目点击是新窗口打开详情，箭头改成 ↗；演示数据仍是卡片内折叠，保留 ▾ -->
+            <span class="nop2__fold-arrow">{{ notice.url ? '↗' : '▾' }}</span>
           </button>
           <div v-if="openId === notice.id" class="nop2__detail">
             <div class="nop2__detail-row">
