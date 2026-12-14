@@ -197,6 +197,8 @@ const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   'biz-carouselBanner': ['fillable', 'strokeable', 'effectable', 'interactive', 'imageBearing'],
   'biz-solidBanner': ['fillable', 'strokeable', 'effectable', 'interactive', 'imageBearing'],
   'biz-dynamicData': ['fillable', 'strokeable', 'effectable', 'interactive'],
+  // 20261215-chenweihua：个人面板 = 工作台顶部问候横幅，底色由【设置】的配色决定，可填充 + 描边 + 特效 + 可交互
+  'biz-personalPanel': ['fillable', 'strokeable', 'effectable', 'interactive'],
   'biz-todoData': ['fillable', 'strokeable', 'effectable', 'interactive'],
   'biz-noticeColumn': ['fillable', 'strokeable', 'effectable', 'interactive', 'textual'],
   'biz-quickEntry': ['fillable', 'strokeable', 'effectable', 'interactive'],

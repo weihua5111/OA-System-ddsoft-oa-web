@@ -213,6 +213,8 @@ export type ComponentType =
   | 'biz-carouselBanner'
   | 'biz-solidBanner'
   | 'biz-dynamicData'
+  // 20261215-chenweihua：个人面板（工作台顶部问候横幅搬进画布，设置项见 PersonalPanelConfigBlock）
+  | 'biz-personalPanel'
   | 'biz-todoData'
   | 'biz-noticeColumn'
   | 'biz-quickEntry'

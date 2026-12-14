@@ -84,6 +84,8 @@ export type BusinessContentType =
   | 'carouselBanner'
   | 'solidBanner'
   | 'dynamicData'
+  // 20261215-chenweihua：个人面板（工作台顶部那条问候横幅：称呼 + 问候 + 今日待办 + 日期天气 + 待办/会议/消息）
+  | 'personalPanel'
   | 'todoData'
   | 'noticeColumn'
   | 'quickEntry'
@@ -323,6 +325,20 @@ export interface FolderConfig extends BusinessComponentConfig {
   materials?: string[];
   /** 20261214-chenweihua：默认视图（list=列表 / grid=宫格），同工作台 materialView；缺省 list */
   materialView?: 'list' | 'grid';
+}
+
+/**
+ * 20261215-chenweihua
+ * 个人面板配置：只有「横幅配色」一组设置，字段名与【工作台设置-纯色横幅】同名同义
+ * （bannerColorMode / bannerColor），这样工作台配过色、这里拖一份同样的横幅，观感能对上。
+ * 卡片外壳（背景 / 圆角 / 描边 / 阴影）仍由节点盒承载，配色只决定横幅本体的渐变底色。
+ */
+export interface PersonalPanelConfig extends BusinessComponentConfig {
+  type: 'personalPanel';
+  /** theme=跟随系统主题色（默认），custom=指定颜色 */
+  bannerColorMode?: 'theme' | 'custom';
+  /** 指定颜色（#RRGGBB）；留空或非法值回退跟随主题色，与工作台 hexToRgbTriple 的兜底一致 */
+  bannerColor?: string;
 }
 
 /** 文章列表配置 */

@@ -642,6 +642,17 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     defaultSize: { width: 400, height: 120 }
   },
   {
+    key: 'biz.personalPanel',
+    label: '个人面板',
+    icon: 'i-lucide-user-round-cog',
+    type: 'personalPanel',
+    category: 'biz',
+    // 20261215-chenweihua：横幅是整宽卡片，高度按工作台实测（上下 24 内边距 + 标题 + 日期胶囊）给到 140
+    defaultSize: { width: 1200, height: 140 },
+    radius: 16,
+    config: { bannerColorMode: 'theme' }
+  },
+  {
     key: 'biz.dynamicData',
     label: '动态数据',
     icon: 'i-lucide-activity',

@@ -76,6 +76,8 @@ describe('viewerRegistry', () => {
       'carouselBanner',
       'solidBanner',
       'dynamicData',
+      // 20261215-chenweihua：个人面板（工作台顶部问候横幅）
+      'personalPanel',
       'todoData',
       'noticeColumn',
       'quickEntry',
