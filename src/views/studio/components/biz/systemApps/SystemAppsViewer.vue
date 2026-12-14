@@ -16,7 +16,7 @@
   被依赖：components/biz/businessContainer/viewerRegistry.ts（systemApps 键）
 -->
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { openAppInNewWindow } from '@/utils/app-link';
 import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
 import {
@@ -77,6 +77,85 @@ onMounted(reload);
  */
 watch(() => categoryIds.value.join(','), reload);
 
+/* ── 分页：行列摆满还有剩余应用时，翻页显示，不再让网格自己横向滚动 ──
+   交互与工作台「常用入口」的 .quick-pagination 完全一致（‹ n / m ›），
+   差别只在：工作台是固定 2 行 × 3 列 = 每页 6 个，这里画布节点的宽高由用户拖动决定，
+   每页能放几个必须按节点实测尺寸反推。 */
+
+/** 间隙，必须与 CSS 里两个网格的 gap 严格一致，否则算出的行列数会比浏览器少一行/一列 */
+const GAP = 10;
+/** 网格为磁贴 hover 上浮预留的顶部内边距，算可用高度时要扣掉 */
+const PAD_TOP = 3;
+/** 单格尺寸下限，与 CSS 的 grid-auto-columns / grid-template-rows 一一对应 */
+const TILE = { rect: { w: 240, h: 74 }, square: { w: 120, h: 100 } };
+
+/** 当前渲染的网格元素（两种样式二选一，v-if 切换时模板 ref 会跟着换） */
+const gridEl = ref<HTMLElement | null>(null);
+/** 一页可容纳的应用数 = 行数 × 列数；未完成首次测量前为 0 */
+const pageSize = ref(0);
+/** 当前页码（从 1 开始） */
+const page = ref(1);
+
+const tileSize = computed(() => (isSquare.value ? TILE.square : TILE.rect));
+
+/** 反推行列数：取整公式与 CSS 的 repeat(auto-fill, <固定高>) 完全相同 */
+function measure() {
+  const el = gridEl.value;
+  if (!el) return;
+  const { w, h } = tileSize.value;
+  const cols = Math.max(1, Math.floor((el.clientWidth + GAP) / (w + GAP)));
+  const rows = Math.max(1, Math.floor((el.clientHeight - PAD_TOP + GAP) / (h + GAP)));
+  pageSize.value = cols * rows;
+}
+
+/**
+ * 节点在画布上随时可被拖动缩放、两种样式又是两个不同的 DOM，
+ * 所以用 ResizeObserver 盯着网格元素本身重算，并在 v-if 换元素时重新挂观察。
+ */
+let resizeObserver: ResizeObserver | null = null;
+watch(gridEl, el => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  if (el && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(el);
+  }
+  measure();
+});
+onMounted(() => nextTick(measure));
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+});
+
+/** 总页数（未测出每页容量时按 1 页处理，分页控件也就不显示） */
+const pageCount = computed(() => (pageSize.value > 0 ? Math.max(1, Math.ceil(apps.value.length / pageSize.value)) : 1));
+
+/** 当前页要渲染的应用；pageSize 还是 0（首帧未测量）时先全量渲染，避免画布闪一下空白 */
+const shownApps = computed(() => {
+  const size = pageSize.value;
+  if (!size || size >= apps.value.length) return apps.value;
+  const start = (page.value - 1) * size;
+  return apps.value.slice(start, start + size);
+});
+
+/** 应用数超过一页才出现分页控件（同工作台的 v-if 口径） */
+const showPager = computed(() => pageSize.value > 0 && apps.value.length > pageSize.value);
+
+/** 换分类/缩节点导致页数变少时把页码夹回有效范围，否则会停在一页空白上 */
+watch(pageCount, n => {
+  if (page.value > n) page.value = n;
+});
+
+/** 上一页 */
+function goPrev() {
+  if (page.value > 1) page.value -= 1;
+}
+/** 下一页 */
+function goNext() {
+  if (page.value < pageCount.value) page.value += 1;
+}
+
 /** 点击打开应用：链接解析交给 utils/app-link，与工作台/应用页同一套规则（未配置链接就不动） */
 function openApp(app: AppView) {
   if (!props.interactive) return;
@@ -99,9 +178,9 @@ function openApp(app: AppView) {
     </div>
 
     <!-- 长方形磁贴：图标 + 名称/描述 + 悬停箭头（工作台「系统应用」同款） -->
-    <div v-if="!isSquare" class="app-grid">
+    <div v-if="!isSquare" ref="gridEl" class="app-grid">
       <div
-        v-for="app in apps"
+        v-for="app in shownApps"
         :key="app.id"
         class="app-tile"
         role="button"
@@ -139,10 +218,10 @@ function openApp(app: AppView) {
       </div>
     </div>
 
-    <!-- 正方形宫格：3 列图标 + 名称（工作台「常用入口」同款） -->
-    <div v-else class="quick-grid">
+    <!-- 正方形宫格：竖向先摆满一列再换列，超出一页的应用翻页显示（工作台「常用入口」同款） -->
+    <div v-else ref="gridEl" class="quick-grid">
       <div
-        v-for="app in apps"
+        v-for="app in shownApps"
         :key="app.id"
         class="quick-item"
         role="button"
@@ -160,6 +239,17 @@ function openApp(app: AppView) {
         </div>
         <span class="quick-name" :title="app.name">{{ app.name }}</span>
       </div>
+    </div>
+
+    <!-- 分页控件：应用数超过一页容量时出现，样式与工作台「常用入口」的 .quick-pagination 一致 -->
+    <div v-if="showPager" class="sys-pagination">
+      <button type="button" class="sys-page-btn" :disabled="page === 1" @click="goPrev">
+        <WecomIcon name="chevron-left" :size="14" color="rgb(var(--text-2))" />
+      </button>
+      <span class="sys-page-info">{{ page }} / {{ pageCount }}</span>
+      <button type="button" class="sys-page-btn" :disabled="page === pageCount" @click="goNext">
+        <WecomIcon name="chevron-right" :size="14" color="rgb(var(--text-2))" />
+      </button>
     </div>
 
     <div v-if="apps.length === 0" class="sys-empty">
@@ -229,15 +319,15 @@ function openApp(app: AppView) {
   /* 竖向优先（先摆满第一列再换第二列）：
      · 行 —— 按节点高度自动铺，每行固定 74px = 上下内边距 28 + 图标 44 + 边框 2，
        高度能放下几行，第一列就摆几个应用，摆满才往右换列，格子不会被拉伸；
-     · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 240px 并均分剩余宽度，
-       应用多到列宽超出节点时横向滚动（overflow 两个方向都开）。 */
+     · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 240px 并均分剩余宽度；
+       一页摆满后余下的应用走底部分页，网格自身不再滚动（每页容量由 measure() 实测得出）。 */
   grid-template-rows: repeat(auto-fill, 74px);
   grid-auto-flow: column;
   grid-auto-columns: minmax(240px, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   /* 磁贴 hover 上浮 3px，滚动容器按 padding box 裁切，留等量顶部内边距兜住上边框 */
   padding-top: 3px;
 }
@@ -341,15 +431,15 @@ function openApp(app: AppView) {
   /* 竖向优先（先摆满第一列再换第二列），与长方形磁贴同一套规则：
      · 行 —— 按节点高度自动铺，每行固定 100px = 上下内边距 8 + 图标 48 + 图标与名称间距 6 + 名称两行 36，
        节点高度能放下几行，第一列就摆几个应用，摆满才往右换列，格子不会被拉伸；
-     · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 120px（一行约 8 个字）并均分剩余宽度，
-       应用多到列超出节点宽度时横向滚动。 */
+     · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 120px（一行约 8 个字）并均分剩余宽度；
+       一页摆满后余下的应用走底部分页，网格自身不再滚动（每页容量由 measure() 实测得出）。 */
   grid-template-rows: repeat(auto-fill, 100px);
   grid-auto-flow: column;
   grid-auto-columns: minmax(120px, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   padding-top: 3px;
 }
 .quick-item {
@@ -406,6 +496,43 @@ function openApp(app: AppView) {
   object-fit: cover;
   border-radius: 12px;
   display: block;
+}
+
+/* 分页控件：照搬工作台「常用入口」的 .quick-pagination，尺寸/配色/禁用态保持一致 */
+.sys-pagination {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.sys-page-btn {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+.sys-page-btn:hover:not(:disabled) {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.sys-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.sys-page-info {
+  font-size: 12px;
+  color: var(--text-2);
 }
 
 .sys-empty {
