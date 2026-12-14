@@ -10,6 +10,7 @@
   20261214-chenweihua: 详情地址改由 itemHref 统一给出 —— url 是后补字段，此前同步进文档的公告没有它，
                       只认 url 会让这批存量条目点开仍是折叠；改按 id 类型兜底（雪花串=真实文章）后即可直接跳详情。
   20261214-chenweihua: 轮播底部指示点（div.nop2__dots）整条移除，帧标题 div.nop2__banner-title 改为贴帧底。
+  20261214-chenweihua: 公告行尾的折叠箭头 span.nop2__fold-arrow（↗ / ▾）整条移除，行内只剩徽标 + 标题 + 日期。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
@@ -313,8 +314,6 @@ function handleMore(action: MoreAction) {
             <span v-if="notice.isImportant" class="nop2__important">重要</span>
             <span class="nop2__item-title">{{ notice.title }}</span>
             <span class="nop2__item-time">{{ notice.time }}</span>
-            <!-- 可跳详情的条目点击是新窗口打开，箭头用 ↗；演示数据仍是卡片内折叠，保留 ▾ -->
-            <span class="nop2__fold-arrow">{{ itemHref(notice) ? '↗' : '▾' }}</span>
           </button>
           <div v-if="openId === notice.id" class="nop2__detail">
             <div class="nop2__detail-row">
@@ -506,11 +505,6 @@ function handleMore(action: MoreAction) {
   font-size: 12px;
   color: #999;
   flex-shrink: 0;
-}
-.nop2__fold-arrow {
-  color: var(--text-4, rgb(187, 187, 187));
-  font-size: 12px;
-  transition: transform 0.2s;
 }
 .nop2__detail {
   padding: 12px;
