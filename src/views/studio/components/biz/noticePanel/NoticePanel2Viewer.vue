@@ -7,6 +7,8 @@
                       帧数为 0 时整块轮播不渲染，idx 越界统一走 cur 兜底。
   20261214-chenweihua: 公告行绑定真实文章后点击改为在新窗口打开文章详情（不再在卡片内折叠展开），
                       行尾箭头随之显示 ↗；无 url 的演示数据仍走折叠。
+  20261214-chenweihua: 详情地址改由 itemHref 统一给出 —— url 是后补字段，此前同步进文档的公告没有它，
+                      只认 url 会让这批存量条目点开仍是折叠；改按 id 类型兜底（雪花串=真实文章）后即可直接跳详情。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
@@ -57,7 +59,7 @@ interface Notice {
   /**
    * 20261214-chenweihua：设置面板绑定信息栏目后写入的文章地址。
    * 有值 → 点击整行在新窗口打开文章详情（不再在卡片内折叠展开）；
-   * 无值 → 维持演示数据的卡片内折叠，正文 / 附件仍可查看。
+   * 无值 → 交给 itemHref 判定：真实文章（字符串 id）兜出详情页地址，演示数据走卡片内折叠。
    */
   url?: string;
 }
@@ -218,14 +220,25 @@ function toggle(id: number | string) {
 }
 
 /**
- * 20261214-chenweihua：点击公告行。
- * 绑定后台栏目的条目带 url，直接在新窗口打开文章详情（和轮播帧同一协议白名单，
- * javascript:/data: 载荷点击即执行，必须先过 resolveSafeUrl）；
- * 演示数据没有 url，保留原来的卡片内折叠展开。
+ * 20261214-chenweihua：公告行的跳转地址，空串表示「不可跳，点击走卡片内折叠」。
+ * url 是后补的字段，此前同步进文档的条目没有它，只认 url 会让这批存量条目继续被展开；
+ * 而真实文章 id 在 config 里是雪花字符串、内置演示数据的 id 是 1~4 的数字，
+ * 用类型就能把两者分开，存量文档不用重新同步一次才能跳详情。
+ */
+function itemHref(notice: Notice): string {
+  if (notice.url) return notice.url;
+  return typeof notice.id === 'string' ? `/info/news/detail/${notice.id}?_full=1` : '';
+}
+
+/**
+ * 20261214-chenweihua：点击公告行 —— 真实文章一律新窗口打开详情页，不再在卡片内折叠正文；
+ * 跳转与轮播帧同一协议白名单（javascript:/data: 载荷点击即执行，必须先过 resolveSafeUrl）。
+ * 只有内置演示数据（无地址）保留折叠，否则未绑定后台数据的画布卡片点开是空白。
  */
 function onItemClick(notice: Notice) {
-  if (notice.url) {
-    safeOpenUrl(notice.url);
+  const href = itemHref(notice);
+  if (href) {
+    safeOpenUrl(href);
     return;
   }
   toggle(notice.id);
@@ -309,8 +322,8 @@ function handleMore(action: MoreAction) {
             <span v-if="notice.isImportant" class="nop2__important">重要</span>
             <span class="nop2__item-title">{{ notice.title }}</span>
             <span class="nop2__item-time">{{ notice.time }}</span>
-            <!-- 带 url 的条目点击是新窗口打开详情，箭头改成 ↗；演示数据仍是卡片内折叠，保留 ▾ -->
-            <span class="nop2__fold-arrow">{{ notice.url ? '↗' : '▾' }}</span>
+            <!-- 可跳详情的条目点击是新窗口打开，箭头用 ↗；演示数据仍是卡片内折叠，保留 ▾ -->
+            <span class="nop2__fold-arrow">{{ itemHref(notice) ? '↗' : '▾' }}</span>
           </button>
           <div v-if="openId === notice.id" class="nop2__detail">
             <div class="nop2__detail-row">
