@@ -20,6 +20,8 @@
        预览态 true 才能切 tab、点标题跳审批详情。
     4. 卡片根节点在子组件内自带 `.calendar-todo-card`（与工作台 .main-card 等价的一份外壳），
        所以脱离 wecom-workbench 的样式作用域也能原样着色。
+    5. 20261214：外壳（背景 / 圆角 / 描边 / 阴影）归素材节点盒统一给，故渲染时传 `embedded`，
+       让卡片只画内容与内边距、不再自绘一层白卡，避免「节点盒一层背景 + 卡片一层背景」叠加。
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
@@ -50,7 +52,7 @@ const rootStyle = computed(() => ({
 
 <template>
   <div class="tdv" :class="{ 'tdv--interactive': interactive }" :style="rootStyle">
-    <WecomCalendarTodo />
+    <WecomCalendarTodo embedded />
   </div>
 </template>
 

@@ -5,7 +5,8 @@
    1. /wecom/workbench 的 wb-slot-calendar 槽位，仍由 wbConfig.todoCalendarCard 开关控制是否渲染；
    2. 页面设计器（/studio）素材栏的「待办数据」—— 设计器不再另写一套静态还原，
       工作台改版时画布自动跟着变，与办事大厅 wecom-hall、综合应用 wecom-apps 同一做法。
-  卡片自带 .main-card 那一套外壳取值，脱离工作台的样式作用域也能原样显示。
+  卡片自带 .main-card 那一套外壳取值，脱离工作台的样式作用域也能原样显示；
+  设计器画布走 embedded 模式，外壳交给素材节点盒，见下方 Props.embedded 注释。
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
@@ -19,6 +20,19 @@ import { type TodoOrigin } from '../data';
 // 角标 / 占比饼图的归属数与工作台顶部「待办 N 项」共用一份取数口径
 import { type TodoReadFilter, useFlowTaskCounts } from '../composables/use-flow-task-counts';
 import WecomIcon from './WecomIcon.vue';
+
+/**
+ * 20261214-chenweihua
+ * embedded：卡片外壳（背景 / 圆角 / 描边 / 阴影 / hover 上浮）是否由本组件自己画。
+ *  - false（缺省）：工作台。卡片是页面上的一张独立卡，外壳归自己。
+ *  - true：设计器画布的「待办数据」素材。素材节点盒 .studio-node__body 已统一给了
+ *    背景与圆角（圆角在设计器样式面板按节点设置），卡片再画一份就会出现「套两层背景、
+ *    内层还多一个自己的圆角」。置 true 只剥外壳，内边距与卡内布局一律不动。
+ */
+interface Props {
+  embedded?: boolean;
+}
+defineProps<Props>();
 
 /* ── 日历 ── */
 const calDate = ref(new Date());
@@ -303,7 +317,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="main-card calendar-todo-card">
+  <div class="main-card calendar-todo-card" :class="{ 'is-embedded': embedded }">
     <div class="cal-todo-body">
       <!-- 左栏：日历 + 占比饼图 -->
       <div class="cal-side">
@@ -483,11 +497,11 @@ onMounted(() => {
    1. Vue 作用域样式只会把父组件的 scope 属性给到「子组件根节点」，卡片内部节点（h3.card-title、
       日历格、待办行…）只有本组件的 scope 属性，母体的 .main-card .card-title 一类后代选择器抽出来后
       一条都命不中，不搬就会回退到浏览器默认字号/字重，观感直接崩掉。
-   2. 根节点同时带 main-card 与 calendar-todo-card：全局样式（styles/scss/global.scss 被每个 scss
-      入口 @use 出去）里另有一份 .main-card，与组件作用域的同特异性时胜负取决于样式注入顺序。
-      这里故意写成 .main-card.calendar-todo-card 双类叠加，让卡片外壳在工作台与画布两处都是确定的一份，
-      不受样式顺序影响；数值仍与母体逐条一致（改这里请同步 wecom-workbench.vue），
-      因此对工作台既有观感零差异。 */
+   2. 根节点同时带 main-card 与 calendar-todo-card：工作台上母体 wecom-workbench.vue 的
+      .main-card（同值、也带 !important）会命中子组件根节点（根节点带母体的 scope 属性），
+      两条同特异性规则的胜负取决于样式注入顺序。这里故意写成双类叠加，让卡片外壳在工作台与
+      画布两处都是确定的一份，不受顺序影响；数值仍与母体逐条一致（改这里请同步
+      wecom-workbench.vue 的 .main-card），因此对工作台既有观感零差异。 */
 .main-card.calendar-todo-card {
   background: rgb(var(--container-bg-color)) !important;
   border-radius: 14px;
@@ -505,6 +519,23 @@ onMounted(() => {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
   box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
+}
+/* 20261214-chenweihua：embedded（设计器画布素材）模式——外壳交给素材节点盒，本卡只留内容与内边距。
+   节点盒 .studio-node__body 的背景/圆角由设计器按节点统一给（core/paint.ts 的 fill、radius），
+   且带 overflow:hidden，圆角会把内容一起裁好，卡片再画一份就是双层背景 + 内层多一个圆角。
+   选择器写成 main-card + calendar-todo-card + is-embedded 三类叠加：基类的 background 带
+   !important，同档 !important 之间比特异性，三类叠加稳定压过两条基类规则，不依赖样式顺序。
+   只剥「画法」（背景/圆角/描边/阴影/hover 上浮），padding 与卡内布局保持原样 ——
+   节点盒本身没有内边距（paint.ts 不映射 padding），去掉 16px 18px 内容就会贴死节点边缘。 */
+.main-card.calendar-todo-card.is-embedded {
+  background: transparent !important;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.main-card.calendar-todo-card.is-embedded:hover {
+  transform: none;
+  box-shadow: none;
 }
 .card-title {
   font-size: 15px;
