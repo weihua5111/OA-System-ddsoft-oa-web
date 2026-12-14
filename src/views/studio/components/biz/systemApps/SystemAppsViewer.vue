@@ -227,11 +227,12 @@ function openApp(app: AppView) {
 /* ═══ 长方形磁贴（照搬 wecom-workbench .app-grid / .app-tile*） ═══ */
 .app-grid {
   display: grid;
-  /* 宽高对称自适应：列按节点宽度自动排（每列最少 240px，能塞几列塞几列并均分剩余宽度），
-     行按节点高度自动排（每行最少 74px = 上下内边距 28 + 图标 44 + 边框 2，能塞几行塞几行并均分剩余高度）。
-     节点拉高时磁贴跟着变高、底部不留空白；只有均分后仍不足 74px 才停在下限并纵向滚动，磁贴不会被压扁。 */
+  /* 磁贴高度固定 74px = 上下内边距 28 + 图标 44 + 边框 2，不随节点拉伸；
+     列按节点宽度自动排（每列最少 240px，能塞几列塞几列并均分剩余宽度），
+     行从顶部起排 —— 节点高度能放下几行就显示几个应用，放不下的走纵向滚动。 */
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  grid-auto-rows: minmax(74px, 1fr);
+  grid-auto-rows: 74px;
+  align-content: start;
   gap: 10px;
   flex: 1;
   min-height: 0;
@@ -336,13 +337,12 @@ function openApp(app: AppView) {
 /* ═══ 正方形宫格（照搬 wecom-workbench .quick-grid / .quick-item*） ═══ */
 .quick-grid {
   display: grid;
-  /* 与长方形同一套对称规则，宽高都自适应，只把「一列/一行」的下限换成 80px：
-     80 = 图标 48 + 图标与名称间距 6 + 名称行 18 + 上下内边距 8。
-     · 宽：不再锁死 3 列，按节点宽度能塞几列塞几列，并把剩余宽度均分给各列；
-     · 高：按节点高度能塞几行塞几行，行高等分把宫格铺满 —— 节点拉高时格子跟着变高，
-       只有等分后不足 80px 才停在下限并纵向滚动，格子不会被压扁。 */
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  grid-auto-rows: minmax(80px, 1fr);
+  /* 列宽下限由 80px 提到 120px（一行约容 8 个字，配合下面名称可换行），并按节点宽度均分剩余空间；
+     格子高度固定 100px = 上下内边距 8 + 图标 48 + 图标与名称间距 6 + 名称两行 36，不随节点拉伸；
+     从顶部起排 —— 节点高度每列能放下多少个应用就显示多少个，放不下才纵向滚动。 */
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-auto-rows: 100px;
+  align-content: start;
   gap: 10px;
   flex: 1;
   min-height: 0;
@@ -375,12 +375,16 @@ function openApp(app: AppView) {
   box-shadow: 0 4px 10px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
 .quick-name {
-  max-width: 100%;
+  width: 100%;
   font-size: 14px;
   line-height: 1.3;
-  white-space: nowrap;
+  /* 名称居中，一行显示不完自动换行；固定格高已按两行留位，超两行才省略号收尾 */
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .quick-icon-wrap {
   position: relative;
