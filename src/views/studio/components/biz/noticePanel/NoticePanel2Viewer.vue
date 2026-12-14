@@ -9,6 +9,7 @@
                       行尾箭头随之显示 ↗；无 url 的演示数据仍走折叠。
   20261214-chenweihua: 详情地址改由 itemHref 统一给出 —— url 是后补字段，此前同步进文档的公告没有它，
                       只认 url 会让这批存量条目点开仍是折叠；改按 id 类型兜底（雪花串=真实文章）后即可直接跳详情。
+  20261214-chenweihua: 轮播底部指示点（div.nop2__dots）整条移除，帧标题 div.nop2__banner-title 改为贴帧底。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
 <script setup lang="ts">
@@ -264,7 +265,7 @@ function handleMore(action: MoreAction) {
       <!--
         20261214-chenweihua：轮播帧改为可绑定后台轮播图（设置面板写回 config.topNotices）。
         帧数为 0（清空轮播图 / 该轮播无图片）时整块不渲染，与工作台卡片同一处理；
-        只剩 1 帧时左右箭头和指示点没有意义，一并隐藏。
+        只剩 1 帧时左右箭头没有意义，一并隐藏；指示点按用户要求整条移除（切帧只留箭头与自动轮播）。
       -->
       <div v-if="cur" class="nop2__carousel">
         <button
@@ -299,16 +300,6 @@ function handleMore(action: MoreAction) {
           <span v-if="cur.type" class="nop2__badge">{{ cur.type }}</span>
           <div v-if="cur.title" class="nop2__banner-title">{{ cur.title }}</div>
           <div v-if="cur.time" class="nop2__banner-time">{{ cur.time }}</div>
-        </div>
-        <div v-if="banners.length > 1" class="nop2__dots">
-          <button
-            v-for="(b, i) in banners"
-            :key="`dot-${b.id}`"
-            class="nop2__dot"
-            :class="{ 'nop2__dot--active': i === idx }"
-            type="button"
-            @click="idx = i"
-          />
         </div>
       </div>
       <div class="nop2__list">
@@ -419,14 +410,21 @@ function handleMore(action: MoreAction) {
   border-radius: 4px;
   margin-bottom: 12px;
 }
+/*
+ * 20261214-chenweihua：标题由「垂直居中」改为贴帧底。
+ * .nop2__slide 是 flex 列，auto 外边距的分配优先级高于 justify-content: center，
+ * 标题拿到全部剩余空间后，它（及后面的时间）就整体沉到底部；
+ * 原本挂在标题上的 8px 间距移到时间上，避免最后一行还留着下边距、标题贴不到底。
+ */
 .nop2__banner-title {
   font-size: 18px;
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-top: auto;
 }
 .nop2__banner-time {
   font-size: 12px;
   opacity: 0.8;
+  margin-top: 8px;
 }
 .nop2__arrow {
   position: absolute;
@@ -454,27 +452,6 @@ function handleMore(action: MoreAction) {
 }
 .nop2__arrow--next {
   right: 8px;
-}
-.nop2__dots {
-  position: absolute;
-  bottom: 8px;
-  right: 12px;
-  display: flex;
-  gap: 6px;
-}
-.nop2__dot {
-  width: 6px;
-  height: 6px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
-  cursor: pointer;
-}
-.nop2__dot--active {
-  width: 14px;
-  border-radius: 3px;
-  background: rgb(var(--container-bg-color, 255 255 255));
 }
 .nop2__list {
   flex: 1;
