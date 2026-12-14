@@ -227,11 +227,12 @@ function openApp(app: AppView) {
 /* ═══ 长方形磁贴（照搬 wecom-workbench .app-grid / .app-tile*） ═══ */
 .app-grid {
   display: grid;
+  /* 列数按节点宽度自动排（每列最少 240px，能塞几列塞几列），行高固定 74px 不随节点拉高：
+     74 = 上下内边距 28 + 图标 44 + 边框 2，正好是磁贴的自然高度。
+     顶部起排、能放几行放几行，装不下时纵向滚动 —— 磁贴尺寸恒定，不会被拉成扁长方形。 */
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  /* 行高按可用高度均分，先把卡片纵向撑满（同工作台「常用入口」的等分行高），
-     74px 是磁贴不塌陷的下限：上下内边距 28 + 图标 44 + 边框 2。
-     应用多到均分后仍装不下时才停在下限并纵向滚动 —— 不会再出现底部一大片空白。 */
-  grid-auto-rows: minmax(74px, 1fr);
+  grid-auto-rows: 74px;
+  align-content: start;
   gap: 10px;
   flex: 1;
   min-height: 0;
@@ -336,11 +337,14 @@ function openApp(app: AppView) {
 /* ═══ 正方形宫格（照搬 wecom-workbench .quick-grid / .quick-item*） ═══ */
 .quick-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  /* 同长方形磁贴：行高按剩余高度均分，把宫格纵向撑满，节点再高也不会底部空一片。
-     84px 是格子不塌陷的下限（上下内边距 8 + 图标 48 + 间距 6 + 名称行 18 + 余量），
-     应用多到均分后仍放不下时才停在下限并纵向滚动。 */
-  grid-auto-rows: minmax(84px, 1fr);
+  /* 每个格子固定 80×80（正方形样式名符其实），不再按 3 列均分宽度、也不再拉高行去填满节点：
+     列数由节点宽度决定（80 + 间距 10，能塞几列塞几列），行数由节点高度决定，装不下就纵向滚动。
+     80 = 图标 48 + 图标与名称间距 6 + 名称行 18 + 上下内边距 8，内容不裁切。
+     justify-content 让多出来的宽度均分在两侧，避免右边孤零零空出一条。 */
+  grid-template-columns: repeat(auto-fill, 80px);
+  grid-auto-rows: 80px;
+  align-content: start;
+  justify-content: center;
   gap: 10px;
   flex: 1;
   min-height: 0;
