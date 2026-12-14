@@ -1,0 +1,216 @@
+/**
+ * 合同模块演示页公共样式
+ *
+ * 20261204-chenweihua：contract-demo 依赖全局 CSS 变量与语义类，
+ * 移植到本仓库后统一收敛在这里。所有选择器都带 .ct-demo-page 前缀，
+ * 只作用于演示页内部；demo 原来对 .n-card / .n-data-table 的全局密度覆盖
+ * 不迁过来，沿用宿主系统自身的主题。
+ */
+
+.ct-demo-page {
+  --brand: rgb(var(--primary-color));
+  --brand-deep: rgb(var(--primary-color));
+  --brand-soft: rgb(var(--primary-color) / 0.1);
+  --ink: rgb(var(--base-text-color));
+  --ink-secondary: rgb(var(--base-text-color) / 0.72);
+  --ink-muted: rgb(var(--base-text-color) / 0.5);
+  --line: rgb(var(--base-text-color) / 0.1);
+  --line-strong: rgb(var(--base-text-color) / 0.16);
+  --surface: rgb(var(--container-bg-color));
+  --surface-subtle: rgb(var(--base-text-color) / 0.04);
+  --cyan: #0e9fbe;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dd4a54;
+  --shadow: 0 1px 2px rgba(19, 33, 68, 0.025), 0 5px 18px rgba(19, 33, 68, 0.025);
+
+  min-width: 0;
+}
+
+/* ------------------------------ 指标条 ------------------------------ */
+.ct-demo-page .stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ct-demo-page .stat-tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 16px 14px;
+  min-width: 0;
+  /* 20261204-chenweihua：锁最小高度，避免有的页有副文本、有的没有导致指标条高低不一 */
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ct-demo-page .stat-label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+}
+
+.ct-demo-page .stat-value {
+  display: block;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.ct-demo-page .stat-extra {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+/* ------------------------------ 区块标题 ------------------------------ */
+.ct-demo-page .section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ct-demo-page .section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+}
+
+.ct-demo-page .section-subtitle {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ct-demo-page .section-kicker {
+  margin-bottom: 4px;
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------ 通用语义类 ------------------------------ */
+.ct-demo-page .enterprise-card {
+  border-radius: 10px;
+}
+
+.ct-demo-page .enterprise-page {
+  min-width: 0;
+}
+
+.ct-demo-page .text-secondary {
+  color: var(--ink-secondary);
+}
+
+.ct-demo-page .text-muted {
+  color: var(--ink-muted);
+}
+
+.ct-demo-page .mono {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  letter-spacing: -0.02em;
+}
+
+.ct-demo-page .numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-demo-page .soft-divider {
+  height: 1px;
+  background: var(--line);
+}
+
+.ct-demo-page .status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ct-demo-page .ellipsis-cell {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------ 分段筛选 ------------------------------ */
+/* 按内容宽度排布，避免 n-tabs segment 被拉伸成整行 */
+.ct-demo-page .n-tabs.n-tabs--segment-type {
+  width: max-content;
+  max-width: 100%;
+}
+
+.ct-demo-page .n-tabs.n-tabs--segment-type .n-tabs-nav {
+  width: max-content;
+}
+
+.ct-demo-page .n-tabs.n-tabs--segment-type .n-tabs-nav-scroll-content {
+  flex: 0 0 auto;
+}
+
+/*
+ * 20261204-chenweihua：分段页签不再锁死高度。
+ * 早期为了和同排 small 控件（28px）对齐，把轨道锁成 28px、页签锁成 24px，
+ * 结果 Naive 的滑动胶囊（.n-tabs-capsule）内容需要 30px，被 24px 的盒子裁掉，
+ * 选中块上下边缘是平的，肉眼看着「塌」。改为交给 Naive 自己算高度，
+ * 整行对齐改用 flex 的 align-items: center（见下方筛选行规则）。
+ */
+.ct-demo-page .n-tabs.n-tabs--segment-type .n-tabs-tab {
+  flex: 0 0 auto;
+  padding: 0 14px;
+}
+
+/* ------------------------------ 表格 ------------------------------ */
+/*
+ * 20261204-chenweihua：表头原来和正文同色同字重，一整屏表格没有层次，
+ * 扫读时找不到列。加一层极浅底色 + 12.5px/600 的次级文字色，
+ * 只作用于演示页，不动宿主表格。
+ */
+.ct-demo-page .n-data-table-th {
+  background-color: rgb(var(--base-text-color) / 0.03);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+/* 固定列（操作列）要保持不透明，否则横向滚动时下面的内容会透出来 */
+.ct-demo-page .n-data-table-td--fixed-right {
+  background-color: var(--surface);
+}
+
+/* 末列内容不要贴着卡片右边缘 */
+.ct-demo-page .n-data-table-td--last-col .n-button:last-child {
+  margin-right: 2px;
+}
+
+/* ------------------------------ 表格内进度条 ------------------------------ */
+/*
+ * 20261204-chenweihua：行内进度条默认让百分比文字换行，
+ * 「100%」被拆成「100」+「%」两行，整列看起来像坏了。锁定单行。
+ */
+.ct-demo-page .n-progress .n-progress-content {
+  flex-wrap: nowrap;
+}
+
+.ct-demo-page .n-progress .n-progress-icon {
+  flex: none;
+  white-space: nowrap;
+}

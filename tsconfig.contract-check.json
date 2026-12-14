@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "./src/views/_business/contract/contract/demo/**/*.ts",
+    "./src/views/_business/contract/contract/demo/**/*.vue",
+    "./src/views/_business/contract/contract/homes-shell.vue",
+    "./src/views/_business/contract/contract/create-demo/ContractCreate.vue",
+    "./src/views/_business/contract/contract/clause/ClauseLibrary.vue",
+    "./src/views/_business/contract/contract/text/ContractText.vue",
+    "./src/views/_business/contract/contract/template-demo/TemplateLibrary.vue",
+    "./src/views/_business/contract/contract/archive-demo/ArchiveLedger.vue",
+    "./src/views/_business/contract/contract/advanced-search/AdvancedSearch.vue",
+    "./src/views/_business/contract/contract/payments-demo/PaymentPlans.vue",
+    "./src/views/_business/contract/contract/payment-records-demo/PaymentRecords.vue",
+    "./src/views/_business/contract/contract/invoice-demo/InvoiceLedger.vue",
+    "./src/views/_business/contract/contract/fulfillment-demo/FulfillmentTracking.vue",
+    "./src/views/_business/contract/contract/risk-demo/RiskCenter.vue",
+    "./src/views/_business/contract/contract/counterparty-demo/CounterpartyList.vue",
+    "./src/views/_business/contract/contract/report-demo/ContractReport.vue",
+    "./src/views/_business/contract/contract/reminder-demo/ReminderCenter.vue",
+    "./src/views/_business/contract/contract/settings-demo/ContractSettings.vue",
+    "./src/types/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "tests"]
+}
