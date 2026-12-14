@@ -630,6 +630,17 @@ onMounted(() => {
 .todo-panel-head .wecom-tabs {
   align-self: center;
 }
+/* 20261214-chenweihua：一级 tabs 上移，与左栏「日历」标题对齐。
+   naive 的 line/small 档给每个 tab 上了 6px 上内边距（主题变量 --n-tab-padding: 6px 0），
+   而右栏这组 tabs 本身就是面板第一行，6px 空档把「待办/已办/抄送」整体压低，
+   比左栏 h3.card-title（无额外上间距）明显低一截。
+   做法是抹掉 tab 的上内边距而不是给 tabs 加负外边距：
+   .todo-panel 带 overflow:hidden，负边距会把上移的部分裁掉，且要靠「裁掉的正好是空档」成立，
+   属于隐性依赖；去内边距则整块自然收缩，下划线到文字仍是原来的 6px，观感与全站其余 tab 组一致。
+   间距/定位差异按 styles/css/wecom-tabs.css 的约定由各宿主自己声明，故只写在本卡，不动共享皮肤。 */
+.todo-panel-head .todo-read-tabs :deep(.n-tabs-tab) {
+  padding-top: 0;
+}
 
 .cal-nav {
   display: flex;
