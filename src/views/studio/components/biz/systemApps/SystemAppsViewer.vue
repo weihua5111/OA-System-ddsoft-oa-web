@@ -227,16 +227,18 @@ function openApp(app: AppView) {
 /* ═══ 长方形磁贴（照搬 wecom-workbench .app-grid / .app-tile*） ═══ */
 .app-grid {
   display: grid;
-  /* 磁贴高度固定 74px = 上下内边距 28 + 图标 44 + 边框 2，不随节点拉伸；
-     列按节点宽度自动排（每列最少 240px，能塞几列塞几列并均分剩余宽度），
-     行从顶部起排 —— 节点高度能放下几行就显示几个应用，放不下的走纵向滚动。 */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  grid-auto-rows: 74px;
-  align-content: start;
+  /* 竖向优先（先摆满第一列再换第二列）：
+     · 行 —— 按节点高度自动铺，每行固定 74px = 上下内边距 28 + 图标 44 + 边框 2，
+       高度能放下几行，第一列就摆几个应用，摆满才往右换列，格子不会被拉伸；
+     · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 240px 并均分剩余宽度，
+       应用多到列宽超出节点时横向滚动（overflow 两个方向都开）。 */
+  grid-template-rows: repeat(auto-fill, 74px);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
   /* 磁贴 hover 上浮 3px，滚动容器按 padding box 裁切，留等量顶部内边距兜住上边框 */
   padding-top: 3px;
 }
@@ -337,16 +339,18 @@ function openApp(app: AppView) {
 /* ═══ 正方形宫格（照搬 wecom-workbench .quick-grid / .quick-item*） ═══ */
 .quick-grid {
   display: grid;
-  /* 列宽下限由 80px 提到 120px（一行约容 8 个字，配合下面名称可换行），并按节点宽度均分剩余空间；
-     格子高度固定 100px = 上下内边距 8 + 图标 48 + 图标与名称间距 6 + 名称两行 36，不随节点拉伸；
-     从顶部起排 —— 节点高度每列能放下多少个应用就显示多少个，放不下才纵向滚动。 */
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  grid-auto-rows: 100px;
-  align-content: start;
+  /* 竖向优先（先摆满第一列再换第二列），与长方形磁贴同一套规则：
+     · 行 —— 按节点高度自动铺，每行固定 100px = 上下内边距 8 + 图标 48 + 图标与名称间距 6 + 名称两行 36，
+       节点高度能放下几行，第一列就摆几个应用，摆满才往右换列，格子不会被拉伸；
+     · 列 —— grid-auto-flow: column 让条目纵向流动，列最少 120px（一行约 8 个字）并均分剩余宽度，
+       应用多到列超出节点宽度时横向滚动。 */
+  grid-template-rows: repeat(auto-fill, 100px);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(120px, 1fr);
   gap: 10px;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
   padding-top: 3px;
 }
 .quick-item {
