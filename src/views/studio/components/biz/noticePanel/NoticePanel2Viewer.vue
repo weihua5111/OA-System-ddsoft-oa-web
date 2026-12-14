@@ -9,7 +9,7 @@
                       行尾箭头随之显示 ↗；无 url 的演示数据仍走折叠。
   20261214-chenweihua: 详情地址改由 itemHref 统一给出 —— url 是后补字段，此前同步进文档的公告没有它，
                       只认 url 会让这批存量条目点开仍是折叠；改按 id 类型兜底（雪花串=真实文章）后即可直接跳详情。
-  20261214-chenweihua: 轮播底部指示点（div.nop2__dots）整条移除，帧标题 div.nop2__banner-title 改为通栏贴帧底的黑色半透明条。
+  20261214-chenweihua: 轮播底部指示点（div.nop2__dots）整条移除，帧标题 div.nop2__banner-title 改为通栏贴帧底的黑色半透明细条（字号字重同列表标题）。
   20261214-chenweihua: 公告行尾的折叠箭头 span.nop2__fold-arrow（↗ / ▾）整条移除，行内只剩徽标 + 标题 + 日期。
   20261006-chenweihua: 接入统一标题栏契约（showBuiltinTitle/builtinMore）；补 banner 图标、轮播左右箭头、附件下载日志
 -->
@@ -423,15 +423,20 @@ function handleMore(action: MoreAction) {
  *   推回原来的左起点；色块的下圆角不用管，.nop2__slide 的 overflow: hidden + 8px 圆角会裁掉。
  * · 深色底：绑定后台轮播图后标题压在任意图片上，浅色底图会让白字糊成一片，
  *   垫一层深色比加深整帧遮罩划算 —— 遮罩会把整张图一起压暗。
+ * · 字号字重与下方列表行的 span.nop2__item-title 取同一档（14px / 500）并同样单行省略，
+ *   整帧 140px，再用 18px 粗体加 12px 纵向内边距，色块会吃掉近三分之一高度。
  */
 .nop2__banner-title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: auto;
   align-self: stretch;
   margin-right: -20px;
   margin-left: -20px;
-  padding: 6px 20px;
+  padding: 3px 20px;
   background: rgba(0, 0, 0, 0.45);
 }
 .nop2__banner-time {
