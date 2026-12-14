@@ -389,10 +389,12 @@ onMounted(async () => {
                   @update:value="v => (config.noticeCarouselId = (v as string | number | null) ?? null)"
                 />
                 <!-- 20261105-chenweihua：栏目可能是「父栏目 + 子栏目」，改树形多选 -->
+                <!-- 20261214-chenweihua：NTreeSelect 的选项入参是 options，data 属于 NTree -->
+                <!-- 之前误写成 :data，栏目树取到了也不渲染，下拉只有「无数据」 -->
                 <NTreeSelect
                   class="wb-column-select"
                   :value="config.noticeColumns ?? []"
-                  :data="noticeColumnTree"
+                  :options="noticeColumnTree"
                   :loading="classifyLoading"
                   placeholder="选择展示的信息栏目（可多选）"
                   multiple

@@ -94,6 +94,12 @@ function toNotice(a: InfoArticle) {
     // InfoArticle 契约里没有独立的发布时间字段，列表 / 详情都以 createTime 为准
     publishTime: a.createTime || '',
     type: a.columnName || '',
+    /**
+     * 20261214-chenweihua：点击列表项在新窗口打开文章详情。
+     * 后台填了外链的文章（link）直接开外链，其余走站内详情页；
+     * ?_full=1 让详情页脱离门户框架单独渲染（口径同 agendaCategories.ts）。
+     */
+    url: a.link || `/info/news/detail/${a.id}?_full=1`,
     // 置顶 / 精选等同「重要」，与折叠列表里的红色「重要」徽标语义一致
     isImportant: a.topFlag === '1' || a.eliteFlag === '1'
     // 附件不写入：viewer 的附件按钮目前只往卡片底部追加一条本地「已下载」日志、并不会真下载，
@@ -197,10 +203,12 @@ const hasBinding = computed(() => carouselId.value !== null || columns.value.len
     <div class="config-row wide">
       <span class="config-label">信息栏目：</span>
       <!-- 信息栏目可多选，已选标签超过 3 个折叠成 +N，避免把这一行撑高（同工作台设置页口径） -->
+      <!-- 20261214-chenweihua：NTreeSelect 的选项入参是 options，data 是 NTree 的入参 -->
+      <!-- 原先写成 :data 会被当成透传属性，选项始终为空、下拉只剩「无数据」 -->
       <NTreeSelect
         class="np2-ctl flex-1"
         :value="columns"
-        :data="columnTree"
+        :options="columnTree"
         :loading="columnLoading"
         multiple
         checkable

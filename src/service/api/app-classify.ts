@@ -146,15 +146,20 @@ export function fetchGetAllAppClassifyList() {
 
 /**
  * 分类树形下拉的节点（20261214-chenweihua）
- * 字段结构与 naive-ui 的 TreeOption 兼容，可直接喂给 NTreeSelect 的 data。
+ * 字段结构与 naive-ui 的 TreeOption 兼容，可直接喂给 NTreeSelect 的 options。
  * 这里不复用 naive-ui 的类型，是为了不让 service 层反向依赖 UI 库。
+ *
+ * 20261214-chenweihua：必须写成 type 别名而不是 interface —— naive-ui 的
+ * TreeOption = TreeOptionBase & Record<string, unknown> 带索引签名，interface
+ * 没有隐式索引签名，直接传给 options 会报「索引签名缺失」（同本文件 AppClassify 的教训）。
  */
-export interface ClassifyTreeOption {
+export type ClassifyTreeOption = {
+  /** 分类ID（雪花串，不能转 number） */
   key: string;
   label: string;
   disabled?: boolean;
   children?: ClassifyTreeOption[];
-}
+};
 
 /**
  * 雪花 ID → 字符串 key
