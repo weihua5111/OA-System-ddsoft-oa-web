@@ -282,6 +282,7 @@ declare module "@elegant-router/types" {
     "404": "/404";
     "500": "/500";
     "about": "/about";
+    "account-security": "/account-security";
     "address-book": "/address-book";
     "address-book_address-book": "/address-book/address-book";
     "affair-progress": "/affair-progress";
@@ -656,6 +657,7 @@ declare module "@elegant-router/types" {
     "partner_supplier": "/partner/supplier";
     "partner_supplier_admission": "/partner/supplier/admission";
     "partner_supplier_list": "/partner/supplier/list";
+    "partner_workbench": "/partner/workbench";
     "personal": "/personal";
     "personal_setting": "/personal/setting";
     "personal-setting": "/personal-setting";
@@ -786,6 +788,7 @@ declare module "@elegant-router/types" {
     "wecom_hall": "/wecom/hall/:id";
     "wecom_wecom-training": "/wecom/wecom-training";
     "wecom_workbench": "/wecom/workbench";
+    "workbench": "/workbench";
     "workbuddy": "/workbuddy";
     "workflow": "/workflow";
     "workflow_log": "/workflow/log";
@@ -1128,6 +1131,7 @@ declare module "@elegant-router/types" {
     | "404"
     | "500"
     | "about"
+    | "account-security"
     | "address-book"
     | "affair-progress"
     | "answer"
@@ -1212,6 +1216,7 @@ declare module "@elegant-router/types" {
     | "tools"
     | "user-center"
     | "wecom"
+    | "workbench"
     | "workbuddy"
     | "workflow"
     | "workrecord"
@@ -1463,6 +1468,7 @@ declare module "@elegant-router/types" {
     | "workflow_workflow_taskmini"
     | "workflow_workflow_work-name-expression"
     | "workrecord"
+    | "account-security"
     | "backup"
     | "basic-settings-copy"
     | "basic-settings"
@@ -1726,6 +1732,7 @@ declare module "@elegant-router/types" {
     | "partner_procurement_suppliers"
     | "partner_supplier_admission"
     | "partner_supplier_list"
+    | "partner_workbench"
     | "pm_index"
     | "pm_my"
     | "pm_notifications"
@@ -1746,6 +1753,7 @@ declare module "@elegant-router/types" {
     | "wecom"
     | "wecom_wecom-training"
     | "wecom_workbench"
+    | "workbench"
     | "workbuddy"
   >;
 

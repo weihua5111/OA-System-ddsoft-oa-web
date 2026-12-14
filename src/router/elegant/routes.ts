@@ -51,6 +51,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'account-security',
+    path: '/account-security',
+    component: 'layout.base$view.account-security',
+    meta: {
+      title: 'account-security',
+      i18nKey: 'route.account-security'
+    }
+  },
+  {
     name: 'address-book',
     path: '/address-book',
     component: 'layout.base',
@@ -3564,6 +3573,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      },
+      {
+        name: 'partner_workbench',
+        path: '/partner/workbench',
+        component: 'view.partner_workbench',
+        meta: {
+          title: 'partner_workbench',
+          i18nKey: 'route.partner_workbench'
+        }
       }
     ]
   },
@@ -4805,6 +4823,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       }
     ]
+  },
+  {
+    name: 'workbench',
+    path: '/workbench',
+    component: 'layout.base$view.workbench',
+    meta: {
+      title: 'workbench',
+      i18nKey: 'route.workbench'
+    }
   },
   {
     name: 'workbuddy',
