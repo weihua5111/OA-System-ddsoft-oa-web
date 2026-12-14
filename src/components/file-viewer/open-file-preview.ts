@@ -263,7 +263,7 @@ function markWindowOpened(name: string): void {
   } as WindowOpenMemo;
 }
 
-/** 这份文件是不是「刚刚已经被新窗口打开过」（判不出类型时也按同一份处理，宁可不弹） */
+/** 这份文件是不是「刚刚已经被新窗口打开过」（同一次点击内不看文件名；判不出类型时也按同一份处理，宁可不弹） */
 function openedInWindowRecently(name: string): boolean {
   const memo =
     (typeof window === 'undefined'
@@ -301,6 +301,12 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
   // 20261215-chenweihua：同一次点击已经开出新窗口的（多个入口各调一次本函数），不再开第二个标签页。
   // 返回 true 而不是 false —— 语义是「这份文件已经由新窗口那条通道接管」，调用方据此收尾，
   // 不能回退到站内弹层，否则又变成「弹框 + 新窗口」两份。
+  // 会重复调到这里的实际链路：
+  // ① 业务自己调 openFilePreview 之外，同一次点击还可能有代码直接 window.open(文档地址)，
+  //    被 patchWindowOpen 认成「这是要预览文件」再转一道 openFilePreview，两边各进一次这里；
+  // ② 业务自己的 @click 之外，同一次点击还可能冒泡到节点跳转 / 链接动作，两边各调一次，
+  //    且两边拿到的展示名未必一致（一路是库表里的原始文件名，一路是从下载地址末段推出来的），
+  //    所以这里只能靠上面的同一次点击时间判定，光比文件名会漏。
   if (openedInWindowRecently(payload.name)) return true;
   // 20261215-chenweihua：页面上已经挂着站内预览弹层时，不再另开浏览器标签页 ——
   // 用户的口径是「弹框已经开着就别再开新窗口」，同一个文件在弹层和标签页各开一份就是重复。
@@ -310,7 +316,8 @@ export function tryOpenFilePreviewWindow(opts: OpenFilePreviewOptions): boolean 
   if (state.show && isFilePreviewHostMounted()) return false;
   const win = window.open(buildStandalonePreviewUrl(opts, payload), '_blank');
   if (win === null) return false;
-  // 记住这次确实开出了新窗口：同一份文件的其它入口在记忆窗口内不再往本窗口弹框
+  // 记住这次确实开出了新窗口：同一份文件的其它入口在记忆窗口内不再往本窗口弹框，
+  // 同一次点击内的重复入口也不再开第二个标签页（判定见 openedInWindowRecently）
   markWindowOpened(payload.name);
   return true;
 }
