@@ -19,19 +19,22 @@
     4. 模块向上 emit 的 open-service（点应用卡片）画布里没有消费方；
        不挂监听即可，Vue 对未被监听的 emit 不做任何事。
     5. 预览态滚动依赖画布放行滚轮（CanvasDom.handleWheel 只读分支），本组件不做 wheel 处理。
+
+  20261214-chenweihua：
+    · 默认数据对齐 /wecom/apps-standalone —— 补上 use-app-admin-source。
+      之前不传，画布走的是老的 /sys/appClassify + /{id}/apps 链路（该链路 category_id 在存量数据里
+      全为空，分类下经常一个应用都取不到），与独立页看到的不是同一份数据。
+    · 顶部宣传图、应用分类改为读 config（设置面板写回）：宣传图是快照、直接传地址；
+      分类是接口数据、只传所选 id 由 wecom-apps 现取现归组。两项都没绑定就维持独立页表现。
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import WecomApps from '@/views/wecom/components/wecom-apps.vue';
-import type { BusinessComponentConfig } from '../../../types/business';
+import type { AppsHubConfig } from '../../../types/business';
 
 interface Props {
-  /**
-   * 容器统一透传的节点配置。本组件暂无可配置字段（见文件头约束 4），
-   * 仍要声明出来，否则它会被当成普通 attr 落到根节点上。
-   */
-  // eslint-disable-next-line vue/no-unused-properties -- 暂无可配置项，见上方说明
-  config: BusinessComponentConfig;
+  /** 容器统一透传的节点配置（bannerImages / appCategoryIds 由 AppsHubConfigBlock 写回） */
+  config: AppsHubConfig;
   width?: number;
   height?: number;
   /** 是否可交互（预览态 true，编辑态 false） */
@@ -49,11 +52,23 @@ const rootStyle = computed(() => ({
   width: props.width ? `${props.width}px` : '100%',
   height: props.height ? `${props.height}px` : '100%'
 }));
+
+/** 绑定的宣传图地址；空数组 → wecom-apps 回落内置 4 张办公场景图 */
+const bannerImages = computed<string[]>(() => {
+  const list = props.config?.bannerImages;
+  return Array.isArray(list) ? list.map(String).filter(Boolean) : [];
+});
+
+/** 选定的应用分类 id：雪花 ID 一律按字符串传给组件比对（Number() 会丢精度） */
+const categoryIds = computed<string[]>(() => {
+  const list = props.config?.appCategoryIds;
+  return Array.isArray(list) ? list.map(String) : [];
+});
 </script>
 
 <template>
   <div class="apps-viewer" :class="{ 'apps-viewer--interactive': interactive }" :style="rootStyle">
-    <WecomApps />
+    <WecomApps use-app-admin-source :banners="bannerImages" :category-ids="categoryIds" />
   </div>
 </template>
 

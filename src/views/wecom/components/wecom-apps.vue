@@ -6,6 +6,8 @@
  * 20261109-chenweihua：独立页（/wecom/apps-standalone）传 useAppAdminSource，分类与应用改用
  * /app-admin 同源数据（getTree + /sys/form/app/list + appGroup 归组），在 /app-admin 新建的
  * 分类与应用可直接呈现；壳内 /wecom/apps 不传，仍走全量分类与 /{id}/apps，展示逻辑不变。
+ * 20261214-chenweihua：为设计器素材「综合应用」（biz-appsHub）加两个绑定入口（顶部宣传图、指定应用分类），
+ * 默认都是空数组 —— 不传即与改版前完全一致。
  */
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
@@ -39,8 +41,19 @@ import WecomIcon from './WecomIcon.vue';
 const props = withDefaults(
   defineProps<{
     useAppAdminSource?: boolean;
+    /**
+     * 20261214-chenweihua：顶部宣传图地址（设计器素材绑定的后台轮播图）。
+     * 非空 → 用它替换内置 4 张办公场景图；地址由设置面板调接口取好后随 config 传入，本组件不请求轮播接口。
+     */
+    banners?: string[];
+    /**
+     * 20261214-chenweihua：设计器里选定的应用分类 id（sys_app_admin_classify，一律字符串）。
+     * 非空 → 只渲染这些分类，且以「设计器所选」为准，忽略分类表单的「应用页面显示」开关
+     * （用户明确挑了就要显示）；空 → 仍按开关过滤，与 /wecom/apps-standalone 口径一致。
+     */
+    categoryIds?: string[];
   }>(),
-  { useAppAdminSource: false }
+  { useAppAdminSource: false, banners: () => [], categoryIds: () => [] }
 );
 
 const emit = defineEmits<{
@@ -50,8 +63,16 @@ const emit = defineEmits<{
 /** 点击应用未配置链接时的提示（与 /app-admin「查看」一致） */
 const message = useMessage();
 
-/** 顶部宣传图：固定 4 张办公场景图，一行占满（新增/替换只需改这个数组） */
-const promoBanners = [promoBanner1, promoBanner2, promoBanner3, promoBanner4];
+/** 内置宣传图：固定 4 张办公场景图，一行占满（新增/替换只需改这个数组） */
+const builtinPromoBanners = [promoBanner1, promoBanner2, promoBanner3, promoBanner4];
+
+/**
+ * 20261214-chenweihua：顶部宣传图取值。
+ * 设计器素材绑定了后台轮播图就以所选图片为准，没绑仍用内置 4 图；
+ * 模板沿用 promoBanners 这个名字，列数也仍是固定 4 列（见 .apps-banners 的注释），
+ * 图片少于 4 张时后面的列自然空着，不去改栅格以免影响画布布局稳定性。
+ */
+const promoBanners = computed(() => (props.banners.length ? props.banners : builtinPromoBanners));
 
 const searchQuery = ref('');
 const activeCategoryId = ref<string | null>(null);
@@ -151,10 +172,12 @@ async function loadCategoriesFromAppAdmin() {
   const [treeRes, appRes] = await Promise.all([fetchGetAppClassifyTree(), fetchAppSimpleListShared()]);
   const tree: AdminAppClassify[] = treeRes.error ? [] : treeRes.data || [];
   const apps = appRes.error ? [] : unwrapAdminApps(appRes.data);
+  // 20261214-chenweihua：设计器素材选过分类就只取所选（含没开「应用页面显示」的分类），没选才按开关取全部
+  const picked = props.categoryIds;
   const cats: CategoryView[] = flattenClassifyTree(tree)
     // 分类表单「应用页面显示」才是展示开关；后端 getTree 不过滤，因为 /app-admin 管理页
     // 需要看到全部分类，所以只在这里按开关收口。String() 兼容历史数据里的数字 1。
-    .filter(c => String(c.showInApps ?? '') === '1')
+    .filter(c => (picked.length ? picked.includes(String(c.id)) : String(c.showInApps ?? '') === '1'))
     .map(c => {
       const id = String(c.id);
       const matched = apps.filter(a =>
@@ -219,6 +242,18 @@ onActivated(() => {
   }
   if (props.useAppAdminSource) loadCategories();
 });
+
+/**
+ * 20261214-chenweihua：设计器里改选应用分类要立刻重取。
+ * 分类下的应用是接口数据，不能像宣传图那样整份快照进 config，只能把所选 id 传进来现取现归组。
+ * 比对拼接串而不是数组引用：config 每改一次都会生成新数组，直接 watch 数组会重复发请求。
+ */
+watch(
+  () => props.categoryIds.join(','),
+  () => {
+    if (props.useAppAdminSource) loadCategories();
+  }
+);
 
 /**
  * 20261109-chenweihua：只保留有应用的分类（应用数 ≥ 1），

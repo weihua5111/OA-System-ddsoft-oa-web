@@ -50,6 +50,8 @@ import MindMapConfigBlock from './biz-configs/MindMapConfigBlock.vue';
 import LoginPageConfigBlock from './biz-configs/LoginPageConfigBlock.vue';
 // 20261101-chenweihua：办事平台专属设置块（/wecom/hall/home 大厅的观感与绑定项）
 import AffairsHallConfigBlock from './biz-configs/AffairsHallConfigBlock.vue';
+// 20261214-chenweihua：综合应用专属设置块（后台轮播图 + /app-admin 应用分类绑定）
+import AppsHubConfigBlock from './biz-configs/AppsHubConfigBlock.vue';
 import './biz-configs/config-block.css';
 
 const document = useDocumentStore();
@@ -274,6 +276,13 @@ function patchConfig(patch: Record<string, unknown>) {
     <!-- 20261101-chenweihua：办事平台（系统名称/主题色/Logo/数据看板/Banner 与菜单绑定） -->
     <template v-else-if="bizType === 'affairsHall'">
       <AffairsHallConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!--
+      20261214-chenweihua：综合应用此前没有专属设置块（点【设置】只剩通用项），
+      现补上后台轮播图与应用分类两项绑定，绑定结果由 AppsHubViewer 透传给 wecom-apps 渲染。
+    -->
+    <template v-else-if="bizType === 'appsHub'">
+      <AppsHubConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <!-- 其余业务组件暂无专属设置块，仅展示通用块 -->
   </section>
