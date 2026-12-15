@@ -33,7 +33,7 @@ export function getLocale(): string {
  */
 function toDate(date: Date | string | number): Date | null {
   const d = date instanceof Date ? date : new Date(date);
-  return isNaN(d.getTime()) ? null : d;
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /**
@@ -73,6 +73,32 @@ export function formatTime(date: Date | string | number, options?: Intl.DateTime
   const d = toDate(date);
   if (!d) return '';
   return d.toLocaleTimeString(getLocale(), options);
+}
+
+/**
+ * 20261215-陈伟华-后端时间字段统一渲染（表格单元格 / 详情行）
+ *
+ * <p>为什么要单独一个函数：后端 Jackson 把时间序列化成 ISO 带 Z 的 UTC 串
+ * （如 {@code 2026-12-15T03:31:49.883Z}），直接渲染就露出 T/Z 和毫秒，
+ * 而且按零时区显示、比本地时间早 8 小时。原先仓库里是各个页面各写一遍
+ * new Date + pad（dept 列表到秒、filemanager 列表到分），口径不统一，
+ * 新增一个列表就漏一处。这里定一个标准格式：{@code YYYY-MM-DD HH:mm:ss}（本地时区）。</p>
+ *
+ * <p>不用 formatDateTime（toLocaleString）：那个跟着 i18n locale 走，
+ * 切到 en-US 会变成 {@code 12/15/2026, 11:31:49 AM}，OA 的列表时间要的是固定中文形态。</p>
+ *
+ * <p>降级口径：空值给 '-'（表格不留空白格）；解析不了的（历史数据本来就是
+ * {@code 'YYYY-MM-DD HH:mm:ss'} 这类非标准串）原样返回，不把能显示的值打成空白。</p>
+ *
+ * @param value 时间字段值（ISO 串 / 可被 Date 解析的串 / 毫秒数 / Date）
+ * @returns 本地时区的 {@code YYYY-MM-DD HH:mm:ss}
+ */
+export function formatCellTime(value?: string | number | Date | null): string {
+  if (value === null || value === undefined || value === '') return '-';
+  const d = toDate(value);
+  if (!d) return String(value);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 /**

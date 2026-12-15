@@ -17,6 +17,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { Search } from '@element-plus/icons-vue';
 import * as fileApi from '@/service/api/filemanager';
 import { formatSize } from '@/utils/format-size';
+import { formatCellTime } from '@/utils/format';
 import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 import FileIcons from './FileIcons.vue';
@@ -222,12 +223,17 @@ const tableColumns = computed<DataTableColumns<FileListItem>>(() => [
     title: $t('filemanager.column.fileSize'),
     key: 'fileSize',
     width: 100,
-    render: row => (row.fileType !== 'folder' ? formatSize(row.fileSize) : '-')
+    // 20261215-chenweihua：目录一律给 '-'。原先只判 'folder'，dir（文库栏目）会显示成 0 B，
+    // 而这里补进来的目录行 fileSize 本来就是 0，显示 0 B 会让人以为是个空文件。
+    render: row => (isFolderItem(row) ? '-' : formatSize(row.fileSize))
   },
   {
     title: $t('filemanager.column.updateTime'),
     key: 'createTime',
-    width: 180
+    width: 180,
+    // 20261215-chenweihua：后端给的是 ISO 带 Z 的 UTC 串（2026-12-15T03:31:49.883Z），
+    // 原样渲染既露 T/Z 又比本地时间早 8 小时，统一走 formatCellTime。
+    render: row => formatCellTime(row.createTime)
   }
 ]);
 
@@ -303,11 +309,22 @@ async function ensureFoldersLoaded(): Promise<void> {
 /**
  * 当前层级下、接口列表没返回的目录行。
  * 已经由 /root 或 /children 返回的目录（按 id 比对）不重复补，避免一个目录出两行。
+ *
+ * <p>根层级还要额外捞「孤儿目录」：/folders 是按可见性过滤的（创建者 / 公开 / 授权），
+ * 子目录可见而父目录不可见（父目录被删了、或没授权给当前用户）时，这个子目录按 parent
+ * 匹配在任何一层都落不进来 —— 不在根上抬一手就永远没有入口，和没修之前一个表现。
+ * 库里 parent 指向已删除目录的历史数据同理。</p>
  */
 function buildMissingFolderRows(parentId: number | null, existed: Set<string>): FileListItem[] {
   const key = normalizeParentId(parentId);
+  // 清单里已知的目录 id：父级不在其中 = 这层挂不上去，只能在根上显示
+  const knownIds = new Set(allFolders.value.map(f => String(f.id)));
   return allFolders.value
-    .filter(f => normalizeParentId(f.fileParentId) === key && !existed.has(String(f.id)))
+    .filter(f => {
+      const parentKey = normalizeParentId(f.fileParentId);
+      const hitCurrentLevel = parentKey === key || (key === '0' && !knownIds.has(parentKey));
+      return hitCurrentLevel && !existed.has(String(f.id));
+    })
     .map(
       f =>
         ({
