@@ -335,8 +335,23 @@ const handleSearch = () => {
   }, 300);
 };
 
-const handleRowClick = (row: FileListItem) => {
-  if (isFolderItem(row) && props.allowFolder) {
+/**
+ * 20261215-chenweihua：判断点击是否落在「勾选列」的单元格里。
+ *
+ * <p>row-props 的 onClick 挂在 <tr> 上，点复选框时事件同样会冒泡到行。原先文件夹行一点就
+ * enterFolder，于是用户想给文件夹打勾时，勾刚打上就被钻进了该目录 —— 表现即「只能选文件、
+ * 选不了文件夹」。这里把勾选列整列排除掉，复选框只负责选中，目录钻取仍走行名单击/双击。</p>
+ *
+ * <p>选择器用 `data-table-td--selection` 而不是写死 `.n-`：naive-ui 的类名前缀可被配置改掉，
+ * 前缀一变硬编码就静默失效（又回到选不了文件夹）。</p>
+ */
+function isSelectionCellClick(event?: MouseEvent | null): boolean {
+  const el = event?.target;
+  return el instanceof Element && Boolean(el.closest('[class*="data-table-td--selection"]'));
+}
+
+const handleRowClick = (row: FileListItem, event?: MouseEvent) => {
+  if (isFolderItem(row) && props.allowFolder && !isSelectionCellClick(event)) {
     enterFolder(row);
   }
 };
@@ -496,7 +511,10 @@ watch(dialogVisible, val => {
         :row-key="(row: FileListItem) => row.id"
         :checked-row-keys="checkedRowKeys"
         :row-props="
-          (row: FileListItem) => ({ onClick: () => handleRowClick(row), onDblclick: () => handleRowDblClick(row) })
+          (row: FileListItem) => ({
+            onClick: (e: MouseEvent) => handleRowClick(row, e),
+            onDblclick: () => handleRowDblClick(row)
+          })
         "
         @update:checked-row-keys="handleCheckedRowKeys"
       />
