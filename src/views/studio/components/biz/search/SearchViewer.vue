@@ -73,8 +73,8 @@ const btnStyle = computed(() => ({ background: props.config.backgroundColor || '
  * </ul>
  *
  * <p>新标签是整页加载，会先跑一遍路由守卫把动态路由装上再落地搜索页，所以不存在「同页 push
- * 命中 not-found 变 404」的问题。只有 open 真被拦（个别内置浏览器连新标签也拦）时才退化同页跳，
- * 保证点下去一定有结果。</p>
+ * 命中 not-found 变 404」的问题。开不出来时<b>什么都不做</b>：产品要求搜索不能覆盖当前页，
+ * 宁可不动也不能把编排预览页顶掉。</p>
  *
  * <p>同时删掉原来的「输入防抖 300ms 自动搜索」：本组件的搜索是<b>跳页</b>，防抖自动触发
  * 等于每停顿一次就跳走一次（旧代码配了 searchUrl 时已有这毛病），改成显式触发才有意义。</p>
@@ -94,12 +94,9 @@ function handleSearch() {
   // href 由 router 生成，已带 VITE_BASE_URL 与 hash 模式前缀，不用自己拼 origin
   const { href } = router.resolve({ path: PORTAL_SEARCH_PATH, query: { kw } });
   const win = window.open(href, '_blank');
-  if (win) {
-    // 等价于 'noopener'，但不走窗口特性参数，不触发弹窗拦截
-    win.opener = null;
-    return;
-  }
-  window.location.assign(href);
+  // 只在新标签真开出来时切断 opener（等价 'noopener'，但不走窗口特性参数，不触发弹窗拦截）。
+  // 开不出来就什么都不做 —— 产品要求：绝不覆盖当前页，宁可没反应也不能把编排预览顶掉。
+  if (win) win.opener = null;
 }
 </script>
 

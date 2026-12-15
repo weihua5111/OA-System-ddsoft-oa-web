@@ -335,7 +335,11 @@ const bizDialogTab = ref<'settings' | 'title'>('settings');
 
 /** 鼠标进入节点根：显示工具条 */
 function handlePointerEnter() {
-  if (isBizNode()) showBizToolbar.value = true;
+  if (!isBizNode()) return;
+  // 20261215-chenweihua：悬停即预热配置弹窗 chunk（此刻工具条正要出现，用户马上会点「设置」）。
+  // 只读态不预热：预览页根本渲染不出工具条，拉这 3.6 MB 纯属浪费——保持 20261014 的收益。
+  if (!props.readonly) warmBizConfigDialog(true);
+  showBizToolbar.value = true;
 }
 /** 鼠标离开节点根：延迟隐藏，给移向工具条留窗口 */
 function handlePointerLeave() {
@@ -383,6 +387,9 @@ function onBizDelete() {
 onMounted(() => {
   const el = rootRef.value?.$el;
   if (el instanceof HTMLElement) nodeRegistry.register(props.node.id, el);
+  // 20261215-chenweihua：编辑态下空闲预取配置弹窗 chunk，别等到用户悬停/点击才开始下载。
+  // 判据与工具条的 v-if 完全一致（业务节点 + 非只读），预览页不会因此多拉一个字节。
+  if (isBizNode() && !props.readonly) warmBizConfigDialog(false);
 });
 
 onBeforeUnmount(() => {
@@ -451,10 +458,49 @@ defineOptions({ name: 'StudioDomNode' });
  * 二者都由悬停工具条的「设置」「标题」按钮触发，而该工具条带 `v-if="isBizNode() && !readonly"`
  * 守卫 —— 预览态根本不渲染，DOM 与按钮都不存在，不存在「元素迟到」的可能。
  *
- * 代价只有一处：编辑器里第一次点「设置」会多一个 chunk 的加载（本仓库 dev 下约 100~200ms），
+ * 代价只有一处：编辑器里第一次点「设置」会多一个 chunk 的加载，
  * 换预览页首访少 391 个模块请求。这是明确的取舍，不是等价改造。
+ * （20261215-chenweihua：这个代价由下面的 warmBizConfigDialog 预热掉，见文件说明。）
  */
-const BizConfigDialog = defineAsyncComponent(() => import('../../components/BizConfigDialog.vue'));
+const loadBizConfigDialog = () => import('../../components/BizConfigDialog.vue');
+
+/**
+ * 20261215-chenweihua：预热弹窗 chunk，把「点设置后等 3.6 MB 下载」挪到用户还没点的时候。
+ *
+ * <p>异步化的代价在构建版上被放大了：dev 下 chunk 命中本地缓存只要 100~200ms，
+ * 构建版要走一次真实 HTTP + 解析求值，用户实测「点了设置要很久才弹出来」。
+ * 这里不撤销懒加载（预览态那 391 个模块仍然不下载），只是把加载时机提前：</p>
+ * <ul>
+ *   <li>挂载后趁空闲预取一次 —— 编辑器里这个弹窗迟早要用，闲时拉掉最划算；</li>
+ *   <li>鼠标悬停到业务节点（工具条即将出现）时立刻预取 —— 从悬停到点到「设置」有几百毫秒
+ *       人工延迟，够把 chunk 拉完，覆盖「首屏还没闲下来用户就动手」的情况。</li>
+ * </ul>
+ *
+ * <p>两处都只认 {@code readonly=false} 的编辑态，与工具条的渲染条件一致，预览页依旧零额外开销。
+ * loader 与 defineAsyncComponent 用的是同一个动态 import 表达式，命中的是同一份模块缓存，
+ * 预热过一次，真正打开就是同步的。标志位是模块级的：几百个 DomNode 也只发一次请求。</p>
+ */
+let bizDialogWarm = false;
+function warmBizConfigDialog(now: boolean) {
+  if (bizDialogWarm) return;
+  if (!now) {
+    // 闲时预热不抢首屏带宽；timeout 兜底：一直不闲也终归要拉
+    const ric = window.requestIdleCallback;
+    if (typeof ric === 'function') {
+      ric(() => warmBizConfigDialog(true), { timeout: 4000 });
+    } else {
+      setTimeout(() => warmBizConfigDialog(true), 3000);
+    }
+    return;
+  }
+  bizDialogWarm = true;
+  // 预热失败要放行重试（点设置时 defineAsyncComponent 自己会再拉一次），不能让标志位卡死
+  loadBizConfigDialog().catch(() => {
+    bizDialogWarm = false;
+  });
+}
+
+const BizConfigDialog = defineAsyncComponent(loadBizConfigDialog);
 
 /**
  * 外观样式 → 行内样式。

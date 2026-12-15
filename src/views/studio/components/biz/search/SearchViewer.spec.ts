@@ -8,7 +8,7 @@
  *      不能覆盖当前预览页（同页 push 会把编排预览顶掉）。
  *      window.open 必须只传 target（不传 'noopener' 特性参数，否则被当弹窗拦掉＝点了没反应），
  *      且要切断 opener。
- *   2) 新标签被环境拦掉（open 返回 null）时退化同页跳转，保证一定有结果。
+ *   2) 新标签被环境拦掉（open 返回 null）时什么都不做——绝不回退同页跳转，否则又把预览顶掉。
  *   3) 配了【搜索跳转地址】时仍按原契约开新标签（{q} 占位符 / ?q= 两种写法）。
  *
  * 20261215 变更说明：原「输入防抖 300ms 自动搜索」已删除（跳页式搜索停顿即跳走），
@@ -80,7 +80,7 @@ describe('SearchViewer 搜索跳转', () => {
     expect(popup.opener).toBeNull();
   });
 
-  it('新标签被拦（open 返回 null）时退化同页跳转，不能白点', async () => {
+  it('新标签被拦（open 返回 null）时不动当前页（绝不回退同页跳转）', async () => {
     const assign = vi.fn();
     stubLocation(assign);
     open.mockReturnValue(null);
@@ -89,7 +89,8 @@ describe('SearchViewer 搜索跳转', () => {
     await wrapper.find('input').setValue('考勤');
     await wrapper.find('.search-viewer__btn').trigger('click');
 
-    expect(assign).toHaveBeenCalledWith('/portal/portal/search?kw=%E8%80%83%E5%8B%A4');
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('回车与点热门词同样跳转（显式触发才跳）', async () => {
