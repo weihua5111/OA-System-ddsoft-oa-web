@@ -16,6 +16,8 @@ import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hoo
 import { useDict } from '@/hooks/business/dict';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { handleCopy } from '@/utils/copy';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { $t } from '@/locales';
@@ -113,7 +115,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         resizable: true,
         ellipsis: {
           tooltip: true
-        }
+        },
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: any) => formatCellTime(row.createTime)
       },
       {
         key: 'operate',

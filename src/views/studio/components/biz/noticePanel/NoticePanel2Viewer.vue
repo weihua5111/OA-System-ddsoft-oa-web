@@ -21,6 +21,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 // 20261214-chenweihua：轮播帧可配置跳转链接，外链统一走协议白名单
 import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
+// 20261215-chenweihua：发布时间取自后端 ISO 串，统一走 formatCellTime（映射侧不动，避免改变已保存配置的数据结构）
+import { formatCellTime } from '@/utils/format';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 import { resolveBizList } from '../../../core/data/bizData';
@@ -322,7 +324,7 @@ function handleMore(action: MoreAction) {
             </div>
             <div class="nop2__detail-row">
               <span class="nop2__label">发布时间:</span>
-              {{ notice.publishTime }}
+              {{ formatCellTime(notice.publishTime) }}
             </div>
             <div class="nop2__text">{{ notice.content }}</div>
             <div v-if="notice.attachments && notice.attachments.length > 0" class="nop2__files">

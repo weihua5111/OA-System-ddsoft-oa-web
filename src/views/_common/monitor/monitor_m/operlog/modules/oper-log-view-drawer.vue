@@ -1,6 +1,8 @@
 <script setup lang="tsx">
 import { NDescriptions, NDescriptionsItem, NTag } from 'naive-ui';
 import { getRequestMethodTagType } from '@/utils/icon-tag-format';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import DictTag from '@/components/custom/dict-tag.vue';
 
@@ -52,7 +54,7 @@ function closeDrawer() {
             {{ props.rowData?.operUrl }}
           </NSpace>
         </NDescriptionsItem>
-        <NDescriptionsItem label="操作时间">{{ props.rowData?.operTime }}</NDescriptionsItem>
+        <NDescriptionsItem label="操作时间">{{ formatCellTime(props.rowData?.operTime) }}</NDescriptionsItem>
         <NDescriptionsItem label="请求参数">
           <JsonPreview :code="props.rowData?.operParam" />
         </NDescriptionsItem>

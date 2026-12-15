@@ -19,6 +19,8 @@ import {
   ShareSocialOutline
 } from '@vicons/ionicons5';
 import { formatSize as formatBytes } from '@/utils/format-size';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import FileIcons from './FileIcons.vue';
 import { normalizeFileIcon } from './fileIconType';
@@ -151,7 +153,7 @@ function onImgError(e: Event) {
         </div>
         <div v-if="file.updateTime" class="inspector-prop">
           <dt>{{ $t('filemanager.column.updateTime') }}</dt>
-          <dd>{{ file.updateTime }}</dd>
+          <dd>{{ formatCellTime(file.updateTime) }}</dd>
         </div>
       </dl>
 

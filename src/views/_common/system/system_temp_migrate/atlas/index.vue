@@ -19,6 +19,8 @@ import {
 } from 'naive-ui';
 import type { ColumnsType } from 'naive-ui';
 import { createAtlas, deleteAtlas, fetchAtlasList, updateAtlas } from '@/service/api/atlas';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import type { AtlasSaveParams, PortalAtlas } from '@/types/api/atlas';
 
 const message = useMessage();
@@ -182,7 +184,9 @@ const columns: ColumnsType<PortalAtlas> = [
   {
     title: '创建时间',
     key: 'createTime',
-    width: 180
+    width: 180,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: row => formatCellTime(row.createTime)
   },
   {
     title: '操作',

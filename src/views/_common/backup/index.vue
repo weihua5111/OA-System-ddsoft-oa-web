@@ -15,6 +15,8 @@ import type {
   DatabaseBackupOverview,
   DatabaseBackupRecord
 } from '@/service/api/system/database-backup';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 
 /**
  * 备份记录行的页面视图模型。
@@ -460,7 +462,8 @@ onBeforeUnmount(() => {
                     <span class="tag full">{{ item.type === 'FULL' ? '全量' : item.type }}</span>
                   </td>
                   <td>{{ formatSize(item.fileSize) }}</td>
-                  <td>{{ item.finishTime || item.createTime }}</td>
+                  <!-- 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime -->
+                  <td>{{ formatCellTime(item.finishTime || item.createTime) }}</td>
                   <td>
                     <span v-if="item.status === 'SUCCESS'" class="tag success">成功</span>
                     <span v-else-if="item.status === 'FAILED'" class="tag danger" :title="item.errorMessage || ''">

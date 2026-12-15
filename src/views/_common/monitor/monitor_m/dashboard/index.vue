@@ -78,6 +78,8 @@ import {
 // 新增：导入组件
 import type { AlertConfig } from '@/service/api/monitor/alert';
 import * as echarts from '@/utils/echarts';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import WebSocketMonitor from '../components/WebSocketMonitor.vue';
 import LogViewer from '../components/LogViewer.vue';
 import AlertPanel from '../components/AlertPanel.vue';
@@ -151,7 +153,13 @@ const taskColumns: DataTableColumns<ScheduledTask> = [
       return h(NTag, { type: status.type, size: 'small' }, () => status.text);
     }
   },
-  { title: '下次执行时间', key: 'nextRunTime', width: 180 },
+  {
+    title: '下次执行时间',
+    key: 'nextRunTime',
+    width: 180,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: row => formatCellTime(row.nextRunTime)
+  },
   { title: '上次执行结果', key: 'lastResult', ellipsis: { tooltip: true } }
 ];
 

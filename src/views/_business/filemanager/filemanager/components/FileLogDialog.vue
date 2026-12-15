@@ -9,6 +9,8 @@ import {
   getLogStatistics,
   checkLogPermission
 } from '@/service/api/filemanager';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 
 const props = defineProps<{
@@ -112,7 +114,13 @@ const tableColumns = computed(() => [
   },
   { title: $t('filemanager.log.description'), key: 'recordInfo', minWidth: 200, ellipsis: { tooltip: true } },
   { title: $t('filemanager.log.ipAddress'), key: 'ip', width: 130 },
-  { title: $t('filemanager.log.operationTime'), key: 'createTime', width: 160 }
+  {
+    title: $t('filemanager.log.operationTime'),
+    key: 'createTime',
+    width: 160,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: (row: any) => formatCellTime(row.createTime)
+  }
 ]);
 
 // 监听弹窗打开，加载数据

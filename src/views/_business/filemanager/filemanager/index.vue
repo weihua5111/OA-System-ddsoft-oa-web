@@ -147,6 +147,8 @@ import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-s
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import {
@@ -1056,7 +1058,13 @@ const logTableColumns = computed(() => [
   },
   { title: $t('filemanager.log.description'), key: 'description', minWidth: 150 },
   { title: $t('filemanager.log.operator'), key: 'userName', width: 100 },
-  { title: $t('filemanager.log.operationTime'), key: 'createTime', width: 180 },
+  {
+    title: $t('filemanager.log.operationTime'),
+    key: 'createTime',
+    width: 180,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: (row: any) => formatCellTime(row.createTime)
+  },
   { title: $t('filemanager.log.ipAddress'), key: 'ip', width: 130 }
 ]);
 

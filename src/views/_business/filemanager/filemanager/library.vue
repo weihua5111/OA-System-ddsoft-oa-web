@@ -5,6 +5,8 @@ import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } fro
 import * as libraryApi from '@/service/api/filemanager';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
 import { formatSize } from '@/utils/format-size';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
 import { openFilePreview, openOfficeDocument } from '@/components/file-viewer';
@@ -108,7 +110,13 @@ const handleDropdownSelect = (key: any, lib: any) => {
 const columnTableColumns = computed(() => [
   { title: 'ID', key: 'id', width: 80 },
   { title: $t('filemanager.library.columnName'), key: 'fileName' },
-  { title: $t('filemanager.integrity.createTime'), key: 'createTime', width: 180 },
+  {
+    title: $t('filemanager.integrity.createTime'),
+    key: 'createTime',
+    width: 180,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: (row: any) => formatCellTime(row.createTime)
+  },
   {
     title: $t('common.operate'),
     key: 'actions',
@@ -182,7 +190,13 @@ const fileTableColumns = computed(() => [
       return formatSize(row.fileSize);
     }
   },
-  { title: $t('filemanager.integrity.createTime'), key: 'createTime', width: 180 },
+  {
+    title: $t('filemanager.integrity.createTime'),
+    key: 'createTime',
+    width: 180,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: (row: any) => formatCellTime(row.createTime)
+  },
   {
     title: $t('common.operate'),
     key: 'actions',

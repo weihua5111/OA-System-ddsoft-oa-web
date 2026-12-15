@@ -53,6 +53,8 @@ import { type WebSocketLogItem, fetchWebSocketLogList } from '@/service/api/moni
 import { useEcharts } from '@/hooks/common/echarts';
 import { useAuth } from '@/hooks/business/auth';
 import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
 
@@ -323,7 +325,14 @@ const onlineColumns: DataTableColumns<any> = [
       ]);
     }
   },
-  { key: 'loginTime', title: '登录时间', align: 'center', width: 180 },
+  {
+    key: 'loginTime',
+    title: '登录时间',
+    align: 'center',
+    width: 180,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: row => formatCellTime(row.loginTime)
+  },
   {
     key: 'operate',
     title: '操作',

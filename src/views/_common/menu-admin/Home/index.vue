@@ -14,7 +14,8 @@ import {
   fetchSetDefaultMenuType
 } from '@/service/api/system/menu-admin';
 import type { MenuType } from '@/service/api/system/menu-admin';
-import { getLocale } from '@/utils/format';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime, getLocale } from '@/utils/format';
 import AddStair from '../components/addStair.vue';
 import AddChild from '../components/addChild.vue';
 import NodeTable from '../components/nodeTable.vue';
@@ -260,7 +261,9 @@ const columns: DataTableColumns<MenuType> = [
     title: '创建时间',
     key: 'createDate',
     width: 180,
-    align: 'center'
+    align: 'center',
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+    render: row => formatCellTime(row.createDate)
   },
   {
     title: '副名称1',

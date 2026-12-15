@@ -23,6 +23,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { toMessage } from './core/message';
 import { notify } from './core/toast';
 import { coverArtFor } from './core/coverArt';
@@ -394,7 +396,7 @@ onBeforeUnmount(() => {
           </button>
 
           <div class="studio-card__foot">
-            <span class="studio-card__time">{{ record.updateTime }}</span>
+            <span class="studio-card__time">{{ formatCellTime(record.updateTime) }}</span>
 
             <button
               class="studio-icon-btn"

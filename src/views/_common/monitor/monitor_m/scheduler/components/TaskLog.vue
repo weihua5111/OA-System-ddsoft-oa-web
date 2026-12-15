@@ -30,6 +30,8 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 
@@ -97,7 +99,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'execTime',
         align: 'center',
         width: 170,
-        ellipsis: { tooltip: true }
+        ellipsis: { tooltip: true },
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: TaskExecLog) => formatCellTime(row.execTime)
       },
       {
         title: '执行耗时',
@@ -344,7 +348,8 @@ function handleExport() {
               </NTag>
             </NDescriptionsItem>
             <NDescriptionsItem label="执行时间">
-              {{ logDetail.execTime }}
+              <!-- 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime -->
+              {{ formatCellTime(logDetail.execTime) }}
             </NDescriptionsItem>
             <NDescriptionsItem label="执行耗时">{{ logDetail.execDuration }}ms</NDescriptionsItem>
             <NDescriptionsItem label="执行参数" :span="2">

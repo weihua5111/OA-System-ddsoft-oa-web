@@ -12,6 +12,8 @@ import { useDownload } from '@/hooks/business/download';
 import { useRouterPush } from '@/hooks/common/router';
 import { isImage } from '@/utils/common';
 import { handleCopy } from '@/utils/copy';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import OssSearch from './modules/oss-search.vue';
@@ -103,7 +105,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         minWidth: 120,
         render: row => {
           if (preview.value && isImage(row.fileSuffix)) {
-            return <NImage class="h-40px w-40px object-contain" src={row.url} />;
+            return <NImage class="h-40px object-contain w-40px" src={row.url} />;
           }
           return (
             <NTooltip>
@@ -127,7 +129,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         minWidth: 120,
         sorter: true,
-        defaultSortOrder: 'descend'
+        defaultSortOrder: 'descend',
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime（排序仍按原始字段值，不受渲染影响）
+        render: (row: any) => formatCellTime(row.createTime)
       },
       {
         key: 'createByName',

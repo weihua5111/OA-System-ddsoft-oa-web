@@ -60,6 +60,8 @@ import { useEcharts } from '@/hooks/common/echarts';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
 import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
@@ -183,9 +185,8 @@ const {
       align: 'center',
       ellipsis: { tooltip: true },
       minWidth: 160,
-      render: row => {
-        return row.loginTime;
-      }
+      // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+      render: row => formatCellTime(row.loginTime)
     },
     {
       key: 'operate',
@@ -330,7 +331,9 @@ const {
       title: '访问时间',
       align: 'center',
       ellipsis: { tooltip: true },
-      minWidth: 160
+      minWidth: 160,
+      // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+      render: row => formatCellTime(row.loginTime)
     },
     {
       key: 'msg',

@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import DictTag from '@/components/custom/dict-tag.vue';
 import ButtonIcon from '@/components/custom/button-icon.vue';
@@ -96,7 +98,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         minWidth: 120,
         ellipsis: {
           tooltip: true
-        }
+        },
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: any) => formatCellTime(row.createTime)
       },
       {
         key: 'operate',

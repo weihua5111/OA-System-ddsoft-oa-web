@@ -28,6 +28,8 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 
@@ -116,7 +118,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'executeTime',
         align: 'center',
         width: 170,
-        ellipsis: { tooltip: true }
+        ellipsis: { tooltip: true },
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: SnailJobLog) => formatCellTime(row.executeTime)
       },
       {
         title: '执行耗时',
@@ -362,7 +366,8 @@ function handleExport() {
               </NTag>
             </NDescriptionsItem>
             <NDescriptionsItem label="执行时间">
-              {{ logDetail.executeTime }}
+              <!-- 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime -->
+              {{ formatCellTime(logDetail.executeTime) }}
             </NDescriptionsItem>
             <NDescriptionsItem label="执行耗时">{{ logDetail.executeDuration }}ms</NDescriptionsItem>
             <NDescriptionsItem label="服务器地址">
@@ -379,7 +384,8 @@ function handleExport() {
               <div class="text-error">{{ logDetail.failReason }}</div>
             </NDescriptionsItem>
             <NDescriptionsItem label="创建时间">
-              {{ logDetail.createTime }}
+              <!-- 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime -->
+              {{ formatCellTime(logDetail.createTime) }}
             </NDescriptionsItem>
             <NDescriptionsItem label="备注">
               {{ logDetail.remark || '-' }}

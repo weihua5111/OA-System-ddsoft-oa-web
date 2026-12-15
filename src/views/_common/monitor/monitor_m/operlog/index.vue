@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import DictTag from '@/components/custom/dict-tag.vue';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
@@ -102,7 +104,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'operTime',
         title: '操作时间',
         align: 'center',
-        minWidth: 120
+        minWidth: 120,
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: row => formatCellTime(row.operTime)
       },
       {
         key: 'costTime',

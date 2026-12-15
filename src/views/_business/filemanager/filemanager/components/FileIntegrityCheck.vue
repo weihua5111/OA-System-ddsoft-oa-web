@@ -42,6 +42,8 @@ import {
 // 20261025-chenweihua：Excel 预览改走全站统一入口（原 window.open('/file/pdfDetail?...') 是死链）。
 import { fetchAddLogByFileId } from '@/service/api/file';
 import { useSubmitGuard } from '@/composables/useSubmitGuard';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { openFilePreview } from '@/components/file-viewer';
 import { $t } from '@/locales';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
@@ -89,7 +91,13 @@ const selectedExistingKeys = ref<(string | number)[]>([]);
 const missingColumns = computed(() => [
   { title: $t('filemanager.column.fileName'), key: 'fileName', ellipsis: true, width: 350 },
   { title: $t('filemanager.integrity.parentPath'), key: 'parentPath', ellipsis: true },
-  { title: $t('filemanager.integrity.createTime'), key: 'createDate', width: 170 },
+  {
+    title: $t('filemanager.integrity.createTime'),
+    key: 'createDate',
+    width: 170,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime（NDataTable 不支持按列 key 的具名插槽，原 #createDate 插槽是死代码，已删）
+    render: (row: FileIntegrityFile) => formatCellTime(row.createDate)
+  },
   { title: $t('filemanager.integrity.canRegenerate'), key: 'canRegenerate', width: 80 },
   { title: $t('common.operate'), key: 'action', width: 150 }
 ]);
@@ -99,7 +107,13 @@ const existingColumns = computed(() => [
   { title: $t('filemanager.column.fileName'), key: 'fileName', ellipsis: true, width: 300 },
   { title: $t('filemanager.integrity.parentPath'), key: 'parentPath', ellipsis: true },
   { title: $t('filemanager.integrity.fileSize'), key: 'fileSize', width: 100 },
-  { title: $t('filemanager.integrity.lastModified'), key: 'lastModified', width: 170 },
+  {
+    title: $t('filemanager.integrity.lastModified'),
+    key: 'lastModified',
+    width: 170,
+    // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime（原 #lastModified 具名插槽是死代码，已删）
+    render: (row: FileIntegrityFile) => formatCellTime(row.lastModified)
+  },
   { title: $t('common.operate'), key: 'existingAction', width: 150 }
 ]);
 
@@ -188,17 +202,6 @@ function onMissingSelectChange(keys: (string | number)[]) {
 // 存在文件选择变化
 function onExistingSelectChange(keys: (string | number)[]) {
   selectedExistingKeys.value = keys;
-}
-
-// 格式化日期时间
-function formatDateTime(dateStr?: string): string {
-  if (!dateStr) return '-';
-  try {
-    const date = new Date(dateStr);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  } catch {
-    return dateStr;
-  }
 }
 
 // 格式化文件大小
@@ -929,7 +932,6 @@ async function downloadFile() {
           }"
           size="small"
         >
-          <template #createDate="{ row }">{{ formatDateTime(row.createDate) }}</template>
           <template #canRegenerate="{ row }">
             <NTag :type="row.canRegenerate ? 'success' : 'default'">
               {{ row.canRegenerate ? $t('common.yesOrNo.yes') : $t('common.yesOrNo.no') }}
@@ -996,7 +998,6 @@ async function downloadFile() {
           size="small"
         >
           <template #fileSize="{ row }">{{ formatFileSize(row.fileSize) }}</template>
-          <template #lastModified="{ row }">{{ formatDateTime(row.lastModified) }}</template>
           <!-- 20260604-100%对齐：操作列 -->
           <template #existingAction="{ row }">
             <NSpace>

@@ -33,6 +33,8 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import SnailJobForm from './SnailJobForm.vue';
@@ -135,7 +137,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'nextFireTime',
         align: 'center',
         width: 170,
-        ellipsis: { tooltip: true }
+        ellipsis: { tooltip: true },
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: SnailJob) => formatCellTime(row.nextFireTime)
       },
       {
         title: '操作',

@@ -5,6 +5,8 @@
  */
 import { computed } from 'vue';
 import { NCheckbox } from 'naive-ui';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import type { FileItem } from '@/types/api/file';
 import type { FileSelectorListBoxEmits, FileSelectorListBoxProps } from './file-selector-types';
 
@@ -90,7 +92,7 @@ function handleDblClick() {
     <span class="file-size">{{ fileSize }}</span>
 
     <!-- 创建时间 -->
-    <span class="file-date">{{ file.createDate }}</span>
+    <span class="file-date">{{ formatCellTime(file.createDate) }}</span>
   </div>
 </template>
 

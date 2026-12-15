@@ -10,6 +10,8 @@ import { useDict } from '@/hooks/business/dict';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { $t } from '@/locales';
 import StatusSwitch from '@/components/custom/status-switch.vue';
@@ -225,7 +227,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'createTime',
         title: $t('page.system.user.createTime'),
         align: 'center',
-        width: 120
+        width: 120,
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: any) => formatCellTime(row.createTime)
       },
       {
         key: 'operate',

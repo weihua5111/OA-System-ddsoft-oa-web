@@ -11,6 +11,8 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
+// 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
+import { formatCellTime } from '@/utils/format';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import StatusSwitch from '@/components/custom/status-switch.vue';
 import ContextMenuOperateModal from './modules/ContextMenuOperateModal.vue';
@@ -133,7 +135,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'createTime',
         title: '创建时间',
         align: 'center',
-        minWidth: 160
+        minWidth: 160,
+        // 20261215-chenweihua：后端返回 ISO，统一走 formatCellTime
+        render: (row: any) => formatCellTime(row.createTime)
       },
       {
         key: 'operate',
