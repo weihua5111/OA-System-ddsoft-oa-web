@@ -122,14 +122,34 @@ function handleSearch() {
 
 <style scoped>
 .search-viewer {
+  /*
+    20261215-chenweihua：让组件高度严格等于画布节点高度（物料默认只有 300×48）。
+    根元素的宽高由上层按节点盒像素值行内传入，原先缺 box-sizing —— 默认 content-box 会把
+    上下 24px 内边距算在 height 之外，实际占位 = 节点高 + 24；而父级 .studio-node__body /
+    .business-container-viewer 都是 overflow:hidden 并垂直居中，于是节点一矮，搜索框就
+    上下各被裁掉一截（表现即「搜索只显示一半」）。
+    border-box 之外再把布局改成纵向弹性：搜索框吃满可用高度（夹在 32~52px 之间），
+    热门词排在它下面，空间不够时被 overflow:hidden 裁掉，优先保证输入框完整可点。
+  */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
   width: 100%;
-  padding: 12px 16px;
+  padding: 6px 16px;
 }
 .search-viewer__box {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  /* 纵向内边距去掉：高度由弹性分配决定，控件本身（按钮 34 / 放大镜 32）已撑起视觉高度 */
+  padding: 0 12px;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 32px;
+  max-height: 52px;
   background: #f3f4f6;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -245,7 +265,8 @@ function handleSearch() {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  /* 20261215-chenweihua：行距交给根容器的 gap（margin 在弹性压缩时照样占位）；不参与伸缩，节点太矮时整行被裁掉，先保住输入框 */
+  flex: 0 0 auto;
   padding-left: 4px;
 }
 .search-viewer__hot-label {
