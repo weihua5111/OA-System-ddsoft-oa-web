@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { NPopover, NSpin, useMessage } from 'naive-ui';
 import {
   addSearchFavorite,
@@ -18,6 +18,8 @@ import type { FavoriteParams, SearchFavorite, SearchHistory, SearchParams, Searc
 import { resolveResultUrl } from './result-navigation';
 
 const message = useMessage();
+/** 20261215-chenweihua：支持外部带词跳入（编排【搜索】素材点「搜索」→ /portal/portal/search?kw=xxx） */
+const route = useRoute();
 
 // 当前登录用户ID：搜索历史与收藏均按用户维度隔离。
 // 开发时间：2026-09-29
@@ -107,6 +109,13 @@ onMounted(() => {
   loadHistory();
   loadFavorites();
   document.addEventListener('click', handleDocumentClick);
+  // 20261215-chenweihua：地址栏带了 kw 就当作一次搜索直接执行，跳进来即是结果页，
+  // 不需要用户再点一次搜索按钮；没带词保持原样（展示历史/收藏空态）
+  const kwFromUrl = String(route.query.kw ?? '').trim();
+  if (kwFromUrl) {
+    keyword.value = kwFromUrl;
+    handleSearch();
+  }
 });
 
 onUnmounted(() => {

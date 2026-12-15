@@ -2,14 +2,15 @@
   20261006-chenweihua
   SearchViewer — 搜索组件
   替代 design/editor 中仅占位打印的搜索
-  实现真实搜索跳转 + 输入防抖
+  点搜索/回车/点热门词跳门户搜索页并带词（配了【搜索跳转地址】则跳自定义地址）
 -->
 <script setup lang="ts">
 /**
  * 20261006-chenweihua
- * SearchViewer — 搜索组件（带防抖）
+ * SearchViewer — 搜索组件（跳页式搜索）
  */
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import type { SearchConfig } from '../../../types/business';
 import { resolveBizList } from '../../../core/data/bizData';
 
@@ -25,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const keyword = ref('');
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+const router = useRouter();
 
 // 20261013-chenweihua：原 `a || b || []` 的链式兜底里，推荐词配了空数组
 // 会被当成「没配」而回落到旧键 hotKeywords ⇒ 用户清空推荐词却还显示旧数据。
@@ -48,29 +49,31 @@ const showIconBtn = computed(() => ['3', '4', '5', '6'].includes(styleVariant.va
 /** 按钮主色：取配置搜索颜色，缺省回退主题蓝 */
 const btnStyle = computed(() => ({ background: props.config.backgroundColor || '#2563eb' }));
 
-/** 输入防抖：300ms 延迟后自动搜索 */
-function handleInput() {
-  if (debounceTimer) clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
-    debounceTimer = null;
-    handleSearch();
-  }, 300);
-}
-
-onUnmounted(() => {
-  if (debounceTimer) clearTimeout(debounceTimer);
-});
-
+/**
+ * 搜索动作：只在「点搜索按钮 / 回车 / 点热门词」时跳页。
+ *
+ * 20261215-chenweihua：未配置【搜索跳转地址】时默认跳门户搜索页 /portal/portal/search，
+ * 用 kw 把搜索词带过去（该页 onMounted 读到 kw 就直接出结果，跳进去不用再点一次）。
+ *
+ * <p>同时删掉原来的「输入防抖 300ms 自动搜索」：本组件的搜索是<b>跳页</b>，防抖自动触发
+ * 等于每停顿一次就新开一个标签页（旧代码配了 searchUrl 时已有这毛病），改成显式触发才有意义。</p>
+ *
+ * <p>地址走 router.resolve 而不是手拼 origin + path —— 部署带 base（如 /oa/）时手拼会 404。
+ * 新标签打开，预览页原样留着，返回不用重新摆一遍画布。</p>
+ */
 function handleSearch() {
-  if (!keyword.value.trim()) return;
+  const kw = keyword.value.trim();
+  if (!kw) return;
   const url = props.config.searchUrl;
   if (url) {
     // 替换占位符或拼接参数
     const target = url.includes('{q}')
-      ? url.replace('{q}', encodeURIComponent(keyword.value))
-      : `${url}?q=${encodeURIComponent(keyword.value)}`;
+      ? url.replace('{q}', encodeURIComponent(kw))
+      : `${url}?q=${encodeURIComponent(kw)}`;
     window.open(target, '_blank');
+    return;
   }
+  window.open(router.resolve({ name: 'portal_portal_search', query: { kw } }).href, '_blank', 'noopener');
 }
 </script>
 
@@ -88,7 +91,6 @@ function handleSearch() {
         class="search-viewer__input"
         :placeholder="config.placeholder || '请输入关键词搜索...'"
         @keyup.enter="handleSearch"
-        @input="handleInput"
       />
       <button
         v-if="showTextBtn && config.buttonText !== false"
