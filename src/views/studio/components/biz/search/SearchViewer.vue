@@ -25,6 +25,9 @@ const props = withDefaults(defineProps<Props>(), {
   height: 60
 });
 
+/** 门户搜索页路径：编排【搜索】素材没配跳转地址时的默认目标（同 layouts/global-search 的入口） */
+const PORTAL_SEARCH_PATH = '/portal/portal/search';
+
 const keyword = ref('');
 const router = useRouter();
 
@@ -53,27 +56,44 @@ const btnStyle = computed(() => ({ background: props.config.backgroundColor || '
  * 搜索动作：只在「点搜索按钮 / 回车 / 点热门词」时跳页。
  *
  * 20261215-chenweihua：未配置【搜索跳转地址】时默认跳门户搜索页 /portal/portal/search，
- * 用 kw 把搜索词带过去（该页 onMounted 读到 kw 就直接出结果，跳进去不用再点一次）。
+ * 用 kw 把搜索词带过去（该页读到 kw 就直接出结果，跳进去不用再点一次）。
+ *
+ * <p>跳转优先走 router.push（同页 SPA 跳），不用 window.open 开新标签：window.open 属于「弹窗」，
+ * 浏览器一旦对该站点拦弹窗（Chrome 默认策略、企业微信内置浏览器、带 features 参数时被判定为
+ * popup）就静默返回 null —— 表现即「点了搜索没反应」。同页路由跳转不经过弹窗拦截，必然生效，
+ * 且是 SPA 内跳转，不用重新冷启动整个应用。</p>
+ *
+ * <p>路径用 /portal/portal/search 而不是路由 name：本项目的业务路由是后端菜单动态注册的
+ * （router/index.ts 启动只挂 builtin），name 没注册时 router.resolve 直接抛错，同样表现为
+ * 「点了没反应」；按 path 跳不会抛错。</p>
+ *
+ * <p>还要兜住「此刻路由表里确实还没有这条路径」的情况：动态菜单没下发这个页面时，push 只会
+ * 命中 builtin 的 not-found 通配路由（跳到 404，用户照样觉得没反应）。这时改为整页
+ * location.assign —— 重新走一遍启动流程，守卫把动态路由装上后再落地搜索页。
+ * 用 resolved.href 而不是拼 origin：href 已带 VITE_BASE_URL 与 hash 模式的 # 前缀。</p>
  *
  * <p>同时删掉原来的「输入防抖 300ms 自动搜索」：本组件的搜索是<b>跳页</b>，防抖自动触发
- * 等于每停顿一次就新开一个标签页（旧代码配了 searchUrl 时已有这毛病），改成显式触发才有意义。</p>
- *
- * <p>地址走 router.resolve 而不是手拼 origin + path —— 部署带 base（如 /oa/）时手拼会 404。
- * 新标签打开，预览页原样留着，返回不用重新摆一遍画布。</p>
+ * 等于每停顿一次就跳走一次（旧代码配了 searchUrl 时已有这毛病），改成显式触发才有意义。</p>
  */
 function handleSearch() {
   const kw = keyword.value.trim();
   if (!kw) return;
   const url = props.config.searchUrl;
   if (url) {
-    // 替换占位符或拼接参数
+    // 自定义跳转地址：替换占位符或拼接参数，外部地址仍开新标签
     const target = url.includes('{q}')
       ? url.replace('{q}', encodeURIComponent(kw))
       : `${url}?q=${encodeURIComponent(kw)}`;
     window.open(target, '_blank');
     return;
   }
-  window.open(router.resolve({ name: 'portal_portal_search', query: { kw } }).href, '_blank', 'noopener');
+  const resolved = router.resolve({ path: PORTAL_SEARCH_PATH, query: { kw } });
+  // 路径未注册时会落到 not-found 通配路由（matched 里只有它），此时只有整页跳才有效
+  if (resolved.matched.some(item => item.name === 'not-found')) {
+    window.location.assign(resolved.href);
+    return;
+  }
+  router.push({ path: PORTAL_SEARCH_PATH, query: { kw } });
 }
 </script>
 

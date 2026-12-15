@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NPopover, NSpin, useMessage } from 'naive-ui';
 import {
@@ -109,14 +109,21 @@ onMounted(() => {
   loadHistory();
   loadFavorites();
   document.addEventListener('click', handleDocumentClick);
-  // 20261215-chenweihua：地址栏带了 kw 就当作一次搜索直接执行，跳进来即是结果页，
-  // 不需要用户再点一次搜索按钮；没带词保持原样（展示历史/收藏空态）
-  const kwFromUrl = String(route.query.kw ?? '').trim();
-  if (kwFromUrl) {
-    keyword.value = kwFromUrl;
-    handleSearch();
-  }
 });
+
+// 20261215-chenweihua：外部带词跳入（编排【搜索】素材点「搜索」→ /portal/portal/search?kw=xxx）。
+// 用 watch 而不是只在 onMounted 读一次：本页命中 keep-alive 时二次进入不会再走 onMounted，
+// 同页换词跳入也只有 query 变化 —— 那样跳进来永远是上一次的旧结果（甚至空结果）。
+// immediate 覆盖首次挂载；没带词保持原样（展示历史/收藏空态）。
+watch(
+  () => String(route.query.kw ?? '').trim(),
+  kw => {
+    if (!kw) return;
+    keyword.value = kw;
+    handleSearch();
+  },
+  { immediate: true }
+);
 
 onUnmounted(() => {
   document.removeEventListener('click', handleDocumentClick);
