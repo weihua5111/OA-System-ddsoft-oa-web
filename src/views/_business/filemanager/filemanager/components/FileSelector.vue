@@ -17,7 +17,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { Search } from '@element-plus/icons-vue';
 import * as fileApi from '@/service/api/filemanager';
 import { formatSize } from '@/utils/format-size';
-import type { FileListItem } from '@/types/api/filemanager';
+import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import { $t } from '@/locales';
 import FileIcons from './FileIcons.vue';
 import type { FileIconType } from './fileIconType';
@@ -262,6 +262,65 @@ async function fetchChildrenResult(parentId: number) {
   return unwrapPayload(res);
 }
 
+/**
+ * 20261215-chenweihua：目录清单（前端按层级切分后补进列表）。
+ *
+ * <p>为什么明明有 /root、/children 还要再拉一次 /folders：这两条列表 SQL 取目录的硬条件是
+ * {@code file_parent_id IS NULL}（FeFileManagerMapper.xml 的 selectRootFilesPage），而库里存在
+ * parent 写成 0 的目录（旧系统迁移数据、以及早期「新建文件夹」把根传成 0 的遗留），
+ * 它们既不出现在根目录列表里，又没有别的入口能点进去 —— 于是弹框里一个文件夹都看不到，
+ * 只能选文件。/folders 是文件管理左侧目录树的同源接口（selectAllFolders），SQL 里没有这个
+ * NULL 限制，能看到的所有目录都在里面，所以由它来兜底，前端再按当前层级自己切一刀。</p>
+ *
+ * <p>开销可控：只在 allowFolder=true 时才请求，一次打开内缓存复用（翻页、钻取都不重发），
+ * 只挑文件的调用方（流程模板、菜单图标、应用封面）一个多余字节都不拉。</p>
+ */
+const allFolders = ref<FolderItem[]>([]);
+let foldersFetched = false;
+
+/** 父级归一：null / undefined / '' / 0 / '0' 一律视为根目录，兼容两种历史写法 */
+function normalizeParentId(value: unknown): string {
+  return value === null || value === undefined || value === '' || String(value) === '0' ? '0' : String(value);
+}
+
+/** 拉取目录清单（失败不置位，下次进列表会重试） */
+async function ensureFoldersLoaded(): Promise<void> {
+  if (foldersFetched) return;
+  try {
+    const res: any = await fileApi.fileFolders();
+    const payload = unwrapPayload(res);
+    const rows = Array.isArray(payload) ? payload : payload?.list;
+    // 没拿到数组就不置位，下次进列表还会重试（接口偶发失败不该让目录整轮都看不见）
+    if (Array.isArray(rows)) {
+      allFolders.value = rows;
+      foldersFetched = true;
+    }
+  } catch {
+    allFolders.value = [];
+  }
+}
+
+/**
+ * 当前层级下、接口列表没返回的目录行。
+ * 已经由 /root 或 /children 返回的目录（按 id 比对）不重复补，避免一个目录出两行。
+ */
+function buildMissingFolderRows(parentId: number | null, existed: Set<string>): FileListItem[] {
+  const key = normalizeParentId(parentId);
+  return allFolders.value
+    .filter(f => normalizeParentId(f.fileParentId) === key && !existed.has(String(f.id)))
+    .map(
+      f =>
+        ({
+          id: f.id,
+          fileName: f.fileName,
+          // 保留 dir（文库栏目）与 folder 的区别，图标/颜色按后端原值走
+          fileType: f.fileType === 'dir' ? 'dir' : 'folder',
+          fileSize: 0,
+          createTime: f.createTime ?? ''
+        }) as FileListItem
+    );
+}
+
 /** 搜索词为空时走目录浏览，非空时走服务端全局搜索 */
 const loadFileList = async () => {
   loading.value = true;
@@ -286,6 +345,16 @@ const loadFileList = async () => {
       // 因此筛选生效时页码要按"当前页筛完剩多少"来算 —— 否则分页器会翻出
       // 一堆"翻过去发现是空的"页（总数仍是后端的未筛选总数）。
       list = list.filter(f => f.fileType === filterType.value);
+    }
+
+    // 20261215-chenweihua：允许选目录时补齐当前层级的目录行（原因见 allFolders 处的注释）。
+    // 只在「浏览」态补：搜索态返回的是全库文件，不属于当前层级，混进来双击进不去、面包屑也对不上。
+    // 目录置顶，和后端 ORDER BY file_type IN ('folder','dir') DESC 的排序保持同一手感。
+    if (props.allowFolder && !keyword && (!filterType.value || filterType.value === 'folder')) {
+      await ensureFoldersLoaded();
+      const existed = new Set(list.map(f => String(f.id)));
+      const extra = buildMissingFolderRows(currentFolderId.value, existed);
+      if (extra.length > 0) list = [...extra, ...list];
     }
 
     fileList.value = list;
@@ -466,6 +535,9 @@ watch(dialogVisible, val => {
     breadcrumbList.value = [{ id: null, name: $t('filemanager.sideNav.allFiles') }];
     checkedRowKeys.value = [];
     selectedFileCache.value = {};
+    // 20261215-chenweihua：目录清单按打开重取，别让用户新建的目录还得刷新页面才看得到
+    allFolders.value = [];
+    foldersFetched = false;
     loadFileList();
   }
 });
