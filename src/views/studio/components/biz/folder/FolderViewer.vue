@@ -329,8 +329,13 @@ function goMaterialCrumb(index: number): void {
 /** 宫格最小列宽 / 间隙，必须与 CSS 里 .material-grid 的 minmax + gap 严格一致，否则算出的行列数会偏差一格 */
 const GRID_MIN_COL = 120;
 const GRID_GAP = 6;
-/** 宫格单格基准高度 = 上下内边距 20 + 图标盒 36 + 间距 6 + 名称行 16（与 CSS .material-grid-item 一致） */
-const GRID_ITEM_H = 78;
+/**
+ * 宫格单格基准高度 = 上下内边距 20 + 图标盒 36 + 间距 6 + 名称两行 32 = 94
+ * 20261215-chenweihua：名称放开到最多两行（见 CSS .material-grid-name 的行钳制）后，
+ * 基准必须按两行取 —— 按一行算会把行数多算一行，行高再被 minmax(0,1fr) 均摊掉，
+ * 第二行直接裁没，等于白改。CSS 调字号/内边距时这个值要跟着重算。
+ */
+const GRID_ITEM_H = 94;
 
 /** 宫格元素（v-if 切视图时模板 ref 会跟着换） */
 const gridEl = ref<HTMLElement | null>(null);
@@ -718,9 +723,12 @@ function materialNextPage(): void {
   font-size: 13px;
   font-weight: 500;
   color: var(--text-1);
+  /* 20261215-chenweihua：与工作台同规则 —— 名称可换行，最多两行后打省略号 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .material-list-meta {
   font-size: 11px;
@@ -745,6 +753,11 @@ function materialNextPage(): void {
   align-items: center;
   gap: 6px;
   min-height: 0;
+  /*
+    20261215-chenweihua：行高由 measureGrid() 算出的行数均摊，节点摆得矮时均摊结果会不足两行，
+    这里自己裁掉，免得第二行名称溢出格子压到下一行上面。
+  */
+  overflow: hidden;
   padding: 10px 6px;
   border-radius: 10px;
   cursor: pointer;
@@ -766,9 +779,14 @@ function materialNextPage(): void {
   font-size: 12px;
   color: var(--text-1);
   max-width: 100%;
+  /* 换行后第二行要接着居中，与工作台 .material-grid-name 一致（原先单行不换行，居中靠的是块居中） */
+  text-align: center;
+  /* 20261215-chenweihua：同工作台 —— 名称可换行，最多两行后打省略号 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .material-empty {

@@ -3391,9 +3391,17 @@ function materialNextPage() {
   font-size: 13px;
   color: var(--text-1);
   font-weight: 500;
-  white-space: nowrap;
+  /*
+    20261215-chenweihua：资料名允许换行，最多两行后打省略号。
+    单行截断时中文长标题基本看不到后缀（.docx / .xlsx），认不出是哪份文件；
+    列表行高由内容撑开、外层 .material-list 自身滚动，两行不会把卡片撑破。
+    overflow-wrap 负责断开没有空格的长英文名/长数字串（否则整串算一个词，只能被裁掉）。
+  */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .material-list-meta {
   min-width: 0;
@@ -3439,10 +3447,13 @@ function materialNextPage() {
   font-size: 12px;
   color: var(--text-1);
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+  /* 20261215-chenweihua：同 .material-list-name —— 两行钳制，列宽 120px 下长标题换行才认得出 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  overflow: hidden;
 }
 
 /* ── 分页控件 ── */
