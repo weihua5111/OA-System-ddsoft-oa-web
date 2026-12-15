@@ -58,19 +58,23 @@ const btnStyle = computed(() => ({ background: props.config.backgroundColor || '
  * 20261215-chenweihua：未配置【搜索跳转地址】时默认跳门户搜索页 /portal/portal/search，
  * 用 kw 把搜索词带过去（该页读到 kw 就直接出结果，跳进去不用再点一次）。
  *
- * <p>跳转优先走 router.push（同页 SPA 跳），不用 window.open 开新标签：window.open 属于「弹窗」，
- * 浏览器一旦对该站点拦弹窗（Chrome 默认策略、企业微信内置浏览器、带 features 参数时被判定为
- * popup）就静默返回 null —— 表现即「点了搜索没反应」。同页路由跳转不经过弹窗拦截，必然生效，
- * 且是 SPA 内跳转，不用重新冷启动整个应用。</p>
+ * <p>必须开<b>新标签</b>，不能同页 router.push —— 编排预览页不该被搜索结果顶掉。</p>
  *
- * <p>路径用 /portal/portal/search 而不是路由 name：本项目的业务路由是后端菜单动态注册的
- * （router/index.ts 启动只挂 builtin），name 没注册时 router.resolve 直接抛错，同样表现为
- * 「点了没反应」；按 path 跳不会抛错。</p>
+ * <p>用 window.open 有两个坑必须避开：</p>
+ * <ul>
+ *   <li>不能传第三个参数 {@code 'noopener'}：window.open 一旦带窗口特性参数，Chrome 就按「弹窗」
+ *       处理，命中站点弹窗拦截时静默返回 null，用户侧表现就是「点了搜索没反应」。只传
+ *       {@code target='_blank'} 属于「开新标签」，在点击手势内不会被拦；切断 opener 改用
+ *       {@code win.opener = null}，与 noopener 等价。</li>
+ *   <li>解析地址只能按 path，不能按 name：本项目的业务路由是后端菜单动态注册的
+ *       （router/index.ts 启动只挂 builtin），name 没注册时 router.resolve 会<b>直接抛错</b>，
+ *       函数在抛错处中断、后面的 open 根本执行不到 —— 这正是之前「点了没反应」的真因。
+ *       按 path 解析不会抛错，未命中时也只是落到 not-found 通配路由。</li>
+ * </ul>
  *
- * <p>还要兜住「此刻路由表里确实还没有这条路径」的情况：动态菜单没下发这个页面时，push 只会
- * 命中 builtin 的 not-found 通配路由（跳到 404，用户照样觉得没反应）。这时改为整页
- * location.assign —— 重新走一遍启动流程，守卫把动态路由装上后再落地搜索页。
- * 用 resolved.href 而不是拼 origin：href 已带 VITE_BASE_URL 与 hash 模式的 # 前缀。</p>
+ * <p>新标签是整页加载，会先跑一遍路由守卫把动态路由装上再落地搜索页，所以不存在「同页 push
+ * 命中 not-found 变 404」的问题。只有 open 真被拦（个别内置浏览器连新标签也拦）时才退化同页跳，
+ * 保证点下去一定有结果。</p>
  *
  * <p>同时删掉原来的「输入防抖 300ms 自动搜索」：本组件的搜索是<b>跳页</b>，防抖自动触发
  * 等于每停顿一次就跳走一次（旧代码配了 searchUrl 时已有这毛病），改成显式触发才有意义。</p>
@@ -87,13 +91,15 @@ function handleSearch() {
     window.open(target, '_blank');
     return;
   }
-  const resolved = router.resolve({ path: PORTAL_SEARCH_PATH, query: { kw } });
-  // 路径未注册时会落到 not-found 通配路由（matched 里只有它），此时只有整页跳才有效
-  if (resolved.matched.some(item => item.name === 'not-found')) {
-    window.location.assign(resolved.href);
+  // href 由 router 生成，已带 VITE_BASE_URL 与 hash 模式前缀，不用自己拼 origin
+  const { href } = router.resolve({ path: PORTAL_SEARCH_PATH, query: { kw } });
+  const win = window.open(href, '_blank');
+  if (win) {
+    // 等价于 'noopener'，但不走窗口特性参数，不触发弹窗拦截
+    win.opener = null;
     return;
   }
-  router.push({ path: PORTAL_SEARCH_PATH, query: { kw } });
+  window.location.assign(href);
 }
 </script>
 

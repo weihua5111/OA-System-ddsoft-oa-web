@@ -2,13 +2,14 @@
  * 20261215-chenweihua
  * SearchViewer 跳转行为回归测试。
  *
- * 锁定两点：
- *   1) 没配【搜索跳转地址】时，点「搜索」/回车/点热门词都同页跳门户搜索页并把词放进 query.kw
- *      —— 门户搜索页靠 query.kw 直接出结果，跳过去不用再点一次；
- *      走 router.push 而不是 window.open，避免浏览器拦弹窗后「点了没反应」。
- *   2) 配了【搜索跳转地址】时仍按原契约开新标签（{q} 占位符 / ?q= 两种写法）。
- *   3) 门户搜索页还没进路由表（后端动态菜单未下发）时退化为整页跳转，
- *      不能被 builtin 的 not-found 通配路由吞成 404。
+ * 锁定三点：
+ *   1) 没配【搜索跳转地址】时，点「搜索」/回车/点热门词都<b>开新标签</b>跳门户搜索页，
+ *      并把词放进 query.kw —— 门户搜索页靠 kw 直接出结果，新标签打开就已经是搜索结果，
+ *      不能覆盖当前预览页（同页 push 会把编排预览顶掉）。
+ *      window.open 必须只传 target（不传 'noopener' 特性参数，否则被当弹窗拦掉＝点了没反应），
+ *      且要切断 opener。
+ *   2) 新标签被环境拦掉（open 返回 null）时退化同页跳转，保证一定有结果。
+ *   3) 配了【搜索跳转地址】时仍按原契约开新标签（{q} 占位符 / ?q= 两种写法）。
  *
  * 20261215 变更说明：原「输入防抖 300ms 自动搜索」已删除（跳页式搜索停顿即跳走），
  * 故同步删掉 P0-1 的防抖用例，改为断言「输入本身不触发跳转」。
@@ -16,11 +17,12 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const push = vi.fn();
-// 默认按「门户搜索页已在路由表里」返回：matched 非空且不含 not-found
-const resolve = vi.fn(() => ({ href: '/portal/portal/search?kw=x', matched: [{ name: 'portal_portal_search' }] }));
+/** 组件按 path 解析地址后直接开新标签，不再用 push（同页跳会把预览页顶掉） */
+const resolve = vi.fn((loc: any) => ({
+  href: `${loc.path}?kw=${encodeURIComponent(loc.query?.kw ?? '')}`
+}));
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push, resolve })
+  useRouter: () => ({ resolve })
 }));
 
 const SearchViewer = (await import('./SearchViewer.vue')).default;
@@ -30,28 +32,64 @@ const plainConfig = { type: 'search' as const };
 /** 已配置跳转地址：走自定义地址 + 新标签 */
 const urlConfig = { type: 'search' as const, searchUrl: 'https://example.com/search' };
 
-/** 门户搜索页「已在路由表里」的默认解析结果 */
-const matchedResult = { href: '/portal/portal/search?kw=x', matched: [{ name: 'portal_portal_search' }] };
+/** 让 window.location 可替换（jsdom 的 location 不可直接赋值），跑完还原 */
+const nativeLocation = window.location;
+function stubLocation(assign: ReturnType<typeof vi.fn>) {
+  Object.defineProperty(window, 'location', { value: { assign }, writable: true });
+}
 
 describe('SearchViewer 搜索跳转', () => {
+  let open: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
-    push.mockClear();
     resolve.mockClear();
-    // 逐条用例可临时改写 resolve，跑完要还原，否则污染后面的用例
-    resolve.mockImplementation(() => matchedResult);
+    // 默认新标签开成功（返回一个假 window 对象，便于断言 opener 是否被切断）
+    open = vi.spyOn(window, 'open').mockReturnValue({ opener: {} } as unknown as Window);
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    Object.defineProperty(window, 'location', { value: nativeLocation, writable: true });
   });
 
-  it('点「搜索」按钮跳门户搜索页并带上关键词', async () => {
+  it('点「搜索」按钮开新标签跳门户搜索页并带上关键词', async () => {
     const wrapper = mount(SearchViewer, { props: { config: plainConfig } });
 
     await wrapper.find('input').setValue('考勤制度');
     await wrapper.find('.search-viewer__btn').trigger('click');
 
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith({ path: '/portal/portal/search', query: { kw: '考勤制度' } });
+    expect(open).toHaveBeenCalledTimes(1);
+    // 第二个参数只有 _blank：带窗口特性参数会被判定成弹窗，拦截后静默返回 null＝点了没反应
+    expect(open).toHaveBeenCalledWith('/portal/portal/search?kw=%E8%80%83%E5%8B%A4%E5%88%B6%E5%BA%A6', '_blank');
+    // 新标签开成功后不能再动当前页
+    expect(window.location.href).not.toContain('portal/portal/search');
+    // 按 path 解析，不按 name（name 未注册会让 router.resolve 抛错，函数直接中断）
+    expect(resolve.mock.calls[0][0]).toEqual({
+      path: '/portal/portal/search',
+      query: { kw: '考勤制度' }
+    });
+  });
+
+  it('开新标签成功后切断 opener，等价 noopener', async () => {
+    const popup: { opener: unknown } = { opener: {} };
+    open.mockReturnValue(popup as unknown as Window);
+
+    const wrapper = mount(SearchViewer, { props: { config: plainConfig } });
+    await wrapper.find('input').setValue('年假');
+    await wrapper.find('.search-viewer__btn').trigger('click');
+
+    expect(popup.opener).toBeNull();
+  });
+
+  it('新标签被拦（open 返回 null）时退化同页跳转，不能白点', async () => {
+    const assign = vi.fn();
+    stubLocation(assign);
+    open.mockReturnValue(null);
+
+    const wrapper = mount(SearchViewer, { props: { config: plainConfig } });
+    await wrapper.find('input').setValue('考勤');
+    await wrapper.find('.search-viewer__btn').trigger('click');
+
+    expect(assign).toHaveBeenCalledWith('/portal/portal/search?kw=%E8%80%83%E5%8B%A4');
   });
 
   it('回车与点热门词同样跳转（显式触发才跳）', async () => {
@@ -61,28 +99,27 @@ describe('SearchViewer 搜索跳转', () => {
 
     await wrapper.find('input').setValue('  ');
     await wrapper.find('input').trigger('keyup.enter');
-    // 空词不跳，避免跳到搜索页弹「请输入关键词」
-    expect(push).not.toHaveBeenCalled();
+    // 空词不跳，避免开一个「请输入关键词」的空标签
+    expect(open).not.toHaveBeenCalled();
 
     await wrapper.find('.search-viewer__hot-tag').trigger('click');
-    expect(push).toHaveBeenCalledWith({ path: '/portal/portal/search', query: { kw: '年假' } });
+    expect(open).toHaveBeenCalledWith('/portal/portal/search?kw=%E5%B9%B4%E5%81%87', '_blank');
   });
 
   it('输入过程不自动跳转（防抖链路已删除）', async () => {
+    const assign = vi.fn();
+    stubLocation(assign);
     const wrapper = mount(SearchViewer, { props: { config: plainConfig } });
-    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
     await wrapper.find('input').setValue('a');
     await wrapper.find('input').setValue('ab');
     await wrapper.find('input').setValue('abc');
 
-    expect(push).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('配了跳转地址时按 {q} 占位符 / ?q= 拼地址并开新标签', async () => {
-    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-
     const withPlaceholder = mount(SearchViewer, {
       props: { config: { ...urlConfig, searchUrl: 'https://example.com/s?q={q}' } }
     });
@@ -95,26 +132,7 @@ describe('SearchViewer 搜索跳转', () => {
     await withQuery.find('.search-viewer__btn').trigger('click');
     expect(open).toHaveBeenLastCalledWith('https://example.com/search?q=xyz', '_blank');
 
-    // 自定义地址优先，不再跳门户搜索页
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it('门户搜索页还没进路由表时整页跳转兜底（不被 not-found 吞掉）', async () => {
-    // 本项目业务路由由后端菜单动态注册，直达预览页时这条路径可能还没装上：
-    // 此时 push 只会命中 builtin 的 not-found 通配（表现是 404，用户等于白点），
-    // 必须退化成整页跳转，让守卫重新走一遍把动态路由装上。
-    resolve.mockImplementation(() => ({
-      href: '/portal/portal/search?kw=%E8%80%83%E5%8B%A4',
-      matched: [{ name: 'not-found' }]
-    }));
-    const assign = vi.fn();
-    Object.defineProperty(window, 'location', { value: { assign }, writable: true });
-
-    const wrapper = mount(SearchViewer, { props: { config: plainConfig } });
-    await wrapper.find('input').setValue('考勤');
-    await wrapper.find('.search-viewer__btn').trigger('click');
-
-    expect(push).not.toHaveBeenCalled();
-    expect(assign).toHaveBeenCalledWith('/portal/portal/search?kw=%E8%80%83%E5%8B%A4');
+    // 自定义地址优先，不再解析门户搜索页
+    expect(resolve).not.toHaveBeenCalled();
   });
 });
