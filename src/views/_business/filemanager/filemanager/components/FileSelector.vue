@@ -338,9 +338,9 @@ const handleSearch = () => {
 /**
  * 20261215-chenweihua：判断点击是否落在「勾选列」的单元格里。
  *
- * <p>row-props 的 onClick 挂在 <tr> 上，点复选框时事件同样会冒泡到行。原先文件夹行一点就
- * enterFolder，于是用户想给文件夹打勾时，勾刚打上就被钻进了该目录 —— 表现即「只能选文件、
- * 选不了文件夹」。这里把勾选列整列排除掉，复选框只负责选中，目录钻取仍走行名单击/双击。</p>
+ * <p>row-props 的 onClick 挂在 <tr> 上，点复选框时事件同样会冒泡到行。复选框自己已经把选中
+ * 态切了一次，行处理再切一次等于没切 —— 表现即「点了没反应」。这里把勾选列整列排除掉，
+ * 复选框只负责选中，行的单击/双击按下面的 handleRowClick 走。</p>
  *
  * <p>选择器用 `data-table-td--selection` 而不是写死 `.n-`：naive-ui 的类名前缀可被配置改掉，
  * 前缀一变硬编码就静默失效（又回到选不了文件夹）。</p>
@@ -350,44 +350,13 @@ function isSelectionCellClick(event?: MouseEvent | null): boolean {
   return el instanceof Element && Boolean(el.closest('[class*="data-table-td--selection"]'));
 }
 
-const handleRowClick = (row: FileListItem, event?: MouseEvent) => {
-  if (isFolderItem(row) && props.allowFolder && !isSelectionCellClick(event)) {
-    enterFolder(row);
-  }
-};
-
-const handleRowDblClick = (row: FileListItem) => {
-  if (isFolderItem(row)) {
-    enterFolder(row);
-  }
-};
-
-const navigateTo = (index: number) => {
-  if (index === breadcrumbList.value.length - 1) return;
-
-  const target = breadcrumbList.value[index];
-  breadcrumbList.value = breadcrumbList.value.slice(0, index + 1);
-  currentFolderId.value = target.id;
-  currentPage.value = 1;
-  loadFileList();
-};
-
 /** 网格视图的勾选：与表格列共享 checkedRowKeys */
 const isChecked = (file: FileListItem) => checkedRowKeys.value.some(k => String(k) === String(file.id));
 
 /**
- * 表格选中项变化。
- * 单选时只保留最后勾上的那一个（naive-ui 的 selection 列在单选语义下仍能勾多行，
- * 必须由我们自己裁剪），多选时全量保留。
+ * 切换某一行的选中态（表格行、网格格、键盘 Enter/Space 共用这一个入口）。
+ * 单选时把选中项裁到只剩刚点的那个，与 handleCheckedRowKeys 的口径一致。
  */
-const handleCheckedRowKeys = (keys: Array<string | number>) => {
-  if (props.allowMultiple) {
-    checkedRowKeys.value = keys;
-    return;
-  }
-  checkedRowKeys.value = keys.length > 0 ? [keys[keys.length - 1]] : [];
-};
-
 const toggleChecked = (file: FileListItem) => {
   const id = file.id;
   if (isChecked(file)) {
@@ -407,11 +376,60 @@ const toggleChecked = (file: FileListItem) => {
   selectedFileCache.value = { ...selectedFileCache.value, [String(id)]: file };
 };
 
+/**
+ * 20261215-chenweihua：单击=选中（文件、文件夹同一口径），双击=进目录。
+ *
+ * <p>原来文件夹行单击直接 enterFolder，选中只能去点最左边那颗很小的复选框，而文件行单击就
+ * 能选中 —— 用户感知即「只能选文件、选不了文件夹」。改成与文件完全一致的「点一下就选中」，
+ * 目录钻取交给双击（资源管理器的通用手感）。</p>
+ *
+ * <p>allowFolder=false 的调用方（只挑文件，目录本就不可选）行为原样保留：目录行单击不动，
+ * 双击进目录，跟改动前一致。</p>
+ */
+const handleRowClick = (row: FileListItem, event?: MouseEvent) => {
+  // 勾选列里的点击由 naive-ui 的复选框自己处理，行这里再切一次等于没切
+  if (isSelectionCellClick(event)) return;
+  // 不让选目录的调用方（只要挑文件）：目录行单击不动，进目录交给双击
+  if (isFolderItem(row) && !props.allowFolder) return;
+  toggleChecked(row);
+};
+
+/** 双击目录行 = 进入该目录（列表/网格共用，与是否允许选目录无关） */
+const handleRowDblClick = (row: FileListItem) => {
+  if (isFolderItem(row)) {
+    enterFolder(row);
+  }
+};
+
+const navigateTo = (index: number) => {
+  if (index === breadcrumbList.value.length - 1) return;
+
+  const target = breadcrumbList.value[index];
+  breadcrumbList.value = breadcrumbList.value.slice(0, index + 1);
+  currentFolderId.value = target.id;
+  currentPage.value = 1;
+  loadFileList();
+};
+
+/**
+ * 表格选中项变化。
+ * 单选时只保留最后勾上的那一个（naive-ui 的 selection 列在单选语义下仍能勾多行，
+ * 必须由我们自己裁剪），多选时全量保留。
+ */
+const handleCheckedRowKeys = (keys: Array<string | number>) => {
+  if (props.allowMultiple) {
+    checkedRowKeys.value = keys;
+    return;
+  }
+  checkedRowKeys.value = keys.length > 0 ? [keys[keys.length - 1]] : [];
+};
+
 const handleGridClick = (file: FileListItem) => {
+  // 20261215-chenweihua：与列表视图同口径 —— 允许选目录时单击文件夹=选中（进目录交给双击），
+  // 不允许选目录时保持原样（目录格点了不选中）。
   if (isFolderItem(file)) {
-    if (props.allowFolder) {
-      enterFolder(file);
-    }
+    if (!props.allowFolder) return;
+    toggleChecked(file);
     return;
   }
   // 20261109-chenweihua：网格视图点文件即选中。
