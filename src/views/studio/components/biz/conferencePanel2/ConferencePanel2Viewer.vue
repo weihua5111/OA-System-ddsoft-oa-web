@@ -212,8 +212,7 @@ const allMeetings = ref<Meeting[]>([
 const title = computed(() => props.config?.title || '会议列表');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#fff'
+  height: `${props.height}px`
 }));
 
 const filteredMeetings = computed(() => {
@@ -496,7 +495,6 @@ function handleMore(action: MoreAction) {
 .cf2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

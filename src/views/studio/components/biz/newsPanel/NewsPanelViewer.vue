@@ -121,8 +121,7 @@ const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 5000);
 const title = computed(() => props.config?.title || '新闻资讯');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 const slideStyle = computed(() => {
   const b = banners.value[index.value] || banners.value[0];
@@ -194,7 +193,6 @@ function handleMore(action: MoreAction) {
 .nsp {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

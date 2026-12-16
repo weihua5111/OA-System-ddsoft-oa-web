@@ -7,12 +7,36 @@
  */
 
 import type { MaterialItem } from '../../types/material';
+import type { Paint } from '../../types/paint';
 import type { ComponentSchema, ComponentType } from '../../types/schema';
 import { DEFAULT_AFFAIRS_HALL_CONFIG, DEFAULT_APPS_HUB_CONFIG, DEFAULT_LOGIN_PAGE_CONFIG } from '../../types/business';
 import { nextId } from '../../core/id';
 
 /** ID 前缀 */
 const BIZ_PREFIX = 'biz';
+
+/**
+ * 20261216-chenweihua（素材容器样式统一）：业务素材的 Viewer 一律不再自带卡片底色与圆角，
+ * 外观完全由节点的 style 承载，右侧【样式】面板改背景 / 圆角才生效。
+ * 为了「拖进来就是设计稿的样子」，原先写在组件里的圆角在这里转成素材的默认 radius；
+ * 少数深色 / 渐变卡片（用户信息(一)、天气）还要配套默认 fill，否则白字会落在白底上看不见。
+ */
+
+/**
+ * 20261216-chenweihua：素材的默认「卡片底色」。
+ * 用户信息(一)、天气这类素材原本在 Viewer 里写死了一层紫色渐变，白色文字压在渐变上；
+ * 底色属于外观，按约定改由节点 style.fill 承载（右侧【样式】面板可改），
+ * Viewer 里那层渐变删掉后必须在这里等价还原，否则拖进来变成白底白字。
+ * angle 直接沿用 CSS linear-gradient 的角度约定，无需换算（见 types/paint.ts）。
+ */
+const GRADIENT_CARD: Paint = {
+  type: 'linear',
+  angle: 135,
+  stops: [
+    { pos: 0, color: '#667eea' },
+    { pos: 1, color: '#764ba2' }
+  ]
+};
 
 /** 创建业务组件节点的参数 */
 interface CreateBizNodeOptions {
@@ -65,6 +89,11 @@ interface BizMaterialMeta {
    */
   radius?: number;
   /**
+   * 20261216-chenweihua：拖入时写进节点的默认填充，覆盖 createBizNode 的白色底。
+   * 与 radius 同一套约定：底色由节点承载、【样式】面板可改，Viewer 侧不再自铺背景。
+   */
+  fill?: Paint;
+  /**
    * 20261008-chenweihua：拖入时写进 props.config 的初始配置。
    * 缺省只写 `{ type }`，渲染侧靠自己兜默认值；登录页面这类「整页有默认文案」的组件
    * 必须带全量默认值 —— 否则画布上是一片空壳，设置面板也回显不出默认文案。
@@ -81,6 +110,7 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     type: 'businessContainer',
     category: 'shape',
     defaultSize: { width: 400, height: 300 },
+    radius: 8,
     // 20261009-chenweihua：对齐 design 缺省内容类型 page，拖入即可在【设置】里看到页面配置
     config: { contentType: 'page' }
   },
@@ -90,7 +120,8 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-layout-template',
     type: 'layoutContainer',
     category: 'shape',
-    defaultSize: { width: 800, height: 600 }
+    defaultSize: { width: 800, height: 600 },
+    radius: 8
   },
   {
     key: 'shape.page',
@@ -98,7 +129,8 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-file-text',
     type: 'page',
     category: 'shape',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    radius: 8
   },
   {
     key: 'shape.menu',
@@ -114,7 +146,8 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-images',
     type: 'carousel',
     category: 'shape',
-    defaultSize: { width: 400, height: 200 }
+    defaultSize: { width: 400, height: 200 },
+    radius: 8
   },
   {
     key: 'shape.app',
@@ -122,7 +155,8 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-app-window',
     type: 'app',
     category: 'shape',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 8
   },
   {
     key: 'shape.folder',
@@ -143,7 +177,8 @@ const SHAPE_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-list',
     type: 'articleList',
     category: 'shape',
-    defaultSize: { width: 300, height: 400 }
+    defaultSize: { width: 300, height: 400 },
+    radius: 8
   },
   {
     key: 'shape.search',
@@ -173,7 +208,9 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-user',
     type: 'userInfoOne',
     category: 'biz',
-    defaultSize: { width: 300, height: 240 }
+    defaultSize: { width: 300, height: 240 },
+    radius: 12,
+    fill: GRADIENT_CARD
   },
   {
     key: 'biz.userInfoTwo',
@@ -181,7 +218,9 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-user-check',
     type: 'userInfoTwo',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    // 20261216-chenweihua：组件重做为个人信息卡，内容实测高约 160，落盘尺寸收到 180 免底部留白
+    defaultSize: { width: 300, height: 180 },
+    radius: 12
   },
   {
     key: 'biz.userInfoThree',
@@ -189,7 +228,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-user-cog',
     type: 'userInfoThree',
     category: 'biz',
-    defaultSize: { width: 300, height: 120 }
+    defaultSize: { width: 300, height: 120 },
+    radius: 10
   },
   // 快捷应用
   // 20261216-chenweihua：快捷应用(一)/快捷应用(二)已从素材面板下架，只保留(三)。
@@ -201,7 +241,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-layout-grid',
     type: 'quickApp3',
     category: 'biz',
-    defaultSize: { width: 300, height: 250 }
+    defaultSize: { width: 300, height: 250 },
+    radius: 12
   },
   {
     key: 'biz.recentApp',
@@ -209,7 +250,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-history',
     type: 'recentApp',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 12
   },
   // 业务面板
   {
@@ -218,7 +260,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-panel-top',
     type: 'businessPanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 12
   },
   {
     key: 'biz.processStart',
@@ -226,7 +269,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-play-circle',
     type: 'processStart',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.flowReport',
@@ -234,7 +278,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-bar-chart-3',
     type: 'flowReport',
     category: 'biz',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    radius: 12
   },
   // 消息通讯
   {
@@ -243,7 +288,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-message-circle',
     type: 'comment',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 12
   },
   {
     key: 'biz.messagePanel1',
@@ -251,7 +297,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-mail',
     type: 'messagePanel1',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.messagePanel2',
@@ -259,7 +306,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-inbox',
     type: 'messagePanel2',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 新闻公告
   {
@@ -268,7 +316,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-newspaper',
     type: 'newsPanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.newsPanel2',
@@ -276,7 +325,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-rss',
     type: 'newsPanel2',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.noticePanel',
@@ -284,7 +334,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-megaphone',
     type: 'noticePanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.noticePanel2',
@@ -292,7 +343,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-bell-ring',
     type: 'noticePanel2',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 日程日历
   {
@@ -301,7 +353,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-calendar',
     type: 'calendar',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 8
   },
   {
     key: 'biz.calendar1',
@@ -309,7 +362,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-calendar-days',
     type: 'calendar1',
     category: 'biz',
-    defaultSize: { width: 350, height: 350 }
+    defaultSize: { width: 350, height: 350 },
+    radius: 8
   },
   {
     key: 'biz.calendar2',
@@ -317,7 +371,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-calendar-range',
     type: 'calendar2',
     category: 'biz',
-    defaultSize: { width: 350, height: 400 }
+    defaultSize: { width: 350, height: 400 },
+    radius: 8
   },
   // 会议
   {
@@ -326,7 +381,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-video',
     type: 'conferencePanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 150 }
+    defaultSize: { width: 300, height: 150 },
+    radius: 12
   },
   {
     key: 'biz.conferencePanel2',
@@ -334,7 +390,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-video-off',
     type: 'conferencePanel2',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 项目
   {
@@ -343,7 +400,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-folder-git',
     type: 'projectPanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.projectPanel2',
@@ -351,7 +409,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-folder-kanban',
     type: 'projectPanel2',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 任务
   {
@@ -360,7 +419,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-check-square',
     type: 'taskPanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.taskPanel1',
@@ -368,7 +428,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-check-circle-2',
     type: 'taskPanel1',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.taskPanel2',
@@ -376,7 +437,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-kanban',
     type: 'taskPanel2',
     category: 'biz',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.taskPanel3',
@@ -384,7 +446,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-list-todo',
     type: 'taskPanel3',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 待办
   {
@@ -393,7 +456,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-clipboard-list',
     type: 'backlogPanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.backlogPanel2',
@@ -410,7 +474,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-users',
     type: 'workGroup',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.keyTask',
@@ -418,7 +483,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-key-round',
     type: 'keyTask',
     category: 'biz',
-    defaultSize: { width: 300, height: 250 }
+    defaultSize: { width: 300, height: 250 },
+    radius: 12
   },
   // 文件
   {
@@ -427,7 +493,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-files',
     type: 'fliePanel',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 考勤
   {
@@ -436,7 +503,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-map-pin',
     type: 'checkIn',
     category: 'biz',
-    defaultSize: { width: 200, height: 120 }
+    defaultSize: { width: 200, height: 120 },
+    radius: 8
   },
   {
     key: 'biz.checkIn2',
@@ -444,7 +512,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-map-pinned',
     type: 'checkIn2',
     category: 'biz',
-    defaultSize: { width: 250, height: 150 }
+    defaultSize: { width: 250, height: 150 },
+    radius: 8
   },
   {
     key: 'biz.checkIn3',
@@ -452,7 +521,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-bar-chart-2',
     type: 'checkIn3',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 8
   },
   {
     key: 'biz.checkIn4',
@@ -460,7 +530,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-pie-chart',
     type: 'checkIn4',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 8
   },
   {
     key: 'biz.checkInPanel1',
@@ -468,7 +539,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-clock',
     type: 'checkInPanel1',
     category: 'biz',
-    defaultSize: { width: 300, height: 250 }
+    defaultSize: { width: 300, height: 250 },
+    radius: 8
   },
   // 数据
   {
@@ -477,7 +549,9 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-cloud-sun',
     type: 'weather',
     category: 'biz',
-    defaultSize: { width: 250, height: 200 }
+    defaultSize: { width: 250, height: 200 },
+    radius: 12,
+    fill: GRADIENT_CARD
   },
   {
     key: 'biz.dataSelector',
@@ -485,7 +559,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-database',
     type: 'dataSelector',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 8
   },
   {
     key: 'biz.tableComponent',
@@ -493,7 +568,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-table',
     type: 'tableComponent',
     category: 'biz',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    radius: 8
   },
   {
     key: 'biz.rankingList',
@@ -501,7 +577,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-trophy',
     type: 'rankingList',
     category: 'biz',
-    defaultSize: { width: 300, height: 400 }
+    defaultSize: { width: 300, height: 400 },
+    radius: 8
   },
   {
     key: 'biz.dataCenter',
@@ -509,7 +586,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-bar-chart-4',
     type: 'dataCenter',
     category: 'biz',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    radius: 8
   },
   {
     key: 'biz.statistical',
@@ -517,7 +595,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-line-chart',
     type: 'statistical',
     category: 'biz',
-    defaultSize: { width: 400, height: 300 }
+    defaultSize: { width: 400, height: 300 },
+    radius: 8
   },
   // 媒体
   {
@@ -526,7 +605,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-presentation',
     type: 'slideshow',
     category: 'biz',
-    defaultSize: { width: 400, height: 250 }
+    defaultSize: { width: 400, height: 250 },
+    radius: 8
   },
   {
     key: 'biz.carouselPanel',
@@ -534,7 +614,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-monitor-play',
     type: 'carouselPanel',
     category: 'biz',
-    defaultSize: { width: 400, height: 200 }
+    defaultSize: { width: 400, height: 200 },
+    radius: 8
   },
   {
     key: 'biz.mindmap',
@@ -542,7 +623,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-git-branch',
     type: 'mindmap',
     category: 'biz',
-    defaultSize: { width: 500, height: 400 }
+    defaultSize: { width: 500, height: 400 },
+    radius: 8
   },
   // 通讯录
   {
@@ -551,7 +633,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-contact',
     type: 'addressBook',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.addressBook2',
@@ -559,7 +642,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-contact-2',
     type: 'addressBook2',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   {
     key: 'biz.addressBook3',
@@ -567,7 +651,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-book-user',
     type: 'addressBook3',
     category: 'biz',
-    defaultSize: { width: 300, height: 350 }
+    defaultSize: { width: 300, height: 350 },
+    radius: 12
   },
   // 办公
   {
@@ -576,7 +661,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-utensils',
     type: 'mealPanel',
     category: 'biz',
-    defaultSize: { width: 250, height: 200 }
+    defaultSize: { width: 250, height: 200 },
+    radius: 12
   },
   {
     key: 'biz.dutyManagement',
@@ -584,7 +670,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-calendar-clock',
     type: 'dutyManagement',
     category: 'biz',
-    defaultSize: { width: 300, height: 300 }
+    defaultSize: { width: 300, height: 300 },
+    radius: 12
   },
   // 政务
   {
@@ -593,7 +680,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-landmark',
     type: 'affairsTopic',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 12
   },
   {
     key: 'biz.newFlow',
@@ -601,7 +689,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-file-plus',
     type: 'newFlow',
     category: 'biz',
-    defaultSize: { width: 300, height: 250 }
+    defaultSize: { width: 300, height: 250 },
+    radius: 12
   },
   {
     key: 'biz.affairsPlatformNav',
@@ -609,7 +698,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-compass',
     type: 'affairsPlatformNav',
     category: 'biz',
-    defaultSize: { width: 350, height: 300 }
+    defaultSize: { width: 350, height: 300 },
+    radius: 12
   },
   // 工作台
   {
@@ -618,7 +708,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-image-plus',
     type: 'carouselBanner',
     category: 'biz',
-    defaultSize: { width: 400, height: 150 }
+    defaultSize: { width: 400, height: 150 },
+    radius: 12
   },
   {
     key: 'biz.solidBanner',
@@ -626,7 +717,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-rectangle-horizontal',
     type: 'solidBanner',
     category: 'biz',
-    defaultSize: { width: 400, height: 120 }
+    defaultSize: { width: 400, height: 120 },
+    radius: 12
   },
   {
     key: 'biz.personalPanel',
@@ -667,7 +759,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-scroll-text',
     type: 'noticeColumn',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 8
   },
   {
     key: 'biz.quickEntry',
@@ -675,7 +768,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-zap',
     type: 'quickEntry',
     category: 'biz',
-    defaultSize: { width: 300, height: 200 }
+    defaultSize: { width: 300, height: 200 },
+    radius: 12
   },
   {
     key: 'biz.systemApps',
@@ -695,7 +789,8 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     icon: 'i-lucide-book-open',
     type: 'commonMaterials',
     category: 'biz',
-    defaultSize: { width: 300, height: 250 }
+    defaultSize: { width: 300, height: 250 },
+    radius: 12
   },
   // 20261008-chenweihua：登录页面。只做登录框本身（无左侧品牌区、无页脚），
   // 默认 460×620 是一个登录卡片放得开的尺寸；拖进来就能直接看效果、改文案。
@@ -752,6 +847,7 @@ function toMaterialItem(meta: BizMaterialMeta): MaterialItem {
         name: meta.label,
         extra: {
           ...(meta.radius == null ? {} : { radius: meta.radius }),
+          ...(meta.fill == null ? {} : { style: { fill: meta.fill } }),
           props: {
             type: meta.type,
             config: { type: meta.type, ...(meta.config ?? {}) }

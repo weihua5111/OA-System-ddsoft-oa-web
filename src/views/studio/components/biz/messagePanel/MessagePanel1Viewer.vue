@@ -134,8 +134,7 @@ const remindMessages = ref(initRemindMessages());
 const title = computed(() => props.config?.title || '消息中心');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 const unreadTotal = computed(
@@ -217,7 +216,6 @@ function handleMore(action: MoreAction) {
 .mp1 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

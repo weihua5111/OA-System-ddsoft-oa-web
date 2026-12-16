@@ -167,8 +167,7 @@ const autoPlayMs = computed(() => props.config?.autoPlayMs ?? 6000);
 const title = computed(() => props.config?.title || '公告中心');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#fff'
+  height: `${props.height}px`
 }));
 
 function slide(delta: number) {
@@ -355,7 +354,6 @@ function handleMore(action: MoreAction) {
 .nop2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

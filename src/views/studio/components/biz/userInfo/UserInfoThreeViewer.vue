@@ -78,7 +78,6 @@ const displayStats = computed(() => {
 .u3 {
   display: flex;
   align-items: center;
-  border-radius: 10px;
   overflow: hidden;
   box-sizing: border-box;
 }

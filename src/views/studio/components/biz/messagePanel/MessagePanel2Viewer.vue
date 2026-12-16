@@ -146,8 +146,7 @@ const systemMessages = ref(initSystemMessages());
 const title = computed(() => props.config?.title || '消息管理');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
 const unreadCount = computed(() => unreadMessages.value.filter(m => !m.isRead).length);
@@ -274,7 +273,6 @@ function handleMore(action: MoreAction) {
 .mp2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

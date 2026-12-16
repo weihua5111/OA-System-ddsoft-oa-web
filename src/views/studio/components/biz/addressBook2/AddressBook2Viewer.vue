@@ -101,8 +101,7 @@ function handleClick(_contact: Contact) {}
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 </script>
 
@@ -144,7 +143,6 @@ const rootStyle = computed(() => ({
 .ab2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

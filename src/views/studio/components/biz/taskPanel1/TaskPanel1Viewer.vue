@@ -156,8 +156,7 @@ const allTasks = ref<Task[]>([
 const title = computed(() => props.config?.title || '任务列表');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#fff'
+  height: `${props.height}px`
 }));
 
 const filteredTasks = computed(() => {
@@ -341,7 +340,6 @@ function handleMore(action: MoreAction) {
 .tp1 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

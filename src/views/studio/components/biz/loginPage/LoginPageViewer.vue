@@ -129,7 +129,6 @@ const loginConfig = computed(() => (props.interactive ? page.value : null));
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: rgb(var(--container-bg-color, 255 255 255));
   font-family: var(--font-sans);
 }
 

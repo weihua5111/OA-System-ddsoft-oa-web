@@ -87,8 +87,6 @@ function handleMore(action: MoreAction) {
 .c {
   display: flex;
   flex-direction: column;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-radius: 8px;
   overflow: hidden;
 }
 .h {

@@ -71,8 +71,7 @@ const hotTags = computed(() => resolveBizList<HotTag>(props.config, 'hotTags', {
 const title = computed(() => props.config?.title || '热点新闻排行');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 const rankClass = (i: number) => {
@@ -144,7 +143,6 @@ function handleMore(action: MoreAction) {
 .nsp2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

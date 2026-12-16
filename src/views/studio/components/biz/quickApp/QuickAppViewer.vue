@@ -84,7 +84,6 @@ const visibleApps = computed(() => {
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff',
   '--qa-cols': String(resolveBizValue(props.config, 'columns', { mock: 4 }) ?? 4)
 }));
 
@@ -117,7 +116,6 @@ function handleAppClick(app: QuickApp) {
 .qa {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

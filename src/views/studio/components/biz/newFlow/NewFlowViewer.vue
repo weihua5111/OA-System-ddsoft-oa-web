@@ -145,8 +145,7 @@ const categories = ref(initCategories());
 const title = computed(() => props.config?.title || '新建流程');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#f5f7fa'
+  height: `${props.height}px`
 }));
 
 const filteredCommon = computed(() => {
@@ -260,7 +259,6 @@ function handleMore(action: MoreAction) {
 .nf {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

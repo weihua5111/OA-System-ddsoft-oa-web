@@ -60,8 +60,7 @@ const more = computed<MoreAction>(() => props.config?.builtinMore || { enabled: 
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 function handleClick(_topic: Topic) {}
@@ -105,7 +104,6 @@ function handleMoreClick(_action: MoreAction) {}
 .at {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

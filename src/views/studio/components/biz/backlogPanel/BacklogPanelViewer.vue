@@ -164,8 +164,7 @@ const recentTodo = computed(() => [...todoItems.value, ...doingItems.value].slic
 const title = computed(() => props.config?.title || '工作台');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#fff'
+  height: `${props.height}px`
 }));
 
 /* 最近待办编辑对话框（原生弹层，不引第三方 UI 库） */
@@ -346,7 +345,6 @@ function handleMore(action: MoreAction) {
 .blp {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

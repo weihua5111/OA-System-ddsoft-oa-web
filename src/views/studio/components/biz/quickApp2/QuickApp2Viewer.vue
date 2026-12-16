@@ -84,8 +84,7 @@ const filteredApps = computed(() => {
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 function handleClick(_app: AppItem) {
@@ -130,7 +129,6 @@ function handleMore() {
 .qa2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   padding: 14px 16px;
   box-sizing: border-box;
   font-size: 14px;

@@ -92,8 +92,7 @@ const title = computed(() => props.config?.title || '发起流程');
 const more = computed(() => props.config?.more || { enabled: false });
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 const filteredList = computed(() => {
@@ -170,7 +169,6 @@ function handleMore() {}
 .ps {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

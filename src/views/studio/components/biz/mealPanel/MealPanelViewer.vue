@@ -76,8 +76,7 @@ const dinnerPackages = ref<Package[]>([
 const title = computed(() => props.config?.title || '订餐服务');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#f8f9fb'
+  height: `${props.height}px`
 }));
 
 const totalPrice = computed(() => {
@@ -252,7 +251,6 @@ function handleMore(action: MoreAction) {
 .ml {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

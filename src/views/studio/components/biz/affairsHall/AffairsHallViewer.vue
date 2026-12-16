@@ -68,8 +68,8 @@ const rootStyle = computed(() => ({
   width: 100%;
   height: 100%;
   overflow: hidden;
-  /* 大厅根自身不铺底色，画布背景可能是透明的；这里给一层中性底色兜住 */
-  background: #f7f8fa;
+  /* 20261216-chenweihua：底色/圆角不在组件内写死，统一交给右侧【样式】面板的容器配置，
+     否则配了也看不出来（被这里盖住）；拖入时的默认观感由素材默认节点样式给 */
   /* 编辑态不接指针（约束 3、4）；预览态由下方 --interactive 打开 */
   pointer-events: none;
 }

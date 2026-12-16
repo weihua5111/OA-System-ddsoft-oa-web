@@ -211,9 +211,7 @@ const rootStyle = computed(() => ({
 .wt {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #fff;
   font-size: 14px;
 }

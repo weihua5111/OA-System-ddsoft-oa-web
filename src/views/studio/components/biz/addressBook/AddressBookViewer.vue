@@ -129,8 +129,7 @@ const pageContacts = computed(() => {
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 function handleMsg(_contact: Contact) {}
@@ -223,7 +222,6 @@ function submitAdd() {
 .ab {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

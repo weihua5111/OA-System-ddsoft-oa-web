@@ -72,7 +72,6 @@ function handleImgError(e: Event) {
 .carousel-banner-viewer {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
   overflow: hidden;
 }
 .carousel-banner-viewer__slide {

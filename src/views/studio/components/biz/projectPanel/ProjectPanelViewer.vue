@@ -143,8 +143,7 @@ const allProjects = ref<Project[]>([
 const title = computed(() => props.config?.title || '项目管理');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#f5f7fa'
+  height: `${props.height}px`
 }));
 
 const displayProjects = computed(() => {
@@ -404,7 +403,6 @@ function handleMore(action: MoreAction) {
 .pp {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

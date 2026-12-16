@@ -158,8 +158,7 @@ const taskForm = ref<TaskForm>({
 const title = computed(() => props.config?.title || '任务看板');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#fff'
+  height: `${props.height}px`
 }));
 
 function countOf(key: string) {
@@ -319,7 +318,6 @@ function handleMore(action: MoreAction) {
 .tp2 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

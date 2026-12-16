@@ -65,8 +65,7 @@ const colors = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2'
 const title = computed(() => props.config?.title || '流程统计');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 </script>
 
@@ -128,7 +127,6 @@ const rootStyle = computed(() => ({
 .fr {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

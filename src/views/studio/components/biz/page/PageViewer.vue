@@ -53,8 +53,6 @@ const loaded = ref(false);
   width: 100%;
   height: 100%;
   position: relative;
-  background: #f9fafb;
-  border-radius: 8px;
   overflow: hidden;
 }
 .page-viewer__iframe {

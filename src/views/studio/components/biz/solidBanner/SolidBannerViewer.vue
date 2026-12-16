@@ -63,7 +63,6 @@ const bannerStyle = computed(() => {
   width: 100%;
   height: 100%;
   padding: 24px 32px;
-  border-radius: 12px;
   color: #fff;
 }
 .solid-banner-viewer__content h3 {

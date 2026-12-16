@@ -111,8 +111,7 @@ const more: MoreAction = { enabled: true, text: '全部服务' };
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#f5f7fa'
+  height: `${props.height}px`
 }));
 
 function handleMoreClick(_action: MoreAction) {}
@@ -208,7 +207,6 @@ function handleAnnouncementClick(_item: Announcement) {}
 .apn {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

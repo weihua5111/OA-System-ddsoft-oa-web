@@ -106,8 +106,7 @@ const notices = computed(() => resolveBizList<Notice>(props.config, 'notices', {
 const title = computed(() => props.config?.title || '公司公告');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#fff'
+  height: `${props.height}px`
 }));
 function handleMore(action: MoreAction) {
   emit('more', action);
@@ -144,7 +143,6 @@ function handleMore(action: MoreAction) {
 .nop {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

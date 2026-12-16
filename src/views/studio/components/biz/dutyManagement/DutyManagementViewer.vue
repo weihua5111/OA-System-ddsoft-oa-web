@@ -112,8 +112,7 @@ const nextDuty = ref({ type: 'holiday' as 'day' | 'night' | 'holiday', time: '�
 const title = computed(() => props.config?.title || '值班管理');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#f5f7fa'
+  height: `${props.height}px`
 }));
 
 function dutyText(t: string) {
@@ -256,7 +255,6 @@ function handleMore(action: MoreAction) {
 .dm {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

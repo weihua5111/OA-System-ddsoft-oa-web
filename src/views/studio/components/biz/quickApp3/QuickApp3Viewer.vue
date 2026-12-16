@@ -46,8 +46,7 @@ const showManage = ref(false);
 
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 function handleClick(_app: AppItem) {}
@@ -101,7 +100,6 @@ function removeApp(index: number) {
 .qa3 {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }

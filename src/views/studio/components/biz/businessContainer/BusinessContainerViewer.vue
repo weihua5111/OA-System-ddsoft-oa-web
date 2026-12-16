@@ -164,8 +164,6 @@ const bodyHeight = computed(() => Math.max(0, props.height - (hasHeader.value ? 
   flex-direction: column;
   width: 100%;
   height: 100%;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-radius: 8px;
   overflow: hidden;
 }
 .bc-root__body {

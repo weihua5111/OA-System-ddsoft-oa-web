@@ -115,8 +115,7 @@ const todoItems = ref<TodoItem[]>([
 const title = computed(() => props.config?.title || '待办事项');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 const stats = computed(() => {

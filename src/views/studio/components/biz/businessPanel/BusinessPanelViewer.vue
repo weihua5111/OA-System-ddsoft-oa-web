@@ -95,8 +95,7 @@ const stats = computed(() => resolveBizList(props.config, 'stats', { mock: defau
 const title = computed(() => props.config?.title || '流程中心');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
-  height: `${props.height}px`,
-  background: props.config?.bgColor || '#ffffff'
+  height: `${props.height}px`
 }));
 
 const tabs = computed(() => [
@@ -160,7 +159,6 @@ function handleTask(_task: TaskItem) {}
 .bp {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
   overflow: hidden;
   font-size: 14px;
 }
