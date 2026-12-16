@@ -4,13 +4,19 @@
   对齐 design/editor MenuConfig.vue 全量配置项：
     帮助弹窗(600px 四节说明) / 选择菜单 / 显示搜索 / 启用用户头像 /
     显示Logo(启用+上传+文字+颜色+字号12-24+宽16-200+高16-200) /
-    菜单布局(顶部|左侧 / 顶部:menuAlign 居左|居中 / 左侧:leftMenuConfig.defaultState 默认收起|展开) /
+    菜单布局(顶部|左侧 / 顶部:menuAlign 居左|居中) /
     显示应用(仅顶部:启用+appUrl+windowSize mode 默认|自定义+宽高100-2000 px/%+appIconColor) /
     默认|选中菜单文字(mode 默认|隐藏|自定义+字号+颜色[颜色模式 默认|自定义]) /
     菜单项高度(mode 默认|自定义+20-100 px) / 默认|选中背景(mode+类型 纯色|渐变+色+方向) /
     指示条颜色 / 分级菜单样式(一|二|三级, 复用 MenuLevelStyleEditorBlock) / 内容展示容器(业务容器枚举)
   布局：config-row 行式（label 左 110px 右对齐，覆盖公共 70px）；
   控件替换为 naive-ui（NRadioGroup/NRadio/NCheckbox/NColorPicker/NInput/NInputNumber/NSelect/NButton/NModal）。
+  20261216-chenweihua：左侧的 leftMenuConfig.defaultState（默认收起 | 默认展开）按要求暂时下线 ——
+  面板不再渲染该控件，也不再回写这个字段（存量数据里残留的值由 ...base 原样透传，不做迁移）；
+  渲染层已改为恒按展开态初始化；菜单底部那个「收起菜单」运行时切换条随后也按要求移除，
+  至此收起形态在界面上没有任何入口（窄栏模板与悬浮面板样式保留在 MenuViewer 内备恢复）。
+  日后要恢复：加回本地 ref + watch 同步 + leftMenuConfigPatch 里的 defaultState + 这一行控件，
+  并在 MenuViewer 里把 collapsed 改回可写状态（配置监听或底部切换条二选一）。
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
@@ -101,7 +107,6 @@ const showSearch = ref(cfg().showSearch ?? false);
 const showAvatar = ref(cfg().showAvatar ?? false);
 const mode = ref(cfg().mode ?? 'left');
 const menuAlign = ref(cfg().menuAlign ?? 'left');
-const leftDefaultState = ref(cfg().leftMenuConfig?.defaultState ?? 'expanded');
 const showApp = ref(cfg().leftMenuConfig?.showApp ?? false);
 const appUrl = ref(cfg().leftMenuConfig?.appUrl ?? '');
 const windowSizeMode = ref(cfg().leftMenuConfig?.windowSize?.mode ?? 'default');
@@ -195,7 +200,6 @@ watch(cfg, val => {
   showAvatar.value = val.showAvatar ?? false;
   mode.value = val.mode ?? 'left';
   menuAlign.value = val.menuAlign ?? 'left';
-  leftDefaultState.value = val.leftMenuConfig?.defaultState ?? 'expanded';
   showApp.value = val.leftMenuConfig?.showApp ?? false;
   appUrl.value = val.leftMenuConfig?.appUrl ?? '';
   windowSizeMode.value = val.leftMenuConfig?.windowSize?.mode ?? 'default';
@@ -285,7 +289,8 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
   commit({
     leftMenuConfig: {
       ...base,
-      defaultState: leftDefaultState.value,
+      // 20261216-chenweihua：defaultState（默认收起/默认展开）已按要求下线，面板不再回写这个字段；
+      // 存量数据里若存有旧值，由上面的 ...base 原样透传（渲染层已不读取，不做数据迁移）。
       showApp: showApp.value,
       appUrl: appUrl.value,
       appIconColor: appIconColor.value,
@@ -544,21 +549,10 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
           <NRadio value="center">居中</NRadio>
         </NRadioGroup>
       </template>
-      <template v-else>
-        <span class="inline-label mc-red">左侧菜单：</span>
-        <NRadioGroup
-          :value="leftDefaultState"
-          @update:value="
-            v => {
-              leftDefaultState = v;
-              leftMenuConfigPatch({ defaultState: v });
-            }
-          "
-        >
-          <NRadio value="collapsed">默认收起</NRadio>
-          <NRadio value="expanded">默认展开</NRadio>
-        </NRadioGroup>
-      </template>
+      <!--
+        20261216-chenweihua：左侧布局原本在这里有「默认收起 / 默认展开」单选，按要求暂时去掉。
+        渲染层已改为恒按展开态初始化，收起形态由菜单底部的切换条在运行时进入，不再需要配置项。
+      -->
     </div>
 
     <!-- 显示应用（仅顶部） -->

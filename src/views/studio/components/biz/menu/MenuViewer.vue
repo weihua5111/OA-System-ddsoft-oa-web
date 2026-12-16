@@ -8,21 +8,40 @@
      - Logo：showLogo/logoUrl/logoText(||menuName)/logoTextColor/logoTextSize/logoWidth/logoHeight
      - 全局样式：defaultBackground/defaultTextStyle/selectedBackground/selectedTextStyle/selectedIndicatorColor/menuItemHeight
      - 分级样式：level1Style(一级)/level2Style(二级)/level3Style(三级)，mode=default 时回落全局
-     - 左侧收起态：leftMenuConfig.defaultState === 'collapsed' 时一级仅图标 + 点击弹出悬浮子菜单
+     - 左侧收起态：一级仅图标 + 点击弹出悬浮子菜单（暂时没有任何入口，见 3.1 末条）
   3.1 左侧形态与「展开下级」（20261216-chenweihua 重写）：
      - 根容器改为填满节点盒（100%），展开态菜单宽度恒等于组件宽度；原先按 props.width 写死 px，
        拖拽改尺寸时节点盒已变而内联尺寸滞后，且和 CSS 的 100% 互相打架
-     - 「默认展开」= 整棵树全摊开（一级摊开二级、二级摊开三级），点某一支可单独收起；
-       旧实现是手风琴（只开一个一级），与「默认展开」的字面语义不符
-     - 「默认收起」= 收成 64px 窄图标栏（旧实现宽度仍占满组件，等于只藏了文字），
+     - 有下级的一级 / 二级默认全部收起，只渲染当前这一层，用户点了哪一支才展开哪一支
+       （旧实现要么手风琴只开一个一级、要么一次性把整棵树摊开，都不符合「默认不展开、用户手点」）；
+       当前选中项所在的支路也不会自动摊开（只预选中、不预展开），避免出现「没点过却有一支是开的」
+     - 收起态 = 收成 64px 窄图标栏（旧实现宽度仍占满组件，等于只藏了文字），
        一级点击弹出悬浮子面板，面板内支持二级→三级内联展开；
        一级为叶子节点时直接选中跳转，不再弹出只有标题的空面板；重复点同一个一级可关闭面板
-     - 两种形态由菜单底部的切换条在运行时来回切，配置项只决定初始态（旧版是配置派生的只读态，
-       预览页点了就再也切不回来）
+     - 收起态目前不可达：先是不做设置面板的 leftMenuConfig.defaultState（默认收起/默认展开），
+       渲染层不再读取它（存量数据里残留的值也一并忽略，否则会出现「界面上没地方改却永远是窄栏」
+       的死状态）；随后菜单底部的「收起菜单」切换条也按要求移除。窄栏与悬浮面板的模板、样式、
+       状态全部保留，日后要恢复只需加回一个写 collapsed 的按钮
      - 二级有下级时在其正下方原地展开三级（此前箭头常驻但点了展不开，三级根本渲染不出来，
        level3Style 在设置面板可配而渲染层完全没接）
      - 搜索框满宽（左右贴组件边），与菜单项对齐
      - 顶部：menuAlign 对齐、leftMenuConfig.showApp/appUrl/windowSize/appIconColor + Teleport 应用弹窗
+  3.2 样式「生效不全面」全量审计（20261216-chenweihua）：
+     配置项 → 内联样式 → DOM 的链路逐条核过，修掉四处「配了却不生效」：
+       a) 一级文字字号不生效：内联打在父 .menu-title，子 .menu-name 写死 font-size:14px，
+          子元素显式规则优先级高于继承 → 基线改放父级、子级 inherit（左右两种形态同理）
+       b) 一级展开箭头不跟选中色：.menu-arrow 写死 #999，svg 用 currentColor → 改 inherit
+       c) 顶部一级选中背景只涂文字那一小块：内联原先打在文字 span 上 → 挪到 .menu-item 项框，
+          并给项框 height:100% + align-self:center，避免自定义「菜单项高度」后项框贴顶、背景不铺满
+       d) 顶部形态完全没有指示条规则（左侧的 .menu-title::before 选不中顶部结构），
+          「指示条颜色」在顶部是死配置 → 补 .menu-items .menu-item.active::before（底部横条）
+          与 .dropdown-item.active::before（左侧竖条）
+     另：getTextStyleStr 的 custom 分支改为按字段有无分别输出，不再拼出 `color: undefined;` 这种
+     整条被浏览器丢弃的无效声明。
+     已知未处理（属配置语义、需产品决策）：DEFAULT_MENU_CONFIG 出厂把 defaultTextStyle /
+     selectedTextStyle / defaultBackground / selectedBackground / menuItemHeight 的 mode 全定为
+     'default'（跟随系统），此时渲染层只输出 --indicator-color，面板里预填的色值/字号并不生效，
+     必须手动把模式切到「自定义」才会落内联样式。
   4. 用户信息区沿用 LayoutNavUser（与布局容器共享，保持原样不擅动）
   5. 本地搜索实时过滤菜单项
 -->
@@ -75,11 +94,13 @@ const showAvatar = computed(() => props.config.showAvatar === true);
 const showSearch = computed(() => props.config.showSearch === true);
 const showLogo = computed(() => props.config.showLogo === true);
 /**
- * 20261216-chenweihua：收起/展开由「配置的派生只读态」改为「配置定初始态 + 运行时可切换」。
- * 设置面板里 leftMenuConfig.defaultState 的字面语义是「默认」，此前写成 computed 直接派生，
- * 等于把它当成永久状态 —— 预览页用户根本切不回来，只能回编辑器改配置。
- * 真正的初始值由下方 filteredTree 之后的 immediate watch 写入（这里不在 setup 根作用域读 props，
- * 既避免丢响应式，也避开 filteredTree / showPanel 尚未声明的时序问题）。
+ * 20261216-chenweihua：收起态（64px 窄图标栏）目前没有任何入口，恒为 false。
+ * 先是不做「默认收起」这个配置项（面板控件已删除，存量数据里残留的 'collapsed' 也不再读取，
+ * 否则会出现「界面上没地方改、却永远是窄栏」的死状态）；随后底部的「收起菜单」切换条也按要求移除。
+ * 之所以留着这个 ref 和下面一整套 collapsed 模板 / 样式，而不是顺手删干净：
+ * 用户措辞是「暂时不要了」，留一条成本最低的恢复路径 —— 恢复时把 collapsed 写成可切换的
+ * 运行时状态（一个按钮写反它即可），悬浮面板与窄栏样式都在。
+ * 注意：它一旦被写为 true，.left-menu 会收成 64px 并依赖 overflow:visible 弹悬浮面板。
  */
 const collapsed = ref(false);
 /** 模板内沿用原命名，避免大范围改动既有条件 */
@@ -103,8 +124,9 @@ const forceExpandMatches = computed(() => keyword.value.trim().length > 0);
 /**
  * 处于展开态的「父节点」id 集合。
  * 20261216-chenweihua：一级与二级共用同一份（三级按叶子处理，配置只到三级样式）。
- * 展开态初始就把「所有」一级、二级都放进来（整棵树摊开），用户可以单独把某一支收起；
- * 收起态则保持为空，下级只在点一级后弹出的悬浮面板里按需展开。
+ * 恒从空数组起步 —— 有下级的一级 / 二级默认都是收起的，只渲染当前这一层，
+ * 用户点了哪一支才把那一支的 id 放进来（见 handleMenuClick / handleSubMenuClick）。
+ * 旧实现是初始就把整棵树摊开，多级菜单一进来就刷出满屏节点，反而找不到自己在哪。
  */
 const expandedMenus = ref<string[]>([]);
 
@@ -133,51 +155,19 @@ function itemsToNodes(items?: MenuItem[]): StudioMenuNode[] {
 }
 
 /**
- * 收集所有「有下级」节点的 id（一级 + 二级；三级按叶子处理）。
- * 20261216-chenweihua：展开态需要一次性把整棵树摊开。
+ * 初始化默认选中：选中第一个一级 + 它的第一个子级，但不展开任何一支。
+ * 20261216-chenweihua：有子菜单的节点默认收起，用户手点才展开（展开集合恒从空开始）。
+ * 子级的选中态照旧预置，这样用户点开当前这一支时立刻能看到「默认停在第几项」，
+ * 没点开的其它支因为不渲染也不会有任何视觉干扰。
  */
-function collectParentIds(tree: StudioMenuNode[]): string[] {
-  const ids: string[] = [];
-  for (const menu of tree) {
-    if (!menu.children?.length) continue;
-    ids.push(menu.id);
-    for (const child of menu.children) {
-      if (child.children?.length) ids.push(child.id);
-    }
-  }
-  return ids;
-}
-
-/**
- * 展开态初始要摊开的父节点集合。
- * 20261216-chenweihua：
- *  - 左侧 + 展开：整棵树全摊开（旧实现只展开第一个一级，和「默认展开」的字面语义不符，
- *    看起来像其它菜单的下级丢了）；
- *  - 左侧 + 收起：清空，下级交给悬浮面板按需展开，避免残留记录让面板一次弹出很多支；
- *  - 顶部：也清空。顶部是hover/click 出下拉，一次性把三级也铺满会让下拉又长又难读，
- *    「默认展开」这个配置项本身只在左侧布局下出现在设置面板里，不该波及顶部形态。
- */
-function initialExpandedIds(tree: StudioMenuNode[]): string[] {
-  return collapsed.value || mode.value === 'top' ? [] : collectParentIds(tree);
-}
-
-/** 按当前形态重置展开集合 */
-function resetExpandedByMode() {
-  expandedMenus.value = initialExpandedIds(filteredTree.value);
-}
-
-/** 初始化默认选中：选中第一个一级 + 它的第一个子级，展开集合按当前形态铺好 */
 function initSelection(tree: StudioMenuNode[]) {
-  if (!tree.length) {
-    activeMenuId.value = '';
-    activeSubMenuId.value = '';
-    expandedMenus.value = [];
-    return;
-  }
+  activeMenuId.value = '';
+  activeSubMenuId.value = '';
+  expandedMenus.value = [];
+  if (!tree.length) return;
   const first = tree[0];
   activeMenuId.value = first.id;
   activeSubMenuId.value = first.children?.[0]?.id || '';
-  expandedMenus.value = initialExpandedIds(tree);
 }
 
 async function loadMenu() {
@@ -324,7 +314,16 @@ const getTextStyleStr = (
   if (textConfig.mode === 'hidden') {
     return 'color: transparent;';
   } else if (textConfig.mode === 'custom') {
-    return `color: ${textConfig.color}; font-size: ${textConfig.fontSize}px;`;
+    /*
+     * 20261216-chenweihua：只输出真正有值的那条声明。
+     * 原先无条件拼 `color: ${color}; font-size: ${fontSize}px`，色值被清空或字号没落库时
+     * 会写出 `color: undefined;` / `font-size: undefinedpx;` 这种无效声明（浏览器整条丢弃），
+     * 表现成「自定义文字忽然又不生效了」且无从排查。
+     */
+    const parts: string[] = [];
+    if (textConfig.color) parts.push(`color: ${textConfig.color};`);
+    if (textConfig.fontSize) parts.push(`font-size: ${textConfig.fontSize}px;`);
+    return parts.join(' ');
   }
   return '';
 };
@@ -479,22 +478,6 @@ function toggleExpanded(id: string) {
   expandedMenus.value = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
 }
 
-/**
- * 20261216-chenweihua：预览页运行时切换「窄图标栏 ⇄ 完整菜单」。
- * 一并关掉悬浮面板并按新形态重算展开集合，否则切到收起态时面板会滞留在
- * 原坐标、切回展开态时又拿旧的单支记录当全摊开。
- * 还要清掉搜索词：搜索框只在展开态渲染，带着关键词切到收起态后，
- * 窄栏只剩命中的几条且没有任何入口能取消过滤（表现成「菜单少了且恢复不了」）。
- * 清空须放在重算展开集合之前，否则摊开的是过滤后的树。
- */
-function toggleCollapse() {
-  collapsed.value = !collapsed.value;
-  showPanel.value = false;
-  hoveredMenu.value = null;
-  keyword.value = '';
-  resetExpandedByMode();
-}
-
 /** 左侧：点击一级菜单（收起态弹悬浮面板；展开态单独收起/展开该支） */
 function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   if (isCollapsed.value) {
@@ -531,9 +514,9 @@ function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   activeMenuId.value = menu.id;
 
   if (menu.children?.length) {
-    // 展开态默认整棵树都是摊开的，这里只切换「这一支」的收起/展开，不动别的分支。
+    // 只切换「这一支」的开合，不动别的分支 —— 有下级的一级默认全收起，用户点哪支开哪支。
     // 20261216-chenweihua：旧实现是手风琴（把整个集合换成 [menu.id] 或清空），
-    // 在默认全摊开的前提下，点任何一个一级都会把其它支一并合上，和配置语义相反。
+    // 那样点 A 支会把 B 支一并合上，和「各支独立、由用户手点」的语义相反。
     toggleExpanded(menu.id);
   } else if (menu.url) {
     openUrl(menu.url);
@@ -615,25 +598,6 @@ const filteredTree = computed(() => {
   };
   return match(menuTree.value);
 });
-
-/**
- * 20261216-chenweihua：把配置里的「默认收起 / 默认展开」回灌成当前形态。
- * immediate 让它兼任初始化；配置提交会整体替换 config 对象，但只要 defaultState 这个值本身没变，
- * watch 就不会触发，因此不会覆盖用户在预览页用底部切换条手动切出来的形态。
- * 形态一变就顺手关掉悬浮面板、清掉搜索词并按新形态重算展开集合
- * （面板坐标是按窄栏算的，留着会错位；搜索框只在展开态渲染，留着关键词会让窄栏莫名缺一截）。
- */
-watch(
-  () => props.config.leftMenuConfig?.defaultState,
-  val => {
-    collapsed.value = val === 'collapsed';
-    showPanel.value = false;
-    hoveredMenu.value = null;
-    keyword.value = '';
-    resetExpandedByMode();
-  },
-  { immediate: true }
-);
 
 /* 图标 */
 function isUrlIcon(icon?: string): boolean {
@@ -803,31 +767,10 @@ onBeforeUnmount(() => guard.abort());
       </div>
 
       <!--
-        收起/展开切换条（20261216-chenweihua）
-        设置面板的「默认收起 / 默认展开」只决定初始形态，运行时要给一个来回切换的入口，
-        否则选了「默认收起」就再也展不开。挂在 .menu-list 之后，不跟随列表滚动。
+        20261216-chenweihua：菜单底部的「收起菜单」切换条已按要求移除。
+        至此收起态（64px 窄图标栏 + 悬浮子面板）在界面上没有任何入口可进入，代码与样式保留但不可达，
+        便于日后恢复；恢复方式是在这里补回一个写 collapsed 的按钮即可（见 script 里的 collapsed 注释）。
       -->
-      <div
-        class="collapse-toggle"
-        :class="{ 'is-collapsed': isCollapsed }"
-        role="button"
-        tabindex="0"
-        :title="isCollapsed ? '展开菜单' : '收起菜单'"
-        @click="toggleCollapse"
-        @keydown.enter.prevent="toggleCollapse()"
-        @keydown.space.prevent="toggleCollapse()"
-      >
-        <svg class="collapse-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M15 5l-7 7 7 7"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        <span v-if="!isCollapsed" class="collapse-toggle__text">收起菜单</span>
-      </div>
 
       <!-- 折叠态悬浮子菜单（跟随菜单项位置） -->
       <div
@@ -923,13 +866,19 @@ onBeforeUnmount(() => guard.abort());
           :class="{ active: activeMenuId === menu.id }"
           role="button"
           tabindex="0"
+          :style="getMenuItemStyle(menu)"
           @click="handleTopMenuClick(menu)"
           @mouseenter="handleMenuEnter(menu)"
           @mouseleave="handleMenuLeave"
           @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
           @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
         >
-          <span class="menu-name" :style="getMenuItemStyle(menu)">{{ menu.name }}</span>
+          <!--
+            20261216-chenweihua：内联样式从这里的 span 挪到了外层 .menu-item 上。
+            原先打在文字 span 上，背景只涂到文字那一小块（选中时是一条贴着字的高亮块，
+            不是整项高亮），menuItemHeight 的高度配置也落不到 40px 的项框上。
+          -->
+          <span class="menu-name">{{ menu.name }}</span>
           <span v-if="menu.children?.length" class="menu-arrow">
             <svg v-if="hoveredMenuId === menu.id" width="10" height="10" viewBox="0 0 10 10">
               <path
@@ -1111,11 +1060,6 @@ onBeforeUnmount(() => guard.abort());
   width: 64px;
   overflow: visible;
 }
-/* 收起态下切换条只留一个居中的箭头 */
-.left-menu.collapsed .collapse-toggle {
-  justify-content: center;
-  padding: 0;
-}
 
 .menu-header {
   height: 56px;
@@ -1153,11 +1097,15 @@ onBeforeUnmount(() => guard.abort());
 
 /*
  * 搜索框
- * 20261216-chenweihua：去掉左右内缩（原 12px 14px），让输入框宽度 === 组件宽度。
- * 菜单项本身是贴边排的，搜索框比组件窄 28px 会让两条边对不齐。
+ * 20261216-chenweihua：左右留 8px，输入框不贴面板边缘。
+ * 这里不能用 padding 之外的写法（比如给 input 加 margin）：.search-section 的下分隔线
+ * 是画在这个盒子上的，内缩会让分隔线跟着缩短、和菜单列表的分割线断开。
+ * 8px 是「看得出脱离了边缘、又不至于让框体和菜单项文字错开太多」的折中值。
+ * 上下收到 6px（原 12px）：input 本身已有 36px 高，再叠 12px 会让这一段占掉近 60px，
+ * 菜单列表被压得太短；6px 仍能露出下分隔线与菜单项之间的呼吸。
  */
 .search-section {
-  padding: 12px 0;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
 }
@@ -1177,40 +1125,6 @@ onBeforeUnmount(() => guard.abort());
 }
 .search-input input:focus {
   border-color: #007aff;
-}
-
-/*
- * 收起/展开切换条（20261216-chenweihua）
- * 固定在菜单底部：展开态显示「图标 + 收起菜单」，收起态只剩一个居中的图标并反向，
- * 提示还能再展开。用 flex-shrink:0 挂在 .left-menu 尾部，不跟随 .menu-list 滚动。
- */
-.collapse-toggle {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 14px;
-  gap: 6px;
-  cursor: pointer;
-  color: #666;
-  font-size: 13px;
-  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
-  user-select: none;
-}
-.collapse-toggle:hover {
-  background: rgba(0, 0, 0, 0.03);
-}
-.collapse-toggle__icon {
-  display: block;
-  flex-shrink: 0;
-  transition: transform 0.2s;
-}
-/* 收起态箭头反向（→ 表示可以展开回来） */
-.collapse-toggle.is-collapsed .collapse-toggle__icon {
-  transform: rotate(180deg);
-}
-.collapse-toggle__text {
-  white-space: nowrap;
 }
 
 /* 菜单列表 */
@@ -1240,6 +1154,14 @@ onBeforeUnmount(() => guard.abort());
   cursor: pointer;
   transition: background 0.2s;
   position: relative;
+  /*
+   * 20261216-chenweihua：字号基线从 .menu-name 挪到这里。
+   * 文字配置（getMenuItemStyle）是内联打在 .menu-title 上的，而原先 .menu-name 自己写了
+   * font-size:14px —— 子元素的显式规则优先级高于「从父级继承」，于是「默认/选中菜单文字」的
+   * 字号对一级永远不生效，只有颜色（.menu-name 没写 color，能继承）生效，
+   * 表现成用户说的「生效得不全面，有一部分没生效」。基线放父级、子级改 inherit 才让得开。
+   */
+  font-size: 14px;
 }
 .menu-title:hover::after {
   content: '';
@@ -1268,11 +1190,17 @@ onBeforeUnmount(() => guard.abort());
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  color: #666;
+  /*
+   * 20261216-chenweihua：改 inherit。图标字符原先写死 #666，选中的那条菜单文字已经是选中色了，
+   * 图标却仍是灰色（文字配置对它完全不生效）。字号保留 14px —— 18x18 的容器里要跟 line-height
+   * 对齐，跟着文字配置走会把图标框撑变形。
+   */
+  color: inherit;
 }
 .menu-name {
   flex: 1;
-  font-size: 14px;
+  /* 20261216-chenweihua：字号交给 .menu-title 的基线 / 内联配置继承，写死在这里会盖掉配置 */
+  font-size: inherit;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1281,7 +1209,13 @@ onBeforeUnmount(() => guard.abort());
 .menu-arrow {
   display: flex;
   align-items: center;
-  color: #999;
+  /*
+   * 20261216-chenweihua：改 inherit。展开箭头原先写死 #999，它是 .menu-title 的子元素，
+   * 而「默认/选中菜单文字」的内联样式打在 .menu-title 上 —— 子元素的显式规则优先级高于继承，
+   * 于是选中项的文字换了色，箭头却永远是灰的（同一处配置「生效得不全面」的第二个漏点）。
+   * 图标本身是 stroke="currentColor"，inherit 后就能跟着选中色走。
+   */
+  color: inherit;
   flex-shrink: 0;
 }
 .menu-arrow svg {
@@ -1489,6 +1423,33 @@ onBeforeUnmount(() => guard.abort());
   padding: 0 12px;
   cursor: pointer;
   flex-shrink: 0;
+  /* 20261216-chenweihua：字号基线放项框上，.menu-name 改 inherit，内联的文字配置才传得下去 */
+  font-size: 14px;
+  /*
+   * 20261216-chenweihua：配合下面 align-self:center 用的显式高度。
+   * 「菜单项高度」的内联 height 现在打在 .menu-item 上（原先打在文字 span 上根本压不住这条 40px 项框），
+   * 一旦内联生效，height 就盖掉了 .menu-items 的 align-items:stretch，项框会缩到配置高度并贴顶，
+   * 顶栏下半截空出来、选中背景也不再铺满。给它 100% 兜底 + align-self:center：
+   * 未配置自定义高度时等价于原来的铺满（居中无效果），配置了则在顶栏内垂直居中。
+   */
+  height: 100%;
+  align-self: center;
+}
+/*
+ * 20261216-chenweihua：顶部形态的「选中指示条」。
+ * 审计发现顶部完全没有任何指示条规则 —— 左侧形态画在 .menu-item.active > .menu-title::before，
+ * 而顶部结构里没有 .menu-title，选择器直接落空，导致「指示条颜色」这项配置在顶部形态下是死的
+ * （buildMenuItemStyle 已经把 --indicator-color 内联到了 .menu-item / .dropdown-item 上，只是没人消费）。
+ * 顶栏按横向菜单惯例画底部横条，下拉面板里的二级/三级仍是左侧竖条。
+ */
+.menu-items .menu-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--indicator-color, #007aff);
 }
 .menu-items .menu-item:hover::after {
   content: '';
@@ -1502,12 +1463,13 @@ onBeforeUnmount(() => guard.abort());
 }
 .menu-items .menu-item .menu-name {
   flex: none;
-  font-size: 14px;
+  font-size: inherit;
   white-space: nowrap;
 }
 .menu-items .menu-item .menu-arrow {
   margin-left: 4px;
-  color: #999;
+  /* 20261216-chenweihua：同左侧形态，写死 #999 会盖掉打在项框上的文字配置（箭头用 currentColor） */
+  color: inherit;
 }
 
 .dropdown-menu {
@@ -1549,6 +1511,16 @@ onBeforeUnmount(() => guard.abort());
   position: absolute;
   right: 10px;
 }
+/* 下拉面板内二级/三级的选中指示条：与左侧形态一致走左竖条（见上方顶部一级横条的说明） */
+.dropdown-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--indicator-color, #007aff);
+}
 /* 下拉内的三级：不再铺背景，靠左对齐 + 缩进体现层级 */
 .dropdown-third {
   background: transparent;
@@ -1559,23 +1531,38 @@ onBeforeUnmount(() => guard.abort());
   padding-left: 28px;
 }
 
+/*
+ * 20261216-chenweihua：顶部搜索胶囊整体收紧。
+ * 反馈「顶部搜索框还有点间距」，但没有指定是哪一段，这里按「留白偏大」统一收敛三处，
+ * 不改结构（胶囊 + 输入 + 放大镜的形态保持原样），后续要微调直接改这三个值即可：
+ *   margin-left 20 → 12（与菜单项区之间的空档）
+ *   padding 0 12px → 0 8px（文字到胶囊边的内缩）
+ *   输入宽度 180 → 150（未输入时文字与放大镜之间的死白）
+ */
 .search-box {
   display: flex;
   align-items: center;
-  margin-left: 20px;
+  margin-left: 12px;
   border: 1px solid #ddd;
   border-radius: 16px;
-  padding: 0 12px;
+  padding: 0 8px;
   height: 28px;
   flex-shrink: 0;
 }
-.search-input {
+/*
+ * 20261216-chenweihua：必须限定在 .search-box 内 —— 这套是顶部形态的搜索框样式，
+ * 它的 <input> 直接带 class="search-input"。而左侧形态是 <div class="search-section>
+ * <div class="search-input"><input/></div>，同名撞车后这条 width:180px 会打中左侧那个
+ * 「包裹用的 div」，把外层容器钉死成 180px，里层 input 的 width:100% 只是 180px 的 100%，
+ * 于是左侧搜索框永远比组件窄一截（就是反馈的「搜索框还有点间距」）。
+ */
+.search-box .search-input {
   border: none;
   outline: none;
-  width: 180px;
+  width: 150px;
   font-size: 13px;
 }
-.search-input::placeholder {
+.search-box .search-input::placeholder {
   color: #999;
 }
 .search-icon {
