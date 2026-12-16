@@ -138,10 +138,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   position: relative;
   flex-shrink: 0;
 }
+/*
+ * 20261216-chenweihua：去掉 border-top —— 按钮自身 .lnu__trigger 是 border:0，
+ * 视觉上那条「按钮上边框」其实来自这个包裹层（它 width:100% 紧贴按钮顶部）。
+ * 布局容器与【菜单】组件共用本组件，两侧的分隔线一并去掉。
+ */
 .lnu--side {
   margin-top: auto;
   width: 100%;
-  border-top: 1px solid #e5e7eb;
 }
 .lnu__trigger {
   display: inline-flex;

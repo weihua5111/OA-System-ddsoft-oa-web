@@ -12,12 +12,22 @@
  *
  * 20261009-chenweihua：viewer 映射抽取至 viewerRegistry.ts，
  * 新增组件只需在注册表追加一行，分发器无需改动，符合开闭原则。
+ *
+ * 20261216-chenweihua：新增「被菜单当显示容器用」的运行态地址覆盖 ——
+ * 【菜单】组件在设置里把本页某个业务容器选为「显示容器」后，点菜单会把目标页面写进
+ * stores/containerNav.ts，本容器按自己的节点 id 读出来并覆盖 page 桶的 url；
+ * 不进文档、不落库，刷新即回到设计时配置的页面。
  */
-import { computed } from 'vue';
+import { computed, inject, unref } from 'vue';
+import type { ComputedRef } from 'vue';
 import type { BusinessComponentConfig, BusinessContainerContentType } from '../../../types/business';
 import { BUSINESS_CONTAINER_CONFIG_KEYS, BUSINESS_CONTAINER_CONTENT_TYPES } from '../../../types/business';
 import PanelHeader from '../shared/PanelHeader.vue';
 // 20261216-chenweihua：改用带缓存的 resolveViewerComponent，避免每次 config 变化都新建异步组件定义
+// 20261216-chenweihua：【菜单】把本容器设为「显示容器」后，点菜单注入的运行态地址走 containerNav
+import { useContainerNavStore } from '../../../stores';
+import { STUDIO_RUNTIME_KEY } from '../../../core/runtime/context';
+import type { StudioRuntimeContext } from '../../../core/runtime/context';
 import { resolveViewerComponent } from './viewerRegistry';
 
 interface Props {
@@ -37,6 +47,22 @@ const props = withDefaults(defineProps<Props>(), {
   height: 300,
   interactive: false
 });
+
+/**
+ * 20261216-chenweihua：本容器对应的运行态导航地址（由【菜单】的「显示容器」绑定写入）。
+ *
+ * 节点 id 只能从 DomNode provide 的运行时上下文取（本组件的 props 里没有 node）。
+ * 这里刻意不用 useStudioRuntime()：DomNode 实际 provide 的是一个 ComputedRef
+ * （context.ts 的注入类型标注与实现不符），当成普通对象读 .nodeId 会拿到 undefined，
+ * 所以注入进来先 unref 摊平，两种形态都能取到。
+ * 没有 provider（单测直接挂载本组件）时 nodeId 为空串 → urlOf 返回 '' → 覆盖不生效，
+ * 渲染结果与改动前逐字节一致。
+ */
+const containerNav = useContainerNavStore();
+const runtime = inject(STUDIO_RUNTIME_KEY, null) as StudioRuntimeContext | ComputedRef<StudioRuntimeContext> | null;
+const selfNodeId = computed(() => unref(runtime)?.nodeId ?? '');
+/** 空串 = 没被导航过，容器照渲染自己 pageConfig 里配置的页面 */
+const navUrl = computed(() => containerNav.urlOf(selfNodeId.value));
 
 /** 从集中注册表解析对应 viewer（组件定义按 type 全局缓存，身份稳定） */
 const resolvedViewer = computed(() => resolveViewerComponent(props.config.type));
@@ -60,7 +86,12 @@ const contentType = computed<BusinessContainerContentType>(() => {
 const innerConfig = computed<BusinessComponentConfig>(() => {
   const raw = (props.config as Record<string, unknown>)[BUSINESS_CONTAINER_CONFIG_KEYS[contentType.value]];
   const bucket = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  return { type: contentType.value, ...bucket } as BusinessComponentConfig;
+  const inner: Record<string, unknown> = { type: contentType.value, ...bucket };
+  // 20261216-chenweihua：被设为菜单的「显示容器」后，用点菜单注入的地址覆盖 pageConfig.url。
+  // 只覆盖 page 桶（其余内容类型没有 url 语义），且只改这份临时对象、不回写文档 ——
+  // 所以刷新 / 切页 / 撤销栈都看不到它，容器始终回到设计时配置的那一页。
+  if (contentType.value === 'page' && navUrl.value) inner.url = navUrl.value;
+  return inner as BusinessComponentConfig;
 });
 
 const innerViewer = computed(() => resolveViewerComponent(contentType.value));

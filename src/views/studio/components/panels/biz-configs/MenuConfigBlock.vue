@@ -8,7 +8,7 @@
     显示应用(仅顶部:启用+appUrl+windowSize mode 默认|自定义+宽高100-2000 px/%+appIconColor) /
     默认|选中菜单文字(mode 默认|隐藏|自定义+字号+颜色[颜色模式 默认|自定义]) /
     菜单项高度(mode 默认|自定义+20-100 px) / 默认|选中背景(mode+类型 纯色|渐变+色+方向) /
-    指示条颜色 / 分级菜单样式(一|二|三级, 复用 MenuLevelStyleEditorBlock) / 内容展示容器(业务容器枚举)
+    指示条颜色 / 分级菜单样式(一|二|三级, 复用 MenuLevelStyleEditorBlock) / 显示容器(业务容器枚举)
   布局：config-row 行式（label 左 110px 右对齐，覆盖公共 70px）；
   控件替换为 naive-ui（NRadioGroup/NRadio/NCheckbox/NColorPicker/NInput/NInputNumber/NSelect/NButton/NModal）。
   20261216-chenweihua：左侧的 leftMenuConfig.defaultState（默认收起 | 默认展开）按要求暂时下线 ——
@@ -17,12 +17,19 @@
   至此收起形态在界面上没有任何入口（窄栏模板与悬浮面板样式保留在 MenuViewer 内备恢复）。
   日后要恢复：加回本地 ref + watch 同步 + leftMenuConfigPatch 里的 defaultState + 这一行控件，
   并在 MenuViewer 里把 collapsed 改回可写状态（配置监听或底部切换条二选一）。
+  20261216-chenweihua：底部「内容展示容器」按要求改名为「显示容器」并真正接通渲染层 ——
+  原先 contentContainerId 只有设置端在写、MenuViewer 一个字节都没读，属于纯装饰控件。
+  现在的语义：绑定了业务容器 → 点菜单把目标地址注入该容器（走 stores/containerNav.ts 的运行态
+  通道，不进文档、不落库、不污染撤销栈与协同）；未绑定 / 容器已删 / 地址不能嵌 iframe
+  → 回落到新浏览器标签页打开，即原有行为。下拉项命名对齐右面板头 nodeHead 的「名称(id)」格式。
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NCheckbox, NColorPicker, NInput, NInputNumber, NModal, NRadio, NRadioGroup, NSelect } from 'naive-ui';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+import { materialTypeLabel } from '../../../materials';
 import { useDocumentStore } from '../../../stores';
+import { BUSINESS_CONTAINER_CONTENT_TYPES } from '../../../types/business';
 import type { BusinessComponentConfig } from '../../../types/business';
 import MenuLevelStyleEditorBlock, { type MenuLevelStyle } from './MenuLevelStyleEditorBlock.vue';
 import './config-block.css';
@@ -164,15 +171,27 @@ const showHelpDialog = ref(false);
 const menuTypeList = ref<{ id: string; name: string }[]>([]);
 const logoInputRef = ref<HTMLInputElement | null>(null);
 
-/** 画布上的业务容器（内容展示容器候选） */
-const businessContainerList = computed(() =>
-  document.orderedComponents
+/**
+ * 显示容器候选（20261216-chenweihua 重写）
+ *
+ * 命名口径与右面板头 nodeHead 一致：`名称(节点id)`，名称取图层名，无名旧数据回落素材中文名，
+ * 这样下拉里能一眼对上画布上那个容器（原先只显示图层名，多个容器重名就无法区分）。
+ *
+ * 只有「页面」内容类型的容器能被注入地址 —— 其余桶（菜单/轮播图/应用/文件夹/文章列表/搜索）
+ * 没有 url 语义，没有东西可覆盖，因此置灰不可选，避免配了却不生效的死绑定；
+ * 内容类型缺失/非法按业务容器的回落口径算作 page，与 BusinessContainerViewer 判定保持一致。
+ */
+const containerOptions = computed(() => [
+  { label: '-- 新标签页打开 --', value: '' },
+  ...document.orderedComponents
     .filter(n => n.type === 'biz-businessContainer')
     .map(n => {
-      const displayName = ((n.props?.config as any)?.displayName as string) || n.name || `业务容器-${n.id.slice(0, 6)}`;
-      return { id: n.id, name: displayName };
+      const raw = (n.props?.config as { contentType?: string } | undefined)?.contentType;
+      const contentType = BUSINESS_CONTAINER_CONTENT_TYPES.some(item => item.value === raw) ? raw : 'page';
+      const name = (n.name || '').trim() || materialTypeLabel(n.type);
+      return { label: `${name}(${n.id})`, value: n.id, disabled: contentType !== 'page' };
     })
-);
+]);
 
 onMounted(async () => {
   try {
@@ -396,8 +415,11 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
             时该样式不显示
           </li>
         </ul>
-        <h4>内容展示容器</h4>
-        <p class="mc-help-tip">点击菜单项时，将菜单对应页面内容加载到指定业务容器中显示</p>
+        <h4>显示容器</h4>
+        <p class="mc-help-tip">
+          绑定后点击菜单项，会把该项对应的页面加载到选中的业务容器里显示；不绑定（新标签页打开）时维持原有的新浏览器标签页行为。
+          仅「页面」内容类型的业务容器可选，且地址需为 http(s) 才能嵌进容器。
+        </p>
       </div>
       <template #footer>
         <NButton size="small" type="primary" @click="showHelpDialog = false">知道了</NButton>
@@ -1085,15 +1107,12 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
       />
     </details>
 
-    <!-- 内容展示容器 -->
-    <div v-if="businessContainerList.length > 0" class="config-row">
-      <span class="config-label">内容展示容器：</span>
+    <!-- 显示容器：绑定后点菜单在该业务容器内打开，不绑定则新浏览器标签页打开 -->
+    <div v-if="containerOptions.length > 1" class="config-row">
+      <span class="config-label">显示容器：</span>
       <NSelect
         :value="contentContainerId"
-        :options="[
-          { label: '-- 选择业务容器 --', value: '' },
-          ...businessContainerList.map(b => ({ label: b.name, value: b.id }))
-        ]"
+        :options="containerOptions"
         clearable
         class="small-select"
         @update:value="

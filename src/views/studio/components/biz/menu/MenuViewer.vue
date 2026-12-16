@@ -42,6 +42,10 @@
      selectedTextStyle / defaultBackground / selectedBackground / menuItemHeight 的 mode 全定为
      'default'（跟随系统），此时渲染层只输出 --indicator-color，面板里预填的色值/字号并不生效，
      必须手动把模式切到「自定义」才会落内联样式。
+  3.3 显示容器（contentContainerId，20261216-chenweihua 接通）：
+     设置里绑定了页面上的业务容器 → 点菜单把目标地址写进 stores/containerNav.ts，
+     由该容器就地渲染；没绑定（或容器已删/不是页面类型/地址嵌不进 iframe）
+     → 新浏览器标签页打开，即原本的行为。字段此前只有面板在写、渲染层零消费。
   4. 用户信息区沿用 LayoutNavUser（与布局容器共享，保持原样不擅动）
   5. 本地搜索实时过滤菜单项
 -->
@@ -54,8 +58,11 @@
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { request } from '@/service/request';
-import { safeOpenUrl } from '@/utils/safeUrl';
+import { resolveSafeIframeUrl, safeOpenUrl } from '@/utils/safeUrl';
 import { useGuard } from '../../../composables/biz/useFetchGuard';
+// 20261216-chenweihua：绑定「显示容器」时需要按节点 id 校验容器仍在页上且是页面类型，
+// 并把目标地址写进运行态导航通道（不走 setNodeProps，理由见 stores/containerNav.ts）。
+import { useContainerNavStore, useDocumentStore } from '../../../stores';
 import { type StudioMenuNode, buildMenuTree, extractMenuList, iconTypeOf } from '../../../utils/biz/menuTree';
 import LayoutNavUser from '../layoutContainer/LayoutNavUser.vue';
 import type {
@@ -65,7 +72,7 @@ import type {
   MenuLevelStyleConfig,
   MenuTextStyleConfig
 } from '../../../types/business';
-import { DEFAULT_MENU_CONFIG } from '../../../types/business';
+import { BUSINESS_CONTAINER_CONTENT_TYPES, DEFAULT_MENU_CONFIG } from '../../../types/business';
 
 interface Props {
   config: MenuConfig;
@@ -469,6 +476,25 @@ const closeAppModal = () => {
 };
 
 /* 交互 */
+const documentStore = useDocumentStore();
+const containerNav = useContainerNavStore();
+
+/**
+ * 「显示容器」是否真的能承载页面（20261216-chenweihua）。
+ * 三个条件缺一不可，否则点菜单会「什么都没发生」，必须回落到新标签页：
+ *   1. 节点还在当前页上（容器被删掉/换页后 config 里会留着失效的旧 id）；
+ *   2. 类型是业务容器（存量的错误绑定）；
+ *   3. 内容类型回落为 page —— 只有 page 桶有 url 语义，
+ *      判定口径与 BusinessContainerViewer / 设置面板完全一致（缺失或非法值按 page 算）。
+ */
+function canShowInContainer(id: string): boolean {
+  const node = documentStore.componentById.get(id);
+  if (!node || node.type !== 'biz-businessContainer') return false;
+  const raw = (node.props?.config as { contentType?: string } | undefined)?.contentType;
+  const contentType = BUSINESS_CONTAINER_CONTENT_TYPES.some(item => item.value === raw) ? raw : 'page';
+  return contentType === 'page';
+}
+
 /**
  * 切换某个父节点的下级展开态（二级内联展开、悬浮面板内展开共用）。
  * 20261216-chenweihua：整体替换数组而非原地 push/splice，保证下游 computed 一定重新求值。
@@ -559,10 +585,26 @@ function handleTopMenuClick(menu: StudioMenuNode) {
   }
 }
 
-/** 安全打开菜单链接：空或非法 URL 时忽略，不弹空白页 */
+/**
+ * 打开菜单链接。
+ * 20261216-chenweihua：按设置里的「显示容器」分流 ——
+ *   绑定了可用的业务容器 → 把地址写进运行态导航通道，由该容器就地渲染，不弹新标签页；
+ *   没绑定 / 容器已不可用 / 地址不能嵌进 iframe → 维持原来的新浏览器标签页行为。
+ * 注入前先过 iframe 专用白名单（只允许 http/https）：PageViewer 是把 url 直接绑到
+ * <iframe :src> 的，菜单地址又来自后端配置，`javascript:` 一旦透过去就是同源执行（同 20261112 的审计结论）。
+ * 新标签页仍走 safeOpenUrl（额外允许 mailto/tel），两条路径各自用各自的白名单，互不放宽。
+ */
 function openUrl(url: string) {
   const s = url.trim();
   if (!s || s === '#') return;
+  const containerId = String(props.config.contentContainerId ?? '');
+  if (containerId) {
+    const frameUrl = resolveSafeIframeUrl(s);
+    if (frameUrl && canShowInContainer(containerId)) {
+      containerNav.setUrl(containerId, frameUrl);
+      return;
+    }
+  }
   // 20261112-chenweihua：menu.url 是页面配置数据，javascript: 打开即同源执行（审计 C2）；
   // 原注释称「安全校验已通过」但实际无任何校验，这里补上协议白名单
   safeOpenUrl(s);
@@ -1101,7 +1143,7 @@ onBeforeUnmount(() => guard.abort());
  * 这里不能用 padding 之外的写法（比如给 input 加 margin）：.search-section 的下分隔线
  * 是画在这个盒子上的，内缩会让分隔线跟着缩短、和菜单列表的分割线断开。
  * 8px 是「看得出脱离了边缘、又不至于让框体和菜单项文字错开太多」的折中值。
- * 上下收到 6px（原 12px）：input 本身已有 36px 高，再叠 12px 会让这一段占掉近 60px，
+ * 上下收到 6px（原 12px）：input 本身就有 30px 高，再叠 12px 会让这一段占掉 54px，
  * 菜单列表被压得太短；6px 仍能露出下分隔线与菜单项之间的呼吸。
  */
 .search-section {
@@ -1111,7 +1153,11 @@ onBeforeUnmount(() => guard.abort());
 }
 .search-input input {
   width: 100%;
-  height: 36px;
+  /*
+   * 20261216-chenweihua：36px → 30px。加上 .search-section 上下各 6px 共 42px，
+   * 与一条 .menu-title 的行高基本齐平，搜索区不会比菜单项还占地方。
+   */
+  height: 30px;
   padding: 0 12px;
   border: 1px solid #e0e0e0;
   border-radius: 4px;

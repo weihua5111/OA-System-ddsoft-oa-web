@@ -17,6 +17,7 @@ export { useViewportStore } from './viewport';
 export { useSelectionStore } from './selection';
 export { useTransientStore } from './transient';
 export type { DragBatchPayload, DragMember, LayoutInsertLine } from './transient';
+export { useContainerNavStore } from './containerNav';
 export { useToolStore } from './tool';
 export type { ShapeTypeId, StudioToolId } from './tool';
 export { useHistoryStore } from './history';
