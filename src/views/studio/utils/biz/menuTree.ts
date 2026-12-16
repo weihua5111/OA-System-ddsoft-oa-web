@@ -27,6 +27,19 @@ function parentOf(node: Record<string, unknown>): string {
   return raw === null || raw === undefined || raw === '' ? '0' : String(raw);
 }
 
+/**
+ * 显示名取值口径。
+ * 20261216-chenweihua：/fe/sys/menu/getMenuByMenuType 返回的是后端 `SELECT *` 的原始行，
+ * 名称列可能是驼峰 name / menuName，也可能是数据库列名 menu_name。
+ * 原先四处建树路径都硬读 `n.name`，命中不到就是空串 ——
+ * 画布表现为「节点在、图标在、就是看不到文字」，且不会有任何报错。
+ * 与 service/api/system/menu-admin.ts 的 normalizeMenuRow（menuName → menu_name → name）保持一致。
+ */
+function nameOf(node: Record<string, unknown>): string {
+  const n = node as any;
+  return String(n.name ?? n.menuName ?? n.menu_name ?? n.title ?? '').trim();
+}
+
 function isVisible(node: Record<string, unknown>): boolean {
   // 20261117：兼容原始列名 is_show（与 defaultMenu.ts 的隐藏判定口径保持一致）
   const v = (node as any).isShow ?? (node as any).is_show;
@@ -89,7 +102,7 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
     const children = Array.isArray(n.children) && n.children.length ? n.children.map(toNode).filter(c => c.id) : [];
     const node: StudioMenuNode = {
       id: idOf(n),
-      name: String(n.name ?? ''),
+      name: nameOf(n),
       icon: resolveIcon(n),
       url: resolveUrl(n)
     };
@@ -109,7 +122,7 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
           const children = Array.isArray(n.children) ? buildNested(n.children as Record<string, unknown>[]) : [];
           const node: StudioMenuNode = {
             id: idOf(n),
-            name: String(n.name ?? ''),
+            name: nameOf(n),
             icon: resolveIcon(n),
             url: resolveUrl(n)
           };
@@ -166,7 +179,7 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
         const children = build(id);
         const node: StudioMenuNode = {
           id,
-          name: String(n.name ?? ''),
+          name: nameOf(n),
           icon: resolveIcon(n),
           url: resolveUrl(n)
         };
@@ -188,7 +201,7 @@ export function buildMenuTree(nodes: Record<string, unknown>[]): StudioMenuNode[
       const children = build(id);
       const node: StudioMenuNode = {
         id,
-        name: String(n.name ?? ''),
+        name: nameOf(n),
         icon: resolveIcon(n),
         url: resolveUrl(n)
       };
