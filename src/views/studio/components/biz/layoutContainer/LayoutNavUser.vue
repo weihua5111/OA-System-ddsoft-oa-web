@@ -7,12 +7,19 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** 侧栏布局时贴底纵向排布 */
     side?: boolean;
+    /**
+     * 弹层内每行（退出系统）的高度，px。
+     * 20261216-chenweihua：「退出系统」本质也是一条菜单项，原先写死 padding 8px（约 33px 行高），
+     * 菜单行高压到 32 后弹层仍是另一套尺寸，观感上是两个口径。改为由宿主把生效的
+     * 「菜单项高度」传进来：【菜单】组件传 menuItemHeight，布局容器传 navMenu.itemHeight。
+     */
+    itemHeight?: number;
   }>(),
-  { side: false }
+  { side: false, itemHeight: 32 }
 );
 
 const authStore = useAuthStore();
@@ -28,8 +35,12 @@ const confirmLogout = ref(false);
  * 下方放不下弹层就向上弹，两侧都能自适应。
  */
 const dropUp = ref(false);
-/** 弹层实测高度：一项约 33px + 上下 padding 8px ≈ 45px，再留一点余量 */
-const DROP_HEIGHT = 60;
+/**
+ * 弹层所需高度：一行 itemHeight + 上下 padding 各 4px，再留一点余量。
+ * 20261216-chenweihua：行高已改为跟随「菜单项高度」，写死的 60px 会在大行高下低估弹层、
+ * 导致该向上翻时仍向下弹而被裁掉，故按实际行高算。
+ */
+const dropHeight = computed(() => (props.itemHeight || 32) + 16);
 
 /** 解析本地 SSO 缓存（返回其中的昵称与头像） */
 function readSsoUser(): { name: string; avatar: string } {
@@ -114,7 +125,7 @@ function toggleDropdown(e: MouseEvent) {
   const el = e.currentTarget as HTMLElement;
   if (!dropdownOpen.value) {
     // 下方剩余空间放不下弹层就翻到上方，两侧落位都能自适应
-    dropUp.value = clipBottom(el) - el.getBoundingClientRect().bottom < DROP_HEIGHT;
+    dropUp.value = clipBottom(el) - el.getBoundingClientRect().bottom < dropHeight.value;
   }
   dropdownOpen.value = !dropdownOpen.value;
   confirmLogout.value = false;
@@ -147,7 +158,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
 </script>
 
 <template>
-  <div class="lnu" :class="{ 'lnu--side': side }">
+  <div class="lnu" :class="{ 'lnu--side': side }" :style="{ '--lnu-item-h': `${itemHeight}px` }">
     <button type="button" class="lnu__trigger" :title="displayName" @click.stop="toggleDropdown">
       <span class="lnu__avatar">
         <img v-if="avatarUrl" :src="avatarUrl" alt="" @error="onAvatarError" />
@@ -261,10 +272,17 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   top: auto;
   bottom: calc(100% + 4px);
 }
+/*
+ * 20261216-chenweihua：由 padding 撑高（约 33px）改为显式行高，读根元素上的 --lnu-item-h，
+ * 即宿主传进来的「菜单项高度」；取不到时兜底 32px，与菜单默认档一致。
+ */
 .lnu__item {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
-  padding: 8px 12px;
+  height: var(--lnu-item-h, 32px);
+  padding: 0 12px;
+  box-sizing: border-box;
   border: 0;
   background: transparent;
   font-size: 13px;

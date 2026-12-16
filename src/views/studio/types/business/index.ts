@@ -625,7 +625,12 @@ export const DEFAULT_MENU_CONFIG = {
   defaultBackground: { mode: 'default' as const, type: 'solid' as const, color: '#ffffff' },
   selectedBackground: { mode: 'default' as const, type: 'solid' as const, color: '#ffffff' },
   selectedIndicatorColor: '#007AFF',
-  menuItemHeight: { mode: 'default' as const, value: 40 },
+  /**
+   * 20261216-chenweihua：value 40 → 32。
+   * mode='default' 时渲染层走 CSS 的默认行高（一级/二级/三级/下拉项统一 32px），
+   * value 只是切到「自定义」档时的预填值，与默认档取同一个数，切档不会造成行高突变。
+   */
+  menuItemHeight: { mode: 'default' as const, value: 32 },
   leftMenuConfig: {
     defaultState: 'expanded' as const,
     showApp: false,

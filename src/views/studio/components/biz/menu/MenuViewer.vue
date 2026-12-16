@@ -407,6 +407,18 @@ function buildMenuItemStyle(
 }
 
 /**
+ * 生效的菜单项行高（px）。
+ * 20261216-chenweihua：给底部用户区（LayoutNavUser）用 —— 它的「退出系统」下拉项要求
+ * 跟随菜单项高度，而不是自己写死一个数。判定条件与 buildMenuItemStyle 里 heightStyle 完全一致：
+ * 只有「自定义」档且填了值才覆盖，否则取 CSS 的默认行高 32px（两处默认值必须同步）。
+ */
+const menuItemHeightPx = computed(() => {
+  const h = props.config.menuItemHeight;
+  const v = h?.mode === 'custom' ? Number(h.value) : 0;
+  return Number.isFinite(v) && v > 0 ? v : 32;
+});
+
+/**
  * 一级菜单样式：只认「当前选中」那一条，含菜单高度与指示条。
  * 20261216-chenweihua：旧判定是「选中且无下级」或「有下级且已展开」，那是给手风琴用的
  * （同一时刻只有一个一级展开，展开≈选中）。展开态改成整棵树摊开后，所有一级都会命中
@@ -726,7 +738,7 @@ onBeforeUnmount(() => guard.abort());
       </div>
 
       <!-- 用户区 -->
-      <LayoutNavUser v-if="showAvatar && !isCollapsed" side class="menu-viewer__user" />
+      <LayoutNavUser v-if="showAvatar && !isCollapsed" side :item-height="menuItemHeightPx" class="menu-viewer__user" />
 
       <!-- 搜索框 -->
       <div v-if="showSearch && !isCollapsed" class="search-section">
@@ -1041,7 +1053,7 @@ onBeforeUnmount(() => guard.abort());
       </div>
 
       <!-- 用户头像 -->
-      <LayoutNavUser v-if="showAvatar" class="menu-viewer__user--top" />
+      <LayoutNavUser v-if="showAvatar" :item-height="menuItemHeightPx" class="menu-viewer__user--top" />
 
       <!-- 应用窗口 -->
       <Teleport to="body">
@@ -1228,7 +1240,12 @@ onBeforeUnmount(() => guard.abort());
 .menu-title {
   display: flex;
   align-items: center;
-  height: 44px;
+  /*
+   * 20261216-chenweihua：44px → 32px，与二级 .submenu-item、顶部下拉 .dropdown-item 统一。
+   * 这是「菜单项高度」选「默认」档时的取值（自定义档由 buildMenuItemStyle 内联覆盖），
+   * 门户页面里菜单条数多、组件高度有限，44px 一屏放不下几条。
+   */
+  height: 32px;
   padding: 0 16px;
   cursor: pointer;
   transition: background 0.2s;
@@ -1312,7 +1329,8 @@ onBeforeUnmount(() => guard.abort());
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;
+  /* 20261216-chenweihua：36px → 32px，与一级 .menu-title 统一为「默认」档行高（三级复用本类） */
+  height: 32px;
   padding: 0 16px 0 52px;
   cursor: pointer;
   font-size: 13px;
@@ -1571,7 +1589,8 @@ onBeforeUnmount(() => guard.abort());
   align-items: center;
   justify-content: center;
   padding: 0 16px;
-  height: 36px;
+  /* 20261216-chenweihua：36px → 32px，顶部形态的下拉项（二级/三级）与左侧行高保持一致 */
+  height: 32px;
   font-size: 13px;
   cursor: pointer;
   text-align: center;

@@ -112,7 +112,8 @@ const defaultNavMenu: NavMenuConfig = {
   showBrand: true,
   brandTitle: '统一门户',
   brandTitleFontSize: 16,
-  itemHeight: 44,
+  /** 20261216-chenweihua：44 → 32，与【菜单】组件的默认行高统一（设置面板仍可自定义 28~80） */
+  itemHeight: 32,
   itemGap: 4,
   fontSize: 14,
   iconSize: 16,
@@ -408,11 +409,22 @@ const footerStyle = computed(() => ({
   borderTop: '1px solid #e5e7eb'
 }));
 
+/**
+ * 生效的菜单项高度（px）。
+ * 20261216-chenweihua：默认 44 → 32（与【菜单】组件的默认档统一），同时抽成一个 computed，
+ * 让 CSS 变量 --lc-h 和底部用户区（LayoutNavUser 的「退出系统」下拉项）共用同一个数，
+ * 避免出现「菜单行 32、下拉行还是另一套」的两个口径。
+ */
+const navItemHeightPx = computed(() => {
+  const h = Math.round(Number(navMenuConfig.value.itemHeight));
+  return Number.isFinite(h) && h > 0 ? h : 32;
+});
+
 /** 菜单配色统一走 CSS 变量，根元素一次绑定，避免 v-bind 表达式歧义 */
 const navStyle = computed(() => {
   const n = navMenuConfig.value;
   return {
-    '--lc-h': px(n.itemHeight, 44),
+    '--lc-h': px(n.itemHeight, 32),
     '--lc-fs': px(n.fontSize, 14),
     '--lc-is': px(n.iconSize, 16),
     '--lc-fw': String(n.fontWeight ?? 400),
@@ -461,7 +473,7 @@ const menuPlaceholder = computed(() => {
           />
         </div>
         <div v-else class="lc__nav-empty">{{ menuPlaceholder }}</div>
-        <LayoutNavUser v-if="navMenuConfig.showUserAvatar" side />
+        <LayoutNavUser v-if="navMenuConfig.showUserAvatar" side :item-height="navItemHeightPx" />
       </aside>
       <div class="lc__body">
         <header v-if="cfg.showHeader" class="lc__header" :style="headerStyle" />
@@ -513,7 +525,7 @@ const menuPlaceholder = computed(() => {
           />
         </div>
         <div v-else class="lc__nav-empty lc__nav-empty--row">{{ menuPlaceholder }}</div>
-        <LayoutNavUser v-if="navMenuConfig.showUserAvatar" />
+        <LayoutNavUser v-if="navMenuConfig.showUserAvatar" :item-height="navItemHeightPx" />
       </header>
       <div class="lc__body" :class="{ 'lc__body--horizontal': rootDirection === 'horizontal' }">
         <aside v-if="cfg.showAside" class="lc__aside" :style="asideStyle" />

@@ -249,7 +249,12 @@ function onIconError(node: StudioMenuNode) {
   user-select: none;
 }
 .lmt--vertical .lmt__title {
-  height: var(--lc-h, 44px);
+  /*
+   * 20261216-chenweihua：兜底 44px → 32px。
+   * 正常链路上 LayoutContainerViewer 总会把 navMenu.itemHeight 写成 --lc-h，这里的字面量
+   * 只在变量缺失（组件被单独复用、样式未注入）时生效；默认档已统一到 32，写 44 会多出一套口径。
+   */
+  height: var(--lc-h, 32px);
   padding: 0 14px;
   padding-left: calc(14px + var(--lmt-pad, 0px));
   border-radius: var(--lc-r, 6px);
@@ -318,7 +323,7 @@ function onIconError(node: StudioMenuNode) {
   white-space: nowrap;
 }
 .lmt--horizontal .lmt__title {
-  height: var(--lc-h, 44px);
+  height: var(--lc-h, 32px);
   padding: 0 12px;
   border-radius: var(--lc-r, 6px);
   font-size: var(--lc-fs, 14px);

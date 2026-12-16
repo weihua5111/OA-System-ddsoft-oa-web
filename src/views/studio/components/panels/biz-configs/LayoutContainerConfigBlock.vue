@@ -75,7 +75,8 @@ const DEFAULT_NAV: Record<NavKeys, string | number | boolean> = {
   indicatorStyle: 'underline',
   indicatorColor: '#409EFF',
   popupBackgroundColor: '#ffffff',
-  itemHeight: 56,
+  // 20261216-chenweihua：56 → 32，与【菜单】组件的默认行高统一（控件范围仍是 28~80）
+  itemHeight: 32,
   itemGap: 0,
   uniqueOpened: false,
   menuTrigger: 'hover',
@@ -1062,7 +1063,7 @@ function syncAll() {
               class="ctrl"
               @update:value="
                 v => {
-                  navMenu.itemHeight = Math.max(28, Math.min(80, Math.floor(v || 56)));
+                  navMenu.itemHeight = Math.max(28, Math.min(80, Math.floor(v || 32)));
                   commitNav({ itemHeight: navMenu.itemHeight });
                 }
               "

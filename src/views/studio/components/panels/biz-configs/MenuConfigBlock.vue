@@ -7,7 +7,8 @@
     菜单布局(顶部|左侧 / 顶部:menuAlign 居左|居中) /
     显示应用(仅顶部:启用+appUrl+windowSize mode 默认|自定义+宽高100-2000 px/%+appIconColor) /
     默认|选中菜单文字(mode 默认|隐藏|自定义+字号+颜色[颜色模式 默认|自定义]) /
-    菜单项高度(mode 默认|自定义+20-100 px) / 默认|选中背景(mode+类型 纯色|渐变+色+方向) /
+    默认|选中背景(mode+类型 纯色|渐变+色+方向) /
+    菜单项高度(mode 默认|自定义+20-100 px，20261216 从「选中菜单文字」下方挪到「默认背景」之后) /
     指示条颜色 / 分级菜单样式(一|二|三级, 复用 MenuLevelStyleEditorBlock) / 显示容器(业务容器枚举)
   布局：config-row 行式（label 左 110px 右对齐，覆盖公共 70px）；
   控件替换为 naive-ui（NRadioGroup/NRadio/NCheckbox/NColorPicker/NInput/NInputNumber/NSelect/NButton/NModal）。
@@ -136,7 +137,8 @@ const selectedTextStyle = ref<MenuTextStyle>(
   cfg().selectedTextStyle ?? { mode: 'custom', fontSize: 14, color: '#007AFF' }
 );
 const menuItemHeightMode = ref(cfg().menuItemHeight?.mode ?? 'default');
-const menuItemHeightValue = ref(cfg().menuItemHeight?.value ?? 41);
+// 20261216-chenweihua：预填 41 → 32，与渲染层「默认」档的 32px 对齐（切到自定义不再跳高）
+const menuItemHeightValue = ref(cfg().menuItemHeight?.value ?? 32);
 const defaultBackground = ref<MenuBgStyle>(
   cfg().defaultBackground ?? {
     mode: 'custom',
@@ -237,7 +239,7 @@ watch(cfg, val => {
   defaultTextStyle.value = val.defaultTextStyle ?? { mode: 'custom', fontSize: 14, color: '#333333' };
   selectedTextStyle.value = val.selectedTextStyle ?? { mode: 'custom', fontSize: 14, color: '#007AFF' };
   menuItemHeightMode.value = val.menuItemHeight?.mode ?? 'default';
-  menuItemHeightValue.value = val.menuItemHeight?.value ?? 41;
+  menuItemHeightValue.value = val.menuItemHeight?.value ?? 32;
   defaultBackground.value = val.defaultBackground ?? {
     mode: 'custom',
     type: 'gradient',
@@ -814,39 +816,6 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
       </div>
     </template>
 
-    <!-- 菜单项高度 -->
-    <div class="config-row">
-      <span class="config-label">菜单项高度：</span>
-      <NRadioGroup
-        :value="menuItemHeightMode"
-        @update:value="
-          v => {
-            menuItemHeightMode = v;
-            commit({ menuItemHeight: { mode: v, value: menuItemHeightValue } });
-          }
-        "
-      >
-        <NRadio value="default">默认</NRadio>
-        <NRadio value="custom">自定义</NRadio>
-      </NRadioGroup>
-      <template v-if="menuItemHeightMode === 'custom'">
-        <NInputNumber
-          :value="menuItemHeightValue"
-          :min="20"
-          :max="100"
-          size="small"
-          class="mc-num-input"
-          @update:value="
-            v => {
-              menuItemHeightValue = v ?? 41;
-              commit({ menuItemHeight: { mode: menuItemHeightMode, value: menuItemHeightValue } });
-            }
-          "
-        />
-        <span class="unit">px</span>
-      </template>
-    </div>
-
     <!-- 默认背景 -->
     <div class="config-row">
       <span class="config-label">默认背景：</span>
@@ -948,6 +917,43 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
         </div>
       </template>
     </template>
+
+    <!--
+      菜单项高度（20261216-chenweihua：从「选中菜单文字」下方挪到「默认背景」组之后）
+      「默认」档 = 渲染层 CSS 的 32px（一级/二级/三级/顶部下拉项统一），原先是 44/36/36；
+      「自定义」档内联覆盖，预填值与默认档同为 32，切档不会让行高突然跳一下。
+    -->
+    <div class="config-row">
+      <span class="config-label">菜单项高度：</span>
+      <NRadioGroup
+        :value="menuItemHeightMode"
+        @update:value="
+          v => {
+            menuItemHeightMode = v;
+            commit({ menuItemHeight: { mode: v, value: menuItemHeightValue } });
+          }
+        "
+      >
+        <NRadio value="default">默认</NRadio>
+        <NRadio value="custom">自定义</NRadio>
+      </NRadioGroup>
+      <template v-if="menuItemHeightMode === 'custom'">
+        <NInputNumber
+          :value="menuItemHeightValue"
+          :min="20"
+          :max="100"
+          size="small"
+          class="mc-num-input"
+          @update:value="
+            v => {
+              menuItemHeightValue = v ?? 32;
+              commit({ menuItemHeight: { mode: menuItemHeightMode, value: menuItemHeightValue } });
+            }
+          "
+        />
+        <span class="unit">px</span>
+      </template>
+    </div>
 
     <!-- 选中背景 -->
     <div class="config-row">
