@@ -1,11 +1,15 @@
 <!--
   20261006-chenweihua
-  LayoutMenuTree — 多级菜单递归渲染（纯 div + CSS 变量，零依赖）
+  LayoutMenuTree — 多级菜单递归渲染（纯 div + CSS 变量，图标借 SmartIcon / SvgIcon）
   vertical：侧栏内联展开子级；horizontal：顶栏浮层（更深层右拉浮层）
   展开状态由父组件统一管理（openIds 集合），本组件仅渲染与上报交互
 -->
 <script setup lang="ts">
-import { type StudioMenuNode, iconTypeOf } from '../../../utils/biz/menuTree';
+import { ref } from 'vue';
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
+// 20261216-chenweihua：RuoYi 裸名图标（chart / tree-table …）只能走本地雪碧图，与原生侧栏同一个组件
+import SvgIcon from '@/components/custom/svg-icon.vue';
+import { type StudioMenuNode, hasMenuIcon } from '../../../utils/biz/menuTree';
 
 const props = withDefaults(defineProps<Props>(), {
   mode: 'vertical',
@@ -62,6 +66,23 @@ function onGroupHover(node: StudioMenuNode, entering: boolean) {
 /** 指示条 class（仅当开启且非 none 时生效） */
 const indicatorClass = () =>
   props.indicatorStyle && props.indicatorStyle !== 'none' ? `is-ind--${props.indicatorStyle}` : '';
+
+/**
+ * 图标加载失败（图片 404 / 路径失效）的节点 id。
+ * 20261216-chenweihua：与【菜单】组件同一套口径 —— 显示不出来就连图标盒一起不渲染，不给文字留空槽。
+ * 每个节点只由一个 LayoutMenuTree 实例渲染（子级交给内层递归实例），所以失败记录放在本实例即可。
+ */
+const brokenIconIds = ref<Record<string, true>>({});
+
+/** 该节点是否有可渲染且未加载失败的图标 */
+function showIcon(node: StudioMenuNode): boolean {
+  return hasMenuIcon(node) && !brokenIconIds.value[node.id];
+}
+
+/** SmartIcon 图片加载失败回调 */
+function onIconError(node: StudioMenuNode) {
+  brokenIconIds.value = { ...brokenIconIds.value, [node.id]: true };
+}
 </script>
 
 <template>
@@ -79,10 +100,11 @@ const indicatorClass = () =>
         @mouseleave="onGroupHover(node, false)"
       >
         <div class="lmt__title">
-          <span v-if="node.icon && iconTypeOf(node.icon) === 'img'" class="lmt__icon">
-            <img :src="node.icon" alt="" />
+          <span v-if="showIcon(node)" class="lmt__icon">
+            <!-- 本地雪碧图：node.icon 那种裸名 Iconify 解析不出来，只有 iconLocal 命中才画得出来 -->
+            <SvgIcon v-if="node.iconLocal" :local-icon="node.iconLocal" />
+            <SmartIcon v-else :icon="node.icon" inherit-color @error="onIconError(node)" />
           </span>
-          <i v-else-if="node.icon && iconTypeOf(node.icon) === 'cls'" :class="node.icon" class="lmt__icon" />
           <span class="lmt__label">{{ node.name }}</span>
           <span class="lmt__arrow" aria-hidden="true" />
         </div>
@@ -132,10 +154,11 @@ const indicatorClass = () =>
         @click="emit('select', node)"
       >
         <div class="lmt__title">
-          <span v-if="node.icon && iconTypeOf(node.icon) === 'img'" class="lmt__icon">
-            <img :src="node.icon" alt="" />
+          <span v-if="showIcon(node)" class="lmt__icon">
+            <!-- 本地雪碧图：node.icon 那种裸名 Iconify 解析不出来，只有 iconLocal 命中才画得出来 -->
+            <SvgIcon v-if="node.iconLocal" :local-icon="node.iconLocal" />
+            <SmartIcon v-else :icon="node.icon" inherit-color @error="onIconError(node)" />
           </span>
-          <i v-else-if="node.icon && iconTypeOf(node.icon) === 'cls'" :class="node.icon" class="lmt__icon" />
           <span class="lmt__label">{{ node.name }}</span>
         </div>
       </div>
@@ -188,7 +211,17 @@ const indicatorClass = () =>
   line-height: 1;
   color: inherit;
 }
-.lmt__icon img {
+/*
+ * 20261216-chenweihua：图标本体改由 SmartIcon 渲染（图片地址 / iconify:// / library:// / 裸 iconify 名），
+ * RuoYi 裸名走 SvgIcon 的本地雪碧图（上面已写 font-size: --lc-is，它的 1em 会自动对齐方盒）。
+ * 不传 size 时 SmartIcon 内部输出 width/height:100%，最终尺寸仍由上面这个 --lc-is 方盒决定；
+ * iconify 分支外层是个自适应 div，必须显式撑满，否则百分比尺寸在自适应容器里会塌成 0。
+ */
+.lmt__icon :deep(.iconify-wrap) {
+  width: 100%;
+  height: 100%;
+}
+.lmt__icon :deep(img) {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;

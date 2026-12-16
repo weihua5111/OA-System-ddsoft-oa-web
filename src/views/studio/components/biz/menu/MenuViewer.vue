@@ -46,6 +46,20 @@
      设置里绑定了页面上的业务容器 → 点菜单把目标地址写进 stores/containerNav.ts，
      由该容器就地渲染；没绑定（或容器已删/不是页面类型/地址嵌不进 iframe）
      → 新浏览器标签页打开，即原本的行为。字段此前只有面板在写、渲染层零消费。
+  3.4 图标不显示 / 显示不出来仍占位（20261216-chenweihua）：
+     原生侧栏有图标、绑进本组件后一个都不出，四层原因叠加，逐层修：
+       a) utils/biz/menuTree.ts 的 resolveIcon 用 `structureValue ?? icon ?? …` 取值，
+          后端 SELECT * 的 structure_value 列恒为空串，空值合并被 '' 直接短路，icon 里配了也读不到；
+          且 structure=0（文字结构，正是绝大多数带图标的节点）被无条件判成「不显示图标」。
+       b) 落库的图标值形态是 iconify://name#color、library://path、裸 iconify 名（mdi:home），
+          旧 iconTypeOf 只认图片特征，其余一律归为字体图标 class 渲染 <i class="fa fa-xxx">，
+          而全站没有引入 Font Awesome —— 字符出不来，18px 的框和 10px 间距照占，表现成「图标位空白」。
+       c) 更常见的形态是 RuoYi 时代的裸名（chart、tree-table、logininfor…，不含集合前缀）：
+          Iconify 解析不出来，原生侧栏是靠 custom/svg-icon.vue 查 virtual:svg-icons-names 兜底到
+          src/assets/svg-icon/menu 下的同名 SVG 才显示出来的。menuTree 现在建树时查同一张表，
+          命中就写进 node.iconLocal，渲染层改渲染 SvgIcon；查不到就当没配图标（不走 no-icon 占位图）。
+       d) 渲染改借 SmartIcon（与原生菜单同一套解析），并新增 brokenIconIds：图片 404 时整节不渲染，
+          宽度与间距一起撤掉，文字顶到原图标位置。
   4. 用户信息区沿用 LayoutNavUser（与布局容器共享，保持原样不擅动）
   5. 本地搜索实时过滤菜单项
 -->
@@ -59,11 +73,20 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { request } from '@/service/request';
 import { resolveSafeIframeUrl, safeOpenUrl } from '@/utils/safeUrl';
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
+// 20261216-chenweihua：RuoYi 裸名图标（chart / tree-table …）只能走本地雪碧图，与原生侧栏同一个组件
+import SvgIcon from '@/components/custom/svg-icon.vue';
 import { useGuard } from '../../../composables/biz/useFetchGuard';
 // 20261216-chenweihua：绑定「显示容器」时需要按节点 id 校验容器仍在页上且是页面类型，
 // 并把目标地址写进运行态导航通道（不走 setNodeProps，理由见 stores/containerNav.ts）。
 import { useContainerNavStore, useDocumentStore } from '../../../stores';
-import { type StudioMenuNode, buildMenuTree, extractMenuList, iconTypeOf } from '../../../utils/biz/menuTree';
+import {
+  type StudioMenuNode,
+  buildMenuTree,
+  extractMenuList,
+  hasMenuIcon,
+  localIconOf
+} from '../../../utils/biz/menuTree';
 import LayoutNavUser from '../layoutContainer/LayoutNavUser.vue';
 import type {
   MenuBackgroundStyleConfig,
@@ -118,6 +141,13 @@ const menuTree = ref<StudioMenuNode[]>([]);
 const keyword = ref('');
 const loading = ref(false);
 const guard = useGuard();
+/**
+ * 图标加载失败（图片 404 / 路径失效）的节点 id。
+ * 20261216-chenweihua：命中即整节不渲染，图标连同 18px 宽和 10px 右间距一起消失，
+ * 文字顶到原来图标的位置 —— 对应需求「图标因为一些原因显示不出来时，彻底不显示也不占位」。
+ * 每次建树重置（见 initSelection），避免换图标后仍被上一次的失败结论压住。
+ */
+const brokenIconIds = ref<Record<string, true>>({});
 
 /* 选中/展开状态 */
 const activeMenuId = ref('');
@@ -150,12 +180,16 @@ const isShownExpanded = (menuId: string) => isMenuExpanded(menuId) || forceExpan
 /** 静态 items → 统一节点结构（不修改原对象，直接映射） */
 function itemsToNodes(items?: MenuItem[]): StudioMenuNode[] {
   return (items || []).map(item => {
+    const icon = item.icon || '';
     const node: StudioMenuNode = {
       id: String(item.id),
       name: item.name ?? '',
-      icon: item.icon || '',
+      icon,
       url: item.url || ''
     };
+    // 20261216-chenweihua：静态配置里也可能填本地雪碧图名，解析口径与后端树一致
+    const local = localIconOf(icon);
+    if (local) node.iconLocal = local;
     if (item.children?.length) node.children = itemsToNodes(item.children);
     return node;
   });
@@ -171,6 +205,9 @@ function initSelection(tree: StudioMenuNode[]) {
   activeMenuId.value = '';
   activeSubMenuId.value = '';
   expandedMenus.value = [];
+  // 20261216-chenweihua：树一变就清空图标失败记录，否则换了图标或换了菜单套，
+  // 同一个 id 还会被上一次「加载失败」的结论永久压住不再显示。
+  brokenIconIds.value = {};
   if (!tree.length) return;
   const first = tree[0];
   activeMenuId.value = first.id;
@@ -642,25 +679,20 @@ const filteredTree = computed(() => {
 });
 
 /* 图标 */
-function isUrlIcon(icon?: string): boolean {
-  return iconTypeOf(icon) === 'img';
+/**
+ * 该节点是否有可渲染的图标（图片 404 时整节移除，连宽度与间距一起不留）。
+ * 20261216-chenweihua：原模板直接 `v-if="menu.icon && menu.icon.trim()"` 再二选一渲染 <img>/<i>，
+ * 结果两类脏值都要占 18px + 10px 空槽：图片地址失效时是破图，其余形态（含历史 FontAwesome class）
+ * 渲染成 <i class="fa fa-xxx"> —— 全站没有 Font Awesome，字符出不来但框还在。
+ * 现在统一由 hasMenuIcon 判定（本地雪碧图 / 图片 / iconify 三种来源），判定不出来的一律整节不渲染。
+ */
+function showMenuIcon(menu: StudioMenuNode): boolean {
+  return hasMenuIcon(menu) && !brokenIconIds.value[menu.id];
 }
 
-/** Font Awesome 图标类名（兼容旧版 getIconClass） */
-function iconClass(icon?: string): string {
-  if (!icon) return '';
-  const trimmed = icon.trim();
-  if (!trimmed) return '';
-  if (
-    trimmed.startsWith('fa-') ||
-    trimmed.startsWith('fa ') ||
-    trimmed.startsWith('fas ') ||
-    trimmed.startsWith('far ') ||
-    trimmed.startsWith('fab ')
-  ) {
-    return trimmed;
-  }
-  return `fa fa-${trimmed}`;
+/** SmartIcon 图片加载失败回调：记下该节点，下次渲染直接跳过整节 */
+function onMenuIconError(menu: StudioMenuNode) {
+  brokenIconIds.value = { ...brokenIconIds.value, [menu.id]: true };
 }
 
 watch(() => [props.config.menuId, props.config.items] as const, loadMenu, { immediate: true });
@@ -722,10 +754,11 @@ onBeforeUnmount(() => guard.abort());
             @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
             @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
           >
-            <template v-if="menu.icon && menu.icon.trim()">
-              <img v-if="isUrlIcon(menu.icon)" :src="menu.icon" class="menu-icon-img" alt="" />
-              <i v-else :class="iconClass(menu.icon)" class="menu-icon-fa"></i>
-            </template>
+            <span v-if="showMenuIcon(menu)" class="menu-icon">
+              <!-- 本地雪碧图：icon 那种裸名 Iconify 解析不出来，只有 menu/iconLocal 命中才画得出来 -->
+              <SvgIcon v-if="menu.iconLocal" :local-icon="menu.iconLocal" />
+              <SmartIcon v-else :icon="menu.icon" inherit-color @error="onMenuIconError(menu)" />
+            </span>
             <span v-if="!isCollapsed" class="menu-name">{{ menu.name }}</span>
             <span v-if="!isCollapsed && menu.children?.length" class="menu-arrow">
               <svg v-if="isShownExpanded(menu.id)" width="12" height="12" viewBox="0 0 12 12">
@@ -1219,29 +1252,33 @@ onBeforeUnmount(() => guard.abort());
   background: rgba(0, 0, 0, 0.03);
   pointer-events: none;
 }
-.menu-icon-img {
-  width: 18px;
-  height: 18px;
-  margin-right: 10px;
-  flex-shrink: 0;
-  object-fit: contain;
-  border-radius: 3px;
-}
-.menu-icon-fa {
-  width: 18px;
-  height: 18px;
-  margin-right: 10px;
-  flex-shrink: 0;
-  display: flex;
+/*
+ * 20261216-chenweihua：原来的 .menu-icon-img / .menu-icon-fa 两条合并成这一个包裹盒。
+ * 图标本体交给 SmartIcon（图片 / iconify）或 SvgIcon（本地雪碧图）渲染，SmartIcon 在不传 size 时
+ * 对内部 <img> 与 <Icon> 都输出 width/height:100%，所以最终尺寸完全由本类这个 18x18 方盒决定
+ * （iconify 分支外层是个自适应 div，必须显式撑满，否则百分比尺寸在自适应容器里会塌成 0）。
+ * font-size 是给 SvgIcon 的：它输出的是 width/height="1em" 的 <svg>，不写死就会跟菜单文字字号走，
+ * 自定义字号一调图标就跟着变大变小，与旁边的 SmartIcon 图标对不齐。
+ * color: inherit 保留原 .menu-icon-fa 的结论：选中那条菜单的文字已经是选中色，图标不能还是灰色；
+ * 字体图标那套（fa-xxx）已随图标口径统一一起去掉，全站没有 Font Awesome。
+ */
+.menu-icon {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  /*
-   * 20261216-chenweihua：改 inherit。图标字符原先写死 #666，选中的那条菜单文字已经是选中色了，
-   * 图标却仍是灰色（文字配置对它完全不生效）。字号保留 14px —— 18x18 的容器里要跟 line-height
-   * 对齐，跟着文字配置走会把图标框撑变形。
-   */
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  flex-shrink: 0;
+  font-size: 18px;
   color: inherit;
+}
+.menu-icon :deep(.iconify-wrap) {
+  width: 100%;
+  height: 100%;
+}
+.menu-icon :deep(img) {
+  border-radius: 3px;
 }
 .menu-name {
   flex: 1;
@@ -1394,9 +1431,9 @@ onBeforeUnmount(() => guard.abort());
 /*
  * 20261216-chenweihua：原来这里选的是 .menu-icon，而模板渲染的是 .menu-icon-img / .menu-icon-fa，
  * 选择器落空 → 收起态窄栏里图标仍带着 10px 右外边距，在 justify-content:center 下会偏左 5px。
+ * 现在模板重新统一回一个 .menu-icon 包裹盒，这条选择器也就再次命中。
  */
-.collapsed .menu-icon-img,
-.collapsed .menu-icon-fa {
+.collapsed .menu-icon {
   margin-right: 0;
 }
 

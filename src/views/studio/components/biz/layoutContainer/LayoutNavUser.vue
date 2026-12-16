@@ -19,6 +19,17 @@ const authStore = useAuthStore();
 const avatarBroken = ref(false);
 const dropdownOpen = ref(false);
 const confirmLogout = ref(false);
+/**
+ * 本次弹出方向：false=向下（默认），true=向上。
+ * 20261216-chenweihua：原先侧栏形态（side）无条件向上弹，是因为本组件有两种落位——
+ * 【菜单】组件里用户区在整列的最上方（Logo 下面），向上弹会直接被 .menu-viewer 的
+ * overflow:hidden 裁掉；布局容器侧栏里用户区靠 margin-top:auto 贴在底部，向下弹又会被
+ * .lc__nav 的 overflow-y:auto 裁掉。写死任一侧都必翻车，改为打开瞬间按触发按钮的实际位置判定：
+ * 下方放不下弹层就向上弹，两侧都能自适应。
+ */
+const dropUp = ref(false);
+/** 弹层实测高度：一项约 33px + 上下 padding 8px ≈ 45px，再留一点余量 */
+const DROP_HEIGHT = 60;
 
 /** 解析本地 SSO 缓存（返回其中的昵称与头像） */
 function readSsoUser(): { name: string; avatar: string } {
@@ -83,7 +94,28 @@ function onAvatarError() {
   avatarBroken.value = true;
 }
 
-function toggleDropdown() {
+/**
+ * 就近找到第一个会裁切子元素的祖先（overflow-y 非 visible），返回其可视区下边界。
+ * 弹层是绝对定位、以本组件为包含块，真正限制它的是这个祖先而不是视口：
+ * 【菜单】组件里是 .menu-viewer(overflow:hidden)，布局容器侧栏里是 .lc__nav(overflow-y:auto)。
+ */
+function clipBottom(el: HTMLElement): number {
+  let cur = el.parentElement;
+  while (cur) {
+    const ov = getComputedStyle(cur).overflowY;
+    if (ov !== 'visible') break;
+    cur = cur.parentElement;
+  }
+  const bottom = cur ? cur.getBoundingClientRect().bottom : Infinity;
+  return Math.min(bottom, window.innerHeight);
+}
+
+function toggleDropdown(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement;
+  if (!dropdownOpen.value) {
+    // 下方剩余空间放不下弹层就翻到上方，两侧落位都能自适应
+    dropUp.value = clipBottom(el) - el.getBoundingClientRect().bottom < DROP_HEIGHT;
+  }
   dropdownOpen.value = !dropdownOpen.value;
   confirmLogout.value = false;
 }
@@ -125,7 +157,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
       <span class="lnu__caret" aria-hidden="true">▾</span>
     </button>
 
-    <div v-if="dropdownOpen" class="lnu__menu" :class="{ 'lnu__menu--side': side }">
+    <div v-if="dropdownOpen" class="lnu__menu" :class="{ 'lnu__menu--side': side, 'lnu__menu--up': dropUp }">
       <button type="button" class="lnu__item" :class="{ 'is-logout': confirmLogout }" @click="onLogout">
         {{ confirmLogout ? '确认退出？' : '退出系统' }}
       </button>
@@ -216,10 +248,18 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   border-radius: 8px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
+/*
+ * 20261216-chenweihua：side 形态不再强制向上弹（原先这里是 bottom:calc(100%+4px); top:auto）。
+ * 【菜单】组件里用户区落在整列最上方，向上弹会被 .menu-viewer 的 overflow:hidden 整个裁掉，
+ * 看起来就是「点了退出系统什么都没发生」。方向改由脚本按可用空间判定，见 toggleDropdown / dropUp。
+ */
 .lnu__menu--side {
   right: 8px;
-  bottom: calc(100% + 4px);
+}
+/* 空间不足时的向上弹（放在 --side 之后，同权重下后者不干扰它） */
+.lnu__menu--up {
   top: auto;
+  bottom: calc(100% + 4px);
 }
 .lnu__item {
   display: block;
