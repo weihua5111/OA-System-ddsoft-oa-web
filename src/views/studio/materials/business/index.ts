@@ -192,22 +192,9 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     defaultSize: { width: 300, height: 120 }
   },
   // 快捷应用
-  {
-    key: 'biz.quickApp',
-    label: '快捷应用(一)',
-    icon: 'i-lucide-grid-3x3',
-    type: 'quickApp',
-    category: 'biz',
-    defaultSize: { width: 300, height: 250 }
-  },
-  {
-    key: 'biz.quickApp2',
-    label: '快捷应用(二)',
-    icon: 'i-lucide-grid-2x2',
-    type: 'quickApp2',
-    category: 'biz',
-    defaultSize: { width: 300, height: 250 }
-  },
+  // 20261216-chenweihua：快捷应用(一)/快捷应用(二)已从素材面板下架，只保留(三)。
+  // 注意：只删素材注册，不删 viewerRegistry/capabilities/ComponentType —— 历史页面里已存在的
+  // biz-quickApp、biz-quickApp2 节点仍要能正常渲染与编辑，删了会导致老页面白块。
   {
     key: 'biz.quickApp3',
     label: '快捷应用(三)',
