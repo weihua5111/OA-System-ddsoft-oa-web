@@ -7,6 +7,11 @@
                      生效后只显示所选分类下的应用。
   两项都留空即维持 /wecom/apps-standalone 的原样（内置宣传图 + 按分类「应用页面显示」开关取全部分类）。
 
+  20261216-chenweihua：按用户要求，在两行下拉的左侧各加一个显隐开关
+    3) 顶部宣传图行 → config.showBanners   → 控制 `.apps-banners`（宣传图区）是否渲染；
+    4) 应用分类行   → config.showAppsHeader → 控制 `.apps-header`（用户口径的「分类标题」顶部栏）是否渲染。
+  开关只管显隐、不清绑定值，缺省一律按显示处理（存量文档没这两个键）。
+
   两项的落地方式不同，原因写在各自的函数注释里：
     · 轮播图取到的是静态地址，直接快照进 config.bannerImages，Viewer 不请求接口，
       离线导出 / 快照回放都还能出图（同 NoticePanel2ConfigBlock）；
@@ -57,6 +62,21 @@ const bannerImages = computed<string[]>(() => {
   return Array.isArray(raw) ? raw.map(String) : [];
 });
 
+/**
+ * 20261216-chenweihua：显隐开关读值。
+ * 只认「显式存了 false」，缺键（改版前拖入的节点）一律按显示处理 ——
+ * 与 Viewer / 组件三处的 `?? true` 兜底同一口径，避免打开面板就出现状态翻转。
+ */
+function readSwitch(key: 'showBanners' | 'showAppsHeader'): boolean {
+  return (cfg()[key] as boolean | undefined) !== false;
+}
+
+/** 顶部宣传图区（wecom-apps.vue 的 `.apps-banners`）是否显示 */
+const showBanners = computed(() => readSwitch('showBanners'));
+
+/** 顶部栏（wecom-apps.vue 的 `.apps-header`：全部应用 + 分类标签 + 搜索）是否显示 */
+const showAppsHeader = computed(() => readSwitch('showAppsHeader'));
+
 onMounted(() => {
   loadCarousels();
   loadCategories();
@@ -98,6 +118,19 @@ function onCategories(values: Array<string | number> | null) {
   emit('commit', { appCategoryIds: (values ?? []).map(String) });
 }
 
+/**
+ * 20261216-chenweihua：两个显隐开关各自独立写回，不清绑定值。
+ * 关掉宣传图时保留 bannerCarouselId / bannerImages，再打开就还是原来那组图
+ * （若顺手清空，用户调一下显隐就丢了绑定，得重选一次）。
+ */
+function onShowBanners(val: boolean) {
+  emit('commit', { showBanners: val });
+}
+
+function onShowAppsHeader(val: boolean) {
+  emit('commit', { showAppsHeader: val });
+}
+
 /** 刷新：重载两个下拉的数据，并按当前绑定重新同步一次轮播图（未绑定则不动文档） */
 async function refresh() {
   await Promise.all([loadCarousels(), loadCategories()]);
@@ -113,6 +146,11 @@ const hasBinding = computed(() => carouselId.value !== null || categoryIds.value
   <div class="config-panel">
     <div class="config-row wide">
       <span class="config-label">顶部宣传图：</span>
+      <!--
+        20261216-chenweihua：用户要求开关放在下拉的左边，控制 wecom-apps.vue 的 `.apps-banners`
+        是否渲染。关掉只藏不清绑定（bannerCarouselId / bannerImages 原样留着），再开即恢复。
+      -->
+      <NSwitch size="small" :value="showBanners" title="是否显示顶部宣传图" @update:value="onShowBanners" />
       <NSelect
         class="aph-ctl flex-1"
         :value="carouselId"
@@ -126,6 +164,13 @@ const hasBinding = computed(() => carouselId.value !== null || categoryIds.value
     </div>
     <div class="config-row wide">
       <span class="config-label">应用分类：</span>
+      <!-- 20261216-chenweihua：同上，这个开关控制顶部栏 `.apps-header`（全部应用 + 分类标签 + 搜索框） -->
+      <NSwitch
+        size="small"
+        :value="showAppsHeader"
+        title="是否显示分类标题（顶部栏：全部应用 / 分类标签 / 搜索框）"
+        @update:value="onShowAppsHeader"
+      />
       <!-- 20261214-chenweihua：NTreeSelect 的选项入参是 options（写成 data 会被当透传属性、下拉恒为「无数据」） -->
       <NTreeSelect
         class="aph-ctl flex-1"
@@ -148,6 +193,7 @@ const hasBinding = computed(() => carouselId.value !== null || categoryIds.value
       <span class="config-hint">{{ hasBinding ? '重新拉取轮播图与分类列表' : '当前未绑定任何后台数据' }}</span>
     </div>
     <p class="config-tip">
+      两行下拉左侧的开关分别控制顶部宣传图区与顶部栏（分类标题）是否显示，关掉不清已选的绑定。
       宣传图生效在素材顶部的图卡区（仍按 4 列铺满，不足 4 张留空位），应用分类生效在下方应用列表。
       分类选项取自【应用管理】的应用分类，不按「应用页面显示」开关过滤 —— 选中即显示； 不选分类即与
       /wecom/apps-standalone 一致，展示全部已启用的分类。

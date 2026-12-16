@@ -26,6 +26,8 @@
       全为空，分类下经常一个应用都取不到），与独立页看到的不是同一份数据。
     · 顶部宣传图、应用分类改为读 config（设置面板写回）：宣传图是快照、直接传地址；
       分类是接口数据、只传所选 id 由 wecom-apps 现取现归组。两项都没绑定就维持独立页表现。
+  20261216-chenweihua：新增两个显隐开关（showBanners / showAppsHeader），透传给组件控制
+      顶部宣传图区与顶部栏（分类标题）是否渲染；缺字段按显示，存量节点表现不变。
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
@@ -64,11 +66,25 @@ const categoryIds = computed<string[]>(() => {
   const list = props.config?.appCategoryIds;
   return Array.isArray(list) ? list.map(String) : [];
 });
+
+/**
+ * 20261216-chenweihua：两个显隐开关。
+ * 只认显式的 false —— 改版前存下的文档没有这两个键，缺省即显示，
+ * 兜底口径与 AppsHubConfigBlock.readSwitch、wecom-apps 的 props 默认值一致。
+ */
+const showBanners = computed(() => props.config?.showBanners !== false);
+const showAppsHeader = computed(() => props.config?.showAppsHeader !== false);
 </script>
 
 <template>
   <div class="apps-viewer" :class="{ 'apps-viewer--interactive': interactive }" :style="rootStyle">
-    <WecomApps use-app-admin-source :banners="bannerImages" :category-ids="categoryIds" />
+    <WecomApps
+      use-app-admin-source
+      :banners="bannerImages"
+      :category-ids="categoryIds"
+      :show-banners="showBanners"
+      :show-apps-header="showAppsHeader"
+    />
   </div>
 </template>
 

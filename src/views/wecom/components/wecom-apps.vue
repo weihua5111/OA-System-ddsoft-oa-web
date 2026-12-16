@@ -8,6 +8,8 @@
  * 分类与应用可直接呈现；壳内 /wecom/apps 不传，仍走全量分类与 /{id}/apps，展示逻辑不变。
  * 20261214-chenweihua：为设计器素材「综合应用」（biz-appsHub）加两个绑定入口（顶部宣传图、指定应用分类），
  * 默认都是空数组 —— 不传即与改版前完全一致。
+ * 20261216-chenweihua：再加两个显隐开关 showBanners / showAppsHeader（默认 true），
+ * 供设计器素材关闭顶部宣传图区与顶部栏；不传的两个既有页面表现不变。
  */
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
@@ -49,8 +51,25 @@ const props = withDefaults(
      * （用户明确挑了就要显示）；空 → 仍按开关过滤，与 /wecom/apps-standalone 口径一致。
      */
     categoryIds?: string[];
+    /**
+     * 20261216-chenweihua：是否渲染顶部宣传图区（`.apps-banners`）。
+     * 默认 true —— 壳内 /wecom/apps、独立页与设计器素材的存量节点都不传，表现与改版前一致；
+     * 仅设计器素材「综合应用」的设置面板可关。
+     */
+    showBanners?: boolean;
+    /**
+     * 20261216-chenweihua：是否渲染顶部栏（`.apps-header`：全部应用标题 + 分类标签 + 搜索框），
+     * 设计器里用户口径叫「分类标题」。默认 true，理由同上。
+     */
+    showAppsHeader?: boolean;
   }>(),
-  { useAppAdminSource: false, banners: () => [], categoryIds: () => [] }
+  {
+    useAppAdminSource: false,
+    banners: () => [],
+    categoryIds: () => [],
+    showBanners: true,
+    showAppsHeader: true
+  }
 );
 
 const emit = defineEmits<{
@@ -192,13 +211,42 @@ function scrollCats(step: number) {
   catScrollRef.value?.scrollBy({ left: step, behavior: 'smooth' });
 }
 
+/**
+ * 20261216-chenweihua：绑定分类标签滚动区的尺寸监听，独立成函数是因为顶部栏现在可被
+ * 设计器开关关掉（props.showAppsHeader = false → `v-if` 不渲染，节点压根不存在）。
+ * 原先只在 onMounted 里绑一次，开关重新打开后拿到的是新节点：
+ *   ① 没有 ResizeObserver → 容器宽度变化不再重算溢出；
+ *   ② canScrollLeft / canScrollRight 停在 false → 分类标签溢出时左右箭头永远不出来。
+ * 先 disconnect 再重建：重复调用（多次开合）不会堆积多个 observer。
+ */
+function bindCatScrollObserver() {
+  catResizeObserver?.disconnect();
+  catResizeObserver = null;
+  const el = catScrollRef.value;
+  if (el && typeof ResizeObserver !== 'undefined') {
+    catResizeObserver = new ResizeObserver(updateCatScrollState);
+    catResizeObserver.observe(el);
+  }
+}
+
 onMounted(() => {
   updateCatScrollState();
-  if (catScrollRef.value && typeof ResizeObserver !== 'undefined') {
-    catResizeObserver = new ResizeObserver(updateCatScrollState);
-    catResizeObserver.observe(catScrollRef.value);
-  }
+  bindCatScrollObserver();
 });
+
+/**
+ * 20261216-chenweihua：顶部栏由隐藏切回显示时，等 DOM 挂好再重挂监听并刷新箭头显隐。
+ * 隐藏方向不用清理（下面 onBeforeUnmount 统一释放），节点自身随 `v-if` 一起消失。
+ */
+watch(
+  () => props.showAppsHeader,
+  async visible => {
+    if (!visible) return;
+    await nextTick();
+    bindCatScrollObserver();
+    updateCatScrollState();
+  }
+);
 
 onBeforeUnmount(() => {
   catResizeObserver?.disconnect();
@@ -247,14 +295,16 @@ function openApp(app: AppView) {
 <template>
   <div class="wecom-apps">
     <!-- 顶部宣传图：4 张卡片等宽铺满一行（不随容器宽度加减列，永远 4 列） -->
-    <div class="apps-banners">
+    <!-- 20261216-chenweihua：showBanners = 设计器素材「综合应用」的是否显示轮播图开关，默认 true -->
+    <div v-if="showBanners" class="apps-banners">
       <div v-for="(img, index) in promoBanners" :key="index" class="banner-card">
         <img :src="img" alt="" loading="lazy" />
       </div>
     </div>
 
     <!-- 顶部栏：标题、分类标签、搜索框同一行 -->
-    <div class="apps-header">
+    <!-- 20261216-chenweihua：showAppsHeader = 设计器素材「综合应用」的是否显示分类标题开关，默认 true -->
+    <div v-if="showAppsHeader" class="apps-header">
       <div class="apps-title">
         <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
         <span>{{ $t('wecom.allApps') }}</span>
@@ -399,7 +449,10 @@ function openApp(app: AppView) {
 .apps-header {
   display: flex;
   align-items: center;
-  padding: 16px 20px;
+  /* 20261216-chenweihua：上下内边距按用户调整从 16px 收到 4px（左右 20px 不变）。
+   * 顶部栏本身有 22px+ 的行高与下方 .apps-body 的间距，16px 会让标题区偏高、
+   * 画布里节点高度固定时挤压应用网格。 */
+  padding: 4px 20px;
   border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
   gap: 16px;

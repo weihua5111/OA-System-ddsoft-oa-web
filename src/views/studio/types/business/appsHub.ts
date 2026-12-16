@@ -9,6 +9,9 @@
  * 完全同源（分类树 /sys/appAdminClassify/getTree + 应用 /sys/form/app/list + appGroup 归组）；
  * 并按用户要求补两项绑定：后台轮播图（顶部宣传图）与 /app-admin 的应用分类（只显示所选分类下的应用）。
  * 两者都不设默认值 = 不绑定，素材维持独立页原有表现。
+ *
+ * 20261216-chenweihua：按用户要求再加两个显隐开关（showBanners / showAppsHeader），
+ * 分别控制素材顶部的宣传图区与「分类标题」顶部栏是否渲染；默认显示，缺字段按 true 处理。
  */
 import type { BusinessComponentConfig } from './index';
 
@@ -28,6 +31,18 @@ export interface AppsHubConfig extends BusinessComponentConfig {
    * 空 = 按分类表单「应用页面显示」开关取全部分类（即 /wecom/apps-standalone 的口径）。
    */
   appCategoryIds?: string[];
+  /**
+   * 20261216-chenweihua：是否显示顶部宣传图区（wecom-apps.vue 的 `.apps-banners`）。
+   * 只有显式存了 false 才隐藏 —— 存量文档没有这个键，读值一律 `?? true` 兜底，
+   * 否则改版前拖入的节点打开设置就凭空少了 4 张图。
+   */
+  showBanners?: boolean;
+  /**
+   * 20261216-chenweihua：是否显示顶部栏（wecom-apps.vue 的 `.apps-header`，
+   * 即「全部应用 + 分类标签 + 应用数 + 搜索框」那一行，用户口径叫「分类标题」）。
+   * 兜底规则同上。
+   */
+  showAppsHeader?: boolean;
 }
 
 /** 拖入画布的初始配置 */
@@ -35,5 +50,8 @@ export const DEFAULT_APPS_HUB_CONFIG: AppsHubConfig = {
   type: 'appsHub',
   bannerCarouselId: null,
   bannerImages: [],
-  appCategoryIds: []
+  appCategoryIds: [],
+  // 20261216-chenweihua：两个显隐开关默认开，与独立页 /wecom/apps-standalone 表现一致
+  showBanners: true,
+  showAppsHeader: true
 };
