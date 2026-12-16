@@ -253,19 +253,27 @@ function onMenuId(val: string) {
   commit(patch);
 }
 
-function onLogoUpload(e: Event) {
-  const files = (e.target as HTMLInputElement).files;
-  if (!files || files.length === 0) return;
-  (async () => {
-    try {
-      const { uploadDesignAsset } = await import('@/views/design/api/file');
-      const url = await uploadDesignAsset(files[0]);
-      if (url) commit({ logoUrl: url });
-    } catch {
-      // 上传失败静默
-    }
-  })();
-  (e.target as HTMLInputElement).value = '';
+async function onLogoUpload(e: Event) {
+  const input = e.target as HTMLInputElement;
+  /**
+   * 20261216-chenweihua：修「已经选了文件，仍提示请选择要上传的文件」。
+   * input.files 是绑在 input 上的「活」FileList，一旦把 input.value 清空就会被掏空。
+   * 旧写法在同步末尾就执行了 input.value = ''，而取 files[0] 要等 await import(...) 回来 ——
+   * 那时 FileList 已经空了，传进去的是 undefined，FormData 里没有文件字段，
+   * 后端自然回「请选择要上传的文件」，等于选没选文件都必然失败（迁进 Studio 起就没通过）。
+   * 现在先同步把 File 快照出来（File 是独立对象，不受 FileList 清空影响），
+   * 紧接着复位 input.value —— 顺带保证连续选同一个文件也能再次触发 change。
+   */
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const { uploadDesignAsset } = await import('@/views/design/api/file');
+    const url = await uploadDesignAsset(file);
+    if (url) commit({ logoUrl: url });
+  } catch {
+    // 上传失败静默（错误提示由请求层统一给出）
+  }
 }
 
 function leftMenuConfigPatch(patch: Record<string, unknown>) {

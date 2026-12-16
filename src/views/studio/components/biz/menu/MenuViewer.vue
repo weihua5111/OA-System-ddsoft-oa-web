@@ -9,13 +9,19 @@
      - 全局样式：defaultBackground/defaultTextStyle/selectedBackground/selectedTextStyle/selectedIndicatorColor/menuItemHeight
      - 分级样式：level1Style(一级)/level2Style(二级)/level3Style(三级)，mode=default 时回落全局
      - 左侧收起态：leftMenuConfig.defaultState === 'collapsed' 时一级仅图标 + 点击弹出悬浮子菜单
-  3.1 左侧「展开下级」（20261216-chenweihua 重写）：
-     - 根容器改为填满节点盒（100%），菜单宽度恒等于组件宽度；原先按 props.width 写死 px，
+  3.1 左侧形态与「展开下级」（20261216-chenweihua 重写）：
+     - 根容器改为填满节点盒（100%），展开态菜单宽度恒等于组件宽度；原先按 props.width 写死 px，
        拖拽改尺寸时节点盒已变而内联尺寸滞后，且和 CSS 的 100% 互相打架
-     - 一级手风琴展开二级；二级有下级时原地展开三级（此前箭头常驻但点了展不开，三级根本渲染不出来，
+     - 「默认展开」= 整棵树全摊开（一级摊开二级、二级摊开三级），点某一支可单独收起；
+       旧实现是手风琴（只开一个一级），与「默认展开」的字面语义不符
+     - 「默认收起」= 收成 64px 窄图标栏（旧实现宽度仍占满组件，等于只藏了文字），
+       一级点击弹出悬浮子面板，面板内支持二级→三级内联展开；
+       一级为叶子节点时直接选中跳转，不再弹出只有标题的空面板；重复点同一个一级可关闭面板
+     - 两种形态由菜单底部的切换条在运行时来回切，配置项只决定初始态（旧版是配置派生的只读态，
+       预览页点了就再也切不回来）
+     - 二级有下级时在其正下方原地展开三级（此前箭头常驻但点了展不开，三级根本渲染不出来，
        level3Style 在设置面板可配而渲染层完全没接）
-     - 收起态悬浮面板同样支持二级→三级内联展开；一级为叶子节点时直接选中跳转，
-       不再弹出只有标题的空面板；重复点同一个一级可关闭面板
+     - 搜索框满宽（左右贴组件边），与菜单项对齐
      - 顶部：menuAlign 对齐、leftMenuConfig.showApp/appUrl/windowSize/appIconColor + Teleport 应用弹窗
   4. 用户信息区沿用 LayoutNavUser（与布局容器共享，保持原样不擅动）
   5. 本地搜索实时过滤菜单项
@@ -68,7 +74,16 @@ const mode = computed<'left' | 'top'>(() =>
 const showAvatar = computed(() => props.config.showAvatar === true);
 const showSearch = computed(() => props.config.showSearch === true);
 const showLogo = computed(() => props.config.showLogo === true);
-const isCollapsed = computed(() => props.config.leftMenuConfig?.defaultState === 'collapsed');
+/**
+ * 20261216-chenweihua：收起/展开由「配置的派生只读态」改为「配置定初始态 + 运行时可切换」。
+ * 设置面板里 leftMenuConfig.defaultState 的字面语义是「默认」，此前写成 computed 直接派生，
+ * 等于把它当成永久状态 —— 预览页用户根本切不回来，只能回编辑器改配置。
+ * 真正的初始值由下方 filteredTree 之后的 immediate watch 写入（这里不在 setup 根作用域读 props，
+ * 既避免丢响应式，也避开 filteredTree / showPanel 尚未声明的时序问题）。
+ */
+const collapsed = ref(false);
+/** 模板内沿用原命名，避免大范围改动既有条件 */
+const isCollapsed = computed(() => collapsed.value);
 
 /* 菜单数据 */
 const menuTree = ref<StudioMenuNode[]>([]);
@@ -87,8 +102,9 @@ const activeSubMenuId = ref('');
 const forceExpandMatches = computed(() => keyword.value.trim().length > 0);
 /**
  * 处于展开态的「父节点」id 集合。
- * 20261216-chenweihua：一级（手风琴，最多一个）与二级（可并存）共用同一份，
- * 三级按叶子处理（配置只到三级样式），因此集合里最多同时存在「1 个一级 + N 个二级」。
+ * 20261216-chenweihua：一级与二级共用同一份（三级按叶子处理，配置只到三级样式）。
+ * 展开态初始就把「所有」一级、二级都放进来（整棵树摊开），用户可以单独把某一支收起；
+ * 收起态则保持为空，下级只在点一级后弹出的悬浮面板里按需展开。
  */
 const expandedMenus = ref<string[]>([]);
 
@@ -116,7 +132,41 @@ function itemsToNodes(items?: MenuItem[]): StudioMenuNode[] {
   });
 }
 
-/** 初始化默认选中：展开第一个一级菜单，选中第一个一级 + 第一个子级（对齐旧版 initDefaultSelection） */
+/**
+ * 收集所有「有下级」节点的 id（一级 + 二级；三级按叶子处理）。
+ * 20261216-chenweihua：展开态需要一次性把整棵树摊开。
+ */
+function collectParentIds(tree: StudioMenuNode[]): string[] {
+  const ids: string[] = [];
+  for (const menu of tree) {
+    if (!menu.children?.length) continue;
+    ids.push(menu.id);
+    for (const child of menu.children) {
+      if (child.children?.length) ids.push(child.id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * 展开态初始要摊开的父节点集合。
+ * 20261216-chenweihua：
+ *  - 左侧 + 展开：整棵树全摊开（旧实现只展开第一个一级，和「默认展开」的字面语义不符，
+ *    看起来像其它菜单的下级丢了）；
+ *  - 左侧 + 收起：清空，下级交给悬浮面板按需展开，避免残留记录让面板一次弹出很多支；
+ *  - 顶部：也清空。顶部是hover/click 出下拉，一次性把三级也铺满会让下拉又长又难读，
+ *    「默认展开」这个配置项本身只在左侧布局下出现在设置面板里，不该波及顶部形态。
+ */
+function initialExpandedIds(tree: StudioMenuNode[]): string[] {
+  return collapsed.value || mode.value === 'top' ? [] : collectParentIds(tree);
+}
+
+/** 按当前形态重置展开集合 */
+function resetExpandedByMode() {
+  expandedMenus.value = initialExpandedIds(filteredTree.value);
+}
+
+/** 初始化默认选中：选中第一个一级 + 它的第一个子级，展开集合按当前形态铺好 */
 function initSelection(tree: StudioMenuNode[]) {
   if (!tree.length) {
     activeMenuId.value = '';
@@ -126,8 +176,8 @@ function initSelection(tree: StudioMenuNode[]) {
   }
   const first = tree[0];
   activeMenuId.value = first.id;
-  expandedMenus.value = first.children?.length ? [first.id] : [];
   activeSubMenuId.value = first.children?.[0]?.id || '';
+  expandedMenus.value = initialExpandedIds(tree);
 }
 
 async function loadMenu() {
@@ -313,14 +363,15 @@ function buildMenuItemStyle(
   return bgStyle + textStyle + heightStyle + indicatorStyle;
 }
 
-/** 一级菜单样式：选中（无子级）或展开（有子级）时用选中样式，否则默认样式；含菜单高度与指示条 */
-const getMenuItemStyle = (menu: StudioMenuNode): string => {
-  const config = props.config;
-  const isActive = activeMenuId.value === menu.id;
-  const hasChildren = Boolean(menu.children?.length);
-  const useSelected = (isActive && !hasChildren) || (hasChildren && isMenuExpanded(menu.id));
-  return buildMenuItemStyle(config.level1Style, config, useSelected);
-};
+/**
+ * 一级菜单样式：只认「当前选中」那一条，含菜单高度与指示条。
+ * 20261216-chenweihua：旧判定是「选中且无下级」或「有下级且已展开」，那是给手风琴用的
+ * （同一时刻只有一个一级展开，展开≈选中）。展开态改成整棵树摊开后，所有一级都会命中
+ * 「有下级且已展开」，整条菜单会全染成选中背景/选中文字，看不出当前在哪一支；
+ * 现统一按 activeMenuId 判定，和 CSS 里 .menu-item.active 画的指示条保持同一个口径。
+ */
+const getMenuItemStyle = (menu: StudioMenuNode): string =>
+  buildMenuItemStyle(props.config.level1Style, props.config, activeMenuId.value === menu.id);
 
 /** 二级菜单样式：选中用选中样式，否则默认样式；含菜单高度与指示条 */
 const getSubMenuItemStyle = (menu: StudioMenuNode): string =>
@@ -428,7 +479,23 @@ function toggleExpanded(id: string) {
   expandedMenus.value = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
 }
 
-/** 左侧：点击一级菜单（收起态打开悬浮面板；展开态切换该级下级的展开/收起） */
+/**
+ * 20261216-chenweihua：预览页运行时切换「窄图标栏 ⇄ 完整菜单」。
+ * 一并关掉悬浮面板并按新形态重算展开集合，否则切到收起态时面板会滞留在
+ * 原坐标、切回展开态时又拿旧的单支记录当全摊开。
+ * 还要清掉搜索词：搜索框只在展开态渲染，带着关键词切到收起态后，
+ * 窄栏只剩命中的几条且没有任何入口能取消过滤（表现成「菜单少了且恢复不了」）。
+ * 清空须放在重算展开集合之前，否则摊开的是过滤后的树。
+ */
+function toggleCollapse() {
+  collapsed.value = !collapsed.value;
+  showPanel.value = false;
+  hoveredMenu.value = null;
+  keyword.value = '';
+  resetExpandedByMode();
+}
+
+/** 左侧：点击一级菜单（收起态弹悬浮面板；展开态单独收起/展开该支） */
 function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   if (isCollapsed.value) {
     // 20261216-chenweihua：一级本身没有下级时，悬浮面板里只有个标题，等于点了没反应，
@@ -464,8 +531,10 @@ function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   activeMenuId.value = menu.id;
 
   if (menu.children?.length) {
-    // 一级手风琴：已展开 → 整棵收起；未展开 → 只展开这一个（切一级时其二级展开态一并重置）
-    expandedMenus.value = isMenuExpanded(menu.id) ? [] : [menu.id];
+    // 展开态默认整棵树都是摊开的，这里只切换「这一支」的收起/展开，不动别的分支。
+    // 20261216-chenweihua：旧实现是手风琴（把整个集合换成 [menu.id] 或清空），
+    // 在默认全摊开的前提下，点任何一个一级都会把其它支一并合上，和配置语义相反。
+    toggleExpanded(menu.id);
   } else if (menu.url) {
     openUrl(menu.url);
   }
@@ -546,6 +615,25 @@ const filteredTree = computed(() => {
   };
   return match(menuTree.value);
 });
+
+/**
+ * 20261216-chenweihua：把配置里的「默认收起 / 默认展开」回灌成当前形态。
+ * immediate 让它兼任初始化；配置提交会整体替换 config 对象，但只要 defaultState 这个值本身没变，
+ * watch 就不会触发，因此不会覆盖用户在预览页用底部切换条手动切出来的形态。
+ * 形态一变就顺手关掉悬浮面板、清掉搜索词并按新形态重算展开集合
+ * （面板坐标是按窄栏算的，留着会错位；搜索框只在展开态渲染，留着关键词会让窄栏莫名缺一截）。
+ */
+watch(
+  () => props.config.leftMenuConfig?.defaultState,
+  val => {
+    collapsed.value = val === 'collapsed';
+    showPanel.value = false;
+    hoveredMenu.value = null;
+    keyword.value = '';
+    resetExpandedByMode();
+  },
+  { immediate: true }
+);
 
 /* 图标 */
 function isUrlIcon(icon?: string): boolean {
@@ -712,6 +800,33 @@ onBeforeUnmount(() => guard.abort());
             </template>
           </div>
         </div>
+      </div>
+
+      <!--
+        收起/展开切换条（20261216-chenweihua）
+        设置面板的「默认收起 / 默认展开」只决定初始形态，运行时要给一个来回切换的入口，
+        否则选了「默认收起」就再也展不开。挂在 .menu-list 之后，不跟随列表滚动。
+      -->
+      <div
+        class="collapse-toggle"
+        :class="{ 'is-collapsed': isCollapsed }"
+        role="button"
+        tabindex="0"
+        :title="isCollapsed ? '展开菜单' : '收起菜单'"
+        @click="toggleCollapse"
+        @keydown.enter.prevent="toggleCollapse()"
+        @keydown.space.prevent="toggleCollapse()"
+      >
+        <svg class="collapse-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M15 5l-7 7 7 7"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span v-if="!isCollapsed" class="collapse-toggle__text">收起菜单</span>
       </div>
 
       <!-- 折叠态悬浮子菜单（跟随菜单项位置） -->
@@ -985,9 +1100,21 @@ onBeforeUnmount(() => guard.abort());
   overflow: hidden;
   box-sizing: border-box;
 }
+/*
+ * 折叠态（20261216-chenweihua）：收成 64px 窄图标栏。
+ * 原先写的是 width:100%，等于「默认收起」只是把文字藏了、栏仍占满组件宽度，
+ * 视觉上就是一条大空白，完全看不出「收起」的效果 —— 用户反馈的「默认收起不对」正在这里。
+ * 展开态依旧 width:100% 填满组件盒（菜单宽度 = 组件宽度）。
+ * overflow:visible 是给悬浮子菜单面板留溢出通道（面板用 left:100% 贴在这条窄栏右侧）。
+ */
 .left-menu.collapsed {
-  width: 100%;
+  width: 64px;
   overflow: visible;
+}
+/* 收起态下切换条只留一个居中的箭头 */
+.left-menu.collapsed .collapse-toggle {
+  justify-content: center;
+  padding: 0;
 }
 
 .menu-header {
@@ -1024,9 +1151,13 @@ onBeforeUnmount(() => guard.abort());
   text-overflow: ellipsis;
 }
 
-/* 搜索框 */
+/*
+ * 搜索框
+ * 20261216-chenweihua：去掉左右内缩（原 12px 14px），让输入框宽度 === 组件宽度。
+ * 菜单项本身是贴边排的，搜索框比组件窄 28px 会让两条边对不齐。
+ */
 .search-section {
-  padding: 12px 14px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   flex-shrink: 0;
 }
@@ -1046,6 +1177,40 @@ onBeforeUnmount(() => guard.abort());
 }
 .search-input input:focus {
   border-color: #007aff;
+}
+
+/*
+ * 收起/展开切换条（20261216-chenweihua）
+ * 固定在菜单底部：展开态显示「图标 + 收起菜单」，收起态只剩一个居中的图标并反向，
+ * 提示还能再展开。用 flex-shrink:0 挂在 .left-menu 尾部，不跟随 .menu-list 滚动。
+ */
+.collapse-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  gap: 6px;
+  cursor: pointer;
+  color: #666;
+  font-size: 13px;
+  border-top: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
+  user-select: none;
+}
+.collapse-toggle:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.collapse-toggle__icon {
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+/* 收起态箭头反向（→ 表示可以展开回来） */
+.collapse-toggle.is-collapsed .collapse-toggle__icon {
+  transform: rotate(180deg);
+}
+.collapse-toggle__text {
+  white-space: nowrap;
 }
 
 /* 菜单列表 */
@@ -1246,7 +1411,12 @@ onBeforeUnmount(() => guard.abort());
   justify-content: center;
   padding: 0 12px;
 }
-.collapsed .menu-icon {
+/*
+ * 20261216-chenweihua：原来这里选的是 .menu-icon，而模板渲染的是 .menu-icon-img / .menu-icon-fa，
+ * 选择器落空 → 收起态窄栏里图标仍带着 10px 右外边距，在 justify-content:center 下会偏左 5px。
+ */
+.collapsed .menu-icon-img,
+.collapsed .menu-icon-fa {
   margin-right: 0;
 }
 
