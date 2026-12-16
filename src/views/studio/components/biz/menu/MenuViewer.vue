@@ -7,8 +7,15 @@
      - 布局：mode/layout -> left | top
      - Logo：showLogo/logoUrl/logoText(||menuName)/logoTextColor/logoTextSize/logoWidth/logoHeight
      - 全局样式：defaultBackground/defaultTextStyle/selectedBackground/selectedTextStyle/selectedIndicatorColor/menuItemHeight
-     - 分级样式：level1Style(一级)/level2Style(二级/下拉)，mode=default 时回落全局
-     - 左侧收起态：leftMenuConfig.defaultState === 'collapsed' 时一级仅图标 + hover 悬浮子菜单
+     - 分级样式：level1Style(一级)/level2Style(二级)/level3Style(三级)，mode=default 时回落全局
+     - 左侧收起态：leftMenuConfig.defaultState === 'collapsed' 时一级仅图标 + 点击弹出悬浮子菜单
+  3.1 左侧「展开下级」（20261216-chenweihua 重写）：
+     - 根容器改为填满节点盒（100%），菜单宽度恒等于组件宽度；原先按 props.width 写死 px，
+       拖拽改尺寸时节点盒已变而内联尺寸滞后，且和 CSS 的 100% 互相打架
+     - 一级手风琴展开二级；二级有下级时原地展开三级（此前箭头常驻但点了展不开，三级根本渲染不出来，
+       level3Style 在设置面板可配而渲染层完全没接）
+     - 收起态悬浮面板同样支持二级→三级内联展开；一级为叶子节点时直接选中跳转，
+       不再弹出只有标题的空面板；重复点同一个一级可关闭面板
      - 顶部：menuAlign 对齐、leftMenuConfig.showApp/appUrl/windowSize/appIconColor + Teleport 应用弹窗
   4. 用户信息区沿用 LayoutNavUser（与布局容器共享，保持原样不擅动）
   5. 本地搜索实时过滤菜单项
@@ -37,7 +44,14 @@ import { DEFAULT_MENU_CONFIG } from '../../../types/business';
 
 interface Props {
   config: MenuConfig;
+  /**
+   * 20261216-chenweihua：仅作 viewer 统一入参占位，渲染层不再用它定尺寸。
+   * DomNode / BusinessContainerViewer 对所有业务组件统一透传 width/height，
+   * 菜单是「填满组件盒」的布局，用 props 的快照值定死 px 会导致菜单宽度 ≠ 组件宽度。
+   */
+  // eslint-disable-next-line vue/no-unused-properties -- 仅作 props 声明，避免透传成根元素 attr
   width?: number;
+  // eslint-disable-next-line vue/no-unused-properties -- 仅作 props 声明，避免透传成根元素 attr
   height?: number;
 }
 
@@ -65,9 +79,28 @@ const guard = useGuard();
 /* 选中/展开状态 */
 const activeMenuId = ref('');
 const activeSubMenuId = ref('');
+/**
+ * 搜索态强制摊开命中分支：filteredTree 会保留命中节点的祖先链，但父级仍是收起状态，
+ * 搜到的二级/三级藏在收起的一级下面，表现成「输入关键词后列表反而空了」。
+ * 20261216-chenweihua：isMenuExpanded 之后的渲染判断依赖它，须先声明。
+ */
+const forceExpandMatches = computed(() => keyword.value.trim().length > 0);
+/**
+ * 处于展开态的「父节点」id 集合。
+ * 20261216-chenweihua：一级（手风琴，最多一个）与二级（可并存）共用同一份，
+ * 三级按叶子处理（配置只到三级样式），因此集合里最多同时存在「1 个一级 + N 个二级」。
+ */
 const expandedMenus = ref<string[]>([]);
 
 const isMenuExpanded = (menuId: string) => expandedMenus.value.includes(menuId);
+
+/**
+ * 渲染层「是否已展开」：真实展开态，或搜索态下命中分支一律摊开。
+ * 20261216-chenweihua：filteredTree 会保留命中节点的祖先链，但一级仍是收起状态，
+ * 搜到的二级/三级藏在收起的父级下面，表现成「输入关键词后列表空了」。
+ * 只用于渲染判断，样式与点击切换仍走 isMenuExpanded，避免搜索时满屏都算「选中/展开」。
+ */
+const isShownExpanded = (menuId: string) => isMenuExpanded(menuId) || forceExpandMatches.value;
 
 /** 静态 items → 统一节点结构（不修改原对象，直接映射） */
 function itemsToNodes(items?: MenuItem[]): StudioMenuNode[] {
@@ -173,8 +206,13 @@ function buildBackgroundStyle(
 ): string {
   if (!bg) return '';
   if (bg.mode === 'hidden') return 'background: transparent;';
-  const effective = bg.mode === 'default' ? fallback : bg;
-  if (!effective || effective.mode === 'hidden') return 'background: transparent;';
+  // 20261216-chenweihua：mode='default'（跟随系统）原先回落到 fallback，而 fallback 缺省时
+  // 被下一行判成「无有效配置 → transparent」，等于把「跟随系统」渲染成了「背景透明」：
+  // 收起态悬浮子菜单整块透明，二级项直接叠在画布上。
+  // 现在没有可用配置就返回空串，交还 CSS / 主题容器底色，只有显式 hidden 才透明。
+  const effective = bg.mode === 'custom' ? bg : fallback;
+  if (!effective) return '';
+  if (effective.mode === 'hidden') return 'background: transparent;';
   if (effective.type === 'gradient') {
     const gradientDir: Record<string, string> = {
       leftToRight: 'to right',
@@ -244,13 +282,17 @@ const getTextStyleStr = (
 /**
  * 构建菜单项样式字符串（统一 getMenuItemStyle / getSubMenuItemStyle 的重复逻辑）。
  * 20261009-chenweihua
+ * 20261216-chenweihua：去掉 showIndicator 开关，指示条颜色变量恒定输出。
+ * 旧实现只在「选中且无子级」时才写 --indicator-color，而 CSS 的 .menu-item.active::before
+ * 是无条件画的 —— 一级菜单带下级时（手风琴展开态也是 active）指示条照样出现，
+ * 却拿不到配置色，只能用 CSS 兜底的 #007AFF，表现为「选了指示条颜色没生效」。
+ * 变量本身只在 .active 选择器里被消费，非选中项写上去也无副作用。
  */
 function buildMenuItemStyle(
   levelStyle: MenuLevelStyleConfig | undefined,
   config: MenuConfig,
-  state: { useSelected: boolean; showIndicator: boolean }
+  useSelected: boolean
 ): string {
-  const { useSelected, showIndicator } = state;
   const bgStyle = useSelected
     ? getBackgroundStyleStr(levelStyle?.selectedBackground, config.selectedBackground)
     : getBackgroundStyleStr(levelStyle?.defaultBackground, config.defaultBackground);
@@ -264,9 +306,9 @@ function buildMenuItemStyle(
       ? `height: ${config.menuItemHeight.value}px;`
       : '';
 
-  const indicatorStyle = showIndicator
-    ? `--indicator-color: ${levelStyle?.indicatorColor || config.selectedIndicatorColor || DEFAULT_MENU_CONFIG.selectedIndicatorColor};`
-    : '';
+  const indicatorStyle = `--indicator-color: ${
+    levelStyle?.indicatorColor || config.selectedIndicatorColor || DEFAULT_MENU_CONFIG.selectedIndicatorColor
+  };`;
 
   return bgStyle + textStyle + heightStyle + indicatorStyle;
 }
@@ -276,22 +318,17 @@ const getMenuItemStyle = (menu: StudioMenuNode): string => {
   const config = props.config;
   const isActive = activeMenuId.value === menu.id;
   const hasChildren = Boolean(menu.children?.length);
-  const isExpanded = isMenuExpanded(menu.id);
-  const useSelected = (isActive && !hasChildren) || (hasChildren && isExpanded);
-  return buildMenuItemStyle(config.level1Style, config, {
-    useSelected,
-    showIndicator: isActive && !hasChildren
-  });
+  const useSelected = (isActive && !hasChildren) || (hasChildren && isMenuExpanded(menu.id));
+  return buildMenuItemStyle(config.level1Style, config, useSelected);
 };
 
-/** 二级（子级/下拉）菜单样式：选中用选中样式，否则默认样式；含菜单高度与指示条 */
-const getSubMenuItemStyle = (menu: StudioMenuNode): string => {
-  const isActive = activeSubMenuId.value === menu.id;
-  return buildMenuItemStyle(props.config.level2Style, props.config, {
-    useSelected: isActive,
-    showIndicator: isActive
-  });
-};
+/** 二级菜单样式：选中用选中样式，否则默认样式；含菜单高度与指示条 */
+const getSubMenuItemStyle = (menu: StudioMenuNode): string =>
+  buildMenuItemStyle(props.config.level2Style, props.config, activeSubMenuId.value === menu.id);
+
+/** 三级菜单样式：与二级同构，只换分级配置（level3Style 此前可配不可用，这里接进渲染层） */
+const getThirdMenuItemStyle = (menu: StudioMenuNode): string =>
+  buildMenuItemStyle(props.config.level3Style, props.config, activeSubMenuId.value === menu.id);
 
 /** 折叠态悬浮面板标题样式（一级菜单选中样式，分级优先） */
 const getHoverTitleStyle = (): string => {
@@ -320,11 +357,13 @@ const getHoverTextStyleStr = (
   return '';
 };
 
-/** 折叠态悬浮子菜单项样式（二级菜单样式，分级优先） */
-const getHoverSubItemStyle = (child: StudioMenuNode): string => {
-  const isActive = activeSubMenuId.value === child.id;
+/**
+ * 折叠态悬浮子菜单项样式（分级优先，背景恒定铺满以保证悬浮层可读）。
+ * 20261216-chenweihua：抽出 levelStyle 入参，二级/三级共用同一套逻辑，不再各写一份。
+ */
+function buildHoverItemStyle(node: StudioMenuNode, levelStyle: MenuLevelStyleConfig | undefined): string {
+  const isActive = activeSubMenuId.value === node.id;
   const config = props.config;
-  const levelStyle = config.level2Style;
 
   const levelText = isActive ? levelStyle?.selectedTextStyle : levelStyle?.defaultTextStyle;
   const globalText = isActive ? config.selectedTextStyle : config.defaultTextStyle;
@@ -342,7 +381,13 @@ const getHoverSubItemStyle = (child: StudioMenuNode): string => {
   }
 
   return style;
-};
+}
+
+/** 悬浮面板二级项 */
+const getHoverSubItemStyle = (child: StudioMenuNode): string => buildHoverItemStyle(child, props.config.level2Style);
+
+/** 悬浮面板三级项 */
+const getHoverThirdItemStyle = (node: StudioMenuNode): string => buildHoverItemStyle(node, props.config.level3Style);
 
 /* 应用宫格（顶部） */
 const appModalVisible = ref(false);
@@ -374,9 +419,35 @@ const closeAppModal = () => {
 };
 
 /* 交互 */
-/** 左侧：点击一级菜单（折叠态打开悬浮面板；展开态切换展开/收起） */
+/**
+ * 切换某个父节点的下级展开态（二级内联展开、悬浮面板内展开共用）。
+ * 20261216-chenweihua：整体替换数组而非原地 push/splice，保证下游 computed 一定重新求值。
+ */
+function toggleExpanded(id: string) {
+  const list = expandedMenus.value;
+  expandedMenus.value = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+}
+
+/** 左侧：点击一级菜单（收起态打开悬浮面板；展开态切换该级下级的展开/收起） */
 function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   if (isCollapsed.value) {
+    // 20261216-chenweihua：一级本身没有下级时，悬浮面板里只有个标题，等于点了没反应，
+    // 这里直接选中并跳转。
+    if (!menu.children?.length) {
+      showPanel.value = false;
+      activeMenuId.value = menu.id;
+      activeSubMenuId.value = '';
+      if (menu.url) openUrl(menu.url);
+      return;
+    }
+    // 重复点击同一个一级：收起面板（此前只会把面板再打开一次，关不掉）
+    if (showPanel.value && hoveredMenu.value?.id === menu.id) {
+      showPanel.value = false;
+      return;
+    }
+    activeMenuId.value = menu.id;
+    // 换一级时清掉上一棵树的二级展开态，否则悬浮面板会带着别的一级里展开过的三级
+    expandedMenus.value = [];
     hoveredMenu.value = menu;
     showPanel.value = true;
     if (event) {
@@ -393,19 +464,34 @@ function handleMenuClick(menu: StudioMenuNode, event?: MouseEvent) {
   activeMenuId.value = menu.id;
 
   if (menu.children?.length) {
-    const idx = expandedMenus.value.indexOf(menu.id);
-    if (idx > -1) {
-      expandedMenus.value = [];
-    } else {
-      expandedMenus.value = [menu.id];
-    }
+    // 一级手风琴：已展开 → 整棵收起；未展开 → 只展开这一个（切一级时其二级展开态一并重置）
+    expandedMenus.value = isMenuExpanded(menu.id) ? [] : [menu.id];
   } else if (menu.url) {
     openUrl(menu.url);
   }
 }
 
-/** 左侧/悬浮面板：点击子菜单 */
+/** 左侧内联 / 收起态悬浮面板：点击二级菜单 */
 function handleSubMenuClick(menu: StudioMenuNode) {
+  activeSubMenuId.value = menu.id;
+  // 20261216-chenweihua：二级有下级时必须原地展开三级。
+  // 旧实现只改了 activeSubMenuId，箭头画出来了却永远展不开（三级在设置里能配样式，渲染层根本没渲染）。
+  // 这里也不能顺手关悬浮面板，否则收起态下三级无处显示。
+  if (menu.children?.length) {
+    toggleExpanded(menu.id);
+    return;
+  }
+  showPanel.value = false;
+  if (menu.url) {
+    openUrl(menu.url);
+  }
+}
+
+/**
+ * 点击三级菜单：选中并跳转。
+ * 分级样式配置只到三级（level1/2/3），更深的数据按叶子处理，避免出现点了无响应的死项。
+ */
+function handleThirdMenuClick(menu: StudioMenuNode) {
   activeSubMenuId.value = menu.id;
   showPanel.value = false;
   if (menu.url) {
@@ -488,7 +574,12 @@ onBeforeUnmount(() => guard.abort());
 </script>
 
 <template>
-  <div class="menu-viewer" :class="`menu-viewer--${mode}`" :style="{ width: width + 'px', height: height + 'px' }">
+  <div class="menu-viewer" :class="`menu-viewer--${mode}`">
+    <!--
+      20261216-chenweihua：根容器不再按 props.width/height 写死 px。
+      组件盒尺寸由画布 ESDrager（node.width/height）决定，这里靠 .menu-viewer 的 100%/100% 跟随，
+      菜单宽度才恒等于组件宽度；原来内联 px 拖拽改尺寸时会滞后于节点盒，也和样式里的 100% 互相覆盖。
+    -->
     <!-- 左侧布局（对齐 design LeftMenu.vue） -->
     <div v-if="mode === 'left'" class="left-menu" :class="{ collapsed: isCollapsed }" :style="menuContainerStyle">
       <!-- Logo 区域 -->
@@ -526,7 +617,7 @@ onBeforeUnmount(() => guard.abort());
           v-for="menu in filteredTree"
           :key="menu.id"
           class="menu-item"
-          :class="{ active: activeMenuId === menu.id, expanded: isMenuExpanded(menu.id) }"
+          :class="{ active: activeMenuId === menu.id, expanded: isShownExpanded(menu.id) }"
         >
           <div
             class="menu-title"
@@ -543,7 +634,7 @@ onBeforeUnmount(() => guard.abort());
             </template>
             <span v-if="!isCollapsed" class="menu-name">{{ menu.name }}</span>
             <span v-if="!isCollapsed && menu.children?.length" class="menu-arrow">
-              <svg v-if="isMenuExpanded(menu.id)" width="12" height="12" viewBox="0 0 12 12">
+              <svg v-if="isShownExpanded(menu.id)" width="12" height="12" viewBox="0 0 12 12">
                 <path
                   d="M2 8L6 4L10 8"
                   stroke="currentColor"
@@ -566,34 +657,59 @@ onBeforeUnmount(() => guard.abort());
             </span>
           </div>
 
-          <!-- 子菜单 -->
-          <div v-if="!isCollapsed && menu.children?.length && isMenuExpanded(menu.id)" class="submenu">
-            <div
-              v-for="child in menu.children"
-              :key="child.id"
-              class="submenu-item"
-              :class="{ active: activeSubMenuId === child.id }"
-              :style="getSubMenuItemStyle(child)"
-              role="button"
-              tabindex="0"
-              @click="handleSubMenuClick(child)"
-              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-            >
-              <span class="submenu-name">{{ child.name }}</span>
-              <span v-if="activeSubMenuId === child.id && child.children?.length" class="submenu-arrow">
-                <svg width="8" height="12" viewBox="0 0 8 12">
-                  <path
-                    d="M2 2L6 6L2 10"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    fill="none"
-                  />
-                </svg>
-              </span>
-            </div>
+          <!-- 二级列表；二级自身有下级时在其正下方内联展开三级 -->
+          <div v-if="!isCollapsed && menu.children?.length && isShownExpanded(menu.id)" class="submenu">
+            <template v-for="child in menu.children" :key="child.id">
+              <div
+                class="submenu-item"
+                :class="{ active: activeSubMenuId === child.id }"
+                :style="getSubMenuItemStyle(child)"
+                role="button"
+                tabindex="0"
+                @click="handleSubMenuClick(child)"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+              >
+                <span class="submenu-name">{{ child.name }}</span>
+                <!--
+                  20261216-chenweihua：可展开提示只在「选中」时画一个固定朝右的箭头，
+                  看着像展开入口但点了没反应；改为有下级就常显，并用旋转区分展开/收起。
+                -->
+                <span
+                  v-if="child.children?.length"
+                  class="submenu-arrow"
+                  :class="{ 'is-open': isShownExpanded(child.id) }"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12">
+                    <path
+                      d="M2 4L6 8L10 4"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                </span>
+              </div>
+              <!-- 三级列表（level3Style 生效处） -->
+              <div v-if="child.children?.length && isShownExpanded(child.id)" class="submenu-third">
+                <div
+                  v-for="third in child.children"
+                  :key="third.id"
+                  class="submenu-item submenu-item--third"
+                  :class="{ active: activeSubMenuId === third.id }"
+                  :style="getThirdMenuItemStyle(third)"
+                  role="button"
+                  tabindex="0"
+                  @click="handleThirdMenuClick(third)"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+                >
+                  <span class="submenu-name">{{ third.name }}</span>
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -607,20 +723,37 @@ onBeforeUnmount(() => guard.abort());
         @mouseleave="showPanel = false"
       >
         <div class="hover-menu-title" :style="getHoverTitleStyle()">{{ hoveredMenu.name }}</div>
-        <div
-          v-for="child in hoveredMenu.children || []"
-          :key="child.id"
-          class="hover-submenu-item"
-          :class="{ active: activeSubMenuId === child.id }"
-          :style="getHoverSubItemStyle(child)"
-          role="button"
-          tabindex="0"
-          @click="handleSubMenuClick(child)"
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          {{ child.name }}
-        </div>
+        <!-- 收起态悬浮面板同样支持二级 → 三级内联展开（与内联列表共用 expandedMenus） -->
+        <template v-for="child in hoveredMenu.children || []" :key="child.id">
+          <div
+            class="hover-submenu-item"
+            :class="{ active: activeSubMenuId === child.id }"
+            :style="getHoverSubItemStyle(child)"
+            role="button"
+            tabindex="0"
+            @click="handleSubMenuClick(child)"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+          >
+            {{ child.name }}
+          </div>
+          <div v-if="child.children?.length && isShownExpanded(child.id)" class="hover-submenu-third">
+            <div
+              v-for="third in child.children"
+              :key="third.id"
+              class="hover-submenu-item is-third"
+              :class="{ active: activeSubMenuId === third.id }"
+              :style="getHoverThirdItemStyle(third)"
+              role="button"
+              tabindex="0"
+              @click="handleThirdMenuClick(third)"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+            >
+              {{ third.name }}
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -705,22 +838,54 @@ onBeforeUnmount(() => guard.abort());
             </svg>
           </span>
 
-          <!-- 下拉子菜单 -->
+          <!-- 下拉子菜单：二级列出，二级有下级时在其下方内联展开三级（与左侧共用展开态） -->
           <div v-if="menu.children?.length && hoveredMenuId === menu.id" class="dropdown-menu">
-            <div
-              v-for="child in menu.children"
-              :key="child.id"
-              class="dropdown-item"
-              :class="{ active: activeSubMenuId === child.id }"
-              :style="getSubMenuItemStyle(child)"
-              role="button"
-              tabindex="0"
-              @click.stop="handleSubMenuClick(child)"
-              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-            >
-              {{ child.name }}
-            </div>
+            <template v-for="child in menu.children" :key="child.id">
+              <div
+                class="dropdown-item"
+                :class="{ active: activeSubMenuId === child.id }"
+                :style="getSubMenuItemStyle(child)"
+                role="button"
+                tabindex="0"
+                @click.stop="handleSubMenuClick(child)"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+              >
+                {{ child.name }}
+                <span
+                  v-if="child.children?.length"
+                  class="submenu-arrow dropdown-arrow"
+                  :class="{ 'is-open': isShownExpanded(child.id) }"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12">
+                    <path
+                      d="M2 4L6 8L10 4"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                </span>
+              </div>
+              <div v-if="child.children?.length && isShownExpanded(child.id)" class="dropdown-third">
+                <div
+                  v-for="third in child.children"
+                  :key="third.id"
+                  class="dropdown-item is-third"
+                  :class="{ active: activeSubMenuId === third.id }"
+                  :style="getThirdMenuItemStyle(third)"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="handleThirdMenuClick(third)"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+                >
+                  {{ third.name }}
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -1006,13 +1171,30 @@ onBeforeUnmount(() => guard.abort());
 }
 .submenu-arrow svg {
   display: block;
+  transition: transform 0.2s;
+}
+/* 收起态箭头朝右（›），展开态旋转回朝下（⌄）——箭头本身就是「可展开下级」的提示 */
+.submenu-arrow:not(.is-open) svg {
+  transform: rotate(-90deg);
+}
+
+/* 三级内联列表：不再单独铺背景，跟随所属二级列表；仅靠左缩进体现层级 */
+.submenu-third {
+  background: transparent;
+}
+.submenu-item--third {
+  padding-left: 72px;
 }
 
 /* 折叠态悬浮子菜单 */
 .hover-submenu {
   position: absolute;
   left: 100%;
-  width: 180px;
+  /* 20261216-chenweihua：面板内多了三级缩进层，定宽 180px 会把名字挤没；
+     改成随内容自适应（配合下面的 ellipsis 兜底超长名） */
+  min-width: 180px;
+  max-width: 260px;
+  overflow: hidden;
   background: rgb(var(--container-bg-color, 255 255 255));
   box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.15);
   border-radius: 4px;
@@ -1032,7 +1214,13 @@ onBeforeUnmount(() => guard.abort());
   font-size: 13px;
   color: #666;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   position: relative;
+}
+/* 悬浮面板内的三级项：靠左缩进体现层级 */
+.hover-submenu-item.is-third {
+  padding-left: 28px;
 }
 .hover-submenu-item:hover::after {
   content: '';
@@ -1180,6 +1368,20 @@ onBeforeUnmount(() => guard.abort());
   bottom: 0;
   background: rgba(0, 0, 0, 0.03);
   pointer-events: none;
+}
+/* 下拉项的展开箭头贴右，避免挤歪居中的文字 */
+.dropdown-arrow {
+  position: absolute;
+  right: 10px;
+}
+/* 下拉内的三级：不再铺背景，靠左对齐 + 缩进体现层级 */
+.dropdown-third {
+  background: transparent;
+}
+.dropdown-item.is-third {
+  justify-content: flex-start;
+  text-align: left;
+  padding-left: 28px;
 }
 
 .search-box {

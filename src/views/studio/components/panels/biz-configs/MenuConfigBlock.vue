@@ -270,8 +270,13 @@ function onLogoUpload(e: Event) {
 
 function leftMenuConfigPatch(patch: Record<string, unknown>) {
   const base = cfg().leftMenuConfig ?? {};
+  // 20261216-chenweihua：原来把 base 摊在本地字段之后，等于「已存的旧值」覆盖「面板里刚改的新值」。
+  // 窗口尺寸那 5 个输入框走的是 leftMenuConfigPatch({})（改动只落在本地 ref 上），
+  // patch 为空 → 新 windowSize 被 base 里的旧值原样盖回 → 改了不生效。
+  // 正确顺序：base 只用于保留面板不认识的多余字段，本地字段（面板的唯一真源）在后，patch 收尾。
   commit({
     leftMenuConfig: {
+      ...base,
       defaultState: leftDefaultState.value,
       showApp: showApp.value,
       appUrl: appUrl.value,
@@ -283,7 +288,6 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
         height: windowHeight.value,
         heightUnit: windowHeightUnit.value
       },
-      ...base,
       ...patch
     }
   });
