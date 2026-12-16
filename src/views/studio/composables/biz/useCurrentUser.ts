@@ -14,7 +14,7 @@ import { useAuthStore } from '@/store/modules/auth';
 
 type Dict = Record<string, unknown>;
 
-/** 用户信息卡需要的四个字段 */
+/** 用户信息卡需要的字段 */
 export interface CurrentUser {
   /** 姓名 */
   name: string;
@@ -22,6 +22,8 @@ export interface CurrentUser {
   avatar: string;
   /** 部门名 */
   dept: string;
+  /** 部门 ID（字符串，雪花 ID 不能当数字用）；所在公司要靠它去部门树上找公司级祖先 */
+  deptId: string;
   /** 职位 / 岗位名 */
   post: string;
 }
@@ -36,6 +38,37 @@ function pick(src: Dict | null, keys: string[]): string {
   for (const k of keys) {
     const v = str(src[k]);
     if (v) return v;
+  }
+  return '';
+}
+
+/**
+ * 按候选键取第一个非空 ID（number / string 都接受，统一转字符串）。
+ * 20261216-chenweihua：deptId 是雪花 ID，转字符串比较才不会踩 number 精度与类型不一致。
+ */
+function idStr(v: unknown): string {
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  return str(v);
+}
+
+function pickId(src: Dict | null, keys: string[]): string {
+  if (!src) return '';
+  for (const k of keys) {
+    const v = idStr(src[k]);
+    if (v) return v;
+  }
+  return '';
+}
+
+/** ID 的嵌套版：RuoYi 的 getInfo 把部门整个挂在 dept 下（dept.deptId） */
+function pickNestedId(src: Dict | null, hosts: string[]): string {
+  if (!src) return '';
+  for (const h of hosts) {
+    const o = src[h];
+    if (o && typeof o === 'object') {
+      const v = idStr((o as Dict).deptId);
+      if (v) return v;
+    }
   }
   return '';
 }
@@ -79,6 +112,7 @@ export function useCurrentUser(): { currentUser: ComputedRef<CurrentUser> } {
     const NAME_KEYS = ['nickName', 'nickname', 'name', 'userName', 'username'];
     const AVATAR_KEYS = ['avatar', 'photo'];
     const DEPT_KEYS = ['deptName', 'departmentName'];
+    const DEPT_ID_KEYS = ['deptId'];
     const POST_KEYS = ['postName', 'positionName'];
 
     const from = (keys: string[], nested?: string) =>
@@ -89,10 +123,21 @@ export function useCurrentUser(): { currentUser: ComputedRef<CurrentUser> } {
       pick(oa, keys) ||
       (nested ? pickNested(oa, ['dept', 'department', 'post'], nested) : '');
 
+    /** ID 版取数：store → sso → oa，每级都先看顶层再看嵌套的 dept 对象 */
+    const fromId = (keys: string[]) =>
+      pickId(store, keys) ||
+      pickNestedId(store, ['dept', 'department']) ||
+      pickId(sso, keys) ||
+      pickNestedId(sso, ['dept', 'department']) ||
+      pickId(oa, keys) ||
+      pickNestedId(oa, ['dept', 'department']);
+
     return {
       name: from(NAME_KEYS),
       avatar: from(AVATAR_KEYS),
       dept: from(DEPT_KEYS, 'deptName'),
+      // 后端用户对象上部门 ID 只在顶层（deptId），嵌套 dept 对象里同名的也一并兜底
+      deptId: fromId(DEPT_ID_KEYS),
       post: from(POST_KEYS, 'postName')
     };
   });

@@ -10,16 +10,18 @@
  * 20261006-chenweihua
  * 20261216-chenweihua 用户信息(二)：个人信息卡
  * 头像 / 姓名 / 部门 / 职位取当前登录用户真实数据（useCurrentUser），
- * 单位全称取公司配置接口 /system/config/getCompanyConfig 的 companyName；
- * 文本一律按 真实数据 > config 静态值（含数据绑定快照）> 组件 mock 的顺序取，
+ * 单位全称取当前用户「真实所在的公司」：按部门 ID 沿部门树向上找 deptCategory=company 的祖先
+ * （utils/biz/userCompany），不再用 /system/config/getCompanyConfig 的第一条 —— 那是系统里配置的
+ * 第一家公司，跨公司账号会显示成别家；解析不出来就整行不渲染，不再显示设计稿假公司名。
+ * 姓名/部门/职位仍按 真实数据 > config 静态值（含数据绑定快照）> 组件 mock 的顺序取，
  * 保证 config 里显式写的 0 / '' / 空数组不会被 mock 顶掉。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchGetCompanyConfig } from '@/service/api/system/personal-setting';
 import Avatar from '../shared/Avatar.vue';
 import { resolveBizList, resolveBizValue } from '../../../core/data/bizData';
 import { useCurrentUser } from '../../../composables/biz/useCurrentUser';
+import { fetchUserCompany } from '../../../utils/biz/userCompany';
 
 /** 统计项：value 允许字符串（后端常把数字下发成 string），渲染时原样透出 */
 interface StatItem {
@@ -62,7 +64,6 @@ const MOCK = {
   name: '张小步',
   dept: '销售管理中心',
   position: '项目经理',
-  company: '中国XX集团股份有限公司广东天河支公司',
   stats: [
     { label: '待办', value: 9 },
     { label: '待阅', value: 0 },
@@ -89,24 +90,34 @@ const department = computed(() => pickText(currentUser.value.dept, 'dept', 'depa
 const position = computed(() => pickText(currentUser.value.post, 'position', 'role', MOCK.position));
 
 /**
- * 单位全称：登录用户对象上没有企业名（Api.System.User 只有 deptName），
- * 真实来源是公司配置接口 /system/config/getCompanyConfig，返回数组取首条 companyName。
- * 接口没通 / 没配置时退回 config → 设计稿 mock，卡片不会因此空一块。
+ * 单位全称：当前登录用户真实所在的公司（沿部门树向上找公司级祖先）。
+ * 20261216-chenweihua 换掉原来的 /system/config/getCompanyConfig 取法 —— 那个接口返回的是
+ * 「公司配置」列表（多公司租户每家一条），旧实现固定取第一条，跟当前用户归属无关。
+ * 取数口径：真实公司 > config 显式值（兼容数据绑定 / 旧文档）> 空；为空时整行不渲染，
+ * 设计稿的假公司名不再当兜底（宁可少一行，也不要显示成别家公司）。
  */
-const apiCompany = ref('');
-onMounted(async () => {
-  try {
-    const { data, error } = await fetchGetCompanyConfig();
-    if (error) return;
-    // 接口有两种返回形态（列表 / 单对象），这里只认 companyName，不依赖 defs 的宽类型
-    const row = (Array.isArray(data) ? data[0] : data) as { companyName?: unknown } | undefined;
-    const name = row?.companyName;
-    apiCompany.value = typeof name === 'string' ? name.trim() : '';
-  } catch {
-    // 接口异常静默兜底，不打断渲染
-  }
-});
-const company = computed(() => pickText(apiCompany.value, 'company', null, MOCK.company));
+const realCompany = ref('');
+/** 部门 ID 可能晚于挂载才水合（store 异步拉取），故监听而非只在 onMounted 取一次 */
+let companySeq = 0;
+watch(
+  () => currentUser.value.deptId,
+  async id => {
+    const seq = ++companySeq;
+    // fetchUserCompany 内部不清缓存以便重试，这里必须吃掉异常，否则异步 watch 回调会产生未捕获的 rejection
+    let name = '';
+    if (id) {
+      try {
+        name = await fetchUserCompany(id);
+      } catch {
+        name = '';
+      }
+    }
+    // 只有最后一次请求的结果能落地，避免用户切换账号时旧部门的名字覆盖新部门
+    if (seq === companySeq) realCompany.value = name;
+  },
+  { immediate: true }
+);
+const company = computed(() => realCompany.value || resolveBizValue<string>(props.config, 'company') || '');
 
 /** 部门与职位同时为空时整行不渲染，避免留一条空行 */
 const showMeta = computed(() => Boolean(department.value || position.value));
