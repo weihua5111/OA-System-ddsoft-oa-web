@@ -1307,7 +1307,12 @@ onBeforeUnmount(() => guard.abort());
 .menu-items.center-align {
   justify-content: center;
 }
-.menu-item {
+/* 20261216-chenweihua：以下四条只作用于顶部横向菜单。
+   左侧竖向菜单的 .menu-item 里是 .menu-title + .submenu 两个子节点，
+   一旦被 display:flex/align-items:center 命中，二级列表会被挤到父项右侧、
+   父项文字垂直居中，展开态就成了横排flyout而不是手风琴内联展开；
+   .menu-name 的 flex:none 也会让箭头贴着文字而不是靠右。故统一加 .menu-items 作用域。 */
+.menu-items .menu-item {
   position: relative;
   display: flex;
   align-items: center;
@@ -1315,7 +1320,7 @@ onBeforeUnmount(() => guard.abort());
   cursor: pointer;
   flex-shrink: 0;
 }
-.menu-item:hover::after {
+.menu-items .menu-item:hover::after {
   content: '';
   position: absolute;
   left: 0;
@@ -1325,12 +1330,12 @@ onBeforeUnmount(() => guard.abort());
   background: rgba(0, 0, 0, 0.03);
   pointer-events: none;
 }
-.menu-item .menu-name {
+.menu-items .menu-item .menu-name {
   flex: none;
   font-size: 14px;
   white-space: nowrap;
 }
-.menu-item .menu-arrow {
+.menu-items .menu-item .menu-arrow {
   margin-left: 4px;
   color: #999;
 }
