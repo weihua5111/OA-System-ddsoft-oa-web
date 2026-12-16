@@ -13,11 +13,12 @@
  * 20261009-chenweihua：viewer 映射抽取至 viewerRegistry.ts，
  * 新增组件只需在注册表追加一行，分发器无需改动，符合开闭原则。
  */
-import { computed, defineAsyncComponent } from 'vue';
+import { computed } from 'vue';
 import type { BusinessComponentConfig, BusinessContainerContentType } from '../../../types/business';
 import { BUSINESS_CONTAINER_CONFIG_KEYS, BUSINESS_CONTAINER_CONTENT_TYPES } from '../../../types/business';
 import PanelHeader from '../shared/PanelHeader.vue';
-import { viewerRegistry } from './viewerRegistry';
+// 20261216-chenweihua：改用带缓存的 resolveViewerComponent，避免每次 config 变化都新建异步组件定义
+import { resolveViewerComponent } from './viewerRegistry';
 
 interface Props {
   config: BusinessComponentConfig;
@@ -37,16 +38,8 @@ const props = withDefaults(defineProps<Props>(), {
   interactive: false
 });
 
-/** 从集中注册表解析对应 viewer（异步按需加载） */
-const resolvedViewer = computed(() => {
-  const loader = viewerRegistry[props.config.type];
-  if (!loader) return null;
-  return defineAsyncComponent({
-    loader,
-    delay: 0,
-    timeout: 10000
-  });
-});
+/** 从集中注册表解析对应 viewer（组件定义按 type 全局缓存，身份稳定） */
+const resolvedViewer = computed(() => resolveViewerComponent(props.config.type));
 
 /**
  * 20261009-chenweihua
@@ -70,15 +63,7 @@ const innerConfig = computed<BusinessComponentConfig>(() => {
   return { type: contentType.value, ...bucket } as BusinessComponentConfig;
 });
 
-const innerViewer = computed(() => {
-  const loader = viewerRegistry[contentType.value];
-  if (!loader) return null;
-  return defineAsyncComponent({
-    loader,
-    delay: 0,
-    timeout: 10000
-  });
-});
+const innerViewer = computed(() => resolveViewerComponent(contentType.value));
 
 /**
  * 标题栏是否渲染：必须与 PanelHeader 的 `headerVisible` 严格一致。

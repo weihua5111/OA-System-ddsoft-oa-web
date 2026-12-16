@@ -10,7 +10,7 @@
  * 4. 别名（如 calendar / calendar1 共享同一组件）通过同值多键实现，无重复 loader。
  */
 
-import type { Component } from 'vue';
+import { type Component, defineAsyncComponent } from 'vue';
 
 export type ViewerLoader = () => Promise<{ default: Component }>;
 
@@ -108,4 +108,28 @@ export const registeredTypes = new Set(Object.keys(viewerRegistry));
 /** 判断某个 type 是否已注册 */
 export function isRegistered(type: string): boolean {
   return registeredTypes.has(type);
+}
+
+/**
+ * 20261216-chenweihua
+ * type → 异步组件定义缓存。必须进程级唯一，不能每次渲染新建。
+ *
+ * 原实现在 BusinessContainerViewer 的 computed 里直接 defineAsyncComponent(loader)，
+ * 而该 computed 依赖 props.config；设置面板每次 commit 都会用新对象整体替换 config，
+ * 于是每改一个配置项就产出一个「全新的组件定义」。Vue 以组件定义判定身份，
+ * 子 viewer 会被整棵卸载重建：内部状态（已加载的菜单树、loading）清零、
+ * 异步 chunk 重新解析、菜单接口重新请求 —— 表现就是画布闪空白、配置完迟迟不显示。
+ * 缓存后同一 type 恒返回同一定义，config 变化只走正常 props 更新与 viewer 内部 watch。
+ */
+const asyncViewerCache = new Map<string, Component>();
+
+/** 取（并缓存）某类型的异步 viewer；未注册返回 null */
+export function resolveViewerComponent(type: string): Component | null {
+  if (!viewerRegistry[type]) return null;
+  let comp = asyncViewerCache.get(type);
+  if (!comp) {
+    comp = defineAsyncComponent({ loader: viewerRegistry[type], delay: 0, timeout: 10000 });
+    asyncViewerCache.set(type, comp);
+  }
+  return comp;
 }

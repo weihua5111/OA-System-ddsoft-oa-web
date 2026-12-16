@@ -115,7 +115,10 @@ async function loadMenu() {
           // 统一切到菜单管理页 / 角色授权 / MenuSelectorModal 同源的 /fe/sys/menu/getMenuByMenuType。
           url: '/fe/sys/menu/getMenuByMenuType',
           method: 'get',
-          params: { type: menuId },
+          // 20261216-chenweihua：isShow=1 对齐两个已验证的同源调用方
+          // （defaultMenu.ts 侧栏取数、MenuSelectorModal 菜单选择器）——该接口用它过滤停用菜单，
+          // 缺省时后端可能返回空列表。语义无损：buildMenuTree 本就剔除 isShow 为假的节点。
+          params: { type: menuId, isShow: 1 },
           signal
         }) as unknown as { data?: unknown; error?: unknown }
     );
@@ -132,6 +135,11 @@ async function loadMenu() {
       return;
     }
     const tree = buildMenuTree(extractMenuList(res.data));
+    if (tree.length === 0) {
+      // 请求成功但建树为空：多半是该菜单套在后台没配节点，或 menuId 不是 idStr 口径。
+      // 留一条线索，避免画布只剩空白无从判断。
+      console.warn('[MenuViewer] 菜单套无可用节点, menuId =', menuId, res.data);
+    }
     menuTree.value = tree;
     initSelection(tree);
   } catch (err) {

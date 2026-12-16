@@ -239,7 +239,8 @@ async function loadMenu() {
           // 20261216-chenweihua：与 MenuViewer 同步切到 /fe/sys/menu/getMenuByMenuType（全仓库同源路径）
           url: '/fe/sys/menu/getMenuByMenuType',
           method: 'get',
-          params: { type: menuId },
+          // 20261216-chenweihua：与 MenuViewer 同步补 isShow=1（对齐侧栏取数与 MenuSelectorModal）
+          params: { type: menuId, isShow: 1 },
           signal
         }) as unknown as { data?: unknown; error?: unknown }
     );
@@ -253,6 +254,9 @@ async function loadMenu() {
       return;
     }
     const tree = buildMenuTree(extractMenuList(res.data));
+    if (tree.length === 0) {
+      console.warn('[LayoutContainerViewer] 菜单套无可用节点, menuId =', menuId, res.data);
+    }
     menuTree.value = tree;
     applyDefault(tree);
   } catch (err) {
