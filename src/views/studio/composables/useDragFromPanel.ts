@@ -57,15 +57,34 @@ export interface CanvasDropOptions {
   onDrop: (materialKey: string, world: Point) => void;
   /** 模板投放到世界坐标（左上角）。20260923-chenweihua */
   onTemplateDrop?: (payload: { source: TemplateSource; id: string }, world: Point) => void;
-  /** 预览只读时不注册投放目标。20260923-chenweihua */
+  /**
+   * 是否允许投放（预览只读 / 本页只读时为 false）。20260923-chenweihua
+   *
+   * 20261216-chenweihua：这个开关现在会被「响应式地」反复求值，见下方 watch。
+   * 编辑器接入只读态后，readonly 会在运行中翻转（本页锁定↔解锁、协同占用↔抢占编辑权）。
+   * 以前只在挂载时判一次：从锁定页进编辑器 → 解除锁定后投放目标仍然是缺席的，
+   * 表现就是「点模板能插入、拖模板死活进不去画布」，而且刷新前无解。
+   */
   enabled?: () => boolean;
+}
+
+export interface PanelDragOptions {
+  /**
+   * 运行期判定「这一刻能不能起拖」。
+   *
+   * 20261216-chenweihua：只读页不该让用户拖。投放目标在只读时不注册（见 CanvasDropOptions.enabled），
+   * 若拖源还照常放行，用户会把组件拖到半空、松手、什么都没发生 —— 与点击插入会收到的
+   * 「页面已锁定」提示互相打脸。返回 false 时 pragmatic 直接 preventDefault 掉 dragstart，
+   * 起不了拖，视觉上就是图标不给抓手反馈。
+   */
+  canDrag?: () => boolean;
 }
 
 /**
  * 素材 + 模板共用拖源绑定。
  * 20260923-chenweihua
  */
-export function usePanelDrag() {
+export function usePanelDrag(options: PanelDragOptions = {}) {
   const cleanups = new Map<HTMLElement, () => void>();
 
   function unbind(el: HTMLElement) {
@@ -79,6 +98,8 @@ export function usePanelDrag() {
       el,
       draggable({
         element: el,
+        // 不传 canDrag 时保持 undefined，让 pragmatic 走默认放行分支
+        canDrag: options.canDrag ? () => options.canDrag!() : undefined,
         getInitialData: () =>
           source.kind === 'material'
             ? { kind: MATERIAL_KIND, materialKey: source.material.key }
@@ -109,8 +130,8 @@ export function usePanelDrag() {
 }
 
 /** @deprecated 用 usePanelDrag；保留薄封装以免旧调用方断裂。20260923-chenweihua */
-export function useMaterialDrag() {
-  const { bind: bindSource, unbind } = usePanelDrag();
+export function useMaterialDrag(options?: PanelDragOptions) {
+  const { bind: bindSource, unbind } = usePanelDrag(options);
   return {
     bind(el: HTMLElement, material: MaterialItem) {
       bindSource(el, { kind: 'material', material });
@@ -120,8 +141,8 @@ export function useMaterialDrag() {
 }
 
 /** @deprecated 用 usePanelDrag；保留薄封装。20260923-chenweihua */
-export function useTemplateDrag() {
-  const { bind: bindSource, unbind } = usePanelDrag();
+export function useTemplateDrag(options?: PanelDragOptions) {
+  const { bind: bindSource, unbind } = usePanelDrag(options);
   return {
     bind(el: HTMLElement, item: TemplateDragItem) {
       bindSource(el, { kind: 'template', item });
@@ -222,7 +243,18 @@ export function useCanvasDropTarget(options: CanvasDropOptions) {
     });
   }
 
-  watch(options.canvas, setup, { immediate: true, flush: 'post' });
+  /**
+   * 依赖同时盯住「容器元素」和「enabled 结论」，任一变化就重绑。
+   *
+   * 这里不能再写成 watch(options.canvas, ...)：canvas 是个只在挂载时变一次的 ref，
+   * enabled 翻转（锁定→解锁）根本不会触发回调，投放目标会永久缺席 ——
+   * 症状是「点模板能插入、拖模板进不去」，因为点击链路不读投放目标，拖拽链路全靠它。
+   * getter 里读 ref + 调 enabled()，两条响应式依赖都被登记，值一变就重新 setup。
+   */
+  watch(() => [options.canvas.value, options.enabled ? options.enabled() : true] as const, setup, {
+    immediate: true,
+    flush: 'post'
+  });
 
   onBeforeUnmount(() => {
     cleanup?.();

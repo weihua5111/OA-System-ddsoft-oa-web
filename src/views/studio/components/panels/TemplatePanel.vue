@@ -24,7 +24,12 @@ const viewport = useViewportStore();
 /** 分组一次算完；预设表静态，无需响应式深追踪。20260922-chenweihua */
 const uiGroups = groupUiComponentPresets();
 
-const { bind, unbind } = usePanelDrag();
+/**
+ * 只读页（本页被自己锁定 / 被他人占用 / 角色无写权限）不给起拖。
+ * 画布侧在只读时不注册投放目标，若这里还放行，就会出现「拖得起、放不下、还不报错」，
+ * 与点击插入时的「页面已锁定，无法操作，请先解锁。」提示互相矛盾。20261216-chenweihua
+ */
+const { bind, unbind } = usePanelDrag({ canDrag: () => !document.currentPageReadonly });
 
 const vTemplateDrag: ObjectDirective<HTMLElement, PanelDragSource> = {
   mounted(el, binding) {

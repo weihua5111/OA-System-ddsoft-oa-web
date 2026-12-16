@@ -84,7 +84,8 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
 
 const ui = useUiStore();
 const documentStore = useDocumentStore();
-const { bind, unbind } = useMaterialDrag();
+// 只读页不起拖：与模板面板同口径，避免「拖得起、放不下、不报错」。20261216-chenweihua
+const { bind, unbind } = useMaterialDrag({ canDrag: () => !documentStore.currentPageReadonly });
 
 /**
  * 素材页标题栏的额度读数：当前页已用 / 上限。
