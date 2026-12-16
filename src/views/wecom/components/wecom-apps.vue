@@ -415,7 +415,9 @@ function openApp(app: AppView) {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  padding: 16px 20px 0;
+  /* 20261216-chenweihua：左右内边距按用户调整 20px → 12px，与顶部栏、应用区收同一节奏；
+   * 上方 16px 保留（宣传图与节点顶部的呼吸位）。 */
+  padding: 16px 12px 0;
   /* 页面是纵向弹性容器，Banner 区不参与压缩，滚动只发生在下方 .apps-body */
   flex-shrink: 0;
 }
@@ -449,10 +451,10 @@ function openApp(app: AppView) {
 .apps-header {
   display: flex;
   align-items: center;
-  /* 20261216-chenweihua：上下内边距按用户调整从 16px 收到 4px（左右 20px 不变）。
-   * 顶部栏本身有 22px+ 的行高与下方 .apps-body 的间距，16px 会让标题区偏高、
-   * 画布里节点高度固定时挤压应用网格。 */
-  padding: 4px 20px;
+  /* 20261216-chenweihua：内边距按用户调整 —— 上下 16px → 4px、左右 20px → 12px。
+   * 顶部栏本身有 22px+ 的行高与下方 .apps-body 的间距，16px 上下会让标题区偏高、
+   * 画布里节点高度固定时挤压应用网格；左右与上方宣传图区、下方应用区对齐。 */
+  padding: 4px 12px;
   border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
   gap: 16px;
@@ -634,9 +636,9 @@ function openApp(app: AppView) {
 .apps-body {
   flex: 1;
   overflow-y: auto;
-  /* 20261216-chenweihua：上下内边距按用户调整从 16px 收到 8px（左右 20px 不变），
-   * 与顶部栏收窄到 4px 后同一节奏，节点高度固定时能多露出一行应用。 */
-  padding: 8px 20px;
+  /* 20261216-chenweihua：内边距按用户调整 —— 上下 16px → 8px、左右 20px → 12px，
+   * 与上方宣传图区、顶部栏同一条左边缘；上下收窄后节点高度固定时能多露出一行应用。 */
+  padding: 8px 12px;
 }
 
 .apps-body::-webkit-scrollbar {
