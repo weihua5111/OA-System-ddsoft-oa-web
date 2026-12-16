@@ -21,6 +21,7 @@
  */
 
 import { computed } from 'vue';
+import { hasPanelTitleContent } from './panelHeader';
 
 export interface MoreAction {
   enabled?: boolean;
@@ -267,7 +268,9 @@ const titleIcon = computed(() => {
  * 里面的 h4 只有一个空 span，白占 40 多像素。
  * 只判空串还不够：全角空格之类的空白 trim 后也应视为无内容。
  */
-const hasTitleContent = computed(() => Boolean(titleIcon.value) || props.title.trim() !== '');
+const hasTitleContent = computed(() =>
+  hasPanelTitleContent(props.title, props.config?.icon as { mode?: string; image?: string } | undefined)
+);
 
 /** 标题是否显示：总开关 + 基础开关 + 高级隐藏（titleText.mode=hidden）+ 真有内容 */
 const isTitleShown = computed(() => {

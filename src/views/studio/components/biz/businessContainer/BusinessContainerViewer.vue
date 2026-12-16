@@ -23,6 +23,7 @@ import type { ComputedRef } from 'vue';
 import type { BusinessComponentConfig, BusinessContainerContentType } from '../../../types/business';
 import { BUSINESS_CONTAINER_CONFIG_KEYS, BUSINESS_CONTAINER_CONTENT_TYPES } from '../../../types/business';
 import PanelHeader from '../shared/PanelHeader.vue';
+import { hasPanelTitleContent } from '../shared/panelHeader';
 // 20261216-chenweihua：改用带缓存的 resolveViewerComponent，避免每次 config 变化都新建异步组件定义
 // 20261216-chenweihua：【菜单】把本容器设为「显示容器」后，点菜单注入的运行态地址走 containerNav
 import { useContainerNavStore } from '../../../stores';
@@ -108,19 +109,28 @@ const innerViewer = computed(() => resolveViewerComponent(contentType.value));
  *
  *  两处判定必须同步改，否则横条消失后 body 仍会预留 46px 高度，
  *    表现为内容区顶部凭空多一块空白（hasHeader 用于 bodyHeight 计算）。
+ *
+ * 20261217-chenweihua：这条注释预警的漂移真的又踩了一次 —— PanelHeader 新增
+ * 「标题为空白串就不渲染」后，这里仍按有横条扣 46px，内容区比实际可用空间矮 46px，
+ * 表现为「页面型内容（iframe）下边不到底、还剩一块空白」。
+ * 内容判定不再手抄，改为 import shared/panelHeader 的 hasPanelTitleContent，单一真源。
  */
 const hasHeader = computed(() => {
   const cfg = props.config as Record<string, unknown>;
   // 总开关：显式 false 时整条横条不渲染（含更多按钮）
   if (cfg.showBuiltinTitle === false) return false;
   const titleMode = (cfg.titleText as { mode?: string } | undefined)?.mode;
+  // 标题文字/自定义图标至少有一个能渲染出来，横条才有存在意义
+  const titleShown =
+    titleMode !== 'hidden' &&
+    hasPanelTitleContent(cfg.title as string | undefined, cfg.icon as { mode?: string; image?: string } | undefined);
   // 2026-10-10 chenweihua：与 PanelHeader.headerMore 保持同一优先级 ——
   // config.more 存在时只看它，否则回退 builtinMore。此处若仍用「或」，
   // 会与 PanelHeader 得出不同结论（按钮没了但仍预留 46px）。
   const advMore = cfg.more as { enabled?: boolean } | undefined;
   const builtinMore = cfg.builtinMore as { enabled?: boolean } | undefined;
   const moreEnabled = advMore ? Boolean(advMore.enabled) : Boolean(builtinMore?.enabled);
-  return titleMode !== 'hidden' || moreEnabled;
+  return titleShown || moreEnabled;
 });
 
 /** 标题栏高度：自定义高度优先，否则取默认 46px（padding 12*2 + 行高 ~22 + 下边框 1） */
