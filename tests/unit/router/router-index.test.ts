@@ -33,9 +33,14 @@ describe('router/index', () => {
       expect(typeof mod.getVueRouter).toBe('function');
     });
 
-    it('getVueRouter 应该返回同一个 router 实例', async () => {
+    it('getVueRouter 应该返回同一个实例，且导出的 router 转发到它', async () => {
+      // 20261216：router 改为惰性创建，导出的是一个转发到真实例的代理，
+      // 因此不能再断言 `getVueRouter() === router`（代理对象与本就不等），
+      // 改为校验「实例唯一」+「代理读写落在同一个实例上」这两条真实契约。
       const { router, getVueRouter } = await import('@/router/index');
-      expect(getVueRouter()).toBe(router);
+      expect(getVueRouter()).toBe(getVueRouter());
+      expect(router.history).toBe(getVueRouter().history);
+      expect(router.push).toBe(getVueRouter().push);
     });
   });
 
@@ -52,11 +57,11 @@ describe('router/index', () => {
       expect(result).toBeInstanceOf(Promise);
     });
 
-    it('setupRouter 应该调用 app.use(router)', async () => {
-      const { setupRouter, router } = await import('@/router/index');
+    it('setupRouter 应该用真实例调用 app.use', async () => {
+      const { setupRouter, getVueRouter } = await import('@/router/index');
       const mockApp = { use: vi.fn() } as any;
       await setupRouter(mockApp);
-      expect(mockApp.use).toHaveBeenCalledWith(router);
+      expect(mockApp.use).toHaveBeenCalledWith(getVueRouter());
     });
 
     it('setupRouter 应该调用 createRouterGuard', async () => {
