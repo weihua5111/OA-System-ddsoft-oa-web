@@ -634,7 +634,9 @@ function openApp(app: AppView) {
 .apps-body {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 20px;
+  /* 20261216-chenweihua：上下内边距按用户调整从 16px 收到 8px（左右 20px 不变），
+   * 与顶部栏收窄到 4px 后同一节奏，节点高度固定时能多露出一行应用。 */
+  padding: 8px 20px;
 }
 
 .apps-body::-webkit-scrollbar {

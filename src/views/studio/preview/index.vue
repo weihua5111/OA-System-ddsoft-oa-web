@@ -12,11 +12,14 @@
  * / 20261008 画框钳到不小于画布，「指定高宽」填小值不再把画布缩成缩略图
  * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、RuntimeCanvas
  * 被依赖：customRoutes studio_preview
+ * 20261216-chenweihua：浏览器标签标题改为当前页面名称（原为路由 meta 的静态标题）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
+// 20261216-chenweihua：标签标题统一走该工具写入（含应用窗口的标题锁），本处不直接改 document.title
+import { setDocumentTitle } from '@/utils/document-title';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 20261215：运行态改用 RuntimeCanvas —— 只渲染 + 原型事件，不加载设计态交互层（吸附/间距/标尺/覆盖层/选择/拖拽）。
 import StudioRuntimeCanvas from '../engine/dom/RuntimeCanvas.vue';
@@ -72,6 +75,24 @@ const gatePage = computed(() => {
   return doc.pages.find(page => page.id === doc.currentPageId) ?? null;
 });
 const pageAllowed = computed(() => resolvePageAccess(gatePage.value ?? undefined) === 'open');
+
+/**
+ * 20261216-chenweihua：浏览器标签页显示当前页面名称（即左侧页面导航里那一行文字）。
+ * 全局 afterEach 只会按路由 meta 写「studio_preview」这条静态标题，拿不到页面名，
+ * 这里按 currentPageId 命中的页面补写一次。
+ * · flush:'post'：vue-router 先同步触发 afterEach、再走渲染队列，post watcher 排在 afterEach 之后，
+ *   原型内跳页（URL 换 pageId）时不会被守卫的静态标题盖回去；
+ * · 页面名为空（文档还没加载完 / 名称被清空）时不写，保留守卫已写入的标题；
+ * · 走 setDocumentTitle 而非直接改 document.title：应用宫格带 _title 打开的窗口有标题锁，
+ *   同一路由内仍应保持应用名（口径见 utils/document-title.ts）。
+ */
+watch(
+  () => gatePage.value?.name?.trim() ?? '',
+  name => {
+    if (name) setDocumentTitle(name);
+  },
+  { immediate: true, flush: 'post' }
+);
 
 /** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键）；被闸门挡住时一律不响应 */
 const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value && pageAllowed.value);
