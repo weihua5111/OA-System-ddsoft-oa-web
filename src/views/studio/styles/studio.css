@@ -1337,7 +1337,7 @@
 .studio-node__check-group.is-button {
   gap: 0;
   padding: 2px;
-  background: #f3f4f6;
+  /* 20261216-chenweihua：轨道底色移到 checkGroupStyle（节点配了容器填充时以面板为准），圆角属控件形态保留 */
   border-radius: 6px;
 }
 
@@ -1911,7 +1911,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #fff;
+  /* 20261216-chenweihua：外壳底色移到 DomNode 的 navShellStyle —— 节点配了容器填充时以面板为准 */
   box-sizing: border-box;
   pointer-events: auto;
 }
@@ -1933,10 +1933,8 @@
   margin-left: 2px;
 }
 
-.studio-node__nav.is-dark {
-  background: #111827;
-}
-
+/* 深色主题只保留文字配色；外壳底色改由 DomNode 的 navShellStyle 兜底，
+   避免铺满的导航条盖掉右侧【样式】面板配的容器背景。20261216-chenweihua */
 .studio-node__nav.is-dark .studio-node__nav-item {
   color: #9ca3af;
 }
@@ -2100,7 +2098,7 @@
   align-items: stretch;
   padding: 4px;
   border-bottom: 0;
-  background: #f3f4f6;
+  /* 20261216-chenweihua：轨道底色移到 tabsShellStyle，节点配了容器填充时以面板为准 */
   border-radius: 8px;
 }
 

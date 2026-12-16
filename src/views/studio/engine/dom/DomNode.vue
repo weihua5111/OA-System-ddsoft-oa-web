@@ -664,7 +664,22 @@ function isPathNode(): boolean {
   return false;
 }
 
-/** 自绘外壳的类型：线段与表单，不再用整块矩形冒充。20260920-chenweihua */
+/**
+ * 需要清掉节点盒背景 / 描边的类型。
+ *
+ * 20261216-chenweihua（容器外观统一交给右侧【样式】面板）：原先这里把 15 类「自绘外壳」的类型
+ * 一律清底，导致 tabs / nav / checkbox / radio / icon 在面板里配了背景、描边，画布上毫无反应
+ * ——面板显示有值但渲染拿不到，属于死配置。按新约定只保留「style.fill 已被解释成组件自身配色」
+ * 的类型，其余全部交还给节点样式：
+ *   line / divider   —— 组件本身就是那条线，没有容器概念
+ *   progress         —— fill 即轨道色（trackFill）
+ *   switch           —— 胶囊轨道自带配色，再铺一层只会露边
+ *   image / avatar   —— fill 即媒体 / 占位底色（trackFill）
+ *   tag              —— fill 即标签底色（--tag-bg），铺到容器上会把整组染色
+ *   input / textarea / select —— fill 即控件本体底色（formControlStyle）
+ * 放开的是 checkbox / radio / icon / tabs / nav 这 5 类盒子型元件；它们内部的自绘轨道
+ * （分段页签、按钮式选项组）另见 shellBg —— 节点没配填充才兜底，配了就让面板的颜色透出来。
+ */
 function isChromeNode(): boolean {
   return (
     props.node.type === 'line' ||
@@ -673,16 +688,33 @@ function isChromeNode(): boolean {
     props.node.type === 'input' ||
     props.node.type === 'textarea' ||
     props.node.type === 'select' ||
-    props.node.type === 'checkbox' ||
-    props.node.type === 'radio' ||
     props.node.type === 'switch' ||
     props.node.type === 'image' ||
     props.node.type === 'avatar' ||
-    props.node.type === 'icon' ||
-    props.node.type === 'tag' ||
-    props.node.type === 'tabs' ||
-    props.node.type === 'nav'
+    props.node.type === 'tag'
   );
+}
+
+/**
+ * 盒子型元件内部那层铺满节点盒的外壳（导航条、分段页签轨道、按钮式选项组轨道）的兜底色。
+ * 节点配了容器填充就返回空对象 —— body 上的面板底色会直接透出来；没配才补一层中性色，
+ * 否则分段 / 按钮式控件会丢轨道形状，看着像没渲染。
+ */
+function shellBg(fallback: string): Record<string, string> {
+  const fill = shapeFill();
+  return fill === 'transparent' || fill === '' ? { background: fallback } : {};
+}
+
+/** 导航条外壳底色：浅色兜白、深色主题兜深灰，两者都在节点配了填充时让位给【样式】面板 */
+function navShellStyle(): Record<string, string> {
+  const c = navChrome();
+  if (!c) return {};
+  return shellBg(c.theme === 'dark' ? '#111827' : '#ffffff');
+}
+
+/** 分段（segment）页签的轨道底色；其它形态的页签本来就没有底板，不兜色 */
+function tabsShellStyle(): Record<string, string> {
+  return tabsChrome()?.variant === 'segment' ? shellBg('#f3f4f6') : {};
 }
 
 function isCheckControl(): boolean {
@@ -2347,7 +2379,10 @@ function checkGroupStyle(): Record<string, string> {
     alignItems: vertical ? 'flex-start' : 'center',
     alignContent: 'flex-start',
     fontSize: `${sz.font}px`,
-    opacity: formDisabled() ? '0.45' : '1'
+    opacity: formDisabled() ? '0.45' : '1',
+    // 按钮式选项组的轨道底色改由这里给：studio.css 里 .is-button 不再自带 #f3f4f6，
+    // 否则节点盒的面板底色会被这层铺满的轨道盖住。20261216-chenweihua
+    ...(checkIsButton() ? shellBg('#f3f4f6') : {})
   };
 }
 
@@ -4108,6 +4143,7 @@ function onListSubEnter(index: number) {
           `is-size-${tabsChrome()!.size}`,
           { 'is-centered': tabsChrome()!.centered && tabsChrome()!.position === 'top' }
         ]"
+        :style="tabsShellStyle()"
       >
         <div v-for="(item, index) in tabsChrome()!.items" :key="index" class="studio-node__list-wrap">
           <button
@@ -4191,6 +4227,7 @@ function onListSubEnter(index: number) {
         v-else-if="navChrome()"
         class="studio-node__nav"
         :class="[`is-${navChrome()!.mode}`, `is-${navChrome()!.theme}`, { 'is-collapsed': navChrome()!.collapsed }]"
+        :style="navShellStyle()"
       >
         <div
           v-for="(item, index) in navChrome()!.items"
