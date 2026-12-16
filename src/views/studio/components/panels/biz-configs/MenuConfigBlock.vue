@@ -1120,7 +1120,8 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
         :value="contentContainerId"
         :options="containerOptions"
         clearable
-        class="small-select"
+        :consistent-menu-width="false"
+        class="mc-container-select"
         @update:value="
           v => {
             contentContainerId = v ?? '';
@@ -1152,6 +1153,26 @@ function leftMenuConfigPatch(patch: Record<string, unknown>) {
 .mc-num-input {
   width: 76px;
 }
+/* 20261217-chenweihua：「显示容器」下拉。
+ * 这一项的 label 是「容器名(节点ID)」的长文本（例：业务容器(biz_cpxmpul05u)），
+ * 面板里其它下拉用的公共 .small-select 被锁死 140px（那是按「图片填充」这类 4 字短词定的），
+ * 长名称必然被截成「业务容器(biz_c…」。故本项单独放宽到 260px，能容纳「7 字容器名 + 雪花 ID」。
+ * 之所以不用 flex:1 拉满剩余宽度：本块同时挂在 960px 设置弹窗和更窄的业务容器分栏右栏里，
+ * 拉满会让弹窗里这一个控件明显比其它行长出一截，破坏行对齐的视觉节奏。
+ * min-width:0 是给窄分栏留的退路 —— 挤不下时先收缩（框内自动省略号），
+ * 完整名称由 :consistent-menu-width="false" 的下拉弹层（按最长选项自适应）兜底。
+ *  !important 与 `.config-row >` 组合都是必需的：
+ *  全局 config-block.css 有 `.config-row > .n-select { flex: 0 0 auto !important }`，
+ *  naive-ui 又可能给 .n-select 加 min-width:max-content，普通声明压不住。 */
+.config-row > .mc-container-select {
+  width: 260px !important;
+  min-width: 0 !important;
+  flex: 0 1 260px !important;
+}
+/* 下拉弹层自适应：naive-ui 默认 width:'target'（弹层=触发框宽），
+ * 关掉 consistent-menu-width 后弹层按最长选项撑开，长名称整条可见（同 hr/attendance/schedule.vue 口径）。
+ * 副作用是弹层禁用虚拟滚动（naive-ui 内部：virtualScroll && consistentMenuWidth），
+ * 这里选项只有页面上的业务容器，数量级远不到需要虚拟滚动的程度。 */
 .mc-help-btn {
   position: absolute;
   top: -2px;
