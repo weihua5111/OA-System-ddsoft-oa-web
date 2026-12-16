@@ -164,6 +164,34 @@ export function quantizeResizeForDom(box: BoxLike, side: string, anchor: BoxLike
 }
 
 /**
+ * resize 结果的画布边界约束：逐条边独立钳位，锚定边绝不跟着动。
+ *
+ * 不能复用 clampToCanvas —— 它是「先压尺寸、再按 canvas − size 反推 left/top」的
+ * 整盒钳位，用于移动手势没问题（整盒平移），用于缩放就会把对边一起拽走：
+ * 拖右边超出画布时 width 被压小、left 被改大，松手后表现为「我只调宽，左边也跳了」。
+ * 缩放的语义是「被拖的边贴到画布边界即止，其余边原地不动」，所以这里只把
+ * left/right 钳进 [0, canvas.width]、top/bottom 钳进 [0, canvas.height]，
+ * 四边互不牵连；只要锚定边本来就在画布内（提交前都过 clampToCanvas，成立），
+ * 它就不会被改写。锚定边本来就越界的历史脏数据会被顺带收回画布内，与旧行为一致。
+ * 20261216-chenweihua
+ */
+export function clampResizeToCanvas(box: BoxLike, canvas: { width: number; height: number }): Rect {
+  if (!(canvas.width > 0) || !(canvas.height > 0)) {
+    return boxRect(box);
+  }
+  const left = Math.max(0, box.left);
+  const top = Math.max(0, box.top);
+  const right = Math.min(canvas.width, box.left + box.width);
+  const bottom = Math.min(canvas.height, box.top + box.height);
+  return {
+    left,
+    top,
+    width: Math.max(1, right - left),
+    height: Math.max(1, bottom - top)
+  };
+}
+
+/**
  * 绕指定中心旋转一个点
  *
  * 用于旋转后的节点做命中测试：把指针反向旋转到节点的未旋转坐标系里判断，

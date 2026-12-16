@@ -36,9 +36,11 @@ import { rememberFlip, rememberMove, rememberRotate } from '../../core/lastTrans
 import ColorPicker from '../commons/ColorPicker.vue';
 import GradientEditor from '../commons/GradientEditor.vue';
 import NumberField from '../commons/NumberField.vue';
+import LiveNumberField from '../commons/LiveNumberField.vue';
 import type { TokenBinding } from '../../types/token';
 import { hidesFill, hidesRadius } from '../../core/specific/read';
 import { PATTERN_PRESETS } from '../../assets/patterns';
+import DragLiveReadout from './DragLiveReadout.vue';
 import FramePresetPicker from './FramePresetPicker.vue';
 import TokenBindField from './TokenBindField.vue';
 
@@ -601,6 +603,8 @@ function toggleAspectLock() {
 
 <template>
   <div class="studio-style-panel">
+    <!-- 手势中的实时 X/Y/W/H 读数：尺寸/位置两组默认收起，展开与否都看得到。20261215 -->
+    <DragLiveReadout />
     <p v-if="view.count > 1" class="studio-panel__hint">已选中 {{ view.count }} 个对象，修改将同时应用。</p>
 
     <!-- 填充 -->
@@ -902,16 +906,20 @@ function toggleAspectLock() {
     </button>
     <template v-if="!collapsed.dimension">
       <div class="studio-prop--duo">
-        <NumberField
+        <LiveNumberField
           label="宽"
+          field="width"
+          :node-id="view.ids[0] ?? ''"
           :model-value="view.width"
           :mixed="view.widthMixed"
           :min="1"
           @commit="onDimensionCommit('width', $event)"
           @adjust="onGeomAdjust('width', $event)"
         />
-        <NumberField
+        <LiveNumberField
           label="高"
+          field="height"
+          :node-id="view.ids[0] ?? ''"
           :model-value="view.height"
           :mixed="view.heightMixed"
           :min="1"
@@ -942,15 +950,19 @@ function toggleAspectLock() {
     </button>
     <template v-if="!collapsed.position">
       <div class="studio-prop--duo">
-        <NumberField
+        <LiveNumberField
           label="X 轴"
+          field="left"
+          :node-id="view.ids[0] ?? ''"
           :model-value="view.left"
           :mixed="view.leftMixed"
           @commit="onPositionCommit('left', $event)"
           @adjust="onGeomAdjust('left', $event)"
         />
-        <NumberField
+        <LiveNumberField
           label="Y 轴"
+          field="top"
+          :node-id="view.ids[0] ?? ''"
           :model-value="view.top"
           :mixed="view.topMixed"
           @commit="onPositionCommit('top', $event)"

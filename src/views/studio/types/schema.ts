@@ -11,7 +11,7 @@
  *   3. 新增节点类型必须同时补 ComponentType、materials/ 工厂与渲染分支，缺一不可。
  */
 
-import type { ComponentDef, ComponentSetDef } from './component';
+import type { ComponentDef, ComponentSetDef, PageAccessFlags } from './component';
 import type { TokenBinding, TokenCollection } from './token';
 import type { AutoLayout, BaselineGrid, Constraints, LayoutGrid, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
@@ -490,7 +490,7 @@ export interface StudioFolder {
   sortOrder: number;
 }
 
-export interface StudioPage {
+export interface StudioPage extends PageAccessFlags {
   /** 页面独立 id（与画布 id / 项目 id 均不共用） */
   id: string;
   /** 必填：归属画布；页不能悬空（文档 17：页挂在画布下） */

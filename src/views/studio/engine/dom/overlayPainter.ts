@@ -658,9 +658,10 @@ export function drawPolyline(target: PaintTarget, pts: Point[], color: string, w
 }
 
 /**
- * 自动布局换位插入蓝线（世界坐标线段 → 屏幕像素）。
- * 颜色取对齐辅助线同色，保证与 Figma 换位反馈一致可辨。
- * 20260918-chenweihua
+ * 自动布局换位插入线（世界坐标线段 → 屏幕像素）。
+ * 用强调蓝而不是红色辅助线色：Figma 的插槽指示是蓝色，红色留给间距标注，
+ * 混成红色会和「量间距的参考线」撞色，看不出这是松手就能落进去的槽位。
+ * 20260918-chenweihua / 20261216 改蓝色口径
  */
 export function drawLayoutInsert(
   target: PaintTarget,
@@ -670,7 +671,7 @@ export function drawLayoutInsert(
   const { ctx, view, palette } = target;
   const a = worldToLocal({ x: line.x1, y: line.y1 }, view);
   const b = worldToLocal({ x: line.x2, y: line.y2 }, view);
-  ctx.strokeStyle = palette.guide;
+  ctx.strokeStyle = palette.marquee;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(crisp(a.x), crisp(a.y));
@@ -678,18 +679,18 @@ export function drawLayoutInsert(
   ctx.stroke();
 }
 
-/** 拖入自动布局容器时的高亮框（世界矩形） */
+/** 可并入的自动布局容器高亮框（世界矩形）：Figma 换父级同样是蓝色描边 + 淡蓝底 */
 export function drawLayoutDropTarget(target: PaintTarget, box: Rect): void {
   const { ctx, view, palette } = target;
   const tl = worldToLocal({ x: box.left, y: box.top }, view);
   const br = worldToLocal({ x: box.left + box.width, y: box.top + box.height }, view);
   const w = br.x - tl.x;
   const h = br.y - tl.y;
-  ctx.strokeStyle = palette.guide;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(crisp(tl.x), crisp(tl.y), Math.round(w), Math.round(h));
   ctx.fillStyle = palette.marqueeFill;
   ctx.fillRect(tl.x, tl.y, w, h);
+  ctx.strokeStyle = palette.marquee;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(crisp(tl.x), crisp(tl.y), Math.round(w), Math.round(h));
 }
 
 /**

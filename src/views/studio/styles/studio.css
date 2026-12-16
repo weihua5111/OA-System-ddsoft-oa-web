@@ -20,6 +20,7 @@
 .studio-cmd-palette,
 .studio-help-menu__panel,
 .studio-context-menu,
+.studio-prompt,
 .studio-status-pop {
   /* 尺寸令牌（文档 06 §4.2） */
   --studio-topbar-h: 48px;
@@ -253,6 +254,7 @@
 .studio-cmd-palette[data-theme='dark'],
 .studio-help-menu__panel[data-theme='dark'],
 .studio-context-menu[data-theme='dark'],
+.studio-prompt[data-theme='dark'],
 .studio-status-pop[data-theme='dark'] {
   --st-bg: #1e1e1e;
   --st-bg-canvas: #121212;
@@ -4759,6 +4761,109 @@ textarea.studio-input,
   right: calc(100% - 4px);
 }
 
+/**
+ * 单行输入弹窗内容（core/promptText.ts）：页面访问口令等短字符串录入。
+ * 挂在 naive dialog 的 content 里，靠自身 data-theme 读 --st-*（已加入上方两段令牌块）。
+ * 20261216-chenweihua
+ */
+.studio-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-prompt__input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--st-control-border);
+  border-radius: 6px;
+  color: var(--st-text);
+  background: var(--st-control-bg);
+  font: inherit;
+  font-size: var(--st-font-size-sm);
+  outline: none;
+}
+
+.studio-prompt__input:focus {
+  border-color: var(--st-accent);
+}
+
+.studio-prompt__tip {
+  margin: 0;
+  color: var(--st-text-2);
+  font-size: var(--st-font-size-xs);
+  line-height: 1.6;
+  /* 20261216-chenweihua：访问口令的提示分两段（口令作用 + 「这不是真加密」的边界声明），
+     文案里用 \n 分行。不写这条会被压成整段，风险声明就埋在文字里看不见了。 */
+  white-space: pre-line;
+}
+
+.studio-prompt__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  /* naive 的 dialog 底部留了内边距，按钮贴上来即可，不再叠加自身外边距 */
+  margin-top: 4px;
+}
+
+.studio-prompt__btn {
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--st-control-border);
+  border-radius: 6px;
+  color: var(--st-text);
+  background: var(--st-control-bg);
+  font: inherit;
+  font-size: var(--st-font-size-sm);
+  cursor: pointer;
+}
+
+.studio-prompt__btn:hover {
+  background: var(--st-bg-hover);
+}
+
+.studio-prompt__btn.is-primary {
+  border-color: transparent;
+  color: var(--st-accent-on);
+  background: var(--st-accent-solid);
+}
+
+.studio-prompt__btn.is-primary:hover {
+  background: var(--st-accent-solid);
+  opacity: 0.88;
+}
+
+/**
+ * 预览/运行态的页访问闸门（preview/PreviewAccessGate.vue）：
+ * 外壳复用 .studio-canvas__state（与加载失败态同款居中卡片），这里只补图标与错误文案。
+ * 20261216-chenweihua
+ */
+.studio-gate__line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--st-text);
+  font-size: var(--st-font-size-md);
+}
+
+.studio-gate__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  color: var(--st-warning);
+}
+
+.studio-gate__denied {
+  margin: 4px 0 0;
+  color: var(--st-danger);
+  font-size: var(--st-font-size-xs);
+}
+
 .studio-statusbar__help {
   display: inline-flex;
   flex: none;
@@ -7855,6 +7960,22 @@ button.studio-dropdown__item {
 /* 名称旁计数：跟文字一起，不顶到行尾；0 不渲染。20260922-chenweihua */
 .studio-nav__row-count {
   font-size: inherit;
+  color: var(--st-text-3);
+}
+
+/* 页行状态角标 + 隐藏灰显（右键菜单设置，20261216-chenweihua）。
+   隐藏页在编辑器列表里必须仍可点选，否则再也切不回去取消隐藏，所以只降文字层级、
+   不移除行、不禁 pointer-events；12px 图标走 --st-text-3，与行内计数同档。 */
+.studio-nav__row.is-muted .studio-nav__row-name,
+.studio-nav__row.is-muted .studio-nav__row-index {
+  color: var(--st-text-3);
+}
+
+.studio-nav__row-flag {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  font-size: 12px;
   color: var(--st-text-3);
 }
 

@@ -142,7 +142,8 @@ export const TOOL_SHORTCUTS: Record<string, StudioToolId> = {
   l: 'connector',
   f: 'frame',
   i: 'image',
-  c: 'comment',
+  // 评论入口已注释关闭（检索该关键字，同批次多处）：字面量快捷映射里的 'c' 一并撤掉。
+  // c: 'comment',
   b: 'table'
 };
 
@@ -153,7 +154,9 @@ export const TOOL_SHORTCUTS: Record<string, StudioToolId> = {
 export const TOOL_GROUPS: StudioToolId[][] = [
   ['select', 'scale', 'hand'],
   ['sticky', 'text', 'shape', 'table', 'pen', 'eraser'],
-  ['connector', 'frame', 'image', 'comment', 'laser']
+  // 评论入口已注释关闭：工具条上的评论按钮撤掉（StudioToolId 联合类型与 TOOL_ICONS 保持原样，
+  // 画布上已有的评论钉仍能正常渲染，恢复时取消本行注释即可）。
+  ['connector', 'frame', 'image', /* 'comment', */ 'laser']
 ];
 
 /** 形状名。菜单 title 用，沿用 miro 的中文标签 */

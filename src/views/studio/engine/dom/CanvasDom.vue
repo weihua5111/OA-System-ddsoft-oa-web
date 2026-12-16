@@ -22,6 +22,10 @@
  *      去改节点的 el.style 会被库随后那次渲染覆盖回来 —— 表现为「吸住了又弹开」。
  *   7. 20260924-chenweihua：Shift 移动轴向约束（D2.23）——先钉轴再吸附，松开 Shift 恢复自由。
  *   8. 20260924-chenweihua：旋转/缩放松手记 lastTransform（D2.30；纯缩放不记）。
+ *   9. 20261216-chenweihua：移动手势的布局反馈按 Figma 口径分三档 —— 同组换位（蓝线）/
+ *      整块并入别的自动布局（蓝框）/ 无反馈即刚体平移。单选与多选同一套判据，
+ *      判定对象都是「整块盒」（成员并集），预览与松手共用，不再自拟歧义规则。
+ *      具体条件见 beginReorderSession 上方注释。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -71,7 +75,7 @@ import { filterContainerQueryNodes } from '../../core/containerQueries';
 // 预览态下该 computed 抛 ReferenceError，画布显示源整条链失效（预览空白、内容与编辑不一致）。
 import { buildDataRoots } from '../../core/data/buildContext';
 import { expandRepeatsForPreview } from '../../core/data/expandRepeat';
-import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
+import { clampResizeToCanvas, quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
 import { applyAspectLockAfterResize } from '../../core/aspectLock';
 import {
   GUIDE_DELETE_NEAR_SCREEN,
@@ -111,6 +115,7 @@ import type { DragMember } from '../../stores/transient';
 import { planAltDragDuplicates } from '../../core/altDragDuplicate';
 import { requestTextEdit } from '../../core/text/intent';
 import { buildParentMap, isHitAllowedInDepth, pruneDepthStack } from '../../core/selectionDepth';
+import { collectDescendantIds } from '../../core/component/model';
 import { planCtrlSelectTarget } from '../../core/selectionOps';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import { hitCommentRoot } from '../../core/comment/pins';
@@ -149,6 +154,9 @@ import OverlayCanvas from './OverlayCanvas.vue';
 
 /** 调试模式：由外壳根据 ?debug=1 传入。关时零开销。20260922-chenweihua */
 /** 只读预览：禁投放/右键/选中变换；仍保留滚轮缩放与视口裁剪。20260922-chenweihua（P1-T27-01） */
+/** 20261216-chenweihua：编辑器侧也接了这个 prop —— 本页被自己锁定或被他人占用时呈只读禁用态，
+ *  否则会出现「横幅说不能编辑、画布照选照拖」的矛盾。各 handler 每次都重读 props.readonly，
+ *  因此运行中翻转即生效（onMounted 里的一次性接线例外，但那两条通路内部也各自判 readonly）。 */
 const props = defineProps<{
   debug?: boolean;
   readonly?: boolean;
@@ -378,7 +386,11 @@ function onEnterCropEdit(id: string, sourceIndex: number) {
 const batchDrag = useBatchDrag({
   getSelectedIds: () => [...selection.selectedIds],
   getNode: id => document.componentById.get(id) ?? null,
-  commitMany: entries => document.commitGeometries(entries),
+  // 刚体平移：选中容器的子孙节点在世界层是平铺的兄弟元素、坐标是绝对值，
+  // 且只有自动布局子树会随父回流 —— 不显式带上就会出现「容器走了、内容留在原地」。
+  // 20261216-chenweihua
+  getCarriedIds: ids => collectDescendantIds(document.orderedComponents, ids),
+  commitMany: entries => document.commitGeometries(entries, true),
   // 流内换位子项不改 zIndex：否则 layoutOrder 未写入前会污染流序（文档 07 §2.4）
   bringToFront: id => {
     const node = document.componentById.get(id);
@@ -386,11 +398,16 @@ const batchDrag = useBatchDrag({
     document.bringToFront(id);
   },
   tryAlternateCommit: ({ node, members, payload }) => {
-    // 自动布局流内 Alt = 拖出；自由节点 Alt = 拖动复制（P1-T26-01）。20260922-chenweihua
+    // 流内成组换位 / Alt 拖出布局：reorderSession 只在「整批都是同一自动布局的流内子节点」时建立
     if (reorderSession && reorderSession.draggingIds.includes(node.id)) {
       return tryCommitLayoutGesture(node, members, payload);
     }
+    // 自由节点 Alt = 拖动复制（P1-T26-01）：副本落终位、原件不动
     if (snapSuppress && tryCommitAltDuplicate(node, members, payload)) return true;
+    // Alt 的语义是「强制脱离布局」，其余档位一律不给吸进布局的反馈（与拖帧预览同一口径）；
+    // 流内子节点这时退回普通移动提交，由 commitGeometries 判定是否转 absolute。
+    if (snapSuppress) return false;
+    // 拖入别的自动布局（命中判据与预览同一口径：整块盒落进容器）
     return tryCommitLayoutGesture(node, members, payload);
   }
 });
@@ -436,11 +453,20 @@ function layoutSiblings(parentId: string, ignoreAbsolute: boolean): LayoutSiblin
 }
 
 /**
- * 起手：主对象在流内且选中成员同属该父 → 建换位会话（支持多选块）。
- * 20260919-chenweihua
+ * 换位会话 / 拖入候选的起手缓存。
+ *
+ * 移动反馈按 Figma 的口径分三档，单选与多选走的是同一套判据（差别只在整块盒的大小）：
+ *   ① 整批都是同一个自动布局的流内子节点，且整块盒仍在父级里 → 成组换位（蓝线）；
+ *   ② 整批成员都能脱离当前父级（根节点 / absolute / 自动布局的流内子节点），
+ *      且整块盒完整落进别的自动布局容器 → 并入该容器（高亮框）；
+ *   ③ 都不成立 → 没有任何布局反馈，松手按最后一帧落库（整组刚体平移）。
+ * 档位①以前只放行「单选且无子孙」，多选同父兄弟既不画蓝线也不换位，和单选行为不一致；
+ * 现在放开的前提是 reflow 已能让「被布局搬走的容器」把自由子孙一起带走（见 applyLayoutPatches）。
+ * 20261216-chenweihua
  */
 function beginReorderSession(node: ComponentSchema) {
   reorderSession = null;
+  // 选中项 + 其子孙：候选容器要排掉这一整块（子孙不能和自己的祖先互换父级）
   const selected = selection.selectedIds.includes(node.id) ? [...selection.selectedIds] : [node.id];
   beginDropCandidates(selected);
 
@@ -448,10 +474,16 @@ function beginReorderSession(node: ComponentSchema) {
   const parent = document.componentById.get(node.parentId);
   if (!parent?.autoLayout || !canReorderInParent(parent)) return;
 
+  // 成组换位要求整批成员都是这个布局的流内子节点：掺进根节点或别的父级就说不清「换位」是什么，
+  // 退回档位③的刚体平移。成员取 transient.members，和松手时 tryCommitLayoutGesture 校验的同一批。
+  const batchIds = transient.members.length > 0 ? transient.members.map(member => member.id) : selected;
   const draggingIds: string[] = [];
-  for (const id of selected) {
+  for (const id of batchIds) {
     const item = document.componentById.get(id);
-    if (!item || item.parentId !== parent.id || item.absolute || item.hidden) continue;
+    if (!item || item.parentId !== parent.id || item.absolute || item.hidden) {
+      draggingIds.length = 0;
+      break;
+    }
     draggingIds.push(id);
   }
   if (draggingIds.length === 0 || !draggingIds.includes(node.id)) return;
@@ -502,63 +534,95 @@ function beginDropCandidates(excludeIds: string | string[]) {
   dropCandidates = out;
 }
 
-/** 拖拽中更新换位蓝线或拖入高亮；Alt=逃逸预览（清蓝线） */
-function updateLayoutInsertPreview(node: ComponentSchema, payload: DragPayload) {
-  const pointer = {
-    x: payload.left + payload.width / 2,
-    y: payload.top + payload.height / 2
-  };
+/** 简单盒子（世界坐标），布局手势的判定单位 */
+type DragBox = { left: number; top: number; width: number; height: number };
 
-  // Alt：拖出布局预览 — 不显示换位线；仍可能显示拖入目标
-  if (snapSuppress && reorderSession && reorderSession.draggingIds.includes(node.id)) {
-    const dirty = transient.setLayoutInsert(null, null, null);
+/**
+ * 整块盒 = 本批成员（含主对象）按同一位移平移后的并集，单选时退化成主对象的盒子。
+ * Figma 把多选当成一个整体判定（"Drag one or more child objects and drop it into ..."），
+ * 换位、拖入、落库都看这一块，所以预览与松手必须用同一个盒子，否则会出现
+ * 「画了蓝线但松手不换位」这类说不清的歧义。
+ * 拖拽期不写 store：成员宽高取 store 的当前值（移动手势不改尺寸），
+ * 位置取 transient.members 起点 + 主对象累计位移，与 useBatchDrag 写 DOM 用的是同一个位移。
+ * 20261216-chenweihua
+ */
+function dragBounds(payload: DragPayload): DragBox {
+  const start = transient.primaryStart;
+  const members = transient.members;
+  if (!start || members.length <= 1) {
+    return { left: payload.left, top: payload.top, width: payload.width, height: payload.height };
+  }
+  const dx = payload.left - start.left;
+  const dy = payload.top - start.top;
+  let left = payload.left;
+  let top = payload.top;
+  let right = payload.left + payload.width;
+  let bottom = payload.top + payload.height;
+  for (const member of members) {
+    const node = document.componentById.get(member.id);
+    if (!node) continue;
+    const x = member.startLeft + dx;
+    const y = member.startTop + dy;
+    if (x < left) left = x;
+    if (y < top) top = y;
+    if (x + node.width > right) right = x + node.width;
+    if (y + node.height > bottom) bottom = y + node.height;
+  }
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+/** 整块盒中心：Figma 用它判断「还压不在这个 frame 上」 */
+function boxCenter(box: DragBox): { x: number; y: number } {
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+/**
+ * 拖拽中的布局反馈，档位见 beginReorderSession 的注释。
+ * Alt = 强制脱离（对应 Figma 按住 Space 绕过自动收养），按住时不给任何「吸进布局」的反馈。
+ * 20261216-chenweihua
+ */
+function updateLayoutInsertPreview(node: ComponentSchema, payload: DragPayload) {
+  const block = dragBounds(payload);
+  const center = boxCenter(block);
+  const session = reorderSession && reorderSession.draggingIds.includes(node.id) ? reorderSession : null;
+
+  // ① 同组成组换位：中心离开父级就不再画。
+  // computeLayoutInsert 的越界兜底会返回 0 / n，于是父级边缘钉着一条永远落不进去的假插槽线。
+  if (session && node.parentId === session.parentId && !snapSuppress && !isOutsideParent(center, session.parentBox)) {
+    const { insertAt, line } = computeLayoutInsert(
+      session.siblings,
+      session.draggingIds,
+      center,
+      session.layout,
+      session.parentBox
+    );
+    let dirty = transient.setLayoutInsert(line, insertAt, session.parentId);
+    if (transient.setLayoutDropTarget(null)) dirty = true;
     if (dirty) overlayRef.value?.requestDraw();
     return;
   }
 
-  if (reorderSession && reorderSession.draggingIds.includes(node.id) && node.parentId === reorderSession.parentId) {
-    const { insertAt, line } = computeLayoutInsert(
-      reorderSession.siblings,
-      reorderSession.draggingIds,
-      pointer,
-      reorderSession.layout,
-      reorderSession.parentBox
-    );
-    if (transient.setLayoutInsert(line, insertAt, reorderSession.parentId)) {
-      overlayRef.value?.requestDraw();
-    }
-    if (transient.setLayoutDropTarget(null)) overlayRef.value?.requestDraw();
-    return;
-  }
-
-  // 非流内 / absolute / 根节点：探测拖入自动布局容器（只扫起手缓存）
-  const allOutside =
-    transient.members.length > 0 &&
-    transient.members.every(m => {
-      const n = document.componentById.get(m.id);
-      return n && (!n.parentId || n.absolute);
-    });
-  if (allOutside) {
-    const targetId = hitDropCandidate(pointer);
-    if (transient.setLayoutDropTarget(targetId)) overlayRef.value?.requestDraw();
-    if (transient.setLayoutInsert(null, null, null)) overlayRef.value?.requestDraw();
-    return;
-  }
-
-  if (transient.layoutInsert || transient.layoutDropTargetId) {
-    transient.setLayoutInsert(null, null, null);
-    transient.setLayoutDropTarget(null);
-    overlayRef.value?.requestDraw();
-  }
+  // ② 并入别的自动布局：整块盒完整落进容器才算命中（比容器大就不收养）
+  const targetId = snapSuppress ? null : hitDropCandidate(block);
+  let rest = transient.setLayoutDropTarget(targetId);
+  if (transient.setLayoutInsert(null, null, null)) rest = true;
+  if (rest) overlayRef.value?.requestDraw();
 }
 
-/** 指针下最上层的拖入候选（起手已排除自身与子孙） */
-function hitDropCandidate(pointer: { x: number; y: number }): string | null {
+/**
+ * 拖入候选：被拖对象**整只落进**容器才算命中（多个候选取 z 最高，起手已排除自身、子孙与祖先）。
+ * 只看中心点会把「大画框压住容器一角」也判成拖入 —— 画框大、移动小，中心点始终留在容器里，
+ * 高亮框就像钉在按下处不跟手；松手更会把整个画框吸进自动布局重新发牌，表现为拖完跳一大截。
+ * 20261216-chenweihua
+ */
+function hitDropCandidate(box: { left: number; top: number; width: number; height: number }): string | null {
   if (!dropCandidates || dropCandidates.length === 0) return null;
+  const right = box.left + box.width;
+  const bottom = box.top + box.height;
   let bestId: string | null = null;
   let bestZ = -Infinity;
   for (const n of dropCandidates) {
-    if (pointer.x < n.left || pointer.y < n.top || pointer.x > n.left + n.width || pointer.y > n.top + n.height) {
+    if (box.left < n.left || box.top < n.top || right > n.left + n.width || bottom > n.top + n.height) {
       continue;
     }
     if (n.zIndex >= bestZ) {
@@ -608,14 +672,12 @@ function tryCommitAltDuplicate(node: ComponentSchema, members: DragMember[], pay
 
 /**
  * 松手：换位 / Alt 拖出 / 拖入布局；同槽只 markStruct 吸回 DOM。
- * 支持同父多选块换位。
- * 20260918-chenweihua / 20260919 多选
+ * 判据与 updateLayoutInsertPreview 同一口径（都以整块盒为准），预览画成什么样就落库成什么样。
+ * 20260918-chenweihua / 20260919 多选 / 20261216 Figma 口径
  */
 function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], payload: DragPayload): boolean {
-  const pointer = {
-    x: payload.left + payload.width / 2,
-    y: payload.top + payload.height / 2
-  };
+  const block = dragBounds(payload);
+  const center = boxCenter(block);
   const primaryGeometry = {
     left: payload.left,
     top: payload.top,
@@ -628,9 +690,10 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
     dy: payload.top - (transient.primaryStart?.top ?? payload.top)
   };
 
-  // Alt + 在父外 → 拖出为 absolute；仍在容器内则吸回
+  // Alt + 整块中心离开父级 → 拖出为 absolute（仍留在原父级里，等价 Figma 的 layoutPositioning=ABSOLUTE）；
+  // 中心还在父级里则按「没拖出去」处理，吸回槽位
   if (snapSuppress && reorderSession && reorderSession.draggingIds.includes(node.id)) {
-    const outside = isOutsideParent(pointer, reorderSession.parentBox);
+    const outside = isOutsideParent(center, reorderSession.parentBox);
     const ids = [...reorderSession.draggingIds];
     reorderSession = null;
     dropCandidates = null;
@@ -656,53 +719,61 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
     return true;
   }
 
-  // 拖入自动布局（成员均无父或均为 absolute）
-  const dropId = transient.layoutDropTargetId;
-  const joinIds = members
-    .map(m => document.componentById.get(m.id))
-    .filter((n): n is ComponentSchema => Boolean(n && (!n.parentId || n.absolute)))
-    .map(n => n.id);
-  if (dropId && joinIds.length === members.length) {
+  // 拖入候选要在会话缓存清掉之前算，其余分支都用这一个结果
+  const dropId = hitDropCandidate(block);
+  const session = reorderSession;
+  reorderSession = null;
+  dropCandidates = null;
+
+  // ① 同父换位（单选或多选块）：蓝线画在哪就落在哪，优先级高于并入，保证所见即所得。
+  // 批次成员必须全部在 draggingIds 内，否则退回自由移动。
+  const insertAt = transient.layoutInsertAt;
+  const parentId = transient.layoutParentId;
+  if (
+    insertAt !== null &&
+    parentId &&
+    session &&
+    node.parentId === parentId &&
+    session.draggingIds.includes(node.id) &&
+    members.every(m => session.draggingIds.includes(m.id))
+  ) {
+    const orders = layoutOrdersAfterInsertMany(session.siblings, session.draggingIds, insertAt);
+    let changed = false;
+    for (const [id, order] of Object.entries(orders)) {
+      const item = document.componentById.get(id);
+      if (item && (item.layoutOrder ?? 0) !== order) {
+        changed = true;
+        break;
+      }
+    }
+    if (changed) document.applyLayoutOrders(orders);
+    // 同槽：位置由布局重算，只需重绘把 DOM 吸回原槽位
+    else document.markStruct();
+    return true;
+  }
+
+  // ② 并入别的自动布局：整块盒完整落进容器才算命中（起手已排除自身、子孙与祖先）
+  if (dropId) {
     const parent = document.componentById.get(dropId);
     if (parent?.autoLayout && canReorderInParent(parent)) {
+      // 批次里同时选了祖先和子孙时只并顶层那几个：子孙的 parentId 仍指向祖先，自然跟着进去，
+      // 一起换父反而会把这层嵌套抹平
+      const batch = members.map(m => m.id);
+      const nested = new Set(collectDescendantIds(document.orderedComponents, batch));
+      const joinIds = batch.filter(id => !nested.has(id));
       const siblings = layoutSiblings(dropId, parent.autoLayout.ignoreAbsolute);
-      const { insertAt } = computeLayoutInsert(siblings, joinIds, pointer, parent.autoLayout, {
+      const { insertAt: at } = computeLayoutInsert(siblings, joinIds, center, parent.autoLayout, {
         left: parent.left,
         top: parent.top,
         width: parent.width,
         height: parent.height
       });
-      reorderSession = null;
-      dropCandidates = null;
-      return document.joinAutoLayout(joinIds, dropId, insertAt);
+      return document.joinAutoLayout(joinIds, dropId, at);
     }
   }
 
-  // 同父换位（单选或多选块）：批次成员必须全部在 draggingIds 内，否则退回自由移动
-  const insertAt = transient.layoutInsertAt;
-  const parentId = transient.layoutParentId;
-  const session = reorderSession;
-  reorderSession = null;
-  dropCandidates = null;
-  if (insertAt === null || !parentId || !session || node.parentId !== parentId) return false;
-  if (!session.draggingIds.includes(node.id)) return false;
-  if (members.some(m => !session.draggingIds.includes(m.id))) return false;
-
-  const orders = layoutOrdersAfterInsertMany(session.siblings, session.draggingIds, insertAt);
-  let changed = false;
-  for (const [id, order] of Object.entries(orders)) {
-    const item = document.componentById.get(id);
-    if (item && (item.layoutOrder ?? 0) !== order) {
-      changed = true;
-      break;
-    }
-  }
-  if (changed) {
-    document.applyLayoutOrders(orders);
-    return true;
-  }
-  document.markStruct();
-  return true;
+  // ③ 没有任何布局语义：交给调用方按最后一帧落库（整组刚体平移）
+  return false;
 }
 
 // 吸附（参考线 / 等间距 / 网格，见文档 09）
@@ -780,15 +851,32 @@ function syncSnapFollow() {
 
 function pageGuideHitKey(lines: { participants: string[] }[]): string {
   if (lines.length === 0 || guidesStore.pageGuides.length === 0) return '';
-  const ids = new Set(guidesStore.pageGuides.map(guide => guide.id));
+  const ids = pageGuideIdSetOf();
   const hits: string[] = [];
   for (const line of lines) {
     for (const id of line.participants) {
       if (ids.has(id)) hits.push(id);
     }
   }
+  if (hits.length === 0) return '';
   hits.sort();
   return hits.join(',');
+}
+
+/**
+ * 页面参考线 id 集合按数组引用缓存：拖拽帧里 onInvalidate 每帧都要用它比对命中，
+ * 原先每帧 new Set + map 一遍。参考线列表不常变，引用没变就直接复用。20261215
+ */
+let pageGuideIdsSrc: readonly { id: string }[] | null = null;
+let pageGuideIdsCache = new Set<string>();
+
+function pageGuideIdSetOf(): Set<string> {
+  const src = guidesStore.pageGuides;
+  if (src !== pageGuideIdsSrc) {
+    pageGuideIdsSrc = src;
+    pageGuideIdsCache = new Set(src.map(guide => guide.id));
+  }
+  return pageGuideIdsCache;
 }
 
 function requestSnapDraw() {
@@ -1274,6 +1362,8 @@ function onNodeDragStart(node: ComponentSchema) {
   batchDrag.onDragStart(node);
   beginReorderSession(node);
   beginDragSession();
+  // 新手势不许继承上一手势残留的实时盒子（面板会读它）。20261215
+  transient.setDragPreview(null);
 }
 
 /**
@@ -1343,6 +1433,14 @@ function applyDragFrame(node: ComponentSchema, payload: DragPayload) {
   }
   batchDrag.onDrag(node, payload);
   updateLayoutInsertPreview(node, payload);
+  // 面板实时回显：写主对象的实时盒子（值没变不写，见 transient.setDragPreview）。20261215
+  transient.setDragPreview({
+    id: node.id,
+    left: payload.left,
+    top: payload.top,
+    width: payload.width,
+    height: payload.height
+  });
 }
 
 function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
@@ -1360,6 +1458,8 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
   snapSession = false;
   refreshSelectionGaps();
   batchDrag.onDragEnd(node, payload);
+  // 实时盒子到此为止：松手后一律回显 store 里的最终值（endBatch 已清，这里兜底）。20261215
+  transient.setDragPreview(null);
   reorderSession = null;
   dropCandidates = null;
   overlayRef.value?.requestDraw();
@@ -1382,6 +1482,7 @@ function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
   payload.height = q.height;
   resizeStart = { left: q.left, top: q.top, width: q.width, height: q.height };
   resizeContentScale = tool.tool === 'scale';
+  transient.setDragPreview(null);
   beginResizeSession(node, resizeStart);
 }
 
@@ -1391,14 +1492,24 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
   const current: Rect = { left: payload.left, top: payload.top, width: payload.width, height: payload.height };
   const side = inferResizeSide(resizeStart, current);
   if (!side) return;
-  // 吸附前比例：equalProportion 或 Shift 临时等比时已贴近起手比。20260922-chenweihua
+  // 起手比例：等比手势要把盒子拉回这个比例。20260922-chenweihua
   const startRatio = resizeStart.width > 0 && resizeStart.height > 0 ? resizeStart.width / resizeStart.height : 0;
-  const preRatio = current.height > 0 ? current.width / current.height : Number.NaN;
-  const ratioTol = Math.max(1e-6, Math.abs(startRatio) * 0.02);
-  const keepAspect =
-    resizeContentScale ||
-    Boolean(node.aspectLock) ||
-    (startRatio > 0 && Number.isFinite(preRatio) && Math.abs(preRatio - startRatio) <= ratioTol);
+  // 等比来源：任一成立才允许动次轴，判据必须是「显式意图」，不能从尺寸反推。
+  //   ① resizeContentScale —— Scale 工具，Figma 语义，任何手柄都整体缩放；
+  //   ② node.aspectLock    —— 用户显式锁定宽高比（与 es-drager 的 equalProportion 同源）；
+  //   ③ Shift 临时等比     —— 读全局修饰键快照。
+  // 20261216-chenweihua：③原先写的是「吸附前比例是否落在起手比例 ±2% 内」的反推启发式，
+  // 这是「拖一条边、其他边也跟着动」的直接原因，错在三点：
+  //   · 边手柄天然只改一轴，比例必然偏离；偏离量在容差内（等价于拖动幅度 ≤ 该边的 2%，
+  //     126 宽即 ≤2.5px）就被误判成等比手势，于是按锁死的比例反算出次轴尺寸、且次轴以起手盒
+  //     中心对称铺开 —— 上下（或左右）两条边一起外移，松手后这个错误尺寸还被写进 store，
+  //     用户看到的是「我只是调宽，高度也变了」，多次微调累积得更多；
+  //   · 幅度越过容差判据又骤然翻转，次轴尺寸在「按比例」与「原值」之间来回弹；
+  //   · 角手柄沿对角线方向拖（Δw/w ≈ Δh/h）同样命中，没按 Shift 也被锁死比例。
+  // 锚定本身不需要我们兜：es-drager 八个手柄的锚定是对的（lib/index.es.js 的 Qe()，
+  // 按 side 只把中心推 delta/2 ⇒ 对边不动；仅 equalProportion 成立时才顺带推另一轴），
+  // 所以这里只需在手势成立时补一刀，用按键事实判定即可，不必猜尺寸。
+  const keepAspect = resizeContentScale || Boolean(node.aspectLock) || isShiftPressed();
 
   const decision = snap.resize(side, current);
   payload.left += decision.dLeft;
@@ -1424,12 +1535,32 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
     payload.width = locked.width;
     payload.height = locked.height;
   }
+  // 越界只能在松手时由整盒 clampToCanvas 兜，那会把锚定边一起拽走（拖右边超界 → left 被改）。
+  // 这里先按「逐边钳位」把被拖的边贴回画布，锚定边保持不动；于是手势里就贴边停住，
+  // 松手提交时盒子已完全在画布内，clampToCanvas 退化成空操作，不再出现「松手瞬间对边跳一下」。
+  // 20261216-chenweihua
+  const inside = clampResizeToCanvas(payload, canvasSize.value);
+  payload.left = inside.left;
+  payload.top = inside.top;
+  payload.width = inside.width;
+  payload.height = inside.height;
+  // 面板实时回显：缩放手势同样只写主对象。20261215
+  transient.setDragPreview({
+    id: node.id,
+    left: payload.left,
+    top: payload.top,
+    width: payload.width,
+    height: payload.height
+  });
 }
 
 function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
   snap.end();
   snapSession = false;
+  // 先收掉实时盒子：下面无论走 Scale 提交还是 onTransformEnd，都在同一 tick 内写回 store，
+  // 面板不会看到中间态。20261215
+  transient.setDragPreview(null);
   const start = resizeStart;
   const doContentScale = resizeContentScale;
   resizeStart = null;
@@ -1437,10 +1568,9 @@ function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
   refreshSelectionGaps();
   if (doContentScale && start) {
     // Scale：几何 + 字号/圆角/描边一次提交。20260924-chenweihua（D2.21）
-    const rect = clampToCanvas(
-      { left: payload.left, top: payload.top, width: payload.width, height: payload.height },
-      canvasSize.value
-    );
+    // 用逐边钳位而非 clampToCanvas：Scale 也是「拖哪个角就只动那个角」，对边要锚住。
+    // 20261216-chenweihua
+    const rect = clampResizeToCanvas(payload, canvasSize.value);
     const factor = scaleFactorFromBoxes(start, rect);
     document.commitScaledGeometry(node.id, { ...rect, rotate: payload.angle }, factor);
     return;
@@ -1935,14 +2065,27 @@ watch(() => document.doc?.currentPageId, pumpPeerCursor);
  * 重排一次空闲预热：提前算不改任何判定，只是把这段耗时挪出交互路径。
  * 先等文档安静：载入/换页会连着抬好几次 version，抢在中间那次预热只会拿到半份池——
  * 指纹按整池算，池一变就作废，等于白算一遍。
- * 网格吸附下没人读这份索引（标记与拖动都跳过），直接不建；已经有选区时标记路径自己会建；
- * 拖动中 / 只读画布不抢。池进缓存前会归一到规范序（见 spacingCache.canonicalPool），
+ * 网格吸附下没人读这份索引（标记与拖动都跳过），直接不建；拖动中 / 只读画布不抢。
+ * 池进缓存前会归一到规范序（见 spacingCache.canonicalPool），
  * 因此“预热时看到的池”与“起拖时的池”只差 z 序也能命中。
  * 空闲回调不取消：它最多多算一份快照，而 idle 句柄与 setTimeout 句柄不同源，误清别的定时器更亏。
  * 20261006-chenweihua
+ *
+ * 20261215：取消「已有选区就不预热」的短路，并给空闲回调加了剩余时间闸门。
+ * 原先那条短路恰好在最需要预热的场景跳过预热。实测（千节点压测页）：
+ *   拖 A 松手 → 标记路径按 exclude={A} 走**宽松键**命中（索引里 A 的坐标是旧的，0.9ms，不重建）；
+ *   紧接着改选 B → exclude 变成 {B}，A 带着新坐标回到池里，精确键/宽松键双双落空，
+ *   **同步全量重建 234~298ms**，正好砸在「点一下」那一帧。
+ * 预热按 exclude=null 建，会把精确键按当前整池几何登记上，之后改选任意节点都是 2ms 级命中。
+ * 几何没变时预热只是重算一次 O(n) 指纹并命中，不会白烧（外观类改动不再触发重建）。
+ * 空闲闸门：requestIdleCallback 的 timeout 会强行插队，一次 200ms+ 的建索引落在用户正操作时
+ * 就是一次 longtask；剩余时间不足就重排，最多 SPACING_WARM_MAX_RETRIES 次。
  */
 const SPACING_WARM_QUIET_MS = 400;
 const SPACING_WARM_TIMEOUT_MS = 1500;
+/** 空闲剩余时间低于此值就重排，不硬插一次全量建索引 */
+const SPACING_WARM_MIN_IDLE_MS = 8;
+const SPACING_WARM_MAX_RETRIES = 3;
 let spacingWarmTimer = 0;
 let spacingWarmPending = false;
 
@@ -1952,9 +2095,32 @@ function warmSpacingIndex(): void {
   // 网格吸附下没人读这份索引：标记路径直接返回，拖动的 spacingIndex 也置空。
   // 不拦就是每次文档安静下来都白烧一次全量建索引（2000 节点 ~600ms）。20261006-chenweihua
   if (prefs.prefs.snapToGrid) return;
-  // 已有选区时标记路径自己会建，不重复抢。20261006-chenweihua
-  if (selection.selectedIds.length > 0) return;
   spacingIndexOf(spacingPool(), null);
+}
+
+function runSpacingWarm(attempt: number): void {
+  const ric = (
+    globalThis as {
+      requestIdleCallback?: (
+        cb: (deadline: { timeRemaining: () => number }) => void,
+        opts?: { timeout: number }
+      ) => number;
+    }
+  ).requestIdleCallback;
+  if (typeof ric !== 'function') {
+    window.setTimeout(warmSpacingIndex, 32);
+    return;
+  }
+  ric(
+    deadline => {
+      if (deadline.timeRemaining() < SPACING_WARM_MIN_IDLE_MS && attempt < SPACING_WARM_MAX_RETRIES) {
+        runSpacingWarm(attempt + 1);
+        return;
+      }
+      warmSpacingIndex();
+    },
+    { timeout: SPACING_WARM_TIMEOUT_MS }
+  );
 }
 
 function scheduleSpacingWarm(): void {
@@ -1963,10 +2129,7 @@ function scheduleSpacingWarm(): void {
     spacingWarmTimer = 0;
     if (spacingWarmPending) return;
     spacingWarmPending = true;
-    const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
-      .requestIdleCallback;
-    if (typeof ric === 'function') ric(warmSpacingIndex, { timeout: SPACING_WARM_TIMEOUT_MS });
-    else window.setTimeout(warmSpacingIndex, 32);
+    runSpacingWarm(0);
   }, SPACING_WARM_QUIET_MS);
 }
 
@@ -2760,7 +2923,9 @@ function onPointerDown(event: PointerEvent) {
     if (hit) {
       downOnEmpty = false;
       focusComment(hit.id);
-      ui.setLeftTab('comments');
+      // 评论入口已注释关闭：左侧「评论」页签已撤下，再切过去会出现「面板打开了却没有高亮页签、
+      // 标题还回退成结构」的悬空态。只保留钉的高亮定位。
+      // ui.setLeftTab('comments');
       event.preventDefault();
       return;
     }
@@ -2986,6 +3151,58 @@ function onPanEnd() {
 
 let resizeObserver: ResizeObserver | null = null;
 
+/**
+ * 编辑态被动监听的挂/摘（内容就是原来 onMounted 尾部那一段，逐字搬过来）。
+ *
+ * 为什么要抽成函数：readonly 现在会在运行中翻转（本页锁定↔解锁、协同占用↔抢占编辑权），
+ * 而只读态刻意不挂这些监听。若只在 onMounted 判一次，就会出现
+ * 「从锁定页进编辑器 → 解锁后画布拖不动、快捷键全无反应」——监听已经少挂了一批，
+ * 而各 handler 内部的 props.readonly 判定此时全放行，等于永久缺一截交互。
+ * 20261216-chenweihua
+ */
+function bindEditListeners() {
+  const el = viewportEl.value;
+  if (!el) return;
+  el.addEventListener('pointerdown', onCanvasPointerDownCapture, true);
+  el.addEventListener('pointermove', handleViewportMove);
+  el.addEventListener('pointerleave', onViewportPointerLeave);
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('keydown', onSnapModifierKey);
+  window.addEventListener('keyup', onSnapModifierKey);
+  window.addEventListener('blur', handleWindowBlur);
+}
+
+function unbindEditListeners() {
+  const el = viewportEl.value;
+  el?.removeEventListener('pointerdown', onCanvasPointerDownCapture, true);
+  el?.removeEventListener('pointermove', handleViewportMove);
+  el?.removeEventListener('pointerleave', onViewportPointerLeave);
+  window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('keyup', handleKeyUp);
+  window.removeEventListener('keydown', onSnapModifierKey);
+  window.removeEventListener('keyup', onSnapModifierKey);
+  window.removeEventListener('blur', handleWindowBlur);
+}
+
+/** 只读结论翻转时同步换一套监听；addEventListener 同 (类型,函数,capture) 天然幂等，不会重复挂。 */
+watch(
+  () => props.readonly,
+  readonly => {
+    const el = viewportEl.value;
+    if (!el) return;
+    if (readonly) {
+      unbindEditListeners();
+      bindReadonlyHover(true);
+      return;
+    }
+    bindReadonlyHover(false);
+    bindEditListeners();
+    overlayRef.value?.requestDraw();
+    requestSnapDraw();
+  }
+);
+
 onMounted(() => {
   const el = viewportEl.value;
   if (!el) return;
@@ -3011,14 +3228,7 @@ onMounted(() => {
     bindReadonlyHover(true);
     return;
   }
-  el.addEventListener('pointerdown', onCanvasPointerDownCapture, true);
-  el.addEventListener('pointermove', handleViewportMove);
-  el.addEventListener('pointerleave', onViewportPointerLeave);
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('keyup', handleKeyUp);
-  window.addEventListener('keydown', onSnapModifierKey);
-  window.addEventListener('keyup', onSnapModifierKey);
-  window.addEventListener('blur', handleWindowBlur);
+  bindEditListeners();
   overlayRef.value?.requestDraw();
 });
 

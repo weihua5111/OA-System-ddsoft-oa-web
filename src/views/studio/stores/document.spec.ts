@@ -339,6 +339,148 @@ describe('stores/document', () => {
     expect(store.version).toBe(before + 1);
   });
 
+  it('commitGeometries：dragMove=true 保留拖拽落点，默认入口仍由自动布局重新发牌', () => {
+    // 多选/带子孙的移动是刚体平移，落点就是最终位置；
+    // 对齐 / 面板改坐标这类入口不传 dragMove，流内子节点继续由布局接管（行为不变）。
+    const store = useDocumentStore();
+    const page = createPage('p1');
+    const box = makeNode('box');
+    box.type = 'frame';
+    box.left = 100;
+    box.top = 100;
+    box.width = 400;
+    box.height = 120;
+    box.autoLayout = defaultAutoLayout('horizontal');
+    const child = makeNode('c1');
+    child.parentId = 'box';
+    child.left = 120;
+    child.top = 120;
+    child.width = 40;
+    child.height = 40;
+    page.components.push(box, child);
+    store.load({ document: makeDocument([page], page.id) });
+
+    const moved = { left: 500, top: 500, width: 40, height: 40, rotate: 0 };
+    store.commitGeometries([{ id: 'c1', geometry: moved }]);
+    expect(page.components.find(node => node.id === 'c1')?.left).not.toBe(500);
+
+    store.commitGeometries([{ id: 'c1', geometry: moved }], true);
+    const after = page.components.find(node => node.id === 'c1')!;
+    expect(after.left).toBe(500);
+    expect(after.top).toBe(500);
+    // 父级没跟着走 → 相对槽位偏移已变 → 自动转绝对定位，位置才是持久的
+    expect(after.absolute).toBe(true);
+  });
+
+  it('commitGeometries：拖出槽位才转绝对定位', () => {
+    const store = useDocumentStore();
+    const page = createPage('p1');
+    const box = makeNode('box');
+    box.type = 'frame';
+    box.left = 100;
+    box.top = 100;
+    box.width = 400;
+    box.height = 120;
+    box.autoLayout = defaultAutoLayout('horizontal');
+    const c1 = makeNode('c1');
+    c1.parentId = 'box';
+    c1.left = 120;
+    c1.top = 120;
+    c1.width = 40;
+    c1.height = 40;
+    const c2 = makeNode('c2');
+    c2.parentId = 'box';
+    c2.left = 170;
+    c2.top = 120;
+    c2.width = 40;
+    c2.height = 40;
+    page.components.push(box, c1, c2);
+    store.load({ document: makeDocument([page], page.id) });
+
+    // 只拖两个兄弟（父级不动）：相对父级偏了，各自逃逸为绝对定位，落点不被吸回
+    store.commitGeometries(
+      [
+        { id: 'c1', geometry: { left: 300, top: 260, width: 40, height: 40, rotate: 0 } },
+        { id: 'c2', geometry: { left: 360, top: 260, width: 40, height: 40, rotate: 0 } }
+      ],
+      true
+    );
+    const escaped = page.components.find(node => node.id === 'c1')!;
+    expect(escaped.absolute).toBe(true);
+    expect(escaped.left).toBe(300);
+    expect(escaped.top).toBe(260);
+    expect(page.components.find(node => node.id === 'c2')?.absolute).toBe(true);
+  });
+
+  /**
+   * Alt 拖出布局 = 逃逸为绝对定位，逃逸的容器得把自己的自由子孙一起带走：
+   * 这批子孙不参与布局发牌，reflow 的容器跟随够不着它们，漏了就是「框出去了、框里的东西没动」。
+   * 20261216-chenweihua
+   */
+  it('escapeAutoLayout：逃逸的节点带走不受布局发牌的子孙', () => {
+    const store = useDocumentStore();
+    const page = createPage('p1');
+    const box = makeNode('box');
+    box.type = 'frame';
+    box.left = 100;
+    box.top = 100;
+    box.width = 400;
+    box.height = 120;
+    box.autoLayout = defaultAutoLayout('horizontal');
+    const c1 = makeNode('c1');
+    c1.parentId = 'box';
+    c1.left = 120;
+    c1.top = 120;
+    c1.width = 80;
+    c1.height = 40;
+    const grand = makeNode('g');
+    grand.parentId = 'c1';
+    grand.left = 130;
+    grand.top = 130;
+    page.components.push(box, c1, grand);
+    store.load({ document: makeDocument([page], page.id) });
+
+    const ok = store.escapeAutoLayout({
+      id: 'c1',
+      geometry: { left: 300, top: 260, width: 80, height: 40, rotate: 0 }
+    });
+    expect(ok).toBe(true);
+    expect(page.components.find(node => node.id === 'c1')?.absolute).toBe(true);
+    expect(page.components.find(node => node.id === 'g')?.left).toBe(310);
+    expect(page.components.find(node => node.id === 'g')?.top).toBe(270);
+  });
+
+  it('commitGeometries：整组同位移时子节点不逃逸，仍由父级布局发牌', () => {
+    const store = useDocumentStore();
+    const page = createPage('p1');
+    const box = makeNode('box');
+    box.type = 'frame';
+    box.left = 100;
+    box.top = 100;
+    box.width = 400;
+    box.height = 120;
+    box.autoLayout = defaultAutoLayout('horizontal');
+    const child = makeNode('c1');
+    child.parentId = 'box';
+    child.left = 120;
+    child.top = 120;
+    child.width = 40;
+    child.height = 40;
+    page.components.push(box, child);
+    store.load({ document: makeDocument([page], page.id) });
+
+    // 容器带着子孙一起平移（刚体批次）：相对父级的偏移没变，不该改写布局语义
+    store.commitGeometries(
+      [
+        { id: 'box', geometry: { left: 160, top: 100, width: 400, height: 120, rotate: 0 } },
+        { id: 'c1', geometry: { left: 180, top: 120, width: 40, height: 40, rotate: 0 } }
+      ],
+      true
+    );
+    expect(page.components.find(node => node.id === 'c1')?.absolute).toBeFalsy();
+    expect(page.components.find(node => node.id === 'box')?.left).toBe(160);
+  });
+
   it('groupSelected 给选中项打同一个 groupId；少于两个对象不编组', () => {
     const { store, page } = pageWith(['a', 'b', 'c']);
 
@@ -1311,6 +1453,108 @@ describe('stores/document', () => {
       expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
       // 用完即清：别把「已登录」留给后面的用例（它们默认无令牌）
       setSessionToken(null);
+    });
+  });
+
+  describe('页级标记：隐藏 / 锁定 / 访问口令（20261216-chenweihua）', () => {
+    /** createPage 的第一个参数是页名，id 由 nextId 生成；用例统一从 store 回读真实 id */
+    function loadOnePage() {
+      const store = useDocumentStore();
+      store.load({ document: makeDocument([createPage('p1')]) });
+      const pageId = store.doc?.pages[0].id ?? '';
+      store.setCurrentPage(pageId);
+      return { store, pageId };
+    }
+
+    it('setPageAccessFlags 逐键生效：只传 hidden 不会顺手抹掉锁定与口令', () => {
+      const { store, pageId } = loadOnePage();
+      expect(store.setPageAccessFlags(pageId, { locked: true, accessHash: 'a'.repeat(64) })).toBe(true);
+
+      const page = () => store.doc?.pages[0];
+      expect(page()?.locked).toBe(true);
+      expect(page()?.hidden).toBeUndefined();
+      // 只改隐藏：另两键必须原地不动
+      expect(store.setPageAccessFlags(pageId, { hidden: true })).toBe(true);
+      expect(page()?.hidden).toBe(true);
+      expect(page()?.locked).toBe(true);
+      expect(page()?.accessHash).toBe('a'.repeat(64));
+    });
+
+    it('关掉标记是删键不是写 false；无变化返回 false 不标脏', () => {
+      const { store, pageId } = loadOnePage();
+      expect(store.setPageAccessFlags(pageId, { hidden: true })).toBe(true);
+      expect(store.doc?.pages[0].hidden).toBe(true);
+
+      expect(store.setPageAccessFlags(pageId, { hidden: false })).toBe(true);
+      expect('hidden' in (store.doc?.pages[0] ?? {})).toBe(false);
+      store.takeLibraryDirty();
+      // 已经是 undefined 再关一次：没有变化，不该把库标脏触发一次无谓的 PUT
+      expect(store.setPageAccessFlags(pageId, { hidden: false })).toBe(false);
+      expect(store.isLibraryDirty()).toBe(false);
+    });
+
+    it('口令传空串等价清除；标记改动会标库脏并随 libraryJson 导出', () => {
+      const { store, pageId } = loadOnePage();
+      store.setPageAccessFlags(pageId, { accessHash: 'b'.repeat(64) });
+      expect(store.isLibraryDirty()).toBe(true);
+      expect(JSON.parse(store.exportLibraryJson()).pageFlags).toEqual({ [pageId]: { accessHash: 'b'.repeat(64) } });
+
+      store.setPageAccessFlags(pageId, { accessHash: '' });
+      expect(store.doc?.pages[0].accessHash).toBeUndefined();
+      expect(JSON.parse(store.exportLibraryJson()).pageFlags).toBeUndefined();
+    });
+
+    it('锁定页拒绝可撤销写入，也不让撤销回滚覆盖内容', () => {
+      const { store, pageId } = loadOnePage();
+      store.addComponent(makeNode('n_base'));
+      const before = store.doc?.pages[0].components.length ?? 0;
+
+      store.setPageAccessFlags(pageId, { locked: true });
+      // addComponent 走 runUndoable：锁定后整条写入早退
+      store.addComponent(makeNode('n_locked_skip'));
+      expect(store.doc?.pages[0].components.map(item => item.id)).toEqual(['n_base'].slice(0, before));
+
+      // applyPageEdit 绕过 runUndoable，必须单独拦下并给出可区分的失败原因
+      const applied = store.applyPageEdit(pageId, {
+        components: [makeNode('n_undo')],
+        background: null,
+        guides: []
+      });
+      expect(applied).toBe(false);
+      expect(store.pageEditBlockedReason).toBe('readonly');
+      expect(store.doc?.pages[0].components.some(item => item.id === 'n_undo')).toBe(false);
+    });
+
+    it('currentPageReadonly 随锁定翻转，锁定页的 bringToFront 直写也被拦下', () => {
+      // 只读结论要能被 UI 直接取用（画布禁用、保存置灰都读它），
+      // 且不能只有 runUndoable 一条路被守 —— bringToFront 是拖拽回调里的直写，不走 runUndoable。
+      const { store, pageId } = loadOnePage();
+      store.addComponent(makeNode('a'));
+      store.addComponent(makeNode('b'));
+      const page = () => store.doc?.pages[0];
+      const layerOf = () => Object.fromEntries((page()?.components ?? []).map(item => [item.id, item.zIndex]));
+      expect(store.currentPageReadonly).toBe(false);
+      expect(layerOf()).toEqual({ a: 1, b: 2 });
+
+      store.setPageAccessFlags(pageId, { locked: true });
+      expect(store.currentPageReadonly).toBe(true);
+
+      const before = store.version;
+      store.bringToFront('a');
+      expect(layerOf()).toEqual({ a: 1, b: 2 });
+      // 版本不推进 = 不会因此标脏，自动保存不会被一次无效拖拽唤起
+      expect(store.version).toBe(before);
+
+      store.setPageAccessFlags(pageId, { locked: false });
+      expect(store.currentPageReadonly).toBe(false);
+    });
+
+    it('解锁后恢复可写', () => {
+      const { store, pageId } = loadOnePage();
+      store.setPageAccessFlags(pageId, { locked: true });
+      store.setPageAccessFlags(pageId, { locked: false });
+      store.addComponent(makeNode('n_after_unlock'));
+      expect(store.doc?.pages[0].components.some(item => item.id === 'n_after_unlock')).toBe(true);
     });
   });
 });

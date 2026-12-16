@@ -104,24 +104,109 @@ export function toLayoutInputs(components: readonly ComponentSchema[]): LayoutNo
   return out;
 }
 
-/** 把补丁写回节点；有任一几何变化返回 true */
-export function applyLayoutPatches(components: ComponentSchema[], patches: readonly LayoutPatch[]): boolean {
-  if (patches.length === 0) return false;
+/** 一次几何写回的记录：节点本身 + 写回前的盒子，调用方据此比对变更字段 */
+export type AppliedPatch = { node: ComponentSchema; old: { left: number; top: number; width: number; height: number } };
+
+/**
+ * 把补丁写回节点，同时把「祖先被搬走的位移」逐层补给每个子孙。
+ *
+ * 为什么必须补：solver 是自底向上递归的（先进子树定尺寸，再在父层写子项坐标 L306-312），
+ * 子项坐标用的是父层**求解前**的位置。父层随后才被它自己的父层发牌搬走，这份坐标就整体偏了 ——
+ * 表现为「嵌套自动布局的容器一换位，里面的内容原地不动」。
+ * 另一批节点（absolute 子项、非自动布局容器里的子项）solver 压根不出补丁，靠同一趟遍历平移。
+ * 两类共用一条规则：自上而下走图层树，每个节点的位移 = 自己的补丁位移 + 祖先累计位移，
+ * 子孙继承的是这个累计值，所以一层嵌套也只补一次，不会重复叠加。
+ * 20261216-chenweihua
+ */
+export function applyLayoutPatches(components: ComponentSchema[], patches: readonly LayoutPatch[]): AppliedPatch[] {
+  if (patches.length === 0) return [];
   const byId = new Map<string, ComponentSchema>();
   for (const c of components) byId.set(c.id, c);
-  let changed = false;
+  const patchById = new Map<string, LayoutPatch>();
   for (const p of patches) {
-    const node = byId.get(p.id);
-    if (!node) continue;
-    if (node.left !== p.left || node.top !== p.top || node.width !== p.width || node.height !== p.height) {
-      node.left = p.left;
-      node.top = p.top;
-      node.width = p.width;
-      node.height = p.height;
-      changed = true;
+    if (byId.has(p.id)) patchById.set(p.id, p);
+  }
+  if (patchById.size === 0) return [];
+
+  const childrenOf = buildChildrenIndex(components);
+  const applied: AppliedPatch[] = [];
+  // seen 兼当防环 + 防重复平移：图层树是 DAG，正常只会被访问一次
+  const seen = new Set<string>();
+
+  const visit = (node: ComponentSchema, dx: number, dy: number): void => {
+    if (seen.has(node.id)) return;
+    seen.add(node.id);
+    const patch = patchById.get(node.id);
+    const old = { left: node.left, top: node.top, width: node.width, height: node.height };
+    const left = (patch ? patch.left : old.left) + dx;
+    const top = (patch ? patch.top : old.top) + dy;
+    const width = patch ? patch.width : old.width;
+    const height = patch ? patch.height : old.height;
+    if (left !== old.left || top !== old.top || width !== old.width || height !== old.height) {
+      applied.push({ node, old });
+      node.left = left;
+      node.top = top;
+      node.width = width;
+      node.height = height;
+    }
+    const kids = childrenOf.get(node.id);
+    if (!kids) return;
+    // 传给子孙的只算「本层被求解器搬走的那一段」：
+    // 子项补丁是按父层求解前的位置算出来的，补的差值 = 新父位 - 旧父位；
+    // dx 是更上层已经补过的量，子孙同样继承一份，两者相加即子孙的总位移。
+    // 注意不能用 left - old.left（那会把 dx 计两次，无补丁的节点也照样翻倍）。
+    const shiftX = patch ? patch.left - old.left : 0;
+    const shiftY = patch ? patch.top - old.top : 0;
+    for (const kid of kids) visit(kid, dx + shiftX, dy + shiftY);
+  };
+
+  for (const node of components) {
+    if (!node.parentId || !byId.has(node.parentId)) visit(node, 0, 0);
+  }
+  return applied;
+}
+
+/** 父 id → 直接子节点，顺序跟 components（渲染序）一致；只在确实要下探子树时才建 */
+function buildChildrenIndex(components: readonly ComponentSchema[]): Map<string, ComponentSchema[]> {
+  const childrenOf = new Map<string, ComponentSchema[]>();
+  for (const c of components) {
+    if (!c.parentId) continue;
+    const list = childrenOf.get(c.parentId);
+    if (list) list.push(c);
+    else childrenOf.set(c.parentId, [c]);
+  }
+  return childrenOf;
+}
+
+/**
+ * 把 rootId 的整棵子树按 (dx,dy) 平移。
+ * 供「调用方直接把容器写到新位置、布局不会再给它发牌」的路子用（如拖出自动布局转 absolute）：
+ * 那条路上 solver 不出补丁，applyLayoutPatches 的容器跟随也就够不着它，只能显式带一次。
+ * 整体平移不改变相对排布，所以布局内成员一起搬也是对的，随后 reflow 会按新父位重算。
+ * 20261216-chenweihua
+ */
+export function translateDescendants(
+  components: readonly ComponentSchema[],
+  rootId: string,
+  dx: number,
+  dy: number
+): void {
+  if (dx === 0 && dy === 0) return;
+  const childrenOf = buildChildrenIndex(components);
+  if (!childrenOf.has(rootId)) return;
+  const queue: string[] = [rootId];
+  const seen = new Set<string>([rootId]);
+  while (queue.length > 0) {
+    const kids = childrenOf.get(queue.pop() as string);
+    if (!kids) continue;
+    for (const child of kids) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      child.left += dx;
+      child.top += dy;
+      if (childrenOf.has(child.id)) queue.push(child.id);
     }
   }
-  return changed;
 }
 
 /**
@@ -194,11 +279,11 @@ export function reflowFromIds(components: ComponentSchema[], seedIds: readonly s
   }
   if (slice.length === 0) return false;
 
-  const before = geometrySignature(slice);
   const patches = solveAllLayouts(toLayoutInputs(slice));
   if (patches.length === 0) return false;
-  applyLayoutPatches(components, patches);
-  return geometrySignature(slice) !== before;
+  // 容器被布局搬走时，不受发牌的自由子孙也一起平移，而那些节点可能不在 slice 里，
+  // 所以「有没有变」看写回记录，不能再拿 slice 的签名比。20261216-chenweihua
+  return applyLayoutPatches(components, patches).length > 0;
 }
 
 /**

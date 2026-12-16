@@ -83,7 +83,8 @@ export const COMMANDS: CommandDef[] = [
     shortcutId: 'rename-layer',
     keywords: ['rename', '重命名', '图层']
   },
-  { id: 'add-comment', title: '添加评论', group: 'edit', keywords: ['comment', '评论'] },
+  // 评论入口已注释关闭（检索该关键字，同批次多处）：命令面板里搜不到「评论」，也就没有第三个创建评论钉的入口。
+  // { id: 'add-comment', title: '添加评论', group: 'edit', keywords: ['comment', '评论'] },
 
   { id: 'toggle-ruler', title: '显示/隐藏标尺', group: 'view', shortcutId: 'toggle-ruler' },
   { id: 'toggle-guides', title: '显示/隐藏参考线', group: 'view', shortcutId: 'toggle-guides' },

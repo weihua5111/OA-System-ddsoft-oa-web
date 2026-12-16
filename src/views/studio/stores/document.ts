@@ -41,7 +41,8 @@ import {
   applyParentResizeConstraints,
   listDirectChildren,
   reflowFromIds,
-  stylePatchNeedsLayoutReflow
+  stylePatchNeedsLayoutReflow,
+  translateDescendants
 } from '../core/layout/reflow';
 import { companionSize } from '../core/aspectLock';
 import { planContentScale } from '../core/scaleProps';
@@ -127,6 +128,7 @@ import type {
   DataSource,
   Guide,
   NodeBindingPatch,
+  PageAccessFlags,
   PagePreviewSettings,
   StudioCanvas,
   StudioDocument,
@@ -152,7 +154,7 @@ import type { ElementLink } from '../types/link';
 import type { TokenBinding, TokenCollection, TokenType } from '../types/token';
 import type { StudioPageRecord } from '../repository/types';
 import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
-import { type DocumentHealStats, applyPageRecordContent } from '../composables/documentMapper';
+import { type DocumentHealStats, applyPageRecordContent, collectPageFlags } from '../composables/documentMapper';
 import { useHistoryStore } from './history';
 
 /** 从画布树收成 libraryJson 用的 canvasId→色 map；空则 undefined。20260923-chenweihua */
@@ -696,6 +698,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   function librarySnapshot(value: StudioDocument): ComponentLibrary {
     const canvasMap = collectCanvasWorkspaceBackground(value.canvases);
+    const pageFlags = collectPageFlags(value.pages);
     return {
       defs: cloneValue(value.componentDefs ?? []),
       sets: cloneValue(value.componentSets ?? []),
@@ -706,7 +709,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
       ...(canvasMap ? { canvasWorkspaceBackground: cloneValue(canvasMap) } : {}),
       // 项目/文档级画板背景（「全部页」那一层）；none 不写。20261006-chenweihua
-      ...(value.background && value.background.type !== 'none' ? { background: cloneValue(value.background) } : {})
+      ...(value.background && value.background.type !== 'none' ? { background: cloneValue(value.background) } : {}),
+      // 页级隐藏/锁定/口令标记：studio_page 没有对应列，随库落。20261216-chenweihua
+      ...(pageFlags ? { pageFlags } : {})
     };
   }
 
@@ -714,6 +719,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const value = doc.value;
     if (!value) return serializeLibrary({ defs: [], sets: [], tokens: [] });
     const canvasMap = collectCanvasWorkspaceBackground(value.canvases);
+    const pageFlags = collectPageFlags(value.pages);
     return serializeLibrary({
       defs: value.componentDefs ?? [],
       sets: value.componentSets ?? [],
@@ -724,7 +730,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
       ...(canvasMap ? { canvasWorkspaceBackground: canvasMap } : {}),
       // 项目/文档级画板背景（「全部页」那一层）；none 不写。20261006-chenweihua
-      ...(value.background && value.background.type !== 'none' ? { background: value.background } : {})
+      ...(value.background && value.background.type !== 'none' ? { background: value.background } : {}),
+      // 页级隐藏/锁定/口令标记：studio_page 没有对应列，随库落。20261216-chenweihua
+      ...(pageFlags ? { pageFlags } : {})
     });
   }
 
@@ -970,6 +978,46 @@ export const useDocumentStore = defineStore('studio-document', () => {
   const pageEditBlockedReason = ref<'readonly' | ''>('');
 
   /**
+   * 当前页在编辑器里是否应呈「只读禁用态」——只给 UI 出结论，不参与写入判定。
+   *
+   * 三个来源与 blockedLocal 的拦截口径一一对应：协作角色无内容写权限、本页被他人占用、本页被自己锁定。
+   * 刻意不复用 blockedLocal：它在「正在回放远程改动」时返回 false（那一次是合法写入），
+   * UI 若跟着这个瞬时值翻转，禁用态会闪。
+   * 此前 UI 拿不到这个结论，才出现「横幅说本页暂不能编辑，画布却照选照拖、保存还回『已保存到服务器』」。
+   * 20261216-chenweihua
+   */
+  const currentPageReadonly = computed(() => {
+    // 直接查 doc 而不是取 currentPage：markStruct 只换 doc 外层对象，页面实例仍是同一个引用，
+    // currentPage 重算后 Vue 判定「值没变」就不向下通知，locked 翻转会被卡在旧值上
+    // —— 症状是「锁了页，画布照样能改」，且全程不报错。同 orderedComponents 的注释。
+    const value = doc.value;
+    const page = value ? value.pages.find(item => item.id === value.currentPageId) : null;
+    if (!page) return false;
+    if (page.locked) return true;
+    if (!collabAllows(collabRole.value, 'content')) return true;
+    return isCollabPageReadonly(page.id);
+  });
+
+  /**
+   * 锁定页被拦下时的显式提示。
+   *
+   * 拦截本身早已存在（runUndoable / applyPageEdit 对 page.locked 直接早退），问题出在「静默」：
+   * 拖完松手、改完属性面板，画面看着像生效了，数据其实没动，于是反复重试也摸不着原因。
+   * 这里只补一句原因，不改任何拦截条件。
+   * 节流 1.5s：一次操作会连碰多个写入口（提交几何、面板回写、undo 步进…），
+   * 不节流就会瞬间叠出一串一模一样的提示。
+   * 20261216-chenweihua
+   */
+  let pageLockNoticeAt = 0;
+  function notifyPageLocked() {
+    const now = Date.now();
+    if (now - pageLockNoticeAt < 1500) return;
+    pageLockNoticeAt = now;
+    if (typeof window === 'undefined') return;
+    window.$message?.warning('页面已锁定，无法操作，请先解锁。');
+  }
+
+  /**
    * 可撤销写入的统一出口（文档 14）。
    * 先拍 before 快照 → 执行变更 → 拍 after → 推入 history。
    * mutate 返回 false 表示无实际改动，不入栈。
@@ -995,6 +1043,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const page = currentPage.value;
     if (!value || !page) {
       mutate();
+      return;
+    }
+    // 页锁定：本页所有可撤销写入一律不落。刻意放在 blockedLocal 之后 ——
+    // 协同只读是「别人在改」，锁定是「我自己不让改」，两者共用同一条早退通路，
+    // 但锁定不进 blockedLocal：那里还被建页/改名/排序复用，页锁了仍要能改名和解锁。
+    // 20261216-chenweihua
+    if (page.locked) {
+      notifyPageLocked();
       return;
     }
     const pageId = page.id;
@@ -1047,6 +1103,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value) return false;
     const page = value.pages.find(item => item.id === pageId);
     if (!page) return false;
+    // 锁定页同样不给回滚：理由与只读一致（调用方据此中止弹栈，条目留在原地）。20261216-chenweihua
+    if (page.locked) {
+      pageEditBlockedReason.value = 'readonly';
+      notifyPageLocked();
+      return false;
+    }
     const fromSnap = snapPage(page);
     page.components = cloneValue(snapshot.components);
     page.background = snapshot.background === null ? null : cloneValue(snapshot.background);
@@ -1595,6 +1657,45 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 设置页级访问标记（隐藏 / 锁定 / 口令摘要）。不进撤销栈 —— 与改名同属页面元数据，
+   * 混进历史栈会让「解锁」变成一次可撤销的文档写入，语义混乱。
+   *
+   * 落库走 libraryJson.pageFlags：只标库脏（markLibraryDirty），不碰 studio_page 任何列。
+   * 口令摘要由调用方算好传入，明文不进 store、不进历史、不发协同。
+   * 不发 emitCollab：标记不在页内容里，对端的 page.patch 认不下来；对端重开项目即同步。
+   * 20261216-chenweihua
+   */
+  function setPageAccessFlags(pageId: string, patch: PageAccessFlags): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const page = value.pages.find(item => item.id === pageId);
+    if (!page) return false;
+    // 逐键判定，缺键 = 不动：右键菜单是「只改一项」，若把缺省当成清空，
+    // 隐藏一页就会顺手把口令和锁定一起抹掉。20261216-chenweihua
+    const hidden = patch.hidden === undefined ? Boolean(page.hidden) : patch.hidden === true;
+    const locked = patch.locked === undefined ? Boolean(page.locked) : patch.locked === true;
+    const accessHash =
+      patch.accessHash === undefined
+        ? page.accessHash
+        : typeof patch.accessHash === 'string' && patch.accessHash
+          ? patch.accessHash
+          : undefined;
+    if (Boolean(page.hidden) === hidden && Boolean(page.locked) === locked && page.accessHash === accessHash) {
+      return false;
+    }
+    // 关掉就抹键，不留 hidden:false 这种脏字段（序列化按真值判定，留键只会白白撑大 JSON）
+    if (hidden) page.hidden = true;
+    else delete page.hidden;
+    if (locked) page.locked = true;
+    else delete page.locked;
+    if (accessHash) page.accessHash = accessHash;
+    else delete page.accessHash;
+    markStruct();
+    markLibraryDirty();
+    return true;
+  }
+
+  /**
    * 软进回收站（写 deletedAt）。画布内至少留一活跃页。不进撤销栈。
    * 20260922-chenweihua
    */
@@ -2056,6 +2157,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const page = currentPage.value;
     const node = page?.components.find(item => item.id === id);
     if (!page || !node) return;
+    // 锁定页不改层序：本函数是拖拽回调里的直接写入，不走 runUndoable，
+    // 漏了这条就会出现「页已锁定、拖动一下层序仍被改写并触发自动保存」。20261216-chenweihua
+    if (page.locked) {
+      notifyPageLocked();
+      return;
+    }
     const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), node.zIndex);
     // 已在最上层时直接返回：否则每次点选都会制造一次「有改动」，触发无意义的自动保存
     if (node.zIndex >= maxZ) return;
@@ -2236,15 +2343,24 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 与逐个调 `commitGeometry` 的区别在末尾只推进一次版本 ——
    * 等价于「整组移动只压一条历史」，也避免 N 次重渲染。
    * M8：批量写入后统一约束 + 回流一次。
+   *
+   * @param dragMove 拖拽移动批次。true 时：纯平移的流内子节点不参与回流（松手位置即最终位置），
+   *                 相对父级偏离了槽位的则自动转为绝对定位；
+   *                 默认 false，对齐 / 分布 / 方向键微移 / 右侧面板改 X/Y 仍按布局重新发牌。
+   *                 20261216-chenweihua
    */
-  function commitGeometries(entries: { id: string; geometry: ComponentGeometry }[]) {
+  function commitGeometries(entries: { id: string; geometry: ComponentGeometry }[], dragMove = false) {
     runUndoable('移动', () => {
       const page = currentPage.value;
       if (!page || entries.length === 0) return false;
+      // 20261215：原先每条 entry 要 page.components.find 三次（写前/约束/协同），k 条就是 3·k·n 次比较。
+      // 整批节点集合在本函数内不变（reflow / 约束只改几何，不增删），建一次表即可。
+      const byId = new Map<string, ComponentSchema>();
+      for (const node of page.components) byId.set(node.id, node);
       const oldBoxes = new Map<string, { left: number; top: number; width: number; height: number }>();
       let changed = false;
       for (const entry of entries) {
-        const node = page.components.find(item => item.id === entry.id);
+        const node = byId.get(entry.id);
         if (!node) continue;
         oldBoxes.set(node.id, {
           left: node.left,
@@ -2257,7 +2373,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       if (!changed) return false;
       for (const entry of entries) {
-        const node = page.components.find(item => item.id === entry.id);
+        const node = byId.get(entry.id);
         const oldBox = oldBoxes.get(entry.id);
         if (!node || !oldBox) continue;
         if (oldBox.width === node.width && oldBox.height === node.height) continue;
@@ -2271,15 +2387,61 @@ export const useDocumentStore = defineStore('studio-document', () => {
           syncFrameBreakpointId(node, normalizeBreakpoints(page.breakpoints));
         }
       }
-      reflowFromIds(
-        page.components,
-        entries.map(entry => entry.id)
-      );
+      /**
+       * 拖出槽位 = 自动转为绝对定位（与 Alt 拖出同一语义，文档 07 §2.4）。
+       * 刚体平移落库后，若某个流内子节点相对**它的直接父级**的偏移变了（父级没有跟着走同样的位移），
+       * 说明它已经不在布局发给它的位置上。不转 absolute 就会留下「数据里还在流内、画面上却在外」，
+       * 下一次该容器重排又把它吸回槽位 —— 松手那一下不跳了，改天却莫名跳一次，更难查。
+       * 只逃逸「相对父级」变了的那一层：整组一起移动时子孙与父级位移相同、相对关系没变，
+       * 继续留在流内由父级重排（结果与画面一致），布局语义不受损。
+       * 逃逸后的节点会被下面的种子过滤放行 → 作为种子向上惊动父级，父级顺势收紧余下兄弟的槽位。
+       * 20261216-chenweihua
+       */
+      const escapedIds = new Set<string>();
+      if (dragMove) {
+        for (const entry of entries) {
+          const node = byId.get(entry.id);
+          const oldBox = node ? oldBoxes.get(node.id) : undefined;
+          if (!node || !oldBox || !node.parentId || node.absolute) continue;
+          const parent = byId.get(node.parentId);
+          if (!parent || !isAutoLayoutActive(parent.autoLayout)) continue;
+          const oldParentBox = oldBoxes.get(parent.id);
+          const parentDx = oldParentBox ? parent.left - oldParentBox.left : 0;
+          const parentDy = oldParentBox ? parent.top - oldParentBox.top : 0;
+          if (node.left - oldBox.left === parentDx && node.top - oldBox.top === parentDy) continue;
+          node.absolute = true;
+          escapedIds.add(node.id);
+        }
+      }
+      /**
+       * 拖拽移动的种子必须过滤 —— 不能把整批 entry 原样丢给 reflowFromIds。
+       * dirtySubtreeIds 先按种子向下展开子树，再沿「autoLayout active 的祖先」向上冒泡求解，
+       * 于是「只是把流内子节点平移了一下」也会惊动父级布局，把它刚拖到的位置重新吸回槽位，
+       * 表现就是：拖动过程一切正常，松手瞬间有几个组件跳了一下。
+       * 对这类节点来说，位置是布局的**输出**而不是输入，本就不该反过来触发求解。
+       * 仍然要进种子的是：改了尺寸的节点（父级 hug/最小尺寸依赖它）、
+       * 以及位置不被任何活动布局接管的节点（绝对定位子节点 / 无活动布局父级）。
+       * 其它入口（对齐 / 面板改坐标）沿用旧语义，由布局重新发牌，不受这里影响。
+       * 20261216-chenweihua
+       */
+      const reflowSeeds: string[] = [];
+      for (const entry of entries) {
+        const node = byId.get(entry.id);
+        if (!node) continue;
+        if (dragMove) {
+          const oldBox = oldBoxes.get(entry.id);
+          const resized = !oldBox || oldBox.width !== node.width || oldBox.height !== node.height;
+          const parent = node.parentId ? byId.get(node.parentId) : null;
+          if (!resized && parent && isAutoLayoutActive(parent.autoLayout) && !node.absolute) continue;
+        }
+        reflowSeeds.push(entry.id);
+      }
+      reflowFromIds(page.components, reflowSeeds);
       touchMainsContaining(entries.map(entry => entry.id));
       syncConnectors(page.components, new Set(entries.map(entry => entry.id)));
       markStruct();
       for (const entry of entries) {
-        const node = page.components.find(item => item.id === entry.id);
+        const node = byId.get(entry.id);
         if (!node) continue;
         emitCollab('node.patch', page.id, {
           id: node.id,
@@ -2289,6 +2451,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
             width: node.width,
             height: node.height,
             rotate: node.rotate,
+            // 新转的绝对定位要一起下发，否则对端仍把它当流内成员，下次回流又吸回槽位
+            ...(escapedIds.has(node.id) ? { absolute: true } : {}),
             ...(node.responsive ? { responsive: node.responsive } : {})
           }
         });
@@ -2465,8 +2629,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
       for (const entry of list) {
         const node = page.components.find(item => item.id === entry.id);
         if (!node) continue;
+        // 逃逸后布局不再给这个节点发牌，容器跟随那条路够不着它，自由子孙只能在这里显式带走
+        const dx = entry.geometry.left - node.left;
+        const dy = entry.geometry.top - node.top;
         node.absolute = true;
         Object.assign(node, entry.geometry);
+        translateDescendants(page.components, node.id, dx, dy);
         changed = true;
       }
       if (!changed) return false;
@@ -5330,6 +5498,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value) return;
     const page = value.pages.find(item => item.id === value.currentPageId);
     if (!page) return;
+    // 断点是页级字段（随页落库），锁定页同样不给切。20261216-chenweihua
+    if (page.locked) {
+      notifyPageLocked();
+      return;
+    }
     const list = normalizeBreakpoints(page.breakpoints);
     if (!page.breakpoints?.length) page.breakpoints = cloneValue(list);
     if (!breakpointId) {
@@ -5534,9 +5707,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     geometryVersion,
     appearanceVersion,
     libraryVersion,
-    // 20261006-chenweihua：原先导出 blockedLocal 是打算给 UI 做禁用态用的，
-    // 但全仓零调用 —— 权限判定归store 是本项目既定范式（见 role 机制），
-    // UI 不做权限判断。零引用的导出只会扩大 API 面，等真有需求再加。
+    // 20261006-chenweihua：原先导出 blockedLocal 是打算给 UI 做禁用态用的，但全仓零调用 ——
+    // 权限判定归 store 是本项目既定范式（见 role 机制），UI 不做权限判断。
+    // 20261216-chenweihua：现在确实有 UI 需求了，导出的也不是判定函数而是「当前页只读」这个结论，
+    // 规则仍留在 store 内（blockedLocal 保持不导出），UI 只消费结论出禁用态。
+    currentPageReadonly,
     pageEditBlockedReason,
     componentNotice,
     pageRevisions,
@@ -5577,6 +5752,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     upsertTrashCanvas,
     addPage,
     renamePage,
+    setPageAccessFlags,
     removePage,
     softDeletePages,
     restorePages,

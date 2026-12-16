@@ -13,7 +13,8 @@ import {
   geometrySignature,
   reflowFromIds,
   reflowPage,
-  stylePatchNeedsLayoutReflow
+  stylePatchNeedsLayoutReflow,
+  translateDescendants
 } from './reflow';
 
 describe('stylePatchNeedsLayoutReflow', () => {
@@ -231,5 +232,92 @@ describe('reflowFromIds 脏子树', () => {
     expect(reflowFromIds(nodes, ['c'])).toBe(true);
     expect(nodes.find(n => n.id === 'm')?.width).toBe(30);
     expect(nodes.find(n => n.id === 'o')?.width).toBe(30);
+  });
+});
+
+/**
+ * 容器被布局搬走时，布局管不到的子孙必须跟着走（Figma：图层动了内容必然动）。
+ * 换位 / 并入别的布局都会让容器整体位移，漏掉这一跳就表现为「拖一个画框过去，框里的东西留在原地」。
+ * 20261216-chenweihua
+ */
+describe('reflowFromIds 容器跟随', () => {
+  it('容器被发牌搬走，absolute 子孙与其后代按同位移跟移', () => {
+    const outer = defaultAutoLayout('horizontal');
+    outer.gap = 0;
+    const inner = defaultAutoLayout('horizontal');
+    inner.gap = 0;
+    const nodes = [
+      makeNode({ id: 'p', left: 0, top: 0, width: 300, height: 40, autoLayout: outer }),
+      makeNode({
+        id: 'c',
+        parentId: 'p',
+        left: 99,
+        top: 0,
+        width: 80,
+        height: 20,
+        zIndex: 1,
+        autoLayout: inner
+      }),
+      makeNode({ id: 'x', parentId: 'c', left: 120, top: 5, width: 10, height: 10, absolute: true, zIndex: 2 }),
+      makeNode({ id: 'y', parentId: 'x', left: 122, top: 8, width: 4, height: 4, zIndex: 3 })
+    ];
+    expect(reflowFromIds(nodes, ['c'])).toBe(true);
+    expect(nodes.find(n => n.id === 'c')?.left).toBe(0);
+    expect(nodes.find(n => n.id === 'x')?.left).toBe(21);
+    expect(nodes.find(n => n.id === 'x')?.top).toBe(5);
+    expect(nodes.find(n => n.id === 'y')?.left).toBe(23);
+    expect(nodes.find(n => n.id === 'y')?.top).toBe(8);
+  });
+
+  it('流内子孙另有补丁时以补丁为准，不叠加容器位移', () => {
+    const outer = defaultAutoLayout('horizontal');
+    outer.gap = 0;
+    const inner = defaultAutoLayout('horizontal');
+    inner.gap = 0;
+    const nodes = [
+      makeNode({ id: 'p', left: 0, top: 0, width: 300, height: 40, autoLayout: outer }),
+      makeNode({
+        id: 'c',
+        parentId: 'p',
+        left: 99,
+        top: 0,
+        width: 40,
+        height: 20,
+        zIndex: 1,
+        autoLayout: inner
+      }),
+      makeNode({ id: 'x', parentId: 'c', left: 120, top: 0, width: 20, height: 20, zIndex: 2 })
+    ];
+    expect(reflowFromIds(nodes, ['c'])).toBe(true);
+    expect(nodes.find(n => n.id === 'c')?.left).toBe(0);
+    // 求解器给 x 的是绝对坐标（贴 c 的左沿 = 0），不该再被容器的位移二次平移
+    expect(nodes.find(n => n.id === 'x')?.left).toBe(0);
+  });
+});
+
+describe('translateDescendants', () => {
+  it('整棵子树同位移，根自身与非后代不动', () => {
+    const nodes = [
+      makeNode({ id: 'r', left: 0, top: 0, width: 40, height: 40 }),
+      makeNode({ id: 'a', parentId: 'r', left: 10, top: 10, width: 10, height: 10 }),
+      makeNode({ id: 'b', parentId: 'a', left: 12, top: 12, width: 5, height: 5 }),
+      makeNode({ id: 's', left: 100, top: 100, width: 10, height: 10 })
+    ];
+    translateDescendants(nodes, 'r', 30, -20);
+    expect(nodes[0].left).toBe(0);
+    expect(nodes[1].left).toBe(40);
+    expect(nodes[1].top).toBe(-10);
+    expect(nodes[2].left).toBe(42);
+    expect(nodes[2].top).toBe(-8);
+    expect(nodes[3].left).toBe(100);
+  });
+
+  it('零位移 / 无子树 / 节点不存在都不改数据', () => {
+    const nodes = [makeNode({ id: 'r' }), makeNode({ id: 'a', parentId: 'r', left: 10 })];
+    translateDescendants(nodes, 'r', 0, 0);
+    translateDescendants(nodes, 'a', 5, 5);
+    translateDescendants(nodes, 'missing', 5, 5);
+    expect(nodes[0].left).toBe(0);
+    expect(nodes[1].left).toBe(10);
   });
 });

@@ -49,6 +49,48 @@ export function collectSubtree(components: readonly ComponentSchema[], rootId: s
   return out;
 }
 
+/**
+ * 选中集的「未列出的子孙」id（rootIds 自身不返回，多层子孙全部递归展开）。
+ *
+ * 为什么需要它：画布是平铺渲染（每个节点都是世界层的兄弟元素、left/top 存的是世界坐标），
+ * 而 store 里只有「自动布局子树」会在父级几何变化时回流（reflowFromIds → dirtySubtreeIds
+ * 只沿 autoLayout active 的祖先走）。于是移动一个容器时，它的普通（自由/绝对定位）子节点
+ * 一个都不会跟着动 —— 多选拖动就表现为「不是一起移动，内容被甩在原地」。
+ * 批量移动必须把这一层子孙也带上，才是刚体平移。
+ *
+ * 复杂度：一次建 children 表 + BFS，O(n)，每次拖拽起手只算一遍。
+ * seen 初始含 rootIds，既保证不重复返回已选中的节点，也顺带兜住脏数据里的父子环。
+ * 20261216-chenweihua
+ */
+export function collectDescendantIds(components: readonly ComponentSchema[], rootIds: readonly string[]): string[] {
+  if (rootIds.length === 0) return [];
+  const byParent = new Map<string, string[]>();
+  let hasChild = false;
+  for (const c of components) {
+    if (!c.parentId) continue;
+    hasChild = true;
+    const list = byParent.get(c.parentId);
+    if (list) list.push(c.id);
+    else byParent.set(c.parentId, [c.id]);
+  }
+  // 整页没有任何父子关系：无需 BFS，直接给空数组（最常见的自由画布零开销）
+  if (!hasChild) return [];
+  const seen = new Set<string>(rootIds);
+  const out: string[] = [];
+  const stack = [...rootIds];
+  while (stack.length > 0) {
+    const kids = byParent.get(stack.pop() as string);
+    if (!kids) continue;
+    for (const kid of kids) {
+      if (seen.has(kid)) continue;
+      seen.add(kid);
+      out.push(kid);
+      stack.push(kid);
+    }
+  }
+  return out;
+}
+
 /** 深拷贝节点（去掉实例字段，避免主树污染） */
 export function cloneNodePlain(node: ComponentSchema): ComponentSchema {
   const copy = cloneValue(node);

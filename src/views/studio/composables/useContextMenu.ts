@@ -108,7 +108,8 @@ function buildEmptyItems(): ContextMenuItem[] {
       icon: 'i-lucide-pen-tool',
       dividerBefore: true
     },
-    { id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square', dividerBefore: true },
+    // 评论入口已注释关闭（检索该关键字，同批次多处）：画布空白右键的「添加评论」。
+    // { id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square', dividerBefore: true },
     {
       id: 'toggle-ruler',
       label: prefs.prefs.rulerVisible ? '隐藏标尺' : '显示标尺',
@@ -688,7 +689,8 @@ function buildNodeItems(): ContextMenuItem[] {
       chord: chordOf('mindmap-child')
     });
   }
-  items.unshift({ id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square' });
+  // 评论入口已注释关闭（检索该关键字，同批次多处）：节点右键菜单首位的「添加评论」。
+  // items.unshift({ id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square' });
   return items;
 }
 

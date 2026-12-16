@@ -61,6 +61,22 @@ export interface InstanceFields {
   overrides?: Record<string, Record<string, unknown>>;
 }
 
+/**
+ * 页级访问标记（页面列表右键设置，types/schema 的 StudioPage 复用同一形状）。
+ *
+ * 为什么不进 PageContent：页列表在懒加载下只是「元数据壳」（contentReady=false 不拉内容），
+ * 标记藏在 content 里会让未水合的页读不到状态，灰显/锁图标时有时无。
+ * 随 libraryJson.pageFlags 落库，打开项目即齐。20261216-chenweihua
+ */
+export interface PageAccessFlags {
+  /** 隐藏：预览/运行态进不去；编辑器列表仍保留入口（灰显），否则无法再取消隐藏。 */
+  hidden?: boolean;
+  /** 锁定：本页禁止一切内容写入（增删改、拖动、撤销重做一律早退）。 */
+  locked?: boolean;
+  /** 访问口令摘要：SHA-256 十六进制小写；非空 = 预览/运行进入本页需先输出口令。 */
+  accessHash?: string;
+}
+
 /** 项目级组件库（落 libraryJson） */
 export interface ComponentLibrary {
   defs: ComponentDef[];
@@ -95,6 +111,11 @@ export interface ComponentLibrary {
    * studio_project 表没有独立列，随 libraryJson 落库。有才写。20261006-chenweihua
    */
   background?: CanvasBackground;
+  /**
+   * 页级访问标记：pageId → 隐藏 / 锁定 / 口令摘要。有才写。
+   * 键与 canvasWorkspaceBackground 同例（项目级映射，不占 studio_page 列）。20261216-chenweihua
+   */
+  pageFlags?: Record<string, PageAccessFlags>;
 }
 
 export function emptyComponentLibrary(): ComponentLibrary {

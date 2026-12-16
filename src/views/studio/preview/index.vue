@@ -10,7 +10,7 @@
  * 20260922-chenweihua（P1-T27-01）/ 20260923 纯画布 + 永久页链 + 预览设置
  * / 20261002 视口固定 100%（详见 applyPreviewViewport）
  * / 20261008 画框钳到不小于画布，「指定高宽」填小值不再把画布缩成缩略图
- * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、CanvasDom readonly
+ * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、RuntimeCanvas
  * 被依赖：customRoutes studio_preview
  */
 
@@ -18,7 +18,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } f
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
-import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
+// 20261215：运行态改用 RuntimeCanvas —— 只渲染 + 原型事件，不加载设计态交互层（吸附/间距/标尺/覆盖层/选择/拖拽）。
+import StudioRuntimeCanvas from '../engine/dom/RuntimeCanvas.vue';
+import { resolvePageAccess } from '../core/pageAccess';
 import { usePreviewSession } from '../composables/usePreviewSession';
 import { usePresentMode } from '../composables/usePresentMode';
 import { usePrototypeRuntime } from '../composables/usePrototypeRuntime';
@@ -33,6 +35,7 @@ import { setPreferencesReadonly } from '../stores/prefs';
 // 20261022-chenweihua：预览页同样没有订阅深浅色来源，auto 时恒为亮色；
 // 与列表页 / 编辑器页统一接入宿主应用主题跟随（理由见 useHostTheme.ts）。
 import { useHostTheme } from '../composables/useHostTheme';
+import PreviewAccessGate from './PreviewAccessGate.vue';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioPreview' });
@@ -58,8 +61,20 @@ const pageId = computed(() => {
 const { loading, errorText, reload } = usePreviewSession(projectId, pageId);
 const { presenting } = usePresentMode();
 
-/** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键） */
-const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value);
+/**
+ * 页级访问闸门（隐藏 / 口令）：认 currentPageId 对应的页 —— URL 直达、原型 navigate 跳页
+ * 都会经过这里，不必在 usePrototypeRuntime 里另插一道拦截。
+ * 20261216-chenweihua
+ */
+const gatePage = computed(() => {
+  const doc = docStore.doc;
+  if (!doc) return null;
+  return doc.pages.find(page => page.id === doc.currentPageId) ?? null;
+});
+const pageAllowed = computed(() => resolvePageAccess(gatePage.value ?? undefined) === 'open');
+
+/** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键）；被闸门挡住时一律不响应 */
+const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value && pageAllowed.value);
 const {
   onNodeClick,
   onNodeHover,
@@ -338,6 +353,11 @@ onBeforeUnmount(() => {
         <p>{{ errorText }}</p>
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
+      <!--
+        页被隐藏或口令未通过时不渲染画布，只出闸门卡片：
+        画布 DOM 里带着隐藏页的文案与结构，留着它就等于没拦。20261216-chenweihua
+      -->
+      <PreviewAccessGate v-else-if="!loading && !pageAllowed" :page="gatePage" />
       <div v-else-if="!loading" ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
         <div
           v-if="fromLayerHtml"
@@ -347,8 +367,7 @@ onBeforeUnmount(() => {
           v-html="sanitizeRichTextHtml(fromLayerHtml)"
         />
         <div class="studio-preview-fx studio-preview-fx--to" :style="pageFxToStyle ?? undefined">
-          <StudioCanvasDom
-            readonly
+          <StudioRuntimeCanvas
             @prototype-click="onPrototypeClick"
             @prototype-hover="onPrototypeHover"
             @prototype-long-press="onPrototypeLongPress"

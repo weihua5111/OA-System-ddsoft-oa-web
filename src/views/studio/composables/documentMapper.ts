@@ -26,6 +26,7 @@ import type {
 import type {
   CanvasBackground,
   ComponentSchema,
+  PageAccessFlags,
   PageContent,
   StudioCanvas,
   StudioDocument,
@@ -259,6 +260,48 @@ function applyCanvasWorkspaceBackground(canvases: StudioCanvas[], canvasBgMap?: 
 }
 
 /**
+ * 页 → libraryJson.pageFlags 的一项；三项全空返回 undefined（不落库）。
+ * 20261216-chenweihua
+ */
+export function toPageFlagEntry(page: StudioPage): PageAccessFlags | undefined {
+  if (!page.hidden && !page.locked && !page.accessHash) return undefined;
+  return {
+    ...(page.hidden === true ? { hidden: true } : {}),
+    ...(page.locked === true ? { locked: true } : {}),
+    ...(page.accessHash ? { accessHash: page.accessHash } : {})
+  };
+}
+
+/**
+ * 扁平页列表 → pageId → 标记映射；无标记返回 undefined（序列化时不写字段）。
+ * 认 value.pages 而非 canvas 树：老文档的 canvas 树由 ensureDocumentCanvasTree 现造，
+ * pages 才是两端共用的同一批对象引用。20261216-chenweihua
+ */
+export function collectPageFlags(pages: StudioPage[]): Record<string, PageAccessFlags> | undefined {
+  let out: Record<string, PageAccessFlags> | null = null;
+  for (const page of pages) {
+    const entry = toPageFlagEntry(page);
+    if (entry) (out ??= {})[page.id] = entry;
+  }
+  return out ?? undefined;
+}
+
+/**
+ * libraryJson.pageFlags → 灌回页对象（隐藏/锁定/口令）。
+ * 页记录本身没有这些列，只能从项目库回来；缺键不动（页对象默认 undefined）。20261216-chenweihua
+ */
+function applyPageFlags(pages: StudioPage[], flags?: Record<string, PageAccessFlags>): void {
+  if (!flags) return;
+  for (const page of pages) {
+    const flag = flags[page.id];
+    if (!flag) continue;
+    if (flag.hidden) page.hidden = true;
+    if (flag.locked) page.locked = true;
+    if (flag.accessHash) page.accessHash = flag.accessHash;
+  }
+}
+
+/**
  * libraryJson → StudioDocument 的 library 字段（有才挂，避免旧文档读默认、不回写）。
  * 20261001-chenweihua: 从 toDocument 拆出，降低主函数圈复杂度。
  */
@@ -376,6 +419,8 @@ export function toDocument(project: StudioProjectRecord, options: ToDocumentOpti
   const library = parseLibrary(project.libraryJson);
   // 画布级非画布底色：从 libraryJson map 灌回各 canvas。20260923-chenweihua
   applyCanvasWorkspaceBackground(canvases, library.canvasWorkspaceBackground);
+  // 页级隐藏/锁定/口令标记随项目库回来（studio_page 无对应列）。20261216-chenweihua
+  applyPageFlags(pages, library.pageFlags);
 
   const doc: StudioDocument = {
     id: project.id,

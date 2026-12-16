@@ -48,6 +48,8 @@ const props = defineProps<{
   textOverflowLintOpen?: boolean;
   /** 质量检查面板是否打开（P2-T37-01） */
   qualityPanelOpen?: boolean;
+  /** 本页只读（自锁 / 被他人占用 / 角色无写权限）：保存按钮出禁用态。20261216-chenweihua */
+  saveDisabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -374,7 +376,18 @@ function cancelRename() {
         预览
       </button>
 
-      <button v-st-tip="'立即保存到服务器'" type="button" class="studio-text-btn" @click="emit('save')">
+      <!--
+        20261216-chenweihua：只读页（自锁 / 被他人占用 / 角色无写权限）要出禁用态。
+        此前按钮永远可点，而写入在 store 里被静默拦掉、脏标记压根没置上，
+        于是点保存反而回一句「已保存到服务器」，与「本页暂不能编辑」的横幅互相打脸。
+      -->
+      <button
+        v-st-tip="saveDisabled ? '本页只读，无法保存（请先解锁，或等待对方释放编辑权）' : '立即保存到服务器'"
+        type="button"
+        class="studio-text-btn"
+        :disabled="saveDisabled"
+        @click="emit('save')"
+      >
         <span class="i-lucide-save" />
         保存
       </button>

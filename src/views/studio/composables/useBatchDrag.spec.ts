@@ -1,5 +1,5 @@
 /**
- * useBatchDrag 的置顶时机：按下不置顶、真拖动才置顶。
+ * useBatchDrag 的置顶时机与刚体平移提交。
  * 回归「右键→排列设好层级，点一下别处层级就被顶掉」——
  * 旧实现把选中即置顶挂在 drag-start（es-drager 在按下左键即触发），
  * 纯点击也会抬 zIndex。修复后置顶推迟到第一次真实位移。
@@ -8,6 +8,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentSchema } from '../types';
+import type { ComponentGeometry } from '../stores/document';
 import { type DragPayload, useBatchDrag } from './useBatchDrag';
 
 function makeNode(id: string, extra: Partial<ComponentSchema> = {}): ComponentSchema {
@@ -103,5 +104,69 @@ describe('useBatchDrag 置顶时机', () => {
     drag.onDragStart(node);
     drag.onDrag(node, payloadOf(node, 2, 0));
     expect(bringToFront).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * 20261216-chenweihua：多选/带子孙的移动必须是刚体平移。
+ * 回归「拖动过程一切正常，松手瞬间有几个组件跳了一下」——
+ * 位移整批不落库（被布局替代提交接管）或只提交选中节点（子孙被丢下）都会造成跳位。
+ */
+describe('useBatchDrag 整组刚体平移', () => {
+  let box: ComponentSchema;
+  let kid: ComponentSchema;
+  let commitMany: Mock<(entries: { id: string; geometry: ComponentGeometry }[]) => void>;
+
+  function build(tryAlternateCommit?: () => boolean) {
+    box = makeNode('box');
+    kid = makeNode('kid', { parentId: 'box', left: 110, top: 110, width: 40, height: 20 });
+    commitMany = vi.fn<(entries: { id: string; geometry: ComponentGeometry }[]) => void>();
+    return useBatchDrag({
+      getSelectedIds: () => ['box'],
+      getNode: id => (id === 'box' ? box : id === 'kid' ? kid : null),
+      commitMany,
+      bringToFront: () => {},
+      getCarriedIds: ids => (ids.includes('box') ? ['kid'] : []),
+      tryAlternateCommit
+    });
+  }
+
+  it('子孙按「起始 + 累计位移」一并提交，落点即最终位置', () => {
+    const drag = build();
+    drag.onDragStart(box);
+    drag.onDrag(box, payloadOf(box, 30, -10));
+    drag.onDragEnd(box, payloadOf(box, 30, -10));
+
+    const entries = commitMany.mock.calls[0]?.[0] ?? [];
+    expect(entries.find(entry => entry.id === 'box')?.geometry).toEqual({
+      left: 130,
+      top: 90,
+      width: 80,
+      height: 60,
+      rotate: 0
+    });
+    expect(entries.find(entry => entry.id === 'kid')?.geometry).toEqual({
+      left: 140,
+      top: 100,
+      width: 40,
+      height: 20,
+      rotate: 0
+    });
+  });
+
+  it('替代提交返回 false（刚体批次）→ 几何照常落库', () => {
+    const drag = build(() => false);
+    drag.onDragStart(box);
+    drag.onDrag(box, payloadOf(box, 30, -10));
+    drag.onDragEnd(box, payloadOf(box, 30, -10));
+    expect(commitMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('替代提交接管（单选换位/吸收）→ 本批几何不再提交，避免双重位移', () => {
+    const drag = build(() => true);
+    drag.onDragStart(box);
+    drag.onDrag(box, payloadOf(box, 30, -10));
+    drag.onDragEnd(box, payloadOf(box, 30, -10));
+    expect(commitMany).not.toHaveBeenCalled();
   });
 });

@@ -61,7 +61,9 @@ const emit = defineEmits<{
 const AssetsPanel = defineAsyncComponent(() => import('./panels/AssetsPanel.vue'));
 const PluginPanel = defineAsyncComponent(() => import('./panels/PluginPanel.vue'));
 const TemplatePanel = defineAsyncComponent(() => import('./panels/TemplatePanel.vue'));
-const CommentPanel = defineAsyncComponent(() => import('./panels/CommentPanel.vue'));
+// 评论入口已注释关闭（同 TABS 里的 'comments' 一项）：面板没有渲染点，异步组件也不必再注册。
+// 恢复时连同下面模板里的 CommentPanel 分支一起取消注释即可。20261216-chenweihua
+// const CommentPanel = defineAsyncComponent(() => import('./panels/CommentPanel.vue'));
 const VersionPanel = defineAsyncComponent(() => import('./panels/VersionPanel.vue'));
 const AIAssistantPanel = defineAsyncComponent(() => import('./panels/AIAssistantPanel.vue'));
 const StudioAiConfigDialog = defineAsyncComponent(() => import('./StudioAiConfigDialog.vue'));
@@ -71,7 +73,10 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
   { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
   { value: 'assets', label: '资产', icon: 'i-lucide-folder-open', hint: '' },
   { value: 'templates', label: '模板', icon: 'i-lucide-layout-template', hint: '' },
-  { value: 'comments', label: '评论', icon: 'i-lucide-message-square', hint: '' },
+  // 评论入口已注释关闭（检索该关键字，同批次多处）：
+  // 页签按钮一撤，评论面板就没有入口了。LeftPanelTab 联合类型与 prefs 校验刻意保持原样，
+  // 恢复时取消本行注释即可，老数据里的评论钉 / leftTab='comments' 偏好都还在。
+  // { value: 'comments', label: '评论', icon: 'i-lucide-message-square', hint: '' },
   { value: 'versions', label: '版本', icon: 'i-lucide-clock', hint: '' },
   { value: 'plugins', label: '插件', icon: 'i-lucide-puzzle', hint: '' },
   { value: 'ai', label: 'AI 助手', icon: 'i-lucide-sparkles', hint: '' }
@@ -201,6 +206,20 @@ function isCollapsed(category: MaterialCategory): boolean {
 function onSelectTab(value: LeftPanelTab) {
   emit('update:activeTab', value);
 }
+
+/**
+ * 评论入口已注释关闭：偏好里可能残留 leftTab='comments'（旧版本存过），
+ * 那样内容区一个分支都命中不到、页签栏也没有高亮项，看着像左侧面板坏了。
+ * 这里把它纠回「结构」；走 emit 而不是就地改 props，是让父级顺手写回偏好，刷新后不再复发。
+ * 20261216-chenweihua
+ */
+watch(
+  () => props.activeTab,
+  value => {
+    if (!TABS.some(tab => tab.value === value)) emit('update:activeTab', 'structure');
+  },
+  { immediate: true }
+);
 
 /**
  * 20260929-chenweihua：结构导航器的分组标题条（「画布」那行）也当浮动拖位把手。
@@ -368,7 +387,8 @@ function onAiConfigSaved() {
 
           <AssetsPanel v-else-if="activeTab === 'assets'" :search-open="searchOpenOf('assets')" />
           <TemplatePanel v-else-if="activeTab === 'templates'" />
-          <CommentPanel v-else-if="activeTab === 'comments'" />
+          <!-- 评论入口已注释关闭：见上方 TABS 的说明（activeTab 已被纠回 structure，这里不会再命中）。20261216-chenweihua -->
+          <!-- <CommentPanel v-else-if="activeTab === 'comments'" /> -->
           <VersionPanel v-else-if="activeTab === 'versions'" />
           <PluginPanel v-else-if="activeTab === 'plugins'" />
           <AIAssistantPanel v-else-if="activeTab === 'ai'" ref="aiPanelRef" />

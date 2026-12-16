@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boxRect,
   clamp,
+  clampResizeToCanvas,
   normalizeRect,
   quantizeBoxForDom,
   quantizeResizeForDom,
@@ -277,5 +278,60 @@ describe('quantizeResizeForDom', () => {
     expect(q.top + q.height).toBe(150);
     expect(q.left).toBe(0);
     expect(q.width).toBe(10);
+  });
+});
+
+describe('clampResizeToCanvas', () => {
+  const canvas = { width: 400, height: 800 };
+
+  it('完全在画布内时原样返回（不产生任何边偏移）', () => {
+    expect(clampResizeToCanvas({ left: 10, top: 20, width: 100, height: 50 }, canvas)).toEqual({
+      left: 10,
+      top: 20,
+      width: 100,
+      height: 50
+    });
+  });
+
+  it('拖右边超界只贴右缘，left / 纵向边不动', () => {
+    // clampToCanvas 在这里会把 left 拽成 400-300=100，即「调宽却把左边也搬走」
+    const q = clampResizeToCanvas({ left: 200, top: 20, width: 300, height: 50 }, canvas);
+    expect(q.left).toBe(200);
+    expect(q.top).toBe(20);
+    expect(q.height).toBe(50);
+    expect(q.left + q.width).toBe(400);
+  });
+
+  it('拖底边超出只贴下缘，上缘与横向边不动', () => {
+    const q = clampResizeToCanvas({ left: 30, top: 700, width: 60, height: 200 }, canvas);
+    expect(q.left).toBe(30);
+    expect(q.width).toBe(60);
+    expect(q.top).toBe(700);
+    expect(q.top + q.height).toBe(800);
+  });
+
+  it('拖左上角越界时贴回 0，右下角锚点保持', () => {
+    const q = clampResizeToCanvas({ left: -40, top: -25, width: 140, height: 125 }, canvas);
+    expect(q.left).toBe(0);
+    expect(q.top).toBe(0);
+    expect(q.left + q.width).toBe(100);
+    expect(q.top + q.height).toBe(100);
+  });
+
+  it('拖左边把对边留在原位（右缘即锚点）', () => {
+    const q = clampResizeToCanvas({ left: -10, top: 0, width: 110, height: 10 }, canvas);
+    expect(q.left).toBe(0);
+    expect(q.left + q.width).toBe(100);
+    expect(q.top).toBe(0);
+    expect(q.height).toBe(10);
+  });
+
+  it('画布尺寸缺失时不改几何，避免把手势结果压成 1px', () => {
+    expect(clampResizeToCanvas({ left: 5, top: 6, width: 7, height: 8 }, { width: 0, height: 0 })).toEqual({
+      left: 5,
+      top: 6,
+      width: 7,
+      height: 8
+    });
   });
 });

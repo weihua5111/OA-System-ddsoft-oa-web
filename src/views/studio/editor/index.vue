@@ -48,6 +48,7 @@ import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
 import CollabLockHint from '../components/CollabLockHint.vue';
+import PageLockHint from '../components/PageLockHint.vue';
 // 帮助菜单保持静态导入：它会在状态栏无条件渲染一个可见按钮，
 // 异步化会让按钮首帧缺失、出现后才撑开状态栏，属于可见行为变化。
 import HelpMenu from '../components/HelpMenu.vue';
@@ -64,7 +65,8 @@ import {
 } from '../core/selectionOps';
 import { buildInheritMap, inheritOf } from '../core/lockHideInherit';
 import { materialTypeLabel } from '../materials';
-import { focusComment } from '../core/comment/focus';
+// 评论入口已注释关闭：唯一的调用点（命令 add-comment）已撤下，这个 import 留着会被 eslint 判未使用。
+// import { focusComment } from '../core/comment/focus';
 import {
   useClipboardStore,
   useDocumentStore,
@@ -188,6 +190,22 @@ const { enabled: studioDebug } = useStudioDebug();
 
 /** 画布世界根：性能面板 DOM 计数只扫这一棵树。20260922-chenweihua */
 const canvasWorldEl = computed(() => canvasDomRef.value?.getWorldEl?.() ?? null);
+
+/**
+ * 本页是否只读（自锁 / 被他人占用 / 角色无写权限），结论取自 store。
+ * 同时驱动三处禁用态：画布交互、工具条保存按钮、手动保存。20261216-chenweihua
+ */
+const pageReadonly = computed(() => document.currentPageReadonly);
+
+/**
+ * 进入只读时清掉选中：锁到来前若已选中，缩放手柄会留在画布上，
+ * 看着像「还能改」，而任何写入又都被拦住 —— 正是「让人编辑了却不生效」的矛盾感来源。
+ * 清空选中后只剩浏览，语义与顶部横幅一致。退出只读不主动重选（无从知道该选谁）。
+ * 20261216-chenweihua
+ */
+watch(pageReadonly, readonly => {
+  if (readonly) selection.clear();
+});
 
 const { snapshot: perfSnapshot, markRender } = usePerfPanel({
   enabled: perfPanelOpen,
@@ -1293,14 +1311,16 @@ function runSelectionCommand(id: string): boolean {
     case 'edit-table':
       requestTableEdit();
       return true;
-    case 'add-comment': {
-      const pinId = document.addCommentPin(contextMenu.worldX.value, contextMenu.worldY.value);
-      if (pinId) {
-        focusComment(pinId);
-        ui.setLeftTab('comments');
-      }
-      return true;
-    }
+    // 评论入口已注释关闭（检索该关键字，同批次多处）：命令面板与右键菜单的「添加评论」项已一并撤下，
+    // 留着这里也无人派发；恢复时按同一关键字检索，把各处注释一并取消。
+    // case 'add-comment': {
+    //   const pinId = document.addCommentPin(contextMenu.worldX.value, contextMenu.worldY.value);
+    //   if (pinId) {
+    //     focusComment(pinId);
+    //     ui.setLeftTab('comments');
+    //   }
+    //   return true;
+    // }
     default:
       return false;
   }
@@ -1365,7 +1385,8 @@ function bindToolHandlers(): Record<string, ShortcutHandler> {
     'frame',
     'image',
     'laser',
-    'comment',
+    // 评论入口已注释关闭：不给 comment 工具注册快捷键（裸键 C 因此落空，不会再进到评论态）。
+    // 'comment',
     'table'
   ];
   const map: Record<string, ShortcutHandler> = {};
@@ -1548,6 +1569,17 @@ function backToHome() {
  * 失败也一并提示（文案取 saveErrorText），底栏红色「保存失败」仍保留，作为可点重试的常驻入口。
  */
 async function saveNow() {
+  /**
+   * 只读页先拦下来，不能让它走到「已保存到服务器」。
+   * 真实成因：写入在 store 里被静默拦下，脏标记压根没置上，flushToServer 因此无事可做返回 true，
+   * 于是按钮点下去反而报成功 —— 用户以为改动已落库，实际一条都没发出去。
+   * 按钮已禁用，这条守卫是给 Ctrl+S 兜底的（快捷键不经按钮 disabled）。
+   * 20261216-chenweihua
+   */
+  if (pageReadonly.value) {
+    window.$message?.warning('本页为只读，无法保存（请先解锁，或等待对方释放编辑权）。');
+    return;
+  }
   const ok = await flushToServer();
   if (ok) {
     window.$message?.success('已保存到服务器');
@@ -1654,6 +1686,7 @@ function toggleBrowserFullscreen() {
         :naming-lint-open="namingLintOpen"
         :text-overflow-lint-open="textOverflowLintOpen"
         :quality-panel-open="qualityPanelOpen"
+        :save-disabled="pageReadonly"
         @update:theme="prefs.setTheme($event)"
         @back="backToHome"
         @rename="name => renameProject(name).catch(() => undefined)"
@@ -1712,6 +1745,8 @@ function toggleBrowserFullscreen() {
             <!-- 20261009-chenweihua：偏好同步已改为强制后台优先，不再弹窗让用户选择 -->
             <!-- 本页被他人占用，协同编辑停用：一次只让一个人改，提示刷新查看最新。20261006-chenweihua -->
             <CollabLockHint :page-id="document.doc?.currentPageId ?? ''" />
+            <!-- 本页被自己锁定：与协同占用是两回事，各出一条横幅说明各自的缘由。20261216-chenweihua -->
+            <PageLockHint />
             <p v-if="noticeText" class="studio-canvas__notice" role="status">
               <span class="i-lucide-info" />
               {{ noticeText }}
@@ -1735,7 +1770,15 @@ function toggleBrowserFullscreen() {
             </p>
             <StudioErrorBoundary title="画布遇到问题">
               <RulerArea>
-                <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" />
+                <!--
+                  只读结论由 store 给出（自锁 / 本页被他人占用 / 角色无写权限）。
+                  20261216-chenweihua：这里此前一直没传 readonly —— store 里的写入守卫是有的，
+                  但画布照样能选中、能拖出手柄，保存还回「已保存到服务器」，
+                  与顶部「本页暂不能编辑」的横幅互相打脸。CanvasDom 内部 34 处只读门禁
+                  （选中、投放、变换、es-drager 启停、覆盖层绘制）都是读 props 的反应式判断，
+                  所以锁随时到来 / 随时解除都能即时生效，不需要重建画布。
+                -->
+                <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" :readonly="pageReadonly" />
               </RulerArea>
               <Minimap />
               <CollabPresence />

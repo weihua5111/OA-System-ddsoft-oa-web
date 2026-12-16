@@ -4,10 +4,10 @@
  * 20260917-chenweihua
  * 这里守四条不变式：
  *   1. 默认 select + rect：进编辑器不切工具时点击/框选/拖拽必须可用；
- *   2. 全部工具进 TOOL_GROUPS 且不重复、不漏配；
+ *   2. 全部在用工具进 TOOL_GROUPS 且不重复、不漏配；
  *   3. 16 形状 SHAPE_TO_COMPONENT 映射唯一且都落在 schema 的 shape* 系列
  *      （工具条每个形状点击都必须能生成对应节点）；
- *   4. 裸键 TOOL_SHORTCUTS 覆盖除激光外全部工具（激光 Shift+K）；K→scale（D2.21）。
+ *   4. 裸键 TOOL_SHORTCUTS 覆盖除激光外全部在用工具（激光 Shift+K）；K→scale（D2.21）。
  */
 
 import { createPinia, setActivePinia } from 'pinia';
@@ -36,6 +36,15 @@ const SHAPE_COMPONENT_TYPES = new Set<ComponentType>([
   'shapeCapsule',
   'shapeHeart'
 ]);
+
+/**
+ * 评论入口已注释关闭（检索该关键字，同批次多处）：comment 既不在 TOOL_GROUPS 里、
+ * 也没有裸键映射，但 StudioToolId 联合与 TOOL_ICONS 仍保留它（画布上历史评论钉要照常渲染）。
+ * 因此下面两条「全覆盖」不变式只对在用工具成立 —— 漏配才是 bug，主动撤项不是。
+ * 20261216-chenweihua
+ */
+const OFF_TOOLS = new Set(['comment']);
+const ENABLED_TOOLS = TOOL_IDS.filter(id => !OFF_TOOLS.has(id));
 
 describe('stores/tool', () => {
   beforeEach(() => {
@@ -75,11 +84,13 @@ describe('stores/tool', () => {
 
   it('TOOL_GROUPS 恰好覆盖全部工具：不重复、不漏配', () => {
     const flat = TOOL_GROUPS.flat();
-    expect(flat).toHaveLength(TOOL_IDS.length);
-    expect(new Set(flat).size).toBe(TOOL_IDS.length);
-    for (const id of TOOL_IDS) {
+    expect(flat).toHaveLength(ENABLED_TOOLS.length);
+    expect(new Set(flat).size).toBe(ENABLED_TOOLS.length);
+    for (const id of ENABLED_TOOLS) {
       expect(flat).toContain(id);
     }
+    // 主动撤项不是漏配：工具条上不该再出现评论按钮
+    expect(flat).not.toContain('comment');
   });
 
   it('SHAPE_TO_COMPONENT 18 种映射唯一且都在 schema 的 shape* 系列', () => {
@@ -94,10 +105,12 @@ describe('stores/tool', () => {
   it('TOOL_SHORTCUTS：裸键覆盖除激光外工具；K→scale', () => {
     const mapped = Object.values(TOOL_SHORTCUTS);
     expect(new Set(mapped).size).toBe(mapped.length);
-    for (const id of TOOL_IDS.filter(x => x !== 'laser')) {
+    for (const id of ENABLED_TOOLS.filter(x => x !== 'laser')) {
       expect(mapped).toContain(id);
     }
     expect(mapped).not.toContain('laser');
+    // 评论工具已撤，裸键 C 不再占用（恢复 TOOL_SHORTCUTS 里的 c 时记得一并取消本行注释）
+    expect(mapped).not.toContain('comment');
     expect(TOOL_SHORTCUTS.k).toBe('scale');
   });
 });

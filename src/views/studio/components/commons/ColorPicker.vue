@@ -24,7 +24,7 @@
  *      浮层会被裁掉一半；就地展开没有层级与定位问题，键盘可达性也更好。
  */
 
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import type { GradientStop, Paint } from '../../types/paint';
 import { COLOR_SWATCHES, type Rgba, colorToHex, formatCssColor, parseColor, toHex } from '../../core/paint';
 import {
@@ -290,6 +290,49 @@ function togglePicker() {
   if (pickerOpen.value) syncHsv(props.modelValue);
 }
 
+/** 组件根：点外判定以它为界（触发按钮、面板、色板、最近使用都算「内」）。20261216-chenweihua */
+const rootEl = ref<HTMLElement | null>(null);
+
+/**
+ * 点了别处就收起两块就地展开的面板（取色面板 / 色板+最近使用）。
+ *
+ * 面板是就地展开而非浮层（见文件头约束 4），所以没有遮罩、没有失焦时机，
+ * 此前唯一的关闭途径是再点一次触发按钮 —— 展开后点画布、点别的属性，面板一直挂着，
+ * 属性面板被越撑越长，也容易误拖到面板里的滑块。
+ *
+ * 口径说明：
+ * 1. 用 capture 阶段的 pointerdown，不等 click：pointerdown 才是「我按到别处了」的最早信号，
+ *    且面板内的 SV 方块 / 色相条靠 setPointerCapture 拖拽，按下点必然落在根元素内，不会被误关。
+ * 2. 不 preventDefault、不 stopPropagation：点外那次点击要照常生效（点画布该取消选中就取消选中，
+ *    点别的输入框该聚焦就聚焦），本函数只负责收起自己。
+ * 3. 触发按钮在根元素内，因此点它是「toggle」而不是「先关再开」——无需给按钮做特殊豁免。
+ * 4. 监听只在展开期间挂、收起即摘（见下面的 watch）：页面里有多处取色器，
+ *    常驻 document 监听等于给每次点击都跑一遍 contains，白付开销。
+ * 20261216-chenweihua
+ */
+function closeOnOutside(event: PointerEvent) {
+  const root = rootEl.value;
+  if (!root) return;
+  if (root.contains(event.target as Node | null)) return;
+  pickerOpen.value = false;
+  open.value = false;
+}
+
+/** 任一面板展开才需要监听点外；两个都收起就摘掉，零常驻开销。20261216-chenweihua */
+watch(
+  () => pickerOpen.value || open.value,
+  expanded => {
+    if (typeof document === 'undefined') return;
+    if (expanded) document.addEventListener('pointerdown', closeOnOutside, true);
+    else document.removeEventListener('pointerdown', closeOnOutside, true);
+  }
+);
+
+onBeforeUnmount(() => {
+  if (typeof document === 'undefined') return;
+  document.removeEventListener('pointerdown', closeOnOutside, true);
+});
+
 /**
  * 由面板 HSB + 透明度口径合成颜色：有独立 opacity 字段时色串不带 alpha，否则写入色串。
  * 口径与 pick() 保持一致，避免面板与色板两条链路存出两种格式。20261002-chenweihua
@@ -463,7 +506,8 @@ async function onEyedrop() {
 </script>
 
 <template>
-  <div class="studio-color">
+  <!-- rootEl：点外收起面板的判定边界，两块就地展开的面板都在它内部。20261216-chenweihua -->
+  <div ref="rootEl" class="studio-color">
     <!-- 纯色 | 渐变切换：仅 allowGradient 的调用点可见。20261004-chenweihua -->
     <div v-if="allowGradient" class="studio-btn-row studio-color__modes" role="group" aria-label="颜色模式">
       <button

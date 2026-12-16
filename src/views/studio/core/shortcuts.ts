@@ -613,7 +613,9 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'canvas',
     chord: 'Shift+K'
   },
-  { id: 'tool-comment', label: '评论', group: 'tool', codes: ['KeyC'], bare: true, when: 'canvas', chord: 'C' },
+  // 评论入口已注释关闭：工具条按钮、裸键 C、右键菜单三处入口一起撤掉，
+  // 留着这条定义只会在「快捷键」设置里挂一个点了没反应的「评论」动作。
+  // { id: 'tool-comment', label: '评论', group: 'tool', codes: ['KeyC'], bare: true, when: 'canvas', chord: 'C' },
   { id: 'tool-table', label: '表格', group: 'tool', codes: ['KeyB'], bare: true, when: 'canvas', chord: 'B' }
 ];
 
