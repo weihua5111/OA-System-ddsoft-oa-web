@@ -61,6 +61,17 @@ export const KEEP_BLANK_PATHS = new Set([
   // 20261116-chenweihua：数据查询系统对外公开查询页（/dq/{code}），外部访客免登录打开，
   // 只展示查询表单与结果，不套 OA 框架；对应 builtin.ts 的 DATAQUERY_OPEN_ANON_ROUTE。
   '/dq',
+  // 20261216-chenweihua：表单附件「扫码上传」手机端落地页（?token=一次性令牌），
+  // 与 /filemanager/share 同一口径，必须留在 blank，不能跑 migrate 转 base：
+  //   1. layout.base 依赖登录态并会拉菜单，匿名手机访客进去只会被守卫踢去登录页；
+  //   2. 页面本身 hideInMenu，永远不会从菜单/标签栏打开，转成 standalone 换不来任何收益，
+  //      反而把这个匿名路径写进 standalone-routes.ts，污染它的两处冷启动兜底
+  //      （根路径重定向、首页标签注册）；
+  //   3. 注意 KEEP_BLANK_PREFIXES 里的 /form-create 只放过「父级聚合路由」，
+  //      单页 blank$view 仍须在此逐条登记 —— 本条就是因此被拦下的。
+  // 对应 builtin.ts 的 FORM_CREATE_SCAN_UPLOAD_ANON_ROUTE、
+  // guard/route.ts 的 ANON_FORM_SCAN_UPLOAD_PATH（免登录放行按精确 path，不放前缀）。
+  '/form-create/scan-upload',
   // 整块全屏编辑器：画布要铺满视口，套框架会挤压编辑区并撑出滚动条
   '/svc/login-editor',
   '/avue-config/editor',
