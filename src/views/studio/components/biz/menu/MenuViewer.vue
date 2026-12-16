@@ -1,7 +1,7 @@
 <!--
   20261009-chenweihua
   MenuViewer — 菜单组件（TopMenu / LeftMenu 双形态，对齐 design 版）
-  1. 绑定 menuId 时从后端 /menu/getMenuByMenuType 加载多级菜单树（带竞态防护）
+  1. 绑定 menuId 时从后端 /fe/sys/menu/getMenuByMenuType 加载多级菜单树（带竞态防护）
   2. 未绑定 menuId 时回退使用静态 items，保证原有用法不回退
   3. 渲染层完整消费配置面板全量字段（对齐 design/editor 菜单配置）：
      - 布局：mode/layout -> left | top
@@ -107,20 +107,41 @@ async function loadMenu() {
   }
 
   loading.value = true;
-  const [res, ok] = await guard.run(async signal =>
-    request<unknown>({
-      url: '/menu/getMenuByMenuType',
-      method: 'get',
-      params: { type: menuId },
-      signal
-    })
-  );
-  loading.value = false;
-  if (!ok || res === null || res === undefined) return;
-
-  const tree = buildMenuTree(extractMenuList(res));
-  menuTree.value = tree;
-  initSelection(tree);
+  try {
+    const [res, ok] = await guard.run(
+      async signal =>
+        request<{ menuList?: unknown[] }>({
+          // 20261216-chenweihua：旧路径 /menu/getMenuByMenuType 后端已下线（全仓库仅此处与布局容器在用），
+          // 统一切到菜单管理页 / 角色授权 / MenuSelectorModal 同源的 /fe/sys/menu/getMenuByMenuType。
+          url: '/fe/sys/menu/getMenuByMenuType',
+          method: 'get',
+          params: { type: menuId },
+          signal
+        }) as unknown as { data?: unknown; error?: unknown }
+    );
+    // ok=false：本次请求已被更晚的一次取代，结果交给那一次写，这里不覆盖，避免闪烁
+    if (!ok) return;
+    // 20261216-chenweihua：createFlatRequest 对 HTTP 层失败（401/404/5xx/超时）不抛异常，
+    // 只返回 { data: null, error }；原先直接把整个 res 丢给 extractMenuList，
+    // 失败与「该菜单套确实没有节点」被合并成同一个空树，画布静默空白且无任何线索。
+    // 失败时必须清空上一个菜单残留的树，否则看起来像「换了菜单没生效」。
+    if (res?.error || res?.data === null || res?.data === undefined) {
+      console.warn('[MenuViewer] 菜单节点加载失败:', res?.error);
+      menuTree.value = [];
+      initSelection([]);
+      return;
+    }
+    const tree = buildMenuTree(extractMenuList(res.data));
+    menuTree.value = tree;
+    initSelection(tree);
+  } catch (err) {
+    // 业务码失败（HTTP 200、code 非成功）由 guard.run 抛出，这里同样清空残留
+    console.warn('[MenuViewer] 菜单节点加载异常:', err);
+    menuTree.value = [];
+    initSelection([]);
+  } finally {
+    loading.value = false;
+  }
 }
 
 /* 折叠态悬浮面板 */

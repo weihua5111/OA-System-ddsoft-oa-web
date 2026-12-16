@@ -561,7 +561,7 @@ export interface MenuConfig extends BusinessComponentConfig {
   layout?: 'left' | 'top';
   /** 菜单数据（静态，未绑定 menuId 时使用） */
   items?: MenuItem[];
-  /** 后端菜单类型 ID（绑定后从 /menu/getMenuByMenuType 加载） */
+  /** 后端菜单套 ID（取 getMenuType 的 idStr；绑定后从 /fe/sys/menu/getMenuByMenuType 加载节点） */
   menuId?: string;
   /** 显示用户信息区（头像/姓名/退出） */
   showAvatar?: boolean;

@@ -175,7 +175,11 @@ onMounted(async () => {
     const list = Array.isArray(res) ? res : ((res as any)?.data ?? []);
     menuTypeList.value = list
       .map((item: any) => ({
-        id: String(item.id ?? item.idStr ?? ''),
+        // 20261216-chenweihua：菜单套 ID 是雪花 Long，必须优先取后端专为精度丢失返回的 idStr。
+        // 原先以 item.id 优先，number 在 JSON.parse 阶段已经丢精度（末几位被抹成 0），
+        // 存进 config.menuId 后拿去查节点必然查不到 → 设置里选了菜单、画布却出不来。
+        // 与 MenuSelectorModal、fetchGetDefaultMenu 的取值口径保持一致（idStr 优先）。
+        id: String(item.idStr ?? item.id ?? ''),
         name: String(item.name ?? item.menuName ?? '')
       }))
       .filter((m: any) => m.id && m.name);

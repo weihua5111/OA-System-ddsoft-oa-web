@@ -275,7 +275,9 @@ onMounted(async () => {
     const list = Array.isArray(data) ? data : [];
     menuTypeList.value = (list as Record<string, unknown>[])
       .map(item => ({
-        id: String(item.id ?? item.idStr ?? ''),
+        // 20261216-chenweihua：雪花 Long 的 item.id 在 JSON.parse 时已丢精度，必须以 idStr 优先，
+        // 否则存下的 menuId 查不到节点（与 optionSource.ts / MenuConfigBlock 口径统一）。
+        id: String(item.idStr ?? item.id ?? ''),
         name: String(item.name ?? item.menuName ?? '')
       }))
       .filter(m => m.id && m.name);

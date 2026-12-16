@@ -232,20 +232,36 @@ async function loadMenu() {
     return;
   }
   loading.value = true;
-  const [res, ok] = await guard.run(async signal =>
-    request<unknown>({
-      url: '/menu/getMenuByMenuType',
-      method: 'get',
-      params: { type: menuId },
-      signal
-    })
-  );
-  loading.value = false;
-  if (!ok || res === null || res === undefined) return;
-
-  const tree = buildMenuTree(extractMenuList((res as any)?.data ?? res));
-  menuTree.value = tree;
-  applyDefault(tree);
+  try {
+    const [res, ok] = await guard.run(
+      async signal =>
+        request<{ menuList?: unknown[] }>({
+          // 20261216-chenweihua：与 MenuViewer 同步切到 /fe/sys/menu/getMenuByMenuType（全仓库同源路径）
+          url: '/fe/sys/menu/getMenuByMenuType',
+          method: 'get',
+          params: { type: menuId },
+          signal
+        }) as unknown as { data?: unknown; error?: unknown }
+    );
+    if (!ok) return;
+    // 20261216-chenweihua：同 MenuViewer —— flat-request 的 HTTP 失败不抛异常，
+    // 必须显式判 error，并在失败时清空上一个菜单套残留的树，否则切菜单看不到变化。
+    if (res?.error || res?.data === null || res?.data === undefined) {
+      console.warn('[LayoutContainerViewer] 菜单节点加载失败:', res?.error);
+      menuTree.value = [];
+      applyDefault([]);
+      return;
+    }
+    const tree = buildMenuTree(extractMenuList(res.data));
+    menuTree.value = tree;
+    applyDefault(tree);
+  } catch (err) {
+    console.warn('[LayoutContainerViewer] 菜单节点加载异常:', err);
+    menuTree.value = [];
+    applyDefault([]);
+  } finally {
+    loading.value = false;
+  }
 }
 
 /** 默认选中：优先配置的 defaultActive，否则第一叶子；并展开其祖先链 */
