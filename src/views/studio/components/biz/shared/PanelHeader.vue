@@ -252,16 +252,27 @@ const titleStyle = computed(() => {
  */
 const headerEnabled = computed(() => props.showTitle !== false);
 
-/** 标题是否显示：总开关 + 基础开关 + 高级隐藏（titleText.mode=hidden） */
-const isTitleShown = computed(() => {
-  const t = props.config?.titleText as { mode?: string } | undefined;
-  return headerEnabled.value && t?.mode !== 'hidden';
-});
-
 /** 标题图标：icon.mode=custom 时渲染图片 */
 const titleIcon = computed(() => {
   const icon = props.config?.icon as { mode?: string; image?: string } | undefined;
   return icon?.mode === 'custom' ? (icon.image ?? '') : '';
+});
+
+/**
+ * 标题栏里有没有可渲染的内容：标题文字非空，或配了自定义标题图标。
+ *
+ * 20261216-chenweihua：不加这一层就会出现「一条又高又空的灰色横条」——
+ * title 为空串（Viewer 的 config.title 没填 / 高级配置把文字清空）时，
+ * 旧逻辑仍认定标题该显示，于是渲染出 padding 12px 16px + 下边框的 .panel-header，
+ * 里面的 h4 只有一个空 span，白占 40 多像素。
+ * 只判空串还不够：全角空格之类的空白 trim 后也应视为无内容。
+ */
+const hasTitleContent = computed(() => Boolean(titleIcon.value) || props.title.trim() !== '');
+
+/** 标题是否显示：总开关 + 基础开关 + 高级隐藏（titleText.mode=hidden）+ 真有内容 */
+const isTitleShown = computed(() => {
+  const t = props.config?.titleText as { mode?: string } | undefined;
+  return headerEnabled.value && t?.mode !== 'hidden' && hasTitleContent.value;
 });
 
 /**
