@@ -34,8 +34,8 @@ interface Props {
   name: string;
   /** 头像 URL */
   src?: string;
-  /** 尺寸：sm/md/lg/xl */
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** 尺寸：sm/md/lg/xl/2xl */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   /** 在线状态 */
   status?: 'online' | 'offline' | 'busy' | 'away';
   /** 多人头像圈（叠加模式） */
@@ -100,6 +100,13 @@ function handleError() {
   width: 48px;
   height: 48px;
   font-size: 20px;
+}
+/* 20261216-chenweihua：用户信息(二)设计稿头像约 56px，xl 偏小；新增一档，
+   只加类不改既有档位，其他调用方行为不变 */
+.avatar--2xl {
+  width: 56px;
+  height: 56px;
+  font-size: 24px;
 }
 
 .avatar__img {
