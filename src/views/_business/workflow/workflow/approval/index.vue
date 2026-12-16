@@ -127,6 +127,23 @@ function badgeText(n: number): string {
   return n > 99 ? '99+' : String(n);
 }
 
+/**
+ * 20261216-chenweihua：修「深链打开时 bar 滑块停错 tab」。
+ *
+ * 角标数字是异步拉的（fetchApprovalCounts），首帧 taskCounts 全 0、`v-if` 不渲染角标，
+ * naive 就在这帧算完 bar 的 left/width；随后角标出现，前面每个 tab 宽出约 20px，
+ * 当前 tab 整体右移，滑块却留在老位置 —— 深链 ?tab=cc 时看着就是左偏一格，停在「我的申请」下面。
+ *
+ * naive 自己不会补算：Tabs.mjs 的 _handleNavResize 里 nav 宽度没变化就直接 return，
+ * 且只有 firstTimeUpdatePosition / justifyContent 以 space 开头时才重定位。
+ * 所以计数落定后手动调一次公开方法 syncBarPosition()（nextTick 等 DOM 宽度生效）。
+ */
+const approvalTabsRef = ref<{ syncBarPosition: () => void } | null>(null);
+watch(taskCounts, async () => {
+  await nextTick();
+  approvalTabsRef.value?.syncBarPosition();
+});
+
 // 20260625-添加：分类树
 const categoryTree = ref<FlowCategory[]>([]);
 const expandedKeys = ref<string[]>([]);
@@ -1157,7 +1174,14 @@ onBeforeRouteUpdate(to => {
 -->
       <div class="flex items-start gap-2">
         <!-- 左侧Tab -->
-        <NTabs v-model:value="activeTab" type="bar" animated class="approval-tabs pt-1" @update:value="handleTabChange">
+        <NTabs
+          ref="approvalTabsRef"
+          v-model:value="activeTab"
+          type="bar"
+          animated
+          class="approval-tabs pt-1"
+          @update:value="handleTabChange"
+        >
           <NTabPane name="todo">
             <template #tab>
               <span class="flex items-center gap-1">
