@@ -348,7 +348,7 @@ export interface PersonalPanelConfig extends BusinessComponentConfig {
  * 个人面板2 配置：上部浅色横幅（右侧配图 + 两行文案）+ 下部四张统计卡。
  * bannerColorMode / bannerColor 与【个人面板】同名同义，只是这里把主题色低比例混白当淡色底，
  * 让横幅上的深色文案在任何主题色下都够对比度。
- * 四张卡的图标与色调固定在 Viewer 里（观感即设计稿），配置只管文案，避免设置面板膨胀。
+ * 四张卡的图标与色调固定在 Viewer 里（默认四槽＝审批页前 4 个 tab），配置只管文案，避免设置面板膨胀。
  */
 export interface PersonalPanel2Config extends BusinessComponentConfig {
   type: 'personalPanel2';
@@ -361,8 +361,8 @@ export interface PersonalPanel2Config extends BusinessComponentConfig {
   /** 副标题文案；留空回落「日期 · 天气」。主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」 */
   subtitleText?: string;
   /**
-   * 统计卡片，按数组顺序对应四个槽位；
-   * value 留空时待办/未读两格回落真实数据；url 留空则该卡不可点击，填了就在预览态新窗口打开
+   * 统计卡片，按数组顺序对应四个槽位（默认＝待我办理 / 我已办理 / 我的申请 / 抄送给我）；
+   * value 留空时该槽回落审批页对应 tab 的真实角标数；url 留空则该卡不可点击，填了就在预览态新窗口打开
    */
   stats?: Array<{ label?: string; value?: string; unit?: string; url?: string }>;
 }

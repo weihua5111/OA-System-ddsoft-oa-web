@@ -282,9 +282,10 @@ function clearImage() {
       </div>
     </div>
     <p class="config-tip">
-      四行自上而下对应「班级人数 / 今日出勤 / 待办事项 / 未读家校消息」四个槽位。
-      数值留空时：待办、未读两格自动填当前登录人的真实待办数与未读消息数，其余显示占位符。 跳转地址填站内路径（如
-      /workflow/workflow/approval?tab=todo）或完整链接， 预览时点击该卡即在新浏览器窗口打开。
+      四行自上而下对应「待我办理 / 我已办理 / 我的申请 / 抄送给我」四个槽位（默认已按此填好标签、单位与跳转 tab）。
+      数值留空即自动显示当前登录人在审批页对应 tab 的真实角标数（同一次 /workflow/task/counts，不额外发请求）；
+      填了文字就固定按文字显示。跳转地址填站内路径（如 /workflow/workflow/approval?tab=todo）或完整链接，
+      预览时点击该卡即在新浏览器窗口打开。
     </p>
   </div>
 </template>

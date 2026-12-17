@@ -9,10 +9,11 @@
   · 配图：走统一上传通道（core/specific/imageUpload），文档里存相对 fileHref，渲染时才补代理前缀。
     上传后左侧渐隐融入底色，不硬切边；没配图时改画 CSS 弧形色带兜住版式，两者互斥不叠影。
   · 文案：主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语）；
-    subtitleText 留空回落「日期 · 天气」。数据源与【个人面板】完全一致
-    （useFlowTaskCounts / fetchUnreadMessageCount / utils/weather），任何取数失败都静默，不能打断画布拖拽。
-  · 统计卡：四槽位的图标与色调固定在 SLOT_ICONS（观感即设计稿），文案取 config.stats；
-    value 留空时按槽位回落真实数据（待办 / 未读家校消息），没有接力的槽位显示占位符；
+    subtitleText 留空回落「日期 · 天气」。数据源与【个人面板】同源（useFlowTaskCounts / utils/weather），
+    任何取数失败都静默，不能打断画布拖拽。
+  · 统计卡：默认四槽就是审批页「待我办理 / 我已办理 / 我的申请 / 抄送给我」，图标与色调固定在 SLOT_ICONS，
+    文案取 config.stats（标签 / 数值 / 单位 / 跳转地址都可改）；
+    value 留空时回落该槽对应的真实角标数（同一次 GET /workflow/task/counts，不额外发请求）；
     url 留空该卡只是展示，填了则预览 / 运行态点击新窗口打开（编辑态整块不接指针，节点照常拖拽 / 选中）。
   · 外观：外层不画卡片外壳 —— 节点的 studio-node__body 已套用右侧【样式】面板给的
     背景 / 圆角 / 描边 / 阴影，这里再画一层会「套两层圆角 + 改背景无效」（20261216 约定）。
@@ -24,7 +25,6 @@
  * PersonalPanel2Viewer — 个人面板2（浅色横幅 + 四张统计卡）
  */
 import { computed, onMounted, ref } from 'vue';
-import { fetchUnreadMessageCount } from '@/service/api/notification';
 import { useAuthStore } from '@/store/modules/auth';
 import { $t } from '@/locales';
 import { useFlowTaskCounts } from '@/views/wecom/composables/use-flow-task-counts';
@@ -41,7 +41,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { interactive: false });
 
 const authStore = useAuthStore();
-const { flowTabCounts, loadFlowTabCounts } = useFlowTaskCounts();
+const { flowTabCounts, todoOriginCounts, loadFlowTabCounts } = useFlowTaskCounts();
 
 /** 称呼：与个人面板 / 工作台同源（昵称 → 用户名），后端没有就只剩问候语 */
 const userName = computed(() => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '');
@@ -57,15 +57,24 @@ const greetWord = computed(() => {
   return $t('wecom.greetEvening');
 });
 
-/** 待办数 = 真实「待我办理」，与个人面板 pendingCount 同口径 */
-const pendingCount = computed(() => flowTabCounts.value.todo);
+/**
+ * 四个槽位的真实回落数，按 SLOT_ICONS 顺序对应审批页前 4 个 tab 的角标：
+ * todoCount / doneCount / myApplyCount / ccCount，全部来自同一次 GET /workflow/task/counts
+ * （useFlowTaskCounts 已带 5s 在途去重，这里不会多发请求）。
+ * 抄送那格用 ccCount（总条数）而不是 ccUnreadCount —— 后者是审批页角标口径（读后即减），
+ * 共用取数的 useFlowTaskCounts 只暴露了 ccCount，不为这块面板去改他人在用的 composable。
+ */
+const liveCounts = computed(() => [
+  flowTabCounts.value.todo,
+  flowTabCounts.value.read,
+  todoOriginCounts.value.created,
+  flowTabCounts.value.notify
+]);
 
 /** 日期（短格式「12月17日 · 周日」），首帧即有值，无需等接口 */
 const todayText = ref(formatToday());
 /** 天气 + 定位：utils/weather 内部已兜住超时 / 定位失败（一律 null），null 即副标题只剩日期 */
 const weatherMeta = ref<WeatherMeta | null>(null);
-/** 未读消息数：取真实未读数，接口失败留 0 */
-const messageCount = ref(0);
 
 /** #hex → "r g b"（供覆盖 --primary-color）；非 hex 返回空串，与个人面板 hexToRgbTriple 同规则 */
 function hexToRgbTriple(color: string | undefined): string {
@@ -111,31 +120,30 @@ const subtitleText = computed(() => {
 });
 
 /**
- * 四张卡的图标与色调按槽位固定（设计稿就是这四格，不做成配置项以免设置面板膨胀）；
+ * 四张卡的图标与色调按槽位固定（默认对应审批页待我办理 / 我已办理 / 我的申请 / 抄送给我，
+ * 不做成配置项以免设置面板膨胀）；
  * 图标名全部取自 core/specific/icons.ts 已收录的 lucide 名，保证 UnoCSS 一定生成了对应类。
  */
 const SLOT_ICONS = [
-  { icon: 'i-lucide-users', tone: 'blue' },
-  { icon: 'i-lucide-calendar-check', tone: 'green' },
-  { icon: 'i-lucide-clipboard-check', tone: 'orange' },
-  { icon: 'i-lucide-message-circle', tone: 'cyan' }
+  { icon: 'i-lucide-inbox', tone: 'blue' },
+  { icon: 'i-lucide-check-check', tone: 'green' },
+  { icon: 'i-lucide-file-text', tone: 'orange' },
+  { icon: 'i-lucide-mail', tone: 'cyan' }
 ] as const;
 
-/** 固定四槽位渲染：config.stats 缺项按空串处理，value 留空时后两槽回落真实待办数 / 未读数，url 原样透传 */
+/** 固定四槽位渲染：config.stats 缺项按空串处理，value 留空时回落该槽对应的真实计数，url 原样透传 */
 const statCards = computed(() => {
   const src = props.config.stats ?? [];
-  // null = 该槽位全站没有对应接口，只能显示配置值或占位符
-  const live: (number | null)[] = [null, null, pendingCount.value, messageCount.value];
+  const live = liveCounts.value;
   return SLOT_ICONS.map((slot, i) => {
     const item = src[i];
     const value = (item?.value ?? '').trim();
-    const fallback = live[i];
     return {
       ...slot,
       label: (item?.label ?? '').trim(),
       unit: (item?.unit ?? '').trim(),
       url: (item?.url ?? '').trim(),
-      value: value || (fallback == null ? '—' : String(fallback))
+      value: value || String(live[i] ?? 0)
     };
   });
 });
@@ -154,13 +162,6 @@ onMounted(() => {
   fetchWeatherMeta().then(meta => {
     weatherMeta.value = meta;
   });
-  fetchUnreadMessageCount()
-    .then(({ data }) => {
-      messageCount.value = Number(data) || 0;
-    })
-    .catch(() => {
-      /* 静默：编排页面上任何取数失败都不该打断拖拽 */
-    });
 });
 </script>
 
