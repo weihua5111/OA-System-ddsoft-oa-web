@@ -360,7 +360,7 @@ export interface PersonalPanel2Config extends BusinessComponentConfig {
   bannerImage?: string;
   /** 副标题文案；留空回落「日期 · 天气」。主标题文字不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」 */
   subtitleText?: string;
-  /** 主标题（问候语）颜色（#RRGGBB）；留空用默认深蓝灰，配图当背景时可改白色保证对比度 */
+  /** 横幅文字颜色（#RRGGBB，主标题与副标题两行一起生效）；留空各用默认色，配图当背景时可改白色保证对比度 */
   titleColor?: string;
   /**
    * 统计卡片，按数组顺序对应四个槽位（默认＝待我办理 / 我已办理 / 我的申请 / 抄送给我）；

@@ -4,7 +4,7 @@
   四组可配项：横幅配图（上传 / 更换 / 清除）、副标题文案 + 主标题颜色、四张统计卡（标签 / 数值 / 单位 / 跳转地址），
   外加与【个人面板】【工作台设置-纯色横幅】同名的横幅配色（bannerColorMode / bannerColor）。
   主标题的文字内容不在这里配：渲染侧固定按「{时段问候}，{当前登录用户} 👋」自动生成，换成谁登录就是谁的称呼；
-  这里只开放它的颜色（titleColor），供配图当背景时把问候语改成白色等亮色保证可读。
+  这里只开放它的颜色（titleColor，主标题与副标题两行一起生效），供配图当背景时改成白色等亮色保证可读。
   · 图片：走统一通道 core/specific/imageUpload —— uploadStudioImage 校验类型（png/jpg/gif/webp）与
     8MB 上限后落「相对 fileHref」进文档，渲染侧再 resolveStudioMediaUrl 补代理前缀；
     绝不把 dataURL 写进文档，否则文档体积爆炸且换环境就失效。
@@ -157,12 +157,12 @@ function onColorChange(val: string | null) {
   commitNow({ bannerColor: val ?? '' });
 }
 
-/* ---------------- 主标题颜色（离散提交，无需防抖） ---------------- */
+/* ---------------- 横幅文字颜色（离散提交，无需防抖） ---------------- */
 
-/** 直接读 config：与 bannerColor 同理，取色器一次成值，不需要 draft / 防抖 */
+/** 直接读 config：与 bannerColor 同理，取色器一次成值，不需要 draft / 防抖。生效范围是主标题 + 副标题两行 */
 const titleColor = computed(() => cfg.value.titleColor ?? '');
 
-/** 清空回传 null → 落空串，渲染侧回退默认深蓝灰（不是白，深色底 / 浅色底都读得清） */
+/** 清空回传 null → 落空串，渲染侧回退各自的默认色（主标题深蓝灰、副标题浅灰，都不是白） */
 function onTitleColorChange(val: string | null) {
   commitNow({ titleColor: val ?? '' });
 }
@@ -232,7 +232,7 @@ function clearImage() {
       />
     </div>
 
-    <!-- 主标题（问候语）颜色：内容仍由渲染侧自动生成，这里只管颜色 -->
+    <!-- 横幅文字颜色：主标题（问候语）与副标题两行同色；内容仍由渲染侧自动生成，这里只管颜色 -->
     <div class="config-row">
       <span class="config-label">标题颜色：</span>
       <NColorPicker
@@ -241,7 +241,7 @@ function clearImage() {
         :modes="['hex']"
         size="small"
         :actions="['clear']"
-        placeholder="留空用默认深色"
+        placeholder="留空用默认色（标题 / 副标题同色）"
         @update:value="onTitleColorChange"
       />
     </div>

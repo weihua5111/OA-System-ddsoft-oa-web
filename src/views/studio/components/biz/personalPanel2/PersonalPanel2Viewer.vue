@@ -11,6 +11,7 @@
     问候文字与统计卡压在图上层，图不会盖住任何文案。没配图时才画 CSS 弧形色带兜住版式，两者互斥不叠影。
   · 文案：主标题内容不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语），
     颜色可由 titleColor 覆盖（配图当背景时改成白色保证可读），留空用默认深蓝灰；
+    这个颜色同时作用于副标题那一行，两行同色便于整体压住配图；
     subtitleText 留空回落「日期 · 天气」。数据源与【个人面板】同源（useFlowTaskCounts / utils/weather），
     任何取数失败都静默，不能打断画布拖拽。
   · 统计卡：默认四槽就是审批页「待我办理 / 我已办理 / 我的申请 / 抄送给我」，图标与色调固定在 SLOT_ICONS，
@@ -124,7 +125,7 @@ const titleColor = computed(() => {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw) ? raw : '';
 });
 
-/** 主标题内联样式：仅在配了合法颜色时覆盖 color */
+/** 横幅文字样式：配了合法颜色就同时下发主标题与副标题两行（内联优先，盖掉各自的默认色） */
 const titleStyle = computed(() => (titleColor.value ? { color: titleColor.value } : undefined));
 
 /** 副标题：自定义优先，留空回落「日期 · 天气」（天气取不到就只剩日期） */
@@ -186,7 +187,7 @@ onMounted(() => {
     <div class="banner" :style="bannerStyle">
       <div class="banner-text">
         <h2 class="banner-title" :style="titleStyle">{{ greetingText }}</h2>
-        <p class="banner-subtitle">{{ subtitleText }}</p>
+        <p class="banner-subtitle" :style="titleStyle">{{ subtitleText }}</p>
       </div>
       <!-- 没配图时才画 CSS 弧形色带兜住横幅底部（有图就交给图，两者互斥不叠影） -->
       <span v-if="!artSrc" class="banner-wave"></span>
@@ -298,7 +299,7 @@ onMounted(() => {
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: 0.4px;
-  /* 默认深色；配了 config.titleColor 时由内联 style 覆盖（配图当背景时可改白） */
+  /* 默认深色；配了 config.titleColor 时由内联 style 覆盖，副标题同一份 style 一起生效 */
   color: #16263c;
 }
 
@@ -308,6 +309,7 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.2px;
+  /* 默认比主标题浅一档；配了 config.titleColor 时跟主标题同色 */
   color: #5c6b80;
   text-overflow: ellipsis;
   white-space: nowrap;
