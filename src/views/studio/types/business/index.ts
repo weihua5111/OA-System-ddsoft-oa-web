@@ -345,9 +345,9 @@ export interface PersonalPanelConfig extends BusinessComponentConfig {
 
 /**
  * 20261217-chenweihua
- * 个人面板2 配置：上部浅色横幅（右侧配图 + 两行文案）+ 下部四张统计卡。
- * bannerColorMode / bannerColor 与【个人面板】同名同义，只是这里把主题色低比例混白当淡色底，
- * 让横幅上的深色文案在任何主题色下都够对比度。
+ * 个人面板2 配置：主题色底（或满铺配图）的整块面板 + 上部问候文案 + 下部四张统计卡。
+ * bannerColorMode / bannerColor 与【个人面板】同名，只是这里把主题色低比例混白当淡色底，
+ * 并且铺满整块面板（一路到统计卡区域）而不是只染横幅；无配图时再叠一层柔光 / 高光动效。
  * 四张卡的图标与色调固定在 Viewer 里（默认四槽＝审批页前 4 个 tab），配置只管文案，避免设置面板膨胀。
  */
 export interface PersonalPanel2Config extends BusinessComponentConfig {

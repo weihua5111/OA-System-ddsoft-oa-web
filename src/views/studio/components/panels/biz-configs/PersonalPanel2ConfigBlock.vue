@@ -1,8 +1,9 @@
 <!--
   20261217-chenweihua
   PersonalPanel2ConfigBlock — 「个人面板2」素材的【设置】面板
-  四组可配项：横幅配图（上传 / 更换 / 清除）、副标题文案 + 主标题颜色、四张统计卡（标签 / 数值 / 单位 / 跳转地址），
-  外加与【个人面板】【工作台设置-纯色横幅】同名的横幅配色（bannerColorMode / bannerColor）。
+  四组可配项：横幅配图（上传 / 更换 / 清除）、副标题文案 + 标题颜色（主 / 副标题同色）、四张统计卡（标签 / 数值 / 单位 / 跳转地址），
+  外加与【个人面板】【工作台设置-纯色横幅】同名字段的横幅配色（bannerColorMode / bannerColor）——
+  本素材里它染的是整块面板（无配图时一路铺到统计卡区域），所以设置项标题写作【面板配色】。
   主标题的文字内容不在这里配：渲染侧固定按「{时段问候}，{当前登录用户} 👋」自动生成，换成谁登录就是谁的称呼；
   这里只开放它的颜色（titleColor，主标题与副标题两行一起生效），供配图当背景时改成白色等亮色保证可读。
   · 图片：走统一通道 core/specific/imageUpload —— uploadStudioImage 校验类型（png/jpg/gif/webp）与
@@ -142,7 +143,7 @@ function onStatInput(i: number, field: 'label' | 'value' | 'unit' | 'url', val: 
   schedule('stats', { stats: draft.stats.map(s => ({ ...s })) });
 }
 
-/* ---------------- 横幅配色（离散提交，无需防抖） ---------------- */
+/* ---------------- 面板配色（离散提交，无需防抖） ---------------- */
 
 /** 配色模式：缺省按「跟随系统主题色」回显，与工作台 bannerColorMode 默认值一致 */
 const colorMode = computed<'theme' | 'custom'>(() => (cfg.value.bannerColorMode === 'custom' ? 'custom' : 'theme'));
@@ -194,7 +195,7 @@ async function onChoose(event: Event) {
   }
 }
 
-/** 清除配图：横幅只剩主题色淡底 + 底部 CSS 弧形色带 */
+/** 清除配图：回到主题色铺满整块面板（含统计卡区域）+ 底部 CSS 弧形色带 + 光影动效 */
 function clearImage() {
   draft.bannerImage = '';
   commitNow({ bannerImage: '' });
@@ -217,7 +218,9 @@ function clearImage() {
     </div>
     <p class="config-tip">
       图片作为整块面板的背景铺满上下左右（等比裁切填满、不变形），问候文字与统计卡压在图上层不会被盖住；
-      文字压在图上看不清时把【标题颜色】调成白色。留空则只显示渐变横幅与底部弧形色带，此时【横幅配色】才可见。
+      文字压在图上看不清时把【标题颜色】调成白色。
+      留空则改由主题色铺满整个面板（一路到统计卡区域），并叠一层缓慢游移的柔光与偶尔掠过的高光，
+      此时【面板配色】才看得出效果。
     </p>
 
     <!-- 文案 -->
@@ -246,9 +249,9 @@ function clearImage() {
       />
     </div>
 
-    <!-- 横幅配色：与【个人面板】同一组字段 -->
+    <!-- 面板配色：字段与【个人面板】的横幅配色同名（bannerColorMode / bannerColor），这里染的是整块面板 -->
     <div class="config-row">
-      <span class="config-label">横幅配色：</span>
+      <span class="config-label">面板配色：</span>
       <NRadioGroup size="small" :value="colorMode" @update:value="onModeChange">
         <NRadio value="theme">跟随系统主题色</NRadio>
         <NRadio value="custom">指定颜色</NRadio>

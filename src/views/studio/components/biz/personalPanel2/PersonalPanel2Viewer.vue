@@ -1,14 +1,18 @@
 <!--
   20261217-chenweihua
-  PersonalPanel2Viewer — 「个人面板2」素材：上部浅色横幅（右侧可上传配图 + 问候主标题 + 可配副标题）+ 下部四张统计卡
+  PersonalPanel2Viewer — 「个人面板2」素材：整块面板主题色底（或满铺配图）+ 上部问候文案 + 下部四张统计卡
   · 与【个人面板】的关系：同一批登记点里并列的第二个变体，配色字段（bannerColorMode / bannerColor）
     与【工作台设置-纯色横幅】继续同名，差别只在这里把主题色当「淡色底」用 —— 低比例混白，
-    保证横幅上的深色文案在任何主题色下都够对比度；个人面板是深色底 + 白字。
-  · 观感对齐设计稿：横幅左侧两行文案（主标题 26px/800 + 副标题 13px 灰），
-    横幅底部一道主题色弧线色带；下方四张白底卡片（彩色圆角图标块 + 灰色小标签 + 大号数值带单位）。
+    并且底色铺满整块面板（一路延伸到下方统计卡区域），不再只染横幅那一条；个人面板是深色底 + 白字。
+  · 观感对齐设计稿：上部左侧两行文案（主标题 26px/800 + 副标题 13px 灰），两行下一道主题色弧线色带；
+    下部四张白底卡片（彩色圆角图标块 + 灰色小标签 + 大号数值带单位）浮在渐变底上自然形成层次。
   · 配图：走统一上传通道（core/specific/imageUpload），文档里存相对 fileHref，渲染时才补代理前缀。
     图层挂在组件根上（不是横幅里），inset:0 + object-fit:cover 上下左右铺满整个面板，等于把图当面板背景；
     问候文字与统计卡压在图上层，图不会盖住任何文案。没配图时才画 CSS 弧形色带兜住版式，两者互斥不叠影。
+  · 纯色（无配图）时的光影动效：面板上叠两层 —— 缓慢游移的白色柔光（.is-plain::before）
+    + 每隔几秒掠过一道的高光斜带（.is-plain::after），把「一块死色」救成有朝向的浅空间。
+    两层都只跑 transform / opacity（合成层内完成，不触发重排重绘），且只在 is-plain 下存在，
+    传了配图就整层不渲染；系统开了「减少动态效果」时动画全停，只剩静态渐变底色。
   · 文案：主标题内容不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语），
     颜色可由 titleColor 覆盖（配图当背景时改成白色保证可读），留空用默认深蓝灰；
     这个颜色同时作用于副标题那一行，两行同色便于整体压住配图；
@@ -96,9 +100,9 @@ function hexToRgbTriple(color: string | undefined): string {
 }
 
 /**
- * 横幅配色：指定颜色模式才覆盖 --primary-color，否则沿用系统主题色。
- * 底色、描边、投影、弧形色带都从 --primary-color 派生，所以改一处全跟随；
- * 颜色为空 / 非法时回退主题色，避免 rgb() 解析失败导致横幅没底色。
+ * 面板配色：指定颜色模式才覆盖 --primary-color，否则沿用系统主题色。
+ * 变量挂在根节点（不是横幅）—— 无配图时的整块面板底色、漂移柔光、弧形色带都从 --primary-color
+ * 派生，自定义色只改这一处就全部跟随；颜色为空 / 非法时回退主题色，避免 rgb() 解析失败没底色。
  */
 const bannerStyle = computed<Record<string, string>>(() => {
   const style: Record<string, string> = {};
@@ -183,8 +187,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="personal-panel2-viewer" :class="{ 'personal-panel2-viewer--interactive': interactive }">
-    <div class="banner" :style="bannerStyle">
+  <div
+    class="personal-panel2-viewer"
+    :class="{ 'personal-panel2-viewer--interactive': interactive, 'is-plain': !artSrc }"
+    :style="bannerStyle"
+  >
+    <div class="banner">
       <div class="banner-text">
         <h2 class="banner-title" :style="titleStyle">{{ greetingText }}</h2>
         <p class="banner-subtitle" :style="titleStyle">{{ subtitleText }}</p>
@@ -253,26 +261,70 @@ onMounted(() => {
   pointer-events: auto;
 }
 
+/*
+ * 横幅只负责版式（定高、内距、裁住底部溢出的弧线色带）：底色移到整块面板上（见 .is-plain），
+ * 不再是一块「色块贴在白面板上」；圆角也不自画，统一交给节点【样式】（studio-node__body）。
+ * 有配图时这里本来就透明，图直接盖在面板底色之上。
+ */
 .banner {
   position: relative;
   box-sizing: border-box;
   flex: 0 0 auto;
   min-height: 104px;
   padding: 20px 26px;
-  /* 仍需裁住底部溢出的弧线色带；圆角不自画 —— 面板圆角统一由节点的【样式】设置（studio-node__body）承载 */
   overflow: hidden;
-  /* 左上柔光 + 主题色低比例混白：深色文案在任何主题色下都留足对比度 */
-  background:
-    radial-gradient(90% 130% at 10% -10%, rgb(255 255 255 / 85%) 0%, rgb(255 255 255 / 0%) 62%),
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, rgb(var(--primary-color)) 9%, #fff) 0%,
-      color-mix(in srgb, rgb(var(--primary-color)) 20%, #fff) 100%
-    );
-  box-shadow:
-    0 1px 3px rgb(15 30 60 / 6%),
-    inset 0 0 0 1px color-mix(in srgb, rgb(var(--primary-color)) 12%, #fff);
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * 无配图（只用颜色）时的面板底：主题色低比例混白，从横幅一路铺到下方统计卡区域，
+ * 四张白卡浮在渐变上自然就有层次；右上角再压一团更浓的主题色收边，避免整块是一片死色。
+ * 低比例（6%→28%）保证深色文案在任何主题色下都够对比度。
+ */
+.personal-panel2-viewer.is-plain {
+  background:
+    radial-gradient(
+      100% 80% at 100% -20%,
+      color-mix(in srgb, rgb(var(--primary-color)) 34%, #fff) 0%,
+      rgb(255 255 255 / 0%) 60%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, rgb(var(--primary-color)) 6%, #fff) 0%,
+      color-mix(in srgb, rgb(var(--primary-color)) 15%, #fff) 55%,
+      color-mix(in srgb, rgb(var(--primary-color)) 28%, #fff) 100%
+    );
+}
+
+/* 漂移柔光：两团白色高光缓慢游移。只动 transform / 合成层内跑，不触发重排与背景重绘 */
+.personal-panel2-viewer.is-plain::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  z-index: 0;
+  background:
+    radial-gradient(38% 44% at 24% 22%, rgb(255 255 255 / 72%) 0%, rgb(255 255 255 / 0%) 72%),
+    radial-gradient(30% 36% at 76% 70%, rgb(255 255 255 / 40%) 0%, rgb(255 255 255 / 0%) 72%);
+  animation: pp2Drift 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/*
+ * 高光扫过：一道窄斜带从左掠到右，前 45% 周期停在面板左侧外（opacity 0）不动，
+ * 只在后半程掠过一下，所以是「偶尔亮一下」而不是持续闪。层级 0，永远在文案与卡片之下。
+ */
+.personal-panel2-viewer.is-plain::after {
+  content: '';
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: -42%;
+  z-index: 0;
+  width: 30%;
+  background: linear-gradient(105deg, rgb(255 255 255 / 0%) 0%, rgb(255 255 255 / 55%) 50%, rgb(255 255 255 / 0%) 100%);
+  filter: blur(9px);
+  animation: pp2Sheen 9s ease-in-out infinite;
+  pointer-events: none;
 }
 
 @keyframes pp2FadeIn {
@@ -284,6 +336,44 @@ onMounted(() => {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* 柔光游移（alternate 往返，16s 一轮，慢到几乎只是「在呼吸」） */
+@keyframes pp2Drift {
+  from {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, 2.5%, 0) scale(1.07);
+  }
+}
+
+/* 高光带掠过：480% = 自身宽度的 4.8 倍（面板宽的 ~1.44 倍），刚好从左侧外扫到右侧外 */
+@keyframes pp2Sheen {
+  0%,
+  45% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+
+  62% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate3d(480%, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* 系统开了「减少动态效果」就只留静态渐变底色，光影层停在中位不参与动效 */
+@media (prefers-reduced-motion: reduce) {
+  .personal-panel2-viewer,
+  .personal-panel2-viewer.is-plain::before,
+  .personal-panel2-viewer.is-plain::after {
+    animation: none;
   }
 }
 
