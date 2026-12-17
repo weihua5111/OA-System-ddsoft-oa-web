@@ -215,6 +215,12 @@ onMounted(() => {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
+  /*
+   * 统计卡与面板下缘留一道间距（与卡间 gap 同宽，视觉上像「卡片四周的留白」被底部补齐）。
+   * 放在根节点而不是 .cards 上：.panel-art 的 inset:0 解析基准是根节点的 padding box，
+   * 包含这块 padding，所以加了它配图依旧上下左右铺满，不会跟着缩一圈。
+   */
+  padding-bottom: 12px;
   /* 配图现在按根节点定位并铺满根高度，这里自己裁住，不依赖外层节点盒是否 overflow:hidden */
   overflow: hidden;
   /*
