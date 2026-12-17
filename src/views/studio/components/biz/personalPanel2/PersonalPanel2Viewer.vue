@@ -9,7 +9,8 @@
   · 配图：走统一上传通道（core/specific/imageUpload），文档里存相对 fileHref，渲染时才补代理前缀。
     图层挂在组件根上（不是横幅里），inset:0 + object-fit:cover 上下左右铺满整个面板，等于把图当面板背景；
     问候文字与统计卡压在图上层，图不会盖住任何文案。没配图时才画 CSS 弧形色带兜住版式，两者互斥不叠影。
-  · 文案：主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语）；
+  · 文案：主标题内容不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语），
+    颜色可由 titleColor 覆盖（配图当背景时改成白色保证可读），留空用默认深蓝灰；
     subtitleText 留空回落「日期 · 天气」。数据源与【个人面板】同源（useFlowTaskCounts / utils/weather），
     任何取数失败都静默，不能打断画布拖拽。
   · 统计卡：默认四槽就是审批页「待我办理 / 我已办理 / 我的申请 / 抄送给我」，图标与色调固定在 SLOT_ICONS，
@@ -112,6 +113,19 @@ const artSrc = computed(() => resolveStudioMediaUrl(props.config.bannerImage ?? 
 /** 主标题：固定自动生成「{时段问候}，{当前登录用户} 👋」，称呼缺失就只剩问候语 */
 const greetingText = computed(() => `${greetWord.value}${userName.value ? `，${userName.value}` : ''} 👋`);
 
+/**
+ * 主标题颜色：只认带 # 的 #rgb / #rrggbb（取色器落的就是这种格式，手改文档塞进来的脏值一律忽略）。
+ * 未配 / 非法时返回空串，下面 titleStyle 即为 undefined，模板不产出 style 属性，
+ * 颜色回落 .banner-title 里写死的深蓝灰 —— 比在这里重复一遍默认色更好维护。
+ */
+const titleColor = computed(() => {
+  const raw = (props.config.titleColor ?? '').trim();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw) ? raw : '';
+});
+
+/** 主标题内联样式：仅在配了合法颜色时覆盖 color */
+const titleStyle = computed(() => (titleColor.value ? { color: titleColor.value } : undefined));
+
 /** 副标题：自定义优先，留空回落「日期 · 天气」（天气取不到就只剩日期） */
 const subtitleText = computed(() => {
   const text = (props.config.subtitleText ?? '').trim();
@@ -170,7 +184,7 @@ onMounted(() => {
   <div class="personal-panel2-viewer" :class="{ 'personal-panel2-viewer--interactive': interactive }">
     <div class="banner" :style="bannerStyle">
       <div class="banner-text">
-        <h2 class="banner-title">{{ greetingText }}</h2>
+        <h2 class="banner-title" :style="titleStyle">{{ greetingText }}</h2>
         <p class="banner-subtitle">{{ subtitleText }}</p>
       </div>
       <!-- 没配图时才画 CSS 弧形色带兜住横幅底部（有图就交给图，两者互斥不叠影） -->
@@ -283,6 +297,7 @@ onMounted(() => {
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: 0.4px;
+  /* 默认深色；配了 config.titleColor 时由内联 style 覆盖（配图当背景时可改白） */
   color: #16263c;
 }
 
@@ -337,6 +352,13 @@ onMounted(() => {
   display: grid;
   flex: 1;
   min-height: 0;
+  /*
+   * 四张卡与面板左右缘留间距（下缘间距挂在根节点）。只加在 .cards 上而不是根节点上，
+   * 横幅才能保持贴边不受影响；显式 border-box 让 padding 吃进 grid 的可用宽度，
+   * 四列 minmax(0, 1fr) 会等比缩窄而不是把卡片挤出面板（配图仍由 .panel-art 铺满四边）。
+   */
+  box-sizing: border-box;
+  padding: 0 12px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }

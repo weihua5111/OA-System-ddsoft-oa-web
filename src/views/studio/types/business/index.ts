@@ -358,8 +358,10 @@ export interface PersonalPanel2Config extends BusinessComponentConfig {
   bannerColor?: string;
   /** 横幅右侧配图：统一上传通道落下的相对 fileHref（如 /common/2026-12/xxx.png），留空只有渐变底 */
   bannerImage?: string;
-  /** 副标题文案；留空回落「日期 · 天气」。主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」 */
+  /** 副标题文案；留空回落「日期 · 天气」。主标题文字不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」 */
   subtitleText?: string;
+  /** 主标题（问候语）颜色（#RRGGBB）；留空用默认深蓝灰，配图当背景时可改白色保证对比度 */
+  titleColor?: string;
   /**
    * 统计卡片，按数组顺序对应四个槽位（默认＝待我办理 / 我已办理 / 我的申请 / 抄送给我）；
    * value 留空时该槽回落审批页对应 tab 的真实角标数；url 留空则该卡不可点击，填了就在预览态新窗口打开
