@@ -215,6 +215,8 @@ export type ComponentType =
   | 'biz-dynamicData'
   // 20261215-chenweihua：个人面板（工作台顶部问候横幅搬进画布，设置项见 PersonalPanelConfigBlock）
   | 'biz-personalPanel'
+  // 20261217-chenweihua：个人面板2（浅色横幅 + 可上传配图/自定义文案 + 四张统计卡，设置项见 PersonalPanel2ConfigBlock）
+  | 'biz-personalPanel2'
   | 'biz-todoData'
   | 'biz-noticeColumn'
   | 'biz-quickEntry'

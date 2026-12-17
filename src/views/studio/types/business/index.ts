@@ -86,6 +86,8 @@ export type BusinessContentType =
   | 'dynamicData'
   // 20261215-chenweihua：个人面板（工作台顶部那条问候横幅：称呼 + 问候 + 今日待办 + 日期天气 + 待办/会议/消息）
   | 'personalPanel'
+  // 20261217-chenweihua：个人面板2（浅色横幅可上传配图 + 自定义两行文案，下方四张统计卡）
+  | 'personalPanel2'
   | 'todoData'
   | 'noticeColumn'
   | 'quickEntry'
@@ -339,6 +341,29 @@ export interface PersonalPanelConfig extends BusinessComponentConfig {
   bannerColorMode?: 'theme' | 'custom';
   /** 指定颜色（#RRGGBB）；留空或非法值回退跟随主题色，与工作台 hexToRgbTriple 的兜底一致 */
   bannerColor?: string;
+}
+
+/**
+ * 20261217-chenweihua
+ * 个人面板2 配置：上部浅色横幅（右侧配图 + 两行文案）+ 下部四张统计卡。
+ * bannerColorMode / bannerColor 与【个人面板】同名同义，只是这里把主题色低比例混白当淡色底，
+ * 让横幅上的深色文案在任何主题色下都够对比度。
+ * 四张卡的图标与色调固定在 Viewer 里（观感即设计稿），配置只管文案，避免设置面板膨胀。
+ */
+export interface PersonalPanel2Config extends BusinessComponentConfig {
+  type: 'personalPanel2';
+  /** theme=跟随系统主题色（默认），custom=指定颜色 */
+  bannerColorMode?: 'theme' | 'custom';
+  /** 指定颜色（#RRGGBB）；留空或非法值回退跟随主题色 */
+  bannerColor?: string;
+  /** 横幅右侧配图：统一上传通道落下的相对 fileHref（如 /common/2026-12/xxx.png），留空只有渐变底 */
+  bannerImage?: string;
+  /** 主标题文案；留空回落「{时段问候}，{称呼}」 */
+  titleText?: string;
+  /** 副标题文案；留空回落「日期 · 天气」 */
+  subtitleText?: string;
+  /** 统计卡片，按数组顺序对应四个槽位；value 留空时待办/未读两格回落真实数据 */
+  stats?: Array<{ label?: string; value?: string; unit?: string }>;
 }
 
 /** 文章列表配置 */

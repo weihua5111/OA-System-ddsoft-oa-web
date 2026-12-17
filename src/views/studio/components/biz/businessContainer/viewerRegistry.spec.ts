@@ -78,6 +78,8 @@ describe('viewerRegistry', () => {
       'dynamicData',
       // 20261215-chenweihua：个人面板（工作台顶部问候横幅）
       'personalPanel',
+      // 20261217-chenweihua：个人面板2（浅色横幅 + 四张统计卡）
+      'personalPanel2',
       'todoData',
       'noticeColumn',
       'quickEntry',

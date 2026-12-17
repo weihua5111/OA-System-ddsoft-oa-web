@@ -37,6 +37,8 @@ import TodoDataConfigBlock from './biz-configs/TodoDataConfigBlock.vue';
 import DynamicDataConfigBlock from './biz-configs/DynamicDataConfigBlock.vue';
 // 20261215-chenweihua：个人面板（工作台问候横幅）专属设置块，只配横幅配色
 import PersonalPanelConfigBlock from './biz-configs/PersonalPanelConfigBlock.vue';
+// 20261217-chenweihua：个人面板2 专属设置块（横幅配图上传 + 两行文案 + 四张统计卡 + 横幅配色）
+import PersonalPanel2ConfigBlock from './biz-configs/PersonalPanel2ConfigBlock.vue';
 import NoticeColumnConfigBlock from './biz-configs/NoticeColumnConfigBlock.vue';
 import SystemAppsConfigBlock from './biz-configs/SystemAppsConfigBlock.vue';
 import QuickEntryConfigBlock from './biz-configs/QuickEntryConfigBlock.vue';
@@ -153,6 +155,8 @@ const typeLabel = computed(() => {
     solidBanner: '固定横幅',
     dynamicData: '动态数据',
     personalPanel: '个人面板',
+    // 20261217-chenweihua：个人面板2（浅色横幅 + 统计卡）
+    personalPanel2: '个人面板2',
     todoData: '待办数据',
     noticeColumn: '公告栏',
     quickEntry: '快捷入口',
@@ -245,6 +249,10 @@ function patchConfig(patch: Record<string, unknown>) {
     <!-- 20261215-chenweihua：个人面板 = 工作台问候横幅，设置项只有横幅配色（同【工作台设置-纯色横幅】） -->
     <template v-else-if="bizType === 'personalPanel'">
       <PersonalPanelConfigBlock :config="firstConfig" @commit="patchConfig" />
+    </template>
+    <!-- 20261217-chenweihua：个人面板2 = 浅色横幅 + 四张统计卡，可上传配图、可自定义文案与配色 -->
+    <template v-else-if="bizType === 'personalPanel2'">
+      <PersonalPanel2ConfigBlock :config="firstConfig" @commit="patchConfig" />
     </template>
     <template v-else-if="bizType === 'noticeColumn'">
       <NoticeColumnConfigBlock :config="firstConfig" @commit="patchConfig" />

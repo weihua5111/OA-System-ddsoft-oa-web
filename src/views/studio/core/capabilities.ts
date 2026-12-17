@@ -199,6 +199,8 @@ const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   'biz-dynamicData': ['fillable', 'strokeable', 'effectable', 'interactive'],
   // 20261215-chenweihua：个人面板 = 工作台顶部问候横幅，底色由【设置】的配色决定，可填充 + 描边 + 特效 + 可交互
   'biz-personalPanel': ['fillable', 'strokeable', 'effectable', 'interactive'],
+  // 20261217-chenweihua：个人面板2 = 浅色横幅 + 四张统计卡，横幅带上传配图，故额外给 imageBearing（同轮播/纯色横幅口径）
+  'biz-personalPanel2': ['fillable', 'strokeable', 'effectable', 'interactive', 'imageBearing'],
   'biz-todoData': ['fillable', 'strokeable', 'effectable', 'interactive'],
   'biz-noticeColumn': ['fillable', 'strokeable', 'effectable', 'interactive', 'textual'],
   'biz-quickEntry': ['fillable', 'strokeable', 'effectable', 'interactive'],
