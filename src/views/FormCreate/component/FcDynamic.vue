@@ -5,6 +5,8 @@ import { flowInstApi } from '@/service/api/flowInstApi';
 import { useAuthStore } from '@/store/modules/auth';
 import { getFileType } from '@/utils/common';
 import { type FormCreateFileInfo, createElUploadRequest } from '../form-create-upload';
+import ScanUploadEntry from '../scan-upload/ScanUploadEntry.vue';
+import type { ScanUploadedFile } from '../scan-upload/api';
 
 interface Column {
   type?: string;
@@ -82,6 +84,26 @@ function handleUploadSuccess(info: FormCreateFileInfo, file: UploadFile, cell: U
 
 function handleUploadError(error: Error) {
   ElMessage.error(`上传失败: ${error.message}`);
+}
+
+/**
+ * 20261215-chenweihua：扫码上传收到的文件并入该行单元格，结构与 handleUploadSuccess 完全一致。
+ */
+function handleScanReceived(files: ScanUploadedFile[], cell: UploadCell) {
+  const { row, col } = cell;
+  const list: any[] = Array.isArray(row[col.prop]) ? [...row[col.prop]] : [];
+  files.forEach((item, index) => {
+    list.push({
+      uid: Date.now() + index,
+      name: item.fileName,
+      url: item.fileHref,
+      fileHref: item.fileHref,
+      size: item.fileSize,
+      status: 'success'
+    });
+  });
+  row[col.prop] = list;
+  handleCellChange(list, row, getValueIndex(row), col);
 }
 
 /** 同上：:file-list 是单向绑定，删除后也要显式回写，否则已删文件仍在提交值里 */
@@ -454,7 +476,11 @@ onMounted(() => {
       >
         <template #default="{ row, $index }">
           <!-- 渲染单元格编辑模式 -->
-          <div v-if="isCellEdit(row, col)" class="cell-edit-wrapper">
+          <div
+            v-if="isCellEdit(row, col)"
+            class="cell-edit-wrapper"
+            :class="{ 'fc-scan-row': col.type === 'upload' && col.scanUpload === true }"
+          >
             <!-- 输入框 -->
             <ElInput
               v-if="col.type === 'input' || !col.type"
@@ -524,6 +550,16 @@ onMounted(() => {
 
             <!-- 只读显示 -->
             <span v-else>{{ row[col.prop] }}</span>
+
+            <!--
+              20261215-chenweihua：扫码上传入口（列配置 scanUpload 为 true 才出现，默认关闭）。
+              放在内层 v-if / v-else-if 链末尾之后，插在链中间会打断后面的分支。
+            -->
+            <ScanUploadEntry
+              v-if="col.type === 'upload' && col.scanUpload === true"
+              size="small"
+              @received="files => handleScanReceived(files, { row, col })"
+            />
           </div>
           <!-- 只读模式 -->
           <span v-else class="cell-readonly">{{ row[col.prop] }}</span>
@@ -579,6 +615,20 @@ onMounted(() => {
      等所有组件在单元格内垂直居中。 */
   display: flex;
   align-items: center;
+}
+
+/*
+ * 20261215-chenweihua：扫码上传与上传按钮同一行。
+ * 左侧上传控件自适应，右侧扫码按钮贴顶（文件列表多时按钮不被拉到中间）。
+ */
+.cell-edit-wrapper.fc-scan-row {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cell-edit-wrapper.fc-scan-row > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .cell-readonly {

@@ -600,6 +600,21 @@ const customRoutes: ManualRoute[] = [
       }
     ]
   },
+  // 应用管理
+  // 20261214-恢复：ec2764af（下线旧集市/百科）连带删除了本路由与 views/_business/app-admin，
+  // 但 sys_menu 里 href='/app-admin' 的菜单仍在（默认菜单 is_default=1），导致点开 404。
+  {
+    name: 'app-admin',
+    path: '/app-admin',
+    component: 'layout.base$view.app-admin',
+    meta: {
+      title: '应用管理',
+      i18nKey: 'route.app-admin',
+      icon: 'ant-design:appstore-outlined',
+      order: 6,
+      constant: true
+    }
+  },
   // 系统设计器模块（DDD 架构）
   // 20260421-临时绕过登录验证（仅开发/演示环境使用，上线前必须删除 constant: true）
   {
@@ -1054,6 +1069,49 @@ const customRoutes: ManualRoute[] = [
         }
       }
     ]
+  },
+  // 20261214-恢复：以下三条随 ec2764af 被删，库里 href=/app-classify、/app-classify/business-type
+  // 的菜单仍在（栏目分类、业务类型管理），不恢复就是 404。
+  {
+    name: 'route_alias_app_classify_detail',
+    path: '/app-classify/detail',
+    redirect: '/app-classify',
+    meta: {
+      title: '应用分类详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_app_classify',
+    path: '/应用分类',
+    redirect: '/app-classify',
+    meta: {
+      title: '应用分类别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // 20261030-chenweihua-修复「业务类型管理」菜单点开 404：
+  //   页面 src/views/_business/app-classify/BusinessTypePage.vue 早就写好了（增删改查齐全），
+  //   接口 fetchGetBusinessTypeList 等也在 @/service/api/app-classify.ts 里，
+  //   唯独路由一处没登记：elegant-router 只从 index.vue 生成路由，扁平的 BusinessTypePage.vue
+  //   扫不出路由名 → 视图成孤儿，菜单 href '/app-classify/business-type' 无处可去 → 404。
+  //   所以这条不改菜单数据（href 本来就是对的），改前端补登记；视图映射见
+  //   store/modules/route/extended-views.ts 的 'app-classify-business-type'。
+  //   不设 constant：与其他业务页一致，需登录后才可访问。
+  //   不设 hideInMenu：本地 static 模式正常显示；生产 dynamic 模式由
+  //   createDynamicRoutes 的统一兜底（createMenuHiddenRoutes）自动隐藏，侧栏仍归接口菜单。
+  //   20261214-恢复：ec2764af 删除后菜单点开 404，随页面一并恢复。
+  {
+    name: 'app-classify-business-type',
+    path: '/app-classify/business-type',
+    component: 'layout.base$view.app-classify-business-type',
+    meta: {
+      title: '业务类型管理',
+      i18nKey: 'route.app-classify-business-type',
+      icon: 'mdi:tag-multiple-outline'
+    }
   },
   // 20261128-chenweihua：旧项目管理模块下线，同时移除 /project/detail、/project/task 两个别名跳转
   // 20260629-陈伟华-移除此别名路由（LuckySheet 协作编辑已下线）

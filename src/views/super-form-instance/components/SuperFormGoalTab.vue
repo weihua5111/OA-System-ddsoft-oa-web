@@ -20,7 +20,7 @@ import {
   fetchLinkSuperFormRecord,
   fetchSuperFormRecordPage
 } from '@/service/api/superForm';
-import { fetchCycles, fetchTeams } from '@/service/api/okr';
+import { fetchCycles, fetchObjectiveById, fetchTeams } from '@/service/api/okr';
 import { requestErrorText, settleRequest } from '@/utils/info';
 import { createObjectiveColumns } from '@/views/okr/composables/objectiveColumns';
 import ObjectiveWriteForm from '@/views/okr/components/ObjectiveWriteForm.vue';
@@ -74,7 +74,8 @@ const loading = ref(false);
  * 20261109-chenweihua：草稿模式的本地缓存。
  * <p>
  * 目标表单保存后只回调 ID（{@code ObjectiveWriteForm} 的 saved 事件），没有整行数据，
- * 所以这里按最小可用的形状拼一行，标题先占位 —— 真正的数据在详情页里看得到。
+ * 20261217-chenweihua：新建完先按这个 ID 回查一次目标详情再入表，
+ * 否则表格里除了标题占位以外全是空列（层级 / 类型 / 负责人 / 状态），看着像没建出来。
  */
 const draftObjectives = ref<OkrObjective[]>([]);
 const pendingRecords = ref<SuperFormPendingRecord[]>([]);
@@ -177,6 +178,24 @@ function openEdit(row: OkrObjective) {
 }
 
 /**
+ * 20261217-chenweihua：草稿页签新建完目标后按 ID 取回整行。
+ * <p>
+ * 创建表单只回一个 ID，直接拼占位行入表的话，除了标题以外的列（层级 / 类型 / 负责人 / KR / 状态）
+ * 都是空的，可目标本身已经建出来了 —— 这里补一次详情查询，把真实字段填进表格。
+ * 查不到（接口异常）就退回占位行：这条待关联记录必须还在表里，否则点确定时就把它漏掉了。
+ */
+async function resolveDraftObjective(objectiveId: string): Promise<OkrObjective> {
+  const fallback = { id: String(objectiveId), title: '新建目标（保存后关联到实例）' } as OkrObjective;
+  try {
+    // OKR 域这层接口失败是抛异常（不返回 error 字段），出参按 ApiResult 取 data
+    const res = await fetchObjectiveById(objectiveId);
+    return res.data ? ({ ...res.data, id: String(objectiveId) } as OkrObjective) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
  * 表单保存成功：新建时把新目标补挂到本实例上。
  * <p>
  * 20261108-chenweihua：实例 tab 的「新建」走的是 OKR 域自己的创建接口，
@@ -186,10 +205,7 @@ async function onSaved(objectiveId: string) {
   // 20261109-chenweihua：草稿模式只记本地缓存 + 待关联，等实例建好后再补挂
   if (props.draft) {
     if (objectiveId) {
-      draftObjectives.value = [
-        ...draftObjectives.value,
-        { id: String(objectiveId), title: '新建目标（保存后关联到实例）' } as OkrObjective
-      ];
+      draftObjectives.value = [...draftObjectives.value, await resolveDraftObjective(objectiveId)];
       pendingRecords.value = [...pendingRecords.value, { bizType: 'goal', bizId: String(objectiveId) }];
       emit('pending-change', pendingRecords.value);
     }

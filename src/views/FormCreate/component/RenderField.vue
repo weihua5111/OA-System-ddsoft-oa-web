@@ -4,6 +4,8 @@ import { ElMessage, type UploadFile } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
 import { openFilePreview } from '@/components/file-viewer';
 import { type FormCreateFileInfo, createElUploadRequest } from '../form-create-upload';
+import ScanUploadEntry from '../scan-upload/ScanUploadEntry.vue';
+import type { ScanUploadedFile } from '../scan-upload/api';
 
 interface Column {
   type?: string;
@@ -122,6 +124,10 @@ function getFormItemClass() {
   if (props.column.showBorder === false) {
     classes.push('no-border');
   }
+  // 20261215-chenweihua：扫码上传开启时，内容区改成弹性行，让「扫码上传」与上传按钮同一行
+  if (props.column.type === 'upload' && props.column.scanUpload === true && !isDisabled.value) {
+    classes.push('fc-scan-row');
+  }
   return classes.join(' ');
 }
 
@@ -206,6 +212,29 @@ function handleUploadSuccess(info: FormCreateFileInfo, file: UploadFile) {
 // 处理上传失败
 function handleUploadError(error: Error) {
   ElMessage.error(`上传失败: ${error.message}`);
+}
+
+/**
+ * 20261215-chenweihua：扫码上传收到的文件并入 v-model:file-list 绑定的同一个数组，
+ * 口径与本地上传成功完全一致（name + url=fileHref + fileHref/fileSize），入库、预览、下载共用。
+ */
+function handleScanReceived(files: ScanUploadedFile[]) {
+  const current = props.formData[props.column.prop];
+  const list: any[] = Array.isArray(current) ? [...current] : current ? [current] : [];
+  files.forEach((item, index) => {
+    list.push({
+      uid: Date.now() + index,
+      name: item.fileName,
+      url: item.fileHref,
+      fileHref: item.fileHref,
+      size: item.fileSize,
+      fileSize: item.fileSize,
+      status: 'success'
+    });
+  });
+  props.formData[props.column.prop] = list;
+  ElMessage.success(`已收到 ${files.length} 个文件`);
+  handleChange(list, props.column);
 }
 
 // 处理上传预览
@@ -538,6 +567,17 @@ function handleFocus(event: Event) {
       @change="handleChange"
     />
 
+    <!--
+      20261215-chenweihua：扫码上传入口（规则属性 scanUpload 为 true 才出现，默认关闭）。
+      必须放在 v-if / v-else-if 链的末尾之后 —— 插在链中间会把后面的 v-else-if 全部打断。
+      阅读模式 / 禁用（isDisabled）下不渲染，与本地上传入口一致。
+    -->
+    <ScanUploadEntry
+      v-if="column.type === 'upload' && column.scanUpload === true && !isDisabled"
+      :accept="column.accept"
+      @received="handleScanReceived"
+    />
+
     <!-- 提示信息 -->
     <template v-if="column.tip && column.type !== 'upload'" #label>
       <span>{{ column.label }}</span>
@@ -569,5 +609,22 @@ function handleFocus(event: Event) {
 .user-selector-wrapper,
 .dept-selector-wrapper {
   width: 100%;
+}
+
+/*
+ * 20261215-chenweihua：扫码上传与本地上传同一行。
+ * 左侧上传控件（含文件列表）自适应剩余宽度，右侧扫码按钮贴顶对齐，
+ * 文件列表照旧排在按钮下方；窄容器放不下时允许换行，不裁掉按钮。
+ */
+.fc-scan-row :deep(.el-form-item__content) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fc-scan-row :deep(.el-form-item__content) > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
 }
 </style>

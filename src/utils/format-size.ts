@@ -32,17 +32,27 @@ export interface FormatSizeOptions {
  * @param options 展示选项，用于保留各调用点原有的空值占位符与小数位
  * @returns 形如 '0 B' / '1.00 KB' / '1.50 MB' 的字符串
  */
-export function formatSize(bytes?: number | null, options: FormatSizeOptions = {}): string {
+export function formatSize(bytes?: number | string | null, options: FormatSizeOptions = {}): string {
   const { empty = '0 B', decimals = 2 } = options;
 
+  // 20261215-chenweihua：后端 JacksonConfig 为防雪花 id 丢精度，把所有 Number 都序列化成字符串，
+  // fileSize 到前端是 "727949" 这样的数字串。原实现只认 number，而 Number.isFinite('727949')
+  // 恒为 false，于是整列直接落进空值分支 —— 文件管理/选择器里所有文件都显示成 0 B
+  // （库里 file_size 其实是有值的）。这里先归一再判，非数字串仍按空值处理。
+  let size = bytes;
+  if (typeof size === 'string') {
+    const num = Number(size.trim());
+    size = size.trim() === '' || !Number.isFinite(num) ? null : num;
+  }
+
   // 非有限数（NaN / Infinity）与空值同路径处理，避免出现 'NaN undefined'
-  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) return empty;
+  if (size === null || size === undefined || !Number.isFinite(size)) return empty;
   // 负数没有业务含义（体积不可能为负），按空值展示，避免输出 '-3.00 KB'
-  if (bytes < 0) return empty;
+  if (size < 0) return empty;
 
-  if (bytes < 1024) return `${bytes} B`;
+  if (size < 1024) return `${size} B`;
 
-  let value = bytes;
+  let value = size;
   let unitIndex = 0;
   while (value >= 1024 && unitIndex < UNITS.length - 1) {
     value /= 1024;

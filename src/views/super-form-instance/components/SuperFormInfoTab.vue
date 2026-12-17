@@ -19,6 +19,7 @@ import {
   fetchLinkSuperFormRecord,
   fetchSuperFormRecordPage
 } from '@/service/api/superForm';
+import { fetchInfoArticleDetail } from '@/service/api/info/article';
 import type { InfoArticle } from '@/service/api/info/types';
 import { requestErrorText, settleRequest } from '@/utils/info';
 import { createInfoArticleColumns } from '@/views/info/news/articleColumns';
@@ -62,7 +63,8 @@ const loading = ref(false);
  * 20261109-chenweihua：草稿模式的本地缓存。
  * <p>
  * 发布表单成功后只回调文章 ID（{@code publish.vue} 的 success 事件），没有整行数据，
- * 所以这里按最小可用的形状拼一行 —— 真正的数据在详情页里看得到。
+ * 20261217-chenweihua：新建完先按这个 ID 回查一次文章详情再入表，
+ * 否则这一行除了 id 什么都没有，表格里的标题 / 栏目 / 发布人等列全是空的。
  */
 const draftArticles = ref<InfoArticle[]>([]);
 const pendingRecords = ref<SuperFormPendingRecord[]>([]);
@@ -158,6 +160,20 @@ function closePublish() {
 }
 
 /**
+ * 20261217-chenweihua：草稿页签新建完信息后按 ID 取回整行。
+ * <p>
+ * 发布表单只回一个 ID，直接拼占位行入表的话这一行连标题都是空的（列工厂取的是 articleTitle，
+ * 信息域自己的接口也是这个字段），栏目 / 发布人 / 阅读数等列同样没值 —— 文章其实已经发布出来了。
+ * 这里补一次详情查询把真实数据填进表格；查不到就退回占位行，
+ * 待关联记录必须留在表里，否则点「确定」建实例时会把它漏掉。
+ */
+async function resolveDraftArticle(articleId: string): Promise<InfoArticle> {
+  const fallback = { id: String(articleId), articleTitle: '新建信息（保存后关联到实例）' } as InfoArticle;
+  const result = await settleRequest(() => fetchInfoArticleDetail(articleId));
+  return result.ok && result.data ? ({ ...result.data, id: String(articleId) } as InfoArticle) : fallback;
+}
+
+/**
  * 发布表单保存成功：新建时把新文章补挂到本实例上。
  * <p>
  * 20261108-chenweihua：实例 tab 的「新建」走的是信息域自己的发布接口，
@@ -168,10 +184,7 @@ async function onPublishSuccess(articleId: string) {
   // 20261109-chenweihua：草稿模式只记本地缓存 + 待关联，等实例建好后再补挂
   if (props.draft) {
     if (articleId) {
-      draftArticles.value = [
-        ...draftArticles.value,
-        { id: String(articleId), title: '新建信息（保存后关联到实例）' } as InfoArticle
-      ];
+      draftArticles.value = [...draftArticles.value, await resolveDraftArticle(articleId)];
       pendingRecords.value = [...pendingRecords.value, { bizType: 'info', bizId: String(articleId) }];
       emit('pending-change', pendingRecords.value);
     }

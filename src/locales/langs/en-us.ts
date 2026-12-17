@@ -539,6 +539,7 @@ const local: App.I18n.Schema = {
     crm_task: 'Tasks',
     crm_work_order: 'Work Orders',
     // 20260425-Added other missing route translations
+    'app-classify-business-type': 'Business Type Management',
     'system-design': 'System Design',
     onlineform: 'Online Form',
     onlineform_list: 'Form List',
@@ -708,6 +709,8 @@ const local: App.I18n.Schema = {
     'file-library_file-library_integrity-check': 'Integrity Check',
     'address-book': 'Address Book',
     'address-book_address-book': 'Address Book',
+    'app-admin': 'App Admin',
+    'app-classify': 'App Category',
     'app-special': 'Special App',
     'personal-setting_personal-setting': 'Personal Settings',
     'personal-setting_personal-setting_temp': 'Temp Migration',

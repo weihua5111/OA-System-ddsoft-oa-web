@@ -4,15 +4,15 @@
   · 与【个人面板】的关系：同一批登记点里并列的第二个变体，配色字段（bannerColorMode / bannerColor）
     与【工作台设置-纯色横幅】继续同名，差别只在这里把主题色当「淡色底」用 —— 低比例混白，
     并且底色铺满整块面板（一路延伸到下方统计卡区域），不再只染横幅那一条；个人面板是深色底 + 白字。
-  · 观感对齐设计稿：上部左侧两行文案（主标题 26px/800 + 副标题 13px 灰），两行下一道主题色弧线色带；
-    下部四张白底卡片（彩色圆角图标块 + 灰色小标签 + 大号数值带单位）浮在渐变底上自然形成层次。
+  · 观感对齐设计稿：上部左侧两行文案（主标题 26px/800 + 副标题 13px 灰），下部四张白底卡片
+    （彩色圆角图标块 + 灰色小标签 + 大号数值带单位）浮在渐变底上自然形成层次。
   · 配图：走统一上传通道（core/specific/imageUpload），文档里存相对 fileHref，渲染时才补代理前缀。
     图层挂在组件根上（不是横幅里），inset:0 + object-fit:cover 上下左右铺满整个面板，等于把图当面板背景；
-    问候文字与统计卡压在图上层，图不会盖住任何文案。没配图时才画 CSS 弧形色带兜住版式，两者互斥不叠影。
-  · 纯色（无配图）时的光影动效：面板上叠两层 —— 缓慢游移的白色柔光（.is-plain::before）
-    + 每隔几秒掠过一道的高光斜带（.is-plain::after），把「一块死色」救成有朝向的浅空间。
-    两层都只跑 transform / opacity（合成层内完成，不触发重排重绘），且只在 is-plain 下存在，
-    传了配图就整层不渲染；系统开了「减少动态效果」时动画全停，只剩静态渐变底色。
+    问候文字与统计卡压在图上层，图不会盖住任何文案。
+  · 纯色（无配图）时的底色：一套更饱和的双色撞色渐变（.is-plain，全静态、无动画）——
+    主色取主题色、副色取主题色相 +150° 的近似互补色（不支持相对色语法时回落紫蓝兜底），
+    斜向分区 + 右上/左下两团高饱和色团 + 左上柔白高光保证深色文案对比度，
+    整块面板一路铺到统计卡下方；传了配图就整层不渲染，两者互斥不叠影。
   · 文案：主标题内容不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语），
     颜色可由 titleColor 覆盖（配图当背景时改成白色保证可读），留空用默认深蓝灰；
     这个颜色同时作用于副标题那一行，两行同色便于整体压住配图；
@@ -101,7 +101,7 @@ function hexToRgbTriple(color: string | undefined): string {
 
 /**
  * 面板配色：指定颜色模式才覆盖 --primary-color，否则沿用系统主题色。
- * 变量挂在根节点（不是横幅）—— 无配图时的整块面板底色、漂移柔光、弧形色带都从 --primary-color
+ * 变量挂在根节点（不是横幅）—— 无配图时的整块面板底色（四层渐变）全部从 --primary-color
  * 派生，自定义色只改这一处就全部跟随；颜色为空 / 非法时回退主题色，避免 rgb() 解析失败没底色。
  */
 const bannerStyle = computed<Record<string, string>>(() => {
@@ -113,7 +113,7 @@ const bannerStyle = computed<Record<string, string>>(() => {
   return style;
 });
 
-/** 配图渲染地址：文档存相对 fileHref，这里补代理前缀；未上传即空串，模板据此回落到 CSS 色带 */
+/** 配图渲染地址：文档存相对 fileHref，这里补代理前缀；未上传即空串，模板据此回落到 CSS 渐变底色 */
 const artSrc = computed(() => resolveStudioMediaUrl(props.config.bannerImage ?? ''));
 
 /** 主标题：固定自动生成「{时段问候}，{当前登录用户} 👋」，称呼缺失就只剩问候语 */
@@ -197,8 +197,6 @@ onMounted(() => {
         <h2 class="banner-title" :style="titleStyle">{{ greetingText }}</h2>
         <p class="banner-subtitle" :style="titleStyle">{{ subtitleText }}</p>
       </div>
-      <!-- 没配图时才画 CSS 弧形色带兜住横幅底部（有图就交给图，两者互斥不叠影） -->
-      <span v-if="!artSrc" class="banner-wave"></span>
     </div>
     <!--
       20261217-chenweihua：配图挂在组件根上而不是横幅里 —— 横幅只有 ~104px 高且 overflow:hidden，
@@ -262,7 +260,7 @@ onMounted(() => {
 }
 
 /*
- * 横幅只负责版式（定高、内距、裁住底部溢出的弧线色带）：底色移到整块面板上（见 .is-plain），
+ * 横幅只负责版式（定高、内距）：底色移到整块面板上（见 .is-plain），
  * 不再是一块「色块贴在白面板上」；圆角也不自画，统一交给节点【样式】（studio-node__body）。
  * 有配图时这里本来就透明，图直接盖在面板底色之上。
  */
@@ -277,54 +275,42 @@ onMounted(() => {
 }
 
 /*
- * 无配图（只用颜色）时的面板底：主题色低比例混白，从横幅一路铺到下方统计卡区域，
- * 四张白卡浮在渐变上自然就有层次；右上角再压一团更浓的主题色收边，避免整块是一片死色。
- * 低比例（6%→28%）保证深色文案在任何主题色下都够对比度。
+ * 20261217-chenweihua：无配图（只用颜色）时的面板底色 —— 更饱和的双色撞色渐变：
+ *   · 主色 = 主题色，副色 --pp2-accent 默认给一个紫蓝兜底；支持相对色语法的浏览器里
+ *     用 hsl(from …) 把主题色色相旋转 150° 取近似互补色（红→青绿、蓝→橙红、绿→紫），
+ *     任何主题色下都是真正的撞色，不写死第二个颜色。
+ *   · ④ 底层是斜向双色：左上主色 42%→58% 混白，在 40%~52% 处快速过渡到右下副色 56%→74% 混白，
+ *     两色分区明确、只在中间留一条窄过渡带，避免互补色大面积叠加发灰。
+ *   · ②③ 右上 / 左下各压一团 88% 混白的高饱和色团，把两色推得更浓、更有重心。
+ *   · ① 左上角柔白高光盖在最上面，保证深色主副标题在饱和底上仍清晰可读。
+ * 全部是连续渐变、纯静态无动画，整块面板一路铺到统计卡下方，四张白卡浮在上面自然有层次；
+ * 传了配图则不渲染这一层。
  */
 .personal-panel2-viewer.is-plain {
+  /* 撞色副色兜底值；@supports 里再按主题色相动态计算覆盖 */
+  --pp2-accent: #7c6cf0;
   background:
+    radial-gradient(46% 84% at 4% 0%, rgb(255 255 255 / 72%) 0%, rgb(255 255 255 / 0%) 68%),
     radial-gradient(
-      100% 80% at 100% -20%,
-      color-mix(in srgb, rgb(var(--primary-color)) 34%, #fff) 0%,
+      60% 110% at 100% 0%,
+      color-mix(in srgb, rgb(var(--primary-color)) 88%, #fff) 0%,
       rgb(255 255 255 / 0%) 60%
     ),
+    radial-gradient(64% 116% at 0% 100%, color-mix(in srgb, var(--pp2-accent) 88%, #fff) 0%, rgb(255 255 255 / 0%) 64%),
     linear-gradient(
-      168deg,
-      color-mix(in srgb, rgb(var(--primary-color)) 6%, #fff) 0%,
-      color-mix(in srgb, rgb(var(--primary-color)) 15%, #fff) 55%,
-      color-mix(in srgb, rgb(var(--primary-color)) 28%, #fff) 100%
+      128deg,
+      color-mix(in srgb, rgb(var(--primary-color)) 42%, #fff) 0%,
+      color-mix(in srgb, rgb(var(--primary-color)) 58%, #fff) 40%,
+      color-mix(in srgb, var(--pp2-accent) 56%, #fff) 52%,
+      color-mix(in srgb, var(--pp2-accent) 74%, #fff) 100%
     );
 }
 
-/* 漂移柔光：两团白色高光缓慢游移。只动 transform / 合成层内跑，不触发重排与背景重绘 */
-.personal-panel2-viewer.is-plain::before {
-  content: '';
-  position: absolute;
-  inset: -22%;
-  z-index: 0;
-  background:
-    radial-gradient(38% 44% at 24% 22%, rgb(255 255 255 / 72%) 0%, rgb(255 255 255 / 0%) 72%),
-    radial-gradient(30% 36% at 76% 70%, rgb(255 255 255 / 40%) 0%, rgb(255 255 255 / 0%) 72%);
-  animation: pp2Drift 16s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-/*
- * 高光扫过：一道窄斜带从左掠到右，前 45% 周期停在面板左侧外（opacity 0）不动，
- * 只在后半程掠过一下，所以是「偶尔亮一下」而不是持续闪。层级 0，永远在文案与卡片之下。
- */
-.personal-panel2-viewer.is-plain::after {
-  content: '';
-  position: absolute;
-  top: -25%;
-  bottom: -25%;
-  left: -42%;
-  z-index: 0;
-  width: 30%;
-  background: linear-gradient(105deg, rgb(255 255 255 / 0%) 0%, rgb(255 255 255 / 55%) 50%, rgb(255 255 255 / 0%) 100%);
-  filter: blur(9px);
-  animation: pp2Sheen 9s ease-in-out infinite;
-  pointer-events: none;
+/* 相对色语法可用时，撞色副色按主题色相 +150° 动态取互补色；不支持就沿用上面的兜底紫蓝 */
+@supports (color: hsl(from red h s l)) {
+  .personal-panel2-viewer.is-plain {
+    --pp2-accent: hsl(from rgb(var(--primary-color)) calc(h + 150) s l);
+  }
 }
 
 @keyframes pp2FadeIn {
@@ -339,40 +325,9 @@ onMounted(() => {
   }
 }
 
-/* 柔光游移（alternate 往返，16s 一轮，慢到几乎只是「在呼吸」） */
-@keyframes pp2Drift {
-  from {
-    transform: translate3d(-2.5%, -1.5%, 0) scale(1);
-  }
-
-  to {
-    transform: translate3d(3%, 2.5%, 0) scale(1.07);
-  }
-}
-
-/* 高光带掠过：480% = 自身宽度的 4.8 倍（面板宽的 ~1.44 倍），刚好从左侧外扫到右侧外 */
-@keyframes pp2Sheen {
-  0%,
-  45% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
-  }
-
-  62% {
-    opacity: 1;
-  }
-
-  100% {
-    transform: translate3d(480%, 0, 0);
-    opacity: 0;
-  }
-}
-
-/* 系统开了「减少动态效果」就只留静态渐变底色，光影层停在中位不参与动效 */
+/* 系统开了「减少动态效果」就只留静态底色，入场动画停掉 */
 @media (prefers-reduced-motion: reduce) {
-  .personal-panel2-viewer,
-  .personal-panel2-viewer.is-plain::before,
-  .personal-panel2-viewer.is-plain::after {
+  .personal-panel2-viewer {
     animation: none;
   }
 }
@@ -419,23 +374,6 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  pointer-events: none;
-}
-
-/* 无配图时的兜底装饰：横幅底部一道主题色弧形色带（对应设计稿里的水面/草坪带） */
-.banner-wave {
-  position: absolute;
-  left: -8%;
-  right: -8%;
-  bottom: -34px;
-  z-index: 0;
-  height: 48px;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, rgb(var(--primary-color)) 42%, #fff) 0%,
-    color-mix(in srgb, rgb(var(--primary-color)) 20%, #fff) 100%
-  );
   pointer-events: none;
 }
 

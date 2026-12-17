@@ -1,3 +1,4 @@
+import { h } from 'vue';
 import draggable from 'vuedraggable/src/vuedraggable';
 import FcEditor from '../component/FcUmoEditor.vue';
 import FcUmoEditor from '../component/FcUmoEditor.vue';
@@ -38,10 +39,15 @@ import LanguageInput from './components/language/LanguageInput.vue';
 import ValueInput from './components/ValueInput.vue';
 import formCreate, { designerForm } from './utils/form';
 import { createElUploadRequest } from '../form-create-upload';
+// 20261215-chenweihua：扫码上传入口（规则属性 scanUpload 为 true 时才渲染，默认关闭）
+import ScanUploadEntry from '../scan-upload/ScanUploadEntry.vue';
 // 20261202-chenweihua：附件预览统一走全站入口，避免 fcUpload 默认分支 window.open(file.url) 拿到空值打开 about:blank
 import { openFilePreview } from '@/components/file-viewer';
 // 20261127-chenweihua：流程详情页按这份清单按需注册运行时控件，见 runtime-widgets.js 文件头
 import { RUNTIME_WIDGET_LOADERS } from './runtime-widgets';
+// 20261215-chenweihua：自研高阶组件（展示/图表/字段），静态注册到设计器与共享 form-create 实例；
+// 流程详情页走 extra/widgets.js 的按需加载表，不引这份静态入口。
+import { EXTRA_COMPONENTS } from './extra';
 // 20260629-陈伟华-注册"运行时壳子"组件到 form-create 和 designerForm。
 // UmoEditor 已完整集成（@umoteam/editor 包已装、FcUmoEditor.vue 接好）。
 // 20261019-安全整改：FcRichTextEditor（富文本编辑器）替代原 FcCkeditor（CKEditor 5）。
@@ -118,6 +124,8 @@ addComponent('FcUmoEditor', FcUmoEditor);
 addComponent('umoEditor', FcUmoEditor);
 addComponent('FcRichTextEditor', FcRichTextEditor);
 addComponent('richTextEditor', FcRichTextEditor);
+// 20261215-chenweihua：注册自研高阶组件（id 与 extra/rules.js 的 rule.type 一致）
+Object.entries(EXTRA_COMPONENTS).forEach(([id, component]) => addComponent(id, component));
 
 // 20261129-chenweihua：上传控件在设计器画布/预览里是 148x148 的照片墙，占位过大。
 // 原因：element-ui 插件内置的 fcUpload 组件把 listType 默认成 picture-card，
@@ -171,6 +179,9 @@ if (originUpload) {
     props: {
       ...originUpload.props,
       listType: { type: String, default: 'text' },
+      // 20261215-chenweihua：必须显式声明，否则 scanUpload 会留在 $attrs 里被透传给 ElUpload
+      // （变成 DOM 上的野生属性）。默认 false ⇒ 老表单零变化。
+      scanUpload: { type: Boolean, default: false },
       httpRequest: { type: Function, default: FcUploadHttpRequest },
       // 20261202-chenweihua：原组件默认预览分支在 listType=text 时直接 window.open(file.url)，
       // 历史数据/回显对象常只有 fileHref 没有 url，取到 undefined → 打开 about:blank。
@@ -201,6 +212,23 @@ if (originUpload) {
     methods: {
       ...originUpload.methods,
       /**
+       * 20261215-chenweihua：扫码上传收到的文件并入当前列表，口径与本地上传完全一致
+       * （{ name, url }，url 为 fileHref），再走同一个 update 回写表单值。
+       */
+      handleScanReceived(files) {
+        const appended = (files || []).map((item, index) => ({
+          name: item.fileName,
+          url: item.fileHref,
+          fileHref: item.fileHref,
+          size: item.fileSize,
+          uid: Date.now() + index,
+          status: 'success'
+        }));
+        if (!appended.length) return;
+        this.fileList = [...this.fileList, ...appended];
+        this.update(this.fileList);
+      },
+      /**
        * 20261201-chenweihua：覆盖原 update。
        * 原 update: emit url 字符串数组 → parseFile 走 getFileName(url) 拆 UUID。
        * 新 update: emit { name, url } 对象数组 → parseFile 直接返回对象，
@@ -220,6 +248,23 @@ if (originUpload) {
           .filter(f => f !== undefined);
         this.$emit('update:modelValue', files);
       }
+    },
+    /**
+     * 20261215-chenweihua：包一层 render，在原控件下方挂「扫码上传」入口。
+     * 只在规则属性 scanUpload 为 true、且非阅读模式、非禁用时渲染；其余情况原样返回，
+     * 画布/预览/流程表单的既有结构与类名（._fc-upload / ._fc-exceed）完全不动。
+     */
+    render() {
+      const base = originUpload.render.call(this);
+      const inject = this.formCreateInject;
+      if (!this.scanUpload || (inject && inject.preview) || this.$attrs.disabled) return base;
+      return h('div', { class: '_fc-upload-scan' }, [
+        base,
+        h(ScanUploadEntry, {
+          accept: this.$attrs.accept,
+          onReceived: files => this.handleScanReceived(files)
+        })
+      ]);
     }
   };
   designerForm.component('fcUpload', FcUpload);

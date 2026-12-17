@@ -287,6 +287,8 @@ declare module "@elegant-router/types" {
     "address-book_address-book": "/address-book/address-book";
     "affair-progress": "/affair-progress";
     "answer": "/answer";
+    "app-admin": "/app-admin";
+    "app-classify": "/app-classify";
     "app-download": "/app-download";
     "app-special": "/app-special";
     "app-update": "/app-update";
@@ -1135,6 +1137,8 @@ declare module "@elegant-router/types" {
     | "address-book"
     | "affair-progress"
     | "answer"
+    | "app-admin"
+    | "app-classify"
     | "app-download"
     | "app-special"
     | "app-update"
@@ -1304,6 +1308,8 @@ declare module "@elegant-router/types" {
     | "address-book_address-book"
     | "affair-progress"
     | "answer"
+    | "app-admin"
+    | "app-classify"
     | "app-download"
     | "app-special"
     | "app-update"

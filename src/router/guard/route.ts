@@ -173,6 +173,14 @@ const ANON_FILE_SHARE_PATH_PREFIX = '/filemanager/share/';
  */
 const ANON_DATA_QUERY_PATH_PREFIX = '/dq/';
 
+/**
+ * 20261215-chenweihua：表单附件「扫码上传」手机端落地页 `/form-create/scan-upload`。
+ * 不带路径参数（令牌在 query 里），按精确 path 放行即可，不放开 `/form-create` 前缀 ——
+ * 设计器 `/form-create/designer` 等页面仍然必须登录。
+ * 准入全在后端：令牌只能上传、读不到任何文件；前端只解决「不被守卫踢去登录页」。
+ */
+const ANON_FORM_SCAN_UPLOAD_PATH = '/form-create/scan-upload';
+
 function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
   if (publicFreeAccessNames.includes(to.name as RouteKey)) return true;
@@ -184,6 +192,9 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
 
   // 20261116-chenweihua：数据查询系统对外公开查询页（生产同样放行）
   if (to.path.startsWith(ANON_DATA_QUERY_PATH_PREFIX)) return true;
+
+  // 20261215-chenweihua：表单附件扫码上传手机页（精确 path，令牌在 query 里）
+  if (to.path === ANON_FORM_SCAN_UPLOAD_PATH) return true;
 
   // 20261113-chenweihua：伙伴管理静态演示层仅 dev 免登录（纯虚构静态数据、不调任何后端接口）；
   // 生产构建不放行，后端落地后随演示路由一并移除。

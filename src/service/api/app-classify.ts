@@ -65,6 +65,13 @@ export type AppClassify = {
 };
 
 /**
+ * 新建子分类时传给表单的行草稿：记录尚未落库，id 为 null，其余字段同 AppClassify。
+ * 列表页「新建子分类」传的是 `{ ...row, id: null, parentId: row.id }`，
+ * 若沿用 AppClassify（id 必填且不含 null）会与实际传值不符。
+ */
+export type AppClassifyDraft = Omit<AppClassify, 'id'> & { id?: number | string | null };
+
+/**
  * 分类应用关联模型
  * 20261105-chenweihua：后端 GET /sys/appClassify/{id}/apps 实际返回 AppEntity 列表
  * （含 icon/backgroundColor/url 等展示字段），此处补齐可选字段，工作台按此渲染应用卡片。
@@ -441,9 +448,13 @@ export function fetchBatchAddClassifyApps(classifyId: number | string, appIds: n
   });
 }
 
-/** 导出分类配置 */
+/**
+ * 导出分类配置
+ * 20261214-恢复：request 的第二个泛型是响应类型（默认 'json'），
+ * 只写 request<Blob> 时 responseType: 'blob' 与默认的 'json' 冲突，必须显式传 'blob'。
+ */
 export function fetchExportClassifyConfig() {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/sys/appClassify/export',
     method: 'post',
     responseType: 'blob'
@@ -460,5 +471,78 @@ export function fetchImportClassifyConfig(file: File) {
     url: '/sys/appClassify/import',
     method: 'post',
     data: formData
+  });
+}
+
+// 业务类型 API
+// 20261214-恢复：ec2764af 删除了本段，随 app-classify 页面与 /app-classify/business-type 路由一并恢复。
+// 注意：oa-service 当前没有 /hhy/business-type/* 端点，这些调用运行期会 404，需要后端补齐或下架该菜单。
+
+/** 业务类型数据模型 */
+export interface BusinessType {
+  id: number;
+  name: string;
+  code: string;
+  icon?: string;
+  color?: string;
+  sort: number;
+  status: number;
+  remark?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+/** 业务类型操作参数 */
+export interface BusinessTypeOperateParams {
+  id?: number;
+  name: string;
+  code: string;
+  icon?: string;
+  color?: string;
+  sort?: number;
+  status?: number;
+  remark?: string;
+}
+
+/** 获取所有业务类型列表 */
+export function fetchGetBusinessTypeList() {
+  return request<BusinessType[]>({
+    url: '/hhy/business-type/list',
+    method: 'get'
+  });
+}
+
+/** 获取业务类型详情 */
+export function fetchGetBusinessType(id: number) {
+  return request<BusinessType>({
+    url: `/hhy/business-type/${id}`,
+    method: 'get'
+  });
+}
+
+/** 创建业务类型 */
+export function fetchCreateBusinessType(data: BusinessTypeOperateParams) {
+  return request<number>({
+    url: '/hhy/business-type',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新业务类型 */
+export function fetchUpdateBusinessType(id: number, data: BusinessTypeOperateParams) {
+  // 20261105：后端 R<Void> 无返回数据，泛型写 null（void 不是合法的类型实参，ESLint 会报 error）
+  return request<null>({
+    url: `/hhy/business-type/${id}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除业务类型 */
+export function fetchDeleteBusinessType(id: number) {
+  return request<null>({
+    url: `/hhy/business-type/${id}`,
+    method: 'delete'
   });
 }

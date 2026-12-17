@@ -267,6 +267,46 @@ const createLoopbackV6Plugin = (): Plugin => ({
   }
 });
 
+/**
+ * 20261215-chenweihua：dev 下 src 内纯 TS 模块变更一律整页刷新。
+ *
+ * 【症状】画布反复出现「The requested module '/src/utils/format.ts' does not provide an
+ * export named 'formatCellTime'」，但直接 curl 那个 URL 拿到的模块是新的、导出齐全 ——
+ * 服务端没错，错在浏览器「已经执行过的那份模块实例」。
+ *
+ * 【成因】同一个文档里，一个模块 URL 只对应模块表中的一个实例。Vite 只在「依赖的
+ * lastHMRTimestamp 比引用方自己的还新」时才给 import 描述符追加 ?t= 让浏览器换新 URL；
+ * 而批量改动习惯上是先补公共模块、再改各个调用方，时间戳顺序正好相反（依赖更旧），
+ * ?t= 就加不上。此时调用方若是首次加载（画布业务组件是拖上画布才懒加载的，页面早已
+ * 启动），它拿到的新代码 import 的仍是不带时间戳的老 URL，浏览器复用旧实例，
+ * ESM 链接阶段直接抛 SyntaxError。改动涉及的文件越多、页面开得越久，命中率越高。
+ *
+ * 【为什么是整页刷新】模块表随文档一起重建，是这类不一致唯一的彻底解法，局部 HMR
+ * 恰好绕不过它。.vue 仍走原有快速热更新（组件有自有边界，不存在导出缺失问题），
+ * 只有 .ts/.tsx 这类没有热更新边界的公共模块变更才刷新，代价是一次页面重载。
+ *
+ * 【边界】modules 为空说明这个文件不在浏览器模块表里，本就不存在旧实例，不必打扰页面。
+ *
+ * 【为什么只发 full-reload，却把这次更新交回默认流程（return undefined）】
+ * 服务端模块图的失效只发生在默认流程里（vite/dist/node/chunks/config.js 的 updateModules
+ * 调 moduleGraph.invalidateModule）。若这里 return []，modules 变空，updateModules 根本不会
+ * 被执行，服务端仍缓存着变更前那份 transformResult —— 浏览器重建完文档再请求同一个 URL，
+ * 拿到的还是旧代码，整页刷新就白做了（配合下方的限频重载，最坏是反复刷新仍报错）。
+ * full-reload 消息在此处先入队，客户端按序处理，后续局部更新不影响结果。
+ */
+const createStaleModuleReloadPlugin = (): Plugin => ({
+  name: 'oa-dev-stale-module-reload',
+  apply: 'serve',
+  handleHotUpdate({ file, server, modules }) {
+    const rel = path.relative(projectRoot, file).replace(/\\/g, '/');
+    // 非 src 下的 TS（含 .vue 的附属脚本、虚拟模块、node_modules）交回默认流程
+    if (!rel.startsWith('src/') || !/\.tsx?$/.test(rel) || modules.length === 0) return undefined;
+    server.hot.send({ type: 'full-reload', path: '*' });
+    server.config.logger.info(`[oa-dev] ${rel} 变更 → 整页刷新（防止浏览器复用变更前的模块实例）`);
+    return undefined;
+  }
+});
+
 // pnpm 传递依赖：@form-create/utils lib/ 子路径没有 exports 字段，Vite 无法解析
 const fcUtilsLib = path.resolve(projectRoot, 'node_modules/@form-create/utils/lib');
 const fcUtilsAlias = {};
@@ -615,6 +655,9 @@ export default defineConfig(configEnv => {
       // 20261110-chenweihua：补绑 [::1]，消掉 localhost 先试 IPv6 失败再回落 IPv4
       // 的建连开销（页面启动成批 10s 超时的代价来源之一，见插件注释）。
       createLoopbackV6Plugin(),
+      // 20261215-chenweihua：src 下 .ts 变更改为整页刷新，杜绝「模块没有导出 X」这类
+      // 浏览器复用旧模块实例导致的链接报错（成因见插件注释）。
+      createStaleModuleReloadPlugin(),
       ...setupVitePlugins(viteEnv, buildTime, configEnv.mode),
 
       // 20261016-安全修复：生产构建移除调试输出（须在压缩插件之前，

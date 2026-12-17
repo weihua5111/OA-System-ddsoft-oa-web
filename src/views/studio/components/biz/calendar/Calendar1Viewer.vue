@@ -2,9 +2,22 @@
   20261006-chenweihua
   Calendar1Viewer — 日程安排（迷你日历 + 今日日程 + 即将到来）
   原 558 行；精简为原生控件 + 紧凑 CSS
+
+  20261217-chenweihua：接入真实日程数据（个人日历接口 /fe/oa/calendar/events）
+  · 查询窗口：当前显示月份日历格子的 42 天，并向「今天」与「今天 + 31 天」扩边，
+    保证今日日程与「即将到来」在任何月份视图下都有真实数据；
+  · 新建 / 删除都走真实接口（createCalendarEvent / deleteCalendarEvent），成功后重新拉取；
+  · 重复日程按后端约定用 seriesId 删除整条序列；取数失败保留上一次数据、不弹提示；
+  · 交互：只有预览 / 运行态（interactive）才允许点按钮 / 新建 / 删除，编辑态整块不接指针。
 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  type PersonalCalendarEvent,
+  createCalendarEvent,
+  deleteCalendarEvent,
+  fetchCalendarEvents
+} from '@/service/api/oa/calendar';
 import PanelHeader from '../shared/PanelHeader.vue';
 import type { MoreAction } from '../shared/PanelHeader.vue';
 
@@ -19,8 +32,10 @@ const props = withDefaults(
     config: CalendarConfig;
     width?: number;
     height?: number;
+    /** 仅预览 / 运行态为 true：这时才允许操作日程（新建 / 删除 / 翻月） */
+    interactive?: boolean;
   }>(),
-  { width: 640, height: 520 }
+  { width: 640, height: 520, interactive: false }
 );
 
 const emit = defineEmits<{
@@ -35,20 +50,45 @@ function handleMore(action: MoreAction) {
   else window.open(action.url, '_blank', 'noopener,noreferrer');
 }
 
+const now = new Date();
 const viewMode = ref('month');
-const year = ref(2026);
-const month = ref(4);
+const year = ref(now.getFullYear());
+const month = ref(now.getMonth() + 1);
 const showAdd = ref(false);
+const saving = ref(false);
 const form = ref({ title: '', start: '', end: '', category: '会议', address: '' });
 
-const events = ref([
-  { id: 1, date: '2026-04-28', title: '产品需求评审', start: '09:00', end: '10:30', cat: '会议', color: '#409eff' },
-  { id: 2, date: '2026-04-28', title: '客户拜访', start: '14:00', end: '16:00', cat: '拜访', color: '#e6a23c' },
-  { id: 3, date: '2026-04-29', title: '项目进度汇报', start: '10:00', end: '11:00', cat: '项目', color: '#67c23a' },
-  { id: 4, date: '2026-04-30', title: '技术方案讨论', start: '15:00', end: '16:30', cat: '会议', color: '#409eff' },
-  { id: 5, date: '2026-05-02', title: '团队周会', start: '09:30', end: '10:30', cat: '会议', color: '#409eff' },
-  { id: 6, date: '2026-05-03', title: '代码评审', start: '14:00', end: '15:00', cat: '项目', color: '#67c23a' }
-]);
+/** 组件内部统一的日程行（与模板的今日日程 / 日历点 / 即将到来共用） */
+interface CalendarItem {
+  id: string;
+  /** 删除时传给后端的 ID：重复日程用 seriesId 删整条序列 */
+  delId: string;
+  date: string;
+  title: string;
+  start: string;
+  end: string;
+  cat: string;
+  color: string;
+}
+
+const events = ref<CalendarItem[]>([]);
+
+/** 后端 eventType → 展示分类名与默认颜色 */
+const EVENT_TYPE_META: Record<string, { label: string; color: string }> = {
+  meeting: { label: '会议', color: '#409eff' },
+  task: { label: '项目', color: '#67c23a' },
+  personal: { label: '个人', color: '#909399' },
+  birthday: { label: '生日', color: '#e6a23c' },
+  holiday: { label: '节假日', color: '#f56c6c' }
+};
+
+/** 新建弹框的分类 → 后端 eventType / 颜色 */
+const CATEGORY_META: Record<string, { eventType: string; color: string }> = {
+  会议: { eventType: 'meeting', color: '#409eff' },
+  项目: { eventType: 'task', color: '#67c23a' },
+  拜访: { eventType: 'personal', color: '#e6a23c' },
+  其他: { eventType: 'personal', color: '#909399' }
+};
 
 const todayStr = computed(() => {
   const n = new Date();
@@ -83,13 +123,74 @@ const todayEv = computed(() => events.value.filter(e => e.date === todayStr.valu
 const upcoming = computed(() =>
   events.value
     .filter(e => e.date > todayStr.value)
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
     .slice(0, 3)
 );
 
 function fmt(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+/** 后端日程 → 组件行：startTime / endTime 是 "yyyy-MM-dd HH:mm:ss" 本地时间串 */
+function toItem(e: PersonalCalendarEvent): CalendarItem {
+  const startTime = e.startTime || '';
+  const endTime = e.endTime || startTime;
+  const meta = EVENT_TYPE_META[String(e.eventType || '')] || { label: '其他', color: '#909399' };
+  return {
+    id: String(e.id),
+    delId: String(e.seriesId || e.id),
+    date: startTime.slice(0, 10),
+    title: e.title || '未命名日程',
+    start: startTime.slice(11, 16),
+    end: endTime.slice(11, 16),
+    cat: e.eventTypeName || meta.label,
+    color: e.color || meta.color
+  };
+}
+
+/**
+ * 当前要拉取的日程时间窗口：
+ * 起点取「日历格子第一天」与今天中更早的一个（保证今日日程有数），
+ * 终点取「日历格子最后一天」与今天 + 31 天中更晚的一个（保证「即将到来」有数）。
+ */
+function queryWindow(): { startTime: string; endTime: string } {
+  const first = new Date(year.value, month.value - 1, 1);
+  const gridStart = new Date(year.value, month.value - 1, 1 - first.getDay());
+  const gridEnd = new Date(gridStart);
+  gridEnd.setDate(gridStart.getDate() + 41);
+  const today = new Date();
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const upcomingEnd = new Date(todayStart);
+  upcomingEnd.setDate(todayStart.getDate() + 31);
+  const start = gridStart < todayStart ? gridStart : todayStart;
+  const end = gridEnd > upcomingEnd ? gridEnd : upcomingEnd;
+  return { startTime: `${fmt(start)} 00:00:00`, endTime: `${fmt(end)} 23:59:59` };
+}
+
+/** 请求序号：连续翻月时丢弃过期响应，避免旧月份数据盖掉新月份 */
+let loadSeq = 0;
+
+/** 拉取当前窗口内的真实日程；失败保留上一次数据，静默不提示 */
+async function loadEvents() {
+  const seq = ++loadSeq;
+  try {
+    const res = await fetchCalendarEvents(queryWindow());
+    if (seq !== loadSeq) return;
+    if (res.error || !res.data) return;
+    events.value = res.data.map(toItem);
+  } catch {
+    /* 静默：画布组件取数失败不弹提示 */
+  }
+}
+
+/** datetime-local 的值（yyyy-MM-ddTHH:mm）→ 后端要求的本地时间串 yyyy-MM-dd HH:mm:ss */
+function toDateTime(value: string): string {
+  if (!value) return '';
+  const [date, time = '00:00'] = value.split('T');
+  const normalized = time.length === 5 ? `${time}:00` : time;
+  return `${date} ${normalized}`;
+}
+
 const pm = (d: number) => {
   month.value += d;
   if (month.value > 12) {
@@ -101,30 +202,65 @@ const pm = (d: number) => {
     year.value -= 1;
   }
 };
-const del = (id: number) => {
-  events.value = events.value.filter(e => e.id !== id);
-};
-const save = () => {
-  if (!form.value.title) return;
-  const [sd, st] = form.value.start.split('T');
-  const [, et] = form.value.end.split('T');
-  const colors: Record<string, string> = { 会议: '#409eff', 项目: '#67c23a', 拜访: '#e6a23c', 其他: '#909399' };
-  events.value.push({
-    id: Date.now(),
-    date: sd,
-    title: form.value.title,
-    start: st || '09:00',
-    end: et || '10:00',
-    cat: form.value.category,
-    color: colors[form.value.category] || '#909399'
-  });
-  showAdd.value = false;
-  form.value = { title: '', start: '', end: '', category: '会议', address: '' };
-};
+
+/** 删除日程：调真实接口，重复日程按 seriesId 删整条序列 */
+async function del(item: CalendarItem) {
+  if (!props.interactive) return;
+  try {
+    const res = await deleteCalendarEvent(item.delId);
+    if (res.error) return;
+    events.value = events.value.filter(e => e.delId !== item.delId && e.id !== item.id);
+  } catch {
+    /* 静默：失败保留原列表 */
+  }
+}
+
+/** 新建日程：走真实接口，成功后重新拉取窗口数据 */
+async function save() {
+  const titleText = form.value.title.trim();
+  if (!titleText || saving.value || !props.interactive) return;
+  const startTime = toDateTime(form.value.start);
+  if (!startTime) return;
+  // 结束时间没填时默认加 1 小时，避免传给后端一个空值或早于开始时间的结束
+  let endTime = toDateTime(form.value.end);
+  if (!endTime) {
+    const end = new Date(startTime.replace(/-/g, '/'));
+    end.setHours(end.getHours() + 1);
+    endTime = `${fmt(end)} ${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}:00`;
+  }
+  const meta = CATEGORY_META[form.value.category] || CATEGORY_META['其他'];
+  saving.value = true;
+  try {
+    const res = await createCalendarEvent({
+      title: titleText,
+      startTime,
+      endTime,
+      eventType: meta.eventType,
+      location: form.value.address.trim() || null,
+      color: meta.color,
+      recurrenceRule: 'NONE'
+    });
+    if (res.error) return;
+    showAdd.value = false;
+    form.value = { title: '', start: '', end: '', category: '会议', address: '' };
+    await loadEvents();
+  } catch {
+    /* 静默：失败保留弹框让用户重试 */
+  } finally {
+    saving.value = false;
+  }
+}
+
+watch([year, month], loadEvents);
+onMounted(loadEvents);
 </script>
 
 <template>
-  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
+  <div
+    class="c"
+    :class="{ 'c--interactive': interactive }"
+    :style="{ width: `${props.width}px`, height: `${props.height}px` }"
+  >
     <div class="h">
       <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="acts">
@@ -168,7 +304,7 @@ const save = () => {
           <div class="meta">
             <span class="tag">{{ item.cat }}</span>
           </div>
-          <button class="dl" @click="del(item.id)">删除</button>
+          <button class="dl" @click="del(item)">删除</button>
         </div>
         <div class="up">
           <div class="ut">即将到来</div>
@@ -218,7 +354,7 @@ const save = () => {
         </div>
         <div class="daf">
           <button @click="showAdd = false">取消</button>
-          <button class="pr" @click="save">保存</button>
+          <button class="pr" :disabled="saving" @click="save">保存</button>
         </div>
       </div>
     </div>
@@ -231,6 +367,11 @@ const save = () => {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  /* 编辑态不接指针（节点仍可拖拽 / 选中），预览态由 --interactive 打开 */
+  pointer-events: none;
+}
+.c--interactive {
+  pointer-events: auto;
 }
 .h {
   display: flex;

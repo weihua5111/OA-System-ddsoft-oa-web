@@ -2,6 +2,7 @@
 import { computed, useAttrs } from 'vue';
 import { Icon } from '@iconify/vue';
 import localSvgIconIds from 'virtual:svg-icons-names';
+import { iconifyBundleVersion } from '@/utils/iconify-bundle';
 
 const props = defineProps<Props>();
 
@@ -163,7 +164,7 @@ const renderLocalIcon = computed(() => Boolean(localSpriteName.value));
     </svg>
   </template>
   <template v-else>
-    <Icon v-if="iconifyIcon" :icon="iconifyIcon" v-bind="bindAttrs" aria-hidden="true" />
+    <Icon v-if="iconifyIcon" :key="iconifyBundleVersion" :icon="iconifyIcon" v-bind="bindAttrs" aria-hidden="true" />
   </template>
 </template>
 

@@ -29,6 +29,7 @@ import {
   fetchSuperFormPage,
   fetchUpdateSuperForm
 } from '@/service/api/superForm';
+import { fetchGetUserListByIds } from '@/service/api/system/user';
 import type { AvueConfigOption, FormDesignOption, FormFieldOption, SuperFormConfig } from '@/types/api/super-form';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -380,12 +381,44 @@ async function handleEdit(row: SuperFormConfig) {
       .filter(Boolean),
     status: data.status ?? '0'
   };
-  // 20261108-chenweihua：配置里只存了人员 ID，没有姓名——先按 ID 占位，
-  // 用户重新选择一次选择器就会补上姓名。
-  selectedOwner.value = data.defaultOwner ? [{ id: data.defaultOwner, name: data.defaultOwner }] : [];
-  selectedCollaborators.value = formModel.value.defaultCollaborator.map(id => ({ id, name: id }));
-  await loadFields(data.mainFormId ?? null);
+  // 20261217-chenweihua：配置里只存人员 ID（default_owner / default_collaborator 都是 varchar），
+  // 原来直接拿 ID 当显示名，编辑时这两栏就成了一串雪花 ID。这里按 ID 批量回查姓名再回填，
+  // 与加载表单字段并行发请求，不给弹框增加等待。
+  const ownerIds = data.defaultOwner ? [String(data.defaultOwner)] : [];
+  const collaboratorIds = formModel.value.defaultCollaborator.map(String);
+  const [nameMap] = await Promise.all([
+    loadUserNames([...ownerIds, ...collaboratorIds]),
+    loadFields(data.mainFormId ?? null)
+  ]);
+  selectedOwner.value = ownerIds.map(id => ({ id, name: nameMap.get(id) || id }));
+  selectedCollaborators.value = collaboratorIds.map(id => ({ id, name: nameMap.get(id) || id }));
   drawerVisible.value = true;
+}
+
+/**
+ * 按用户 ID 批量取显示名（编辑回显用）。
+ * <p>
+ * 负责人 + 协作人合成一份 ID 去重后一次查完，比逐个查少发请求。
+ * ID 一律以字符串传：接口按重复参数 userIds=1&userIds=2 收，雪花 ID 转 number 会丢末位精度；
+ * 回包同理（全局 Number→String 序列化），两边都是字符串，比对才对得上。
+ * 查不到（用户已注销、接口异常）就退回用 ID 当显示名 —— 姓名只是回显，
+ * 用户在选人组件里重选一次就被覆盖，不能因为取名失败而挡住弹框打开。
+ */
+async function loadUserNames(ids: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const uniq = [...new Set(ids.filter(Boolean))];
+  if (uniq.length === 0) return map;
+  try {
+    const { data, error } = await fetchGetUserListByIds(uniq);
+    if (error || !data) return map;
+    for (const user of data) {
+      const id = String(user.userId ?? '');
+      if (id) map.set(id, user.nickName || user.userName || id);
+    }
+  } catch {
+    // 取不到姓名不影响功能，保持按 ID 显示
+  }
+  return map;
 }
 
 async function handleSubmit() {

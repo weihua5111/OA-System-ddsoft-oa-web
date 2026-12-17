@@ -24,6 +24,14 @@
  */
 import { getPendingRequestCount } from '@sa/axios';
 import { ensureRevoGrid } from '@/utils/revogrid';
+import {
+  enterWarmWindow,
+  isDeviceWorthyOfPreload,
+  isPreloadDisabledByUrl,
+  isWarmBudgetExhausted,
+  leaveWarmWindow,
+  startWarmByteMeter
+} from '@/utils/preload-policy';
 import { requestFilePreviewHost } from '@/components/file-viewer/host-bootstrap';
 import { isStudioPreviewPathname } from '@/views/studio/route';
 
@@ -33,6 +41,14 @@ const IDLE_AFTER_MS = 5000;
 const HEAVY_WARMUP_DELAY_MS = 20000;
 /** 同时进行中的预加载任务上限：留出并发余量给真实点击的页面 */
 const MAX_INFLIGHT = 2;
+/**
+ * 20261214：单次会话最多预热多少个菜单路由。
+ *
+ * 原来是把菜单里**全部**可见路由都排进队列（通常十几到几十个），实测这些 chunk 在首屏之后
+ * 持续占用连接与主线程；用户一次会话真正会点的通常只有几个。取 topN 之后，
+ * 排在后面的菜单页仍由 hover / 视口预取兜底（src/router/preload.ts），体验不降。
+ */
+const WARM_TOP_N = 12;
 
 interface IdleTask {
   /** 最早可执行时间戳（Date.now() 毫秒），实现「登录后延迟 N 秒再暖」 */
@@ -99,10 +115,13 @@ function popNextReadyTask(): IdleTask | undefined {
 /** 启动单个任务：占用一个并发名额，完成后释放并排下一轮 */
 function launchTask(task: IdleTask): void {
   inflight += 1;
+  // 20261214：只有任务执行期间发起的资源才计入字节预算（见 preload-policy 的 warmWindows）
+  enterWarmWindow();
   task
     .run()
     .catch(() => {})
     .finally(() => {
+      leaveWarmWindow();
       inflight -= 1;
       requestIdle(drain);
     });
@@ -110,6 +129,15 @@ function launchTask(task: IdleTask): void {
 
 /** 单个空闲片：尽量启动任务，直到并发打满或没有可执行任务 */
 function drain(): void {
+  // 20261214：字节预算用尽即收工。必须在这里直接清空队列并不再重排 ——
+  // 否则 requestIdle 会一直空转到会话结束，白占一个空闲回调。
+  if (isWarmBudgetExhausted()) {
+    if (tasks.length > 0) {
+      console.info(`[预热] 字节预算已用尽，放弃剩余 ${tasks.length} 个预热任务`);
+      tasks.length = 0;
+    }
+    return;
+  }
   if (!isTrulyIdle()) {
     requestIdle(drain);
     return;
@@ -136,7 +164,14 @@ export function startIdleScheduler(): void {
   // 20261214：只读预览深链是「发给别人看的一屏」，不需要任何暖机。
   // 这里直接不启动（而不是启动后靠 isTrulyIdle 一直空转重排），省掉监听与调度本身的开销。
   if (isStudioPreviewPathname(window.location.pathname || '')) return;
+  // 20261214：?preload=off 显式关闭；设备/连接不达标（核数、内存、省流、2g/3g、高 RTT）同样完全不预热。
+  // 两条都是「直接不启动」，不靠 isTrulyIdle 空转 —— 空转本身也要占空闲回调。
+  if (isPreloadDisabledByUrl()) return;
+  if (!isDeviceWorthyOfPreload()) return;
   started = true;
+
+  // 字节预算从这里开始计量：只有预热启动之后发起的资源才算预热开销。
+  startWarmByteMeter();
 
   lastUserInteractionAt = Date.now();
   bindInteractionListeners();
@@ -220,9 +255,11 @@ async function warmMenuRoutes(attempt: number): Promise<void> {
       if (name === currentRouteName || name === 'wecom-workbench') return 0;
       return topLevelMenuNames.has(name) ? 1 : 2;
     };
-    [...loaders]
-      .sort((a, b) => warmPriority(a[0]) - warmPriority(b[0]))
-      .forEach(([, loader]) => registerTask(() => loader().then(() => {})));
+    // 20261214：只取前 WARM_TOP_N 个。菜单里其余路由仍由 hover / 视口预取兜底。
+    const ordered = [...loaders].sort((a, b) => warmPriority(a[0]) - warmPriority(b[0]));
+    const picked = ordered.slice(0, WARM_TOP_N);
+    picked.forEach(([, loader]) => registerTask(() => loader().then(() => {})));
+    console.info(`[预热] 菜单路由候选 ${loaders.size} 个，本次预热 ${picked.length} 个（上限 ${WARM_TOP_N}）`);
   } catch {
     // 路由/菜单尚未初始化：静默放弃本次预热
   }

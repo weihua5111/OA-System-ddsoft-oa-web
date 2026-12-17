@@ -58,6 +58,8 @@ import signaturePad from './rule/signaturePad';
 // 20261126-chenweihua：宏控件（基础组件组，自动取当前时间/用户信息）
 import macroField from './rule/macroField';
 import title from './rule/title';
+// 20261215-chenweihua：自研高阶组件（展示类/图表类/字段类）拖拽规则，组件实现见 extra/components
+import { EXTRA_DRAG_RULES } from '../extra/rules';
 
 const ruleList = [
   input,
@@ -111,7 +113,8 @@ const ruleList = [
   // 20261019-安全整改：富文本编辑器（tiptap，替代原 CKEditor）注册到左侧组件栏。
   // tyeditor/tiptap 对应运行时壳子未接线，暂不注册。
   umoEditor,
-  richTextEditor
+  richTextEditor,
+  ...EXTRA_DRAG_RULES
 ];
 
 export default ruleList;

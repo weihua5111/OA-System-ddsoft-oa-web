@@ -16,6 +16,13 @@
  *   5. 20261216-chenweihua：多选移动 = 刚体平移。选中容器的子孙（未单独选中的那部分）
  *      也必须跟着走同样的位移，否则松手后「容器走了、内容留在原地」。
  *      这条通道刻意与 transient.members 分开存放，原因见 carried 的注释。
+ *   6. 20261216-chenweihua：拖帧改写的是 **transform**，不是 left/top。
+ *      es-drager 1.3.4 的节点样式是 `translateX(left) translateY(top) rotate(deg)`，
+ *      left/top 在它自己的 style 对象里是注释掉的（见 node_modules/es-drager/lib/index.es.js
+ *      的 style computed）。写成 left/top 会变成「transform 的旧位移 + left 的新位移」两次叠加，
+ *      表现就是跟随成员比主对象多跑一个起始坐标；而且提交后 Vue 只会覆写它自己管的
+ *      transform，注入的 left/top 没人清，会一直留在元素上。
+ *      用 transform 的额外好处：提交后重渲染会整条覆写成新值，不留残影。
  */
 
 import { useTransientStore } from '../stores/transient';
@@ -60,6 +67,39 @@ export interface UseBatchDragReturn {
   onDragStart: (node: ComponentSchema) => void;
   onDrag: (node: ComponentSchema, payload: DragPayload) => void;
   onDragEnd: (node: ComponentSchema, payload: DragPayload) => void;
+}
+
+/** es-drager 写出的位移片段：`translateX(179px)` / `translateY(122px)` */
+const TRANSLATE_X = /translateX\([^)]*\)/;
+const TRANSLATE_Y = /translateY\([^)]*\)/;
+
+/**
+ * 把跟随成员挪到 (left, top)：只替换 transform 里的两段位移，rotate / skew 原样保留。
+ *
+ * 绝不写 left/top —— 节点的定位就是 transform（见文件头约束 6），写 left/top 会叠成两次位移。
+ */
+function applyFollowerPosition(el: HTMLElement, left: number, top: number) {
+  const tx = `translateX(${left}px)`;
+  const ty = `translateY(${top}px)`;
+  const current = el.style.transform;
+  el.style.transform =
+    TRANSLATE_X.test(current) && TRANSLATE_Y.test(current)
+      ? current.replace(TRANSLATE_X, tx).replace(TRANSLATE_Y, ty)
+      : current
+        ? `${tx} ${ty} ${current}`
+        : `${tx} ${ty}`;
+}
+
+/**
+ * 起手清掉跟随成员身上残留的内联 left/top。
+ *
+ * 旧实现往元素上写过 left/top，而 Vue / es-drager 都不会去清它自己没写过的属性，
+ * 于是这些残留在整页不刷新的情况下会一直留着。编辑态不存在合法的内联 left/top
+ * （预览覆写只在 readonly 下生效，那时根本不能拖），所以这里可以放心清。
+ */
+function clearStaleOffsets(el: HTMLElement) {
+  if (el.style.left) el.style.left = '';
+  if (el.style.top) el.style.top = '';
 }
 
 export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
@@ -121,6 +161,12 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
     }
     for (const member of carried) followers.push(member);
 
+    // 旧版本注入过内联 left/top，起手先清干净，否则它们会和 transform 叠成两次位移
+    for (const member of followers) {
+      const el = nodeRegistry.get(member.id);
+      if (el) clearStaleOffsets(el);
+    }
+
     transient.beginBatch({
       primaryId: node.id,
       members,
@@ -143,9 +189,9 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
     for (const member of followers) {
       const el = nodeRegistry.get(member.id);
       if (el) {
-        // 直接写 style：只触发这几个元素的样式重算，不进 Vue
-        el.style.left = `${member.startLeft + delta.dx}px`;
-        el.style.top = `${member.startTop + delta.dy}px`;
+        // 直接写 style：只触发这几个元素的样式重算，不进 Vue。
+        // 写的是 transform 的位移段（es-drager 的定位方式），不是 left/top —— 见文件头约束 6。
+        applyFollowerPosition(el, member.startLeft + delta.dx, member.startTop + delta.dy);
       }
     }
   }

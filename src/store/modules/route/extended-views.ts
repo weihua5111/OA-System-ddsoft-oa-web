@@ -271,6 +271,10 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'dataquery-edit': () => import('@/views/dataquery/edit.vue'),
   'dataquery-detail': () => import('@/views/dataquery/detail.vue'),
   dataquery_open: () => import('@/views/dataquery/open.vue'),
+  // 20261215-chenweihua：表单附件「扫码上传」手机端落地页（免登录）。
+  // 只被 router/routes/builtin.ts 的 FORM_CREATE_SCAN_UPLOAD_ANON_ROUTE 引用；
+  // mobile.vue 是扁平文件（扫描只认 index.vue / [param].vue），不登记整条路由会被静默丢弃 → 404。
+  form_create_scan_upload: () => import('@/views/FormCreate/scan-upload/mobile.vue'),
   workflow_freeflow_index: () => import('@/views/_business/workflow/workflow/freeflow/index.vue'),
   workflow_freeflow_app_page: () => import('@/views/_business/workflow/workflow/freeflow/appPage.vue'),
   workflow_freeflow_applicationAllList: () =>
@@ -473,6 +477,18 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   //   本文件上方已有的 workflow_form-table-manager / workflow_admin_form-table-manager
   //   都带下划线，safeGetViewName 的三次尝试覆盖不到这个键，故再登记一条连字符形式。
   'workflow-admin-form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
+
+  //   分类管理（原在线支付）：应用分类
+  //   20261214-恢复：ec2764af 删除本键后，builtin 的 /svc/classify 引用它会解析不到。
+  'settings_app-classify': () => import('@/views/_business/app-classify/index.vue'),
+
+  // 20261030-chenweihua-「业务类型管理」页（菜单 href=/app-classify/business-type）：
+  //   BusinessTypePage.vue 是目录下的扁平文件，elegant-router 只扫 index.vue 生成路由，
+  //   所以这个视图从来没进 views 表；customRoutes 里新增的 app-classify-business-type
+  //   路由（src/router/routes/index.ts）引用它，必须在此登记键名，
+  //   否则 safeGetViewName 抛 "View component not found" → 整条路由被 catch 丢弃 → 404。
+  //   20261214-恢复：随 ec2764af 被删，与页面、路由一并恢复。
+  'app-classify-business-type': () => import('@/views/_business/app-classify/BusinessTypePage.vue'),
 
   // 20260813-招标采购交易平台（/svc/bidding）
   bidding: () => import('@/views/_common/bidding/index.vue'),

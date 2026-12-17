@@ -290,6 +290,31 @@ const DATAQUERY_OPEN_ANON_ROUTE: ManualRoute = {
   }
 };
 
+// 20261215-chenweihua：表单附件「扫码上传」手机端落地页
+//
+// 来源：桌面表单附件控件的「扫码上传」弹窗生成的二维码
+//   `${origin}/form-create/scan-upload?token=<一次性令牌>`
+// 任意手机（系统相机 / 微信扫一扫）扫开即用，不需要登录、也不依赖我们的 App。
+//
+// 与上面几条匿名路由同一套路，三件事缺一不可：
+//   1) builtin 常量路由：未登录时动态路由还没注册，只有常量路由能命中；
+//   2) name 用连字符无下划线 → 走 singleLevel 分支才按 `$` 切 layout/view；
+//   3) view key `form_create_scan_upload` 已在 extended-views.ts 登记。
+// 免登录放行不靠 meta.constant，而在 router/guard/route.ts 的
+// isPublicFreeAccessPath 按这一条精确 path 放行（不带路径参数，不放前缀）。
+// 真正的准入在后端：令牌只能上传、读不到任何文件（见设计文档第 4 节）。
+const FORM_CREATE_SCAN_UPLOAD_ANON_ROUTE: ManualRoute = {
+  name: 'form-create-scan-upload',
+  path: '/form-create/scan-upload',
+  component: 'layout.blank$view.form_create_scan_upload',
+  meta: {
+    title: '扫码上传',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
 // 20260811-企业微信帮助中心 → 视频培训库（独立路由页）
 // 点击 wecom-services.vue 右上角「查看更多」打开。
 //   router.push  → SPA 内部跳转（保留主框架）
@@ -647,12 +672,40 @@ const SVC_CONFIG_ROUTE: ManualRoute = {
     keepAlive: true
   }
 };
-// 20260816-业务管理 / 表单管理 空白布局直连
+// 20261214-恢复：ec2764af 删除本路由后，wecom-services.vue 的「分类管理」入口仍链到 /svc/classify。
+const SVC_CLASSIFY_ROUTE: ManualRoute = {
+  name: 'svc-classify',
+  path: '/svc/classify',
+  component: 'layout.base$view.settings_app-classify',
+  meta: {
+    standalone: true,
+    title: '分类管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
+};
+
+// 20260816-应用管理 / 业务管理 / 表单管理 空白布局直连
 // 由 wecom-services「应用管理/业务管理/表单管理」卡片新窗口打开。
-// 复用 elegant 自动生成的 view（workflow_workflow_definition / formdesign），
+// 复用 elegant 自动生成的 view（app-admin / workflow_workflow_definition / formdesign），
 // layout.blank + /svc/* 前缀：纯内容页、无左侧菜单/顶栏/页签/面包屑，
-// 且不与原 BaseLayout 版菜单路由（/workflow/workflow/definition、
+// 且不与原 BaseLayout 版菜单路由（/app-admin、/workflow/workflow/definition、
 // /formdesign）的 path 冲突。
+// 20261214-恢复：ec2764af 删除本路由后，wecom-services.vue 的「应用管理」卡片
+// 仍链到 /svc/app-admin（死链 404），随页面一并恢复。
+const SVC_APP_ADMIN_ROUTE: ManualRoute = {
+  name: 'svc-app-admin',
+  path: '/svc/app-admin',
+  component: 'layout.base$view.app-admin',
+  meta: {
+    standalone: true,
+    title: '应用管理',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
 const SVC_WORKFLOW_DEFINITION_ROUTE: ManualRoute = {
   name: 'svc-workflow-definition',
   path: '/svc/workflow/definition',
@@ -864,6 +917,8 @@ const builtinRoutes: ManualRoute[] = [
   FILEMANAGER_SHARE_ANON_ROUTE,
   // 20261116-chenweihua：数据查询系统对外公开查询页（/dq/{code}，免登录）
   DATAQUERY_OPEN_ANON_ROUTE,
+  // 20261215-chenweihua：表单附件扫码上传手机页（/form-create/scan-upload，免登录）
+  FORM_CREATE_SCAN_UPLOAD_ANON_ROUTE,
   SYSTEM_ROLE_ROUTE,
   SYSTEM_USER_LEVEL_ROUTE,
   SYSTEM_USER_ROUTE,
@@ -893,6 +948,8 @@ const builtinRoutes: ManualRoute[] = [
   SVC_DICT_ROUTE,
   SVC_POST_ROUTE,
   SVC_CONFIG_ROUTE,
+  SVC_CLASSIFY_ROUTE,
+  SVC_APP_ADMIN_ROUTE,
   SVC_WORKFLOW_DEFINITION_ROUTE,
   SVC_FORMDESIGN_ROUTE,
   SVC_LOGIN_SETTINGS_ROUTE,
@@ -934,20 +991,27 @@ const builtinRoutes: ManualRoute[] = [
   NO_PERMISSION_ROUTE
 ];
 
-/** 合并 elegant 自动生成的 views 与手工注册的 extendedViews */
-// 20261106-chenweihua：全站独立窗口预览页（components/file-viewer/FilePreviewStandalonePage.vue）
-// 不放在 views/ 下、不参与 elegant-router 扫描，所以直接在这里登记视图；
-// 缺了这条，getViewName() 会抛错 → FILE_PREVIEW_ROUTE 整条被丢弃 → 新窗口打开 404。
-const allViews = {
-  ...elegantViews,
-  ...extendedViews,
-  file_preview: () => import('@/components/file-viewer/FilePreviewStandalonePage.vue'),
-  // 20261113-chenweihua：文档编辑主区页（components/file-viewer/OaEditorPage.vue）。
-  // 与 file_preview 同理：组件不在 views/ 下，不登记 getViewName() 会抛错 → 整条路由被丢弃 → 404。
-  file_editor: () => import('@/components/file-viewer/OaEditorPage.vue')
-};
-
-/** create builtin vue routes */
+/**
+ * 合并 elegant 自动生成的 views 与手工注册的 extendedViews。
+ *
+ * 20261216-放在函数内而不是模块顶层：`elegantViews` / `extendedViews` 是跨模块导入绑定，
+ * 一旦 builtin.ts 被循环导入打断（见文件头 20261010 那条注释记录的环），顶层求值就会读到
+ * 尚未初始化的绑定并抛 ReferenceError —— 菜单空白的同源风险。挪进函数后取值时机
+ * 与 createBuiltinVueRoutes() 的调用时机一致，必定晚于模块求值。
+ * 每次调用重新拼一次对象，调用点只有 router 实例创建这一处（且已被 ensureRouter 缓存），成本可忽略。
+ */
 export function createBuiltinVueRoutes() {
+  const allViews = {
+    ...elegantViews,
+    ...extendedViews,
+    // 20261106-chenweihua：全站独立窗口预览页（components/file-viewer/FilePreviewStandalonePage.vue）
+    // 不放在 views/ 下、不参与 elegant-router 扫描，所以直接在这里登记视图；
+    // 缺了这条，getViewName() 会抛错 → FILE_PREVIEW_ROUTE 整条被丢弃 → 新窗口打开 404。
+    file_preview: () => import('@/components/file-viewer/FilePreviewStandalonePage.vue'),
+    // 20261113-chenweihua：文档编辑主区页（components/file-viewer/OaEditorPage.vue）。
+    // 与 file_preview 同理：组件不在 views/ 下，不登记 getViewName() 会抛错 → 整条路由被丢弃 → 404。
+    file_editor: () => import('@/components/file-viewer/OaEditorPage.vue')
+  };
+
   return transformElegantRoutesToVueRoutes(builtinRoutes, layouts, allViews);
 }

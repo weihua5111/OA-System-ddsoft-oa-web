@@ -6,9 +6,10 @@
  */
 
 import { createPinia, setActivePinia } from 'pinia';
-import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentSchema } from '../types';
 import type { ComponentGeometry } from '../stores/document';
+import { nodeRegistry } from '../engine/dom/nodeRegistry';
 import { type DragPayload, useBatchDrag } from './useBatchDrag';
 
 function makeNode(id: string, extra: Partial<ComponentSchema> = {}): ComponentSchema {
@@ -168,5 +169,59 @@ describe('useBatchDrag 整组刚体平移', () => {
     drag.onDrag(box, payloadOf(box, 30, -10));
     drag.onDragEnd(box, payloadOf(box, 30, -10));
     expect(commitMany).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * 20261216-chenweihua：拖帧必须改 transform，不能改 left/top。
+ * 回归「多选拖动时跟随成员比主对象多跑一个起始坐标」——
+ * es-drager 1.3.4 用 `translateX(left) translateY(top) rotate()` 定位，left/top 是注释掉的；
+ * 写 left/top 会与 transform 里的旧位移叠加，且提交后没人清，残留在元素上。
+ */
+describe('useBatchDrag 拖帧写 DOM 的方式', () => {
+  function setup() {
+    setActivePinia(createPinia());
+    const box = makeNode('box');
+    const kid = makeNode('kid', { parentId: 'box', left: 110, top: 110, width: 40, height: 20 });
+    const el = document.createElement('div');
+    // es-drager 实际写出的样式形态
+    el.style.transform = 'translateX(110px) translateY(110px) rotate(0deg)';
+    nodeRegistry.register('kid', el);
+    const drag = useBatchDrag({
+      getSelectedIds: () => ['box'],
+      getNode: id => (id === 'box' ? box : id === 'kid' ? kid : null),
+      commitMany: vi.fn(),
+      bringToFront: () => {},
+      getCarriedIds: () => ['kid']
+    });
+    return { box, kid, el, drag };
+  }
+
+  afterEach(() => {
+    nodeRegistry.unregister('kid');
+  });
+
+  it('跟随成员改的是 transform 的位移段，rotate 原样保留', () => {
+    const { box, el, drag } = setup();
+    drag.onDragStart(box);
+    drag.onDrag(box, payloadOf(box, 30, -10));
+    expect(el.style.transform).toBe('translateX(140px) translateY(100px) rotate(0deg)');
+  });
+
+  it('不写内联 left/top（否则与 transform 叠成两次位移）', () => {
+    const { box, el, drag } = setup();
+    drag.onDragStart(box);
+    drag.onDrag(box, payloadOf(box, 30, -10));
+    expect(el.style.left).toBe('');
+    expect(el.style.top).toBe('');
+  });
+
+  it('起手清掉旧版本残留的内联 left/top', () => {
+    const { box, el, drag } = setup();
+    el.style.left = '239px';
+    el.style.top = '161px';
+    drag.onDragStart(box);
+    expect(el.style.left).toBe('');
+    expect(el.style.top).toBe('');
   });
 });

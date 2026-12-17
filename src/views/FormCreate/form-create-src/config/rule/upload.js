@@ -33,6 +33,15 @@ export default {
     // 留选项会让用户把照片墙样式重新配回规则里，与运行时表单的表现又不一致。
     return localeProps(t, `${name}.props`, [
       {
+        // 20261215-chenweihua：扫码上传开关。默认 false ⇒ 老表单零变化；
+        // 打开后控件旁出现「扫码上传」按钮（阅读模式/禁用时不显示）。
+        // 词条 com.upload.props.scanUpload 未登记时 localeProps 保留这里的中文 title。
+        type: 'switch',
+        field: 'scanUpload',
+        title: '允许扫码上传',
+        value: false
+      },
+      {
         type: 'switch',
         field: 'disabled'
       },

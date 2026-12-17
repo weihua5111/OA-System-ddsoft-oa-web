@@ -21,6 +21,7 @@
  * @note 2026-08-08 新增：路由智能预加载（替代原 vue-router prefetch 默认行为）
  */
 import type { RouteLocationNormalized, RouteLocationResolvedGeneric, Router } from 'vue-router';
+import { isPreloadDisabledByUrl } from '@/utils/preload-policy';
 
 /** 路由信息：守卫里拿到的是 Normalized，router.resolve 返回的是 Resolved，这里统一收口 */
 type ResolvedRoute = RouteLocationNormalized | RouteLocationResolvedGeneric;
@@ -125,6 +126,10 @@ function resolveRoute(router: Router, path: string): RouteLocationResolvedGeneri
  */
 export function setupSmartPreload(router: Router, options: Partial<PreloadOptions> = {}): void {
   const opts: PreloadOptions = { ...DEFAULT_OPTIONS, ...options };
+  // 20261214：?preload=off 关掉「空闲期预测预加载」。
+  // hover / 视口预加载是用户意图驱动的（鼠标真的停在菜单上、链接真的进了视口），不属于「后台暖机」，
+  // 因此不受这个开关影响 —— 关掉预热不等于关掉点击前的预取。
+  if (isPreloadDisabledByUrl()) opts.enableIdle = false;
 
   // 策略 1：鼠标 hover 菜单项触发预加载
   if (opts.enableHover) {

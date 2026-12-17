@@ -64,10 +64,21 @@ const ENTRY_RE = /^[ \t]*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+)):\s*\(\)\s*=>\s
 const VIEW_REF_RE = /'view\.([A-Za-z0-9_-]+)'/g;
 const LAYOUT_VIEW_REF_RE = /'layout\.[A-Za-z0-9_-]+\$view\.([A-Za-z0-9_-]+)'/g;
 
+/**
+ * 去掉 `export const layouts = { ... };` 整块。
+ *
+ * 20261214：layouts 改成懒加载后形如 `base: () => import("@/layouts/base-layout/index.vue")`，
+ * 与 views 里的条目长得一模一样，会被 parseViewEntries 当成「视图登记」收进台账，
+ * 下次 gen-route 再把它回填进 views 对象。layouts 不是视图，必须先剥掉。
+ */
+function stripLayoutsBlock(source) {
+  return source.replace(/export const layouts[^{]*\{[\s\S]*?\n\};/, '');
+}
+
 /** 解析 `key: () => import("...")` 登记，返回 Map<key, importPath> */
 function parseViewEntries(source) {
   const map = new Map();
-  for (const m of source.matchAll(ENTRY_RE)) {
+  for (const m of stripLayoutsBlock(source).matchAll(ENTRY_RE)) {
     map.set(m[1] ?? m[2] ?? m[3], m[5]);
   }
   return map;
@@ -118,6 +129,44 @@ function gitDirty(relPath) {
   } catch {
     return '';
   }
+}
+
+/**
+ * 20261214-性能优化：把 layouts 里的同步 import 改回懒加载。
+ *
+ * `sa gen-route` 每次都会重新生成
+ *   import BaseLayout from "@/layouts/base-layout/index.vue";
+ *   export const layouts = { base: BaseLayout, blank: BlankLayout };
+ * 同步 import 会让 main.ts → store → route store → 本文件 把整套 OA 外壳
+ * （base-layout → global-header → IM store + 头像图）拖进首屏静态图。
+ * 这里在生成后把它改回 `() => import(...)`，与仓库里的手工改动保持一致。
+ *
+ * 幂等：已经是懒加载（找不到 @/layouts 的同步 import）时原样返回。
+ */
+function normalizeLayoutsToLazy(source) {
+  const layoutImports = new Map();
+  let next = source.replace(
+    /^import\s+([A-Za-z0-9_$]+)\s+from\s+["'](@\/layouts\/[^"']+)["'];?[ \t]*\r?\n/gm,
+    (_line, ident, importPath) => {
+      layoutImports.set(ident, importPath);
+      return '';
+    }
+  );
+  if (layoutImports.size === 0) return { source: next, changed: false };
+
+  const blockRe = /(export const layouts[^{]*\{)([\s\S]*?)(\n\};)/;
+  const matched = next.match(blockRe);
+  if (!matched) {
+    console.warn('[fix-elegant-router] ⚠️ 找不到 layouts 对象，跳过懒加载改写');
+    return { source: next, changed: false };
+  }
+
+  const body = matched[2].replace(/(\b[A-Za-z0-9_$]+\b)(\s*[:,])/g, (full, ident, tail) => {
+    const importPath = layoutImports.get(ident);
+    return importPath ? `() => import("${importPath}")${tail}` : full;
+  });
+  next = next.replace(blockRe, `${matched[1]}${body}${matched[3]}`);
+  return { source: next, changed: true };
 }
 
 function main() {
@@ -214,6 +263,15 @@ function main() {
     console.log(`[fix-elegant-router] 回填 ${restored.length} 个条目：${restored.join(', ')}`);
   } else {
     console.log('[fix-elegant-router] 没有需要回填的条目');
+  }
+
+  // 2.5) 把 layouts 改回懒加载（gen-route 每次都会重写成同步 import）
+  const lazy = normalizeLayoutsToLazy(readIfExists(importsAbs) ?? current);
+  if (lazy.changed) {
+    writeFileSync(importsAbs, lazy.source, 'utf-8');
+    console.log('[fix-elegant-router] layouts 已改写为懒加载');
+  } else {
+    console.log('[fix-elegant-router] layouts 已是懒加载形态，无需改写');
   }
 
   // 3) 交叉校验：view 引用必须都能解析

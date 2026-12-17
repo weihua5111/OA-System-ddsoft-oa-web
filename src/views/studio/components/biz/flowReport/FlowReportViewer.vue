@@ -2,27 +2,44 @@
   20261006-chenweihua
   FlowReportViewer — 流程统计
   概览统计卡 + 类型分布条形图 + 部门分布
+
+  20261217-chenweihua：接入真实数据（审批业务报表接口 /workflow/report/analysis/*，与业务报表页同源同口径）
+  · 概览卡：GET /summary → 发起总数 / 待办结（backlogCount，当前未办结）/ 已完成 / 超时率；
+  · 流程类型分布：GET /by-category?limit=6，取各流程发起量 started，条形宽度按最大项归一化；
+  · 部门分布：GET /by-dept?limit=5，取各部门发起量 started，换算成占 Top5 合计的百分比；
+  · 时间范围（本周 / 本月 / 本季度 / 本年）：按本地日期算出 start / end 传给接口（结束日期含当天由后端处理）；
+  · 任一接口失败保留上一次数据（首次即 0 / 空），不弹提示 —— 画布上的组件不能因取数打断拖拽；
+  · 交互：只有预览 / 运行态（interactive）才允许操作时间范围下拉，编辑态整块不接指针。
 -->
 <script setup lang="ts">
 /**
  * 20261006-chenweihua
  * 流程统计：统计卡 + 条形图 + 部门分布
+ * 20261217-chenweihua：数据改为实时请求审批业务报表接口
  */
-import { computed, ref } from 'vue';
-import { resolveBizList } from '../../../core/data/bizData';
+import { computed, onMounted, ref, watch } from 'vue';
+import {
+  fetchWorkflowReportByCategory,
+  fetchWorkflowReportByDept,
+  fetchWorkflowReportSummary
+} from '@/service/api/workflow/report';
+import type {
+  WorkflowReportCategoryRow,
+  WorkflowReportDeptRow,
+  WorkflowReportSummary
+} from '@/service/api/workflow/report';
 
 interface StatItem {
   label: string;
   value: number;
   icon: string;
   bgColor: string;
-  trend: number;
+  /** 数值后缀（超时率用 %） */
+  unit?: string;
 }
+
 interface FlowReportConfig {
   title?: string;
-  stats?: StatItem[];
-  barData?: { name: string; value: number; percent: number; color: string }[];
-  pieData?: { name: string; value: number }[];
   bgColor?: string;
 }
 
@@ -31,49 +48,121 @@ const props = withDefaults(
     config: FlowReportConfig;
     width?: number;
     height?: number;
+    /** 仅预览 / 运行态为 true：这时才允许操作时间范围下拉 */
+    interactive?: boolean;
   }>(),
-  { width: 520, height: 400 }
+  { width: 520, height: 400, interactive: false }
 );
 
-const defaultStats: StatItem[] = [
-  { label: '发起总数', value: 1256, icon: '文', bgColor: '#1890ff', trend: 12 },
-  { label: '待审批', value: 48, icon: '审', bgColor: '#faad14', trend: -5 },
-  { label: '已完成', value: 1189, icon: '完', bgColor: '#52c41a', trend: 8 },
-  { label: '已驳回', value: 19, icon: '驳', bgColor: '#f5222d', trend: -2 }
-];
-const defaultBar = [
-  { name: '请假申请', value: 356, percent: 85, color: '#1890ff' },
-  { name: '费用报销', value: 289, percent: 69, color: '#52c41a' },
-  { name: '采购审批', value: 198, percent: 47, color: '#faad14' },
-  { name: '公文审批', value: 156, percent: 37, color: '#722ed1' },
-  { name: '出差申请', value: 98, percent: 23, color: '#13c2c2' },
-  { name: '其他', value: 159, percent: 38, color: '#8c8c8c' }
-];
-const defaultPie = [
-  { name: '产品研发部', value: 35 },
-  { name: '市场营销部', value: 25 },
-  { name: '财务部', value: 18 },
-  { name: '人力资源部', value: 12 },
-  { name: '其他', value: 10 }
-];
+type TimeRange = 'week' | 'month' | 'quarter' | 'year';
+const timeRange = ref<TimeRange>('month');
 
-const timeRange = ref('month');
-const stats = computed(() => resolveBizList<StatItem>(props.config, 'stats', { mock: defaultStats }));
-const barData = computed(() => resolveBizList(props.config, 'barData', { mock: defaultBar }));
-const pieData = computed(() => resolveBizList(props.config, 'pieData', { mock: defaultPie }));
-const colors = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2'];
+/** 图表配色（条形图与部门分布共用，按索引轮换） */
+const CHART_COLORS = ['#1890ff', '#52c41a', '#faad14', '#722ed1', '#13c2c2', '#f5222d'];
+
+/** 本地日期 → yyyy-MM-dd（不能用 toISOString：UTC 换算会让东八区日期偏一天） */
+function formatDay(date: Date): string {
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** 时间范围 → 起止日期：start 取该范围第一天，end 取今天（后端把结束日期按包含当天处理） */
+function resolveRange(range: TimeRange): { start: string; end: string } {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (range === 'week') {
+    // 周一为一周起点：getDay() 周日为 0，回退 (day + 6) % 7 天
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  } else if (range === 'month') {
+    start.setDate(1);
+  } else if (range === 'quarter') {
+    start.setMonth(Math.floor(start.getMonth() / 3) * 3, 1);
+  } else {
+    start.setMonth(0, 1);
+  }
+  return { start: formatDay(start), end: formatDay(now) };
+}
+
+const summary = ref<WorkflowReportSummary | null>(null);
+const categoryRows = ref<WorkflowReportCategoryRow[]>([]);
+const deptRows = ref<WorkflowReportDeptRow[]>([]);
+
+/** 四张概览卡：字段来自 /summary，未返回前统一显示 0，避免闪一下假数字 */
+const stats = computed<StatItem[]>(() => {
+  const s = summary.value;
+  return [
+    { label: '发起总数', value: s?.startedCount ?? 0, icon: '文', bgColor: '#1890ff' },
+    { label: '待办结', value: s?.backlogCount ?? 0, icon: '审', bgColor: '#faad14' },
+    { label: '已完成', value: s?.completedCount ?? 0, icon: '完', bgColor: '#52c41a' },
+    { label: '超时率', value: s?.timeoutRate ?? 0, icon: '超', bgColor: '#f5222d', unit: '%' }
+  ];
+});
+
+/** 流程类型分布：按发起量降序（后端已排），条形宽度相对最大项归一化到 0-100 */
+const barData = computed(() => {
+  const rows = categoryRows.value;
+  const max = rows.reduce((m, row) => Math.max(m, Number(row.started) || 0), 0);
+  return rows.map((row, index) => {
+    const value = Number(row.started) || 0;
+    return {
+      name: row.procName || '未命名流程',
+      value,
+      percent: max > 0 ? Math.round((value / max) * 100) : 0,
+      color: CHART_COLORS[index % CHART_COLORS.length]
+    };
+  });
+});
+
+/** 部门分布：取 Top5 发起量，换算成占 Top5 合计的百分比（后端只返回计数，不返回占比） */
+const pieData = computed(() => {
+  const rows = deptRows.value;
+  const total = rows.reduce((sum, row) => sum + (Number(row.started) || 0), 0);
+  return rows.map(row => ({
+    name: row.deptName || '未知部门',
+    value: total > 0 ? Math.round(((Number(row.started) || 0) / total) * 100) : 0
+  }));
+});
+
 const title = computed(() => props.config?.title || '流程统计');
 const rootStyle = computed(() => ({
   width: `${props.width}px`,
   height: `${props.height}px`
 }));
+
+/** 请求序号：快速切换时间范围时后发先至的旧响应直接丢弃，避免旧数据覆盖新选择 */
+let loadSeq = 0;
+
+/** 拉取当前时间范围的三组聚合（汇总 / 流程维度 / 部门维度）；失败保留上次数据，静默不提示 */
+async function loadReport() {
+  const seq = ++loadSeq;
+  const { start, end } = resolveRange(timeRange.value);
+  const params = { start, end };
+  try {
+    const [summaryRes, categoryRes, deptRes] = await Promise.all([
+      fetchWorkflowReportSummary(params),
+      fetchWorkflowReportByCategory({ ...params, limit: 6 }),
+      fetchWorkflowReportByDept({ ...params, limit: 5 })
+    ]);
+    if (seq !== loadSeq) return;
+    // flatRequest 的业务失败放在 error 上（HTTP 200 也可能是 error），逐项判断、互不影响
+    if (!summaryRes.error && summaryRes.data) summary.value = summaryRes.data;
+    if (!categoryRes.error && categoryRes.data) categoryRows.value = categoryRes.data;
+    if (!deptRes.error && deptRes.data) deptRows.value = deptRes.data;
+  } catch {
+    /* 静默：画布组件取数失败不弹提示，保留上一次数据 */
+  }
+}
+
+watch(timeRange, loadReport);
+onMounted(loadReport);
 </script>
 
 <template>
-  <div class="fr" :style="rootStyle">
+  <div class="fr" :class="{ 'fr--interactive': interactive }" :style="rootStyle">
     <div class="fr__header">
       <h4 class="fr__title">{{ title }}</h4>
-      <select v-model="timeRange" class="fr__select">
+      <select v-model="timeRange" class="fr__select" :disabled="!interactive">
         <option value="week">本周</option>
         <option value="month">本月</option>
         <option value="quarter">本季度</option>
@@ -87,18 +176,18 @@ const rootStyle = computed(() => ({
             <span>{{ stat.icon }}</span>
           </div>
           <div class="fr__stat-info">
-            <div class="fr__stat-value">{{ stat.value }}</div>
+            <div class="fr__stat-value">
+              {{ stat.value }}
+              <em v-if="stat.unit" class="fr__stat-unit">{{ stat.unit }}</em>
+            </div>
             <div class="fr__stat-label">{{ stat.label }}</div>
-          </div>
-          <div class="fr__stat-trend" :class="stat.trend > 0 ? 'fr__stat-trend--up' : 'fr__stat-trend--down'">
-            {{ stat.trend > 0 ? '▲' : '▼' }}{{ Math.abs(stat.trend) }}%
           </div>
         </div>
       </div>
       <div class="fr__charts">
         <div class="fr__chart">
           <div class="fr__chart-title">流程类型分布</div>
-          <div class="fr__bars">
+          <div v-if="barData.length > 0" class="fr__bars">
             <div v-for="item in barData" :key="item.name" class="fr__bar-row">
               <span class="fr__bar-label">{{ item.name }}</span>
               <div class="fr__bar-track">
@@ -107,16 +196,18 @@ const rootStyle = computed(() => ({
               <span class="fr__bar-value">{{ item.value }}</span>
             </div>
           </div>
+          <div v-else class="fr__empty">暂无数据</div>
         </div>
         <div class="fr__chart">
           <div class="fr__chart-title">部门分布</div>
-          <div class="fr__pie">
+          <div v-if="pieData.length > 0" class="fr__pie">
             <div v-for="(item, index) in pieData" :key="item.name" class="fr__pie-row">
-              <span class="fr__pie-color" :style="{ background: colors[index % colors.length] }" />
+              <span class="fr__pie-color" :style="{ background: CHART_COLORS[index % CHART_COLORS.length] }" />
               <span class="fr__pie-label">{{ item.name }}</span>
               <span class="fr__pie-value">{{ item.value }}%</span>
             </div>
           </div>
+          <div v-else class="fr__empty">暂无数据</div>
         </div>
       </div>
     </div>
@@ -129,6 +220,11 @@ const rootStyle = computed(() => ({
   flex-direction: column;
   overflow: hidden;
   font-size: 14px;
+  /* 编辑态不接指针（节点仍可拖拽 / 选中），预览态由 --interactive 打开 */
+  pointer-events: none;
+}
+.fr--interactive {
+  pointer-events: auto;
 }
 .fr__header {
   display: flex;
@@ -193,20 +289,16 @@ const rootStyle = computed(() => ({
   color: #111827;
   line-height: 1.2;
 }
+.fr__stat-unit {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  font-style: normal;
+  color: #6b7280;
+}
 .fr__stat-label {
   font-size: 11px;
   color: #6b7280;
-}
-.fr__stat-trend {
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.fr__stat-trend--up {
-  color: #52c41a;
-}
-.fr__stat-trend--down {
-  color: #f5222d;
 }
 .fr__charts {
   display: grid;
@@ -293,5 +385,11 @@ const rootStyle = computed(() => ({
   font-size: 11px;
   font-weight: 600;
   color: #111827;
+}
+.fr__empty {
+  padding: 18px 0;
+  font-size: 12px;
+  color: #9ca3af;
+  text-align: center;
 }
 </style>

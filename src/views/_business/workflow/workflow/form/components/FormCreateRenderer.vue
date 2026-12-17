@@ -11,7 +11,7 @@
  * 3. 暴露 getFormData() 给父组件（FormBody）调用 savedraft 时用
  * 4. 暴露 setValue() 给父组件，加载物理表数据时调用
  */
-import { markRaw, nextTick, onMounted, ref, watch } from 'vue';
+import { markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NAlert, NEmpty, NSpin } from 'naive-ui';
 import formCreate from '@form-create/element-ui';
 // 20260822-性能优化：Element Plus / FormCreate 设计器改为 mount 后后台安装（不再阻塞首屏），
@@ -24,6 +24,15 @@ import { ensureFormRuntimeReady } from '@/plugins/deferredBootstrap';
 import { formContentView } from '@/service/api/formDesign/formDesign';
 import { stripFormCreateFunctions } from '@/utils/formCreateRuleSecurity';
 import { ensureRuntimeWidgets } from '@/views/FormCreate/form-create-src/runtime-widgets';
+// 20261215-chenweihua：组件联动（数据驱动条件）在流程详情页的运行时安装
+import { installLinkage } from '@/views/FormCreate/form-create-src/extra/linkage';
+// 20261215-chenweihua：自由布局表单的运行时定位（只在 options.freeLayout 为真时生效）
+import {
+  FREE_OPTION_KEY,
+  applyFreeLayout,
+  liftNestedValues,
+  nestFormValues
+} from '@/views/FormCreate/free-layout/layout';
 const props = withDefaults(defineProps<Props>(), {
   formVersion: undefined,
   rules: null,
@@ -68,8 +77,29 @@ const loadingFlag = ref(true);
 const loadError = ref('');
 const rule = ref<any[]>([]);
 const option = ref<any>({});
+/** 20261215-chenweihua：当前表单是否为自由布局（由 options.freeLayout 决定，默认关闭） */
+const freeLayout = ref(false);
+/** 自由布局画布高度（绝对定位的字段不占文档流，需要显式撑开） */
+const freeHeight = ref(0);
+/**
+ * 20261215-chenweihua：自由布局下被穿透的「分组」容器（外层在前）。
+ * 分组值是 `{容器field: {子field: 值}}`，摊平渲染后取值要上提、提交要回嵌，
+ * 保证与栅格态提交结构完全一致（后端按顶层 field 落列）。
+ */
+const freeNested = ref<{ field: string; children: string[] }[]>([]);
 const formDataRef = ref<Record<string, any>>({});
 const apiRef = ref<any>(null);
+// 20261215-chenweihua：表单实例就绪/更换时装上组件联动（规则里只存条件数据，运行时求值）
+let stopLinkage: (() => void) | null = null;
+watch(apiRef, api => {
+  stopLinkage?.();
+  stopLinkage = api ? installLinkage(api) : null;
+});
+// 离开详情页时停掉联动：它在 watch 回调里创建，不随组件作用域自动回收，会一直订阅旧表单
+onBeforeUnmount(() => {
+  stopLinkage?.();
+  stopLinkage = null;
+});
 // 已应用初始值标记（避免 watch 循环）
 const initialApplied = ref(false);
 /**
@@ -143,11 +173,18 @@ async function loadFormContent(): Promise<void> {
     // 20261127-chenweihua：控件按需注册必须在赋值 rule 之前完成 —— form-create 是在
     // 渲染那一刻按 type 查组件，先渲染后注册不会补渲，字段会静默消失。
     await ensureFormRuntimeReady();
-    await ensureRuntimeWidgets(nextRule);
-    rule.value = nextRule;
+    // 20261215-chenweihua：自由布局表单先摊平栅格容器并按 layout 绝对定位（默认关闭，不影响存量表单）
+    const useFree = nextOption?.[FREE_OPTION_KEY] === true;
+    freeLayout.value = useFree;
+    const free = useFree ? applyFreeLayout(nextRule) : null;
+    const finalRule = free ? free.rules : nextRule;
+    freeHeight.value = free ? free.height : 0;
+    freeNested.value = free ? free.nested : [];
+    await ensureRuntimeWidgets(finalRule);
+    rule.value = finalRule;
     option.value = nextOption;
     // 20261203-chenweihua：渲染规则就绪后建索引，供回填时对齐选项值类型
-    optionValueIndex.value = buildOptionValueIndex(nextRule);
+    optionValueIndex.value = buildOptionValueIndex(finalRule);
   } catch (e: any) {
     console.error('[FormCreateRenderer] 加载 formContent 失败', e);
     loadError.value = e?.message || String(e);
@@ -322,6 +359,13 @@ function buildOption(parsedOptions: Record<string, any> | null | undefined): Rec
   };
 }
 
+/**
+ * 20261215-chenweihua：自由布局表单的运行时变换。
+ *
+ * 变换本身放在 free-layout/layout.ts（设计器预览与流程详情共用同一套实现），
+ * 这里只负责把结果接到本组件的状态上。
+ */
+
 // 应用初始值（物理业务表加载的数据）
 /**
  * 20261203-chenweihua：防重入标记——回填要等规则就绪，期间 initialValues 若再次变化，
@@ -337,6 +381,9 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
   // 数据往往比规则先到（FormBody 的取数与 formContentView 各走一条请求），
   // 提前写入会用未对齐的原始值（数字 5），下拉就永远显示 5 而不是「病假」。
   await waitRuleReady();
+  // 20261215-chenweihua：自由布局下「分组」被穿透摊平，物理表读回来的仍是 `{容器: {子字段}}`，
+  // 先上提到顶层，摊平后的字段才收得到值（非自由布局时 freeNested 为空，原样返回）。
+  const source = liftNestedValues(values, freeNested.value);
   // 20261203-chenweihua：过滤掉会破坏树形下拉显示的两类值（浏览器实测结论）：
   //   1. null/undefined —— setValue 的对象里带 null，elTreeSelect 刷新后显示原始值"4"
   //      而非选项文字"婚假"；null 表示"未填"，本来就不该覆盖字段
@@ -346,7 +393,7 @@ async function applyInitialValues(values: Record<string, any>): Promise<void> {
   //      本就显示为空（独立问题，另行处理），跳过无视觉回归。
   //   保留：字符串/数字/布尔/数组（checkbox、级联等合法多值）
   const effective: Record<string, any> = {};
-  for (const [key, val] of Object.entries(values)) {
+  for (const [key, val] of Object.entries(source)) {
     const isPlainObject = typeof val === 'object' && !Array.isArray(val);
     if (val !== null && val !== undefined && !isPlainObject) {
       // 对齐选项值类型（数字 5 → 选项定义的字符串 "5"），下拉才能解析出中文
@@ -512,9 +559,11 @@ defineExpose({
    */
   getFormData(): Record<string, any> {
     if (apiRef.value && typeof apiRef.value.formData === 'object') {
-      return { ...apiRef.value.formData };
+      // 20261215-chenweihua：自由布局下分组被摊平，提交前把子字段值回嵌到容器 field 下，
+      // 与栅格态提交结构保持一致（非自由布局时 freeNested 为空，原样返回）。
+      return nestFormValues({ ...apiRef.value.formData }, freeNested.value);
     }
-    return { ...formDataRef.value };
+    return nestFormValues({ ...formDataRef.value }, freeNested.value);
   },
   /**
    * 20261127-chenweihua：取「字段名 → 中文标题」映射，供父组件写操作日志时把
@@ -582,13 +631,47 @@ onMounted(() => {
     <div v-else-if="rule.length === 0" class="wf-formcreate-empty">
       <NEmpty description="该表单未配置任何字段（formContent.rule 为空）" />
     </div>
-    <FormCreate v-else v-model="formDataRef" v-model:api="apiRef" :rule="rule" :option="option" :disabled="readOnly" />
+    <FormCreate
+      v-else-if="!freeLayout"
+      v-model="formDataRef"
+      v-model:api="apiRef"
+      :rule="rule"
+      :option="option"
+      :disabled="readOnly"
+    />
+    <!-- 20261215-chenweihua：自由布局表单需要一层定位上下文；非自由布局走上面的原分支 -->
+    <div v-else class="wf-formcreate-free" :style="{ height: `${freeHeight}px` }">
+      <FormCreate v-model="formDataRef" v-model:api="apiRef" :rule="rule" :option="option" :disabled="readOnly" />
+    </div>
   </div>
 </template>
 
 <style scoped>
 .wf-formcreate-renderer {
   width: 100%;
+}
+
+/* 20261215-chenweihua：自由布局的定位上下文。字段的 form-item 已被写成 absolute，
+   这里负责提供 relative 祖先与画布高度。 */
+.wf-formcreate-free {
+  position: relative;
+  width: 100%;
+  min-height: 240px;
+}
+
+.wf-formcreate-free :deep(.el-form),
+.wf-formcreate-free :deep(.fc-form-row) {
+  position: static;
+  display: block;
+  height: auto;
+}
+
+/* 20261215-chenweihua：标签与控件对齐（不分栅格 / 自由布局）。
+   element-plus 默认是「label 贴顶 + 32px 行高、content 垂直居中」，控件比 32px 高时两者错开。
+   只把 label 在交叉轴上居中；label 内部仍是 flex-start，多行标签照旧顶部对齐；
+   顶部标签是 display:block，不受影响。挂在渲染器根上，两个分支都覆盖。 */
+.wf-formcreate-renderer :deep(.el-form-item__label) {
+  align-self: center;
 }
 .wf-formcreate-loading,
 .wf-formcreate-empty {

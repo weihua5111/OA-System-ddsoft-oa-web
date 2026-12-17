@@ -11,7 +11,7 @@
  * 能否评论由 props.canComment 决定：没有权限时只读展示，不渲染输入区。
  */
 import { computed, ref, watch } from 'vue';
-import { NAlert, NAvatar, NButton, NEmpty, NInput, NSelect, NSpace, NSpin, NTag, NUpload, useMessage } from 'naive-ui';
+import { NAlert, NAvatar, NButton, NInput, NSelect, NSpace, NSpin, NTag, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import {
   createSuperFormComment,
@@ -216,10 +216,9 @@ async function handleSubmit() {
 
 <template>
   <div class="super-form-comment-panel">
-    <!-- 评论列表 -->
+    <!-- 评论列表：20261217-chenweihua 无评论时不渲染「还没有评论」空状态占位，列表区留空即可 -->
     <NSpin :show="loading">
       <div class="comment-panel__list">
-        <NEmpty v-if="!comments.length && !loading" description="还没有评论" size="small" />
         <div v-for="comment in comments" :key="comment.id" class="comment-item">
           <NAvatar round size="small">{{ comment.createName?.slice(0, 1) }}</NAvatar>
           <div class="comment-item__body">

@@ -689,8 +689,10 @@ const local: App.I18n.Schema = {
     'address-book': '通讯录',
     'address-book_address-book': '通讯录',
     answer: '问答',
+    'app-admin': '应用管理',
     'app-download': '应用下载',
     'app-update': '应用更新',
+    'app-classify-business-type': '业务类型管理',
     'app-special': '专题应用',
     bi: '商业智能',
     bi_bi: '商业智能',
@@ -881,6 +883,7 @@ const local: App.I18n.Schema = {
     // FlowEngine Monitor
     monitor_flowengine_monitor: 'FlowEngine监控',
     // 20260611-Added missing route translations (81 keys)
+    'app-classify': '应用分类',
     'cms_cms_friendship-link': '友情链接',
     'cms_cms_party-member': '党员管理',
     'cms_cms_person-archive': '人员档案',

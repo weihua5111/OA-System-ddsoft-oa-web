@@ -433,6 +433,8 @@ const routeMap: RouteMap = {
   "address-book_address-book": "/address-book/address-book",
   "affair-progress": "/affair-progress",
   "answer": "/answer",
+  "app-admin": "/app-admin",
+  "app-classify": "/app-classify",
   "app-download": "/app-download",
   "app-special": "/app-special",
   "app-update": "/app-update",

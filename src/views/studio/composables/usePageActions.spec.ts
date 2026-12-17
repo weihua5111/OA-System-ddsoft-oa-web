@@ -50,6 +50,7 @@ function makePageRecord(id: string, pageName: string, canvasId: string, revision
     background: null,
     content: null,
     revision,
+    deletedAt: null,
     createBy: '',
     createTime: '',
     updateBy: '',
@@ -100,7 +101,15 @@ describe('composables/usePageActions', () => {
 
     const createPageFn = vi.fn(async () => 'pg-new');
     const getPageFn = vi.fn(async () => makePageRecord('pg-new', '页面 2', canvasId, 2));
-    const actions = usePageActions({ repository: { createPage: createPageFn, getPage: getPageFn } });
+    const actions = usePageActions({
+      repository: {
+        createPage: createPageFn,
+        getPage: getPageFn,
+        savePage: vi.fn(),
+        updatePageOrder: vi.fn(),
+        deletePages: vi.fn()
+      }
+    });
 
     const ok = await actions.createAndSwitchPage();
 
@@ -129,7 +138,13 @@ describe('composables/usePageActions', () => {
 
     const createPageFn = vi.fn();
     const actions = usePageActions({
-      repository: { createPage: createPageFn, getPage: vi.fn() }
+      repository: {
+        createPage: createPageFn,
+        getPage: vi.fn(),
+        savePage: vi.fn(),
+        updatePageOrder: vi.fn(),
+        deletePages: vi.fn()
+      }
     });
 
     const ok = await actions.createAndSwitchPage();
@@ -149,7 +164,10 @@ describe('composables/usePageActions', () => {
         createPage: vi.fn(async () => {
           throw new Error('后端拒绝');
         }),
-        getPage: vi.fn()
+        getPage: vi.fn(),
+        savePage: vi.fn(),
+        updatePageOrder: vi.fn(),
+        deletePages: vi.fn()
       }
     });
 

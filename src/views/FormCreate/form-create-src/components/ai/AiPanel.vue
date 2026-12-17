@@ -25,7 +25,9 @@ export default {
       return this.designer.setupState.t;
     },
     api() {
-      return this.designer.props.config?.ai?.api || 'https://api.form-create.com/ai/v2/chat/form';
+      // 20261215-chenweihua：AI 助理自有化 —— 不再默认打 form-create 官方付费接口，
+      // 改用「设计器配置 config.ai.api」或环境变量 VITE_FORM_AI_API；都没配就不发请求。
+      return this.designer.props.config?.ai?.api || import.meta.env.VITE_FORM_AI_API || '';
     },
     token() {
       let token = this.designer.props.config?.ai?.token || '';
@@ -111,6 +113,16 @@ export default {
     async callAiApi(aiMessage) {
       try {
         aiMessage.status = 'thinking';
+
+        // 20261215-chenweihua：未配置自有 AI 接口时给出明确提示，不打任何外部请求
+        if (!this.api) {
+          aiMessage.status = 'error';
+          aiMessage.content = [
+            '未配置 AI 接口：请在设计器配置里填写 config.ai.api（或设置环境变量 VITE_FORM_AI_API）后再使用。'
+          ];
+          this.saveHistory();
+          return;
+        }
 
         // 获取最后一条用户消息
         const userMessages = this.messages.filter(msg => msg.type === 'user');

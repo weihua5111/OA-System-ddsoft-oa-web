@@ -24,6 +24,19 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(SRC, 'assets/iconify/local-icon-bundle.json');
+/**
+ * 20261214-性能优化：图标选择器候选包单独输出。
+ *
+ * 菜单管理图标选择器的候选清单（iconify-icons-data.ts，7769 个名字）会被扫描进离线包，
+ * 离线包因此涨到 5000+ 图标 / 1.6MB，而这份数据只有「打开图标选择器」才用得到 ——
+ * 只读预览深链、登录页、普通菜单页首屏都要白背它。
+ * 现在拆成两份：
+ *   - local-icon-bundle.json      源码里真实引用到的图标，启动时同步注册（保证首帧就有）；
+ *   - local-icon-candidates.json  仅出现在候选清单里的图标，按需异步注册（见 src/plugins/iconify.ts）。
+ */
+const OUT_CANDIDATES = path.join(SRC, 'assets/iconify/local-icon-candidates.json');
+/** 候选清单所在文件：只有这个文件里的图标名才会进候选包 */
+const PICKER_DATA_FILE = path.join(SRC, 'components/business/menu-icon-uploader/iconify-icons-data.ts');
 
 /**
  * 参与扫描的集合（与项目 devDependencies 中的 @iconify-json/* 对应）
@@ -72,7 +85,10 @@ function collectFiles(dir, out = []) {
 }
 
 // ===== 1. 扫描提取 =====
+/** 源码里真实引用到的图标（进核心包，启动同步注册） */
 const found = new Set();
+/** 只在图标选择器候选清单里出现的图标（进候选包，按需异步注册） */
+const pickerOnly = new Set();
 // 'collection:name' 形式（引号内）
 const reColon = new RegExp(`['"]((?:${COLLECTIONS.map(c => c.replace('-', '\\-')).join('|')}):[a-z0-9-]+)['"]`, 'g');
 // 'i-...' UnoCSS 风格（引号内，允许内部含 ':' 与 '/'）
@@ -81,13 +97,15 @@ const reUno = /['"](i-[a-z0-9-]+(?::[a-z0-9-]+)?)['"]/g;
 const files = collectFiles(SRC);
 for (const f of files) {
   const text = readFileSync(f, 'utf8');
+  // 候选清单本身不是「运行时引用」，它只是选择器提供给用户挑选的名字池
+  const target = f === PICKER_DATA_FILE ? pickerOnly : found;
   for (const m of text.matchAll(reColon)) {
     const n = normalizeIconName(m[1]);
-    if (n) found.add(n);
+    if (n) target.add(n);
   }
   for (const m of text.matchAll(reUno)) {
     const n = normalizeIconName(m[1]);
-    if (n) found.add(n);
+    if (n) target.add(n);
   }
 }
 
@@ -112,58 +130,75 @@ const SEED = [
 ];
 for (const s of SEED) found.add(s);
 
-// ===== 2. 从 @iconify-json 抽取 =====
-const byCollection = new Map();
-for (const fullName of found) {
-  const [prefix, name] = fullName.split(':');
-  if (!byCollection.has(prefix)) byCollection.set(prefix, new Set());
-  byCollection.get(prefix).add(name);
+// 核心包已经有的名字不再重复进候选包（两边都注册只是白白占体积）
+for (const name of [...pickerOnly]) {
+  if (found.has(name)) pickerOnly.delete(name);
 }
 
-const bundle = [];
+// ===== 2. 从 @iconify-json 抽取 =====
 const missing = [];
-const missingCollections = [];
+const missingCollections = new Set();
 
-for (const [prefix, names] of [...byCollection.entries()].sort()) {
-  const jsonPath = path.join(ROOT, 'node_modules/@iconify-json', prefix, 'icons.json');
-  if (!existsSync(jsonPath)) {
-    missingCollections.push(prefix);
-    names.forEach(n => missing.push(`${prefix}:${n}`));
-    continue;
+/** 按集合分组后从 @iconify-json 抽取最小图标数据 */
+function buildBundle(fullNames) {
+  const byCollection = new Map();
+  for (const fullName of fullNames) {
+    const [prefix, name] = fullName.split(':');
+    if (!byCollection.has(prefix)) byCollection.set(prefix, new Set());
+    byCollection.get(prefix).add(name);
   }
-  const source = JSON.parse(readFileSync(jsonPath, 'utf8'));
-  const icons = {};
-  let picked = 0;
-  for (const name of [...names].sort()) {
-    const data = source.icons[name];
-    if (!data) {
-      missing.push(`${prefix}:${name}`);
+
+  const bundle = [];
+  for (const [prefix, names] of [...byCollection.entries()].sort()) {
+    const jsonPath = path.join(ROOT, 'node_modules/@iconify-json', prefix, 'icons.json');
+    if (!existsSync(jsonPath)) {
+      missingCollections.add(prefix);
+      names.forEach(n => missing.push(`${prefix}:${n}`));
       continue;
     }
-    icons[name] = data;
-    picked++;
+    const source = JSON.parse(readFileSync(jsonPath, 'utf8'));
+    const icons = {};
+    let picked = 0;
+    for (const name of [...names].sort()) {
+      const data = source.icons[name];
+      if (!data) {
+        missing.push(`${prefix}:${name}`);
+        continue;
+      }
+      icons[name] = data;
+      picked++;
+    }
+    if (picked === 0) continue;
+    const entry = { prefix, icons };
+    if (source.width) entry.width = source.width;
+    if (source.height) entry.height = source.height;
+    bundle.push(entry);
   }
-  if (picked === 0) continue;
-  const entry = { prefix, icons };
-  if (source.width) entry.width = source.width;
-  if (source.height) entry.height = source.height;
-  bundle.push(entry);
+  return bundle;
 }
+
+const bundle = buildBundle(found);
+const candidateBundle = buildBundle(pickerOnly);
 
 // ===== 3. 输出 =====
 mkdirSync(path.dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(bundle));
+writeFileSync(OUT_CANDIDATES, JSON.stringify(candidateBundle));
 
-const totalIcons = bundle.reduce((s, c) => s + Object.keys(c.icons).length, 0);
+const countIcons = list => list.reduce((s, c) => s + Object.keys(c.icons).length, 0);
+const coreIcons = countIcons(bundle);
+const candidateIcons = countIcons(candidateBundle);
 const sizeKB = Math.round(statSync(OUT).size / 1024);
+const candidateSizeKB = Math.round(statSync(OUT_CANDIDATES).size / 1024);
 console.log(`[gen-local-icons] 扫描源码文件: ${files.length} 个`);
-console.log(`[gen-local-icons] 提取图标名(去重): ${found.size} 个`);
-console.log(`[gen-local-icons] 成功打包: ${totalIcons} 个 / ${bundle.length} 个集合 → ${OUT}`);
-console.log(`[gen-local-icons] 产物体积: ${sizeKB} KB`);
+console.log(`[gen-local-icons] 核心包（启动同步注册）: ${coreIcons} 个 / ${bundle.length} 个集合 → ${sizeKB} KB`);
+console.log(
+  `[gen-local-icons] 候选包（按需异步注册）: ${candidateIcons} 个 / ${candidateBundle.length} 个集合 → ${candidateSizeKB} KB`
+);
 if (missing.length) {
   console.log(`[gen-local-icons] 未在集合中找到（保持远程兜底或为无效名）: ${missing.length} 个`);
   console.log('  ' + missing.slice(0, 40).join(', ') + (missing.length > 40 ? ' ...' : ''));
 }
-if (missingCollections.length) {
-  console.log(`[gen-local-icons] 缺少 @iconify-json 包: ${missingCollections.join(', ')}`);
+if (missingCollections.size) {
+  console.log(`[gen-local-icons] 缺少 @iconify-json 包: ${[...missingCollections].join(', ')}`);
 }

@@ -98,6 +98,24 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'app-admin',
+    path: '/app-admin',
+    component: 'layout.base$view.app-admin',
+    meta: {
+      title: 'app-admin',
+      i18nKey: 'route.app-admin'
+    }
+  },
+  {
+    name: 'app-classify',
+    path: '/app-classify',
+    component: 'layout.base$view.app-classify',
+    meta: {
+      title: 'app-classify',
+      i18nKey: 'route.app-classify'
+    }
+  },
+  {
     name: 'app-download',
     path: '/app-download',
     component: 'layout.base$view.app-download',

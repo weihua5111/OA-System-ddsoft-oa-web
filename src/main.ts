@@ -7,10 +7,12 @@ import { appState } from '@/store/appState';
 import { resolveWsScheme } from '@/utils/wsScheme';
 import { lockDocumentTitle, readTitleFromUrl } from '@/utils/document-title';
 import { registerServiceWorker } from '@/utils/serviceWorker';
+import { isPreloadDisabledByUrl, isPreloadForcedByUrl } from '@/utils/preload-policy';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 // 20261214：只读预览深链的轻装判定（按 pathname，冷启动路由尚未注册时也能判）
 import { isStudioPreviewPathname } from '@/views/studio/route';
 import {
+  ensureIconifyCandidates,
   removeLoading,
   setupAppVersionNotification,
   setupDayjs,
@@ -169,18 +171,52 @@ async function setupApp() {
   if (isStudioPreviewEntry) {
     // 预览深链：不做任何延迟装载
   } else if (import.meta.env.DEV) {
-    window.setTimeout(() => {
-      const win = window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
-      };
-      if (typeof win.requestIdleCallback === 'function') {
-        win.requestIdleCallback(() => startDeferredBootstrap(app), { timeout: 30_000 });
-      } else {
-        startDeferredBootstrap(app);
-      }
-    }, 12_000);
-  } else {
+    // 20261214：dev **默认不再自动启动**。
+    // 原来 dev 是「mount 后 12s 的空闲窗口自动装载 EP + FormCreate 设计器 + Umo」，
+    // 实测那条链有 150+ 个源文件要逐个现转译，会在首屏窗口之后持续追加数百个请求 / 数十 MB，
+    // 与真实操作抢主线程和连接 —— 在 dev 里它对「改代码看效果」没有任何好处。
+    // 现在只有显式 ?preload=on 才恢复旧行为（用于对比验证）；
+    // 依赖 EP / FormCreate / Umo 的页面仍由 ensureElementPlusReady() / ensureFormRuntimeReady() /
+    // ensureUmoEditorReady() 即时拉起，语义与生产完全一致，不会出现组件未注册的竞态。
+    // （已核实：src 下直接写 <el-*> 的只有 views/FormCreate 下的 5 个文件，全部在设计器链内、由 ensure* 门控。）
+    if (isPreloadForcedByUrl()) {
+      window.setTimeout(() => {
+        const win = window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+        };
+        if (typeof win.requestIdleCallback === 'function') {
+          win.requestIdleCallback(() => startDeferredBootstrap(app), { timeout: 30_000 });
+        } else {
+          startDeferredBootstrap(app);
+        }
+      }, 12_000);
+    }
+  } else if (!isPreloadDisabledByUrl()) {
+    // 生产：保持原有行为（mount 后立即后台装载），?preload=off 可临时关闭
     startDeferredBootstrap(app);
+  }
+
+  // 20261214：候选图标包异步注册（仅主应用）。
+  // 菜单图标可能是用户在图标选择器里挑的、名字只存在于候选清单里，所以主应用仍然需要这份数据；
+  // 但它不再进首屏静态图：这里放到挂载后的空闲窗口，注册完成后由 bumpIconifyBundleVersion()
+  // 触发 SvgIcon 整体重渲染补齐，已渲染的图标不会永久空白。
+  // 只读预览深链不注册 —— 它既没有菜单也没有图标选择器。
+  if (!isStudioPreviewEntry) {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(
+        () => {
+          ensureIconifyCandidates();
+        },
+        { timeout: 10_000 }
+      );
+    } else {
+      window.setTimeout(() => {
+        ensureIconifyCandidates();
+      }, 3000);
+    }
   }
 
   if (import.meta.env.DEV) {

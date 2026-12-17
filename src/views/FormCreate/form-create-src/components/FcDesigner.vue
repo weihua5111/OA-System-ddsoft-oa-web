@@ -5,6 +5,7 @@ import {
   getCurrentInstance,
   markRaw,
   nextTick,
+  onBeforeUnmount,
   provide,
   reactive,
   ref,
@@ -27,6 +28,8 @@ import style from '../config/base/style';
 import validate from '../config/base/validate';
 import ruleList, { defaultDrag } from '../config';
 import menus from '../config/menu';
+// 20261215-chenweihua：组件联动（数据驱动条件）在预览里的运行时安装器
+import { installLinkage } from '../extra/linkage';
 import {
   copyTextToClipboard,
   formTemplate,
@@ -49,6 +52,22 @@ import hljs from '../utils/highlight/highlight.min';
 import xml from '../utils/highlight/xml.min';
 import javascript from '../utils/highlight/javascript.min';
 import EventConfig from './EventConfig.vue';
+import FreeLayoutOverlay from '../../free-layout/FreeLayoutOverlay.vue';
+import { useFreeLayout } from '../../free-layout/useFreeLayout';
+import {
+  applyFreeLayout,
+  CANVAS_PADDING,
+  collectPositionable,
+  DEFAULT_ITEM_HEIGHT,
+  detachSlots,
+  FREE_OPTION_KEY,
+  isDesignerTransparent,
+  readLayout,
+  restoreSlots,
+  unwrapTool,
+  writeLayout
+} from '../../free-layout/layout';
+import '../../free-layout/free-layout.css';
 import TypeSelect from './TypeSelect.vue';
 import PropsInput from './PropsInput.vue';
 import LanguageConfig from './language/LanguageConfig.vue';
@@ -78,6 +97,25 @@ function flatOptionValue(value, prefix, data) {
   });
 }
 
+/**
+ * 20261215-chenweihua：导出前清掉运行时注入的校验器（唯一值组件在挂载时往 rule.validate 里加的），
+ * 保证 JSON 里只有数据、没有函数。
+ */
+function stripRuntimeValidate(rules, seen = new WeakSet()) {
+  (Array.isArray(rules) ? rules : [rules]).forEach(rule => {
+    if (!rule || typeof rule !== 'object' || seen.has(rule)) return;
+    seen.add(rule);
+    if (Array.isArray(rule.validate)) {
+      const kept = rule.validate.filter(item => !(item && item.fcUniqueToken));
+      if (kept.length) rule.validate = kept;
+      else delete rule.validate;
+    }
+    stripRuntimeValidate(rule.children, seen);
+    stripRuntimeValidate(rule.props?.rule, seen);
+  });
+  return rules;
+}
+
 export default defineComponent({
   name: 'FcDesigner',
   components: {
@@ -93,6 +131,7 @@ export default defineComponent({
     FcDraggable: fcDraggable,
     DragForm: designerForm.$form(),
     ViewForm: viewForm.$form(),
+    FreeLayoutOverlay,
     EventConfig
   },
   props: {
@@ -237,6 +276,9 @@ export default defineComponent({
       children: ref([]),
       treeInfo: [],
       dragRuleList: {},
+      // 20261215-chenweihua：自由布局开关与渲染列表（穿透栅格容器后的顶层项）
+      freeLayout: false,
+      freeList: [],
       eventShow: false,
       unloadStatus: false,
       previewStatus: 'form',
@@ -245,7 +287,9 @@ export default defineComponent({
         state: false,
         rule: [],
         option: {},
-        api: {}
+        api: {},
+        // 20261215-chenweihua：自由布局预览时画布要显式撑开的高度（非自由布局恒为 0）
+        height: 0
       },
       inputForm: {
         state: false,
@@ -421,6 +465,26 @@ export default defineComponent({
         }
       }
     );
+
+    // 20261215-chenweihua：预览表单就绪后装上组件联动；换一次预览就重装一次
+    let stopPreviewLinkage = null;
+    watch(
+      () => data.preview.api,
+      api => {
+        if (stopPreviewLinkage) {
+          stopPreviewLinkage();
+          stopPreviewLinkage = null;
+        }
+        if (api) stopPreviewLinkage = installLinkage(api);
+      }
+    );
+    // 组件卸载时必须停掉联动的 watchEffect：它在 watch 回调里创建，不随外层作用域自动回收
+    onBeforeUnmount(() => {
+      if (stopPreviewLinkage) {
+        stopPreviewLinkage();
+        stopPreviewLinkage = null;
+      }
+    });
 
     let unWatchActiveRule = null;
 
@@ -671,7 +735,9 @@ export default defineComponent({
                 handle: '._fd-drag-btn',
                 emptyInsertThreshold: 0,
                 direction: 'auto',
-                itemKey: '_fc_id'
+                itemKey: '_fc_id',
+                // 20261215-chenweihua：自由布局下根容器禁用排序，拖动由自由布局层接管
+                disabled: tag === 'draggable' && data.freeLayout === true
               }
             },
             tag
@@ -697,6 +763,219 @@ export default defineComponent({
           })
         ]);
       },
+      // ———————————————————————— 20261215-chenweihua：自由布局 ————————————————————————
+      // 设计原则：原 rule 树（data.children）始终是唯一数据源，自由布局只是另一种渲染视图。
+      // 开关关闭时下列方法全部短路，原设计器行为不变。
+      freeCanvasWidth() {
+        const con = vm.refs.dragCon;
+        return con && con.clientWidth ? con.clientWidth : 800;
+      },
+      buildFreeList() {
+        const list = collectPositionable(data.children);
+        // 穿透出来的项带着容器的单元格 slot（如 fcTable 的 "0:2"），根画布没有这些插槽，
+        // 不摘掉项会直接不渲染。摘下的值记在 __freeSlot 上，保存/退出时还原。
+        detachSlots(data.children);
+        return list;
+      },
+      rebuildDragForm() {
+        if (data.freeLayout) {
+          data.freeList = methods.buildFreeList();
+          data.dragForm.rule = methods.makeDragRule(methods.makeChildren(data.freeList));
+        } else {
+          methods.restoreFreeSlots();
+          data.freeList = [];
+          data.dragForm.rule = methods.makeDragRule(methods.makeChildren(data.children));
+        }
+        methods.updateTree();
+        if (data.freeLayout) {
+          free.refresh();
+        }
+      },
+      restoreFreeSlots() {
+        restoreSlots(data.children);
+      },
+      setFreeLayout(value) {
+        const next = Boolean(value);
+        if (data.freeLayout === next) return;
+        data.freeLayout = next;
+        data.formOptions[FREE_OPTION_KEY] = next;
+        methods.clearActiveRule();
+        methods.rebuildDragForm();
+        if (next) {
+          free.enter();
+        } else {
+          free.exit();
+        }
+        methods.addOperationRecord();
+      },
+      /**
+       * 在原树里按「项」定位字段，返回项所在的数组与下标。
+       *
+       * 不能按字段规则本身找：原树里装的是 DragTool 壳，字段规则是壳的 children[0]。
+       * 早先按规则找会命中壳内部那一层，splice 掉的是壳里的字段，
+       * 留下一个 children 为空的 DragTool，导出时 parseRule 读 children[0].type 直接崩。
+       */
+      findItemInTree(list, fieldRule) {
+        if (!Array.isArray(list)) return null;
+        for (let i = 0; i < list.length; i++) {
+          const node = list[i];
+          if (!node || typeof node === 'string') continue;
+          if (node === fieldRule || unwrapTool(node) === fieldRule) return { list, index: i };
+          if (Array.isArray(node.children)) {
+            const found = methods.findItemInTree(node.children, fieldRule);
+            if (found) return found;
+          }
+        }
+        return null;
+      },
+      isFreeTopItem(fieldRule) {
+        return data.freeLayout && data.freeList.some(item => unwrapTool(item) === fieldRule);
+      },
+      freeNextY() {
+        let bottom = CANVAS_PADDING;
+        data.freeList.forEach(item => {
+          const layout = readLayout(unwrapTool(item));
+          if (layout) bottom = Math.max(bottom, layout.y + layout.h + 16);
+        });
+        return bottom;
+      },
+      freeMeasure(item) {
+        const rule = unwrapTool(item);
+        const api = data.dragForm.api;
+        const ctxId = item && item.__fc__ && item.__fc__.id;
+        const instance = api && ctxId && typeof api.el === 'function' ? api.el(ctxId) : null;
+        const el = instance && (instance.$el || instance);
+        if (!el || !el.style) return;
+        const prev = el.style.height;
+        el.style.height = 'auto';
+        const height = el.offsetHeight;
+        el.style.height = prev;
+        const layout = readLayout(rule);
+        if (layout && height > 0) writeLayout(rule, { ...layout, h: height });
+      },
+      freeAddMenu(menu, x, y) {
+        if (!menu || data.inputForm.state) return;
+        const before = data.freeList.length;
+        methods.dragMenu({ menu, children: data.freeList, index: data.freeList.length });
+        const item = data.freeList[data.freeList.length - 1];
+        if (!item || data.freeList.length === before) return;
+        // 同步回原树：自由布局下新增的字段也要在栅格视图里存在
+        data.children.push(item);
+        const rule = unwrapTool(item);
+        if (isDesignerTransparent(rule)) {
+          // 拖进来的是栅格/表格容器或分组：自由布局下它要被穿透成叶子项，
+          // 重建渲染列表后由 free.refresh() 给新叶子排默认位置。
+          // 子表单 / 表格表单不穿透（保留多行记录能力），按普通项定位。
+          methods.rebuildDragForm();
+          return;
+        }
+        const width = Math.max(160, methods.freeCanvasWidth() - CANVAS_PADDING * 2);
+        writeLayout(rule, {
+          x: typeof x === 'number' ? x : CANVAS_PADDING,
+          y: typeof y === 'number' ? y : methods.freeNextY(),
+          w: width,
+          h: DEFAULT_ITEM_HEIGHT
+        });
+        nextTick().then(() => {
+          methods.freeMeasure(item);
+          free.sync();
+        });
+      },
+      freeRemoveRules(rules) {
+        rules.forEach(rule => {
+          const index = data.freeList.findIndex(item => unwrapTool(item) === rule);
+          if (index > -1) {
+            const item = data.freeList[index];
+            if (item.__fc__ && typeof item.__fc__.rm === 'function') {
+              item.__fc__.rm();
+            } else {
+              data.freeList.splice(index, 1);
+            }
+          }
+          const hit = methods.findItemInTree(data.children, rule);
+          if (hit) hit.list.splice(hit.index, 1);
+        });
+        methods.clearActiveRule();
+        methods.addOperationRecord();
+        methods.updateTree();
+        nextTick(() => free.sync());
+      },
+      /**
+       * 自由布局下新增项的落点：
+       * 项本来就在顶层（data.children 直接子项）时插到它后面，保持栅格视图里的相邻关系；
+       * 项是从容器里穿透出来的，插回容器内部没有可用的单元格 slot（会渲染不出来），
+       * 所以统一挂到顶层——栅格视图里它会排在容器之后，不会丢。
+       */
+      freeInsertPoint(rule) {
+        const topIndex = data.children.findIndex(item => unwrapTool(item) === rule);
+        if (topIndex > -1) return { list: data.children, index: topIndex + 1 };
+        return { list: data.children, index: data.children.length };
+      },
+      freeCopyRule(rule) {
+        const item = data.freeList.find(entry => unwrapTool(entry) === rule);
+        if (!item) return;
+        const temp = methods.replaceField(rule);
+        const point = methods.freeInsertPoint(rule);
+        point.list.splice(point.index, 0, temp);
+        const index = data.freeList.indexOf(item);
+        data.freeList.splice(index + 1, 0, temp);
+        const source = readLayout(rule);
+        if (source) writeLayout(unwrapTool(temp), { ...source, x: source.x + 20, y: source.y + 20 });
+        methods.addOperationRecord();
+        methods.updateTree();
+        nextTick().then(() => {
+          methods.freeMeasure(temp);
+          free.sync();
+        });
+      },
+      freeCreateSibling(rule) {
+        const item = data.freeList.find(entry => unwrapTool(entry) === rule);
+        if (!item || !rule._menu) return;
+        const temp = methods.makeRule(rule._menu);
+        const point = methods.freeInsertPoint(rule);
+        point.list.splice(point.index, 0, temp);
+        const index = data.freeList.indexOf(item);
+        data.freeList.splice(index + 1, 0, temp);
+        const source = readLayout(rule);
+        const width = Math.max(160, methods.freeCanvasWidth() - CANVAS_PADDING * 2);
+        writeLayout(
+          unwrapTool(temp),
+          source
+            ? { ...source, y: source.y + source.h + 16 }
+            : { x: CANVAS_PADDING, y: methods.freeNextY(), w: width, h: DEFAULT_ITEM_HEIGHT }
+        );
+        methods.addOperationRecord();
+        methods.updateTree();
+        nextTick().then(() => {
+          methods.freeMeasure(temp);
+          free.sync();
+        });
+      },
+      /**
+       * 自由布局下接管组件面板的拖出。
+       *
+       * 设计器的 vuedraggable 走 Sortable fallback（面板项 draggable="false"），
+       * 不派发原生 dragstart/dragover/drop，挂在原生 DnD 上的处理器形同虚设；
+       * 而自由布局下画布根容器是 disabled 的，Sortable 也不会接收落点。
+       * 所以这里在 mousedown 捕获阶段就拦掉 Sortable，改由自由布局层自建指针拖拽。
+       * 开关关闭时本方法直接 return，Sortable 原样工作。
+       */
+      onPaletteMouseDown(event) {
+        if (!data.freeLayout || data.inputForm.state) return;
+        const target = event.target && event.target.closest ? event.target.closest('._fc-l-item') : null;
+        const name = target && target.dataset ? target.dataset.menuName : '';
+        if (!name) return;
+        let menu = null;
+        menuList.value.forEach(group => {
+          (group.list || []).forEach(item => {
+            if (item.name === name) menu = item;
+          });
+        });
+        if (!menu) return;
+        event.stopPropagation();
+        event.preventDefault();
+        free.startPaletteDrag(menu, event);
+      },
       handleSave() {
         vm.emit('save', {
           rule: methods.getJson(),
@@ -713,8 +992,22 @@ export default defineComponent({
         data.preview.state = true;
         const rule = methods.getJson();
         const options = methods.getOptionsJson();
-        data.preview.rule = designerForm.parseJson(rule);
+        const parsedRule = designerForm.parseJson(rule);
+        // 20261215-chenweihua：自由布局表单的预览必须与流程详情同一口径（摊平 + 绝对定位），
+        // 否则用户设计完点预览看到的还是栅格布局，会以为自由布局没生效。
+        if (data.freeLayout) {
+          const free = applyFreeLayout(parsedRule, methods.freeCanvasWidth());
+          data.preview.rule = free.rules;
+          data.preview.height = free.height;
+        } else {
+          data.preview.rule = parsedRule;
+          data.preview.height = 0;
+        }
         data.preview.option = designerForm.parseJson(options);
+        // 20261215-chenweihua：阅读模式 = form-create 的 preview 选项，字段只回显、不可编辑
+        if (data.preview.readMode) {
+          data.preview.option = { ...data.preview.option, preview: true };
+        }
         const useV2 = methods.getConfig('useTemplate', false);
         data.preview.component = hljs.highlight(useV2 ? formTemplate(rule, options) : formTemplateV3(rule, options), {
           language: 'xml'
@@ -728,7 +1021,17 @@ export default defineComponent({
         return htmlTemplate(methods.getJson(), methods.getOptionsJson());
       },
       getRule() {
-        return methods.parseRule(deepCopy(data.dragForm.rule[0].children));
+        // 20261215-chenweihua：自由布局下渲染列表是「穿透容器后的扁平项」，
+        // 保存必须回到原树（容器结构原样保留），否则关掉开关后栅格布局会丢。
+        if (data.freeLayout) {
+          // 渲染期间项上的 slot 被摘掉了，导出前必须先还原，否则 JSON 里会丢单元格位置。
+          // deepCopy 是同步的，拷完立刻再摘掉，画布上正在渲染的项不受影响。
+          restoreSlots(data.children);
+          const rules = methods.parseRule(deepCopy(data.children));
+          detachSlots(data.children);
+          return stripRuntimeValidate(rules);
+        }
+        return stripRuntimeValidate(methods.parseRule(deepCopy(data.dragForm.rule[0].children)));
       },
       getJson() {
         return designerForm.toJson(methods.getRule());
@@ -807,8 +1110,7 @@ export default defineComponent({
         }
         data.children = ref(methods.loadRule(is.String(rules) ? designerForm.parseJson(rules) : deepCopy(rules)));
         methods.clearActiveRule();
-        data.dragForm.rule = methods.makeDragRule(methods.makeChildren(data.children));
-        methods.updateTree();
+        methods.rebuildDragForm();
       },
       setBaseRuleConfig(rule, append) {
         baseRule.value = { rule, append };
@@ -887,6 +1189,17 @@ export default defineComponent({
         delete options.formData;
         data.formOptions = options;
         methods.updateOptionsValue();
+        // 20261215-chenweihua：自由布局开关随 options 持久化，回填时同步渲染模式
+        const nextFree = options[FREE_OPTION_KEY] === true;
+        if (data.freeLayout !== nextFree) {
+          data.freeLayout = nextFree;
+          methods.rebuildDragForm();
+          if (nextFree) {
+            free.enter();
+          } else {
+            free.exit();
+          }
+        }
       },
       setOptions(opt) {
         methods.setOption(opt);
@@ -1340,14 +1653,21 @@ export default defineComponent({
           rule._menu.validate !== false;
         data.propsForm.rule = data.cacheProps[rule._fc_id];
         if (data.validateForm.isShow) {
-          nextTick().then(() => {
-            data.validateForm.api.hidden(
-              methods.getConfig('validateOnlyRequired') === true || rule._menu.validate === 'required',
-              ['validate']
-            );
+          // 20261215-chenweihua：校验面板是 v-if 首次挂载，api 要等 ViewForm 交出来才有 hidden()。
+          // 连续激活多个组件时 nextTick 会早于 api 就绪，这里做有界重试，避免控制台报错。
+          const applyValidateHidden = (retry = 0) => {
+            const vapi = data.validateForm.api;
+            if (!vapi || typeof vapi.hidden !== 'function') {
+              if (retry < 20) setTimeout(() => applyValidateHidden(retry + 1), 16);
+              return;
+            }
+            vapi.hidden(methods.getConfig('validateOnlyRequired') === true || rule._menu.validate === 'required', [
+              'validate'
+            ]);
             // 20261126-chenweihua：「是否只读」仅对声明 validateReadonly 的组件（宏控件）显示，其余组件隐藏
-            data.validateForm.api.hidden(rule._menu.validateReadonly !== true, ['formCreateProps>readonly']);
-          });
+            vapi.hidden(rule._menu.validateReadonly !== true, ['formCreateProps>readonly']);
+          };
+          nextTick().then(() => applyValidateHidden());
         }
         methods.updateRuleFormData();
         methods.watchActiveRule();
@@ -1461,10 +1781,50 @@ export default defineComponent({
           oldIndex: evt.oldIndex
         };
       },
-      clickMenu(menu) {
-        if (this.checkDragToContainer(menu)) {
-          methods.dragMenu({ menu, children: data.children, index: data.children.length });
+      /**
+       * 20261215-chenweihua：布局模板 —— 用现有规则拼出预设结构后追加到画布末尾。
+       * template: { base: 'fcRow', cols: 3, span: 8 } 或 { base: 'fcTable', props: {...} }
+       */
+      applyTemplate(menu) {
+        const tpl = menu.template || {};
+        const base = data.dragRuleList[tpl.base];
+        if (!base) return;
+        methods.handleAddBefore();
+        const tool = methods.makeRule(base);
+        const rule = tool.children ? tool.children[0] : tool;
+        if (tpl.props) {
+          rule.props = { ...(rule.props || {}), ...deepCopy(tpl.props) };
         }
+        if (tpl.cols) {
+          if (!rule.children) rule.children = [];
+          const list = rule.children;
+          while (list.length < tpl.cols) list.push(methods.makeRule(data.dragRuleList.col));
+          while (list.length > tpl.cols) list.pop();
+          list.forEach(col => {
+            col.props = { ...(col.props || {}), span: tpl.span };
+          });
+        }
+        data.children.push(tool);
+        methods.handleAddAfter({ rule });
+        if (methods.getConfig('autoActive', true)) {
+          nextTick().then(() => methods.triggerActive(rule));
+        }
+      },
+      clickMenu(menu) {
+        // 20261215-chenweihua：布局模板不是单个组件，而是一键插入预设结构
+        if (menu.template) {
+          methods.applyTemplate(menu);
+          return;
+        }
+        if (!this.checkDragToContainer(menu)) {
+          return;
+        }
+        // 20261215-chenweihua：自由布局下点选组件 = 在画布末尾追加一个自由定位的字段
+        if (data.freeLayout) {
+          methods.freeAddMenu(menu);
+          return;
+        }
+        methods.dragMenu({ menu, children: data.children, index: data.children.length });
       },
       checkOnly(menu) {
         let flag = false;
@@ -1839,6 +2199,10 @@ export default defineComponent({
               on: {
                 delete: ({ self }) => {
                   const parent = methods.getParent(self).parent;
+                  if (methods.isFreeTopItem(parent)) {
+                    methods.freeRemoveRules([parent]);
+                    return;
+                  }
                   if (methods.handleRemoveBefore({ parent, rule: parent }) !== false) {
                     parent.__fc__.rm();
                     vm.emit('delete', parent);
@@ -1849,8 +2213,12 @@ export default defineComponent({
                   }
                 },
                 create: ({ self }) => {
-                  methods.handleAddBefore();
                   const top = methods.getParent(self);
+                  if (methods.isFreeTopItem(top.parent)) {
+                    methods.freeCreateSibling(top.parent);
+                    return;
+                  }
+                  methods.handleAddBefore();
                   vm.emit('create', top.parent);
                   const rule = methods.makeRule(top.parent._menu);
                   if (top.parent.slot) {
@@ -1870,8 +2238,12 @@ export default defineComponent({
                   methods.handleAddAfter({ rule });
                 },
                 copy: ({ self }) => {
-                  methods.handleCopyBefore();
                   const top = methods.getParent(self);
+                  if (methods.isFreeTopItem(top.parent)) {
+                    methods.freeCopyRule(top.parent);
+                    return;
+                  }
+                  methods.handleCopyBefore();
                   vm.emit('copy', top.parent);
                   const temp = methods.replaceField(top.parent);
                   top.root.children.splice(top.root.children.indexOf(top.parent) + 1, 0, temp);
@@ -1905,6 +2277,11 @@ export default defineComponent({
           display: Boolean(rule.display),
           on: {
             delete: ({ self }) => {
+              // 20261215-chenweihua：自由布局的顶层项走自由布局的删除（需同步回原树）
+              if (methods.isFreeTopItem(self.children[0])) {
+                methods.freeRemoveRules([self.children[0]]);
+                return;
+              }
               if (methods.handleRemoveBefore({ parent: self, rule: self.children[0] }) !== false) {
                 vm.emit('delete', self.children[0]);
                 self.__fc__.rm();
@@ -1915,6 +2292,10 @@ export default defineComponent({
               }
             },
             create: ({ self }) => {
+              if (methods.isFreeTopItem(self.children[0])) {
+                methods.freeCreateSibling(self.children[0]);
+                return;
+              }
               methods.handleAddBefore();
               vm.emit('create', self.children[0]);
               const top = methods.getParent(self);
@@ -1935,6 +2316,10 @@ export default defineComponent({
               methods.handleAddAfter({ rule });
             },
             copy: ({ self }) => {
+              if (methods.isFreeTopItem(self.children[0])) {
+                methods.freeCopyRule(self.children[0]);
+                return;
+              }
               methods.handleCopyBefore();
               vm.emit('copy', self.children[0]);
               const top = methods.getParent(self);
@@ -2128,7 +2513,7 @@ export default defineComponent({
         }
         let content = event.clipboardData.getData('text/plain');
         if (content && content.indexOf('FormCreate:') === 0) {
-          let children = data.children;
+          let children = data.freeLayout ? data.freeList : data.children;
           content = content.slice(11, content.length);
           if (methods.getConfig('autoResetField') !== false) {
             content = methods.batchReplaceField(content);
@@ -2162,14 +2547,56 @@ export default defineComponent({
           }
           if (flag) {
             children.push(copyRule);
+            if (data.freeLayout) {
+              data.children.push(copyRule);
+              writeLayout(unwrapTool(copyRule), {
+                x: CANVAS_PADDING,
+                y: methods.freeNextY(),
+                w: Math.max(160, methods.freeCanvasWidth() - CANVAS_PADDING * 2),
+                h: DEFAULT_ITEM_HEIGHT
+              });
+            }
           }
           methods.updateTree();
           methods.addOperationRecord();
+          if (data.freeLayout) {
+            nextTick().then(() => {
+              methods.freeMeasure(copyRule);
+              free.sync();
+            });
+          }
           vm.emit('pasteRule', { event, copyRule });
         }
       }
     };
     methods.addDragRule = methods.addComponent;
+
+    // 20261215-chenweihua：自由布局交互层。host 把设计器原有能力（选中、撤销、增删、拖入）
+    // 以回调形式交给它，自身不持有任何设计器状态。
+    const free = useFreeLayout({
+      container: () => vm.refs.dragCon,
+      entries: () =>
+        data.freeList
+          .map(item => {
+            const fieldRule = unwrapTool(item);
+            return fieldRule && fieldRule._fc_id ? { id: fieldRule._fc_id, item, fieldRule } : null;
+          })
+          .filter(Boolean),
+      api: () => data.dragForm.api,
+      activate: rule => methods.triggerActive(rule),
+      clearActive: () => methods.clearActiveRule(),
+      commit: () => {
+        methods.addOperationRecord();
+        methods.updateTree();
+      },
+      remove: rules => methods.freeRemoveRules(rules),
+      copy: rule => methods.freeCopyRule(rule),
+      addMenuAt: (menu, x, y) => methods.freeAddMenu(menu, x, y),
+      canvasWidth: () => methods.freeCanvasWidth(),
+      undo: () => methods.prevOperationRecord(),
+      redo: () => methods.nextOperationRecord(),
+      isInputMode: () => data.inputForm.state
+    });
 
     const hotKey = {
       z(e) {
@@ -2273,6 +2700,12 @@ export default defineComponent({
       hiddenDragBtn,
       menuList,
       configFormOrderStyle,
+      // 20261215-chenweihua：自由布局
+      free,
+      freeItems: free.overlayItems,
+      freeGuides: free.guides,
+      freeReadout: free.readout,
+      freeDragging: free.dragging,
       // 预览代码经 hljs 高亮后仍走 v-html，统一过一遍白名单消毒兜底
       safePreviewCode: html => sanitizeRichTextHtml(html)
     };
@@ -2387,6 +2820,7 @@ export default defineComponent({
           v-if="!hiddenLeft"
           class="_fc-l"
           :width="activeModule === 'language' || activeModule === 'ai' ? '450px' : '266px'"
+          @mousedown.capture="onPaletteMouseDown"
         >
           <div
             class="_fc-l-close"
@@ -2445,6 +2879,7 @@ export default defineComponent({
                       <div
                         v-if="!hiddenItem.includes(element.name)"
                         class="_fc-l-item"
+                        :data-menu-name="element.name"
                         role="button"
                         tabindex="0"
                         @click="clickMenu(element)"
@@ -2536,6 +2971,48 @@ export default defineComponent({
                     :class="{ disabled: !operation.list[operation.idx + 1] }"
                     @click="nextOperationRecord"
                   ></i>
+                </div>
+                <div class="line"></div>
+                <div class="_fd-free-toggle">
+                  <span class="_fd-free-toggle-label">自由布局</span>
+                  <ElSwitch size="small" :model-value="freeLayout" @update:model-value="setFreeLayout" />
+                </div>
+                <!-- 20261215-chenweihua：画布设置。只在自由布局开启时出现，关掉开关时画布与原设计器一致 -->
+                <div v-if="freeLayout && !inputForm.state" class="_fd-free-prefs">
+                  <span class="_fd-free-prefs-item">
+                    <ElSwitch v-model="free.prefs.showGrid" size="small" />
+                    网格
+                  </span>
+                  <span
+                    class="_fd-free-prefs-item"
+                    :class="{ 'is-muted': free.prefs.snapToGrid }"
+                    :title="
+                      free.prefs.snapToGrid
+                        ? '已开启网格吸附，对齐线暂时让位（网格优先）'
+                        : '拖动时吸附到其他组件的边缘与中心'
+                    "
+                  >
+                    <ElSwitch v-model="free.prefs.snapToGuide" size="small" />
+                    对齐线
+                  </span>
+                  <span
+                    class="_fd-free-prefs-item"
+                    :title="free.prefs.snapToGrid ? '拖动与缩放时吸附到网格' : '开启后对齐线吸附会让位（网格优先）'"
+                  >
+                    <ElSwitch v-model="free.prefs.snapToGrid" size="small" />
+                    网格吸附
+                  </span>
+                  <span class="_fd-free-prefs-item">
+                    间距
+                    <ElSelect
+                      v-model="free.prefs.gridSize"
+                      size="small"
+                      class="_fd-free-prefs-grid"
+                      :disabled="!free.prefs.showGrid && !free.prefs.snapToGrid"
+                    >
+                      <ElOption v-for="size in free.gridSizeOptions" :key="size" :label="`${size}px`" :value="size" />
+                    </ElSelect>
+                  </span>
                 </div>
               </template>
             </div>
@@ -2632,11 +3109,19 @@ export default defineComponent({
             <div
               ref="dragCon"
               class="_fc-m-drag"
-              :class="device"
+              :class="[
+                device,
+                {
+                  'is-free': freeLayout && !inputForm.state,
+                  'is-grid': freeLayout && !inputForm.state && free.prefs.showGrid
+                }
+              ]"
               :style="{
                 '--fc-drag-empty': `'${t('designer.dragEmpty')}'`,
-                '--fc-child-empty': `'${t('designer.childEmpty')}'`
+                '--fc-child-empty': `'${t('designer.childEmpty')}'`,
+                '--fc-free-grid': `${free.prefs.gridSize}px`
               }"
+              @pointerdown="free.onPointerDown($event)"
             >
               <slot name="header"></slot>
               <div v-if="inputForm.state" class="_fc-m-input">
@@ -2656,6 +3141,16 @@ export default defineComponent({
                 :option="formOptions"
                 :locale="locale?.name"
               ></DragForm>
+              <FreeLayoutOverlay
+                v-if="freeLayout && !inputForm.state"
+                :items="freeItems"
+                :guides="freeGuides"
+                :readout="freeReadout"
+                :dragging="freeDragging"
+                @resize="free.startResize"
+                @align="free.align"
+                @distribute="free.distribute"
+              />
             </div>
             <div v-if="inputForm.state" class="_fc-m-input-handle">
               <ElButton plain @click="inputClear()">{{ t('props.clear') }}</ElButton>
@@ -2897,23 +3392,34 @@ export default defineComponent({
             <ElTabPane :label="t('form.componentMode')" name="component"></ElTabPane>
             <ElTabPane :label="t('form.htmlMode')" name="html"></ElTabPane>
           </ElTabs>
+          <!-- 20261215-chenweihua：阅读模式开关（只回显不可编辑），切换后重新生成预览 -->
+          <div class="_fd-preview-mode">
+            <ElSwitch v-model="preview.readMode" @change="openPreview" />
+            <span class="_fd-preview-mode-label">阅读模式</span>
+          </div>
           <div v-if="['component', 'html'].includes(previewStatus)" class="_fd-preview-copy" @click="copyCode">
             <i class="fc-icon icon-copy"></i>
           </div>
           <template v-if="previewStatus === 'form'">
-            <ViewForm
+            <div
               v-if="preview.state"
-              v-model:api="preview.api"
-              :rule="preview.rule"
-              :option="preview.option"
-              :locale="locale?.name"
-              @submit="previewSubmit"
-              @reset="previewReset"
+              class="_fd-preview-free"
+              :class="{ 'is-free': freeLayout }"
+              :style="freeLayout ? { height: `${preview.height}px` } : undefined"
             >
-              <template v-for="(_, name) in $slots" #[name]="scope">
-                <slot :name="name" v-bind="scope ?? {}" />
-              </template>
-            </ViewForm>
+              <ViewForm
+                v-model:api="preview.api"
+                :rule="preview.rule"
+                :option="preview.option"
+                :locale="locale?.name"
+                @submit="previewSubmit"
+                @reset="previewReset"
+              >
+                <template v-for="(_, name) in $slots" #[name]="scope">
+                  <slot :name="name" v-bind="scope ?? {}" />
+                </template>
+              </ViewForm>
+            </div>
           </template>
           <!-- 两处预览 code 的 safePreviewCode() 内部已过 sanitizeRichTextHtml。
                用块级 disable 是因为 v-html 紧贴 `><code` 写在同一行，next-line 指令够不到。 -->
@@ -2931,4 +3437,17 @@ export default defineComponent({
   </ElContainer>
 </template>
 
-<style></style>
+<style>
+/* 20261215-chenweihua：预览弹窗「阅读模式」开关条 */
+._fd-preview-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+
+._fd-preview-mode-label {
+  font-size: 12px;
+  color: #909399;
+}
+</style>

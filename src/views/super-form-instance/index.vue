@@ -804,16 +804,17 @@ onActivated(() => {
           <NSpace :wrap="false" align="center" class="inst-actions">
             <!--
               20261108-chenweihua：列表范围由单选按钮组改为下拉（用户要求），取值与筛选含义不变。
-              size="small" 是 28px 档，和右侧「新建」按钮在同一条水平线上。
+              20261217-chenweihua：这里的下拉和「刷新字段」原来是 size="small"（28px），比「新建」矮一截，
+              同一行看着三条线不齐。去掉 size 走主题的 medium 档（common.heightMedium = base + 18 = 32px），
+              和「新建」按钮同源同高，不再手写高度，主题改字号时自动跟随。
             -->
             <NSelect
               :value="listView"
               :options="listViewOptions"
-              size="small"
               class="inst-view-select"
               @update:value="onListViewSelectChange"
             />
-            <NButton size="small" :loading="refreshing" @click="handleRefreshColumns">刷新字段</NButton>
+            <NButton :loading="refreshing" @click="handleRefreshColumns">刷新字段</NButton>
             <NButton type="primary" @click="handleAdd">新建</NButton>
           </NSpace>
         </div>
@@ -840,13 +841,6 @@ onActivated(() => {
       <div v-if="!loading && hasError" class="error-tip">
         <p style="color: #d03050">{{ errorMsg }}</p>
         <NButton size="small" style="margin-top: 8px" @click="handleSearch">重试</NButton>
-      </div>
-      <div v-if="!loading && !hasError && tableData.length === 0" class="empty-tip">
-        <p>暂无实例数据</p>
-        <NSpace justify="center" style="margin-top: 8px">
-          <NButton size="small" @click="handleSearch">刷新</NButton>
-          <NButton size="small" type="primary" @click="handleAdd">新建</NButton>
-        </NSpace>
       </div>
     </NCard>
 
@@ -966,7 +960,7 @@ onActivated(() => {
 /*
   20261108-chenweihua：列表范围下拉。
   naive 的 .n-select 默认 width: 100%，会把头部右侧撑开；这里定宽（够放「分享我」+ 箭头），
-  size="small" 已是 28px 档，不额外写高度，避免和右侧「新建」按钮错位。
+  高度交给组件自身的 medium 档（32px），和「新建」按钮对齐，不在此覆盖 height 以免主题改字号时错位。
 */
 .inst-view-select {
   width: 104px;
@@ -1065,13 +1059,9 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧字段整体
 :deep(.inst-icon) {
   font-size: 16px;
 }
-.error-tip,
-.empty-tip {
+.error-tip {
   text-align: center;
   padding: 32px 0;
-}
-.empty-tip {
-  color: #999;
 }
 </style>
 

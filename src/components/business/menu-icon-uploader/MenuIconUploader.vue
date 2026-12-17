@@ -16,7 +16,7 @@
  * Emits:
  *  - update:modelValue  返回 MenuIconConfig
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import {
   NButton,
   NColorPicker,
@@ -35,8 +35,9 @@ import {
 import type { UploadFileInfo } from 'naive-ui';
 import { GlobeOutline, ImageOutline, LibraryOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
 import { Icon } from '@iconify/vue';
+import { ensureIconifyCandidates } from '@/plugins/iconify';
 import { uploadFile } from '@/service/api/system/personal-setting';
-import type { SysIcon } from '@/service/api/system/icon';
+import type { SysIcon } from '@/service/api/icon';
 import IconLibrarySelector, { getIconUrl } from '@/components/business/icon-library/IconLibrarySelector.vue';
 import { COMMON_ICONIFY_ICONS, ICON_SET_CATEGORIES } from './iconify-icons-data';
 
@@ -106,6 +107,16 @@ const validIconifyName = ref(config.value.iconifyName || '');
 // 预置常用 iconify 图标（7769 个，从 iconify-icons-data.ts 导入）
 // 图标名格式为 "set:name"，@iconify/vue 的 Icon 组件会自动从 Iconify API 按需加载。
 // 图标集分类也从该文件导入（ICON_SET_CATEGORIES）
+//
+// 20261214-性能优化：这些候选名对应的图标数据已从启动包拆到 local-icon-candidates.json，
+// 必须先 ensureIconifyCandidates() 注册完再渲染网格 —— addCollection 不会唤醒已渲染的空白组件，
+// 先渲染后注册的结果是整片候选图标永久空白。
+const candidatesReady = ref(false);
+onMounted(() => {
+  ensureIconifyCandidates().then(() => {
+    candidatesReady.value = true;
+  });
+});
 
 const iconifyCategories = ICON_SET_CATEGORIES.map((cat, idx) => ({
   label: cat.label,
@@ -492,7 +503,8 @@ watch(
         </div>
 
         <!-- 图标网格 -->
-        <div class="iconify-picker-grid">
+        <div v-if="!candidatesReady" class="iconify-picker-empty">图标加载中…</div>
+        <div v-else class="iconify-picker-grid">
           <div
             v-for="name in filteredIconifyIcons"
             :key="name"

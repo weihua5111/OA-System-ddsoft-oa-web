@@ -1,0 +1,182 @@
+/*
+ * 20261215-chenweihua：自由布局画布样式。
+ *
+ * 全部选择器都挂在 `._fc-m-drag.is-free` 之下 —— 开关关闭时这条类不存在，
+ * 原设计器样式逐字不变。定位本身由 useFreeLayout 直接写元素 style，
+ * 这里只负责把「流式外壳」变成「绝对定位的宿主」：
+ * 根 DragBox 作为定位上下文，顶层项的外壳不再占文档流。
+ */
+._fc-m-drag.is-free {
+  position: relative;
+}
+
+._fc-m-drag.is-free > .el-form,
+._fc-m-drag.is-free > .el-form > .fc-form-row {
+  position: static;
+  display: block;
+  height: auto;
+  margin: 0;
+}
+
+._fc-m-drag.is-free > .el-form > .fc-form-row > ._fd-drag-box {
+  position: relative;
+  display: block;
+  min-height: 480px;
+  padding: 0;
+}
+
+._fc-m-drag.is-free > .el-form > .fc-form-row > ._fd-drag-box > ._fc-draggable-item {
+  position: static;
+  height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+._fc-m-drag.is-free > .el-form > .fc-form-row > ._fd-drag-box > ._fc-draggable-item > ._fd-drag-tool {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  cursor: move;
+}
+
+/* 自由布局下拖动由指针事件接管，原「移动手柄」不再需要 */
+._fc-m-drag.is-free > .el-form > .fc-form-row > ._fd-drag-box > ._fc-draggable-item > ._fd-drag-tool > ._fd-drag-l {
+  display: none;
+}
+
+/*
+ * 20261215-chenweihua：组件被拉高后，编辑态的标签与控件也要上下居中。
+ *
+ * 根因：自由布局把高度写在 `._fd-drag-tool` 上，但里面的 el-col / el-form-item 只有
+ * 内容高度（32px），标签贴着工具顶部；预览与运行时是把高度写在 form-item 自身上
+ * （applyFreeLayout 写 wrap.style.minHeight），所以那两边是居中的。
+ * 这里让内部两层撑满工具高度，标签靠 dataForm.vue 全局规则的 align-self:center 居中、
+ * 控件靠 .el-form-item__content 自带的 align-items:center 居中 —— 与预览完全同口径。
+ *
+ * 只作用于工具的直接子链：容器（子表单 / 表格表单）内部的字段父级高度是 auto，
+ * 百分比高度会退化成 auto，不会被这里拉伸。
+ */
+._fc-m-drag.is-free ._fd-drag-tool > .el-col,
+._fc-m-drag.is-free ._fd-drag-tool > .el-col > .el-form-item,
+._fc-m-drag.is-free ._fd-drag-tool > .el-form-item {
+  height: 100%;
+}
+
+/*
+ * 画布网格。背景画在根 DragBox 上、起点 0 0 —— 与吸附网格同一坐标系
+ * （resolveSnap 把 box.left/top 吸到 gridSize 的整数倍，坐标相对的就是这个盒子），
+ * 所以「看到的线」和「吸到的位置」永远对得上。
+ *
+ * 变量声明在容器（._fc-m-drag）而不是盒子上：设计器用内联 style 写 --fc-free-grid，
+ * 同一元素上的内联样式才能覆盖这里的默认值；声明在盒子上会把继承来的值盖掉。
+ */
+._fc-m-drag.is-free.is-grid {
+  --fc-free-grid: 8px;
+  --fc-free-grid-color: rgb(0 0 0 / 6%);
+  --fc-free-grid-major: rgb(0 0 0 / 11%);
+}
+
+._fc-m-drag.is-free.is-grid > .el-form > .fc-form-row > ._fd-drag-box {
+  background-image:
+    linear-gradient(to right, var(--fc-free-grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--fc-free-grid-color) 1px, transparent 1px),
+    linear-gradient(to right, var(--fc-free-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--fc-free-grid-major) 1px, transparent 1px);
+  background-position: 0 0;
+  /* 次线每格一条，主线每 4 格一条（用 calc 跟随间距，改间距不用改这里） */
+  background-size:
+    var(--fc-free-grid) var(--fc-free-grid),
+    var(--fc-free-grid) var(--fc-free-grid),
+    calc(var(--fc-free-grid) * 4) calc(var(--fc-free-grid) * 4),
+    calc(var(--fc-free-grid) * 4) calc(var(--fc-free-grid) * 4);
+}
+
+._fd-free-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+._fd-free-toggle-label {
+  font-size: 12px;
+  color: #606266;
+}
+
+/* 自由布局的画布设置区：网格显示 / 对齐线吸附 / 网格吸附 / 间距 */
+._fd-free-prefs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+
+._fd-free-prefs-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #606266;
+  white-space: nowrap;
+}
+
+/* 网格吸附生效时对齐线被让位（core/snap.ts 网格优先），这里把按钮置灰说明「当前不生效」 */
+._fd-free-prefs-item.is-muted {
+  color: #c0c4cc;
+}
+
+/* 间距下拉：留足宽度，64px 时「16px」加下拉箭头会被挤到看不见 */
+._fd-free-prefs-grid {
+  width: 96px;
+}
+
+/*
+ * 组件面板拖出时的幽灵层。挂在 body 上（不在画布内），所以选择器不能带 is-free 前缀；
+ * 只有自由布局层会创建这个节点，关闭开关时压根不存在。
+ */
+.fc-free-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3000;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #303133;
+  background: #fff;
+  border: 1px dashed #2e73ff;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 14%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.fc-free-ghost.is-over {
+  color: #fff;
+  background: #2e73ff;
+  border-style: solid;
+}
+
+/*
+ * 设计器「预览」弹窗里的自由布局画布：字段的 form-item 已被写成 absolute，
+ * 这里提供 relative 祖先与显式高度。非自由布局时只有 is-free 不存在，样式不生效。
+ */
+._fd-preview-free.is-free {
+  position: relative;
+  width: 100%;
+  min-height: 240px;
+  overflow: auto;
+}
+
+._fd-preview-free.is-free .el-form,
+._fd-preview-free.is-free .fc-form-row {
+  position: static;
+  display: block;
+  height: auto;
+}
+
+/*
+ * 标签与控件对齐不在这里处理：它与布局模式无关（栅格布局同样会错位），
+ * 统一写在 dataForm.vue 的全局样式里（设计器画布 + 预览弹窗）与
+ * FormCreateRenderer.vue（流程详情运行时）。
+ */

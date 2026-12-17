@@ -1189,6 +1189,18 @@ function formatDate(dateStr?: string): string {
   padding-bottom: 0 !important;
 }
 
+/* 20261215-chenweihua：表单标签与控件水平对齐（不分栅格 / 自由布局，也不分控件在顶层、表格内还是子表单内）。
+   根因：element-plus 的 label 是「贴顶 + 固定 32px 行高」，content 是「垂直居中」。
+   控件只要比 32px 高（表格、文本域、上传、富文本等），标签就会比控件高出一截。
+   这里只把 label 在交叉轴上改成居中：
+     - label 内部仍是 flex-start，多行标签照旧顶部对齐；
+     - 顶部标签（el-form-item--label-top → display:block）没有交叉轴，不受影响；
+     - 控件与标签等高时（绝大多数字段）视觉零变化。 */
+._fc-m-drag .el-form-item__label,
+.el-dialog._fd-preview-dialog .el-form-item__label {
+  align-self: center;
+}
+
 /* 20261201-chenweihua：空的上传文件列表干掉 margin-top
    根因：Element Plus 的 .el-upload--text .el-upload-list 默认有 margin-top: 10px，
    即使 ul 里没有任何文件（没有 li），这个 margin 还会占位，

@@ -13,6 +13,8 @@
  *      否则控件注册不上（表单里该字段会静默不渲染）。
  */
 import formCreate from './utils/form';
+// 20261215-chenweihua：自研高阶组件的按需加载表（只含动态 import，不拖重依赖进详情页 chunk）
+import { EXTRA_WIDGET_LOADERS } from './extra/widgets';
 
 /** type → 组件加载器 */
 export const RUNTIME_WIDGET_LOADERS = {
@@ -28,7 +30,8 @@ export const RUNTIME_WIDGET_LOADERS = {
   SignaturePad: () => import('./components/SignaturePad.vue'),
   MacroField: () => import('./components/MacroField.vue'),
   TableForm: () => import('./components/tableForm/TableForm.vue'),
-  FcTable: () => import('./components/table/Table.vue')
+  FcTable: () => import('./components/table/Table.vue'),
+  ...EXTRA_WIDGET_LOADERS
 };
 
 /** 已注册过的 type，避免重复挂载（form-create 的 component 注册是覆盖式，但仍没必要重复加载） */

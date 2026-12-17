@@ -895,3 +895,20 @@
 ._fd-struct-con .CodeMirror-placeholder {
   color: #aaaaaa !important;
 }
+
+/*
+ * 20261215-chenweihua：扫码上传入口与「点击上传」按钮同一行。
+ * 左侧上传控件（含文件列表）自适应剩余宽度，右侧扫码按钮贴顶对齐；
+ * 窄容器放不下时允许换行，不裁掉按钮。仅在 scanUpload 开启时才会渲染该容器。
+ */
+._fc-upload-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+._fc-upload-scan > ._fc-upload {
+  flex: 1 1 0;
+  min-width: 0;
+}
