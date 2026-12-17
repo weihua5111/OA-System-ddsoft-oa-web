@@ -1,8 +1,9 @@
 <!--
   20261217-chenweihua
   PersonalPanel2ConfigBlock — 「个人面板2」素材的【设置】面板
-  三组可配项：横幅配图（上传 / 更换 / 清除）、两行文案（主标题 / 副标题）、四张统计卡（标签 / 数值 / 单位），
+  四组可配项：横幅配图（上传 / 更换 / 清除）、副标题文案、四张统计卡（标签 / 数值 / 单位 / 跳转地址），
   外加与【个人面板】【工作台设置-纯色横幅】同名的横幅配色（bannerColorMode / bannerColor）。
+  主标题不在这里配：渲染侧固定按「{时段问候}，{当前登录用户} 👋」自动生成，换成谁登录就是谁的称呼。
   · 图片：走统一通道 core/specific/imageUpload —— uploadStudioImage 校验类型（png/jpg/gif/webp）与
     8MB 上限后落「相对 fileHref」进文档，渲染侧再 resolveStudioMediaUrl 补代理前缀；
     绝不把 dataURL 写进文档，否则文档体积爆炸且换环境就失效。
@@ -40,13 +41,13 @@ function readStats(c: PersonalPanel2Config) {
   return Array.from({ length: STAT_SLOTS }, (_, i) => ({
     label: src[i]?.label ?? '',
     value: src[i]?.value ?? '',
-    unit: src[i]?.unit ?? ''
+    unit: src[i]?.unit ?? '',
+    url: src[i]?.url ?? ''
   }));
 }
 
 /** 本地草稿：文本字段以这里为准回显，提交后再由 props 对齐 */
 const draft = reactive({
-  titleText: cfg.value.titleText ?? '',
   subtitleText: cfg.value.subtitleText ?? '',
   bannerImage: cfg.value.bannerImage ?? '',
   stats: readStats(cfg.value)
@@ -122,16 +123,10 @@ watch(cfg, c => {
       bound = c;
     }
   }
-  if (!dirty.has('titleText')) draft.titleText = c.titleText ?? '';
   if (!dirty.has('subtitleText')) draft.subtitleText = c.subtitleText ?? '';
   if (!dirty.has('bannerImage')) draft.bannerImage = c.bannerImage ?? '';
   if (!dirty.has('stats')) draft.stats = readStats(c);
 });
-
-function onTitleInput(val: string) {
-  draft.titleText = val;
-  schedule('titleText', { titleText: val });
-}
 
 function onSubtitleInput(val: string) {
   draft.subtitleText = val;
@@ -139,7 +134,7 @@ function onSubtitleInput(val: string) {
 }
 
 /** 整组 stats 一起提交：单字段增量会被父级浅合并覆盖掉同卡其它字段，不如一次给全 */
-function onStatInput(i: number, field: 'label' | 'value' | 'unit', val: string) {
+function onStatInput(i: number, field: 'label' | 'value' | 'unit' | 'url', val: string) {
   const row = draft.stats[i];
   if (!row) return;
   row[field] = val;
@@ -213,16 +208,6 @@ function clearImage() {
 
     <!-- 文案 -->
     <div class="config-row">
-      <span class="config-label">主标题：</span>
-      <NInput
-        size="small"
-        :value="draft.titleText"
-        placeholder="留空自动显示「问候语，称呼」"
-        @update:value="onTitleInput"
-        @blur="flush"
-      />
-    </div>
-    <div class="config-row">
       <span class="config-label">副标题：</span>
       <NInput
         size="small"
@@ -259,28 +244,38 @@ function clearImage() {
       <span class="config-label">统计卡片：</span>
       <div class="pp2c-stats">
         <div v-for="(stat, i) in draft.stats" :key="i" class="pp2c-stat">
+          <div class="pp2c-stat-line">
+            <NInput
+              size="small"
+              class="pp2c-stat-label"
+              :value="stat.label"
+              placeholder="标签"
+              @update:value="v => onStatInput(i, 'label', v)"
+              @blur="flush"
+            />
+            <NInput
+              size="small"
+              class="pp2c-stat-value"
+              :value="stat.value"
+              placeholder="数值"
+              @update:value="v => onStatInput(i, 'value', v)"
+              @blur="flush"
+            />
+            <NInput
+              size="small"
+              class="pp2c-stat-unit"
+              :value="stat.unit"
+              placeholder="单位"
+              @update:value="v => onStatInput(i, 'unit', v)"
+              @blur="flush"
+            />
+          </div>
           <NInput
             size="small"
-            class="pp2c-stat-label"
-            :value="stat.label"
-            placeholder="标签"
-            @update:value="v => onStatInput(i, 'label', v)"
-            @blur="flush"
-          />
-          <NInput
-            size="small"
-            class="pp2c-stat-value"
-            :value="stat.value"
-            placeholder="数值"
-            @update:value="v => onStatInput(i, 'value', v)"
-            @blur="flush"
-          />
-          <NInput
-            size="small"
-            class="pp2c-stat-unit"
-            :value="stat.unit"
-            placeholder="单位"
-            @update:value="v => onStatInput(i, 'unit', v)"
+            class="pp2c-stat-url"
+            :value="stat.url"
+            placeholder="点击跳转地址（留空则不可点）"
+            @update:value="v => onStatInput(i, 'url', v)"
             @blur="flush"
           />
         </div>
@@ -288,7 +283,8 @@ function clearImage() {
     </div>
     <p class="config-tip">
       四行自上而下对应「班级人数 / 今日出勤 / 待办事项 / 未读家校消息」四个槽位。
-      数值留空时：待办、未读两格自动填当前登录人的真实待办数与未读消息数，其余显示占位符。
+      数值留空时：待办、未读两格自动填当前登录人的真实待办数与未读消息数，其余显示占位符。 跳转地址填站内路径（如
+      /workflow/workflow/approval?tab=todo）或完整链接， 预览时点击该卡即在新浏览器窗口打开。
     </p>
   </div>
 </template>
@@ -339,7 +335,7 @@ function clearImage() {
   color: #8a94a6;
 }
 
-/* 统计卡编辑：每行「标签 / 数值 / 单位」三段，数值与单位窄、标签占余下宽度 */
+/* 统计卡编辑：每卡两行 —— 上行「标签 / 数值 / 单位」三段，下行整宽填跳转地址 */
 .pp2c-stats {
   display: flex;
   flex-direction: column;
@@ -347,6 +343,12 @@ function clearImage() {
 }
 
 .pp2c-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pp2c-stat-line {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -365,5 +367,9 @@ function clearImage() {
 .pp2c-stat-unit {
   width: 52px;
   flex: none;
+}
+
+.pp2c-stat-url {
+  width: 100%;
 }
 </style>

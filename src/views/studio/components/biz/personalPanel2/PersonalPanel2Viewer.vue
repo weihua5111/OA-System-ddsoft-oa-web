@@ -1,6 +1,6 @@
 <!--
   20261217-chenweihua
-  PersonalPanel2Viewer — 「个人面板2」素材：上部浅色横幅（右侧可上传配图 + 两行自定义文案）+ 下部四张统计卡
+  PersonalPanel2Viewer — 「个人面板2」素材：上部浅色横幅（右侧可上传配图 + 问候主标题 + 可配副标题）+ 下部四张统计卡
   · 与【个人面板】的关系：同一批登记点里并列的第二个变体，配色字段（bannerColorMode / bannerColor）
     与【工作台设置-纯色横幅】继续同名，差别只在这里把主题色当「淡色底」用 —— 低比例混白，
     保证横幅上的深色文案在任何主题色下都够对比度；个人面板是深色底 + 白字。
@@ -8,11 +8,12 @@
     横幅底部一道主题色弧线色带；下方四张白底卡片（彩色圆角图标块 + 灰色小标签 + 大号数值带单位）。
   · 配图：走统一上传通道（core/specific/imageUpload），文档里存相对 fileHref，渲染时才补代理前缀。
     上传后左侧渐隐融入底色，不硬切边；没配图时改画 CSS 弧形色带兜住版式，两者互斥不叠影。
-  · 文案：titleText / subtitleText 留空分别回落「{时段问候}，{称呼}」和「日期 · 天气」，
-    数据源与【个人面板】完全一致（useFlowTaskCounts / fetchUnreadMessageCount / utils/weather），
-    任何取数失败都静默，不能打断画布拖拽。
+  · 文案：主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语）；
+    subtitleText 留空回落「日期 · 天气」。数据源与【个人面板】完全一致
+    （useFlowTaskCounts / fetchUnreadMessageCount / utils/weather），任何取数失败都静默，不能打断画布拖拽。
   · 统计卡：四槽位的图标与色调固定在 SLOT_ICONS（观感即设计稿），文案取 config.stats；
-    value 留空时按槽位回落真实数据（待办 / 未读家校消息），没有接力的槽位显示占位符。
+    value 留空时按槽位回落真实数据（待办 / 未读家校消息），没有接力的槽位显示占位符；
+    url 留空该卡只是展示，填了则预览 / 运行态点击新窗口打开（编辑态整块不接指针，节点照常拖拽 / 选中）。
   · 外观：外层不画卡片外壳 —— 节点的 studio-node__body 已套用右侧【样式】面板给的
     背景 / 圆角 / 描边 / 阴影，这里再画一层会「套两层圆角 + 改背景无效」（20261216 约定）。
     横幅底色与统计卡白底属于内容本身，保留。
@@ -33,8 +34,7 @@ import type { PersonalPanel2Config } from '../../../types/business';
 
 interface Props {
   config: PersonalPanel2Config;
-  /** viewer 统一契约：本素材没有点击行为，仅用于和其余 viewer 保持同一入参 */
-  // eslint-disable-next-line vue/no-unused-properties -- BusinessContainerViewer 统一透传，不声明会作为 attr 落到根元素 DOM
+  /** 仅预览 / 运行态为 true：这时点击统计卡才会跳转（编辑态整块不接指针，节点照常拖拽 / 选中） */
   interactive?: boolean;
 }
 
@@ -99,12 +99,8 @@ const bannerStyle = computed<Record<string, string>>(() => {
 /** 配图渲染地址：文档存相对 fileHref，这里补代理前缀；未上传即空串，模板据此回落到 CSS 色带 */
 const artSrc = computed(() => resolveStudioMediaUrl(props.config.bannerImage ?? ''));
 
-/** 主标题：自定义优先，留空回落「{问候语}，{称呼}」（称呼缺失就只剩问候语） */
-const titleText = computed(() => {
-  const text = (props.config.titleText ?? '').trim();
-  if (text) return text;
-  return userName.value ? `${greetWord.value}，${userName.value}` : greetWord.value;
-});
+/** 主标题：固定自动生成「{时段问候}，{当前登录用户} 👋」，称呼缺失就只剩问候语 */
+const greetingText = computed(() => `${greetWord.value}${userName.value ? `，${userName.value}` : ''} 👋`);
 
 /** 副标题：自定义优先，留空回落「日期 · 天气」（天气取不到就只剩日期） */
 const subtitleText = computed(() => {
@@ -125,7 +121,7 @@ const SLOT_ICONS = [
   { icon: 'i-lucide-message-circle', tone: 'cyan' }
 ] as const;
 
-/** 固定四槽位渲染：config.stats 缺项按空串处理，value 留空时 2/3 槽回落真实待办数 / 未读数 */
+/** 固定四槽位渲染：config.stats 缺项按空串处理，value 留空时后两槽回落真实待办数 / 未读数，url 原样透传 */
 const statCards = computed(() => {
   const src = props.config.stats ?? [];
   // null = 该槽位全站没有对应接口，只能显示配置值或占位符
@@ -138,10 +134,20 @@ const statCards = computed(() => {
       ...slot,
       label: (item?.label ?? '').trim(),
       unit: (item?.unit ?? '').trim(),
+      url: (item?.url ?? '').trim(),
       value: value || (fallback == null ? '—' : String(fallback))
     };
   });
 });
+
+/**
+ * 点击统计卡 → 新浏览器窗口打开配置的地址（与工作台统计卡、「动态数据」素材同口径）。
+ * 站内路径由 window.open 按当前文档基址解析，完整 http(s) 地址原样打开，两种写法都能填。
+ */
+function openStatCard(url: string) {
+  if (!props.interactive || !url) return;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
 
 onMounted(() => {
   loadFlowTabCounts();
@@ -159,10 +165,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="personal-panel2-viewer">
+  <div class="personal-panel2-viewer" :class="{ 'personal-panel2-viewer--interactive': interactive }">
     <div class="banner" :style="bannerStyle">
       <div class="banner-text">
-        <h2 class="banner-title">{{ titleText }}</h2>
+        <h2 class="banner-title">{{ greetingText }}</h2>
         <p class="banner-subtitle">{{ subtitleText }}</p>
       </div>
       <!-- 配图右侧满高贴边，左缘渐隐融入底色；没配图时用 CSS 弧形色带补住横幅底部 -->
@@ -170,7 +176,13 @@ onMounted(() => {
       <span v-else class="banner-wave"></span>
     </div>
     <div class="cards">
-      <div v-for="(card, i) in statCards" :key="i" class="card">
+      <div
+        v-for="(card, i) in statCards"
+        :key="i"
+        class="card"
+        :class="{ 'is-link': Boolean(card.url) }"
+        @click="openStatCard(card.url)"
+      >
         <span class="card-icon" :class="`is-${card.tone}`">
           <i :class="card.icon" />
         </span>
@@ -195,6 +207,12 @@ onMounted(() => {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
+  /* 编辑态整块不接指针（节点仍可拖拽 / 选中），预览态由 --interactive 打开 */
+  pointer-events: none;
+}
+
+.personal-panel2-viewer--interactive {
+  pointer-events: auto;
 }
 
 .banner {
@@ -309,6 +327,19 @@ onMounted(() => {
   border: 1px solid rgb(20 40 80 / 6%);
   border-radius: 14px;
   box-shadow: 0 2px 10px -4px rgb(20 40 80 / 12%);
+}
+
+/* 配了跳转地址的卡：预览态可点，hover 抬升给出可点击反馈（没配地址的卡保持纯展示） */
+.card.is-link {
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.card.is-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -8px rgb(20 40 80 / 24%);
 }
 
 .card-icon {

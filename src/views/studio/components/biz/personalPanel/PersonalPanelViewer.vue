@@ -187,7 +187,7 @@ onMounted(() => {
       rgb(var(--primary-color)) 55%,
       color-mix(in srgb, rgb(var(--primary-color)) 85%, var(--mix-base)) 100%
     );
-  border-radius: 16px;
+  /* 横幅铺满节点盒，不再自带圆角 —— 圆角统一由右侧【样式】面板给节点盒，节点盒 overflow:hidden 会裁住这里 */
   display: flex;
   align-items: center;
   justify-content: space-between;

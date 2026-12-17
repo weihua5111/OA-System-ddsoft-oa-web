@@ -731,9 +731,10 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     radius: 16,
     config: { bannerColorMode: 'theme' }
   },
-  // 20261217-chenweihua：个人面板2 = 浅色横幅（右侧配图 + 两行文案）+ 四张统计卡。
-  // 高度按「横幅 ~104 + 间距 12 + 卡片 ~84」给到 200；默认文案即设计稿那份，
-  // 待办 / 未读两格的 value 留空，拖进来直接显示当前登录人的真实数据。
+  // 20261217-chenweihua：个人面板2 = 浅色横幅（右侧配图 + 副标题文案）+ 四张统计卡。
+  // 高度按「横幅 ~104 + 间距 12 + 卡片 ~84」给到 200；主标题不可配，渲染时按当前登录用户自动生成。
+  // 待办 / 未读两格的 value 留空 → 拖进来直接显示当前登录人的真实数据；
+  // url 预填工作台同口径的跳转页（待办 → 审批页「待我办理」tab，未读 → 消息通知页），班级两格无对应页面留空。
   {
     key: 'biz.personalPanel2',
     label: '个人面板2',
@@ -744,13 +745,12 @@ const BIZ_MATERIALS: BizMaterialMeta[] = [
     radius: 16,
     config: {
       bannerColorMode: 'theme',
-      titleText: '你好，李老师 👋',
       subtitleText: '班主任工作台 · 班级管理更高效 · 家校沟通更顺畅',
       stats: [
-        { label: '班级人数', value: '45', unit: '人' },
-        { label: '今日出勤', value: '44', unit: '人' },
-        { label: '待办事项', value: '', unit: '项' },
-        { label: '未读家校消息', value: '', unit: '条' }
+        { label: '班级人数', value: '45', unit: '人', url: '' },
+        { label: '今日出勤', value: '44', unit: '人', url: '' },
+        { label: '待办事项', value: '', unit: '项', url: '/workflow/workflow/approval?tab=todo' },
+        { label: '未读家校消息', value: '', unit: '条', url: '/notification/notification' }
       ]
     }
   },

@@ -358,12 +358,13 @@ export interface PersonalPanel2Config extends BusinessComponentConfig {
   bannerColor?: string;
   /** 横幅右侧配图：统一上传通道落下的相对 fileHref（如 /common/2026-12/xxx.png），留空只有渐变底 */
   bannerImage?: string;
-  /** 主标题文案；留空回落「{时段问候}，{称呼}」 */
-  titleText?: string;
-  /** 副标题文案；留空回落「日期 · 天气」 */
+  /** 副标题文案；留空回落「日期 · 天气」。主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」 */
   subtitleText?: string;
-  /** 统计卡片，按数组顺序对应四个槽位；value 留空时待办/未读两格回落真实数据 */
-  stats?: Array<{ label?: string; value?: string; unit?: string }>;
+  /**
+   * 统计卡片，按数组顺序对应四个槽位；
+   * value 留空时待办/未读两格回落真实数据；url 留空则该卡不可点击，填了就在预览态新窗口打开
+   */
+  stats?: Array<{ label?: string; value?: string; unit?: string; url?: string }>;
 }
 
 /** 文章列表配置 */
