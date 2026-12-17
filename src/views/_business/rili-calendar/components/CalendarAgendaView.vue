@@ -258,8 +258,8 @@ function itemStyle(item: CalendarItem) {
         <div v-if="!groups.length" class="calendar-agenda-empty">
           <img class="logo" :src="emptyLogoUrl" alt="" />
           <div class="text">{{ $t('calendar.noSchedule') }}</div>
+          <!-- 20261217 chenweihua：按需求去掉按钮里的加号图标，只保留文字；gap、图标字号样式随之删除 -->
           <button type="button" class="calendar-agenda-create" @click="emit('create')">
-            <SvgIcon icon="carbon:add" class="icon" />
             {{ $t('calendar.addSchedule') }}
           </button>
         </div>
@@ -467,7 +467,6 @@ function itemStyle(item: CalendarItem) {
 .calendar-agenda-create {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   margin-top: 8px;
   padding: 6px 14px;
   font-size: 14px;
@@ -476,10 +475,6 @@ function itemStyle(item: CalendarItem) {
   background: var(--rili-primary-tint);
   border: none;
   border-radius: 3px;
-}
-
-.calendar-agenda-create .icon {
-  font-size: 16px;
 }
 
 .calendar-agenda-list {
