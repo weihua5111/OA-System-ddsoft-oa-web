@@ -6022,7 +6022,7 @@ textarea.studio-input,
  *    es-drager 缩放/旋转手柄、Teleport 出去的设置弹窗都不在 body 内，本就不受影响。
  *  - 不写 !important：pointer-events 可继承，父层 none 即可整棵子树脱靶；biz 目录里现存的
  *    `pointer-events:auto` 全挂在 `--interactive` 修饰类上，编辑态那个类不出现，不会复活。
- *  - iframe 是这条规则的硬性理由：PageViewer.vue:36 与 LayoutContainerViewer.vue:481/533 的
+ *  - iframe 是这条规则的硬性理由：PageViewer.vue:34 与 LayoutContainerViewer.vue:481/533 的
  *    iframe 一旦被命中，事件根本不会回主文档，编辑态既选不中也拖不动。
  *  - 节点树是扁平的（CanvasDom 把每个节点平铺在 .studio-world 下，viewer 内没有 slot），
  *    屏蔽 viewer 不会让容器范围内的子节点选不中，反而更容易点到底层节点。 */

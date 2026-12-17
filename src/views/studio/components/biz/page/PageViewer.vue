@@ -2,7 +2,10 @@
   20261006-chenweihua
   PageViewer — 页面容器（iframe 嵌入）
   替代 design/editor 中散落在 useHandleCreate 和 index.vue 的占位逻辑
-  独立组件、自包含，支持骨架屏过渡
+  20261217-chenweihua：三根灰条的骨架屏按要求去掉。它本身还有个死状态 ——
+  loaded 只由 iframe 的 @load 置真，而没配 URL 时压根不渲染 iframe，骨架就永久留在画布上，
+  和下面的「配置页面 URL」占位叠在一起（截图里那三条灰杠）。骨架形状与真实页面无关，
+  去掉后未加载期间直接露出容器底色，等 iframe 淡入即可。
 -->
 <script setup lang="ts">
 /**
@@ -28,11 +31,6 @@ const loaded = ref(false);
 
 <template>
   <div class="page-viewer" :style="{ width: width + 'px', height: height + 'px' }">
-    <div v-if="!loaded" class="page-viewer__skeleton">
-      <div class="page-viewer__skeleton-bar" />
-      <div class="page-viewer__skeleton-bar page-viewer__skeleton-bar--short" />
-      <div class="page-viewer__skeleton-bar page-viewer__skeleton-bar--medium" />
-    </div>
     <iframe
       v-if="config.url"
       :src="config.url"
@@ -63,36 +61,6 @@ const loaded = ref(false);
 }
 .page-viewer__iframe.is-loaded {
   opacity: 1;
-}
-.page-viewer__skeleton {
-  position: absolute;
-  inset: 0;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: #f9fafb;
-}
-.page-viewer__skeleton-bar {
-  height: 16px;
-  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
-  background-size: 200% 100%;
-  border-radius: 4px;
-  animation: skeleton-shimmer 1.5s infinite;
-}
-.page-viewer__skeleton-bar--short {
-  width: 40%;
-}
-.page-viewer__skeleton-bar--medium {
-  width: 70%;
-}
-@keyframes skeleton-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
 }
 .page-viewer__placeholder {
   position: absolute;
