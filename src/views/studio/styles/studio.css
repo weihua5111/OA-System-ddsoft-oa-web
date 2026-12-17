@@ -6005,6 +6005,31 @@ textarea.studio-input,
   cursor: inherit;
 }
 
+/* 20261217-chenweihua：画布编辑态屏蔽业务组件「内容区」的指针事件。
+ * 问题：编辑器里点组件里面渲染出来的真实业务 UI 会直接生效 —— 菜单项一点就跳转/切内容、
+ * iframe 嵌的页面能滚能点，本来只想选中这个节点，结果误踩进业务里。预览页行为按要求不动。
+ *
+ * 选择器每段都是有意为之：
+ *  - `.studio-viewport:not(.is-readonly)`＝编辑器画布。预览页的 is-readonly 在
+ *    RuntimeCanvas.vue:460 是硬编码的，编辑器里打开「只读页」（CanvasDom 同一份 readonly）
+ *    也带这个类 —— 两处都按预览处理，不屏蔽，因此不需要新增任何 prop 或类名。
+ *  - `.business-container-viewer`＝业务子树唯一的根（DomNode.vue:4353 全库唯一挂载点，
+ *    BusinessContainerViewer.vue:150 单根），一条规则即覆盖 70+ 个 viewer，
+ *    不必逐个 viewer 补 interactive 判定（现状只有 9 个消费了 interactive）。
+ *  - 刻意不写成 `.studio-node__body`：body 里与业务分支互斥的编辑态控件必须继续可点 ——
+ *    文本编辑 textarea（DomNode.vue:4415）、表格列缝手柄（:4344）、真表单 live-control（:3785 起）、
+ *    列表内联下拉 list-menu（:4048 起）；而悬停工具条（:4457）、旋转原点（:4439）、
+ *    es-drager 缩放/旋转手柄、Teleport 出去的设置弹窗都不在 body 内，本就不受影响。
+ *  - 不写 !important：pointer-events 可继承，父层 none 即可整棵子树脱靶；biz 目录里现存的
+ *    `pointer-events:auto` 全挂在 `--interactive` 修饰类上，编辑态那个类不出现，不会复活。
+ *  - iframe 是这条规则的硬性理由：PageViewer.vue:36 与 LayoutContainerViewer.vue:481/533 的
+ *    iframe 一旦被命中，事件根本不会回主文档，编辑态既选不中也拖不动。
+ *  - 节点树是扁平的（CanvasDom 把每个节点平铺在 .studio-world 下，viewer 内没有 slot），
+ *    屏蔽 viewer 不会让容器范围内的子节点选不中，反而更容易点到底层节点。 */
+.studio-viewport:not(.is-readonly) .studio-node .business-container-viewer {
+  pointer-events: none;
+}
+
 /* 覆盖层（框选矩形等）：不参与命中，指针事件一律穿透到画布与节点。
    必须放在 .studio-world 之外，否则会跟着缩放，线宽在 400% 下变粗到 4px */
 .studio-overlay {
