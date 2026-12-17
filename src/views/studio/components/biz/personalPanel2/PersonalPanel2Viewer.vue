@@ -4,10 +4,11 @@
   · 与【个人面板】的关系：同一批登记点里并列的第二个变体，配色字段（bannerColorMode / bannerColor）
     与【工作台设置-纯色横幅】继续同名，差别只在这里把主题色当「淡色底」用 —— 低比例混白，
     保证横幅上的深色文案在任何主题色下都够对比度；个人面板是深色底 + 白字。
-  · 观感对齐设计稿：横幅左侧两行文案（主标题 26px/800 + 副标题 13px 灰），右侧满高配图，
+  · 观感对齐设计稿：横幅左侧两行文案（主标题 26px/800 + 副标题 13px 灰），右侧通高配图，
     横幅底部一道主题色弧线色带；下方四张白底卡片（彩色圆角图标块 + 灰色小标签 + 大号数值带单位）。
   · 配图：走统一上传通道（core/specific/imageUpload），文档里存相对 fileHref，渲染时才补代理前缀。
-    上传后左侧渐隐融入底色，不硬切边；没配图时改画 CSS 弧形色带兜住版式，两者互斥不叠影。
+    图层挂在组件根上（不是横幅里），纵向铺满整个面板高度，统计卡白底压在图上层，图只在横幅右侧
+    与卡片缝隙透出；左缘渐隐融入底色，不硬切边。没配图时改画 CSS 弧形色带兜住版式，两者互斥不叠影。
   · 文案：主标题不做配置项，固定渲染「{时段问候}，{当前登录用户} 👋」（称呼取不到就只剩问候语）；
     subtitleText 留空回落「日期 · 天气」。数据源与【个人面板】同源（useFlowTaskCounts / utils/weather），
     任何取数失败都静默，不能打断画布拖拽。
@@ -172,10 +173,15 @@ onMounted(() => {
         <h2 class="banner-title">{{ greetingText }}</h2>
         <p class="banner-subtitle">{{ subtitleText }}</p>
       </div>
-      <!-- 配图右侧满高贴边，左缘渐隐融入底色；没配图时用 CSS 弧形色带补住横幅底部 -->
-      <img v-if="artSrc" class="banner-art" :src="artSrc" alt="" draggable="false" />
-      <span v-else class="banner-wave"></span>
+      <!-- 没配图时才画 CSS 弧形色带兜住横幅底部（有图就交给图，两者互斥不叠影） -->
+      <span v-if="!artSrc" class="banner-wave"></span>
     </div>
+    <!--
+      20261217-chenweihua：配图挂在组件根上而不是横幅里 —— 横幅只有 ~104px 高且 overflow:hidden，
+      挂在里面永远铺不到整块面板。提到根节点后纵向从顶贴到底（含统计卡那一行），
+      统计卡白底在图上层（.cards 给了 z-index），图只在横幅右侧和卡片缝隙处透出。
+    -->
+    <img v-if="artSrc" class="panel-art" :src="artSrc" alt="" draggable="false" />
     <div class="cards">
       <div
         v-for="(card, i) in statCards"
@@ -202,12 +208,21 @@ onMounted(() => {
 <style scoped>
 /* 根容器铺满节点盒：横幅定高在上，统计卡吃掉剩余高度在下 */
 .personal-panel2-viewer {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
+  /* 配图现在按根节点定位并铺满根高度，这里自己裁住，不依赖外层节点盒是否 overflow:hidden */
+  overflow: hidden;
+  /*
+   * 入场动画挂在根节点上（原先在 .banner 上）：带 transform 的动画会让元素成为层叠上下文，
+   * 横幅一旦成了层叠上下文，里面的 .banner-text 就再也压不住根层的配图（问候文字会被图盖住）。
+   * 挪到根上既保留「整块淡入 + 上移」的观感，又不影响横幅 / 配图 / 统计卡三者的上下关系。
+   */
+  animation: pp2FadeIn 0.5s ease-out both;
   /* 编辑态整块不接指针（节点仍可拖拽 / 选中），预览态由 --interactive 打开 */
   pointer-events: none;
 }
@@ -236,7 +251,6 @@ onMounted(() => {
     0 1px 3px rgb(15 30 60 / 6%),
     inset 0 0 0 1px color-mix(in srgb, rgb(var(--primary-color)) 12%, #fff);
   -webkit-font-smoothing: antialiased;
-  animation: pp2FadeIn 0.5s ease-out both;
 }
 
 @keyframes pp2FadeIn {
@@ -277,8 +291,15 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-/* 上传配图：贴右满高，宽度自适应但最多占掉 58%，超出部分等比缩放不裁切 */
-.banner-art {
+/*
+ * 上传配图：贴右、纵向铺满整个组件（横幅 + 统计卡那一行）。
+ * 定位基准是根节点，所以 height:100% 就是组件高度而不是横幅高度。
+ * 宽度按图片自身比例走（width:auto），上限 58%；object-fit 用 cover 而不是 contain ——
+ * contain 在图太宽时会把图等比缩小、上下留白，正是「没铺满」的成因；cover 在任何比例下都先保证铺满，
+ * 只有触到 58% 上限的超宽图才会横向裁掉一点。
+ * 层级 1：压住横幅底色，但被 .banner-text（2）和 .cards（2）盖住，图只在卡片缝隙透出。
+ */
+.panel-art {
   position: absolute;
   top: 0;
   right: 0;
@@ -286,7 +307,7 @@ onMounted(() => {
   width: auto;
   max-width: 58%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   pointer-events: none;
   /* 左缘渐隐，避免插画硬边切断横幅底色 */
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 26%);
@@ -311,6 +332,8 @@ onMounted(() => {
 }
 
 .cards {
+  position: relative;
+  z-index: 2;
   display: grid;
   flex: 1;
   min-height: 0;

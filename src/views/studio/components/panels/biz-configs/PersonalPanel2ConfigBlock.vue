@@ -204,7 +204,10 @@ function clearImage() {
         <button v-if="artPreview" type="button" class="pp2c-btn pp2c-btn--ghost" @click="clearImage">清除</button>
       </div>
     </div>
-    <p class="config-tip">图片贴在横幅右侧、按高度等比缩放，左缘自动渐隐融入底色；留空则只显示渐变横幅与底部落色带。</p>
+    <p class="config-tip">
+      图片贴在面板右侧、纵向铺满整个组件高度（含统计卡那一行），左缘自动渐隐融入底色，统计卡压在图上层；
+      留空则只显示渐变横幅与底部落色带。
+    </p>
 
     <!-- 文案 -->
     <div class="config-row">
