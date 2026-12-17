@@ -7,11 +7,12 @@
  * 保存分两步：先 PUT /superform/instance 存主表表单数据，再 PUT /members 存负责人/协作人。
  * 两步都成功才算保存成功——只成功一半会让用户以为改完了，实际数据却没落全。
  * <p>
- * 姓名 ↔ ID：组件内维护 { id, name } 列表。初始只拿到 ID 时就显示 ID，
- * 主会话后续在详情接口里补 ownerName / collaborators 后可再回填。
+ * 姓名 ↔ ID：组件内维护 { id, name } 列表。详情接口只给 userId，姓名由全站
+ * userId→姓名 映射解析（见 syncMembersFromProps），保存时仍只提交 ID。
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
+import { ensureUserNames, userNameOf } from '@/service/api/collab-task';
 import { saveSuperFormInstanceMainForm, updateSuperFormMembers } from '@/service/api/superFormCollab';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import SuperFormMainForm from './SuperFormMainForm.vue';
@@ -78,21 +79,38 @@ const ownerText = computed(() => owner.value?.name || '');
 
 const collaboratorText = computed(() => collaborators.value.map(item => item.name).join('、'));
 
-/** 用 props 里的 ID 初始化（只有 ID 时就显示 ID） */
-function syncMembersFromProps() {
+/**
+ * 用 props 里的 ID 初始化成员，姓名走全站 userId→姓名 映射解析。
+ * <p>
+ * 20261217-chenweihua：浏览器批注「人名怎么是数字id？」——原来直接把 ID 当名字显示，
+ * 负责人显示「1」、协作人显示一串 19 位雪花 ID。详情接口只回 ownerId / collaboratorIds，
+ * 姓名统一用 collab-task 的缓存解析（数据源 GET /admin/userselector/list，全站只拉一次、
+ * 在途请求共用），与任务 / 目标 tab 同一口径，避免同一个人在不同页签显示成两个名字。
+ * <p>
+ * 首次进入弹框时缓存可能还没就绪（userNameOf 未命中退回「用户N」），故等映射加载完再按
+ * 当前列表的 ID 重写一次：ID 取自 refs 而不是发起请求前的快照，等待期间用户换了人也不会
+ * 把旧名字写回去；保存仍提交 ID，姓名只是展示。
+ */
+async function syncMembersFromProps() {
   if (props.ownerId) {
-    owner.value = { id: props.ownerId, name: props.ownerId };
+    owner.value = { id: props.ownerId, name: userNameOf(props.ownerId) };
   } else {
     owner.value = null;
   }
   const ids = props.collaboratorIds ?? [];
-  collaborators.value = ids.map(id => ({ id, name: id }));
+  collaborators.value = ids.map(id => ({ id, name: userNameOf(id) }));
+  if (!props.ownerId && !ids.length) return;
+  await ensureUserNames();
+  if (owner.value) {
+    owner.value = { ...owner.value, name: userNameOf(owner.value.id) };
+  }
+  collaborators.value = collaborators.value.map(item => ({ ...item, name: userNameOf(item.id) }));
 }
 
 watch(
   () => props.show,
-  value => {
-    if (value) syncMembersFromProps();
+  async value => {
+    if (value) await syncMembersFromProps();
   }
 );
 
