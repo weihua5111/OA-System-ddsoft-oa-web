@@ -89,24 +89,49 @@ watch(
 );
 const page = ref(1);
 
-const filtered = computed(() => {
+/** 单行是否命中当前关键词与筛选条件 */
+function rowMatch(row: any): boolean {
   const key = kw.value.trim().toLowerCase();
-  return props.rows.filter(row => {
-    if (key && props.searchKeys.length) {
-      const hit = props.searchKeys.some(k =>
-        String(row[k] ?? '')
-          .toLowerCase()
-          .includes(key)
-      );
-      if (!hit) return false;
-    }
-    return props.filters.every(f => {
-      const v = filterValues.value[f.key];
-      if (v === null || v === undefined || v === '') return true;
-      return String(row[f.key] ?? '') === v;
-    });
+  if (key && props.searchKeys.length) {
+    const hit = props.searchKeys.some(k =>
+      String(row[k] ?? '')
+        .toLowerCase()
+        .includes(key)
+    );
+    if (!hit) return false;
+  }
+  return props.filters.every(f => {
+    const v = filterValues.value[f.key];
+    if (v === null || v === undefined || v === '') return true;
+    return String(row[f.key] ?? '') === v;
   });
-});
+}
+
+/**
+ * 过滤行数据：树形数据（行带 children）递归过滤——
+ * 节点自身命中保留整棵子树；仅子节点命中时保留父节点链与命中的子树。
+ * 扁平数据退化为逐行过滤，与原行为一致。
+ */
+function filterRows(rows: any[]): any[] {
+  const out: any[] = [];
+  for (const row of rows) {
+    if (rowMatch(row)) {
+      out.push(row);
+    } else if (Array.isArray(row.children) && row.children.length) {
+      const kept = filterRows(row.children);
+      if (kept.length) out.push({ ...row, children: kept });
+    }
+  }
+  return out;
+}
+
+/** 统计过滤后的行数：树形数据含所有层级子节点 */
+function countRows(rows: any[]): number {
+  return rows.reduce((sum, row) => sum + 1 + (Array.isArray(row.children) ? countRows(row.children) : 0), 0);
+}
+
+const filtered = computed(() => filterRows(props.rows));
+const totalCount = computed(() => countRows(filtered.value));
 
 const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / props.pageSize)));
 const paged = computed(() => filtered.value.slice((page.value - 1) * props.pageSize, page.value * props.pageSize));
@@ -214,7 +239,7 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
     </NDataTable>
 
     <div class="as-footer">
-      <span class="as-total">共 {{ filtered.length }} 条</span>
+      <span class="as-total">共 {{ totalCount }} 条</span>
       <NPagination v-model:page="page" size="small" :page-count="pageCount" />
     </div>
   </div>

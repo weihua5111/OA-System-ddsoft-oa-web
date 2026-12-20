@@ -40,13 +40,42 @@ const form = reactive({
   revision: 0
 });
 
-const rows = computed(() =>
+/** 扁平位置行（附资产数、完整路径），供树构建与总数统计 */
+const flatRows = computed(() =>
   db.locations.map(l => ({
     ...l,
     assetCount: db.assets.filter(a => a.locationId === l.id).length,
     path: locationPath(l.id)
   }))
 );
+
+/**
+ * 位置树行：按 parentId 把扁平位置挂成 园区 → 楼栋 → 楼层 → 房间 → 库位 的层级，
+ * 供 NDataTable 树形展开（点箭头展开下级位置）。
+ * 注意：TreeMate 会读取行上的 isLeaf 字段判断是否可展开，必须按实际子节点数校正，
+ * 否则 isLeaf=false 但无 children 的节点会出现点了没反应的空气箭头。
+ */
+const rows = computed(() => {
+  const nodes = new Map<string, any>();
+  flatRows.value.forEach(r => nodes.set(r.id, { ...r, children: [] as any[] }));
+  const roots: any[] = [];
+  nodes.forEach(node => {
+    const parent = node.parentId && node.parentId !== '0' ? nodes.get(node.parentId) : undefined;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  });
+  const normalize = (node: any): any => {
+    if (!node.children.length) {
+      delete node.children;
+      node.isLeaf = true;
+    } else {
+      node.isLeaf = false;
+      node.children = node.children.map(normalize);
+    }
+    return node;
+  };
+  return roots.map(normalize);
+});
 
 function locationPath(id: string): string {
   const byId = new Map(db.locations.map(l => [l.id, l]));
@@ -278,7 +307,7 @@ const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l =
       <NButton size="small" type="primary" @click="openCreate">＋ 新增位置</NButton>
     </template>
 
-    <AsPanel title="位置清单" :extra="`${rows.length} 个位置 · 「查看」看该位置资产`">
+    <AsPanel title="位置清单" :extra="`${flatRows.length} 个位置 · 「查看」看该位置资产`">
       <AsTable
         :rows="rows"
         :columns="columns"
