@@ -32,7 +32,8 @@ const props = withDefaults(
     config: CalendarConfig;
     width?: number;
     height?: number;
-    /** 仅预览 / 运行态为 true：这时才允许操作日程（新建 / 删除 / 翻月） */
+    /** viewer 统一契约：编辑态由全局样式屏蔽指针，这里声明仅避免作为 attr 落到根元素 DOM */
+    // eslint-disable-next-line vue/no-unused-properties -- BusinessContainerViewer 统一透传，不声明会作为 attr 落到根元素 DOM
     interactive?: boolean;
   }>(),
   { width: 640, height: 520, interactive: false }
@@ -205,7 +206,6 @@ const pm = (d: number) => {
 
 /** 删除日程：调真实接口，重复日程按 seriesId 删整条序列 */
 async function del(item: CalendarItem) {
-  if (!props.interactive) return;
   try {
     const res = await deleteCalendarEvent(item.delId);
     if (res.error) return;
@@ -218,7 +218,7 @@ async function del(item: CalendarItem) {
 /** 新建日程：走真实接口，成功后重新拉取窗口数据 */
 async function save() {
   const titleText = form.value.title.trim();
-  if (!titleText || saving.value || !props.interactive) return;
+  if (!titleText || saving.value) return;
   const startTime = toDateTime(form.value.start);
   if (!startTime) return;
   // 结束时间没填时默认加 1 小时，避免传给后端一个空值或早于开始时间的结束
@@ -256,11 +256,7 @@ onMounted(loadEvents);
 </script>
 
 <template>
-  <div
-    class="c"
-    :class="{ 'c--interactive': interactive }"
-    :style="{ width: `${props.width}px`, height: `${props.height}px` }"
-  >
+  <div class="c" :style="{ width: `${props.width}px`, height: `${props.height}px` }">
     <div class="h">
       <PanelHeader :title="title" :show-title="config.showBuiltinTitle" :more="config.builtinMore" @more="handleMore" />
       <div class="acts">
@@ -321,43 +317,49 @@ onMounted(loadEvents);
         </div>
       </div>
     </div>
-    <div v-if="showAdd" class="dlg" @click.self="showAdd = false">
-      <div class="db">
-        <div class="dh">
-          新建日程
-          <button class="dc" @click="showAdd = false">×</button>
-        </div>
-        <div class="df">
-          <label>标题</label>
-          <input v-model="form.title" placeholder="请输入标题" />
-        </div>
-        <div class="df">
-          <label>开始</label>
-          <input v-model="form.start" type="datetime-local" />
-        </div>
-        <div class="df">
-          <label>结束</label>
-          <input v-model="form.end" type="datetime-local" />
-        </div>
-        <div class="df">
-          <label>分类</label>
-          <select v-model="form.category">
-            <option>会议</option>
-            <option>项目</option>
-            <option>拜访</option>
-            <option>其他</option>
-          </select>
-        </div>
-        <div class="df">
-          <label>地点</label>
-          <input v-model="form.address" placeholder="地点" />
-        </div>
-        <div class="daf">
-          <button @click="showAdd = false">取消</button>
-          <button class="pr" :disabled="saving" @click="save">保存</button>
+    <!--
+ 20261217-chenweihua：弹框 Teleport 到 body —— 节点盒带 contain:paint 且 overflow:hidden，
+        直接挂在组件内会让 position:fixed 被节点盒裁掉，预览里弹框只剩一小块、点不到保存 
+-->
+    <Teleport to="body">
+      <div v-if="showAdd" class="dlg" @click.self="showAdd = false">
+        <div class="db">
+          <div class="dh">
+            新建日程
+            <button class="dc" @click="showAdd = false">×</button>
+          </div>
+          <div class="df">
+            <label>标题</label>
+            <input v-model="form.title" placeholder="请输入标题" />
+          </div>
+          <div class="df">
+            <label>开始</label>
+            <input v-model="form.start" type="datetime-local" />
+          </div>
+          <div class="df">
+            <label>结束</label>
+            <input v-model="form.end" type="datetime-local" />
+          </div>
+          <div class="df">
+            <label>分类</label>
+            <select v-model="form.category">
+              <option>会议</option>
+              <option>项目</option>
+              <option>拜访</option>
+              <option>其他</option>
+            </select>
+          </div>
+          <div class="df">
+            <label>地点</label>
+            <input v-model="form.address" placeholder="地点" />
+          </div>
+          <div class="daf">
+            <button @click="showAdd = false">取消</button>
+            <button class="pr" :disabled="saving" @click="save">保存</button>
+          </div>
         </div>
       </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
@@ -367,11 +369,9 @@ onMounted(loadEvents);
   flex-direction: column;
   overflow: hidden;
   position: relative;
-  /* 编辑态不接指针（节点仍可拖拽 / 选中），预览态由 --interactive 打开 */
-  pointer-events: none;
-}
-.c--interactive {
-  pointer-events: auto;
+  /* 编辑态不接指针由全局样式统一屏蔽（studio.css 的 .studio-viewport:not(.is-readonly)
+     .studio-node .business-container-viewer），这里不再自行写 pointer-events，
+     否则预览态一旦没拿到 interactive 就整块点不动 */
 }
 .h {
   display: flex;

@@ -1,0 +1,299 @@
+<script setup lang="ts">
+// 20261219-chenweihua：位置 / 存放地管理（位置树表 + 位置资产清单 + 停用校验）。
+// 依赖：AsPage/AsPanel/AsTable、demo/index、demo/source、service/api/asset、components/cell。
+// 被依赖：路由 /asset/location。
+// 约束：资产必须挂末级位置；有资产时禁止停用；后台态读写走接口，失败不回退静态种子。
+import { computed, reactive, ref } from 'vue';
+import { type DataTableColumns, useMessage } from 'naive-ui';
+import { addLocation, setLocationStatus } from '@/service/api/asset';
+import type { LocationSaveDTO } from '@/types/api/asset';
+import AsPage from './components/AsPage.vue';
+import AsPanel from './components/AsPanel.vue';
+import AsTable from './components/AsTable.vue';
+import { numCell, tagCell, twoLineCell } from './components/cell';
+import { assetStatusLabel, assetStatusTone, db } from './demo';
+import { isBackendMode, reloadAssetData } from './demo/source';
+import type { AssetLocation } from './demo/types';
+
+defineOptions({ name: 'AssetLocation' });
+
+const message = useMessage();
+const detail = ref<AssetLocation | null>(null);
+const detailShow = computed({
+  get: () => detail.value !== null,
+  set: (v: boolean) => {
+    if (!v) detail.value = null;
+  }
+});
+const createShow = ref(false);
+const modalStyle = { width: '560px' };
+
+const form = reactive({
+  name: '',
+  code: '',
+  parentId: 'L03',
+  type: '房间' as AssetLocation['type'],
+  manager: '',
+  capacity: 0
+});
+
+const rows = computed(() =>
+  db.locations.map(l => ({
+    ...l,
+    assetCount: db.assets.filter(a => a.locationId === l.id).length,
+    path: locationPath(l.id)
+  }))
+);
+
+function locationPath(id: string): string {
+  const byId = new Map(db.locations.map(l => [l.id, l]));
+  const parts: string[] = [];
+  let curId: string | undefined = id;
+  let guard = 0;
+  while (curId && guard < 10) {
+    const node = byId.get(curId);
+    if (!node) break;
+    parts.unshift(node.name);
+    curId = node.parentId === '0' ? undefined : node.parentId;
+    guard += 1;
+  }
+  return parts.join(' / ');
+}
+
+const columns: DataTableColumns<any> = [
+  { title: '位置', key: 'name', width: 240, render: (r: any) => twoLineCell(r.name, r.path) },
+  { title: '编码', key: 'code', width: 132 },
+  { title: '类型', key: 'type', width: 88 },
+  { title: '负责人', key: 'manager', width: 96 },
+  { title: '容量', key: 'capacity', width: 80, render: (r: any) => (r.capacity ? numCell(r.capacity) : '—') },
+  { title: '资产数', key: 'assetCount', width: 88, render: (r: any) => numCell(r.assetCount) },
+  {
+    title: '末级',
+    key: 'isLeaf',
+    width: 80,
+    render: (r: any) => tagCell(r.isLeaf ? '末级' : '父级', r.isLeaf ? 'success' : 'default')
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 88,
+    render: (r: any) => tagCell(r.status === '0' ? '启用' : '停用', r.status === '0' ? 'success' : 'warning')
+  },
+  {
+    title: '虚拟',
+    key: 'isVirtual',
+    width: 80,
+    render: (r: any) => (r.isVirtual ? tagCell('虚拟', 'info') : '—')
+  }
+];
+
+const filters = [
+  {
+    key: 'type',
+    label: '类型',
+    options: ['园区', '楼栋', '楼层', '房间', '库位', '虚拟'].map(v => ({ label: v, value: v }))
+  },
+  {
+    key: 'status',
+    label: '状态',
+    options: [
+      { label: '启用', value: '0' },
+      { label: '停用', value: '1' }
+    ]
+  }
+];
+
+const detailAssets = computed(() => (detail.value ? db.assets.filter(a => a.locationId === detail.value!.id) : []));
+
+const assetColumns: DataTableColumns<any> = [
+  { title: '资产', key: 'assetNo', width: 220, render: (r: any) => twoLineCell(r.name, r.assetNo) },
+  {
+    title: '状态',
+    key: 'status',
+    width: 96,
+    render: (r: any) =>
+      tagCell(
+        assetStatusLabel[r.status as keyof typeof assetStatusLabel],
+        assetStatusTone[r.status as keyof typeof assetStatusTone]
+      )
+  },
+  { title: '责任人', key: 'owner', width: 96 },
+  { title: '使用人', key: 'user', width: 96, render: (r: any) => r.user ?? '—' }
+];
+
+const LOCATION_TYPE_ENUM: Record<AssetLocation['type'], NonNullable<LocationSaveDTO['locationType']>> = {
+  园区: 'park',
+  楼栋: 'building',
+  楼层: 'floor',
+  房间: 'room',
+  库位: 'bin',
+  虚拟: 'virtual'
+};
+
+async function toggleStatus(loc: AssetLocation): Promise<void> {
+  const next = loc.status === '0' ? '1' : '0';
+  if (isBackendMode()) {
+    try {
+      await setLocationStatus(loc.id, { status: next });
+      await reloadAssetData();
+      message.success(`「${loc.name}」已${next === '0' ? '启用' : '停用'}（已同步后台）`);
+    } catch {
+      // 请求层已原样弹出后端错误（含引用资产数），此处不叠加通用文案
+    }
+    return;
+  }
+  const count = db.assets.filter(a => a.locationId === loc.id).length;
+  if (loc.status === '0' && count > 0) {
+    message.error(`「${loc.name}」下仍有 ${count} 件资产，禁止停用（01 册 R-MD-041）`);
+    return;
+  }
+  loc.status = next;
+  message.success(`「${loc.name}」已${next === '0' ? '启用' : '停用'}`);
+}
+
+async function submitCreate(): Promise<void> {
+  if (!form.name.trim() || !form.code.trim()) {
+    message.warning('位置名称与编码为必填项');
+    return;
+  }
+  if (db.locations.some(l => l.code === form.code.trim())) {
+    message.error('位置编码已存在，编码全局唯一且创建后不可修改');
+    return;
+  }
+  if (isBackendMode()) {
+    const payload: LocationSaveDTO = {
+      locationCode: form.code.trim(),
+      locationName: form.name.trim(),
+      parentId: form.parentId,
+      locationType: LOCATION_TYPE_ENUM[form.type],
+      capacity: form.capacity || undefined,
+      isVirtual: form.type === '虚拟' ? '1' : '0'
+    };
+    try {
+      await addLocation(payload);
+      await reloadAssetData();
+      createShow.value = false;
+      message.success('位置已同步后台');
+    } catch {
+      // 请求层已原样弹出后端错误，本地不新增假数据
+    }
+    return;
+  }
+  const parent = db.locations.find(l => l.id === form.parentId);
+  db.locations.push({
+    id: `L${Date.now()}`,
+    code: form.code.trim(),
+    name: form.name.trim(),
+    parentId: form.parentId,
+    level: (parent?.level ?? 0) + 1,
+    isLeaf: true,
+    type: form.type,
+    manager: form.manager || '—',
+    capacity: form.capacity || undefined,
+    isVirtual: form.type === '虚拟',
+    status: '0'
+  });
+  createShow.value = false;
+  message.success('位置已创建（演示数据仅存于当前会话）');
+}
+
+const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l => ({ label: l.name, value: l.id })));
+</script>
+
+<template>
+  <AsPage
+    title="位置管理"
+    desc="位置树：园区 → 楼栋 → 楼层 → 房间 → 库位；资产必须挂末级位置；虚拟位置（在途/外借）不参与实地盘点。"
+  >
+    <template #actions>
+      <NButton size="small" type="primary" @click="createShow = true">＋ 新增位置</NButton>
+    </template>
+
+    <AsPanel title="位置清单" :extra="`${rows.length} 个位置 · 「查看」看该位置资产`">
+      <AsTable
+        :rows="rows"
+        :columns="columns"
+        :search-keys="['name', 'code', 'manager', 'path']"
+        search-placeholder="搜索位置名称 / 编码 / 负责人"
+        :filters="filters"
+        :actions="['view', 'edit']"
+        :page-size="12"
+        @view="(r: any) => (detail = r)"
+        @edit="(r: any) => toggleStatus(r)"
+      />
+    </AsPanel>
+
+    <NDrawer v-model:show="detailShow" :width="720" placement="right">
+      <NDrawerContent v-if="detail" :title="`${detail.name} · ${detail.code}`" closable>
+        <NDescriptions :column="2" size="small" label-placement="left" bordered>
+          <NDescriptionsItem label="路径" :span="2">{{ locationPath(detail.id) }}</NDescriptionsItem>
+          <NDescriptionsItem label="类型">{{ detail.type }}</NDescriptionsItem>
+          <NDescriptionsItem label="负责人">{{ detail.manager }}</NDescriptionsItem>
+          <NDescriptionsItem label="层级 / 末级">
+            {{ detail.level }} / {{ detail.isLeaf ? '是' : '否' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="容量">{{ detail.capacity ?? '—' }}</NDescriptionsItem>
+          <NDescriptionsItem label="虚拟位置">{{ detail.isVirtual ? '是（不参与盘点）' : '否' }}</NDescriptionsItem>
+          <NDescriptionsItem label="状态">{{ detail.status === '0' ? '启用' : '停用' }}</NDescriptionsItem>
+        </NDescriptions>
+
+        <div class="block-title">当前位置资产（{{ detailAssets.length }}）</div>
+        <NDataTable
+          size="small"
+          :bordered="false"
+          :columns="assetColumns"
+          :data="detailAssets"
+          :row-key="(r: any) => r.id"
+        />
+        <NEmpty v-if="!detailAssets.length" description="该位置暂无资产" size="small" />
+
+        <div class="rule-note">
+          规则：位置有资产时禁止停用；位置删除需无子位置、无资产、无历史单据引用；位置路径为冗余字段，真源是位置 ID。
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <NModal v-model:show="createShow" preset="card" title="新增位置" :style="modalStyle" :mask-closable="false">
+      <NForm label-placement="left" label-width="88" size="small">
+        <NFormItem label="上级位置">
+          <NSelect v-model:value="form.parentId" :options="parentOptions" />
+        </NFormItem>
+        <NFormItem label="位置名称"><NInput v-model:value="form.name" placeholder="如：机房 303" /></NFormItem>
+        <NFormItem label="位置编码">
+          <NInput v-model:value="form.code" placeholder="如：PA-B1-F3-303" />
+          <template #feedback>编码全局唯一，创建后不可修改</template>
+        </NFormItem>
+        <NFormItem label="类型">
+          <NSelect
+            v-model:value="form.type"
+            :options="['园区', '楼栋', '楼层', '房间', '库位', '虚拟'].map(v => ({ label: v, value: v }))"
+          />
+        </NFormItem>
+        <NFormItem label="负责人"><NInput v-model:value="form.manager" /></NFormItem>
+        <NFormItem label="容量（库位）"><NInputNumber v-model:value="form.capacity" :min="0" /></NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton size="small" @click="createShow = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitCreate">保存</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </AsPage>
+</template>
+
+<style scoped>
+.block-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.rule-note {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+</style>

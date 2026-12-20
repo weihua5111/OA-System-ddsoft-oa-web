@@ -33,7 +33,7 @@ import {
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import type { Task, Worklog } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 
 defineOptions({ name: 'CollabTaskLifecycleUpdate' });
@@ -66,7 +66,7 @@ function open(row: Task, t: 'progress' | 'worklog' | 'block') {
   tab.value = t;
   progress.value = row.progress;
   note.value = '';
-  status.value = row.status;
+  status.value = TASK_STATUS_NEXT[row.status][0] || row.status;
   blockReason.value = row.blockReason || '';
   hours.value = 0;
   workNote.value = '';
@@ -78,7 +78,11 @@ async function loadWorklogs(taskId: string) {
   worklogs.value = (await fetchWorklogs(taskId)).data;
 }
 
-const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
+/** 状态流转只列当前状态的合法目标态（与后端状态机对齐，避免触发「非法状态流转」报错） */
+const statusOptions = computed(() => {
+  const cur = current.value?.status;
+  return (cur ? TASK_STATUS_NEXT[cur] : []).map(v => ({ label: TASK_STATUS_LABEL[v], value: v }));
+});
 
 async function saveProgress() {
   if (!can('task:update')) {
@@ -94,8 +98,19 @@ async function saveProgress() {
 }
 
 async function saveStatus() {
-  if (!current.value) return;
-  await updateTaskStatus(current.value.id, status.value as Task['status']);
+  const task = current.value;
+  if (!task) return;
+  if (status.value === task.status) {
+    message.warning('请选择要流转的目标状态');
+    return;
+  }
+  if (!TASK_STATUS_NEXT[task.status].includes(status.value as Task['status'])) {
+    message.warning(
+      `「${TASK_STATUS_LABEL[task.status]}」不能直接流转为「${TASK_STATUS_LABEL[status.value as Task['status']]}」`
+    );
+    return;
+  }
+  await updateTaskStatus(task.id, status.value as Task['status']);
   message.success('状态已流转');
   store.bump();
   showModal.value = false;
@@ -103,7 +118,10 @@ async function saveStatus() {
 }
 
 async function saveWorklog() {
-  if (!current.value || !hours.value) return message.warning('请填写工时');
+  if (!current.value || !hours.value) {
+    message.warning('请填写工时');
+    return;
+  }
   await addWorklog(current.value.id, { workDate: workDate.value, hours: hours.value, note: workNote.value });
   message.success('工时已填报');
   loadWorklogs(current.value.id);
@@ -112,7 +130,10 @@ async function saveWorklog() {
 
 async function saveBlock() {
   if (!current.value) return;
-  if (!blockReason.value.trim()) return message.warning('请填写阻塞原因');
+  if (!blockReason.value.trim()) {
+    message.warning('请填写阻塞原因');
+    return;
+  }
   await markBlocked(current.value.id, blockReason.value);
   message.success('已标记阻塞');
   store.bump();
@@ -197,10 +218,13 @@ const columns = computed(() => [
         placeholder="进度说明（可附文字）"
         style="margin-top: 12px"
       />
-      <NSpace style="margin-top: 12px">
-        <NText depth="3" style="font-size: 12px">当前状态：</NText>
-        <NSelect v-model:value="status" :options="statusOptions" size="small" style="width: 140px" />
-        <NButton size="small" @click="saveStatus">状态流转</NButton>
+      <NSpace style="margin-top: 12px" align="center">
+        <NText depth="3" style="font-size: 12px">状态流转：</NText>
+        <template v-if="statusOptions.length">
+          <NSelect v-model:value="status" :options="statusOptions" size="small" style="width: 140px" />
+          <NButton size="small" @click="saveStatus">状态流转</NButton>
+        </template>
+        <NText v-else depth="3" style="font-size: 12px">当前状态无可流转目标</NText>
       </NSpace>
     </template>
 
@@ -229,7 +253,7 @@ const columns = computed(() => [
       <NInput v-model:value="blockReason" type="textarea" :rows="3" placeholder="阻塞原因（必填）" />
       <NButton type="warning" style="margin-top: 12px" @click="saveBlock">标记阻塞</NButton>
       <NButton
-        v-if="current?.blockReason"
+        v-if="current?.blockReason && statusOptions.some(o => o.value === 'DOING')"
         size="small"
         text
         type="primary"

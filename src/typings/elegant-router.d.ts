@@ -309,6 +309,7 @@ declare module "@elegant-router/types" {
     "business_business_portfolio": "/business/business/portfolio";
     "business_business_special": "/business/business/special";
     "calendar": "/calendar";
+    "capacity": "/capacity";
     "carousel": "/carousel";
     "carousel_carousel": "/carousel/carousel";
     "collab-task": "/collab-task";
@@ -573,13 +574,6 @@ declare module "@elegant-router/types" {
     "info_portal": "/info/portal";
     "info_system": "/info/system";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
-    "meeting": "/meeting";
-    "meeting_meeting": "/meeting/meeting";
-    "meeting_meeting_meeting-add": "/meeting/meeting/meeting-add";
-    "meeting_meeting_meeting-detail": "/meeting/meeting/meeting-detail";
-    "meeting_meeting_minutes": "/meeting/meeting/minutes";
-    "meeting_meeting_room": "/meeting/meeting/room";
-    "meeting_meeting_signup": "/meeting/meeting/signup";
     "menu-admin": "/menu-admin";
     "menu-admin_group-app-center2": "/menu-admin/group-app-center2";
     "menu-admin_home": "/menu-admin/home";
@@ -701,7 +695,6 @@ declare module "@elegant-router/types" {
     "reservation": "/reservation";
     "reservation_access-verify": "/reservation/access-verify";
     "reservation_admin": "/reservation/admin";
-    "reservation_admin_asset": "/reservation/admin/asset";
     "reservation_admin_bi-panel": "/reservation/admin/bi-panel";
     "reservation_admin_catalog": "/reservation/admin/catalog";
     "reservation_admin_dispatch-rule": "/reservation/admin/dispatch-rule";
@@ -1154,6 +1147,7 @@ declare module "@elegant-router/types" {
     | "bidding"
     | "business"
     | "calendar"
+    | "capacity"
     | "carousel"
     | "collab-task"
     | "community"
@@ -1176,7 +1170,6 @@ declare module "@elegant-router/types" {
     | "im"
     | "info"
     | "login"
-    | "meeting"
     | "menu-admin"
     | "module"
     | "monitor"
@@ -1348,12 +1341,6 @@ declare module "@elegant-router/types" {
     | "im_monitor"
     | "im_pcim"
     | "im_settings"
-    | "meeting_meeting"
-    | "meeting_meeting_meeting-add"
-    | "meeting_meeting_meeting-detail"
-    | "meeting_meeting_minutes"
-    | "meeting_meeting_room"
-    | "meeting_meeting_signup"
     | "module_module"
     | "monitor_flowengine-monitor"
     | "notice_options"
@@ -1383,7 +1370,6 @@ declare module "@elegant-router/types" {
     | "question_question"
     | "recruit_recruit"
     | "reservation_access-verify"
-    | "reservation_admin_asset"
     | "reservation_admin_bi-panel"
     | "reservation_admin_catalog"
     | "reservation_admin_dispatch-rule"
@@ -1515,6 +1501,7 @@ declare module "@elegant-router/types" {
     | "avue-config"
     | "avue-demo"
     | "avuetable_crud"
+    | "capacity"
     | "collab-task_collab_collab"
     | "collab-task_collab_files"
     | "collab-task_collab_notify"

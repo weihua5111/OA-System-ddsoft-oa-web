@@ -1,0 +1,412 @@
+<script setup lang="ts">
+// 20261219-chenweihua：资产台账（表格 / 卡片双视图 + 详情抽屉 + 建卡弹框）。
+// 依赖：AsPage/AsKpi/AsPanel/AsTable/AsAssetCards/AsAssetDrawer、demo/index、demo/source、service/api/asset、components/cell。
+// 被依赖：路由 /asset/ledger。
+// 约束：状态列必须映射中文；价值字段按权限裁剪（后端无权限返回 null）；后台态不开放 M1 建卡，导出走真实接口。
+import { computed, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { type DataTableColumns, useMessage } from 'naive-ui';
+import { exportAssetInfo } from '@/service/api/asset';
+import AsAssetCards from './components/AsAssetCards.vue';
+import AsAssetDrawer from './components/AsAssetDrawer.vue';
+import AsKpi from './components/AsKpi.vue';
+import AsPage from './components/AsPage.vue';
+import AsPanel from './components/AsPanel.vue';
+import AsTable from './components/AsTable.vue';
+import { moneyCell, tagCell, twoLineCell } from './components/cell';
+import { assetStatusLabel, assetStatusTone, criticalityLabel, criticalityTone, db, fmtMoney, kpi } from './demo';
+import { BACKEND_BLOCKED_MSG, isBackendMode } from './demo/source';
+import type { Asset } from './demo/types';
+
+defineOptions({ name: 'AssetLedger' });
+
+const route = useRoute();
+const message = useMessage();
+
+/** 演示层「财务视角」开关：关闭时隐藏价值字段，模拟无 asset:ledger:view-value 权限 */
+const showValue = ref(true);
+/** 列表呈现方式：表格（核对/导出）｜卡片（扫读状态与价值） */
+const viewMode = ref<'table' | 'card'>('table');
+const detail = ref<Asset | null>(null);
+const createShow = ref(false);
+const modalStyle = { width: '720px' };
+
+const detailShow = computed({
+  get: () => detail.value !== null,
+  set: (v: boolean) => {
+    if (!v) detail.value = null;
+  }
+});
+
+const form = reactive({
+  name: '',
+  categoryId: 'C19',
+  brand: '',
+  model: '',
+  serialNo: '',
+  dept: '研发部',
+  owner: '吴磊',
+  keeper: '吴磊',
+  locationId: 'L13',
+  quantity: 1,
+  originalValue: 0,
+  enableDate: '2026-12-19',
+  criticality: 'C' as Asset['criticality']
+});
+
+/* ------------------------------ 列表 ------------------------------ */
+
+const leafCategories = computed(() => db.categories.filter(c => c.isLeaf));
+
+/** 顶栏全局搜索带进来的关键字（/asset/ledger?q=xxx） */
+const routeKeyword = computed(() => String(route.query.q ?? ''));
+
+const filteredRows = computed(() => {
+  const no = String(route.query.assetNo ?? '');
+  const useStatus = String(route.query.useStatus ?? '');
+  return db.assets.filter(a => {
+    if (no && a.assetNo !== no) return false;
+    if (useStatus && a.useStatus !== useStatus) return false;
+    return true;
+  });
+});
+
+const searchKeys = ['assetNo', 'name', 'serialNo', 'model', 'brand', 'locationPath'];
+
+const columns = computed<DataTableColumns<Asset>>(() => {
+  const base: DataTableColumns<Asset> = [
+    { title: '资产', key: 'assetNo', width: 220, fixed: 'left', render: (r: Asset) => twoLineCell(r.name, r.assetNo) },
+    { title: '分类', key: 'categoryPath', width: 168, ellipsis: { tooltip: true } },
+    {
+      title: '归属',
+      key: 'dept',
+      width: 168,
+      render: (r: Asset) => twoLineCell(r.dept, `使用 ${r.user ?? '—'} · 保管 ${r.keeper}`)
+    },
+    { title: '位置', key: 'locationPath', minWidth: 200, ellipsis: { tooltip: true } },
+    {
+      title: '状态',
+      key: 'status',
+      width: 96,
+      render: (r: Asset) => tagCell(assetStatusLabel[r.status], assetStatusTone[r.status])
+    },
+    {
+      title: '关键度',
+      key: 'criticality',
+      width: 96,
+      render: (r: Asset) => tagCell(criticalityLabel[r.criticality], criticalityTone[r.criticality])
+    }
+  ];
+  if (showValue.value) {
+    base.push(
+      {
+        title: '原值',
+        key: 'originalValue',
+        width: 120,
+        render: (r: Asset) => moneyCell(r.valueConfirmed ? fmtMoney(r.originalValue) : '待确认')
+      },
+      { title: '净值', key: 'netValue', width: 120, render: (r: Asset) => moneyCell(fmtMoney(r.netValue)) }
+    );
+  }
+  base.push({ title: '下次维保', key: 'nextMaintDate', width: 116, render: (r: Asset) => r.nextMaintDate ?? '—' });
+  return base;
+});
+
+const filters = computed(() => [
+  {
+    key: 'status',
+    label: '资产状态',
+    options: Object.entries(assetStatusLabel).map(([value, label]) => ({ label, value }))
+  },
+  { key: 'useStatus', label: '使用状态', options: ['在用', '闲置', '停用', '封存'].map(v => ({ label: v, value: v })) },
+  { key: 'dept', label: '部门', options: [...new Set(db.assets.map(a => a.dept))].map(v => ({ label: v, value: v })) },
+  {
+    key: 'criticality',
+    label: '关键度',
+    options: ['A', 'B', 'C'].map(v => ({ label: criticalityLabel[v as Asset['criticality']], value: v }))
+  },
+  { key: 'categoryId', label: '分类', options: leafCategories.value.map(c => ({ label: c.name, value: c.id })) }
+]);
+
+function openDetail(row: Asset): void {
+  detail.value = row;
+}
+
+/* ------------------------------ 建卡（演示） ------------------------------ */
+
+const codePreview = computed(() => {
+  const cat = db.categories.find(c => c.id === form.categoryId);
+  const prefix = cat?.codePrefix ?? 'AS';
+  const seq = String(db.assets.length + 1).padStart(6, '0');
+  return `${prefix}-HQ-2026-${seq}`;
+});
+
+const categoryOptions = computed(() => leafCategories.value.map(c => ({ label: c.name, value: c.id })));
+const locationOptions = computed(() =>
+  db.locations.filter(l => l.isLeaf && !l.isVirtual).map(l => ({ label: l.name, value: l.id }))
+);
+
+function submitCreate(): void {
+  if (isBackendMode()) {
+    message.warning(`M1 后台不开放建卡接口，卡片由 M2 入库单生效时生成。${BACKEND_BLOCKED_MSG}`);
+    return;
+  }
+  if (!form.name.trim()) {
+    message.warning('资产名称为必填项');
+    return;
+  }
+  const cat = db.categories.find(c => c.id === form.categoryId);
+  const loc = db.locations.find(l => l.id === form.locationId);
+  const id = `A${Date.now()}`;
+  db.assets.unshift({
+    id,
+    assetNo: codePreview.value,
+    name: form.name.trim(),
+    categoryId: form.categoryId,
+    categoryPath: cat ? cat.name : '',
+    brand: form.brand,
+    model: form.model,
+    unit: '台',
+    quantity: form.quantity,
+    serialNo: form.serialNo,
+    dept: form.dept,
+    owner: form.owner,
+    keeper: form.keeper,
+    locationId: form.locationId,
+    locationPath: loc ? loc.name : '',
+    status: 'IDLE',
+    useStatus: '闲置',
+    idleDays: 0,
+    criticality: form.criticality,
+    isFixedAsset: true,
+    isItAsset: false,
+    originalValue: form.originalValue,
+    accumulatedDepreciation: 0,
+    impairment: 0,
+    netValue: form.originalValue,
+    usefulLifeMonths: cat?.usefulLifeMonths ?? 60,
+    salvageRate: cat?.salvageRate ?? 0.05,
+    depMethod: cat?.depreciationMethod ?? 'STRAIGHT',
+    depStartPeriod: '',
+    isDepreciatedFull: false,
+    valueConfirmed: form.originalValue > 0,
+    purchaseDate: form.enableDate,
+    enableDate: form.enableDate,
+    repairCount: 0,
+    repairCost: 0,
+    downtimeHours: 0,
+    ext: {},
+    labelNo: `LBL-${Date.now().toString().slice(-6)}`
+  });
+  db.events.unshift({
+    id: `E${Date.now()}`,
+    assetId: id,
+    type: '入库建卡',
+    time: '2026-12-19 10:00',
+    billNo: `BL-20261219-${String(db.bills.length + 1).padStart(5, '0')}`,
+    operator: form.owner,
+    dept: form.dept,
+    location: loc?.name ?? '',
+    after: `新建卡片；状态=闲置${form.originalValue > 0 ? '' : '；暂估入账（价值未确认）'}`,
+    source: '单据'
+  });
+  createShow.value = false;
+  message.success(`已建卡：${codePreview.value}（演示数据仅存于当前会话）`);
+}
+
+async function exportLedger(): Promise<void> {
+  if (isBackendMode()) {
+    try {
+      const task = await exportAssetInfo({ keyword: routeKeyword.value || undefined });
+      // 20261219-chenweihua：M1 导出只受理不生成文件，直接展示后端 note，
+      // 不用「已受理」成功文案误导用户以为有任务在跑——没有轮询端点也没有下载。
+      message.info(task.note || `导出请求已记录（编号 ${task.taskId}），M1 暂不生成文件`);
+    } catch {
+      // 请求层已原样弹出后端错误，不在这里叠加通用文案
+    }
+    return;
+  }
+  message.info(
+    `演示态导出不会生成文件：${filteredRows.value.length} 条${showValue.value ? '（含价值字段）' : '（已脱敏）'}`
+  );
+}
+</script>
+
+<template>
+  <AsPage
+    title="资产台账"
+    desc="一物一码台账：状态只能由单据生效改变；原值/净值等价值字段按权限展示；数量型资产不逐件建卡。"
+  >
+    <template #actions>
+      <NSwitch v-model:value="showValue" size="small">
+        <template #checked>显示价值</template>
+        <template #unchecked>脱敏</template>
+      </NSwitch>
+      <NButton size="small" @click="exportLedger">导出</NButton>
+      <NButton size="small" type="primary" @click="createShow = true">＋ 建卡入库</NButton>
+    </template>
+
+    <div class="kpi-grid">
+      <AsKpi
+        label="在用"
+        :value="kpi.inUseCount.value"
+        :sub="`非终态共 ${kpi.assetTotal.value - kpi.finalCount.value} 件`"
+        hint="状态=在用的资产件数；分母为非终态（未报废/未处置/未盘亏）资产数"
+        icon="mdi:check-circle-outline"
+        tone="success"
+      />
+      <AsKpi
+        label="闲置"
+        :value="kpi.idleCount.value"
+        :sub="`长期闲置 ${kpi.longIdleCount.value} 件 · 价值口径 ${kpi.idleValueRate.value.toFixed(1)}%`"
+        hint="使用状态=闲置且非终态；长期闲置指闲置超 90 天；价值口径=闲置原值/非终态原值"
+        icon="mdi:package-variant"
+        tone="warning"
+      />
+      <AsKpi
+        label="借出"
+        :value="kpi.borrowedCount.value"
+        sub="逾期 1 件，见预警中心"
+        hint="状态=借出；逾期归还由预警规则推送，不在本卡统计"
+        icon="mdi:hand-coin-outline"
+        tone="info"
+      />
+      <AsKpi
+        label="维修中"
+        :value="kpi.maintCount.value"
+        sub="A 类关键设备 1 台"
+        hint="状态=维修中；关键度 A 类设备的维修会同时触发停机与成本预警"
+        icon="mdi:wrench-outline"
+        tone="danger"
+      />
+    </div>
+
+    <AsPanel title="资产明细">
+      <template #extra>
+        <div class="panel-extra">
+          <span class="panel-note">共 {{ filteredRows.length }} 条 · 点击行或卡片打开履历</span>
+          <NRadioGroup v-model:value="viewMode" size="small">
+            <NRadioButton value="table">表格</NRadioButton>
+            <NRadioButton value="card">卡片</NRadioButton>
+          </NRadioGroup>
+        </div>
+      </template>
+
+      <AsTable
+        v-if="viewMode === 'table'"
+        :rows="filteredRows"
+        :columns="columns"
+        row-key="id"
+        :search-keys="searchKeys"
+        :keyword="routeKeyword"
+        search-placeholder="搜索编码 / 名称 / 序列号 / 型号"
+        :filters="filters"
+        :actions="['view']"
+        :page-size="10"
+        empty-text="没有符合条件的资产"
+        @view="openDetail"
+      />
+      <AsAssetCards
+        v-else
+        :rows="filteredRows"
+        :search-keys="searchKeys"
+        :keyword="routeKeyword"
+        :filters="filters"
+        :show-value="showValue"
+        :page-size="12"
+        empty-text="没有符合条件的资产"
+        @view="openDetail"
+      />
+    </AsPanel>
+
+    <AsAssetDrawer v-model:show="detailShow" :asset="detail" :show-value="showValue" />
+
+    <NModal v-model:show="createShow" preset="card" title="建卡入库" :style="modalStyle" :mask-closable="false">
+      <NForm label-placement="left" label-width="96" size="small">
+        <NFormItem label="资产名称">
+          <NInput v-model:value="form.name" placeholder="如：应用服务器 R750" />
+        </NFormItem>
+        <NFormItem label="分类（末级）">
+          <NSelect v-model:value="form.categoryId" :options="categoryOptions" />
+        </NFormItem>
+        <NFormItem label="编码预览">
+          <NInput :value="codePreview" readonly />
+          <template #feedback>编码在入库单生效时正式生成，生成后永久不可修改</template>
+        </NFormItem>
+        <div class="form-row">
+          <NFormItem label="品牌" class="form-col"><NInput v-model:value="form.brand" /></NFormItem>
+          <NFormItem label="型号" class="form-col"><NInput v-model:value="form.model" /></NFormItem>
+        </div>
+        <div class="form-row">
+          <NFormItem label="序列号" class="form-col">
+            <NInput v-model:value="form.serialNo" placeholder="分类内唯一" />
+          </NFormItem>
+          <NFormItem label="数量" class="form-col"><NInputNumber v-model:value="form.quantity" :min="1" /></NFormItem>
+        </div>
+        <div class="form-row">
+          <NFormItem label="部门" class="form-col"><NInput v-model:value="form.dept" /></NFormItem>
+          <NFormItem label="责任人" class="form-col"><NInput v-model:value="form.owner" /></NFormItem>
+        </div>
+        <div class="form-row">
+          <NFormItem label="位置（末级）" class="form-col">
+            <NSelect v-model:value="form.locationId" :options="locationOptions" />
+          </NFormItem>
+          <NFormItem label="关键度" class="form-col">
+            <NSelect
+              v-model:value="form.criticality"
+              :options="[
+                { label: 'A 关键', value: 'A' },
+                { label: 'B 重要', value: 'B' },
+                { label: 'C 一般', value: 'C' }
+              ]"
+            />
+          </NFormItem>
+        </div>
+        <div class="form-row">
+          <NFormItem label="原值" class="form-col">
+            <NInputNumber v-model:value="form.originalValue" :min="0" :step="1000" placeholder="0 ＝暂估入账" />
+          </NFormItem>
+          <NFormItem label="启用日期" class="form-col">
+            <NInput v-model:value="form.enableDate" placeholder="YYYY-MM-DD" />
+          </NFormItem>
+        </div>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton size="small" @click="createShow = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitCreate">保存并生成卡片</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </AsPage>
+</template>
+
+<style scoped>
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.panel-extra {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.panel-note {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+</style>

@@ -20,7 +20,6 @@ import {
   useMessage
 } from 'naive-ui';
 import { CopyOutline, RefreshOutline } from '@vicons/ionicons5';
-import type { ProjectType } from '@/service/api/monitor';
 import {
   type ThreadInfo,
   type ThreadStackInfo,
@@ -31,9 +30,8 @@ import {
 } from '@/service/api/monitor/thread';
 
 const props = defineProps<{
-  project: ProjectType;
-  threadId: number;
-  loading: boolean;
+  threadId: number | string;
+  loading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -60,88 +58,29 @@ async function loadThreadDetail() {
 
   try {
     const [detailRes, stackRes] = await Promise.allSettled([
-      fetchThreadDetail(props.project, props.threadId),
-      fetchThreadStack(props.project, props.threadId)
+      fetchThreadDetail(props.threadId),
+      fetchThreadStack(props.threadId)
     ]);
 
-    if (detailRes.status === 'fulfilled' && detailRes.value) {
-      threadDetail.value = detailRes.value;
+    if (detailRes.status === 'fulfilled' && detailRes.value?.data) {
+      threadDetail.value = detailRes.value.data;
     } else {
-      useMockDetail();
+      threadDetail.value = null;
     }
 
-    if (stackRes.status === 'fulfilled' && stackRes.value?.length) {
-      threadStack.value = stackRes.value[0];
+    if (stackRes.status === 'fulfilled' && Array.isArray(stackRes.value?.data) && stackRes.value.data.length) {
+      threadStack.value = stackRes.value.data[0];
     } else {
-      useMockStack();
+      threadStack.value = null;
     }
   } catch {
     errorMsg.value = '加载线程详情失败';
-    useMockDetail();
-    useMockStack();
+    threadDetail.value = null;
+    threadStack.value = null;
   } finally {
     detailLoading.value = false;
     stackLoading.value = false;
   }
-}
-
-/** 使用模拟详情 */
-function useMockDetail() {
-  threadDetail.value = {
-    threadId: props.threadId,
-    name: 'pool-1-thread-1',
-    state: 'BLOCKED',
-    daemon: false,
-    priority: 5,
-    threadGroup: 'pool-1',
-    cpuTimeNanos: 567000000,
-    blockedCount: 5,
-    waitedCount: 45,
-    className: 'java.lang.Thread'
-  };
-}
-
-/** 使用模拟堆栈 */
-function useMockStack() {
-  threadStack.value = {
-    threadId: props.threadId,
-    threadName: 'pool-1-thread-1',
-    threadState: 'BLOCKED',
-    stackFrames: [
-      { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
-      { className: 'java.lang.Object', methodName: 'wait', fileName: 'Object.java', lineNumber: 502 },
-      {
-        className: 'com.example.service.UserService',
-        methodName: 'process',
-        fileName: 'UserService.java',
-        lineNumber: 123
-      },
-      {
-        className: 'com.example.service.UserService',
-        methodName: 'handleRequest',
-        fileName: 'UserService.java',
-        lineNumber: 89
-      },
-      {
-        className: 'com.example.controller.UserController',
-        methodName: 'handle',
-        fileName: 'UserController.java',
-        lineNumber: 45
-      },
-      {
-        className: 'org.springframework.web.servlet.DispatcherServlet',
-        methodName: 'doDispatch',
-        fileName: 'DispatcherServlet.java',
-        lineNumber: 1018
-      },
-      {
-        className: 'org.springframework.web.servlet.DispatcherServlet',
-        methodName: 'doService',
-        fileName: 'DispatcherServlet.java',
-        lineNumber: 943
-      }
-    ]
-  };
 }
 
 /** 获取状态标签类型 */

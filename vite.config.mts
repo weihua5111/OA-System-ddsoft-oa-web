@@ -64,6 +64,9 @@ function lowFrequencyChunk(id: string): string | undefined {
   if (id.includes('@fullcalendar')) return 'fullcalendar';
   if (id.includes('@umoteam')) return 'umo-editor';
   if (id.includes('codemirror')) return 'codemirror';
+  // 20261218-chenweihua：会议室 3D 看房用的 three.js（仅 McRoomTour3D 动态 import）单独成片，
+  //   不与其它低频库共用一片，避免打开 3D 看房时连带下载无关依赖。
+  if (/[\\/]node_modules[\\/]three[\\/]/.test(id)) return 'three';
   return undefined;
 }
 

@@ -79,6 +79,22 @@ type ManualElegantRoute = ElegantRoute extends infer R
 export type AnyElegantRoute = ManualRoute | ManualElegantRoute;
 
 const customRoutes: ManualRoute[] = [
+  // 20261219-chenweihua：容量预警页（后端 CapacityController，只读内存快照）。
+  //   · 页面与路由先落地，菜单由后台自行配置（路由地址 /capacity），因此这里 hideInMenu；
+  //   · 不标 constant：走登录鉴权，与后端 @SaCheckLogin 口径一致；
+  //   · name 不含下划线 → transform 判为一级路由，component 用 layout.base$view.capacity；
+  //   · 视图在 extended-views.ts 登记；生成版同名父路由已在 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排掉。
+  {
+    name: 'capacity',
+    path: '/capacity',
+    component: 'layout.base$view.capacity',
+    meta: {
+      title: '容量预警',
+      icon: 'lucide:activity',
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
   // 图标生成器模块（20260816-改为 BlankLayout：新窗口打开为独立无后台框架页面，
   //   遵循 docs/《20260816-前端页面无后台框架独立访问说明.md》）
   {
@@ -1172,56 +1188,6 @@ const customRoutes: ManualRoute[] = [
     redirect: '/oa/task/report',
     meta: {
       title: 'OA任务汇报详情别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_meeting_add',
-    path: '/meeting/meeting-add',
-    redirect: '/meeting/meeting/meeting-add',
-    meta: {
-      title: '会议新建别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_meeting_detail',
-    path: '/meeting/meeting-detail',
-    redirect: '/meeting/meeting/meeting-detail',
-    meta: {
-      title: '会议详情别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_meeting_minutes',
-    path: '/meeting/minutes',
-    redirect: '/meeting/meeting/minutes',
-    meta: {
-      title: '会议纪要别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_meeting_room',
-    path: '/meeting/room',
-    redirect: '/meeting/meeting/room',
-    meta: {
-      title: '会议室别名',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
-    name: 'route_alias_meeting_signup',
-    path: '/meeting/signup',
-    redirect: '/meeting/meeting/signup',
-    meta: {
-      title: '会议报名别名',
       constant: true,
       hideInMenu: true
     }
@@ -3708,6 +3674,184 @@ const customRoutes: ManualRoute[] = [
         }
       }
     ]
+  },
+  // 20261218-chenweihua：会议扫码签到独立落地页（手机扫码打开，不带会议中心外壳）。
+  //   DEV 免登录放行见 guard/route.ts 的 /meeting-signin 前缀；后端落地后改为真实鉴权/签名链接。
+  {
+    name: 'meeting-signin',
+    path: '/meeting-signin',
+    component: 'view.meeting_signin',
+    meta: { title: '会议签到', constant: true, hideInMenu: true }
+  },
+  // 20261218-chenweihua：会议中心静态演示（全功能外壳 + 静态数据，不调任何后端接口）。
+  //   自包含外壳（meeting-center-shell 自带侧边栏/顶栏），父路由常驻，跳子页只换内容区。
+  //   免登录放行在 guard/route.ts 的 isPublicFreeAccessPath 按 /meeting-center 前缀（仅 DEV）。
+  //   与 /partner 同一手法：父名 meeting-center 不含下划线，子名 meeting-center_* 含下划线（transform 判据）。
+  //   生成版前缀已在 CUSTOM_ROUTE_OVERRIDE_PREFIXES 排除。
+  //   后端落地后整段路由 + 视图 + 豁免一并移除，页面改挂 layout.base + 真实菜单。
+  {
+    name: 'meeting-center',
+    path: '/meeting-center',
+    component: 'view.meetingCenterShell',
+    redirect: '/meeting-center/dashboard',
+    meta: { title: '会议中心', icon: 'mdi:calendar-clock', constant: true, hideInMenu: true, keepAlive: false },
+    children: [
+      {
+        name: 'meeting-center_dashboard',
+        path: 'dashboard',
+        component: 'view.meeting_center_dashboard',
+        meta: { title: '工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_room',
+        path: 'room',
+        component: 'view.meeting_center_room',
+        meta: { title: '会议室管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_room_detail',
+        path: 'room/:id',
+        component: 'view.meeting_center_room_detail',
+        props: true,
+        meta: { title: '会议室详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_reservation',
+        path: 'reservation',
+        component: 'view.meeting_center_reservation',
+        meta: { title: '预定与占用', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_meeting',
+        path: 'meeting',
+        component: 'view.meeting_center_meeting',
+        meta: { title: '会议管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_detail',
+        path: 'detail/:id',
+        component: 'view.meeting_center_detail',
+        props: true,
+        meta: { title: '会议详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_execute',
+        path: 'execute',
+        component: 'view.meeting_center_execute',
+        meta: { title: '会议执行', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_task',
+        path: 'task',
+        component: 'view.meeting_center_task',
+        meta: { title: '会议任务', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'meeting-center_archive',
+        path: 'archive',
+        component: 'view.meeting_center_archive',
+        meta: { title: '会议归档', constant: true, hideInMenu: true }
+      },
+      {
+        // 20261218：统计分析内容已并入工作台，旧地址重定向到工作台，避免旧链接 404
+        name: 'meeting-center_statistics',
+        path: 'statistics',
+        redirect: '/meeting-center/dashboard',
+        meta: { title: '统计分析', constant: true, hideInMenu: true }
+      }
+    ]
+  },
+  // 20261219-chenweihua：设备/资产管理静态演示（13 个页面 + 静态数据，不调任何后端接口）。
+  //   父路由挂自包含外壳 view.assetShell（自带左侧分组导航 + 顶栏，手法同 partnerShell / pmShell），
+  //   子页渲染进外壳内容区；视图在 extended-views.ts 登记。
+  //   dev 免登录放行见 guard/route.ts 的 /asset 前缀；后端落地后改由 sys_menu 下发菜单与按钮权限，
+  //   届时本段演示路由、外壳与 extended-views 登记一并移除。
+  {
+    name: 'asset',
+    path: '/asset',
+    component: 'view.assetShell',
+    redirect: '/asset/dashboard',
+    meta: { title: '设备资产管理', icon: 'mdi:warehouse', constant: true },
+    children: [
+      {
+        name: 'asset_dashboard',
+        path: 'dashboard',
+        component: 'view.asset_dashboard',
+        meta: { title: '资产工作台', icon: 'mdi:view-dashboard-outline', constant: true }
+      },
+      {
+        name: 'asset_ledger',
+        path: 'ledger',
+        component: 'view.asset_ledger',
+        meta: { title: '资产台账', icon: 'mdi:table', constant: true }
+      },
+      {
+        name: 'asset_category',
+        path: 'category',
+        component: 'view.asset_category',
+        meta: { title: '资产分类', icon: 'mdi:file-tree-outline', constant: true }
+      },
+      {
+        name: 'asset_location',
+        path: 'location',
+        component: 'view.asset_location',
+        meta: { title: '位置管理', icon: 'mdi:map-marker-outline', constant: true }
+      },
+      {
+        name: 'asset_bill',
+        path: 'bill',
+        component: 'view.asset_bill',
+        meta: { title: '单据中心', icon: 'mdi:file-swap-outline', constant: true }
+      },
+      {
+        name: 'asset_finance',
+        path: 'finance',
+        component: 'view.asset_finance',
+        meta: { title: '财务与折旧', icon: 'mdi:calculator-variant-outline', constant: true }
+      },
+      {
+        name: 'asset_maintenance',
+        path: 'maintenance',
+        component: 'view.asset_maintenance',
+        meta: { title: '维保与巡检', icon: 'mdi:calendar-check-outline', constant: true }
+      },
+      {
+        name: 'asset_work_order',
+        path: 'work-order',
+        component: 'view.asset_work_order',
+        meta: { title: '维修工单', icon: 'mdi:wrench-outline', constant: true }
+      },
+      {
+        name: 'asset_spare',
+        path: 'spare',
+        component: 'view.asset_spare',
+        meta: { title: '备件与库存', icon: 'mdi:package-variant-closed', constant: true }
+      },
+      {
+        name: 'asset_inventory',
+        path: 'inventory',
+        component: 'view.asset_inventory',
+        meta: { title: '盘点与稽核', icon: 'mdi:clipboard-check-outline', constant: true }
+      },
+      {
+        name: 'asset_alert',
+        path: 'alert',
+        component: 'view.asset_alert',
+        meta: { title: '预警中心', icon: 'mdi:bell-alert-outline', constant: true }
+      },
+      {
+        name: 'asset_report',
+        path: 'report',
+        component: 'view.asset_report',
+        meta: { title: '报表中心', icon: 'mdi:file-chart-outline', constant: true }
+      },
+      {
+        name: 'asset_setting',
+        path: 'setting',
+        component: 'view.asset_setting',
+        meta: { title: '规则配置', icon: 'mdi:tune-variant', constant: true }
+      }
+    ]
   }
 ];
 
@@ -3742,9 +3886,15 @@ let cachedStaticRoutes: {
  *   但后果一样：自动版若进 authRoutes，就会在 routesMap 里覆盖掉手写版。
  */
 const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
+  // 20261219-chenweihua：容量预警页。生成器会按 views/capacity/ 产出同名顶层路由（只有 title/i18nKey），
+  // 同名覆盖手写版后 hideInMenu 等 meta 会丢，且视图未在 imports.ts 登记 ⇒ 按前缀排掉生成版。
+  'capacity',
   'studio',
   'okr',
   'database',
+  // 20261218-chenweihua：会议中心静态演示。生成器按 views/meeting-center/ 产出同名父路由
+  // （layout.base），会覆盖手写常驻外壳 view.meetingCenterShell，子页失配落 404（与 /partner 同因同解）。
+  'meeting-center',
   // 2026-11-08：超级表单实例（列表页 + 详情页）。
   // 生成版是「父路由 super-form-instance + 唯一子路由 detail」，同名覆盖手写版后
   // /super-form-instance 会被自动 redirect 到 detail ⇒ 实例列表页打不开（详见 customRoutes 里那段注释）。
@@ -3799,7 +3949,10 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 20261126-chenweihua：问答重构 T19。views/_business/answer/index.vue 会被扫出同名 answer
   // （不带 constant），static 模式登录后按同名覆盖手写版；手写版带 constant 且 ask/my/admin/detail
   // 四个扁平页只有手写版，故前缀整体排掉生成版由 customRoutes 接管（与 help-docs/form-market 同法）。
-  'answer'
+  'answer',
+  // 20261219-chenweihua：设备/资产管理静态演示。views/asset/ 目录会被 elegant-router 扫出同名父路由
+  // （不带 constant），登录后按同名覆盖手写版 ⇒ 整族失配 404（与 partner/exam/pm 同因同解）。
+  'asset'
 ] as const;
 
 /**

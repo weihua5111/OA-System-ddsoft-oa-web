@@ -4,8 +4,8 @@
  * 20261022-chenweihua: 移除快捷创建、CSV 批量导入与模板创建入口，页面只保留「任务管理」列表；
  * 新建统一走表格右上角「新建任务」+ 常用搜索，表单改用弹框（TaskFormDrawer 内部已切 NModal）。
  */
-import { computed, h, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, h, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput, useMessage } from 'naive-ui';
 import { fetchTaskPage } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
@@ -20,6 +20,7 @@ const store = useCollabTaskStore();
 const router = useRouter();
 
 const showForm = ref(false);
+const route = useRoute();
 /** 常用搜索关键字（标题/编号），联动 fetchTaskPage 的 keyword */
 const keyword = ref('');
 const tasks = ref<Task[]>([]);
@@ -35,6 +36,26 @@ function openCreate() {
   }
   showForm.value = true;
 }
+
+/**
+ * 20261218：会议中心「新建会议任务」复用本页，深链携带 bizType=meeting / bizId / bizName。
+ * 进入页面即自动打开系统原有新建任务表单并预置关联业务，不走会议模块自建表单。
+ */
+const presetBiz = computed(() => {
+  const type = String(route.query.bizType || '');
+  const id = String(route.query.bizId || '');
+  if (!type || !id) return null;
+  return { type, id, name: String(route.query.bizName || '') || undefined };
+});
+const presetTitle = computed(() => String(route.query.title || '') || undefined);
+const presetDates = computed(() => {
+  const start = String(route.query.planStart || '');
+  const end = String(route.query.planEnd || '');
+  return start || end ? { start, end: end || start } : null;
+});
+onMounted(() => {
+  if (presetBiz.value) openCreate();
+});
 
 /**
  * 拉取列表：失败时保留上一次的行，不用空数组覆盖。
@@ -100,6 +121,9 @@ const columns = computed(() => [
     <TaskFormDrawer
       v-model:show="showForm"
       :task="null"
+      :preset-biz="presetBiz"
+      :preset-title="presetTitle"
+      :preset-dates="presetDates"
       @saved="
         store.bump();
         load();

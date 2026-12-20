@@ -4,7 +4,7 @@
  * 由 `node scripts/scan-perms.mjs` 生成，数据源与 docs/generated/perms-catalog.json 一致。
  * 用途：角色授权弹框把「代码里有、sys_menu 里没有」的权限点渲染为灰色虚拟 F 节点。
  * 规范见 docs/20261015-按钮权限开发规范.md；改动请重跑扫描脚本，不要直接编辑本文件。
- * 生成时间：2026-12-02T02:05:07.789Z
+ * 生成时间：2026-12-19T01:15:14.394Z
  */
 
 /** 页面代码里实际使用到的按钮权限点 */
@@ -22,10 +22,15 @@ export interface PagePermEntry {
 /** 路由名 -> 该页面代码里的按钮权限点。仅收录有按钮的路由。 */
 export const PAGE_PERMS: PagePermEntry[] = [
   {
-    routeName: 'basic-settings',
-    path: '/basic-settings',
-    file: 'src/views/_common/basic-settings/index.vue',
-    perms: [{ code: 'system:config:edit', name: '系统配置修改' }]
+    routeName: 'app-classify',
+    path: '/app-classify',
+    file: 'src/views/_business/app-classify/index.vue',
+    perms: [
+      { code: 'system:appClassify:add', name: null },
+      { code: 'system:appClassify:edit', name: null },
+      { code: 'system:appClassify:list', name: null },
+      { code: 'system:appClassify:remove', name: null }
+    ]
   },
   {
     routeName: 'basic-settings-copy',

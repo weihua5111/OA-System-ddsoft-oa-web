@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NGrid, NGridItem, NIcon, NSpace, NTag, NText } from 'naive-ui';
-import { AppsOutline, DocumentTextOutline, ListOutline, VideocamOutline } from '@vicons/ionicons5';
+import { AppsOutline, DocumentTextOutline, ListOutline, TaskOutline, VideocamOutline } from '@vicons/ionicons5';
 
 const router = useRouter();
 
@@ -10,10 +10,10 @@ const modules = [
   { name: '任务管理', path: '/oa/task', icon: TaskOutline, color: '#1890ff', desc: '任务创建、分配、跟踪、统计' },
   {
     name: '会议管理',
-    path: '/meeting/meeting',
+    path: '/meeting-center/dashboard',
     icon: VideocamOutline,
     color: '#faad14',
-    desc: '会议室预约、会议通知、签到'
+    desc: '会议室预约、会议发布、签到与归档'
   },
   { name: '工作清单', path: '/oa/worklist', icon: ListOutline, color: '#f5222d', desc: '日常工作清单、待办事项' },
   {

@@ -12,7 +12,7 @@
  * 前端 5s 轮询，本地保留最近 30 个采样点画趋势条，不再产生额外后端查询。
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { NAlert, NCard, NSwitch, NTag } from 'naive-ui';
+import { useRouter } from 'vue-router';
 import { type SystemSummary, getSystemSummary } from '@/service/api/monitor/system';
 
 defineOptions({ name: 'SystemRuntimeMonitor' });
@@ -21,6 +21,7 @@ const POLL_MS = 5000;
 /** 趋势条保留的采样点数：5s × 30 ≈ 2.5 分钟 */
 const HISTORY_SIZE = 30;
 
+const router = useRouter();
 const summary = ref<SystemSummary | null>(null);
 const loading = ref(false);
 const errorText = ref('');
@@ -38,9 +39,12 @@ const threads = computed(() => summary.value?.threads);
 const gc = computed(() => summary.value?.gc);
 const os = computed(() => summary.value?.os);
 
-/** 告警判定：连接排队、堆超 85%、死锁、库统计不可用 */
+/** 告警判定：池指标不可用、连接排队、堆超 85%、死锁、库统计不可用 */
 const alerts = computed<string[]>(() => {
   const list: string[] = [];
+  if (summary.value && pool.value?.type !== 'hikari') {
+    list.push('未取到 HikariCP 连接池指标（当前数据源不是 Hikari 或池尚未初始化）');
+  }
   if ((pool.value?.pending ?? 0) > 0) {
     list.push(`${pool.value?.pending} 个线程正在等待连接池（连接不够用或存在长事务）`);
   }
@@ -97,7 +101,7 @@ async function load() {
   try {
     const { data, error } = await getSystemSummary();
     if (error || !data) {
-      errorText.value = '取不到运行态数据：确认后端 8083 在运行、当前账号已登录（该接口与慢接口监控一样需要登录态）';
+      errorText.value = '取不到运行态数据：请确认后端服务可用且当前账号登录态有效';
       return;
     }
     errorText.value = '';
@@ -105,6 +109,8 @@ async function load() {
     updatedAt.value = new Date(data.timestamp).toLocaleTimeString();
     poolHistory.value = [...poolHistory.value, data.pool?.active ?? 0].slice(-HISTORY_SIZE);
     heapHistory.value = [...heapHistory.value, data.jvm?.heapUsagePercent ?? 0].slice(-HISTORY_SIZE);
+  } catch {
+    errorText.value = '运行态数据解析失败，请稍后重试';
   } finally {
     loading.value = false;
   }
@@ -150,7 +156,7 @@ onUnmounted(stopTimer);
         </NTag>
         <span class="refresh-note">每 {{ POLL_MS / 1000 }}s 刷新</span>
         <NSwitch v-model:value="autoRefresh" size="small" @update:value="() => syncTimer()" />
-        <a class="link-btn" href="/monitor/slow-log">慢接口 / 慢 SQL</a>
+        <button class="link-btn" type="button" @click="router.push('/monitor/slow-log')">慢接口 / 慢 SQL</button>
         <button class="link-btn" type="button" @click="load">立即刷新</button>
       </div>
     </div>
@@ -162,7 +168,7 @@ onUnmounted(stopTimer);
 
     <div class="grid">
       <!-- 连接池 -->
-      <NCard title="数据库连接池（HikariCP）" size="small">
+      <NCard title="数据库连接池（HikariCP · 主库）" size="small">
         <div class="pool-name mono">{{ pool?.poolName || '未接入' }}</div>
         <div class="usage-row">
           <div class="usage-bar">
@@ -224,7 +230,8 @@ onUnmounted(stopTimer);
           </div>
         </div>
         <div class="tip">
-          总会话骤增且活跃占满 → 应用侧连接或长事务；锁等待持续 &gt; 0 → 有语句在等锁，慢接口常由此而来。
+          总会话含主库与定时任务专用池（scheduler）的会话。总会话骤增且活跃占满 → 应用侧连接或长事务；锁等待持续 &gt; 0
+          → 有语句在等锁，慢接口常由此而来。
         </div>
       </NCard>
 
@@ -282,7 +289,7 @@ onUnmounted(stopTimer);
           </div>
           <div :class="{ danger: (threads?.deadlocked ?? 0) > 0 }">
             <span>死锁</span>
-            <b>{{ threads?.deadlocked ?? 0 }}</b>
+            <b>{{ (threads?.deadlocked ?? 0) < 0 ? '-' : (threads?.deadlocked ?? 0) }}</b>
           </div>
         </div>
         <div class="tip">线程数持续爬升且不回落，通常是阻塞型接口（等锁、等连接、等外部 HTTP）在堆积。</div>
@@ -312,7 +319,7 @@ onUnmounted(stopTimer);
           </div>
           <div>
             <span>系统负载均值</span>
-            <b>{{ os?.loadAverage ?? 0 }}</b>
+            <b>{{ os?.loadAverage ?? '-' }}</b>
           </div>
           <div>
             <span>处理器核数</span>

@@ -3,7 +3,7 @@
  * 列表视图（§6.3.5）
  * 全字段表格；多条件筛选；批量编辑（负责人/状态/优先级）；导出 Excel(CSV)
  */
-import { computed, h, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NForm, NFormItem, NModal, NSelect, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -19,7 +19,7 @@ import {
 } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Priority, Task, TaskQuery, TaskStatus } from '@/types/api/collab-task';
-import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { PRIORITY_LABEL, TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { createTaskListColumns } from '@/views/collab-task/composables/taskListColumns';
 import TaskQueryBar from '@/views/collab-task/components/TaskQueryBar.vue';
@@ -97,21 +97,44 @@ const columns = computed<DataTableColumns<Task>>(() =>
 );
 
 function openBatch(type: 'assign' | 'status' | 'priority') {
-  if (!checkedIds.value.length) return message.warning('请先勾选任务');
+  if (!checkedIds.value.length) {
+    message.warning('请先勾选任务');
+    return;
+  }
   batchType.value = type;
   batchValue.value = '';
   showBatch.value = true;
 }
 
 async function confirmBatch() {
-  if (batchValue.value === '') return message.warning('请选择值');
+  if (batchValue.value === '') {
+    message.warning('请选择值');
+    return;
+  }
   const ids = [...checkedIds.value];
   try {
     if (batchType.value === 'status') {
       // 20261115-chenweihua 改状态走服务端单事务批量端点（P0-13）：任一失败整体回滚，
       // 不再前端逐条循环造成「部分成功却报全部处理」
-      await batchUpdateTaskStatus(ids, batchValue.value as TaskStatus);
-      message.success(`已批量处理 ${ids.length} 个任务`);
+      const target = batchValue.value as TaskStatus;
+      // 只提交当前状态允许流转到目标态的任务，其余跳过并提示，避免服务端整体回滚
+      const allowed = ids.filter(id => {
+        const t = tasks.value.find(x => x.id === id);
+        if (!t) return false;
+        return TASK_STATUS_NEXT[t.status].includes(target);
+      });
+      if (!allowed.length) {
+        showBatch.value = false;
+        message.warning(`所勾选任务当前状态均不能直接流转为「${TASK_STATUS_LABEL[target]}」`);
+        return;
+      }
+      if (allowed.length < ids.length) {
+        message.warning(
+          `已跳过 ${ids.length - allowed.length} 个当前状态不支持流转为「${TASK_STATUS_LABEL[target]}」的任务`
+        );
+      }
+      await batchUpdateTaskStatus(allowed, target);
+      message.success(`已批量处理 ${allowed.length} 个任务`);
     } else {
       // 转派/优先级暂无服务端批量端点，并行提交 + 逐条兜错如实报告
       const jobs =
@@ -177,7 +200,15 @@ function exportCsv() {
 }
 
 const batchOptions = computed(() => {
-  if (batchType.value === 'status') return Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
+  if (batchType.value === 'status') {
+    // 只列所勾选任务可合法流转到的目标态（并集），避免触发后端「非法状态流转」报错
+    const reachable = new Set<TaskStatus>();
+    checkedIds.value.forEach(id => {
+      const t = tasks.value.find(x => x.id === id);
+      if (t) TASK_STATUS_NEXT[t.status].forEach(s => reachable.add(s));
+    });
+    return [...reachable].map(v => ({ label: TASK_STATUS_LABEL[v], value: v }));
+  }
   if (batchType.value === 'priority')
     return (Object.entries(PRIORITY_LABEL) as [string, string][]).map(([v, l]) => ({ label: l, value: String(v) }));
   return [];

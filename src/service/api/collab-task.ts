@@ -568,6 +568,22 @@ export function updateTaskStatus(id: string, status: Task['status'], reason?: st
   );
 }
 
+/** 提交完成：进行中 → 待提交（后端 /oa/task/submit/{id}） */
+export function submitTask(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({ url: `/oa/task/submit/${id}`, method: 'put' }).then(() => true),
+    '已提交完成'
+  );
+}
+
+/** 提交验收：待提交 → 待验收（后端 /oa/task/accept-submit/{id}，会通知创建人/负责人验收） */
+export function submitTaskForAccept(id: string): Promise<ApiResult<boolean>> {
+  return strictCall(
+    request<unknown>({ url: `/oa/task/accept-submit/${id}`, method: 'put' }).then(() => true),
+    '已提交验收'
+  );
+}
+
 /** 进度填报 */
 export function updateTaskProgress(id: string, progress: number, note?: string): Promise<ApiResult<boolean>> {
   return strictCall(

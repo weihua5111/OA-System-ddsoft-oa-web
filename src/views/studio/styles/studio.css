@@ -4889,123 +4889,412 @@ textarea.studio-input,
 
 /*
    项目列表（首页）
+   版式对齐参考页：Hero 区（标题 / 副标题 / 新建按钮 / 团队协作插画）+ 我的项目 + 模板市场。
+   配色全部走系统主题色（--primary-color）与深浅色语义令牌，不写死黑白灰。
 */
 
+.studio-home,
+.studio-home[data-theme='dark'] {
+  /* 强调色跟随 OA 系统主题色：覆盖 --st-accent* 后，复用这些令牌的图标按钮等控件也一起跟随 */
+  --st-accent: rgb(var(--primary-color, 22 119 255));
+  --st-accent-solid: rgb(var(--primary-color, 22 119 255));
+  --st-accent-weak: color-mix(in srgb, rgb(var(--primary-color, 22 119 255)) 12%, transparent);
+  --st-accent-on: #ffffff;
+}
+
 .studio-home {
-  display: flex;
-  flex-direction: column;
+  /* 亮色语义令牌：取值与 OA 全局 :root 令牌一致，保证宿主主题与 Studio 偏好错位时不串色 */
+  --sh-bg: rgb(255 255 255);
+  --sh-surface: rgb(255 255 255);
+  --sh-text: rgb(26 26 26);
+  --sh-text-2: rgb(102 102 102);
+  --sh-text-3: rgb(140 140 140);
+  --sh-text-4: rgb(187 187 187);
+  --sh-line: rgba(0 0 0 / 0.08);
+  --sh-line-soft: rgb(242 244 248);
+  --sh-line-strong: rgba(0 0 0 / 0.14);
+  --sh-fill: rgb(247 248 250);
+  --sh-fill-strong: rgb(240 241 245);
+  --sh-mix: rgb(255 255 255);
+  --sh-danger: #d03050;
+  --sh-danger-soft: rgb(254 242 242);
+  --sh-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --sh-shadow-hover: 0 10px 24px -8px rgba(0, 0, 0, 0.12);
+
+  /* 系统主题色派生：底色 / 描边 / 光晕全部由 --primary-color 现算 */
+  --sh-accent: rgb(var(--primary-color, 22 119 255));
+  --sh-accent-hover: color-mix(in srgb, var(--sh-accent) 88%, #000000);
+  --sh-accent-soft: color-mix(in srgb, var(--sh-accent) 10%, var(--sh-mix));
+  --sh-accent-softer: color-mix(in srgb, var(--sh-accent) 6%, var(--sh-mix));
+  --sh-accent-ring: color-mix(in srgb, var(--sh-accent) 18%, transparent);
+  --sh-accent-line: color-mix(in srgb, var(--sh-accent) 45%, var(--sh-line));
+  --sh-accent-shadow: 0 6px 16px -6px color-mix(in srgb, var(--sh-accent) 55%, transparent);
+
+  display: block;
   height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 
   font-family: var(--st-font);
-  font-size: var(--st-font-size-md);
-  line-height: var(--st-line-height);
-  color: var(--st-text);
-  background: var(--st-bg-canvas);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sh-text);
+  background: var(--sh-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.studio-home__bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 16px;
-  height: 56px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--st-border);
-  background: var(--st-bg);
+.studio-home[data-theme='dark'] {
+  --sh-bg: rgb(28 28 30);
+  --sh-surface: rgb(44 44 46);
+  --sh-text: rgb(245 245 247);
+  --sh-text-2: rgb(184 184 190);
+  --sh-text-3: rgb(142 142 147);
+  --sh-text-4: rgb(110 110 115);
+  --sh-line: rgba(255 255 255 / 0.12);
+  --sh-line-soft: rgba(255 255 255 / 0.06);
+  --sh-line-strong: rgba(255 255 255 / 0.2);
+  --sh-fill: rgb(58 58 60);
+  --sh-fill-strong: rgb(72 72 74);
+  --sh-mix: rgb(28 28 30);
+  --sh-danger: #e88080;
+  --sh-danger-soft: rgb(70 42 42);
+  --sh-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --sh-shadow-hover: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+  --sh-accent-hover: color-mix(in srgb, var(--sh-accent) 85%, #ffffff);
+  color-scheme: dark;
 }
 
-.studio-home__brand {
+.studio-home *,
+.studio-home *::before,
+.studio-home *::after {
+  box-sizing: border-box;
+}
+
+.studio-home__container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+
+/* ========== Hero 区 ========== */
+
+.studio-home__hero {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  margin-bottom: 48px;
+}
+
+.studio-home__hero-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.studio-home__hero-title {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--sh-text);
+}
+
+.studio-home__hero-subtitle {
+  margin: 0 0 20px;
+  font-size: 15px;
+  color: var(--sh-text-3);
+}
+
+.studio-home__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  cursor: pointer;
+  background: var(--sh-accent);
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sh-accent) 30%, transparent);
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.studio-home__cta:hover {
+  background: var(--sh-accent-hover);
+  box-shadow: var(--sh-accent-shadow);
+  transform: translateY(-1px);
+}
+
+.studio-home__cta:active {
+  transform: translateY(0);
+}
+
+.studio-home__cta-icon {
+  font-size: 16px;
+}
+
+.studio-home__hero-art {
+  flex: 0 0 auto;
+  width: 420px;
+  max-width: 45%;
+  color: var(--sh-text);
+}
+
+.studio-home__art-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.studio-home__art-accent {
+  fill: var(--sh-accent);
+}
+
+/* ========== 新建项目内联表单 ========== */
+
+.studio-home__create {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: var(--st-font-size-md);
+  margin: -24px 0 32px;
+  padding: 14px 16px;
+  background: var(--sh-accent-softer);
+  border: 1px solid color-mix(in srgb, var(--sh-accent) 30%, var(--sh-line));
+  border-radius: 12px;
+}
+
+.studio-home__create-label {
+  font-size: 13px;
   font-weight: 600;
+  color: var(--sh-text);
 }
 
-.studio-home__logo {
-  font-size: 16px;
-  color: var(--st-accent);
+.studio-home__create-name {
+  width: 280px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--sh-text);
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 8px;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.studio-home__filters {
-  display: flex;
-  flex: 1 1 auto;
+.studio-home__create-name:focus {
+  border-color: var(--sh-accent);
+  box-shadow: 0 0 0 3px var(--sh-accent-ring);
+}
+
+/* 兜底压过文件顶部的全局 :focus-visible 主色描边，焦点反馈交给外圈光晕 */
+.studio-home__create-name:focus-visible {
+  outline: none;
+}
+
+/* ========== 按钮 ========== */
+
+.studio-home__btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sh-text);
+  cursor: pointer;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 8px;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.studio-home__btn:hover {
+  color: var(--sh-accent);
+  border-color: var(--sh-accent-line);
+}
+
+.studio-home__btn.is-primary {
+  color: #ffffff;
+  background: var(--sh-accent);
+  border-color: var(--sh-accent);
+}
+
+.studio-home__btn.is-primary:hover {
+  color: #ffffff;
+  background: var(--sh-accent-hover);
+  border-color: var(--sh-accent-hover);
+}
+
+.studio-home__btn:disabled,
+.studio-home__btn:disabled:hover {
+  color: var(--sh-text-3);
+  cursor: not-allowed;
+  background: var(--sh-fill);
+  border-color: var(--sh-line);
+  opacity: 0.7;
+}
+
+.studio-home__btn-icon {
+  font-size: 15px;
+}
+
+/* ========== 错误提示 ========== */
+
+.studio-home__error {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  margin: -24px 0 24px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--sh-danger);
+  background: var(--sh-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--sh-danger) 30%, transparent);
+  border-radius: 10px;
+}
+
+.studio-home__error-icon {
+  flex: none;
+  font-size: 16px;
+}
+
+/* ========== 区块通用 ========== */
+
+.studio-home__section {
+  margin-bottom: 56px;
+}
+
+.studio-home__section:last-child {
+  margin-bottom: 0;
+}
+
+.studio-home__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.studio-home__section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sh-text);
+}
+
+.studio-home__section-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--sh-text-3);
+}
+
+/* ========== 我的项目：搜索与筛选 ========== */
+
+.studio-home__tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .studio-home__search {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 240px;
-  height: 28px;
-  padding: 0 8px;
-  color: var(--st-text-3);
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-md);
-  background: var(--st-bg);
-  transition: border-color var(--st-motion-fast) ease;
+  width: 220px;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--sh-text-4);
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 8px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-/* 聚焦高亮：首页这个搜索框原先只有内部 input 的 outline:none，键盘聚焦时整块没有任何反馈，故保留高亮。
-   编辑器内的 .studio-search 已按要求去掉聚焦变色（见下文 .studio-search），两者不再同款。 */
 .studio-home__search:focus-within {
-  border-color: var(--st-accent);
-  box-shadow: 0 0 0 2px var(--st-accent-weak);
+  border-color: var(--sh-accent);
+  box-shadow: 0 0 0 3px var(--sh-accent-ring);
+}
+
+.studio-home__search-icon {
+  flex: none;
+  font-size: 16px;
 }
 
 .studio-home__search input {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--st-text);
-  border: none;
+  height: 100%;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--sh-text);
   background: transparent;
+  border: none;
   outline: none;
 }
 
-.studio-home__create {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--st-border);
-  background: var(--st-bg);
+.studio-home__search input::placeholder {
+  color: var(--sh-text-4);
 }
 
-.studio-home__create-name {
-  width: 260px;
-  height: 28px;
-  padding: 0 8px;
-  color: var(--st-text);
-  border: 1px solid var(--st-border-strong);
-  border-radius: var(--studio-radius-md);
-  background: var(--st-bg);
+.studio-home__search input:focus-visible {
   outline: none;
 }
 
-.studio-home__error {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 8px 16px;
-  color: var(--st-danger);
-  border-bottom: 1px solid var(--st-border);
-  background: var(--st-bg);
+.studio-home__star-toggle {
+  height: 34px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--sh-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 8px;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.studio-home__list {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 16px;
-  overflow-y: auto;
+.studio-home__star-toggle:hover {
+  color: var(--sh-accent);
+  border-color: var(--sh-accent-line);
+}
+
+.studio-home__star-toggle.is-active {
+  color: var(--sh-accent);
+  background: var(--sh-accent-soft);
+  border-color: var(--sh-accent-line);
+}
+
+.studio-home__projects-body {
+  padding-top: 20px;
+  border-top: 1px solid var(--sh-line-soft);
 }
 
 /* 仅供屏幕阅读器的播报文本。列表区不挂 aria-live（24 张卡片名会被逐条念出来），
@@ -5022,32 +5311,49 @@ textarea.studio-input,
   border: 0;
 }
 
-/* 空态：标题 + 说明 + 出口按钮。原先只有一行「点右上角新建一个」让人自己找按钮 */
+/* ========== 我的项目：空态 ========== */
+
 .studio-home__empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 64px 16px;
+  justify-content: center;
+  gap: 0;
+  padding: 60px 20px;
   text-align: center;
 }
 
+.studio-home__empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  font-size: 24px;
+  color: var(--sh-accent);
+  background: var(--sh-accent-soft);
+  border-radius: 14px;
+}
+
 .studio-home__empty-title {
-  margin: 0;
-  color: var(--st-text);
-  font-size: var(--st-font-size-md);
-  font-weight: 500;
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--sh-text);
 }
 
 .studio-home__empty-sub {
-  margin: 0 0 8px;
-  color: var(--st-text-2);
-  font-size: var(--st-font-size-sm);
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--sh-text-3);
 }
+
+/* ========== 我的项目：项目卡片 ========== */
 
 .studio-home__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -5057,57 +5363,71 @@ textarea.studio-input,
 .studio-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-md);
-  background: var(--st-bg);
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 12px;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .studio-card:hover {
-  border-color: var(--st-accent);
+  border-color: var(--sh-accent-line);
+  box-shadow: var(--sh-shadow-hover);
+  transform: translateY(-2px);
 }
 
 /*
-  卡片主体 = 封面 + 标题，包成一个按钮。
-  原先整张卡上只有封面和标题两块可点，时间、页数、卡片留白全是死区，
-  点了没反应很容易被当成卡了。收藏/删除放在 footer，与主体是兄弟节点，
-  因此不需要 stopPropagation。
+  卡片主体 = 封面 + 标题/页数，包成一个按钮。
+  收藏/删除放在 footer，与主体是兄弟节点，因此不需要 stopPropagation。
 */
 .studio-card__body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
   padding: 0;
+  font-family: inherit;
   text-align: left;
-  border: none;
-  background: transparent;
   cursor: pointer;
+  background: transparent;
+  border: none;
 }
 
 .studio-card__cover {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 120px;
+  height: 140px;
   overflow: hidden;
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-sm);
-  background: var(--st-bg-canvas);
+  background: var(--sh-fill);
+  border: 1px solid var(--sh-line-soft);
+  border-radius: 8px;
 }
 
 .studio-card__cover img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.studio-card:hover .studio-card__cover img {
+  transform: scale(1.03);
 }
 
 .studio-card__meta {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 /* 标题现在在按钮内部，由 .studio-card__body 承担 hover 与光标，这里只管排版 */
@@ -5115,38 +5435,44 @@ textarea.studio-input,
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--st-text);
-  font-size: var(--st-font-size-md);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sh-text);
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.2s ease;
 }
 
 .studio-card__body:hover .studio-card__name {
-  color: var(--st-accent);
+  color: var(--sh-accent);
 }
 
 .studio-card__pages {
   flex: none;
-  color: var(--st-text-2);
-  font-size: var(--st-font-size-xs);
+  padding: 2px 9px;
+  font-size: 11px;
+  color: var(--sh-text-2);
   white-space: nowrap;
+  background: var(--sh-fill);
+  border-radius: 999px;
 }
 
 .studio-card__foot {
   display: flex;
   align-items: center;
   gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sh-line-soft);
 }
 
-/* 骨架卡：占住与真实卡片一致的高度，避免加载完成时列表整体下沉一截。
-   呼吸动效复用编辑器画布的 studio-skeleton-pulse，不另起一套。 */
+/* 骨架卡：占住与真实卡片一致的高度，避免加载完成时列表整体下沉一截 */
 .studio-card--skeleton {
   pointer-events: none;
 }
 
 .studio-card--skeleton .studio-card__cover,
 .studio-skeleton-line {
-  background: var(--st-bg-hover);
+  background: var(--sh-fill-strong);
   animation: studio-skeleton-pulse 1.2s ease-in-out infinite;
 }
 
@@ -5166,24 +5492,24 @@ textarea.studio-input,
 
 .studio-card__time {
   flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  color: var(--st-text-3);
-  font-size: var(--st-font-size-xs);
+  font-size: 11px;
+  color: var(--sh-text-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* ========== 我的项目：分页 ========== */
+
 .studio-home__pager {
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: space-between;
-  height: var(--studio-statusbar-h);
-  padding: 0 16px;
-  color: var(--st-text-2);
-  font-size: var(--st-font-size-xs);
-  border-top: 1px solid var(--st-border);
-  background: var(--st-bg);
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--sh-text-3);
 }
 
 .studio-home__pager-actions {
@@ -5192,53 +5518,265 @@ textarea.studio-input,
   gap: 8px;
 }
 
+.studio-home__pager-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--sh-text-2);
+  cursor: pointer;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 6px;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.studio-home__pager-btn:hover:not(:disabled) {
+  color: var(--sh-accent);
+  border-color: var(--sh-accent-line);
+}
+
+.studio-home__pager-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .studio-home__pager-index {
-  min-width: 56px;
+  min-width: 48px;
   text-align: center;
 }
 
-.studio-text-btn.is-primary {
-  color: var(--st-accent-on);
-  background: var(--st-accent-solid);
+/* ========== 模板市场 ========== */
+
+.studio-home__market-head {
+  margin-bottom: 16px;
 }
 
-.studio-text-btn.is-primary:hover {
-  filter: brightness(1.08);
+.studio-home__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
 }
 
-.studio-text-btn.is-danger {
+.studio-home__tab {
+  height: 32px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--sh-text-2);
+  cursor: pointer;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 999px;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.studio-home__tab:hover {
+  color: var(--sh-accent);
+  border-color: var(--sh-accent-line);
+}
+
+.studio-home__tab.is-active {
+  font-weight: 500;
   color: #ffffff;
-  background: var(--st-danger);
+  background: var(--sh-accent);
+  border-color: var(--sh-accent);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--sh-accent) 50%, transparent);
 }
 
-/* 开关型按钮的选中态（首页的「只看收藏」） */
-.studio-text-btn.is-active {
-  color: var(--st-accent);
-  border-color: var(--st-accent);
-  background: var(--st-accent-weak);
+.studio-home__tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* 禁用态要压过 :hover，否则鼠标移上去仍会亮起来，看起来像是可点的 */
-.studio-text-btn:disabled,
-.studio-text-btn:disabled:hover {
-  color: var(--st-text-3);
-  cursor: not-allowed;
-  border-color: var(--st-border);
-  background: transparent;
+.studio-tpl-item {
+  display: flex;
+  min-width: 0;
 }
 
-.studio-icon-btn.is-danger {
-  color: var(--st-danger);
+.studio-tpl {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 16px;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-line);
+  border-radius: 12px;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-/*
-  删除按钮：常态与收藏同级（中性），悬停才转红。
-  与 .is-danger 的区别是「何时露出危险信号」—— 首页卡片上收藏和删除并排，
-  两者都常驻红色就分不出主次，等于没有提示。
-*/
-.studio-icon-btn--danger:hover:not(:disabled) {
-  color: var(--st-danger);
-  border-color: var(--st-danger);
+.studio-tpl:hover {
+  border-color: var(--sh-accent-line);
+  box-shadow: var(--sh-shadow-hover);
+  transform: translateY(-2px);
+}
+
+.studio-tpl__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.studio-tpl__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  color: var(--sh-accent);
+  background: var(--sh-accent-soft);
+  border-radius: 50%;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.studio-tpl:hover .studio-tpl__icon {
+  color: #ffffff;
+  background: var(--sh-accent);
+}
+
+.studio-tpl__info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.studio-tpl__title {
+  display: block;
+  margin-bottom: 3px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sh-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.studio-tpl:hover .studio-tpl__title {
+  color: var(--sh-accent);
+}
+
+.studio-tpl__desc {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--sh-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-tpl__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sh-line-soft);
+}
+
+.studio-tpl__tag {
+  padding: 2px 9px;
+  font-size: 11px;
+  color: var(--sh-text-2);
+  white-space: nowrap;
+  background: var(--sh-fill);
+  border-radius: 999px;
+}
+
+.studio-tpl__usage {
+  font-size: 11px;
+  color: var(--sh-text-3);
+  white-space: nowrap;
+}
+
+.studio-home__market-empty {
+  margin: 0;
+  padding: 40px 0;
+  font-size: 13px;
+  color: var(--sh-text-3);
+  text-align: center;
+}
+
+/* ========== 响应式 ========== */
+
+@media (max-width: 1100px) {
+  .studio-home__grid,
+  .studio-home__tpl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .studio-home__container {
+    padding: 24px 16px 60px;
+  }
+
+  .studio-home__hero {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .studio-home__hero-art {
+    order: -1;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .studio-home__grid,
+  .studio-home__tpl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .studio-home__section-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .studio-home__tools {
+    width: 100%;
+  }
+
+  .studio-home__search {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .studio-home__create {
+    margin-top: -24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .studio-home__grid,
+  .studio-home__tpl-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /*

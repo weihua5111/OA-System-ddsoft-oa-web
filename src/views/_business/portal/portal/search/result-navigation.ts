@@ -12,9 +12,9 @@ const ROUTES = {
   crmTaskList: '/crms/office/task',
   crmTaskDetail: '/crms/office/task/detail',
   collabTaskDetail: '/collab-task/report/detail',
-  meetingList: '/meeting/meeting',
-  meetingDetail: '/meeting/meeting/meeting-detail',
-  meetingRoomList: '/meeting/meeting/room',
+  meetingList: '/meeting-center/meeting',
+  meetingDetail: '/meeting-center/detail',
+  meetingRoomList: '/meeting-center/room',
   studioHome: '/studio',
   studioEditor: '/studio/editor',
   designEditor: '/design/editor',
@@ -90,7 +90,7 @@ function taskUrl(row: ResultRow): string | null {
 function meetingUrl(row: ResultRow): string | null {
   const id = idOf(row);
   if (row.source === 'oa' && id !== null) {
-    return `${ROUTES.meetingDetail}?id=${id}`;
+    return `${ROUTES.meetingDetail}/${id}`;
   }
   return row.source === 'minutes' ? ROUTES.meetingList : ROUTES.meetingRoomList;
 }

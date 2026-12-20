@@ -61,6 +61,7 @@ import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import { openFilePreview } from '@/components/file-viewer/open-file-preview';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { db } from '@/views/meeting-center/demo/store';
 
 /**
  * presetParentId：从「子任务面板」新建分解任务时预填父任务。
@@ -78,6 +79,8 @@ const props = defineProps<{
    * 保存后任务同时出现在任务中心和该模块的任务面板。
    */
   presetBiz?: { type: string; id: string; name?: string } | null;
+  /** 20261218：从会议中心跳转新建任务时预填标题（含会议名上下文） */
+  presetTitle?: string;
 }>();
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void; (e: 'saved', task: Task): void }>();
 
@@ -93,7 +96,9 @@ const BIZ_TYPE_OPTIONS = [
   { label: '商机', value: 'opportunity' },
   { label: '订单', value: 'order' },
   { label: '合同', value: 'contract' },
-  { label: '项目', value: 'project' }
+  { label: '项目', value: 'project' },
+  // 20261218：会议中心复用本表单新建任务，关联业务落 bizType=meeting + bizId=会议ID
+  { label: '会议', value: 'meeting' }
 ];
 
 /** 用户选择器确认结果（组件内部 UserItem 仅取 id/name 两字段，避免耦合其私有类型） */
@@ -104,6 +109,37 @@ interface PickedUser {
 
 const form = ref<TaskInput>({});
 const changeReason = ref('');
+
+/**
+ * 关联业务=会议时的会议候选（数据源同会议中心 db.meetings，含用户新建的会议）。
+ * 说明：collab_task.biz_id 后端是 Long，会议演示 ID（m01…）落不了库、只落 bizName；
+ * 故回显时先按 bizId 匹配，匹配不到再按会议标题反查，保证编辑态会议不丢。
+ */
+const meetingOptions = computed(() =>
+  db.meetings.map(m => ({ label: `${m.title} · ${m.date} ${m.start}`, value: m.id }))
+);
+
+/** 关联业务类型切换：清空上一类业务的 ID / 名称，避免残留到新类型（如 会议 → 客户） */
+function onBizTypeChange() {
+  form.value.bizId = undefined;
+  form.value.bizName = undefined;
+}
+
+/** 会议联动选择：同时写入业务 ID 与业务名称 */
+function onMeetingChange(id: string | null) {
+  const hit = db.meetings.find(m => m.id === id);
+  form.value.bizId = hit?.id;
+  form.value.bizName = hit?.title;
+}
+
+/** 会议回显兜底：bizId 匹配不到（如仅存了 bizName）时按会议标题反查补回 bizId */
+function restoreMeetingBiz() {
+  if (form.value.bizType !== 'meeting') return;
+  const hit = db.meetings.find(m => m.id === form.value.bizId) || db.meetings.find(m => m.title === form.value.bizName);
+  if (!hit) return;
+  form.value.bizId = hit.id;
+  form.value.bizName = hit.title;
+}
 
 /** id → 姓名映射：打开时由 fetchUsers 全量灌入，选择器确认时增量补充 */
 const nameMap = ref<Map<string, string>>(new Map());
@@ -378,6 +414,31 @@ async function loadProjectOptions() {
   projectOptions.value = (res.data || []).map(p => ({ label: p.projectName || '', value: String(p.projectId) }));
 }
 
+/** 新建表单初值：默认负责人=当前用户，并带入标题/父任务/日期/关联业务等预置项 */
+function buildNewTaskForm(): TaskInput {
+  const me = currentUserId.value;
+  if (me) nameMap.value.set(me, currentUserName.value);
+  return {
+    title: props.presetTitle || undefined,
+    priority: 2,
+    status: 'TODO',
+    tags: [],
+    participantIds: [],
+    ccIds: [],
+    goalIds: [],
+    projectIds: [],
+    assigneeId: me || undefined,
+    // 分解子任务时预置父任务，用户仍可在【父任务】下拉里改
+    parentId: props.presetParentId || undefined,
+    planStart: props.presetDates?.start || undefined,
+    planEnd: props.presetDates?.end || undefined,
+    // 从模块任务面板进入时带出关联业务，用户仍可改绑 / 清空
+    bizType: props.presetBiz?.type || undefined,
+    bizId: props.presetBiz?.id || undefined,
+    bizName: props.presetBiz?.name || undefined
+  };
+}
+
 /** 打开：重置表单 + 加载各类选项/已有附件 */
 watch(
   () => props.show,
@@ -394,6 +455,7 @@ watch(
     await loadNameMap();
     if (props.task) {
       form.value = { ...props.task };
+      restoreMeetingBiz();
       // 附件与关联关系并行取，减少弹框打开后的等待
       const [attRes, relRes] = await Promise.all([fetchTaskAttachments(props.task.id), fetchRelations(props.task.id)]);
       attachments.value = attRes.data || [];
@@ -407,26 +469,9 @@ watch(
       }
     } else {
       // 新建：默认负责人=当前用户（与后端「未手选回退创建人」一致，UI 即时可见）
-      const me = currentUserId.value;
-      if (me) nameMap.value.set(me, currentUserName.value);
-      form.value = {
-        priority: 2,
-        status: 'TODO',
-        tags: [],
-        participantIds: [],
-        ccIds: [],
-        goalIds: [],
-        projectIds: [],
-        assigneeId: me || undefined,
-        // 分解子任务时预置父任务，用户仍可在【父任务】下拉里改
-        parentId: props.presetParentId || undefined,
-        planStart: props.presetDates?.start || undefined,
-        planEnd: props.presetDates?.end || undefined,
-        // 从模块任务面板进入时带出关联业务，用户仍可改绑 / 清空
-        bizType: props.presetBiz?.type || undefined,
-        bizId: props.presetBiz?.id || undefined,
-        bizName: props.presetBiz?.name || undefined
-      };
+      form.value = buildNewTaskForm();
+      // 会议中心进来时 presetBiz 已带会议 ID，这里补齐 bizName（改名/未传名兜底）
+      restoreMeetingBiz();
     }
     await Promise.all([loadTaskOptions(), loadGoalOptions(), loadProjectOptions()]);
     // M3：自定义字段/标签字典/任务集/工作流（编辑态回填已选标签与字段值）
@@ -441,11 +486,9 @@ watch(
   }
 );
 
-/** 把暂存文件逐个上传到指定任务（新建/编辑共用） */
+/** 把暂存文件全部上传到指定任务（新建/编辑共用） */
 async function flushPendingFiles(taskId: string) {
-  for (const item of pendingFiles.value) {
-    await uploadTaskAttachment(taskId, item.file);
-  }
+  await Promise.all(pendingFiles.value.map(item => uploadTaskAttachment(taskId, item.file)));
   pendingFiles.value = [];
 }
 
@@ -696,19 +739,37 @@ async function save() {
               :options="BIZ_TYPE_OPTIONS"
               clearable
               placeholder="不关联任何模块"
+              @update:value="onBizTypeChange"
             />
           </NFormItem>
         </NGi>
-        <NGi>
-          <NFormItem label="业务ID">
-            <NInput v-model:value="form.bizId" clearable placeholder="客户 / 项目 / 合同等 ID" />
-          </NFormItem>
-        </NGi>
-        <NGi>
-          <NFormItem label="业务名称">
-            <NInput v-model:value="form.bizName" clearable placeholder="关联对象名称（展示用）" />
-          </NFormItem>
-        </NGi>
+        <!-- 20261218：关联业务=会议时不手填 ID，改为联动选择具体会议 -->
+        <template v-if="form.bizType === 'meeting'">
+          <NGi :span="2">
+            <NFormItem label="关联会议">
+              <NSelect
+                v-model:value="form.bizId"
+                :options="meetingOptions"
+                filterable
+                clearable
+                placeholder="选择要关联的会议"
+                @update:value="onMeetingChange"
+              />
+            </NFormItem>
+          </NGi>
+        </template>
+        <template v-else>
+          <NGi>
+            <NFormItem label="业务ID">
+              <NInput v-model:value="form.bizId" clearable placeholder="客户 / 项目 / 合同等 ID" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="业务名称">
+              <NInput v-model:value="form.bizName" clearable placeholder="关联对象名称（展示用）" />
+            </NFormItem>
+          </NGi>
+        </template>
 
         <NGi>
           <NFormItem label="标签">

@@ -48,7 +48,8 @@ export interface SystemGcMetric {
 
 export interface SystemOsMetric {
   processors: number;
-  loadAverage: number;
+  /** 系统负载均值；Windows 不支持时后端返回 null */
+  loadAverage: number | null;
   cpuLoadPercent: number;
   memoryTotalMb: number;
   memoryFreeMb: number;
@@ -96,61 +97,74 @@ function num(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/** 负载均值可能是 null / 负数（Windows 不支持），统一归一成 null 让页面显示 '-' */
+function loadAverageOf(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 function str(value: unknown, fallback = ''): string {
   return typeof value === 'string' && value.length > 0 ? value : fallback;
 }
 
 /** 把后端返回的钱字符串化数值统一成 number，页面侧就不再关心序列化细节 */
 function toSummary(raw: RawSummary): SystemSummary {
+  const pool: NonNullable<RawSummary['pool']> = raw.pool ?? {};
+  const db: NonNullable<RawSummary['db']> = raw.db ?? {};
+  const jvm: NonNullable<RawSummary['jvm']> = raw.jvm ?? {};
+  const threads: NonNullable<RawSummary['threads']> = raw.threads ?? {};
+  const gc: NonNullable<RawSummary['gc']> = raw.gc ?? {};
+  const os: NonNullable<RawSummary['os']> = raw.os ?? {};
   return {
     app: str(raw.app, 'FlowEngine'),
     timestamp: num(raw.timestamp),
     uptimeSeconds: num(raw.uptimeSeconds),
     javaVersion: str(raw.javaVersion, '-'),
     pool: {
-      type: str(raw.pool.type, 'unknown'),
-      poolName: str(raw.pool.poolName, '-'),
-      active: num(raw.pool.active),
-      idle: num(raw.pool.idle),
-      total: num(raw.pool.total),
-      max: num(raw.pool.max),
-      min: num(raw.pool.min),
-      pending: num(raw.pool.pending),
-      usagePercent: num(raw.pool.usagePercent)
+      type: str(pool.type, 'unknown'),
+      poolName: str(pool.poolName, '-'),
+      active: num(pool.active),
+      idle: num(pool.idle),
+      total: num(pool.total),
+      max: num(pool.max),
+      min: num(pool.min),
+      pending: num(pool.pending),
+      usagePercent: num(pool.usagePercent)
     },
     db: {
-      available: raw.db.available !== false,
-      reason: str(raw.db.reason, ''),
-      total: num(raw.db.total),
-      active: num(raw.db.active),
-      idle: num(raw.db.idle),
-      waiting: num(raw.db.waiting)
+      available: db.available !== false,
+      reason: str(db.reason, ''),
+      total: num(db.total),
+      active: num(db.active),
+      idle: num(db.idle),
+      waiting: num(db.waiting)
     },
     jvm: {
-      heapUsedMb: num(raw.jvm.heapUsedMb),
-      heapCommittedMb: num(raw.jvm.heapCommittedMb),
-      heapMaxMb: num(raw.jvm.heapMaxMb),
-      nonHeapUsedMb: num(raw.jvm.nonHeapUsedMb),
-      heapUsagePercent: num(raw.jvm.heapUsagePercent),
-      pendingFinalization: num(raw.jvm.pendingFinalization)
+      heapUsedMb: num(jvm.heapUsedMb),
+      heapCommittedMb: num(jvm.heapCommittedMb),
+      heapMaxMb: num(jvm.heapMaxMb),
+      nonHeapUsedMb: num(jvm.nonHeapUsedMb),
+      heapUsagePercent: num(jvm.heapUsagePercent),
+      pendingFinalization: num(jvm.pendingFinalization)
     },
     threads: {
-      live: num(raw.threads.live),
-      peak: num(raw.threads.peak),
-      daemon: num(raw.threads.daemon),
-      deadlocked: num(raw.threads.deadlocked)
+      live: num(threads.live),
+      peak: num(threads.peak),
+      daemon: num(threads.daemon),
+      deadlocked: num(threads.deadlocked)
     },
     gc: {
-      count: num(raw.gc.count),
-      timeMs: num(raw.gc.timeMs),
-      names: raw.gc.names ?? []
+      count: num(gc.count),
+      timeMs: num(gc.timeMs),
+      names: Array.isArray(gc.names) ? gc.names : []
     },
     os: {
-      processors: num(raw.os.processors),
-      loadAverage: num(raw.os.loadAverage),
-      cpuLoadPercent: num(raw.os.cpuLoadPercent),
-      memoryTotalMb: num(raw.os.memoryTotalMb),
-      memoryFreeMb: num(raw.os.memoryFreeMb)
+      processors: num(os.processors),
+      loadAverage: loadAverageOf(os.loadAverage),
+      cpuLoadPercent: os.cpuLoadPercent == null ? -1 : num(os.cpuLoadPercent),
+      memoryTotalMb: num(os.memoryTotalMb),
+      memoryFreeMb: num(os.memoryFreeMb)
     }
   };
 }
@@ -158,9 +172,10 @@ function toSummary(raw: RawSummary): SystemSummary {
 /**
  * 本项目运行态汇总。一次请求取全，避免多接口各自超时。
  * 数据来源：后端 JMX + HikariCP 池实例 + 一次 pg_stat_activity 查询。
+ * 20261219-chenweihua：轮询接口关闭全局错误 toast，由页面内联告警展示，避免后端短暂故障时反复弹窗。
  */
 export function getSystemSummary() {
-  return request.get<RawSummary>('/monitor/system/summary').then(result => {
+  return request.get<RawSummary>('/monitor/system/summary', { skipGlobalError: true }).then(result => {
     const data = result.data ? toSummary(result.data) : null;
     return { ...result, data };
   });

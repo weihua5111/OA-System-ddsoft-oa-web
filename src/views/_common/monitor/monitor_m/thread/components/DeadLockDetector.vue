@@ -7,13 +7,11 @@
  * 2. 可视化展示死锁线程和锁关系
  * 3. 显示死锁详细信息
  */
-import { computed, defineOptions, ref, watch } from 'vue';
-import { h, onMounted, onUnmounted } from 'vue';
+import { computed, defineOptions, h, onMounted, onUnmounted, ref } from 'vue';
 import { NAlert, NButton, NCard, NDataTable, NDivider, NEmpty, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { AlertCircleOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
-import type { ProjectType } from '@/service/api/monitor';
 import {
   type DeadLockResult,
   type DeadLockThread,
@@ -24,9 +22,8 @@ import {
 import * as echarts from '@/utils/echarts';
 
 // 生命周期
-const props = defineProps<{
-  project: ProjectType;
-  loading: boolean;
+defineProps<{
+  loading?: boolean;
 }>();
 
 defineOptions({ name: 'DeadLockDetector' });
@@ -58,27 +55,24 @@ function getClassShortName(className: string | undefined | null): string {
 async function detectDeadLock() {
   detectLoading.value = true;
   try {
-    const res = await fetchDeadLockDetection(props.project);
-    if (res) {
-      deadLockResult.value = res;
+    const res = await fetchDeadLockDetection();
+    if (res?.data) {
+      const d: any = res.data;
+      deadLockResult.value = {
+        hasDeadLock: Boolean(d.hasDeadLock),
+        deadLockThreads: Array.isArray(d.deadLockThreads) ? d.deadLockThreads : []
+      };
       message.success('死锁检测完成');
     } else {
-      useMockData();
+      deadLockResult.value = { hasDeadLock: false, deadLockThreads: [] };
+      if (res?.error) message.error('死锁检测失败');
     }
   } catch {
-    useMockData();
+    deadLockResult.value = { hasDeadLock: false, deadLockThreads: [] };
   } finally {
     detectLoading.value = false;
     updateChart();
   }
-}
-
-/** 使用模拟数据 */
-function useMockData() {
-  deadLockResult.value = {
-    hasDeadLock: false,
-    deadLockThreads: []
-  };
 }
 
 /** 初始化图表 */
@@ -93,9 +87,9 @@ function initChart() {
 function updateChart() {
   if (!chartInstance) return;
 
-  const { hasDeadLock, deadLockThreads } = deadLockResult.value;
+  const { hasDeadLock: deadlocked, deadLockThreads } = deadLockResult.value;
 
-  if (!hasDeadLock || deadLockThreads.length === 0) {
+  if (!deadlocked || deadLockThreads.length === 0) {
     chartInstance.setOption({
       title: {
         text: '死锁关系图',
@@ -133,7 +127,7 @@ function updateChart() {
   const links: echarts.EChartsOption[] = [];
 
   // 添加死锁线程节点
-  deadLockThreads.forEach((thread, index) => {
+  deadLockThreads.forEach(thread => {
     nodes.push({
       id: `thread_${thread.threadId}`,
       name: thread.threadName,
@@ -157,11 +151,11 @@ function updateChart() {
     });
 
     // 添加持有的锁节点
-    thread.lockedSynchronizers.forEach((lock, lockIndex) => {
+    (thread.lockedSynchronizers || []).forEach((lock, lockIndex) => {
       const holdLockId = `lock_hold_${thread.threadId}_${lockIndex}`;
       nodes.push({
         id: holdLockId,
-        name: lock.lockedClassName?.split('.').pop() || 'Lock',
+        name: (lock.lockedClassName || lock.className)?.split('.').pop() || 'Lock',
         category: 2,
         draggable: true,
         itemStyle: {
@@ -314,14 +308,6 @@ const columns: DataTableColumns<DeadLockThread> = [
   }
 ];
 
-// 监听
-watch(
-  () => props.project,
-  () => {
-    detectDeadLock();
-  }
-);
-
 // 初始化检测
 detectDeadLock();
 
@@ -411,7 +397,10 @@ onUnmounted(() => {
             持有锁
             <NTag type="primary" size="small" class="mx-1">
               {{
-                getClassShortName(deadLockResult.deadLockThreads[0]?.lockedSynchronizers[0]?.lockedClassName) || '未知'
+                getClassShortName(
+                  deadLockResult.deadLockThreads[0]?.lockedSynchronizers?.[0]?.lockedClassName ||
+                    deadLockResult.deadLockThreads[0]?.lockedSynchronizers?.[0]?.className
+                ) || '未知'
               }}
             </NTag>
             等待锁
@@ -427,7 +416,10 @@ onUnmounted(() => {
             持有锁
             <NTag type="primary" size="small" class="mx-1">
               {{
-                getClassShortName(deadLockResult.deadLockThreads[1]?.lockedSynchronizers[0]?.lockedClassName) || '未知'
+                getClassShortName(
+                  deadLockResult.deadLockThreads[1]?.lockedSynchronizers?.[0]?.lockedClassName ||
+                    deadLockResult.deadLockThreads[1]?.lockedSynchronizers?.[0]?.className
+                ) || '未知'
               }}
             </NTag>
             等待锁

@@ -20,7 +20,7 @@ import {
 import { deleteTask, fetchTaskPage, updateTask, updateTaskStatus } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, TaskStatus } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 
@@ -47,6 +47,48 @@ watch(() => store.version, load);
 
 const { can } = usePerms();
 
+/** 本次操作要流转到的目标态（延期无目标态，返回 null） */
+const opTarget = computed<TaskStatus | null>(() => {
+  if (opType.value === 'END') return 'DONE';
+  if (opType.value === 'VOID') return 'VOID';
+  if (opType.value === 'PAUSE') return 'PAUSED';
+  if (opType.value === 'START') return 'DOING';
+  if (opType.value === 'STATUS') return targetStatus.value;
+  return null;
+});
+
+/** 操作对象：单行操作取当前行，否则取勾选集合 */
+function opIds(): string[] {
+  return current.value ? [current.value.id] : checkedIds.value;
+}
+
+/** 只保留当前状态允许流转到目标态的任务（与后端状态机对齐，避免触发「非法状态流转」报错） */
+function allowedIds(ids: string[], target: TaskStatus): string[] {
+  return ids.filter(id => {
+    const t = tasks.value.find(x => x.id === id);
+    if (!t) return false;
+    return TASK_STATUS_NEXT[t.status].includes(target);
+  });
+}
+
+function opReason(): string | undefined {
+  if (reason.value) return reason.value;
+  if (opType.value === 'PAUSE') return '上级暂停';
+  if (opType.value === 'START') return '上级启动';
+  if (opType.value === 'STATUS') return '上级改状态';
+  return undefined;
+}
+
+/** 改状态选项：只列所选任务当前可流转到的目标态并集 */
+const statusOptions = computed(() => {
+  const reachable = new Set<TaskStatus>();
+  opIds().forEach(id => {
+    const t = tasks.value.find(x => x.id === id);
+    if (t) TASK_STATUS_NEXT[t.status].forEach(s => reachable.add(s));
+  });
+  return [...reachable].map(v => ({ label: TASK_STATUS_LABEL[v], value: v }));
+});
+
 function openOp(type: typeof opType.value, row?: Task) {
   if (!can('task:update')) {
     message.warning('无任务编辑权限');
@@ -55,39 +97,54 @@ function openOp(type: typeof opType.value, row?: Task) {
   current.value = row || null;
   opType.value = type;
   reason.value = '';
-  targetStatus.value = 'DONE';
+  targetStatus.value = statusOptions.value[0]?.value ?? 'DONE';
   delayDays.value = 3;
   showModal.value = true;
 }
 
 async function confirmOp() {
-  const ids = current.value ? [current.value.id] : checkedIds.value;
-  if (!ids.length) return message.warning('请选择任务');
-  if (['END', 'VOID'].includes(opType.value) && !reason.value.trim()) return message.warning('结束/作废需填写原因');
-  for (const id of ids) {
-    if (opType.value === 'END') await updateTaskStatus(id, 'DONE', reason.value);
-    else if (opType.value === 'VOID') await updateTaskStatus(id, 'VOID', reason.value);
-    else if (opType.value === 'PAUSE') await updateTaskStatus(id, 'PAUSED', reason.value || '上级暂停');
-    else if (opType.value === 'START') await updateTaskStatus(id, 'DOING', reason.value || '上级启动');
-    else if (opType.value === 'STATUS') await updateTaskStatus(id, targetStatus.value, reason.value || '上级改状态');
-    else {
-      // 批量延期：截止时间 + N 天
+  const ids = opIds();
+  if (!ids.length) {
+    message.warning('请选择任务');
+    return;
+  }
+  if (['END', 'VOID'].includes(opType.value) && !reason.value.trim()) {
+    message.warning('结束/作废需填写原因');
+    return;
+  }
+  const target = opTarget.value;
+  let done = ids.length;
+  if (target) {
+    const allowed = allowedIds(ids, target);
+    if (!allowed.length) {
+      message.warning(`所选任务当前状态均不能流转为「${TASK_STATUS_LABEL[target]}」`);
+      return;
+    }
+    if (allowed.length < ids.length) {
+      message.warning(`已跳过 ${ids.length - allowed.length} 个当前状态不支持该操作的任务`);
+    }
+    const why = opReason();
+    await Promise.all(allowed.map(id => updateTaskStatus(id, target, why)));
+    done = allowed.length;
+  } else {
+    // 批量延期：截止时间 + N 天
+    const delayJobs = ids.reduce<Promise<unknown>[]>((jobs, id) => {
       const t = tasks.value.find(x => x.id === id);
       if (t?.planEnd) {
         const d = new Date(t.planEnd);
         d.setDate(d.getDate() + delayDays.value);
-        await updateTask(id, { planEnd: d.toISOString().slice(0, 10) }, `上级批量延期 ${delayDays.value} 天`);
+        jobs.push(updateTask(id, { planEnd: d.toISOString().slice(0, 10) }, `上级批量延期 ${delayDays.value} 天`));
       }
-    }
+      return jobs;
+    }, []);
+    await Promise.all(delayJobs);
   }
-  message.success(`已对 ${ids.length} 个任务执行操作`);
+  message.success(`已对 ${done} 个任务执行操作`);
   showModal.value = false;
   checkedIds.value = [];
   store.bump();
   load();
 }
-
-const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
 
 const columns = computed(() => [
   { type: 'selection', width: 40 },
@@ -176,8 +233,12 @@ const columns = computed(() => [
     <template #header>
       <NSpace align="center" wrap>
         <span>管控操作（勾选后批量执行）</span>
-        <NButton v-if="can('task:batch')" size="small" type="success" secondary @click="openOp('END')">批量结束</NButton>
-        <NButton v-if="can('task:batch')" size="small" type="warning" secondary @click="openOp('PAUSE')">批量暂停</NButton>
+        <NButton v-if="can('task:batch')" size="small" type="success" secondary @click="openOp('END')">
+          批量结束
+        </NButton>
+        <NButton v-if="can('task:batch')" size="small" type="warning" secondary @click="openOp('PAUSE')">
+          批量暂停
+        </NButton>
         <NButton v-if="can('task:batch')" size="small" type="info" secondary @click="openOp('DELAY')">批量延期</NButton>
         <NButton v-if="can('task:batch')" size="small" secondary @click="openOp('STATUS')">批量改状态</NButton>
         <NTag size="small" :bordered="false">已选 {{ checkedIds.length }} 个</NTag>

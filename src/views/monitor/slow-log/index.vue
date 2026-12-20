@@ -30,14 +30,23 @@ import {
   NSpace,
   NSpin,
   NStatistic,
+  NTabPane,
+  NTabs,
   NTag,
   useMessage
 } from 'naive-ui';
 import type { SlowLogQuery, SlowLogRecord, SlowLogSummary, SlowLogType } from '@/service/api/monitor/slow';
-import { fetchSlowLogDetail, fetchSlowLogList, fetchSlowLogSummary } from '@/service/api/monitor/slow';
+import {
+  fetchSlowLogDetail,
+  fetchSlowLogList,
+  fetchSlowLogSelfCheck,
+  fetchSlowLogSummary
+} from '@/service/api/monitor/slow';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { useDownload } from '@/hooks/business/download';
+import EndpointTopPanel from './EndpointTopPanel.vue';
+import JvmPausePanel from './JvmPausePanel.vue';
 
 defineOptions({ name: 'MonitorSlowLog' });
 
@@ -58,18 +67,34 @@ const LOG_TYPE_OPTIONS = [
  * 默认展示全部时第一页几乎全是超时噪声，真正的慢接口被挤到后面，看不到。
  * 客户端超时仍然保留在「客户端超时」筛选项与汇总卡片里，随时可以切过去看。
  */
-const DEFAULT_LOG_TYPE: 'REQUEST' = 'REQUEST';
+const DEFAULT_LOG_TYPE = 'REQUEST' as const;
 
 /** 类型筛选（用 ALL 占位，避免把 null 塞给 NSelect 的选项值） */
 const logType = ref<'ALL' | SlowLogType>(DEFAULT_LOG_TYPE);
 
-/** 日期范围（毫秒时间戳数组） */
+/**
+ * 全局时间范围（毫秒时间戳数组）
+ * 20261219：页面顶部统一维护，汇总卡片、接口聚合、JVM 停顿与慢请求列表共用同一口径；
+ * 清空时 beginTime/endTime 不传，回到全量口径。
+ */
 const dateRange = ref<[number, number] | null>(null);
 
 function formatDateTime(timestamp: number) {
   const d = new Date(timestamp);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+const beginTime = computed(() =>
+  dateRange.value && dateRange.value.length === 2 ? formatDateTime(dateRange.value[0]) : null
+);
+const endTime = computed(() =>
+  dateRange.value && dateRange.value.length === 2 ? formatDateTime(dateRange.value[1]) : null
+);
+
+/** 时间范围 → 接口参数；未选择时两个字段都为 null，由 API 层省略不下发 */
+function currentTimeParams(): { beginTime: string | null; endTime: string | null } {
+  return { beginTime: beginTime.value, endTime: endTime.value };
 }
 
 const searchParams = ref<SlowLogQuery>({
@@ -82,17 +107,10 @@ const searchParams = ref<SlowLogQuery>({
   traceId: ''
 });
 
-/** 把日期范围与类型筛选并入查询参数（后端只认 yyyy-MM-dd HH:mm:ss 与 REQUEST/SQL） */
+/** 把全局时间范围与类型筛选并入查询参数（后端只认 yyyy-MM-dd HH:mm:ss 与 REQUEST/SQL） */
 function buildQuery(): SlowLogQuery {
-  const query: SlowLogQuery = { ...searchParams.value };
+  const query: SlowLogQuery = { ...searchParams.value, ...currentTimeParams() };
   query.logType = logType.value === 'ALL' ? null : logType.value;
-  if (dateRange.value && dateRange.value.length === 2) {
-    query.beginTime = formatDateTime(dateRange.value[0]);
-    query.endTime = formatDateTime(dateRange.value[1]);
-  } else {
-    query.beginTime = null;
-    query.endTime = null;
-  }
   return query;
 }
 
@@ -238,7 +256,7 @@ const summaryLoading = ref(false);
 
 async function loadSummary() {
   summaryLoading.value = true;
-  const { data: res, error } = await fetchSlowLogSummary();
+  const { data: res, error } = await fetchSlowLogSummary(currentTimeParams());
   summaryLoading.value = false;
   if (error || !res) return;
 
@@ -258,13 +276,85 @@ async function loadSummary() {
   };
 }
 
+/** 采集自检：队列丢弃计数 + 告警配置（后端未就绪/字段缺失时显示 '-'） */
+interface SelfCheckView {
+  droppedCount: number | null;
+  alertEnabled: boolean | null;
+  alertThresholdMs: number | null;
+}
+
+const selfCheck = ref<SelfCheckView>({ droppedCount: null, alertEnabled: null, alertThresholdMs: null });
+const selfCheckLoading = ref(false);
+
+const droppedCount = computed(() => selfCheck.value.droppedCount);
+const hasDropped = computed(() => (selfCheck.value.droppedCount ?? 0) > 0);
+const droppedCountText = computed(() => (droppedCount.value === null ? '-' : String(droppedCount.value)));
+const alertEnabledText = computed(() => {
+  if (selfCheck.value.alertEnabled === null) return '-';
+  return selfCheck.value.alertEnabled ? '已开启' : '已关闭';
+});
+const alertEnabledTagType = computed<'success' | 'warning' | 'default'>(() => {
+  if (selfCheck.value.alertEnabled === null) return 'default';
+  return selfCheck.value.alertEnabled ? 'success' : 'warning';
+});
+const alertThresholdText = computed(() =>
+  selfCheck.value.alertThresholdMs === null ? '-' : `${selfCheck.value.alertThresholdMs} ms`
+);
+
+function toFiniteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function toBooleanOrNull(value: unknown): boolean | null {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value !== 0;
+  if (typeof value === 'string') {
+    const text = value.trim().toLowerCase();
+    if (['true', '1', 'yes', 'on', 'enabled'].includes(text)) return true;
+    if (['false', '0', 'no', 'off', 'disabled'].includes(text)) return false;
+  }
+  return null;
+}
+
+async function loadSelfCheck() {
+  selfCheckLoading.value = true;
+  const { data: res, error } = await fetchSlowLogSelfCheck();
+  selfCheckLoading.value = false;
+  if (error || !res) return;
+  const raw = res as Record<string, unknown>;
+  selfCheck.value = {
+    droppedCount: toFiniteNumber(raw.droppedCount),
+    alertEnabled: toBooleanOrNull(raw.alertEnabled),
+    alertThresholdMs: toFiniteNumber(raw.alertThresholdMs)
+  };
+}
+
+/** 页签：列表 / 按接口聚合 / JVM 停顿 */
+type SlowLogTabKey = 'list' | 'top' | 'jvm';
+const TAB_OPTIONS: { key: SlowLogTabKey; label: string }[] = [
+  { key: 'list', label: '慢请求列表' },
+  { key: 'top', label: '按接口聚合' },
+  { key: 'jvm', label: 'JVM 停顿' }
+];
+const activeTab = ref<SlowLogTabKey>('list');
+
+function handleTabChange(value: string | number) {
+  if (value === 'list' || value === 'top' || value === 'jvm') activeTab.value = value;
+}
+
 /** 汇总卡片下钻：把卡片口径翻译成列表筛选条件，而不是另起一套弹窗数据 */
 type SummaryKey = 'total' | 'max' | 'request' | 'sql' | 'noSql' | 'clientTimeout';
 const summaryActive = ref<SummaryKey | null>(null);
 
-function clearQueryFilters() {
+/**
+ * 清空列表筛选条件。
+ * keepTimeRange=true 时保留全局时间范围（卡片下钻 / 聚合下钻必须与汇总口径一致）。
+ */
+function clearQueryFilters(options?: { keepTimeRange?: boolean }) {
   const pageSize = searchParams.value.pageSize || 10;
-  dateRange.value = null;
+  if (!options?.keepTimeRange) dateRange.value = null;
   logType.value = DEFAULT_LOG_TYPE;
   searchParams.value = {
     pageNum: 1,
@@ -277,8 +367,21 @@ function clearQueryFilters() {
   };
 }
 
+/** 全局时间范围切换：重置分页并重新拉取汇总与列表（聚合 / JVM 面板通过 props 变化自行刷新） */
+function reloadAll() {
+  searchParams.value.pageNum = 1;
+  getDataByPage();
+  loadSummary();
+}
+
+function handleDateRangeChange(value: number | [number, number] | null) {
+  dateRange.value = Array.isArray(value) ? [value[0], value[1]] : null;
+  summaryActive.value = null;
+  reloadAll();
+}
+
 function drillSummary(key: SummaryKey) {
-  clearQueryFilters();
+  clearQueryFilters({ keepTimeRange: true });
   summaryActive.value = key;
 
   if (key === 'total') {
@@ -298,6 +401,16 @@ function drillSummary(key: SummaryKey) {
     logType.value = 'CLIENT_TIMEOUT';
   }
 
+  getDataByPage();
+  nextTick(() => document.getElementById('slow-log-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+/** 按接口聚合行下钻：把 uri 作为 keyword 带入慢请求列表并切回列表页签 */
+function handleEndpointDrill(uri: string) {
+  summaryActive.value = null;
+  clearQueryFilters({ keepTimeRange: true });
+  searchParams.value.keyword = uri;
+  activeTab.value = 'list';
   getDataByPage();
   nextTick(() => document.getElementById('slow-log-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
@@ -333,10 +446,10 @@ function handleSearch() {
 
 function handleReset() {
   summaryActive.value = null;
+  // 重置同时清空全局时间范围，回到全量口径
   clearQueryFilters();
   searchParams.value.minMs = 1000;
-  getDataByPage();
-  loadSummary();
+  reloadAll();
 }
 
 /** 导出：POST 表单参数，文件名优先取后端 Download-Filename 头，这里给个兜底名 */
@@ -350,11 +463,49 @@ function handleExport() {
 onMounted(() => {
   getData();
   loadSummary();
+  loadSelfCheck();
 });
 </script>
 
 <template>
   <div class="flex-col-stretch gap-16px overflow-hidden">
+    <!-- 全局时间范围 + 采集自检：汇总卡片 / 接口聚合 / JVM 停顿 / 慢请求列表共用同一时间范围 -->
+    <NCard :bordered="false" size="small">
+      <div class="flex flex-wrap items-center justify-between gap-12px">
+        <div class="flex flex-wrap items-center gap-8px">
+          <span class="text-13px font-medium">时间范围</span>
+          <NDatePicker
+            :value="dateRange"
+            type="datetimerange"
+            clearable
+            class="w-360px"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            @update:value="handleDateRangeChange"
+          />
+          <span class="text-12px opacity-60">作用于汇总卡片、列表、接口聚合与 JVM 停顿；清空为全量口径</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-8px">
+          <span class="text-12px opacity-60">采集自检</span>
+          <NTag :type="hasDropped ? 'error' : 'default'" size="small" :bordered="false">
+            队列丢弃 {{ droppedCountText }}
+          </NTag>
+          <NTag :type="alertEnabledTagType" size="small" :bordered="false">慢请求告警 {{ alertEnabledText }}</NTag>
+          <NTag size="small" :bordered="false">告警阈值 {{ alertThresholdText }}</NTag>
+          <NButton size="tiny" quaternary :loading="selfCheckLoading" @click="loadSelfCheck">刷新自检</NButton>
+        </div>
+      </div>
+      <NAlert
+        v-if="hasDropped"
+        class="mt-8px"
+        type="error"
+        :bordered="false"
+        :title="`慢日志队列已丢弃 ${droppedCountText} 条`"
+      >
+        采集队列溢出，当前统计与列表可能缺少部分慢请求记录，请检查后端采集队列容量或消费速度。
+      </NAlert>
+    </NCard>
+
     <!-- 汇总卡片：先给结论，再给明细 -->
     <NCard :bordered="false" size="small">
       <NSpin :show="summaryLoading">
@@ -447,16 +598,6 @@ onMounted(() => {
         <NFormItem label="traceId">
           <NInput v-model:value="searchParams.traceId" placeholder="精确匹配" clearable class="w-180px" />
         </NFormItem>
-        <NFormItem label="时间范围">
-          <NDatePicker
-            v-model:value="dateRange"
-            type="datetimerange"
-            clearable
-            class="w-360px"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-          />
-        </NFormItem>
         <NFormItem>
           <NSpace>
             <NButton type="primary" @click="handleSearch">
@@ -472,16 +613,18 @@ onMounted(() => {
       </NForm>
     </NCard>
 
-    <!-- 列表：默认按总耗时倒序（服务端排序） -->
+    <!-- 页签：慢请求列表（默认，按总耗时倒序）/ 按接口聚合 / JVM 停顿 -->
     <NCard id="slow-log-list" :bordered="false" size="small" class="flex-1-hidden">
       <template #header>
-        <div class="flex items-center gap-8px">
-          <span class="font-medium">慢请求列表</span>
-          <span class="text-12px opacity-60">按总耗时倒序，最慢的在最上面</span>
-        </div>
+        <!-- 标签文字必须走 #tab 插槽，仅传 :tab 会渲染成空白 -->
+        <NTabs :value="activeTab" type="line" size="small" class="slow-log-tabs" @update:value="handleTabChange">
+          <NTabPane v-for="tabItem in TAB_OPTIONS" :key="tabItem.key" :name="tabItem.key">
+            <template #tab>{{ tabItem.label }}</template>
+          </NTabPane>
+        </NTabs>
       </template>
       <template #header-extra>
-        <NSpace>
+        <NSpace v-if="activeTab === 'list'">
           <NButton size="small" :loading="loading" @click="getData">
             <Icon class="mr-4px" icon="material-symbols:refresh" />
             刷新
@@ -493,17 +636,28 @@ onMounted(() => {
         </NSpace>
       </template>
 
-      <NDataTable
-        :columns="columns"
-        :data="data"
-        :flex-height="!appStore.isMobile"
-        :loading="loading"
-        :pagination="mobilePagination"
-        :remote="true"
-        :row-key="(row: SlowLogRecord) => row.id ?? row.traceId ?? ''"
-        :scroll-x="scrollX"
-        class="sm:h-full"
+      <div v-if="activeTab === 'list'" class="slow-log-list-pane">
+        <div class="list-toolbar text-12px opacity-60">慢请求列表：按总耗时倒序，最慢的在最上面</div>
+        <div class="list-table">
+          <NDataTable
+            :columns="columns"
+            :data="data"
+            :flex-height="!appStore.isMobile"
+            :loading="loading"
+            :pagination="mobilePagination"
+            :remote="true"
+            :row-key="(row: SlowLogRecord) => row.id ?? row.traceId ?? ''"
+            :scroll-x="scrollX"
+          />
+        </div>
+      </div>
+      <EndpointTopPanel
+        v-else-if="activeTab === 'top'"
+        :begin-time="beginTime"
+        :end-time="endTime"
+        @drill="handleEndpointDrill"
       />
+      <JvmPausePanel v-else-if="activeTab === 'jvm'" :begin-time="beginTime" :end-time="endTime" />
     </NCard>
 
     <!-- 详情抽屉：根因 + 三段耗时 + SQL 明细 -->
@@ -597,6 +751,39 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/*
+ * 页签放在卡片头部，只借用页签条，内容在下方按 activeTab 单独渲染。
+ * Naive 的 .n-tabs 根节点默认 width:100%，会把同一行的工具条挤成 0 宽，这里改成按内容宽度。
+ */
+.slow-log-tabs {
+  flex: none;
+  width: auto;
+}
+
+.slow-log-list-pane {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-toolbar {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.list-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-table :deep(.n-data-table) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .summary-card {
   padding: 8px 12px;
   border-radius: 8px;

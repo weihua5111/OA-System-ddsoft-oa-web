@@ -10,7 +10,7 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { computed, h, onMounted, onUnmounted, ref } from 'vue';
+import { computed, h, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   NAlert,
@@ -222,6 +222,7 @@ async function handleForceLogout(tokenId: string | undefined) {
 }
 
 // 登录日志部分
+const loginError = ref<string | null>(null);
 const loginSearchParams = ref<Api.Monitor.LoginInforSearchParams>({
   pageNum: 1,
   pageSize: 10,
@@ -230,6 +231,8 @@ const loginSearchParams = ref<Api.Monitor.LoginInforSearchParams>({
   status: null,
   params: {}
 });
+
+const loginPaginationRef = ref<{ itemCount: number } | null>(null);
 
 const {
   columns: loginColumns,
@@ -241,8 +244,20 @@ const {
   mobilePagination: loginMobilePagination,
   scrollX: loginScrollX
 } = useNaivePaginatedTable({
-  api: () => fetchGetLoginInforList(loginSearchParams.value),
-  transform: response => defaultTransform(response),
+  api: async () => {
+    const res = await fetchGetLoginInforList(loginSearchParams.value);
+    if (res?.error) {
+      loginError.value = String((res.error as any)?.message || '获取登录日志失败');
+    } else {
+      loginError.value = null;
+    }
+    return res;
+  },
+  transform: response => {
+    const result = defaultTransform(response);
+    loginPaginationRef.value = result;
+    return result;
+  },
   onPaginationParamsChange: params => {
     loginSearchParams.value.pageNum = params.page;
     loginSearchParams.value.pageSize = params.pageSize;
@@ -417,7 +432,7 @@ async function handleUnlockLoginInfor(username: string) {
 
 // 统计数据
 const onlineCount = computed(() => onlineData.value?.length || 0);
-const loginCount = computed(() => loginData.value?.total || 0);
+const loginCount = computed(() => loginPaginationRef.value?.itemCount || loginData.value?.length || 0);
 
 // WebSocket 监控部分
 const wsLoading = ref(false);
@@ -565,7 +580,24 @@ function handleWsCleanup() {
 onMounted(() => {
   loadWsStats();
   startWsAutoRefresh();
+  // 直接以 ?tab=login 落地时，setup 阶段的首次请求可能早于 token 就绪，页签可见后补拉一次
+  if (activeTab.value === 'login') {
+    loginGetDataByPage(1);
+  }
 });
+
+// 支持从其他入口带 query 切换页签
+watch(
+  () => route.query.tab,
+  tab => {
+    const next = tab === 'login' ? 'login' : 'online';
+    if (next !== activeTab.value) {
+      activeTab.value = next;
+      if (next === 'login') loginGetDataByPage(1);
+      else onlineGetData();
+    }
+  }
+);
 
 onUnmounted(() => {
   stopWsAutoRefresh();
@@ -660,12 +692,12 @@ onUnmounted(() => {
                   </template>
                 </TableHeaderOperation>
               </template>
+              <NAlert v-if="loginError" type="warning" class="mb-4" :title="loginError" />
               <NDataTable
                 v-model:checked-row-keys="checkedRowKeys"
                 :columns="loginColumns"
                 :data="loginData"
                 size="small"
-                :flex-height="!appStore.isMobile"
                 :scroll-x="loginScrollX"
                 :loading="loginLoading"
                 remote

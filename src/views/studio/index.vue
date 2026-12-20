@@ -20,7 +20,7 @@
  *      20261002-chenweihua
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 // 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
@@ -30,8 +30,9 @@ import { notify } from './core/toast';
 import { coverArtFor } from './core/coverArt';
 import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
-import { STUDIO_TITLE, studioEditorPath } from './route';
+import { studioEditorPath } from './route';
 import ConfirmDialog from './components/ConfirmDialog.vue';
+import HomeHeroArt from './components/HomeHeroArt.vue';
 import ToastHost from './components/ToastHost.vue';
 import { usePrefsStore } from './stores';
 // 20261022-chenweihua：列表页此前完全没有订阅深浅色来源，
@@ -54,6 +55,104 @@ const PAGE_SIZE = 24;
 const SEARCH_DEBOUNCE_MS = 300;
 /** 骨架屏张数。铺满常见桌面首屏即可 —— 铺满整页反而让等待显得更长 */
 const SKELETON_COUNT = 8;
+
+/** 模板市场分类。value 与模板的 category 对应，all 表示不过滤 */
+const TEMPLATE_CATEGORIES = [
+  { value: 'all', label: '全部' },
+  { value: '产品研发', label: '产品研发' },
+  { value: '市场运营', label: '市场运营' },
+  { value: '团队管理', label: '团队管理' },
+  { value: '质量测试', label: '质量测试' }
+] as const;
+
+type TemplateCategory = Exclude<(typeof TEMPLATE_CATEGORIES)[number]['value'], 'all'>;
+
+interface StudioTemplateItem {
+  id: string;
+  title: string;
+  description: string;
+  /** UnoCSS 图标类名，写成完整字面量才能被扫描生成样式 */
+  icon: string;
+  category: TemplateCategory;
+  usage: string;
+}
+
+/** 模板市场内置模板（纯展示；点击后预填新建表单，走正常的新建项目流程） */
+const STUDIO_TEMPLATES: StudioTemplateItem[] = [
+  {
+    id: '1',
+    title: '产品需求全流程',
+    description: '从需求规划、PRD到研发测试验收',
+    icon: 'i-lucide-file-text',
+    category: '产品研发',
+    usage: '2.4k'
+  },
+  {
+    id: '2',
+    title: '市场调研与竞品分析',
+    description: '深度调研、竞品拆解、报告评审',
+    icon: 'i-lucide-chart-column',
+    category: '市场运营',
+    usage: '1.8k'
+  },
+  {
+    id: '3',
+    title: '团队知识库',
+    description: '持续沉淀SOP、经验和FAQ',
+    icon: 'i-lucide-book-open',
+    category: '团队管理',
+    usage: '3.1k'
+  },
+  {
+    id: '4',
+    title: '项目交付',
+    description: '管理客户需求、计划、风险和周报',
+    icon: 'i-lucide-folder',
+    category: '团队管理',
+    usage: '1.5k'
+  },
+  {
+    id: '5',
+    title: 'Bug跟踪/测试验收',
+    description: '持续跟踪Bug，统一测试用例和验收结论',
+    icon: 'i-lucide-bug',
+    category: '质量测试',
+    usage: '2.0k'
+  },
+  {
+    id: '6',
+    title: '营销活动策划',
+    description: '活动方案、排期执行与效果复盘',
+    icon: 'i-lucide-megaphone',
+    category: '市场运营',
+    usage: '1.2k'
+  },
+  {
+    id: '7',
+    title: '敏捷迭代管理',
+    description: 'Sprint规划、站会看板与迭代复盘',
+    icon: 'i-lucide-refresh-cw',
+    category: '产品研发',
+    usage: '2.7k'
+  },
+  {
+    id: '8',
+    title: '客户关系管理',
+    description: '客户跟进、商机转化与合同管理',
+    icon: 'i-lucide-users',
+    category: '团队管理',
+    usage: '986'
+  }
+];
+
+const activeTemplateCategory = ref<string>('all');
+const visibleTemplates = computed(() =>
+  activeTemplateCategory.value === 'all'
+    ? STUDIO_TEMPLATES
+    : STUDIO_TEMPLATES.filter(tpl => tpl.category === activeTemplateCategory.value)
+);
+
+const createInputRef = ref<HTMLInputElement | null>(null);
 
 // 列表状态
 
@@ -160,9 +259,22 @@ function openProject(record: StudioProjectRecord) {
 
 // 新建
 
-function openCreateForm() {
+function openCreateForm(templateTitle?: string) {
   creating.value = true;
-  newName.value = `未命名项目 ${new Date().toLocaleDateString()}`;
+  newName.value = templateTitle || `未命名项目 ${new Date().toLocaleDateString()}`;
+  // 等表单渲染出来再把焦点放到名称输入框，用户可以直接改名或回车创建
+  nextTick(() => {
+    const input = createInputRef.value;
+    if (!input) return;
+    input.focus();
+    input.select();
+    input.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  });
+}
+
+/** 点击模板：预填模板名并聚焦新建表单，由用户确认后再创建，不静默落库 */
+function useTemplate(tpl: StudioTemplateItem) {
+  openCreateForm(tpl.title);
 }
 
 function cancelCreate() {
@@ -290,148 +402,219 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="studio-home" :data-theme="resolvedTheme">
-    <header class="studio-home__bar">
-      <div class="studio-home__brand">
-        <span class="studio-home__logo i-lucide-pen-tool" />
-        <span class="studio-home__title">{{ STUDIO_TITLE }}</span>
-      </div>
-
-      <div class="studio-home__filters">
-        <label class="studio-home__search">
-          <span class="i-lucide-search" />
-          <input v-model="keyword" type="search" placeholder="搜索项目名称" @input="handleKeywordInput" />
-        </label>
-
-        <button class="studio-text-btn" :class="{ 'is-active': starredOnly }" type="button" @click="toggleStarredOnly">
-          只看收藏
-        </button>
-      </div>
-
-      <button v-if="!creating" class="studio-text-btn is-primary" type="button" @click="openCreateForm">
-        <span class="i-lucide-plus" />
-        新建项目
-      </button>
-    </header>
-
-    <form v-if="creating" class="studio-home__create" @submit.prevent="submitCreate">
-      <input v-model="newName" class="studio-home__create-name" type="text" placeholder="项目名称" />
-      <button class="studio-text-btn is-primary" type="submit" :disabled="submitting || !newName.trim()">
-        {{ submitting ? '创建中…' : '创建' }}
-      </button>
-      <button class="studio-text-btn" type="button" @click="cancelCreate">取消</button>
-    </form>
-
-    <!-- 20261009-chenweihua：偏好同步已改为强制后台优先，不再弹窗让用户选择 -->
-    <p v-if="errorText" class="studio-home__error">
-      <span class="i-lucide-triangle-alert" />
-      {{ errorText }}
-    </p>
-
-    <!-- 状态播报只播报状态本身；列表区不挂 aria-live，否则 24 张卡片名会被逐条念出来 -->
-    <p class="studio-sr-only" role="status" aria-live="polite">
-      {{ statusText }}
-    </p>
-
-    <div class="studio-home__list">
-      <!--
-      三态互斥：骨架 / 空 / 有数据。骨架屏原先没有，加载中只留一行「加载中…」，
-      首屏除那行字以外全是空的；编辑器那边早有 .studio-canvas__skeleton，
-      这里沿用同一套呼吸动效。骨架是纯装饰，状态播报交给上面的 sr-only。
-    -->
-      <ul v-if="loading" class="studio-home__grid" aria-hidden="true">
-        <li v-for="n in SKELETON_COUNT" :key="`skeleton-${n}`" class="studio-card studio-card--skeleton">
-          <span class="studio-card__cover" />
-          <div class="studio-card__meta">
-            <span class="studio-skeleton-line is-long" />
-          </div>
-          <div class="studio-card__foot">
-            <span class="studio-skeleton-line is-mid" />
-          </div>
-        </li>
-      </ul>
-
-      <!--
-      空态直接给出口按钮。原先只有一句「点右上角新建一个」让人自己找按钮，
-      筛选后为空更是只剩一句冷冰冰的话。
-    -->
-      <div v-else-if="isEmpty" class="studio-home__empty">
-        <p class="studio-home__empty-title">
-          {{ filtered ? '没有符合条件的项目' : '还没有项目' }}
-        </p>
-        <p class="studio-home__empty-sub">
-          {{ filtered ? '换个关键词，或先清掉筛选条件' : '新建一个项目开始设计' }}
-        </p>
-        <button v-if="filtered" class="studio-text-btn" type="button" @click="resetFilters">清空筛选</button>
-        <button v-else class="studio-text-btn is-primary" type="button" @click="openCreateForm">
-          <span class="i-lucide-plus" />
-          新建项目
-        </button>
-      </div>
-
-      <ul v-else class="studio-home__grid">
-        <li v-for="record in records" :key="record.id" class="studio-card">
-          <!--
-          封面与标题合成一个按钮：原先整张卡只有这两块可点，时间、页数、卡片留白
-          全是死区，点了没反应很容易被当成卡了。收藏/删除留在 footer，是独立操作。
-          button 内只有 img/span，没有嵌套交互元素。
-        -->
-          <button
-            class="studio-card__body"
-            type="button"
-            :aria-label="`打开项目「${record.projectName}」`"
-            @click="openProject(record)"
-          >
-            <span class="studio-card__cover">
-              <!--
-              coverUrl 有值就用真封面 —— 编辑器显式保存成功后会把画布渲成图上传并落库
-              （core/coverCapture.ts + useDocumentSession.persistProjectCover）；
-              尚未生成过封面的项目按 id 取一张固定占位图，避免一排卡片全是空的
-            -->
-              <img :src="record.coverUrl || coverArtFor(record.id)" alt="" />
-            </span>
-            <span class="studio-card__meta">
-              <span class="studio-card__name">{{ record.projectName }}</span>
-              <span class="studio-card__pages">{{ record.pageCount }} 页</span>
-            </span>
+    <div class="studio-home__container">
+      <!-- Hero 区 -->
+      <section class="studio-home__hero">
+        <div class="studio-home__hero-left">
+          <h1 class="studio-home__hero-title">项目</h1>
+          <p class="studio-home__hero-subtitle">多人协同，打造超级团队</p>
+          <button v-if="!creating" class="studio-home__cta" type="button" @click="openCreateForm()">
+            <span class="studio-home__cta-icon i-lucide-plus" aria-hidden="true" />
+            新建项目
           </button>
+        </div>
+        <div class="studio-home__hero-art" aria-hidden="true">
+          <HomeHeroArt />
+        </div>
+      </section>
 
-          <div class="studio-card__foot">
-            <span class="studio-card__time">{{ formatCellTime(record.updateTime) }}</span>
+      <!-- 新建项目：内联表单，省掉一层遮罩与焦点管理 -->
+      <form v-if="creating" class="studio-home__create" @submit.prevent="submitCreate">
+        <label class="studio-home__create-label" for="studio-home-create-name">新建项目</label>
+        <input
+          id="studio-home-create-name"
+          ref="createInputRef"
+          v-model="newName"
+          class="studio-home__create-name"
+          type="text"
+          placeholder="项目名称"
+        />
+        <button class="studio-home__btn is-primary" type="submit" :disabled="submitting || !newName.trim()">
+          {{ submitting ? '创建中…' : '创建' }}
+        </button>
+        <button class="studio-home__btn" type="button" @click="cancelCreate">取消</button>
+      </form>
+
+      <!-- 20261009-chenweihua：偏好同步已改为强制后台优先，不再弹窗让用户选择 -->
+      <p v-if="errorText" class="studio-home__error" role="alert">
+        <span class="studio-home__error-icon i-lucide-circle-alert" aria-hidden="true" />
+        {{ errorText }}
+      </p>
+
+      <!-- 状态播报只播报状态本身；列表区不挂 aria-live，否则 24 张卡片名会被逐条念出来 -->
+      <p class="studio-sr-only" role="status" aria-live="polite">
+        {{ statusText }}
+      </p>
+
+      <!-- 我的项目 -->
+      <section class="studio-home__section studio-home__projects">
+        <div class="studio-home__section-head">
+          <h2 class="studio-home__section-title">我的项目</h2>
+          <div class="studio-home__tools">
+            <label class="studio-home__search">
+              <span class="studio-home__search-icon i-lucide-search" aria-hidden="true" />
+              <input v-model="keyword" type="search" placeholder="搜索项目" @input="handleKeywordInput" />
+            </label>
 
             <button
-              class="studio-icon-btn"
-              :class="{ 'is-active': record.starred === '1' }"
+              class="studio-home__star-toggle"
+              :class="{ 'is-active': starredOnly }"
               type="button"
-              :title="record.starred === '1' ? '取消收藏' : '收藏'"
-              @click="toggleStar(record)"
+              :aria-pressed="starredOnly"
+              @click="toggleStarredOnly"
             >
-              <span class="i-lucide-star" />
-            </button>
-
-            <!-- 删除是危险动作：hover 时转红，和收藏区分开，不靠读 title 才知道会删东西 -->
-            <button
-              class="studio-icon-btn studio-icon-btn--danger"
-              type="button"
-              :title="`删除「${record.projectName}」`"
-              @click="openDeleteConfirm(record)"
-            >
-              <span class="i-lucide-trash-2" />
+              只看收藏
             </button>
           </div>
-        </li>
-      </ul>
-    </div>
+        </div>
 
-    <footer class="studio-home__pager">
-      <span>共 {{ total }} 个项目 · 按最近更新排序</span>
-      <span class="studio-home__pager-actions">
-        <button class="studio-text-btn" type="button" :disabled="pageNum <= 1" @click="goPrevPage">上一页</button>
-        <span class="studio-home__pager-index">{{ pageNum }} / {{ pageCount }}</span>
-        <button class="studio-text-btn" type="button" :disabled="pageNum >= pageCount" @click="goNextPage">
-          下一页
-        </button>
-      </span>
-    </footer>
+        <div class="studio-home__projects-body">
+          <!--
+            三态互斥：骨架 / 空 / 有数据。骨架屏沿用编辑器画布的呼吸动效，
+            纯装饰，状态播报交给上面的 sr-only。
+          -->
+          <ul v-if="loading" class="studio-home__grid" aria-hidden="true">
+            <li v-for="n in SKELETON_COUNT" :key="`skeleton-${n}`" class="studio-card studio-card--skeleton">
+              <span class="studio-card__cover" />
+              <div class="studio-card__meta">
+                <span class="studio-skeleton-line is-long" />
+              </div>
+              <div class="studio-card__foot">
+                <span class="studio-skeleton-line is-mid" />
+              </div>
+            </li>
+          </ul>
+
+          <!-- 空态直接给出口按钮：无需自己找新建入口，筛选后为空给清空筛选 -->
+          <div v-else-if="isEmpty" class="studio-home__empty">
+            <div class="studio-home__empty-icon">
+              <span class="i-lucide-folder" aria-hidden="true" />
+            </div>
+            <p class="studio-home__empty-title">
+              {{ filtered ? '没有符合条件的项目' : '还没有项目' }}
+            </p>
+            <p class="studio-home__empty-sub">
+              {{ filtered ? '换个关键词，或先清掉筛选条件' : '创建你的第一个项目，共享团队上下文，让成员与AI协同共创' }}
+            </p>
+            <button v-if="filtered" class="studio-home__btn" type="button" @click="resetFilters">清空筛选</button>
+            <button v-else class="studio-home__btn is-primary" type="button" @click="openCreateForm()">
+              <span class="studio-home__btn-icon i-lucide-plus" aria-hidden="true" />
+              新建项目
+            </button>
+          </div>
+
+          <ul v-else class="studio-home__grid">
+            <li v-for="record in records" :key="record.id" class="studio-card">
+              <!-- 封面与标题合成一个按钮；收藏/删除留在 footer，是独立操作 -->
+              <button
+                class="studio-card__body"
+                type="button"
+                :aria-label="`打开项目「${record.projectName}」`"
+                @click="openProject(record)"
+              >
+                <span class="studio-card__cover">
+                  <!--
+                  coverUrl 有值就用真封面；尚未生成过封面的项目按 id 取一张固定占位图，
+                  避免一排卡片全是空的
+                -->
+                  <img :src="record.coverUrl || coverArtFor(record.id)" alt="" />
+                </span>
+                <span class="studio-card__meta">
+                  <span class="studio-card__name">{{ record.projectName }}</span>
+                  <span class="studio-card__pages">{{ record.pageCount }} 页</span>
+                </span>
+              </button>
+
+              <div class="studio-card__foot">
+                <span class="studio-card__time">{{ formatCellTime(record.updateTime) }}</span>
+
+                <button
+                  class="studio-icon-btn"
+                  :class="{ 'is-active': record.starred === '1' }"
+                  type="button"
+                  :title="record.starred === '1' ? '取消收藏' : '收藏'"
+                  @click="toggleStar(record)"
+                >
+                  <span class="i-lucide-star" aria-hidden="true" />
+                </button>
+
+                <!-- 删除是危险动作：hover 时转红，和收藏区分开 -->
+                <button
+                  class="studio-icon-btn studio-icon-btn--danger"
+                  type="button"
+                  :title="`删除「${record.projectName}」`"
+                  @click="openDeleteConfirm(record)"
+                >
+                  <span class="i-lucide-trash-2" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <footer v-if="!loading && total > 0" class="studio-home__pager">
+          <span>共 {{ total }} 个项目 · 按最近更新排序</span>
+          <span class="studio-home__pager-actions">
+            <button class="studio-home__pager-btn" type="button" :disabled="pageNum <= 1" @click="goPrevPage">
+              上一页
+            </button>
+            <span class="studio-home__pager-index">{{ pageNum }} / {{ pageCount }}</span>
+            <button class="studio-home__pager-btn" type="button" :disabled="pageNum >= pageCount" @click="goNextPage">
+              下一页
+            </button>
+          </span>
+        </footer>
+      </section>
+
+      <!-- 模板市场 -->
+      <section class="studio-home__section studio-home__templates">
+        <div class="studio-home__market-head">
+          <h2 class="studio-home__section-title">模板市场</h2>
+          <p class="studio-home__section-sub">精选团队协作模板，一键复用快速启动项目</p>
+        </div>
+
+        <div class="studio-home__tabs" role="tablist" aria-label="模板分类">
+          <button
+            v-for="cat in TEMPLATE_CATEGORIES"
+            :key="cat.value"
+            class="studio-home__tab"
+            :class="{ 'is-active': activeTemplateCategory === cat.value }"
+            type="button"
+            role="tab"
+            :aria-selected="activeTemplateCategory === cat.value"
+            @click="activeTemplateCategory = cat.value"
+          >
+            {{ cat.label }}
+          </button>
+        </div>
+
+        <ul v-if="visibleTemplates.length" class="studio-home__tpl-grid">
+          <li v-for="tpl in visibleTemplates" :key="tpl.id" class="studio-tpl-item">
+            <button
+              class="studio-tpl"
+              type="button"
+              :aria-label="`使用模板「${tpl.title}」新建项目`"
+              @click="useTemplate(tpl)"
+            >
+              <span class="studio-tpl__main">
+                <span class="studio-tpl__icon">
+                  <span :class="tpl.icon" aria-hidden="true" />
+                </span>
+                <span class="studio-tpl__info">
+                  <span class="studio-tpl__title">{{ tpl.title }}</span>
+                  <span class="studio-tpl__desc">{{ tpl.description }}</span>
+                </span>
+              </span>
+              <span class="studio-tpl__foot">
+                <span class="studio-tpl__tag">{{ tpl.category }}</span>
+                <span class="studio-tpl__usage">{{ tpl.usage }} 人使用</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <p v-else class="studio-home__market-empty">该分类下暂无模板</p>
+      </section>
+    </div>
 
     <!-- 删除确认：改成弹窗，不再用卡片内「再点一次」的隐式确认 -->
     <ConfirmDialog

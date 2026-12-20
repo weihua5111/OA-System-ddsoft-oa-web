@@ -8,9 +8,8 @@
  * 3. 导出线程dump
  * 4. 查看完整dump文本
  */
-import { computed, defineOptions, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import {
-  NAlert,
   NButton,
   NCard,
   NCollapse,
@@ -26,7 +25,6 @@ import {
 } from 'naive-ui';
 import type { NTagType } from 'naive-ui';
 import { CopyOutline, DownloadOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
-import type { ProjectType } from '@/service/api/monitor';
 import {
   type ThreadInfo,
   type ThreadStackInfo,
@@ -38,9 +36,8 @@ import {
 } from '@/service/api/monitor/thread';
 import * as echarts from '@/utils/echarts';
 
-const props = defineProps<{
-  project: ProjectType;
-  loading: boolean;
+defineProps<{
+  loading?: boolean;
 }>();
 
 defineOptions({ name: 'ThreadDump' });
@@ -48,7 +45,7 @@ defineOptions({ name: 'ThreadDump' });
 const message = useMessage();
 
 // 状态
-const loading = ref(false);
+const stackLoading = ref(false);
 const threadStacks = ref<ThreadStackInfo[]>([]);
 const hotThreads = ref<ThreadInfo[]>([]);
 const searchKeyword = ref('');
@@ -103,18 +100,15 @@ const stateStats = computed(() => {
 
 /** 加载线程堆栈 */
 async function loadThreadStacks() {
-  loading.value = true;
+  stackLoading.value = true;
   try {
-    const res = await fetchThreadStack(props.project);
-    if (res && res.length > 0) {
-      threadStacks.value = res;
-    } else {
-      useMockData();
-    }
+    const res = await fetchThreadStack();
+    threadStacks.value = Array.isArray(res?.data) ? (res.data as any) : [];
+    if (!res?.data && res?.error) message.error('获取线程堆栈失败');
   } catch {
-    useMockData();
+    threadStacks.value = [];
   } finally {
-    loading.value = false;
+    stackLoading.value = false;
     updateStateChart();
   }
 }
@@ -122,150 +116,11 @@ async function loadThreadStacks() {
 /** 加载热点线程 */
 async function loadHotThreads() {
   try {
-    const res = await fetchHotThreads(props.project, 10);
-    if (res) {
-      hotThreads.value = res;
-    } else {
-      hotThreads.value = [];
-    }
+    const res = await fetchHotThreads(10);
+    hotThreads.value = Array.isArray(res?.data) ? (res.data as any) : [];
   } catch {
     hotThreads.value = [];
   }
-}
-
-/** 使用模拟数据 */
-function useMockData() {
-  threadStacks.value = [
-    {
-      threadId: 1,
-      threadName: 'main',
-      threadState: 'RUNNABLE',
-      stackFrames: [
-        { className: 'java.lang.Thread', methodName: 'run', fileName: 'Thread.java', lineNumber: 834 },
-        { className: 'java.lang.Thread', methodName: 'run', fileName: 'FutureTask.java', lineNumber: 203 }
-      ]
-    },
-    {
-      threadId: 2,
-      threadName: 'Reference Handler',
-      threadState: 'WAITING',
-      stackFrames: [
-        { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
-        { className: 'java.lang.ref.Reference', methodName: 'wait', fileName: 'Reference.java', lineNumber: 449 },
-        {
-          className: 'java.lang.ref.ReferenceQueue',
-          methodName: 'remove',
-          fileName: 'ReferenceQueue.java',
-          lineNumber: 146
-        },
-        {
-          className: 'java.lang.ref.ReferenceQueue',
-          methodName: 'remove',
-          fileName: 'ReferenceQueue.java',
-          lineNumber: 292
-        }
-      ]
-    },
-    {
-      threadId: 3,
-      threadName: 'Finalizer',
-      threadState: 'WAITING',
-      stackFrames: [
-        { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
-        { className: 'java.lang.ref.Finalizer', methodName: 'access$200', fileName: 'Finalizer.java', lineNumber: 85 },
-        {
-          className: 'java.lang.ref.Finalizer',
-          methodName: 'runFinalizer',
-          fileName: 'Finalizer.java',
-          lineNumber: 578
-        }
-      ]
-    },
-    {
-      threadId: 10,
-      threadName: 'pool-1-thread-1',
-      threadState: 'BLOCKED',
-      stackFrames: [
-        { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
-        { className: 'java.lang.Object', methodName: 'wait', fileName: 'Object.java', lineNumber: 502 },
-        {
-          className: 'com.example.service.OrderService',
-          methodName: 'processOrder',
-          fileName: 'OrderService.java',
-          lineNumber: 145
-        },
-        {
-          className: 'com.example.controller.OrderController',
-          methodName: 'create',
-          fileName: 'OrderController.java',
-          lineNumber: 67
-        }
-      ]
-    },
-    {
-      threadId: 11,
-      threadName: 'pool-1-thread-2',
-      threadState: 'BLOCKED',
-      stackFrames: [
-        { className: 'java.lang.Object', methodName: 'wait', lineNumber: -2, nativeMethod: true },
-        { className: 'java.lang.Object', methodName: 'wait', fileName: 'Object.java', lineNumber: 502 },
-        {
-          className: 'com.example.service.InventoryService',
-          methodName: 'checkStock',
-          fileName: 'InventoryService.java',
-          lineNumber: 89
-        },
-        {
-          className: 'com.example.controller.InventoryController',
-          methodName: 'check',
-          fileName: 'InventoryController.java',
-          lineNumber: 45
-        }
-      ]
-    },
-    {
-      threadId: 12,
-      threadName: 'pool-2-thread-1',
-      threadState: 'TIMED_WAITING',
-      stackFrames: [
-        { className: 'java.lang.Thread', methodName: 'sleep', lineNumber: -2, nativeMethod: true },
-        {
-          className: 'java.util.concurrent.Executors',
-          methodName: 'DelegatedScheduledExecutorService',
-          fileName: 'Executors.java',
-          lineNumber: 1185
-        }
-      ]
-    },
-    {
-      threadId: 13,
-      threadName: 'http-nio-8080-Acceptor',
-      threadState: 'RUNNABLE',
-      stackFrames: [
-        { className: 'sun.nio.ch.ServerSocketChannelImpl', methodName: 'accept', lineNumber: -2, nativeMethod: true },
-        {
-          className: 'sun.nio.ch.ServerSocketAdaptor',
-          methodName: 'accept',
-          fileName: 'ServerSocketAdaptor.java',
-          lineNumber: 62
-        }
-      ]
-    },
-    {
-      threadId: 14,
-      threadName: 'http-nio-8080-ClientPoller',
-      threadState: 'RUNNABLE',
-      stackFrames: [
-        { className: 'sun.nio.ch.EPollArrayWrapper', methodName: 'epollWait', lineNumber: -2, nativeMethod: true },
-        {
-          className: 'sun.nio.ch.EPollArrayWrapper',
-          methodName: 'poll',
-          fileName: 'EPollArrayWrapper.java',
-          lineNumber: 223
-        }
-      ]
-    }
-  ];
 }
 
 /** 初始化状态图表 */
@@ -345,10 +200,13 @@ function handleRefresh() {
 /** 导出Dump */
 async function handleExportDump() {
   try {
-    const res = await fetchThreadDump(props.project);
-    if (res) {
-      dumpText.value = res;
+    const res = await fetchThreadDump();
+    const text = typeof res?.data === 'string' ? res.data : '';
+    if (text) {
+      dumpText.value = text;
       showDumpModal.value = true;
+    } else {
+      message.error('获取线程 Dump 失败');
     }
   } catch {
     message.error('导出失败');
@@ -380,15 +238,6 @@ function downloadDump() {
   URL.revokeObjectURL(url);
   message.success('下载成功');
 }
-
-// 监听
-watch(
-  () => props.project,
-  () => {
-    loadThreadStacks();
-    loadHotThreads();
-  }
-);
 
 // 生命周期
 onMounted(() => {
@@ -431,7 +280,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
           </template>
           导出Dump
         </NButton>
-        <NButton size="small" type="primary" :loading="loading" @click="handleRefresh">
+        <NButton size="small" type="primary" :loading="stackLoading" @click="handleRefresh">
           <template #icon>
             <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
@@ -449,7 +298,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
     </div>
 
     <!-- 内容区域 -->
-    <NSpin :show="loading">
+    <NSpin :show="stackLoading">
       <div class="content-grid">
         <!-- 线程堆栈列表 -->
         <div class="stack-list">

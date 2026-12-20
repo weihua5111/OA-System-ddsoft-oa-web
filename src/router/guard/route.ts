@@ -200,6 +200,15 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   // 生产构建不放行，后端落地后随演示路由一并移除。
   if (import.meta.env.DEV && to.path.startsWith('/partner')) return true;
 
+  // 20261218-chenweihua：会议中心静态演示层仅 dev 免登录（本地演示数据、不调任何后端接口）；
+  // 生产构建不放行，后端落地、接口接入后随演示层一并移除此豁免。
+  if (import.meta.env.DEV && (to.path.startsWith('/meeting-center') || to.path.startsWith('/meeting-signin')))
+    return true;
+
+  // 20261219-chenweihua：设备/资产管理静态演示层仅 dev 免登录（纯静态演示数据、不调任何后端接口）；
+  // 生产构建不放行，后端落地、菜单与权限下发后随演示层一并移除此豁免。
+  if (import.meta.env.DEV && to.path.startsWith('/asset')) return true;
+
   // 20261123-chenweihua：CRM 客户管理演示评审 dev 免登录（与 /partner 同一临时层），只读本地静态数据；
   // 生产构建不放行，正式上线改走后台后删除本条。
   if (import.meta.env.DEV && (to.path === '/crm' || to.path.startsWith('/crm/'))) return true;

@@ -2,25 +2,17 @@
 /**
  * 线程分析主页 - Thread Analysis
  *
- * 功能：
- * 1. JVM线程概览（总数、运行中、等待、阻塞）
- * 2. 线程列表（按状态筛选、搜索）
- * 3. 线程详情（名称、状态、CPU占用、内存占用）
- * 4. 死锁检测和可视化
- * 5. 线程池查看
- * 6. 热点线程分析
- * 7. 导出线程dump
- *
- * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
+ * 数据来自本项目后端 /monitor/thread/*（ThreadMXBean 实时采集），
+ * 已移除历史工程（srjeeping/flowsvc）切换与 Math.random 模拟兜底数据。
  */
-import { defineOptions } from 'vue';
-import { computed, h, onMounted, onUnmounted, ref } from 'vue';
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import {
   NAlert,
   NButton,
   NCard,
   NGi,
   NGrid,
+  NIcon,
   NSpace,
   NSpin,
   NStatistic,
@@ -29,9 +21,13 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import dayjs from 'dayjs';
-import { DownloadOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
-import type { ProjectType } from '@/service/api/monitor';
+import {
+  AlertCircleOutline,
+  CheckmarkCircleOutline,
+  DownloadOutline,
+  RefreshOutline,
+  ServerOutline
+} from '@vicons/ionicons5';
 import {
   type DeadLockResult,
   type ThreadOverview,
@@ -48,9 +44,14 @@ defineOptions({ name: 'MonitorThreadAnalysis' });
 
 const message = useMessage();
 
-// 状态
+function num(value: unknown, def = 0): number {
+  if (value === null || value === undefined || value === '') return def;
+  const n = typeof value === 'number' ? value : Number(String(value).trim());
+  return Number.isFinite(n) ? n : def;
+}
+
 const loading = ref(false);
-const currentProject = ref<ProjectType>('srjeeping');
+const loadError = ref<string | null>(null);
 const autoRefresh = ref(true);
 const refreshInterval = 30000;
 let refreshTimer: number | null = null;
@@ -74,99 +75,66 @@ const activeTab = ref('list');
 const threadDumpText = ref('');
 const showThreadDump = ref(false);
 
-// 计算属性
-const healthStatusColor = computed(() => {
-  return deadLockResult.value.hasDeadLock ? '#f5222d' : '#52c41a';
-});
-
-const healthStatusText = computed(() => {
-  return deadLockResult.value.hasDeadLock ? '存在死锁' : '无死锁';
-});
-
-// 方法
+const healthStatusText = computed(() => (deadLockResult.value.hasDeadLock ? '存在死锁' : '无死锁'));
 
 /** 加载线程分析数据 */
 async function loadThreadData() {
   loading.value = true;
+  loadError.value = null;
   try {
-    const [overviewRes, deadLockRes] = await Promise.allSettled([
-      fetchThreadOverview(currentProject.value),
-      fetchDeadLockDetection(currentProject.value)
-    ]);
+    const [overviewRes, deadLockRes] = await Promise.allSettled([fetchThreadOverview(), fetchDeadLockDetection()]);
 
-    if (overviewRes.status === 'fulfilled' && overviewRes.value) {
-      threadOverview.value = overviewRes.value;
+    if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
+      const d: any = overviewRes.value.data;
+      threadOverview.value = {
+        totalThreads: num(d.totalThreads),
+        activeThreads: num(d.activeThreads),
+        daemonThreads: num(d.daemonThreads),
+        peakThreads: num(d.peakThreads),
+        stateStats: Array.isArray(d.stateStats)
+          ? d.stateStats.map((s: any) => ({
+              state: String(s?.state ?? ''),
+              count: num(s?.count),
+              percent: num(s?.percent)
+            }))
+          : [],
+        startTime: num(d.startTime),
+        currentTime: num(d.currentTime)
+      };
+    } else if (overviewRes.status === 'fulfilled') {
+      loadError.value = String((overviewRes.value as any)?.error?.message || '获取线程概览失败');
     } else {
-      useMockOverview();
+      loadError.value = String((overviewRes as any).reason?.message || '获取线程概览失败');
     }
 
-    if (deadLockRes.status === 'fulfilled' && deadLockRes.value) {
-      deadLockResult.value = deadLockRes.value;
-    } else {
-      useMockDeadLock();
+    if (deadLockRes.status === 'fulfilled' && deadLockRes.value?.data) {
+      const d: any = deadLockRes.value.data;
+      deadLockResult.value = {
+        hasDeadLock: Boolean(d.hasDeadLock),
+        deadLockThreads: Array.isArray(d.deadLockThreads) ? d.deadLockThreads : []
+      };
     }
-  } catch (error) {
-    console.error('加载线程分析数据失败:', error);
-    useMockOverview();
-    useMockDeadLock();
+  } catch (error: any) {
+    loadError.value = String(error?.message || '加载线程分析数据失败');
   } finally {
     loading.value = false;
   }
 }
 
-/** 使用模拟概览数据 */
-function useMockOverview() {
-  threadOverview.value = {
-    totalThreads: 142,
-    activeThreads: 125,
-    daemonThreads: 17,
-    peakThreads: 200,
-    stateStats: [
-      { state: 'RUNNABLE', count: 85, percent: 59.86 },
-      { state: 'WAITING', count: 42, percent: 29.58 },
-      { state: 'TIMED_WAITING', count: 10, percent: 7.04 },
-      { state: 'BLOCKED', count: 3, percent: 2.11 },
-      { state: 'NEW', count: 2, percent: 1.41 }
-    ],
-    startTime: Date.now() - 86400000 * 3,
-    currentTime: Date.now()
-  };
-}
-
-/** 使用模拟死锁数据 */
-function useMockDeadLock() {
-  deadLockResult.value = {
-    hasDeadLock: false,
-    deadLockThreads: []
-  };
-}
-
 /** 刷新数据 */
-function handleRefresh() {
-  loadThreadData();
-  message.success('刷新成功');
+async function handleRefresh() {
+  await loadThreadData();
 }
 
-/** 切换项目 */
-function handleProjectChange(project: ProjectType) {
-  currentProject.value = project;
-  message.info(`切换到${project === 'flowsvc' ? '流程服务' : 'OA主系统'}`);
-  loadThreadData();
-}
-
-/** 切换自动刷新 */
 function handleAutoRefreshChange(checked: boolean) {
   autoRefresh.value = checked;
-  if (checked) {
-    startAutoRefresh();
-  } else {
-    stopAutoRefresh();
-  }
+  if (checked) startAutoRefresh();
+  else stopAutoRefresh();
 }
 
-/** 开始自动刷新 */
 function startAutoRefresh() {
-  if (autoRefresh.value && !refreshTimer) {
+  stopAutoRefresh();
+  if (autoRefresh.value) {
     refreshTimer = window.setInterval(() => {
       if (document.hidden) return;
       loadThreadData();
@@ -174,7 +142,6 @@ function startAutoRefresh() {
   }
 }
 
-/** 停止自动刷新 */
 function stopAutoRefresh() {
   if (refreshTimer) {
     clearInterval(refreshTimer);
@@ -185,32 +152,20 @@ function stopAutoRefresh() {
 /** 导出线程Dump */
 async function handleExportDump() {
   try {
-    const res = await fetchThreadDump(currentProject.value);
-    if (res) {
-      threadDumpText.value = res;
+    const res = await fetchThreadDump();
+    const text = typeof res?.data === 'string' ? res.data : '';
+    if (text) {
+      threadDumpText.value = text;
       showThreadDump.value = true;
       message.success('获取成功');
+    } else {
+      message.error('获取线程 Dump 失败');
     }
   } catch {
     message.error('导出失败');
   }
 }
 
-/** 下载Dump文件 */
-function downloadDumpFile() {
-  const blob = new Blob([threadDumpText.value], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `thread-dump-${dayjs().format('YYYYMMDDHHmmss')}.txt`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-  message.success('下载成功');
-}
-
-// 生命周期
 onMounted(() => {
   loadThreadData();
   startAutoRefresh();
@@ -254,22 +209,7 @@ function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-4">
             <span class="text-lg font-medium">JVM线程分析</span>
-            <NSpace>
-              <NButton
-                :type="currentProject === 'srjeeping' ? 'primary' : 'default'"
-                size="small"
-                @click="handleProjectChange('srjeeping')"
-              >
-                OA主系统
-              </NButton>
-              <NButton
-                :type="currentProject === 'flowsvc' ? 'primary' : 'default'"
-                size="small"
-                @click="handleProjectChange('flowsvc')"
-              >
-                流程服务
-              </NButton>
-            </NSpace>
+            <NTag type="info" size="small">本项目 · FlowEngine JVM</NTag>
           </div>
           <NSpace>
             <NButton
@@ -299,6 +239,7 @@ function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info
       </template>
 
       <NSpin :show="loading">
+        <NAlert v-if="loadError" type="warning" class="mb-4" :title="loadError" />
         <!-- 死锁状态提示 -->
         <NAlert :type="deadLockResult.hasDeadLock ? 'error' : 'success'" class="mb-4" closable>
           <template #header>
@@ -431,13 +372,13 @@ function getStateTagType(state: string): 'success' | 'warning' | 'error' | 'info
         <NCard :bordered="false">
           <NTabs v-model:value="activeTab" type="line">
             <NTabPane name="list" tab="线程列表">
-              <ThreadList :project="currentProject" :loading="loading" @refresh="handleRefresh" />
+              <ThreadList :loading="loading" @refresh="handleRefresh" />
             </NTabPane>
             <NTabPane name="deadlock" tab="死锁检测">
-              <DeadLockDetector :project="currentProject" :loading="loading" />
+              <DeadLockDetector :loading="loading" />
             </NTabPane>
             <NTabPane name="dump" tab="线程堆栈">
-              <ThreadDump :project="currentProject" :loading="loading" />
+              <ThreadDump :loading="loading" />
             </NTabPane>
           </NTabs>
         </NCard>

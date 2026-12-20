@@ -480,7 +480,6 @@ const local: App.I18n.Schema = {
     reservation_admin: 'Reservation Admin',
     reservation_admin_sla: 'SLA Rules',
     'reservation_admin_prio-rule': 'Priority Rules',
-    reservation_admin_asset: 'Assets',
     'reservation_admin_fault-code': 'Fault Codes',
     reservation_admin_form: 'Form Config',
     reservation_admin_service: 'Service Catalog',

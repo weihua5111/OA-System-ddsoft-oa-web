@@ -129,11 +129,11 @@ function getStatusType(status: string): 'default' | 'warning' | 'info' | 'succes
 }
 
 function goToMeeting() {
-  window.open('/meeting', '_blank');
+  window.open('/meeting-center/meeting', '_blank');
 }
 
-function viewMeeting(row: any) {
-  window.open(`/meeting/meetingDetails?id=${row.id}`, '_blank');
+function viewMeeting(_row: any) {
+  window.open('/meeting-center/meeting', '_blank');
 }
 
 function handleRefresh() {

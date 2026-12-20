@@ -13,7 +13,6 @@ import {
   NEmpty,
   NInput,
   NModal,
-  NSelect,
   NSpace,
   NTag,
   NText,
@@ -30,7 +29,7 @@ import {
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { useAuth } from '@/hooks/business/auth';
 import type { Task } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { TASK_PERMS } from '@/views/collab-task/perms';
@@ -73,10 +72,20 @@ function act(row: Task, status: Task['status']) {
 }
 
 async function confirmStatus() {
-  if (!current.value) return;
-  if (['DONE', 'VOID'].includes(nextStatus.value) && !reason.value.trim()) return message.warning('该操作需填写原因');
-  await updateTaskStatus(current.value.id, nextStatus.value, reason.value || undefined);
-  message.success(`状态已变更为「${TASK_STATUS_LABEL[nextStatus.value]}」`);
+  const task = current.value;
+  if (!task) return;
+  const next = nextStatus.value;
+  // 状态机收窄：与后端 OaTaskStatus.canTransition 对齐，非法流转在前端拦下，不把后端报错弹给用户
+  if (next === task.status || !TASK_STATUS_NEXT[task.status].includes(next)) {
+    message.warning(`「${TASK_STATUS_LABEL[task.status]}」不能直接流转为「${TASK_STATUS_LABEL[next]}」`);
+    return;
+  }
+  if (['DONE', 'VOID'].includes(next) && !reason.value.trim()) {
+    message.warning('该操作需填写原因');
+    return;
+  }
+  await updateTaskStatus(task.id, next, reason.value || undefined);
+  message.success(`状态已变更为「${TASK_STATUS_LABEL[next]}」`);
   showReason.value = false;
   store.bump();
   load();
@@ -115,8 +124,6 @@ async function purge(id: string) {
   load();
 }
 
-const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
-
 const columns = computed(() => [
   { title: '编号', key: 'code', width: 100 },
   { title: '任务', key: 'title', ellipsis: { tooltip: true } },
@@ -133,14 +140,14 @@ const columns = computed(() => [
         { size: 4, wrap: false },
         {
           default: () => [
-            r.status === 'TODO' || r.status === 'PAUSED'
+            r.status === 'TODO'
               ? h(
                   NButton,
                   { size: 'tiny', type: 'primary', secondary: true, onClick: () => act(r, 'DOING') },
                   { default: () => '启动' }
                 )
               : null,
-            r.status === 'DOING' || r.status === 'SUBMITTED'
+            r.status === 'DOING'
               ? h(
                   NButton,
                   { size: 'tiny', type: 'warning', secondary: true, onClick: () => act(r, 'PAUSED') },
@@ -154,14 +161,28 @@ const columns = computed(() => [
                   { default: () => '恢复' }
                 )
               : null,
-            !['DONE', 'CANCELLED', 'VOID'].includes(r.status)
+            r.status === 'DOING'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'primary', secondary: true, onClick: () => act(r, 'SUBMITTED') },
+                  { default: () => '提交完成' }
+                )
+              : null,
+            r.status === 'SUBMITTED'
+              ? h(
+                  NButton,
+                  { size: 'tiny', type: 'primary', secondary: true, onClick: () => act(r, 'AUDITING') },
+                  { default: () => '提交验收' }
+                )
+              : null,
+            r.status === 'AUDITING'
               ? h(
                   NButton,
                   { size: 'tiny', type: 'success', secondary: true, onClick: () => act(r, 'DONE') },
                   { default: () => '结束' }
                 )
               : null,
-            !['CANCELLED', 'VOID'].includes(r.status)
+            TASK_STATUS_NEXT[r.status].includes('CANCELLED')
               ? h(
                   NButton,
                   { size: 'tiny', secondary: true, onClick: () => act(r, 'CANCELLED') },
@@ -187,7 +208,13 @@ const columns = computed(() => [
     <div
       v-for="r in recycle"
       :key="r.id"
-      style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line-color, #f0f0f0)"
+      style="
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+        border-bottom: 1px dashed var(--line-color, #f0f0f0);
+      "
     >
       <NText depth="3" style="font-size: 13px">{{ r.code }}</NText>
       <NText depth="2" ellipsis style="max-width: 300px">{{ r.title }}</NText>

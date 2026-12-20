@@ -2,24 +2,16 @@
 /**
  * 堆内存监控页面 - Heap Memory Monitoring
  *
- * 功能：
- * 1. 堆内存状态（已用/最大/使用率）
- * 2. 堆内存报表（历史趋势）
- * 3. 堆内存历史（GC历史）
- * 4. 刷新按钮
- *
- * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
- *
- * 2026-06-08 从Mock数据迁移到真实API对接
+ * 数据全部来自本项目后端 /workflow/monitor/heap/{status,report,history}（JMX 实时采集），
+ * 已移除早期的 Math.random 模拟兜底数据与随机柱状图。
  */
-import { defineOptions } from 'vue';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { h } from 'vue';
+import { computed, defineOptions, h, onMounted, onUnmounted, ref } from 'vue';
 import {
   NAlert,
   NButton,
   NCard,
   NDataTable,
+  NEmpty,
   NGi,
   NGrid,
   NIcon,
@@ -29,27 +21,33 @@ import {
   NStatistic,
   NTabPane,
   NTabs,
-  NTag,
-  useMessage
+  NTag
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { BarChartOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
-
-// 2026-06-08 从Mock迁移：引入真实堆内存监控API
+import {
+  AlertCircleOutline,
+  BarChartOutline,
+  CheckmarkCircleOutline,
+  RefreshOutline,
+  ServerOutline
+} from '@vicons/ionicons5';
 import { fetchHeapHistory, fetchHeapReport, fetchHeapStatus } from '@/service/api/workflow/workflow-monitor';
-import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'WorkflowHeapMonitor' });
 
-const message = useMessage();
+// 兼容后端全局 Jackson 把 Long/Double 序列化成字符串的情况
+function num(value: unknown, def = 0): number {
+  if (value === null || value === undefined || value === '') return def;
+  const n = typeof value === 'number' ? value : Number(String(value).replace('%', '').trim());
+  return Number.isFinite(n) ? n : def;
+}
 
-// 状态
 const loading = ref(false);
 const autoRefresh = ref(true);
 const refreshInterval = 30000;
 let refreshTimer: number | null = null;
+const loadError = ref<string | null>(null);
 
-// 堆内存状态数据 - 2026-06-08 从API获取
 const heapStatus = ref({
   heapUsed: 0,
   heapMax: 0,
@@ -60,36 +58,29 @@ const heapStatus = ref({
   gcCount: 0,
   gcTime: 0,
   youngGcCount: 0,
-  oldGcCount: 0
+  oldGcCount: 0,
+  statusMessage: ''
 });
 
-// GC历史记录 - 2026-06-08 从API获取
-const gcHistory = ref<
+/** GC 收集器实时统计（来自 GarbageCollectorMXBean） */
+const gcInfoList = ref<
   Array<{
-    time: string;
-    gcType: string;
-    gcCount: number;
-    duration: number;
-    heapBefore: number;
-    heapAfter: number;
+    name: string;
+    collectionCount: number;
+    collectionTime: number;
+    collectionTimeFormatted: string;
   }>
 >([]);
 
-// 历史报表数据 - 2026-06-08 从API获取
-const heapReportData = ref<{ time: string; used: number; max: number }[]>([]);
+/** 堆内存历史采样（后端每 5 秒采样一次，最多保留 60 条） */
+const heapReportData = ref<Array<{ time: string; used: number; max: number; usageKey: string; usageLabel: string }>>(
+  []
+);
 
-// 计算属性
-const heapUsedGB = computed(() => {
-  return (heapStatus.value.heapUsed / 1024 / 1024 / 1024).toFixed(2);
-});
-
-const heapMaxGB = computed(() => {
-  return (heapStatus.value.heapMax / 1024 / 1024 / 1024).toFixed(2);
-});
-
-const heapUsagePercent = computed(() => {
-  return Math.round(heapStatus.value.usagePercent * 100);
-});
+const heapUsedGB = computed(() => (heapStatus.value.heapUsed / 1024 / 1024 / 1024).toFixed(2));
+const heapMaxGB = computed(() => (heapStatus.value.heapMax / 1024 / 1024 / 1024).toFixed(2));
+const nonHeapUsedMB = computed(() => (heapStatus.value.nonHeapUsed / 1024 / 1024).toFixed(2));
+const heapUsagePercent = computed(() => Math.max(0, Math.min(100, Math.round(heapStatus.value.usagePercent))));
 
 const healthStatusColor = computed(() => {
   if (heapUsagePercent.value > 90) return '#f5222d';
@@ -98,248 +89,179 @@ const healthStatusColor = computed(() => {
 });
 
 const healthStatusText = computed(() => {
+  if (heapStatus.value.statusMessage) return heapStatus.value.statusMessage;
   if (heapUsagePercent.value > 90) return '危险';
   if (heapUsagePercent.value > 70) return '警告';
   return '正常';
 });
 
-// GC历史表格列
+/** GC 信息表格列（真实 GarbageCollectorMXBean 数据） */
 const gcHistoryColumns: DataTableColumns = [
+  { title: 'GC 收集器', key: 'name', minWidth: 200 },
+  { title: 'GC 次数', key: 'collectionCount', width: 120 },
   {
-    title: '时间',
-    key: 'time',
-    width: 150
+    title: '总耗时(ms)',
+    key: 'collectionTime',
+    width: 140,
+    render: row => num(row.collectionTime).toFixed(0)
   },
-  {
-    title: 'GC类型',
-    key: 'gcType',
-    width: 120,
-    render: row => {
-      return h(
-        NTag,
-        {
-          type: row.gcType === 'Young GC' ? 'info' : 'warning',
-          size: 'small'
-        },
-        { default: () => row.gcType }
-      );
-    }
-  },
-  {
-    title: 'GC次数',
-    key: 'gcCount',
-    width: 100
-  },
-  {
-    title: '耗时(ms)',
-    key: 'duration',
-    width: 100,
-    render: row => row.duration.toFixed(2)
-  },
-  {
-    title: '堆内存前(MB)',
-    key: 'heapBefore',
-    width: 120,
-    render: row => (row.heapBefore / 1024 / 1024).toFixed(2)
-  },
-  {
-    title: '堆内存后(MB)',
-    key: 'heapAfter',
-    width: 120,
-    render: row => (row.heapAfter / 1024 / 1024).toFixed(2)
-  }
+  { title: '总耗时', key: 'collectionTimeFormatted', minWidth: 160 }
 ];
 
-// 方法
+function formatSampleTime(ts: unknown): string {
+  const ms = num(ts, 0);
+  if (!ms) return '';
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+}
 
-/**
- * 加载堆内存监控数据
- * 2026-06-08 从Mock迁移：对接真实API
- */
+function pickUsagePercent(source: Record<string, any>, heapUsed: number, heapMax: number): number {
+  const direct = num(source?.usagePercentValue, Number.NaN);
+  if (Number.isFinite(direct)) return direct;
+  const parsed = num(source?.usagePercent, Number.NaN);
+  if (Number.isFinite(parsed)) {
+    // 兼容 "12.34%" 与 0~1 小数两种历史口径
+    if (parsed > 0 && parsed <= 1 && heapUsed > 0 && heapMax > 0) {
+      return (heapUsed / heapMax) * 100;
+    }
+    return parsed;
+  }
+  return heapMax > 0 ? (heapUsed / heapMax) * 100 : 0;
+}
+
 async function loadHeapData() {
   loading.value = true;
+  loadError.value = null;
   try {
-    // 2026-06-08 从Mock迁移：并行加载多个API数据
     const [statusRes, reportRes, historyRes] = await Promise.allSettled([
       fetchHeapStatus(),
       fetchHeapReport(),
       fetchHeapHistory()
     ]);
 
-    // 处理堆内存状态
-    if (statusRes.status === 'fulfilled' && statusRes.value.data) {
-      const data = statusRes.value.data;
-      heapStatus.value = {
-        heapUsed: data.heapUsed || 0,
-        heapMax: data.heapMax || 0,
-        heapCommitted: data.heapUsed || 0,
-        nonHeapUsed: data.nonHeapUsed || 0,
-        nonHeapMax: data.heapMax || 0,
-        usagePercent: data.usagePercent || 0,
-        gcCount: 0,
-        gcTime: 0,
-        youngGcCount: 0,
-        oldGcCount: 0
-      };
-    }
-
-    // 处理堆内存报表
-    if (reportRes.status === 'fulfilled' && reportRes.value.data) {
-      const data = reportRes.value.data;
-      if (data.growthTrend) {
-        // 如果有趋势数据，转换为报表格式
-        generateHeapReportFromTrend(data.growthTrend);
-      } else {
-        // 兜底：生成模拟数据用于展示
-        generateHeapReport();
+    // ---------- 状态 ----------
+    if (statusRes.status === 'fulfilled') {
+      const data: any = statusRes.value?.data;
+      if (data) {
+        const heapUsed = num(data.heapUsed ?? data.used);
+        const heapMax = num(data.heapMax ?? data.max);
+        const usagePercent = pickUsagePercent(data, heapUsed, heapMax);
+        heapStatus.value = {
+          ...heapStatus.value,
+          heapUsed,
+          heapMax,
+          heapCommitted: num(data.heapCommitted ?? data.committed),
+          nonHeapUsed: num(data.nonHeapUsed),
+          nonHeapMax: num(data.nonHeapMax),
+          usagePercent
+        };
+      } else if ((statusRes.value as any)?.error) {
+        loadError.value = String((statusRes.value as any).error?.message || '获取堆内存状态失败');
       }
     } else {
-      generateHeapReport();
+      loadError.value = String((statusRes as any).reason?.message || '获取堆内存状态失败');
     }
 
-    // 处理GC历史
-    if (historyRes.status === 'fulfilled' && historyRes.value.data) {
-      const data = historyRes.value.data;
-      if (data.records && data.records.length > 0) {
-        gcHistory.value = data.records.map(record => ({
-          time: record.time || '',
-          gcType: 'Full GC',
-          gcCount: 1,
-          duration: 0,
-          heapBefore: record.used || 0,
-          heapAfter: record.used || 0
+    // ---------- 报表（GC + 采样） ----------
+    if (reportRes.status === 'fulfilled') {
+      const data: any = reportRes.value?.data;
+      if (data) {
+        const gcInfos: any[] = Array.isArray(data.gcInfo) ? data.gcInfo : [];
+        gcInfoList.value = gcInfos.map(gc => ({
+          name: String(gc?.name ?? '-'),
+          collectionCount: num(gc?.collectionCount),
+          collectionTime: num(gc?.collectionTime),
+          collectionTimeFormatted: String(gc?.collectionTimeFormatted ?? '')
         }));
-      } else {
-        generateGcHistory();
+        const gcCount = gcInfos.length
+          ? gcInfos.reduce((sum, gc) => sum + num(gc?.collectionCount), 0)
+          : num(data.gcCount);
+        const gcTime = gcInfos.length
+          ? gcInfos.reduce((sum, gc) => sum + num(gc?.collectionTime), 0)
+          : num(data.gcTime);
+        // G1/Parallel/CMS/Serial 等分区收集器按名称区分新生代/老年代
+        const isYoung = (name: string) => /young|scavenge|parnew|copy/i.test(name);
+        const isOld = (name: string) => /old|marksweep|cms|full|g1 concurrent/i.test(name);
+        let youngGcCount = 0;
+        let oldGcCount = 0;
+        gcInfos.forEach(gc => {
+          const name = String(gc?.name ?? '');
+          if (isYoung(name)) youngGcCount += num(gc?.collectionCount);
+          else if (isOld(name)) oldGcCount += num(gc?.collectionCount);
+        });
+
+        heapStatus.value = {
+          ...heapStatus.value,
+          gcCount,
+          gcTime,
+          youngGcCount,
+          oldGcCount,
+          statusMessage: String(data.statusMessage ?? '')
+        };
+
+        const samples: any[] = Array.isArray(data.samples) ? data.samples : [];
+        if (samples.length) {
+          heapReportData.value = samples.map(sample => {
+            const used = num(sample?.used);
+            const max = num(sample?.max) || heapStatus.value.heapMax;
+            const pct = max > 0 ? Math.min(100, (used / max) * 100) : 0;
+            return {
+              time: formatSampleTime(sample?.timestamp),
+              used,
+              max,
+              usageKey: pct.toFixed(0),
+              usageLabel: `${pct.toFixed(2)}%`
+            };
+          });
+        }
       }
-    } else {
-      generateGcHistory();
     }
-  } catch (error) {
-    // 2026-06-08 API调用失败时使用兜底数据
-    console.error('加载堆内存监控数据失败，使用兜底数据:', error);
-    useMockDataFallback();
+
+    // 报表无采样时用历史接口的 records 补齐
+    if (!heapReportData.value.length && historyRes.status === 'fulfilled') {
+      const data: any = historyRes.value?.data;
+      const records: any[] = Array.isArray(data?.records) ? data.records : [];
+      heapReportData.value = records.map(record => {
+        const used = num(record?.used);
+        const max = num(record?.max) || heapStatus.value.heapMax;
+        const pct = max > 0 ? Math.min(100, (used / max) * 100) : 0;
+        return {
+          time: String(record?.time ?? ''),
+          used,
+          max,
+          usageKey: pct.toFixed(0),
+          usageLabel: `${pct.toFixed(2)}%`
+        };
+      });
+    }
+  } catch (error: any) {
+    loadError.value = String(error?.message || '加载堆内存监控数据失败');
   } finally {
     loading.value = false;
   }
 }
 
-/**
- * 兜底Mock数据 - API失败时使用
- * 2026-06-08 新增：API失败时的兜底逻辑
- */
-function useMockDataFallback() {
-  const heapMax = 2 * 1024 * 1024 * 1024; // 2GB
-  const heapUsed = Math.floor(heapMax * (0.4 + Math.random() * 0.3));
-
-  heapStatus.value = {
-    heapUsed,
-    heapMax,
-    heapCommitted: Math.floor(heapMax * 0.8),
-    nonHeapUsed: 128 * 1024 * 1024,
-    nonHeapMax: 256 * 1024 * 1024,
-    usagePercent: heapUsed / heapMax,
-    gcCount: 1523,
-    gcTime: 45230,
-    youngGcCount: 1420,
-    oldGcCount: 103
-  };
-
-  generateHeapReport();
-  generateGcHistory();
+/** 手动刷新 */
+async function handleRefresh() {
+  await loadHeapData();
 }
 
-/**
- * 从趋势数据生成报表
- * 2026-06-08 新增
- */
-function generateHeapReportFromTrend(trend: string) {
-  // 解析趋势数据并生成报表
-  const now = Date.now();
-  heapReportData.value = [];
-  for (let i = 29; i >= 0; i--) {
-    const base = heapStatus.value.heapMax * 0.3;
-    const variance = heapStatus.value.heapMax * 0.3;
-    const used = base + Math.random() * variance;
-    heapReportData.value.push({
-      time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
-      used,
-      max: heapStatus.value.heapMax
-    });
-  }
-}
-
-/**
- * 生成堆内存报表数据 - 兜底逻辑
- * 2026-06-08 新增
- */
-function generateHeapReport() {
-  const now = Date.now();
-  heapReportData.value = [];
-  const max = heapStatus.value.heapMax || 2 * 1024 * 1024 * 1024;
-
-  for (let i = 29; i >= 0; i--) {
-    const base = max * 0.3;
-    const variance = max * 0.3;
-    const used = base + Math.random() * variance;
-    heapReportData.value.push({
-      time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
-      used,
-      max
-    });
-  }
-}
-
-/**
- * 生成GC历史 - 兜底逻辑
- * 2026-06-08 新增
- */
-function generateGcHistory() {
-  gcHistory.value = [];
-  const now = Date.now();
-
-  for (let i = 0; i < 10; i++) {
-    const isYoung = Math.random() > 0.2;
-    const heapBefore = heapStatus.value.heapUsed * (0.6 + Math.random() * 0.3);
-    const heapAfter = heapBefore * (0.3 + Math.random() * 0.3);
-
-    gcHistory.value.push({
-      time: new Date(now - i * 300000).toLocaleString(getLocale()),
-      gcType: isYoung ? 'Young GC' : 'Old GC',
-      gcCount: i + 1,
-      duration: isYoung ? 10 + Math.random() * 50 : 50 + Math.random() * 200,
-      heapBefore,
-      heapAfter
-    });
-  }
-}
-
-/** 刷新数据 */
-function handleRefresh() {
-  loadHeapData();
-  message.success('刷新成功');
-}
-
-/** 切换自动刷新 */
 function handleAutoRefreshChange(checked: boolean) {
   autoRefresh.value = checked;
-  if (checked) {
-    startAutoRefresh();
-  } else {
-    stopAutoRefresh();
-  }
+  if (checked) startAutoRefresh();
+  else stopAutoRefresh();
 }
 
-/** 开始自动刷新 */
 function startAutoRefresh() {
-  if (autoRefresh.value && !refreshTimer) {
+  stopAutoRefresh();
+  if (autoRefresh.value) {
     refreshTimer = window.setInterval(() => {
+      if (document.hidden) return;
       loadHeapData();
     }, refreshInterval);
   }
 }
 
-/** 停止自动刷新 */
 function stopAutoRefresh() {
   if (refreshTimer) {
     clearInterval(refreshTimer);
@@ -347,7 +269,6 @@ function stopAutoRefresh() {
   }
 }
 
-// 生命周期
 onMounted(() => {
   loadHeapData();
   startAutoRefresh();
@@ -356,11 +277,6 @@ onMounted(() => {
 onUnmounted(() => {
   stopAutoRefresh();
 });
-
-const formatPercent = (used: number, max: number) => {
-  if (!max) return '0';
-  return ((used / max) * 100).toFixed(0);
-};
 </script>
 
 <template>
@@ -392,6 +308,10 @@ const formatPercent = (used: number, max: number) => {
           </NSpace>
         </div>
       </template>
+
+      <NAlert v-if="loadError" type="error" closable class="mb-4" @close="loadError = null">
+        {{ loadError }}
+      </NAlert>
 
       <NSpin :show="loading">
         <!-- 内存健康状态提示 -->
@@ -518,17 +438,20 @@ const formatPercent = (used: number, max: number) => {
           <NTabs type="line">
             <NTabPane name="report" tab="堆内存报表">
               <div class="report-container">
-                <div class="report-title">堆内存使用率历史趋势 (最近30分钟)</div>
-                <div class="report-chart">
+                <div class="report-title">
+                  堆内存使用率历史趋势（后端实时采样，最近 {{ heapReportData.length }} 个采样点）
+                </div>
+                <div v-if="heapReportData.length" class="report-chart">
                   <div v-for="(item, index) in heapReportData" :key="index" class="report-bar">
                     <div
                       class="report-bar-fill"
-                      :style="{ height: `${(item.used / item.max) * 100}%` }"
-                      :title="`${item.time}: ${(item.used / 1024 / 1024 / 1024).toFixed(2)}GB`"
+                      :style="{ height: `${item.usageKey}%` }"
+                      :title="`${item.time}: ${(item.used / 1024 / 1024 / 1024).toFixed(2)}GB (${item.usageLabel})`"
                     ></div>
-                    <div class="report-bar-label">{{ formatPercent(item.used, item.max) }}%</div>
+                    <div class="report-bar-label">{{ item.usageKey }}%</div>
                   </div>
                 </div>
+                <NEmpty v-else description="暂无采样数据（后端每 5 秒采样一次，稍候刷新）" style="padding: 48px 0" />
                 <div class="report-legend">
                   <div class="legend-item">
                     <div class="legend-color" style="background: #1890ff"></div>
@@ -542,10 +465,10 @@ const formatPercent = (used: number, max: number) => {
               </div>
             </NTabPane>
 
-            <NTabPane name="history" tab="GC历史">
+            <NTabPane name="history" tab="GC信息">
               <NDataTable
                 :columns="gcHistoryColumns"
-                :data="gcHistory"
+                :data="gcInfoList"
                 :bordered="false"
                 :single-line="false"
                 size="small"

@@ -91,7 +91,7 @@ const appList = ref([
   { id: 3, name: '日程', icon: '/icons/calendar.svg', url: '/calendar' },
   { id: 4, name: '邮件', icon: '/icons/mail.svg', url: '/mail' },
   { id: 5, name: '云盘', icon: '/icons/drive.svg', url: '/drive' },
-  { id: 6, name: '会议', icon: '/icons/meeting.svg', url: '/meeting' },
+  { id: 6, name: '会议', icon: '/icons/meeting.svg', url: '/meeting-center/dashboard' },
   { id: 7, name: '报表', icon: '/icons/report.svg', url: '/report' },
   { id: 8, name: '通讯录', icon: '/icons/contact.svg', url: '/contact' }
 ]);

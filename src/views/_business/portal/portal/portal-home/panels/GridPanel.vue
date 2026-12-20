@@ -41,7 +41,7 @@ const gridItems = ref<GridItem[]>([
   { id: '2', title: '已办事项', icon: 'i-carbon-checkmark-outline', color: '#18a058', link: '/done' },
   { id: '3', title: '我的申请', icon: 'i-carbon-document', badge: 3, color: '#f0a020', link: '/my-application' },
   { id: '4', title: '抄送我的', icon: 'i-carbon-chat', color: '#9050d0', link: '/copy-to-me' },
-  { id: '5', title: '会议管理', icon: 'i-carbon-events', color: '#d03050', link: '/meeting' },
+  { id: '5', title: '会议管理', icon: 'i-carbon-events', color: '#d03050', link: '/meeting-center/dashboard' },
   { id: '6', title: '文件管理', icon: 'i-carbon-folder', color: '#0088fe', link: '/file' },
   { id: '7', title: '通讯录', icon: 'i-carbon-user-multiple', color: '#18a058', link: '/contacts' },
   { id: '8', title: '日程安排', icon: 'i-carbon-calendar', color: '#f0a020', link: '/schedule' }

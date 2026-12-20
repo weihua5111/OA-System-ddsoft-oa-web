@@ -387,6 +387,18 @@ function warnDuplicateUserIds(_scene: string, _list: UserItem[]) {
   // 关闭重复 ID 警告
 }
 
+/**
+ * 20261218-chenweihua：兼容 @/service/request 的 createFlatRequest 返回形态 { data, error, response }。
+ * request 层现在返回扁平包装（data 为业务数据），而本组件按旧 R<T>/已解包形态解析会拿不到列表；
+ * 统一在接口调用处剥出 data，已是解包形态时原样返回。
+ */
+function unwrapApi(res: any): any {
+  if (res && typeof res === 'object' && !Array.isArray(res) && 'data' in res && ('error' in res || 'response' in res)) {
+    return res.data;
+  }
+  return res;
+}
+
 function normalizeUser(user: Record<string, any>): UserItem {
   const isfavValue = user.isfav;
   const isfav = isfavValue === true || isfavValue === 1 || isfavValue === '1' || isfavValue === 'true';
@@ -597,7 +609,7 @@ function applySelection(ids: Array<string | number>, checked: boolean) {
 async function loadTable(params: Record<string, any>) {
   // 20261015 任何服务端加载都退出「组织本地分页」模式
   orgLocalList.value = null;
-  const response: any = await getUserSelectorList(params);
+  const response: any = unwrapApi(await getUserSelectorList(params));
   const list = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   warnDuplicateUserIds('loadTable', list);
   mergeAllData(list);
@@ -608,7 +620,7 @@ async function loadTable(params: Record<string, any>) {
 }
 
 async function loadRecentUsers() {
-  const response: any = await getUserSelectorList({ id: '$often', pageSize: 100 });
+  const response: any = unwrapApi(await getUserSelectorList({ id: '$often', pageSize: 100 }));
   const list = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   // 20261015 记录服务端 $often 原始全集，供 setoftenuser 全量覆盖时做并集保底
   serverOftenIds.value = list.map(item => toId(item.id));
@@ -617,10 +629,7 @@ async function loadRecentUsers() {
 }
 
 async function loadFavoriteUsers() {
-  const response: any = await getUserSelectorList({
-    id: '$favorite',
-    pageSize: 100
-  });
+  const response: any = unwrapApi(await getUserSelectorList({ id: '$favorite', pageSize: 100 }));
   favoriteUsers.value = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
   syncListCheckedState(favoriteUsers.value, selectedIds.value, true);
 }
@@ -705,7 +714,7 @@ async function loadTreeData() {
   await systemDesignStore.getDeptUserDataAction();
   const deptData = Array.isArray(systemDesignStore.deptData) ? systemDesignStore.deptData : [];
   orgTree.value = deptData.map((item: Record<string, any>) => normalizeOrgTreeNode(item));
-  const response: any = await getUserSelectorTree();
+  const response: any = unwrapApi(await getUserSelectorTree());
   const treeData = Array.isArray(response)
     ? response
     : Array.isArray(response?.data)
@@ -897,11 +906,7 @@ async function handleSelectAllChange(checked: boolean | string | number) {
     clearAllSelect();
     return;
   }
-  const response: any = await getUserSelectorList({
-    pageNum: 1,
-    pageSize: 99999,
-    id: '$All'
-  });
+  const response: any = unwrapApi(await getUserSelectorList({ pageNum: 1, pageSize: 99999, id: '$All' }));
   const list = extractList(response)
     .map((item: Record<string, any>) => normalizeUser(item))
     .filter((item: UserItem) => item.onTheJob !== '0');
@@ -925,7 +930,7 @@ async function toggleFavorite(user: UserItem) {
   const nextIds = nextIsFav ? Array.from(new Set([...favIds, userId])) : favIds.filter(id => id !== userId);
   let response: any = null;
   try {
-    response = await setUserFavcate({ userIds: nextIds.map(toWireId) });
+    response = unwrapApi(await setUserFavcate({ userIds: nextIds.map(toWireId) }));
   } catch (err: any) {
     response = err?.response ?? err;
   }
@@ -967,7 +972,7 @@ async function editGroup(data: TreeNode) {
   groupEditId.value = String(data.key || '');
   groupForm.title = data.title || data.name || '';
   groupDialogVisible.value = true;
-  const response: any = await getUserSelectorList({ id: data.key });
+  const response: any = unwrapApi(await getUserSelectorList({ id: data.key }));
   groupSelectedUsers.value = extractList(response).map((item: Record<string, any>) => normalizeUser(item));
 }
 
@@ -987,7 +992,7 @@ async function removeGroup(data: TreeNode) {
   });
   const key = String(data.key || '');
   const id = key.startsWith('$grp_') ? key.slice(5) : key;
-  const response = await deleteUserSelectorGroup({ groupid: id, id });
+  const response = unwrapApi(await deleteUserSelectorGroup({ groupid: id, id }));
   if (isOk(response)) {
     message.success('删除成功');
     await loadTreeData();
@@ -1022,18 +1027,14 @@ async function submitGroup() {
     return;
   }
   if (!groupEditId.value) {
-    const createResponse = await addUserSelectorGroup({
-      title: groupForm.title.trim(),
-      ordnum: 10
-    });
+    const createResponse = unwrapApi(await addUserSelectorGroup({ title: groupForm.title.trim(), ordnum: 10 }));
     if (!isOk(createResponse)) return;
     // 20261128：请求层已解包 R，分组 key 在内层 data 上（extractItem 兼容解包前后两种形态）
     const groupKey = String(extractItem<{ key?: string }>(createResponse)?.key || '');
     const groupId = groupKey.startsWith('$grp_') ? groupKey.slice(5) : groupKey;
-    const memberResponse = await setUserSelectorGroupUsers({
-      groupid: groupId,
-      adduserids: groupSelectedUsers.value.map(item => item.id)
-    });
+    const memberResponse = unwrapApi(
+      await setUserSelectorGroupUsers({ groupid: groupId, adduserids: groupSelectedUsers.value.map(item => item.id) })
+    );
     if (isOk(memberResponse)) {
       message.success('新建成功');
       groupDialogVisible.value = false;
@@ -1043,17 +1044,13 @@ async function submitGroup() {
   }
   const updateKey = String(groupEditId.value);
   const updateId = updateKey.startsWith('$grp_') ? updateKey.slice(5) : updateKey;
-  const updateResponse = await updateUserSelectorGroup({
-    key: updateKey,
-    id: updateId,
-    title: groupForm.title.trim(),
-    ordnum: 10
-  });
+  const updateResponse = unwrapApi(
+    await updateUserSelectorGroup({ key: updateKey, id: updateId, title: groupForm.title.trim(), ordnum: 10 })
+  );
   if (!isOk(updateResponse)) return;
-  const memberResponse = await setUserSelectorGroupUsers({
-    groupid: updateId,
-    adduserids: groupSelectedUsers.value.map(item => item.id)
-  });
+  const memberResponse = unwrapApi(
+    await setUserSelectorGroupUsers({ groupid: updateId, adduserids: groupSelectedUsers.value.map(item => item.id) })
+  );
   if (isOk(memberResponse)) {
     message.success('保存成功');
     groupDialogVisible.value = false;
@@ -1084,7 +1081,7 @@ async function handleConfirm() {
     ]);
     // 20261201-chenweihua：请求层失败时返回 undefined 而非抛错，必须显式判定，
     // 否则弹窗照常关闭、本地计数照常累加，用户以为保存成功但服务端名单未写入。
-    if (!isOk(await setUserSelectorOftenuser({ userIds: Array.from(oftenIds).map(toWireId) }))) return;
+    if (!isOk(unwrapApi(await setUserSelectorOftenuser({ userIds: Array.from(oftenIds).map(toWireId) })))) return;
   }
   // 20261201-chenweihua：本地计数只参与展示排序，是否进入「最近」按服务端 $often 名单判定
   recordRecentUsage(selectedUsers.value);

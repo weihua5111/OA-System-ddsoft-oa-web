@@ -193,7 +193,7 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
   return request<void>({ url: '/oa/task/complete/sub', method: 'post', params: { id, resultId } });
 }
 
-// 会议数据类型（接口实现已收敛到 views/_business/meeting；此处仅保留公共类型）
+// 会议数据类型（旧会议模块已下线，仅保留工作流人员选择器仍引用的公共类型）
 
 /** 会议状态枚举 */
 export type MeetingStatus = 'scheduled' | 'inProgress' | 'completed' | 'cancelled';

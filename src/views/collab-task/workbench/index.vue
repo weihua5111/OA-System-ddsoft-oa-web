@@ -48,7 +48,7 @@ import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import type { Priority, Task, TaskStatus } from '@/types/api/collab-task';
-import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import TaskBoard from '@/views/collab-task/components/TaskBoard.vue';
@@ -113,9 +113,19 @@ const PRIORITY_META: Record<Priority, { label: string; color: string; bg: string
   1: { label: 'P3 低', color: '#8f959e', bg: 'rgba(143, 149, 158, 0.14)' }
 };
 
+/**
+ * 优先级归一：后端接口把枚举序列化成字符串（如 "3"），而 NSelect 选项值是数字，
+ * 不转数字会因严格相等匹配不到选项而直接显示原始数字，筛选也会失效。
+ */
+function priorityOf(task: Task): Priority {
+  const n = Number(task.priority);
+  return (n >= 1 && n <= 4 ? n : 2) as Priority;
+}
+
 /** 优先级可能缺失（后端列可空），缺失按「中」展示，避免徽章空白 */
-function priorityMeta(priority?: number): { label: string; color: string; bg: string } {
-  return PRIORITY_META[(priority as Priority) || 2] ?? PRIORITY_META[2];
+function priorityMeta(priority?: number | string): { label: string; color: string; bg: string } {
+  const n = Number(priority);
+  return PRIORITY_META[(n >= 1 && n <= 4 ? n : 2) as Priority];
 }
 
 const PRIORITY_OPTIONS = ([4, 3, 2, 1] as Priority[]).map(value => ({
@@ -286,19 +296,27 @@ function columnOf(task: Task): ColumnKey | null {
   return STATUS_TO_COLUMN[task.status] ?? null;
 }
 
+/** 下拉筛选匹配：未选（null）恒通过，选中则要求实际值相等 */
+function matchFilter(selected: string | null, actual: string): boolean {
+  return selected === null || actual === selected;
+}
+
+/** 单条任务是否通过当前筛选条件（范围/列/优先级/负责人/来源/业务/关键字） */
+function matchesVisible(task: Task, kw: string): boolean {
+  if (!inScope(task)) return false;
+  if (columnFilter.value && columnOf(task) !== columnFilter.value) return false;
+  if (priorityFilter.value !== null && priorityOf(task) !== priorityFilter.value) return false;
+  if (!matchFilter(ownerFilter.value, task.assigneeId || '')) return false;
+  if (!matchFilter(sourceFilter.value, task.source || 'COLLAB')) return false;
+  if (!matchFilter(bizFilter.value, task.bizId || '')) return false;
+  if (!matchFilter(bizTypeFilter.value, task.bizType || '')) return false;
+  if (!kw) return true;
+  return `${task.title} ${task.code ?? ''} ${task.assigneeName ?? ''}`.toLowerCase().includes(kw);
+}
+
 const visibleTasks = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
-  return tasks.value.filter(task => {
-    if (!inScope(task)) return false;
-    if (columnFilter.value && columnOf(task) !== columnFilter.value) return false;
-    if (priorityFilter.value !== null && (task.priority || 2) !== priorityFilter.value) return false;
-    if (ownerFilter.value !== null && (task.assigneeId || '') !== ownerFilter.value) return false;
-    if (sourceFilter.value !== null && (task.source || 'COLLAB') !== sourceFilter.value) return false;
-    if (bizFilter.value !== null && (task.bizId || '') !== bizFilter.value) return false;
-    if (bizTypeFilter.value !== null && (task.bizType || '') !== bizTypeFilter.value) return false;
-    if (!kw) return true;
-    return `${task.title} ${task.code ?? ''} ${task.assigneeName ?? ''}`.toLowerCase().includes(kw);
-  });
+  return tasks.value.filter(task => matchesVisible(task, kw));
 });
 
 /* 列表树形层级（父子任务，参考部门管理树表的组树做法） */
@@ -345,21 +363,43 @@ const pagedRoots = computed(() => {
   return treeRoots.value.slice(start, start + pageSize.value);
 });
 
-/** 表格行：深度优先拍平后的节点，带缩进深度与直接子任务数 */
+/** 表格行：深度优先拍平后的节点，带缩进深度、直接子任务数、树形连接线信息 */
 interface TreeRow {
   task: Task;
   depth: number;
   childCount: number;
+  /** 祖先各层的竖向连接线是否延续（长度 = depth；最后一项是父级槽位，不参与全高竖线） */
+  guides: boolean[];
+  /** 是否为其父节点的最后一个子任务（决定拐角竖线是否在中心处收尾） */
+  isLast: boolean;
 }
 
-/** 当前页的展示行 = 根任务子树深度优先拍平；收起的父任务跳过其子树 */
+/**
+ * 当前页的展示行 = 根任务子树深度优先拍平；收起的父任务跳过其子树。
+ * guides 逐层传递：子节点继承父节点各层「是否还有后续兄弟」的竖线，并追加父节点自身的延续状态。
+ */
 const pagedRows = computed<TreeRow[]>(() => {
   const rows: TreeRow[] = [];
-  const walk = (node: TaskNode, depth: number): void => {
-    rows.push({ task: node.task, depth, childCount: node.children.length });
-    if (!collapsedIds.value.has(node.task.id)) node.children.forEach(child => walk(child, depth + 1));
+  interface WalkCtx {
+    depth: number;
+    guides: boolean[];
+    isLast: boolean;
+  }
+  const walk = (node: TaskNode, ctx: WalkCtx): void => {
+    rows.push({
+      task: node.task,
+      depth: ctx.depth,
+      childCount: node.children.length,
+      guides: ctx.guides,
+      isLast: ctx.isLast
+    });
+    if (collapsedIds.value.has(node.task.id)) return;
+    const total = node.children.length;
+    node.children.forEach((child, i) =>
+      walk(child, { depth: ctx.depth + 1, guides: [...ctx.guides, !ctx.isLast], isLast: i === total - 1 })
+    );
   };
-  pagedRoots.value.forEach(root => walk(root, 0));
+  pagedRoots.value.forEach(root => walk(root, { depth: 0, guides: [], isLast: true }));
   return rows;
 });
 
@@ -489,12 +529,21 @@ async function onBoardMove(taskId: string, target: TaskStatus): Promise<void> {
   if (!task || task.status === target) return;
   if (task.status === 'PAUSED' && target === 'DRAFT') return;
 
+  // 「评审中」列含 待提交/待验收：进行中拖入先落「待提交」（状态机不允许 进行中 直跳 待验收），待提交再拖入才落「待验收」
+  const nextStatus: TaskStatus = target === 'AUDITING' && task.status === 'DOING' ? 'SUBMITTED' : target;
+  if (!TASK_STATUS_NEXT[task.status].includes(nextStatus)) {
+    message.warning(
+      `「${task.title}」当前为「${TASK_STATUS_LABEL[task.status]}」，不能直接移至「${TASK_STATUS_LABEL[nextStatus]}」`
+    );
+    return;
+  }
+
   const previous = task.status;
   const columnTitle =
     COLUMNS.find(col => BOARD_COLUMNS.find(b => b.key === col.key)?.statuses[0] === target)?.title ?? '';
-  task.status = target;
+  task.status = nextStatus;
   try {
-    await updateTaskStatus(task.id, target);
+    await updateTaskStatus(task.id, nextStatus);
     store.bump();
     message.success(`「${task.title}」已移至「${columnTitle}」`);
   } catch (e) {
@@ -715,10 +764,12 @@ async function saveTemplate() {
         </div>
 
         <span v-if="bizTypeFilter" class="wb-biz-chip" title="来自模块任务面板的预筛选，点击清除">
-          {{ bizTypeFilter }} <span class="wb-biz-chip__x" @click="bizTypeFilter = null">✕</span>
+          {{ bizTypeFilter }}
+          <span class="wb-biz-chip__x" @click="bizTypeFilter = null">✕</span>
         </span>
         <span v-if="bizFilter" class="wb-biz-chip" title="来自项目/业务页的预筛选，点击清除">
-          业务 #{{ bizFilter }} <span class="wb-biz-chip__x" @click="bizFilter = null">✕</span>
+          业务 #{{ bizFilter }}
+          <span class="wb-biz-chip__x" @click="bizFilter = null">✕</span>
         </span>
         <span class="wb-filters__count">
           共 {{ visibleTasks.length }} 项
@@ -783,7 +834,33 @@ async function saveTemplate() {
             :key="row.task.id"
             :class="{ 'wb-table__row--done': row.task.status === 'DONE' }"
           >
-            <td>
+            <td class="wb-table__task">
+              <!-- 树形连接线：按层级定位、贯穿整行高度，行与行之间连续（父级下行线 + 祖先竖线 + 父级拐角线） -->
+              <div
+                class="wb-tree__guides"
+                aria-hidden="true"
+                :style="{ '--arrow-y': plainDescription(row.task) ? '21px' : '25px' }"
+              >
+                <!-- 父任务 → 子任务的下行连接线：从展开箭头正下方垂落到行底，与首个子任务的拐角线无缝衔接 -->
+                <i
+                  v-if="row.childCount && !collapsedIds.has(row.task.id)"
+                  class="wb-tree__down"
+                  :style="{ left: `${row.depth * 20 + 9}px` }"
+                />
+                <template v-for="k in row.depth" :key="k">
+                  <i
+                    v-if="k < row.depth && row.guides[k - 1]"
+                    class="wb-tree__vline"
+                    :style="{ left: `${(k - 1) * 20 + 9}px` }"
+                  />
+                  <i
+                    v-if="k === row.depth"
+                    class="wb-tree__elbow"
+                    :class="{ 'is-last': row.isLast }"
+                    :style="{ left: `${(k - 1) * 20 + 9}px` }"
+                  />
+                </template>
+              </div>
               <!-- 树形缩进：每深一级左移 20px，子任务紧跟在父任务下方（参考部门管理树表） -->
               <div :style="{ paddingLeft: `${row.depth * 20}px` }">
                 <div class="wb-item__head">
@@ -828,7 +905,7 @@ async function saveTemplate() {
             <td>
               <NSelect
                 v-if="can('task:update')"
-                :value="row.task.priority || 2"
+                :value="priorityOf(row.task)"
                 :options="PRIORITY_OPTIONS"
                 size="tiny"
                 style="width: 100%"
@@ -1238,6 +1315,67 @@ hover 只变图标色与描边、不给底色 —— 收起时右侧控件整体
 }
 
 /* 树形层级（父子任务） */
+/* 任务列作为连接线定位容器；引导层从单元格左内边距起算，与内容缩进对齐 */
+.wb-table td.wb-table__task {
+  position: relative;
+}
+.wb-tree__guides {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: -1px;
+  left: 12px;
+  pointer-events: none;
+}
+/* 祖先层竖向延续线：贯穿整行，连接后续兄弟 */
+.wb-tree__vline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.18);
+}
+/* 父级下行线：从展开箭头正下方（箭头中心 + 9px 半高）垂到行底，位于箭头水平中心（槽位 +9px），
+   衔接首个子任务的拐角竖线，保证「父 → 子」层级线完整不断 */
+.wb-tree__down {
+  position: absolute;
+  top: calc(var(--arrow-y, 21px) + 9px);
+  bottom: 0;
+  width: 1px;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.18);
+}
+/* 父级拐角线：上半段竖线（来自父级）+ 横向短线指向当前任务；非末位子任务竖线继续向下延伸 */
+.wb-tree__elbow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 11px;
+  background: transparent;
+}
+.wb-tree__elbow::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.18);
+  content: '';
+}
+/* 末位子任务：竖线在箭头水平中心处收尾（与横向短线同高），不再向下延伸 */
+.wb-tree__elbow.is-last::before {
+  bottom: auto;
+  height: var(--arrow-y, 21px);
+}
+/* 横向短线对准本行箭头中心（有描述 21px / 无描述 25px），而不是整行垂直中点 */
+.wb-tree__elbow::after {
+  position: absolute;
+  top: var(--arrow-y, 21px);
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgb(var(--base-text-color, 31 41 55) / 0.18);
+  content: '';
+}
 /* 标题行：展开箭头 + 标题 + 子任务数徽标 横向排布，标题拿剩余宽度并省略号截断 */
 .wb-item__head {
   display: flex;

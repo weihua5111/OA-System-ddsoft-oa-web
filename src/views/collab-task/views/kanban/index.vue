@@ -10,7 +10,7 @@ import { fetchTaskSets, fetchViewKanban, updateTaskStatus } from '@/service/api/
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import type { BoardColumn, Priority, Task, TaskStatus } from '@/types/api/collab-task';
-import { PRIORITY_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { PRIORITY_LABEL, TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import TaskBoard from '@/views/collab-task/components/TaskBoard.vue';
 
 defineOptions({ name: 'CollabTaskViewsKanban' });
@@ -80,6 +80,14 @@ async function onMove(taskId: string, target: TaskStatus) {
   const task = tasks.value.find(t => t.id === taskId);
   if (!task) return;
   const prev = task.status;
+  if (target === prev) return;
+  // 与后端状态机对齐：非法流转在前端拦下并提示，不让后端「非法状态流转」报错弹给用户
+  if (!TASK_STATUS_NEXT[prev].includes(target)) {
+    message.warning(
+      `「${task.title}」当前为「${TASK_STATUS_LABEL[prev]}」，不能直接移至「${TASK_STATUS_LABEL[target]}」`
+    );
+    return;
+  }
   task.status = target;
   try {
     await updateTaskStatus(taskId, target);

@@ -29,7 +29,7 @@ const loading = ref(false);
 const apps = ref([
   { id: 1, name: '工作流', icon: 'i-carbon-idea', url: '/workflow', badge: 5 },
   { id: 2, name: '任务中心', icon: 'i-carbon-task', url: '/oa/task', badge: 3 },
-  { id: 3, name: '会议管理', icon: 'i-carbon-video', url: '/meeting/meeting', badge: 0 },
+  { id: 3, name: '会议管理', icon: 'i-carbon-video', url: '/meeting-center/dashboard', badge: 0 },
   { id: 4, name: '考勤打卡', icon: 'i-carbon-time', url: '/checkin', badge: 0 },
   { id: 5, name: '文件管理', icon: 'i-carbon-folder', url: '/filemanager', badge: 2 },
   { id: 6, name: '通知公告', icon: 'i-carbon-notification', url: '/notice', badge: 8 },

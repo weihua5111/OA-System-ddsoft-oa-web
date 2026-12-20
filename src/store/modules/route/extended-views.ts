@@ -1,6 +1,38 @@
 import type { RouteComponent } from 'vue-router';
 
 export const extendedViews: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
+  // 20261219-chenweihua：容量预警页（GET /admin/capacity/overview）。路由见 routes/index.ts 的 capacity。
+  // 必须在此登记：transform.ts 的 getViewName() 在 views[view] 不存在时抛错，整条路由会被丢弃 → 404。
+  capacity: () => import('@/views/capacity/index.vue'),
+  // 20261219-chenweihua：设备/资产管理静态演示（自包含外壳 + 13 个页面，静态数据）。后端落地后整组移除。
+  assetShell: () => import('@/views/asset/asset-shell.vue'),
+  asset_dashboard: () => import('@/views/asset/dashboard.vue'),
+  asset_ledger: () => import('@/views/asset/ledger.vue'),
+  asset_category: () => import('@/views/asset/category.vue'),
+  asset_location: () => import('@/views/asset/location.vue'),
+  asset_bill: () => import('@/views/asset/bill.vue'),
+  asset_finance: () => import('@/views/asset/finance.vue'),
+  asset_maintenance: () => import('@/views/asset/maintenance.vue'),
+  asset_work_order: () => import('@/views/asset/work-order.vue'),
+  asset_spare: () => import('@/views/asset/spare.vue'),
+  asset_inventory: () => import('@/views/asset/inventory.vue'),
+  asset_alert: () => import('@/views/asset/alert.vue'),
+  asset_report: () => import('@/views/asset/report.vue'),
+  asset_setting: () => import('@/views/asset/setting.vue'),
+
+  // 20261218-chenweihua：会议中心静态演示（全功能外壳 + 9 个页面）。后端落地后整组移除。
+  meetingCenterShell: () => import('@/views/meeting-center/meeting-center-shell.vue'),
+  meeting_center_dashboard: () => import('@/views/meeting-center/dashboard.vue'),
+  meeting_center_room: () => import('@/views/meeting-center/room.vue'),
+  meeting_center_room_detail: () => import('@/views/meeting-center/room-detail.vue'),
+  meeting_center_reservation: () => import('@/views/meeting-center/reservation.vue'),
+  meeting_center_meeting: () => import('@/views/meeting-center/meeting.vue'),
+  meeting_center_detail: () => import('@/views/meeting-center/detail.vue'),
+  meeting_center_execute: () => import('@/views/meeting-center/execute.vue'),
+  meeting_center_task: () => import('@/views/meeting-center/task.vue'),
+  meeting_center_archive: () => import('@/views/meeting-center/archive.vue'),
+  meeting_signin: () => import('@/views/meeting-center/signin.vue'),
+
   // 20260422-Fix: CRM路由双层crm问题 - 在此注册扁平化CRM视图（从 src/views/crm/ 目录）
   // 路由: /crm/crm -> /crm/list, /crm/dashboard, /crm/lead, /crm/opportunity, /crm/statistics
   //       /crm/contact, /crm/followup, /crm/contract, /crm/order, /crm/project,

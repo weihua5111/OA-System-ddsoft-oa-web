@@ -51,6 +51,23 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   VOID: '已结束'
 };
 
+/**
+ * 默认状态机的合法目标态（与后端 OaTaskStatus.canTransition 对齐）。
+ * 前端仅用于收窄入口、避免触发后端「非法状态流转」报错；最终以服务端状态机为准
+ * （负责人可绕过；项目自定义状态机以 /oa/task/next-statuses 接口为准）。
+ */
+export const TASK_STATUS_NEXT: Record<TaskStatus, TaskStatus[]> = {
+  DRAFT: ['TODO', 'CANCELLED', 'VOID'],
+  TODO: ['DOING', 'CANCELLED', 'VOID'],
+  DOING: ['SUBMITTED', 'PAUSED', 'CANCELLED', 'VOID'],
+  SUBMITTED: ['AUDITING', 'DOING', 'VOID'],
+  AUDITING: ['DONE', 'DOING', 'VOID'],
+  DONE: ['DOING'],
+  PAUSED: ['DOING', 'VOID'],
+  CANCELLED: [],
+  VOID: []
+};
+
 /** 状态主题色（用于 NTag / 甘特条着色，逾期红/预警黄/阻塞斜纹见各组件） */
 export const TASK_STATUS_COLOR: Record<TaskStatus, string> = {
   DRAFT: '#909399',

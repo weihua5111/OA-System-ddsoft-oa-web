@@ -305,6 +305,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'capacity',
+    path: '/capacity',
+    component: 'layout.base$view.capacity',
+    meta: {
+      title: 'capacity',
+      i18nKey: 'route.capacity'
+    }
+  },
+  {
     name: 'carousel',
     path: '/carousel',
     component: 'layout.base',
@@ -2787,73 +2796,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'meeting',
-    path: '/meeting',
-    component: 'layout.base',
-    meta: {
-      title: 'meeting',
-      i18nKey: 'route.meeting'
-    },
-    children: [
-      {
-        name: 'meeting_meeting',
-        path: '/meeting/meeting',
-        component: 'view.meeting_meeting',
-        meta: {
-          title: 'meeting_meeting',
-          i18nKey: 'route.meeting_meeting'
-        },
-        children: [
-          {
-            name: 'meeting_meeting_meeting-add',
-            path: '/meeting/meeting/meeting-add',
-            component: 'view.meeting_meeting_meeting-add',
-            meta: {
-              title: 'meeting_meeting_meeting-add',
-              i18nKey: 'route.meeting_meeting_meeting-add'
-            }
-          },
-          {
-            name: 'meeting_meeting_meeting-detail',
-            path: '/meeting/meeting/meeting-detail',
-            component: 'view.meeting_meeting_meeting-detail',
-            meta: {
-              title: 'meeting_meeting_meeting-detail',
-              i18nKey: 'route.meeting_meeting_meeting-detail'
-            }
-          },
-          {
-            name: 'meeting_meeting_minutes',
-            path: '/meeting/meeting/minutes',
-            component: 'view.meeting_meeting_minutes',
-            meta: {
-              title: 'meeting_meeting_minutes',
-              i18nKey: 'route.meeting_meeting_minutes'
-            }
-          },
-          {
-            name: 'meeting_meeting_room',
-            path: '/meeting/meeting/room',
-            component: 'view.meeting_meeting_room',
-            meta: {
-              title: 'meeting_meeting_room',
-              i18nKey: 'route.meeting_meeting_room'
-            }
-          },
-          {
-            name: 'meeting_meeting_signup',
-            path: '/meeting/meeting/signup',
-            component: 'view.meeting_meeting_signup',
-            meta: {
-              title: 'meeting_meeting_signup',
-              i18nKey: 'route.meeting_meeting_signup'
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
     name: 'menu-admin',
     path: '/menu-admin',
     component: 'layout.base',
@@ -3998,15 +3940,6 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.reservation_admin'
         },
         children: [
-          {
-            name: 'reservation_admin_asset',
-            path: '/reservation/admin/asset',
-            component: 'view.reservation_admin_asset',
-            meta: {
-              title: 'reservation_admin_asset',
-              i18nKey: 'route.reservation_admin_asset'
-            }
-          },
           {
             name: 'reservation_admin_bi-panel',
             path: '/reservation/admin/bi-panel',

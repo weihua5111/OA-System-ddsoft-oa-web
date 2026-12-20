@@ -65,7 +65,7 @@ import type {
   TaskRelation,
   Worklog
 } from '@/types/api/collab-task';
-import { ACCEPT_METHOD_LABEL, TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import { ACCEPT_METHOD_LABEL, TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
 import { getCurrentUserId } from '@/views/collab-task/composables/currentUser';
 import {
@@ -195,7 +195,11 @@ const nextStatusCodes = ref<number[] | null>(null);
 const nextStatusOptions = computed(() => {
   // 负责人可直接改任意状态（与后端负责人绕过规则一致）
   if (isOwner.value) return statusOptions.filter(o => o.key !== task.value?.status);
-  if (nextStatusCodes.value === null) return statusOptions;
+  if (nextStatusCodes.value === null) {
+    // 目标态还没取回：先按默认状态机收窄兜底，避免把非法目标态给用户点到
+    const fallback = task.value ? TASK_STATUS_NEXT[task.value.status] : [];
+    return statusOptions.filter(o => fallback.includes(o.key as Task['status']));
+  }
   const allowed = new Set(nextStatusCodes.value.map(String));
   return statusOptions.filter(o => allowed.has(String(STATUS_CODE[String(o.key)])));
 });
