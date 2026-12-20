@@ -50,10 +50,6 @@ function go(path: string): void {
     </nav>
 
     <div class="side-foot">
-      <div class="demo-pill">
-        <span v-if="demoMode" class="pulse" />
-        {{ demoMode ? '静态演示数据' : '后台服务数据' }}
-      </div>
       <button v-if="demoMode" class="reset-btn" @click="emit('reset')">重置演示数据</button>
     </div>
   </aside>
@@ -183,36 +179,6 @@ function go(path: string): void {
 .side-foot {
   padding: 14px 16px;
   border-top: 1px solid var(--line-color);
-}
-
-.demo-pill {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  padding: 6px 10px;
-  margin-bottom: 9px;
-  font-size: 12px;
-  color: rgb(var(--warning-color));
-  background: rgb(var(--warning-color) / 0.12);
-  border-radius: 6px;
-}
-
-.pulse {
-  width: 7px;
-  height: 7px;
-  background: rgb(var(--warning-color));
-  border-radius: 50%;
-  animation: asPulse 1.8s infinite;
-}
-
-@keyframes asPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
 }
 
 .reset-btn {
