@@ -336,6 +336,8 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
 :deep(.n-data-table .n-data-table-td) {
   font-size: 13px;
   color: var(--text-1);
+  /* 单元格内容一律单行不折行，过宽由列宽与横向滚动承担（含树表展开箭头所在的首列） */
+  white-space: nowrap;
 }
 
 :deep(.as-row-actions) {
@@ -350,11 +352,17 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * inline-flex 而非 block：树表首列的缩进与展开箭头是 inline-block，
+ * 若这里是块级 flex 会被挤到箭头下一行；inline-flex + 垂直居中让箭头与文本同行。
+ */
 :deep(.cell-two) {
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
 }
 
 :deep(.cell-main) {

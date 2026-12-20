@@ -29,8 +29,10 @@ export function numCell(text: string | number) {
 
 /** 主副两行：主文本 13px/500，副文本 12px/弱化，两行都截断不折行 */
 export function twoLineCell(main: string, sub?: string) {
+  // 主副文本相同（如位置树根节点的 name 与 path 都是「临高智能制造园」）时只渲染主行，避免同一段文字显示两遍
+  const showSub = Boolean(sub) && sub !== main;
   return h('div', { class: 'cell-two' }, [
     h('strong', { class: 'cell-main' }, main),
-    sub ? h('span', { class: 'cell-sub' }, sub) : null
+    showSub ? h('span', { class: 'cell-sub' }, sub) : null
   ]);
 }

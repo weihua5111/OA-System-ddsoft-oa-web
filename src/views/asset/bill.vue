@@ -6,7 +6,16 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
-import { addBill, cancelBill, effectBill, getBill, getBillPage, reverseBill, submitBill } from '@/service/api/asset';
+import {
+  addBill,
+  approveBill,
+  cancelBill,
+  effectBill,
+  getBill,
+  getBillPage,
+  reverseBill,
+  submitBill
+} from '@/service/api/asset';
 import type { BillSaveDTO, BillVO } from '@/types/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';

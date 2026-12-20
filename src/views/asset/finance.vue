@@ -400,11 +400,15 @@ function pushVouchers(): void {
   margin-top: 12px;
 }
 
+/*
+ * 两栏面板等高：默认 stretch 让「会计期间」与「分类原值分布」两个 section 盒高一致，
+ * 不再因内容多少出现一高一矮（旧写法 align-items: start 会让短的那块悬空）。
+ */
 .two-col {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 @media (max-width: 1100px) {
