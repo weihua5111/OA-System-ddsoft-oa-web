@@ -1,9 +1,13 @@
 <script setup lang="ts">
 // 20261219-chenweihua：资产模块通用列表工作区（关键词检索 + 下拉筛选 + 卡片化数据表 + 分页 + 行操作）。
-// 依赖：naive-ui NInput/NSelect/NDataTable/NButton/NPagination/NEmpty。被依赖：资产模块各列表页。
+// 依赖：naive-ui NInput/NSelect/NDataTable/NButton/NPagination/NEmpty、SvgIcon、AsPanel 标题行挂载点。
+// 被依赖：资产模块各列表页。
 // 约束：表格必须卡片化、size=small、不加 striped（UI 规范 §9.3）；分页默认 20 条，前端切片仅为演示层行为。
-import { computed, h, ref, watch } from 'vue';
+//   筛选遇到 3 个以上条件时按 docs/20261108-可折叠搜索筛选条实现指南.md 默认收起。
+import { computed, h, inject, ref, useSlots, watch } from 'vue';
 import { type DataTableColumns, NButton } from 'naive-ui';
+import SvgIcon from '@/components/custom/svg-icon.vue';
+import { AS_PANEL_HEAD_KEY } from './panel-head';
 
 export interface AsFilter {
   key: string;
@@ -27,8 +31,6 @@ const props = withDefaults(
     emptyText?: string;
     /** 外部传入的检索关键字（如顶栏全局搜索 / 路由 query），变化时同步到检索框 */
     keyword?: string;
-    /** 页面把检索条搬到面板头时关闭内置工具栏（默认 false，既有页面不受影响） */
-    hideToolbar?: boolean;
   }>(),
   {
     rowKey: 'id',
@@ -40,8 +42,7 @@ const props = withDefaults(
     actions: () => ['view'],
     actionLabels: () => ({}),
     emptyText: '暂无数据',
-    keyword: '',
-    hideToolbar: false
+    keyword: ''
   }
 );
 
@@ -51,8 +52,32 @@ const emit = defineEmits<{
   (e: 'edit', row: any): void;
 }>();
 
+const slots = useSlots();
+
+/**
+ * 20261220-chenweihua：工具栏放到面板标题行（与标题同一行）。
+ * AsPanel 注入挂载点，这里用 Teleport 把工具栏搬过去，页面模板无需逐页改动；
+ * 不在面板内（如弹窗里的表格）时 disabled 回退为原地渲染，行为与改造前一致。
+ */
+const panelHead = inject(AS_PANEL_HEAD_KEY, null);
+const hasPanel = panelHead !== null;
+const headTarget = computed(() => panelHead?.value ?? null);
+/** 没有检索条件也没有自定义按钮时不渲染工具栏，避免标题行里留一个空盒子 */
+const toolbarVisible = computed(
+  () => props.searchKeys.length > 0 || props.filters.length > 0 || Boolean(props.createLabel) || Boolean(slots.toolbar)
+);
+
+/** 筛选区是否展开，默认收起（仅露关键词 + 展开按钮） */
+const filtersOpen = ref(false);
 const kw = ref('');
 const filterValues = ref<Record<string, string | null>>({});
+/** 收起态下是否仍有条件生效：给展开按钮画主色提示点 */
+const filtersActive = computed(() =>
+  props.filters.some(f => {
+    const v = filterValues.value[f.key];
+    return v !== null && v !== undefined && v !== '';
+  })
+);
 
 // 20261219-chenweihua：顶栏全局搜索 / 路由 query 带进来的关键字同步到检索框（台账页用）
 watch(
@@ -91,11 +116,6 @@ watch([kw, filterValues], () => {
   page.value = 1;
 });
 
-// 检索条上移到面板头后由外部筛行：行数变少可能把当前页顶出范围，越界时收到末页
-watch(pageCount, count => {
-  if (page.value > count) page.value = count;
-});
-
 const tableColumns = computed<DataTableColumns<any>>(() => {
   if (!props.actions.length) return props.columns;
   const actionCol: any = {
@@ -130,30 +150,54 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
 
 <template>
   <div class="as-table">
-    <div v-if="!hideToolbar" class="as-toolbar">
-      <NInput
-        v-if="searchKeys.length"
-        v-model:value="kw"
-        class="as-search"
-        size="small"
-        clearable
-        :placeholder="searchPlaceholder"
-      />
-      <NSelect
-        v-for="f in filters"
-        :key="f.key"
-        v-model:value="filterValues[f.key]"
-        class="as-filter"
-        size="small"
-        clearable
-        :placeholder="f.label"
-        :options="f.options"
-      />
-      <div class="as-toolbar-right">
-        <slot name="toolbar" />
-        <NButton v-if="createLabel" size="small" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
+    <!-- 检索条：面板内时 Teleport 到标题行（与标题同一行），面板外原地渲染 -->
+    <Teleport :to="headTarget || 'body'" :disabled="!headTarget">
+      <div v-if="toolbarVisible && (!hasPanel || headTarget)" class="as-toolbar">
+        <NInput
+          v-if="searchKeys.length"
+          v-model:value="kw"
+          class="as-search"
+          size="small"
+          clearable
+          :placeholder="searchPlaceholder"
+        >
+          <template #prefix>
+            <SvgIcon icon="mdi:magnify" class="as-icon" />
+          </template>
+        </NInput>
+        <!-- 展开 / 收起筛选：默认收起，条件收起后仍生效时按钮上出现提示点 -->
+        <button
+          v-if="filters.length"
+          type="button"
+          class="as-toggle"
+          :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+          :aria-expanded="filtersOpen"
+          :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
+          :title="filtersOpen ? '收起筛选' : '展开筛选'"
+          @click="filtersOpen = !filtersOpen"
+        >
+          <SvgIcon icon="mdi:filter-variant" class="as-icon" />
+          <SvgIcon icon="mdi:chevron-down" class="as-icon as-toggle-arrow" />
+        </button>
+        <!-- 折叠区：默认不渲染，展开后已选值照常显示 -->
+        <template v-if="filtersOpen">
+          <NSelect
+            v-for="f in filters"
+            :key="f.key"
+            v-model:value="filterValues[f.key]"
+            class="as-filter"
+            size="small"
+            clearable
+            :placeholder="f.label"
+            :options="f.options"
+          />
+        </template>
+        <div class="as-toolbar-right">
+          <slot name="toolbar" />
+          <NButton v-if="createLabel" size="small" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
+        </div>
       </div>
-    </div>
+    </Teleport>
 
     <NDataTable
       :columns="tableColumns"
@@ -192,11 +236,69 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
 }
 
 .as-search {
+  flex: 0 1 240px;
   width: 240px;
+  min-width: 148px;
 }
 
 .as-filter {
+  flex: 0 0 160px;
   width: 160px;
+}
+
+/*
+ * 展开/收起筛选按钮：与 size=small 的输入框同规格（28px 高 / 6px 圆角），看着是一组。
+ * hover 只变图标色与描边、不给底色，避免收起后指针不重算 :hover 留下常驻底色。
+ */
+.as-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  color: inherit;
+  cursor: pointer;
+  background-color: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.as-toggle:hover {
+  color: rgb(var(--primary-color, 0 122 255));
+  border-color: rgb(var(--primary-color, 0 122 255) / 0.35);
+}
+
+.as-toggle:focus-visible {
+  outline: 1px solid rgb(var(--primary-color, 0 122 255));
+  outline-offset: -1px;
+}
+
+.as-toggle.is-open {
+  color: rgb(var(--primary-color, 0 122 255));
+}
+
+/* 收起后仍有条件生效的提示点 */
+.as-toggle.is-active::after {
+  width: 5px;
+  height: 5px;
+  content: '';
+  background-color: rgb(var(--primary-color, 0 122 255));
+  border-radius: 50%;
+}
+
+/* SvgIcon 的根 <svg> 挂的是它自己的 scope，必须走 :deep() 才匹配得到 */
+:deep(.as-icon) {
+  font-size: 16px;
+}
+
+.as-toggle :deep(.as-toggle-arrow) {
+  transition: transform 0.15s ease;
+}
+
+.as-toggle.is-open :deep(.as-toggle-arrow) {
+  transform: rotate(180deg);
 }
 
 .as-toolbar-right {

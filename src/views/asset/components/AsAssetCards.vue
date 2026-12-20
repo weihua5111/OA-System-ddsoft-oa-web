@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // 20261219-chenweihua：资产卡片网格（台账「卡片视图」：一物一卡，扫读状态/价值/维保）。
-// 依赖：naive-ui NInput/NSelect/NPagination/NEmpty/NTag、demo/index（状态与关键度中文映射）。
+// 依赖：naive-ui NInput/NSelect/NPagination/NEmpty/NTag、SvgIcon、demo/index（状态与关键度中文映射）。
 // 被依赖：ledger.vue（与 AsTable 表格视图二选一）。
 // 约束：检索/筛选/分页口径与 AsTable 完全一致（同一批 props 语义），避免表格与卡片两套口径；
+//   工具栏同样 Teleport 到面板标题行，筛选默认收起（见 docs/20261108-可折叠搜索筛选条实现指南.md）；
 //   状态值必须映射中文；价值字段受 showValue 控制（演示层模拟 asset:ledger:view-value 权限）。
-import { computed, ref, watch } from 'vue';
+import { computed, inject, ref, useSlots, watch } from 'vue';
+import SvgIcon from '@/components/custom/svg-icon.vue';
 import { assetStatusLabel, assetStatusTone, criticalityLabel, criticalityTone, fmtMoney } from '../demo';
 import type { Asset } from '../demo/types';
+import { AS_PANEL_HEAD_KEY } from './panel-head';
 import type { AsFilter } from './AsTable.vue';
 
 const props = withDefaults(
@@ -19,8 +22,6 @@ const props = withDefaults(
     showValue?: boolean;
     keyword?: string;
     emptyText?: string;
-    /** 页面把检索条搬到面板头时关闭内置工具栏（默认 false，既有页面不受影响） */
-    hideToolbar?: boolean;
   }>(),
   {
     searchKeys: () => [],
@@ -29,15 +30,35 @@ const props = withDefaults(
     pageSize: 12,
     showValue: true,
     keyword: '',
-    emptyText: '没有符合条件的资产',
-    hideToolbar: false
+    emptyText: '没有符合条件的资产'
   }
 );
 
 const emit = defineEmits<{ (e: 'view', row: Asset): void }>();
 
+const slots = useSlots();
+
+/** 工具栏 Teleport 到面板标题行（与 AsTable 同一套契约），面板外原地渲染 */
+const panelHead = inject(AS_PANEL_HEAD_KEY, null);
+const hasPanel = panelHead !== null;
+const headTarget = computed(() => panelHead?.value ?? null);
+/** 没有检索条件也没有工具栏插槽时不渲染工具栏 */
+const toolbarVisible = computed(
+  () => props.searchKeys.length > 0 || props.filters.length > 0 || Boolean(slots.toolbar)
+);
+
+/** 筛选区是否展开，默认收起 */
+const filtersOpen = ref(false);
 const kw = ref('');
 const filterValues = ref<Record<string, string | null>>({});
+/** 收起态下是否仍有条件生效 */
+const filtersActive = computed(() =>
+  props.filters.some(f => {
+    const v = filterValues.value[f.key];
+    return v !== null && v !== undefined && v !== '';
+  })
+);
+
 const page = ref(1);
 
 watch(
@@ -74,11 +95,6 @@ watch([kw, filterValues], () => {
   page.value = 1;
 });
 
-// 检索条上移到面板头后由外部筛行：行数变少可能把当前页顶出范围，越界时收到末页
-watch(pageCount, count => {
-  if (page.value > count) page.value = count;
-});
-
 /** 净值率：净值 / 原值；原值为 0（暂估未确认）时返回 0 */
 function netRate(row: Asset): number {
   return row.originalValue > 0 ? Math.round((row.netValue / row.originalValue) * 100) : 0;
@@ -87,26 +103,50 @@ function netRate(row: Asset): number {
 
 <template>
   <div class="as-cards">
-    <div v-if="!hideToolbar" class="as-toolbar">
-      <NInput
-        v-if="searchKeys.length"
-        v-model:value="kw"
-        class="as-search"
-        size="small"
-        clearable
-        :placeholder="searchPlaceholder"
-      />
-      <NSelect
-        v-for="f in filters"
-        :key="f.key"
-        v-model:value="filterValues[f.key]"
-        class="as-filter"
-        size="small"
-        clearable
-        :placeholder="f.label"
-        :options="f.options"
-      />
-    </div>
+    <!-- 检索条：面板内时 Teleport 到标题行（与标题同一行），面板外原地渲染 -->
+    <Teleport :to="headTarget || 'body'" :disabled="!headTarget">
+      <div v-if="toolbarVisible && (!hasPanel || headTarget)" class="as-toolbar">
+        <NInput
+          v-if="searchKeys.length"
+          v-model:value="kw"
+          class="as-search"
+          size="small"
+          clearable
+          :placeholder="searchPlaceholder"
+        >
+          <template #prefix>
+            <SvgIcon icon="mdi:magnify" class="as-icon" />
+          </template>
+        </NInput>
+        <!-- 展开 / 收起筛选：默认收起，条件收起后仍生效时按钮上出现提示点 -->
+        <button
+          v-if="filters.length"
+          type="button"
+          class="as-toggle"
+          :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
+          :aria-expanded="filtersOpen"
+          :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
+          :title="filtersOpen ? '收起筛选' : '展开筛选'"
+          @click="filtersOpen = !filtersOpen"
+        >
+          <SvgIcon icon="mdi:filter-variant" class="as-icon" />
+          <SvgIcon icon="mdi:chevron-down" class="as-icon as-toggle-arrow" />
+        </button>
+        <template v-if="filtersOpen">
+          <NSelect
+            v-for="f in filters"
+            :key="f.key"
+            v-model:value="filterValues[f.key]"
+            class="as-filter"
+            size="small"
+            clearable
+            :placeholder="f.label"
+            :options="f.options"
+          />
+        </template>
+        <slot name="toolbar" />
+      </div>
+    </Teleport>
 
     <div v-if="paged.length" class="card-grid">
       <article
@@ -196,11 +236,65 @@ function netRate(row: Asset): number {
 }
 
 .as-search {
+  flex: 0 1 240px;
   width: 240px;
+  min-width: 148px;
 }
 
 .as-filter {
+  flex: 0 0 160px;
   width: 160px;
+}
+
+/* 展开/收起筛选按钮：与 size=small 输入框同规格；hover 只换色不铺底色 */
+.as-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  color: inherit;
+  cursor: pointer;
+  background-color: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.as-toggle:hover {
+  color: rgb(var(--primary-color, 0 122 255));
+  border-color: rgb(var(--primary-color, 0 122 255) / 0.35);
+}
+
+.as-toggle:focus-visible {
+  outline: 1px solid rgb(var(--primary-color, 0 122 255));
+  outline-offset: -1px;
+}
+
+.as-toggle.is-open {
+  color: rgb(var(--primary-color, 0 122 255));
+}
+
+.as-toggle.is-active::after {
+  width: 5px;
+  height: 5px;
+  content: '';
+  background-color: rgb(var(--primary-color, 0 122 255));
+  border-radius: 50%;
+}
+
+/* SvgIcon 的根 <svg> 挂的是它自己的 scope，必须走 :deep() 才匹配得到 */
+:deep(.as-icon) {
+  font-size: 16px;
+}
+
+.as-toggle :deep(.as-toggle-arrow) {
+  transition: transform 0.15s ease;
+}
+
+.as-toggle.is-open :deep(.as-toggle-arrow) {
+  transform: rotate(180deg);
 }
 
 .card-grid {

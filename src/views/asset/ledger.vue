@@ -7,7 +7,6 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type DataTableColumns, useMessage } from 'naive-ui';
 import { exportAssetInfo, getCategoryAttrs } from '@/service/api/asset';
-import SvgIcon from '@/components/custom/svg-icon.vue';
 import AsAssetCards from './components/AsAssetCards.vue';
 import AsAssetDrawer from './components/AsAssetDrawer.vue';
 import AsKpi from './components/AsKpi.vue';
@@ -124,55 +123,6 @@ const filters = computed(() => [
 
 function openDetail(row: Asset): void {
   detail.value = row;
-}
-
-/* ------------------------------ 检索条 ------------------------------ */
-
-/*
- * 20261220-chenweihua：检索条搬到面板标题行（与「资产明细」同一行），按
- * docs/20261108-可折叠搜索筛选条实现指南.md 做成默认收起：
- * 常驻「关键词 + 展开筛选」，低频条件点按钮才渲染；收起不清已选值。
- */
-const filtersOpen = ref(false);
-/** 关键词：初值取顶栏全局搜索 / 路由 query，路由变化（如工作台下钻）时同步 */
-const query = ref(routeKeyword.value);
-const filterValues = ref<Record<string, string>>({});
-
-watch(routeKeyword, v => {
-  query.value = v;
-});
-
-/** 收起态下是否仍有筛选条件生效：给展开按钮画主色提示点 */
-const filtersActive = computed(() => filters.value.some(f => Boolean(filterValues.value[f.key])));
-
-/** 表格与卡片共用一套检索口径：先按页内条件筛，再交给两个视图各自分页 */
-const visibleRows = computed(() => {
-  const key = query.value.trim().toLowerCase();
-  return filteredRows.value.filter(row => {
-    if (
-      key &&
-      !searchKeys.some(k =>
-        String((row as any)[k] ?? '')
-          .toLowerCase()
-          .includes(key)
-      )
-    ) {
-      return false;
-    }
-    return filters.value.every(f => {
-      const v = filterValues.value[f.key];
-      return !v || String((row as any)[f.key] ?? '') === v;
-    });
-  });
-});
-
-function onQueryChange(value: string) {
-  query.value = value;
-}
-
-/** 受控回写：naive 的宽类型收敛成字符串（空值统一存空串＝不筛） */
-function onFilterChange(key: string, value: string | number | null) {
-  filterValues.value[key] = value === null ? '' : String(value);
 }
 
 /* ------------------------------ 建卡（演示） ------------------------------ */
@@ -359,49 +309,8 @@ async function exportLedger(): Promise<void> {
     <AsPanel title="资产明细">
       <template #extra>
         <div class="panel-extra">
-          <!-- 检索条：与标题同一行，默认只露关键词 + 展开筛选 -->
-          <div class="ledger-search" role="search">
-            <NInput
-              :value="query"
-              class="ls-keyword"
-              size="small"
-              clearable
-              placeholder="搜索编码 / 名称 / 序列号 / 型号"
-              @update:value="onQueryChange"
-            >
-              <template #prefix>
-                <SvgIcon icon="mdi:magnify" class="ls-icon" />
-              </template>
-            </NInput>
-            <button
-              type="button"
-              class="ls-toggle"
-              :class="{ 'is-open': filtersOpen, 'is-active': !filtersOpen && filtersActive }"
-              :aria-expanded="filtersOpen"
-              :aria-label="filtersOpen ? '收起筛选' : '展开筛选'"
-              :title="filtersOpen ? '收起筛选' : '展开筛选'"
-              @click="filtersOpen = !filtersOpen"
-            >
-              <SvgIcon icon="mdi:filter-variant" class="ls-icon" />
-              <SvgIcon icon="mdi:chevron-down" class="ls-icon ls-arrow" />
-            </button>
-            <!-- 折叠区：默认不渲染，展开后已选值照常显示 -->
-            <template v-if="filtersOpen">
-              <NSelect
-                v-for="f in filters"
-                :key="f.key"
-                :value="filterValues[f.key] || null"
-                class="ls-filter"
-                size="small"
-                clearable
-                :placeholder="f.label"
-                :options="f.options"
-                @update:value="(v: string | number | null) => onFilterChange(f.key, v)"
-              />
-            </template>
-          </div>
           <span class="panel-note">
-            共 {{ visibleRows.length }} 条 · 点击行或卡片打开履历{{ drillNote ? ` · ${drillNote}` : '' }}
+            共 {{ filteredRows.length }} 条 · 点击行或卡片打开履历{{ drillNote ? ` · ${drillNote}` : '' }}
           </span>
           <NRadioGroup v-model:value="viewMode" size="small">
             <NRadioButton value="table">表格</NRadioButton>
@@ -412,21 +321,26 @@ async function exportLedger(): Promise<void> {
 
       <AsTable
         v-if="viewMode === 'table'"
-        :rows="visibleRows"
+        :rows="filteredRows"
         :columns="columns"
         row-key="id"
+        :search-keys="searchKeys"
+        :keyword="routeKeyword"
+        search-placeholder="搜索编码 / 名称 / 序列号 / 型号"
+        :filters="filters"
         :actions="['view']"
         :page-size="10"
-        hide-toolbar
         empty-text="没有符合条件的资产"
         @view="openDetail"
       />
       <AsAssetCards
         v-else
-        :rows="visibleRows"
+        :rows="filteredRows"
+        :search-keys="searchKeys"
+        :keyword="routeKeyword"
+        :filters="filters"
         :show-value="showValue"
         :page-size="12"
-        hide-toolbar
         empty-text="没有符合条件的资产"
         @view="openDetail"
       />
@@ -528,88 +442,13 @@ async function exportLedger(): Promise<void> {
   gap: 16px;
 }
 
-/* 面板头右侧：检索条 + 条数说明 + 视图切换同在一行，检索条吃掉剩余宽度 */
+/* 面板头右侧：条数说明 + 视图切换同在一行（可压缩，长说明按省略号收） */
 .panel-extra {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   gap: 12px;
   align-items: center;
   min-width: 0;
-}
-
-/* 检索条：恒为一行，放不下时自身横向滚动，不把面板头顶成两行（见指南 §2） */
-.ledger-search {
-  display: flex;
-  flex: 1 1 220px;
-  flex-wrap: nowrap;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-  overflow-x: auto;
-}
-
-/* 关键词：可压缩但有下限，窄屏时先压它 */
-.ls-keyword {
-  flex: 0 1 220px;
-  min-width: 132px;
-}
-
-.ls-filter {
-  flex: 0 0 132px;
-  width: 132px;
-}
-
-/* 展开/收起按钮：与 size=small 的输入框同规格（28px 高 / 6px 圆角）；hover 只换色不铺底色 */
-.ls-toggle {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 2px;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  color: inherit;
-  cursor: pointer;
-  background-color: rgb(var(--container-bg-color, 255 255 255));
-  border: 1px solid var(--line-color);
-  border-radius: 6px;
-  box-sizing: border-box;
-}
-
-.ls-toggle:hover {
-  color: rgb(var(--primary-color, 0 122 255));
-  border-color: rgb(var(--primary-color, 0 122 255) / 0.35);
-}
-
-.ls-toggle:focus-visible {
-  outline: 1px solid rgb(var(--primary-color, 0 122 255));
-  outline-offset: -1px;
-}
-
-.ls-toggle.is-open {
-  color: rgb(var(--primary-color, 0 122 255));
-}
-
-/* 收起后仍有条件生效的提示点 */
-.ls-toggle.is-active::after {
-  width: 5px;
-  height: 5px;
-  content: '';
-  background-color: rgb(var(--primary-color, 0 122 255));
-  border-radius: 50%;
-}
-
-/* SvgIcon 的根 <svg> 挂的是它自己的 scope，必须走 :deep() 才匹配得到 */
-:deep(.ls-icon) {
-  font-size: 16px;
-}
-
-.ls-toggle :deep(.ls-arrow) {
-  transition: transform 0.15s ease;
-}
-
-/* 展开后箭头翻转 180°（收起朝下＝可展开） */
-.ls-toggle.is-open :deep(.ls-arrow) {
-  transform: rotate(180deg);
 }
 
 .panel-note {
