@@ -56,6 +56,8 @@ export interface AssetLocation {
   capacity?: number;
   isVirtual: boolean;
   status: '0' | '1';
+  /** 后台映射时带上，供编辑弹框走乐观锁 */
+  revision?: number;
 }
 
 export interface Supplier {
@@ -290,6 +292,59 @@ export interface SpareTxn {
   refNo: string;
   operator: string;
   time: string;
+}
+
+/** 采购入库单（演示态）：过账才回写 spareParts.onHand 与 spareTxns */
+export interface StockInItem {
+  partCode: string;
+  partName: string;
+  spec: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  batchNo: string;
+  location: string;
+}
+
+export interface StockIn {
+  id: string;
+  stockInNo: string;
+  supplierName: string;
+  purchaseOrderNo: string;
+  warehouse: string;
+  location: string;
+  status: 'DRAFT' | 'POSTED';
+  postTime?: string;
+  totalQty: number;
+  totalAmount: number;
+  remark?: string;
+  items: StockInItem[];
+}
+
+/** 资产组件清单（演示态）：同一资产多版本，只有一版 PUBLISHED */
+export interface BomItem {
+  level: number;
+  partNo: string;
+  partName: string;
+  qtyPerParent: number;
+  unit: string;
+  makeBuy: 'MAKE' | 'BUY';
+  isCritical: boolean;
+  criticality: 'A' | 'B' | 'C';
+  supplier: string;
+  leadTimeDays: number;
+  substitute: string;
+  remark?: string;
+}
+
+export interface Bom {
+  id: string;
+  assetId: string;
+  revisionNo: number;
+  status: 'DRAFT' | 'PUBLISHED' | 'OBSOLETE';
+  changeReason: string;
+  effectiveDate: string;
+  items: BomItem[];
 }
 
 export interface InventoryPlan {

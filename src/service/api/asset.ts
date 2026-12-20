@@ -17,6 +17,11 @@ import type {
   AttachmentSaveDTO,
   AttachmentVO,
   BatchResultVO,
+  BillQuery,
+  BillSaveDTO,
+  BillVO,
+  BomSaveDTO,
+  BomVO,
   BrandSaveDTO,
   BrandVO,
   CategoryAttrSaveDTO,
@@ -35,17 +40,27 @@ import type {
   LabelVO,
   LocationSaveDTO,
   LocationVO,
+  MaintPlanQuery,
+  MaintPlanSaveDTO,
+  MaintPlanVO,
   ModelSaveDTO,
   ModelVO,
   PageResult,
+  SparePartQuery,
+  SparePartSaveDTO,
+  SparePartVO,
+  SpareTxnVO,
   StatusDTO,
+  StockInQuery,
+  StockInSaveDTO,
+  StockInVO,
   SupplierPageQuery,
   SupplierSaveDTO,
   SupplierVO
 } from '@/types/api/asset';
 
 /** 统一请求层成功/失败都 resolve 包装，失败必须显式抛出，否则页面会拿到 undefined 当成空数据 */
-async function api<T>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
+export async function api<T>(config: Parameters<typeof flatRequest>[0]): Promise<T> {
   const res = await flatRequest(config);
   if (res.error) throw res.error;
   return res.data as T;
@@ -224,3 +239,134 @@ export function addGroup(data: GroupSaveDTO): Promise<GroupVO> {
 export function updateGroup(id: string, data: GroupSaveDTO): Promise<GroupVO> {
   return api<GroupVO>({ url: `/asset/group/${id}`, method: 'put', data });
 }
+
+/* ------------------------------ Bill（M2 · 8） ------------------------------ */
+
+export function getBillPage(params: BillQuery): Promise<PageResult<BillVO>> {
+  return api<PageResult<BillVO>>({ url: '/asset/bill/page', method: 'get', params });
+}
+
+export function getBill(id: string): Promise<BillVO> {
+  return api<BillVO>({ url: `/asset/bill/${id}`, method: 'get' });
+}
+
+export function addBill(data: BillSaveDTO): Promise<BillVO> {
+  return api<BillVO>({ url: '/asset/bill', method: 'post', data });
+}
+
+/** 状态机动作共用空 body 或 { reason }：把动作名拼进路径，避免为每个动作复制一份请求样板 */
+function changeBillStatus(
+  id: string,
+  action: 'submit' | 'approve' | 'effect' | 'reverse' | 'cancel',
+  data?: { reason?: string }
+): Promise<BillVO> {
+  return api<BillVO>({ url: `/asset/bill/${id}/${action}`, method: 'put', data });
+}
+
+export function submitBill(id: string, data?: { reason?: string }): Promise<BillVO> {
+  return changeBillStatus(id, 'submit', data);
+}
+
+export function approveBill(id: string, data?: { reason?: string }): Promise<BillVO> {
+  return changeBillStatus(id, 'approve', data);
+}
+
+export function effectBill(id: string, data?: { reason?: string }): Promise<BillVO> {
+  return changeBillStatus(id, 'effect', data);
+}
+
+export function reverseBill(id: string, data?: { reason?: string }): Promise<BillVO> {
+  return changeBillStatus(id, 'reverse', data);
+}
+
+export function cancelBill(id: string, data?: { reason?: string }): Promise<BillVO> {
+  return changeBillStatus(id, 'cancel', data);
+}
+
+/* ------------------------------ MaintPlan（M2 · 5） ------------------------------ */
+
+export function getMaintPlanPage(params: MaintPlanQuery): Promise<PageResult<MaintPlanVO>> {
+  return api<PageResult<MaintPlanVO>>({ url: '/asset/maint-plan/page', method: 'get', params });
+}
+
+export function addMaintPlan(data: MaintPlanSaveDTO): Promise<MaintPlanVO> {
+  return api<MaintPlanVO>({ url: '/asset/maint-plan', method: 'post', data });
+}
+
+export function updateMaintPlan(id: string, data: MaintPlanSaveDTO): Promise<MaintPlanVO> {
+  return api<MaintPlanVO>({ url: `/asset/maint-plan/${id}`, method: 'put', data });
+}
+
+export function setMaintPlanStatus(id: string, data: StatusDTO): Promise<MaintPlanVO> {
+  return api<MaintPlanVO>({ url: `/asset/maint-plan/${id}/status`, method: 'put', data });
+}
+
+export function triggerMaintPlan(id: string): Promise<unknown> {
+  return api<unknown>({ url: `/asset/maint-plan/${id}/trigger`, method: 'post' });
+}
+
+/* ------------------------------ StockIn（M2 · 4） ------------------------------ */
+
+export function getStockInPage(params: StockInQuery): Promise<PageResult<StockInVO>> {
+  return api<PageResult<StockInVO>>({ url: '/asset/stock-in/page', method: 'get', params });
+}
+
+export function getStockIn(id: string): Promise<StockInVO> {
+  return api<StockInVO>({ url: `/asset/stock-in/${id}`, method: 'get' });
+}
+
+export function addStockIn(data: StockInSaveDTO): Promise<StockInVO> {
+  return api<StockInVO>({ url: '/asset/stock-in', method: 'post', data });
+}
+
+export function postStockIn(id: string): Promise<StockInVO> {
+  return api<StockInVO>({ url: `/asset/stock-in/${id}/post`, method: 'put' });
+}
+
+/* ------------------------------ SparePart（M2 · 4） ------------------------------ */
+
+export function getSparePartPage(params: SparePartQuery): Promise<PageResult<SparePartVO>> {
+  return api<PageResult<SparePartVO>>({ url: '/asset/spare/page', method: 'get', params });
+}
+
+export function addSparePart(data: SparePartSaveDTO): Promise<SparePartVO> {
+  return api<SparePartVO>({ url: '/asset/spare', method: 'post', data });
+}
+
+export function updateSparePart(id: string, data: SparePartSaveDTO): Promise<SparePartVO> {
+  return api<SparePartVO>({ url: `/asset/spare/${id}`, method: 'put', data });
+}
+
+export function getSpareTxns(id: string): Promise<SpareTxnVO[]> {
+  return api<SpareTxnVO[]>({ url: `/asset/spare/${id}/txns`, method: 'get' });
+}
+
+/* ------------------------------ BOM（M2 · 6） ------------------------------ */
+
+export function getAssetBoms(assetId: string): Promise<BomVO[]> {
+  return api<BomVO[]>({ url: `/asset/info/${assetId}/bom`, method: 'get' });
+}
+
+export function getBom(id: string): Promise<BomVO> {
+  return api<BomVO>({ url: `/asset/bom/${id}`, method: 'get' });
+}
+
+export function addBom(assetId: string, data: BomSaveDTO): Promise<BomVO> {
+  return api<BomVO>({ url: `/asset/info/${assetId}/bom`, method: 'post', data });
+}
+
+export function publishBom(id: string): Promise<BomVO> {
+  return api<BomVO>({ url: `/asset/bom/${id}/publish`, method: 'post' });
+}
+
+export function updateBom(id: string, data: BomSaveDTO): Promise<BomVO> {
+  return api<BomVO>({ url: `/asset/bom/${id}`, method: 'put', data });
+}
+
+export function removeBom(id: string): Promise<void> {
+  return api<undefined>({ url: `/asset/bom/${id}`, method: 'delete' });
+}
+
+// F0/F1 接口单独成文件守住行数上限；统一从 asset.ts 再导出，调用方仍只 import 一个模块。
+export * from './asset-f0';
+export * from './asset-f1';

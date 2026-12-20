@@ -3,10 +3,10 @@
 // 依赖：AsPage/AsKpi/AsPanel/AsTable/AsAssetCards/AsAssetDrawer、demo/index、demo/source、service/api/asset、components/cell。
 // 被依赖：路由 /asset/ledger。
 // 约束：状态列必须映射中文；价值字段按权限裁剪（后端无权限返回 null）；后台态不开放 M1 建卡，导出走真实接口。
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { type DataTableColumns, useMessage } from 'naive-ui';
-import { exportAssetInfo } from '@/service/api/asset';
+import { exportAssetInfo, getCategoryAttrs } from '@/service/api/asset';
 import AsAssetCards from './components/AsAssetCards.vue';
 import AsAssetDrawer from './components/AsAssetDrawer.vue';
 import AsKpi from './components/AsKpi.vue';
@@ -15,8 +15,8 @@ import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
 import { moneyCell, tagCell, twoLineCell } from './components/cell';
 import { assetStatusLabel, assetStatusTone, criticalityLabel, criticalityTone, db, fmtMoney, kpi } from './demo';
-import { BACKEND_BLOCKED_MSG, isBackendMode } from './demo/source';
-import type { Asset } from './demo/types';
+import { BACKEND_BLOCKED_MSG, isBackendMode, mapCategoryAttr } from './demo/source';
+import type { Asset, CategoryAttr } from './demo/types';
 
 defineOptions({ name: 'AssetLedger' });
 
@@ -51,7 +51,9 @@ const form = reactive({
   quantity: 1,
   originalValue: 0,
   enableDate: '2026-12-19',
-  criticality: 'C' as Asset['criticality']
+  criticality: 'C' as Asset['criticality'],
+  // 扩展属性类型由分类模板决定，编译期无法收窄，这里统一按 any 承接
+  ext: {} as Record<string, any>
 });
 
 /* ------------------------------ 列表 ------------------------------ */
@@ -142,6 +144,38 @@ const codePreview = computed(() => {
 });
 
 const categoryOptions = computed(() => leafCategories.value.map(c => ({ label: c.name, value: c.id })));
+
+/** 后台态 db.categoryAttrs 被清空，按选中分类单独拉取模板；演示态读种子 */
+const backendAttrs = ref<CategoryAttr[]>([]);
+const categoryAttrs = computed(() =>
+  isBackendMode()
+    ? backendAttrs.value
+    : db.categoryAttrs.filter(a => a.categoryId === form.categoryId && a.status === '0')
+);
+
+async function loadCategoryAttrs(): Promise<void> {
+  // 换分类直接替换对象，避免逐个 delete 动态属性（eslint no-dynamic-delete）
+  form.ext = {};
+  if (!isBackendMode()) return;
+  try {
+    backendAttrs.value = (await getCategoryAttrs(form.categoryId)).map(mapCategoryAttr);
+  } catch {
+    // 请求层已原样弹出后端错误，此处只让扩展属性区显示为空
+    backendAttrs.value = [];
+  }
+}
+
+watch(() => form.categoryId, loadCategoryAttrs, { immediate: true });
+
+// 演示种子分类 ID 在后台不存在，切到后台态时把默认分类落到当前数据源的末级分类
+watch(
+  [isBackendMode, leafCategories],
+  ([backend, leaves]) => {
+    if (backend && leaves.length && !leaves.some(c => c.id === form.categoryId)) form.categoryId = leaves[0].id;
+  },
+  { immediate: true }
+);
+
 const locationOptions = computed(() =>
   db.locations.filter(l => l.isLeaf && !l.isVirtual).map(l => ({ label: l.name, value: l.id }))
 );
@@ -195,7 +229,7 @@ function submitCreate(): void {
     repairCount: 0,
     repairCost: 0,
     downtimeHours: 0,
-    ext: {},
+    ext: { ...form.ext },
     labelNo: `LBL-${Date.now().toString().slice(-6)}`
   });
   db.events.unshift({
@@ -319,7 +353,7 @@ async function exportLedger(): Promise<void> {
       />
     </AsPanel>
 
-    <AsAssetDrawer v-model:show="detailShow" :asset="detail" :show-value="showValue" />
+    <AsAssetDrawer v-model:show="detailShow" :asset="detail" :asset-id="detail?.id ?? ''" :show-value="showValue" />
 
     <NModal v-model:show="createShow" preset="card" title="建卡入库" :style="modalStyle" :mask-closable="false">
       <NForm label-placement="left" label-width="96" size="small">
@@ -333,6 +367,33 @@ async function exportLedger(): Promise<void> {
           <NInput :value="codePreview" readonly />
           <template #feedback>编码在入库单生效时正式生成，生成后永久不可修改</template>
         </NFormItem>
+        <div v-if="categoryAttrs.length" class="ext-form">
+          <div class="ext-form-title">扩展属性（{{ categoryAttrs.length }} 项 · 由分类属性模板驱动）</div>
+          <div class="form-row">
+            <NFormItem
+              v-for="attr in categoryAttrs"
+              :key="attr.id"
+              :label="attr.name + (attr.required ? ' *' : '')"
+              class="form-col"
+            >
+              <NSelect
+                v-if="attr.type === 'select'"
+                v-model:value="form.ext[attr.key]"
+                :options="(attr.options ?? []).map(o => ({ label: o, value: o }))"
+                clearable
+              />
+              <NSwitch v-else-if="attr.type === 'boolean'" v-model:value="form.ext[attr.key]" />
+              <NInput
+                v-else-if="attr.type === 'textarea'"
+                v-model:value="form.ext[attr.key]"
+                type="textarea"
+                :rows="2"
+              />
+              <NInputNumber v-else-if="attr.type === 'number'" v-model:value="form.ext[attr.key]" class="ext-input" />
+              <NInput v-else v-model:value="form.ext[attr.key]" :placeholder="attr.unit || attr.key" />
+            </NFormItem>
+          </div>
+        </div>
         <div class="form-row">
           <NFormItem label="品牌" class="form-col"><NInput v-model:value="form.brand" /></NFormItem>
           <NFormItem label="型号" class="form-col"><NInput v-model:value="form.model" /></NFormItem>
@@ -408,5 +469,30 @@ async function exportLedger(): Promise<void> {
 .form-col {
   flex: 1 1 0;
   min-width: 0;
+}
+
+.ext-form {
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+}
+
+.ext-form-title {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.ext-form .form-row {
+  flex-wrap: wrap;
+}
+
+.ext-form .form-col {
+  flex: 1 1 45%;
+}
+
+.ext-input {
+  width: 100%;
 }
 </style>

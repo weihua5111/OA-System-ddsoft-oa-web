@@ -3850,6 +3850,42 @@ const customRoutes: ManualRoute[] = [
         path: 'setting',
         component: 'view.asset_setting',
         meta: { title: '规则配置', icon: 'mdi:tune-variant', constant: true }
+      },
+      {
+        name: 'asset_self_service',
+        path: 'self-service',
+        component: 'view.asset_self_service',
+        meta: { title: '员工自助', icon: 'mdi:account-outline', constant: true }
+      },
+      {
+        name: 'asset_compliance',
+        path: 'compliance',
+        component: 'view.asset_compliance',
+        meta: { title: '专项合规台账', icon: 'mdi:certificate-outline', constant: true }
+      },
+      {
+        name: 'asset_purchase',
+        path: 'purchase',
+        component: 'view.asset_purchase',
+        meta: { title: '购置验收', icon: 'mdi:truck-check-outline', constant: true }
+      },
+      {
+        name: 'asset_idc',
+        path: 'idc',
+        component: 'view.asset_idc',
+        meta: { title: 'IDC 机房', icon: 'mdi:server-outline', constant: true }
+      },
+      {
+        name: 'asset_mfg',
+        path: 'mfg',
+        component: 'view.asset_mfg',
+        meta: { title: '制造效能', icon: 'mdi:factory-outline', constant: true }
+      },
+      {
+        name: 'asset_itsm',
+        path: 'itsm',
+        component: 'view.asset_itsm',
+        meta: { title: 'ITSM 服务', icon: 'mdi:headset', constant: true }
       }
     ]
   }

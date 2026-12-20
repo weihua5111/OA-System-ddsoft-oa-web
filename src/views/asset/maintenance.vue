@@ -2,21 +2,108 @@
 // 20261219-chenweihua：维保与巡检（维保计划 + 巡检任务 + 计量读数 + 故障码 + 知识库）。
 // 依赖：AsPage/AsKpi/AsPanel/AsTable、demo/index、components/cell。被依赖：路由 /asset/maintenance。
 // 约束：PM 到期自动生成工单；设备停用/维修中不触发；SOP 版本化且工单快照版本（04 册 R-OP-010/011/017）。
-import { computed, ref } from 'vue';
-import type { DataTableColumns } from 'naive-ui';
-import { useMessage } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
+import { addMaintPlan, getInspectionTaskPage, getMaintPlanPage, triggerMaintPlan } from '@/service/api/asset';
+import type { MaintPlanSaveDTO } from '@/types/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
+import InspectionExecuteModal from './components/InspectionExecuteModal.vue';
+import KnowledgeEditModal from './components/KnowledgeEditModal.vue';
+import MaintPlanModal from './components/MaintPlanModal.vue';
 import { numCell, tagCell, toneFrom, twoLineCell } from './components/cell';
 import { db, kpi } from './demo';
-import { blockDemoWrite } from './demo/source';
+import { mapInspectionTaskVO } from './demo/f0-map';
+import { mapMaintPlanVO } from './demo/m2-map';
+import { blockDemoWrite, isBackendMode } from './demo/source';
+import type { InspectionTask } from './demo/f0-types';
+import type { MaintPlan } from './demo/types';
 
 defineOptions({ name: 'AssetMaintenance' });
 
 const message = useMessage();
+const dialog = useDialog();
 const activeTab = ref('plan');
+
+const planShow = ref(false);
+const inspectShow = ref(false);
+const activeInspectTask = ref<InspectionTask | null>(null);
+const kbShow = ref(false);
+const kbMode = ref<'edit' | 'fromWo'>('fromWo');
+const activeKbRow = ref<any>(null);
+
+function openKbFromWo(): void {
+  kbMode.value = 'fromWo';
+  activeKbRow.value = null;
+  kbShow.value = true;
+}
+
+function openKbEdit(row: any): void {
+  kbMode.value = 'edit';
+  activeKbRow.value = row;
+  kbShow.value = true;
+}
+/** 后台态 db.maintPlans 被清空，用本地 ref 承接分页结果 */
+const backendPlans = ref<MaintPlan[]>([]);
+const backendInspectTasks = ref<InspectionTask[]>([]);
+const planRows = computed(() => (isBackendMode() ? backendPlans.value : db.maintPlans));
+const inspectTaskRows = computed(() => (isBackendMode() ? backendInspectTasks.value : db.inspectTasks));
+
+function openInspect(task: InspectionTask): void {
+  activeInspectTask.value = task;
+  inspectShow.value = true;
+}
+
+function onInspectExecuted(abnormal: boolean): void {
+  const task = activeInspectTask.value;
+  if (!task) return;
+  // 演示态行来自 db，直接改计数；后台态仅刷新分页，不拿本地种子冒充。
+  if (!isBackendMode()) {
+    task.doneCount += 1;
+    if (abnormal) task.abnormalCount += 1;
+  }
+}
+
+async function loadPlans(): Promise<void> {
+  if (!isBackendMode()) return;
+  try {
+    const page = await getMaintPlanPage({ pageNum: 1, pageSize: 200 });
+    backendPlans.value = page.rows.map(mapMaintPlanVO);
+  } catch {
+    // 请求层已原样弹出后端错误，此处只置空态
+    backendPlans.value = [];
+  }
+}
+
+async function loadInspectTasks(): Promise<void> {
+  if (!isBackendMode()) return;
+  try {
+    const page = await getInspectionTaskPage({ pageNum: 1, pageSize: 200 });
+    backendInspectTasks.value = page.rows.map(mapInspectionTaskVO);
+  } catch {
+    // 请求层已原样弹出后端错误，此处只置空态
+    backendInspectTasks.value = [];
+  }
+}
+
+onMounted(() => {
+  loadPlans();
+  loadInspectTasks();
+});
+watch(isBackendMode, () => {
+  loadPlans();
+  loadInspectTasks();
+});
+
+const TRIGGER_LABEL: Record<string, MaintPlan['type']> = {
+  CALENDAR: '时间型',
+  METER: '读数型',
+  CONDITION: '条件型',
+  COMBO: '组合'
+};
+const UNIT_LABEL: Record<string, string> = { DAY: '天', WEEK: '周', MONTH: '月', HOUR: '小时', KM: '公里' };
 
 const planColumns: DataTableColumns<any> = [
   { title: '计划', key: 'planNo', width: 240, render: (r: any) => twoLineCell(r.name, `${r.planNo} · ${r.sop}`) },
@@ -108,14 +195,64 @@ const faultColumns: DataTableColumns<any> = [
   { title: '标准措施', key: 'actions', minWidth: 240, ellipsis: { tooltip: true } }
 ];
 
-const enabledPlans = computed(() => db.maintPlans.filter(p => p.status === '启用').length);
-const dueSoon = computed(() => db.maintPlans.filter(p => p.nextDue.startsWith('2026-12')).length);
+const enabledPlans = computed(() => planRows.value.filter(p => p.status === '启用').length);
+const dueSoon = computed(() => planRows.value.filter(p => p.nextDue.startsWith('2026-12')).length);
 const inspectAbnormal = computed(() => db.inspectTasks.reduce((s, t) => s + t.abnormalCount, 0));
 
-function trigger(row: any): void {
-  if (blockDemoWrite(msg => message.warning(msg))) return;
+/** 手动触发会生成工单，属于写操作，统一二次确认 */
+function trigger(row: MaintPlan): void {
+  dialog.warning({
+    title: '手动触发维保计划',
+    content: `确认触发「${row.name}」？将生成 PM 工单草稿并通知 ${row.assignee || '执行人'}。`,
+    positiveText: '确认触发',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      if (!isBackendMode()) {
+        message.success(`已手动触发「${row.name}」，生成 PM 工单草稿（演示数据仅存于当前会话）`);
+        return;
+      }
+      try {
+        await triggerMaintPlan(row.id);
+        message.success(`「${row.name}」已触发，PM 工单已生成（已同步后台）`);
+      } catch {
+        // 请求层已原样弹出后端错误，不在本地造工单
+      }
+    }
+  });
+}
 
-  message.success(`已手动触发「${row.name}」，生成 PM 工单草稿并通知 ${row.assignee}（演示）`);
+function demoNextDue(payload: MaintPlanSaveDTO): string {
+  const days = payload.triggerType === 'CALENDAR' ? payload.intervalValue || 30 : 30;
+  return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+}
+
+async function submitPlan(payload: MaintPlanSaveDTO): Promise<void> {
+  if (isBackendMode()) {
+    try {
+      const vo = await addMaintPlan(payload);
+      backendPlans.value.unshift(mapMaintPlanVO(vo));
+      planShow.value = false;
+      message.success(`维保计划已创建：${vo.planNo ?? vo.name ?? ''}（已同步后台）`);
+    } catch {
+      // 请求层已原样弹出后端错误，表单保持打开供修改
+    }
+    return;
+  }
+  db.maintPlans.unshift({
+    id: `MP${Date.now()}`,
+    planNo: `PM-2026-${String(db.maintPlans.length + 1).padStart(4, '0')}`,
+    name: payload.name,
+    type: TRIGGER_LABEL[payload.triggerType] ?? '时间型',
+    scope: payload.scopeText ?? '',
+    interval: `${payload.intervalValue ?? 0} ${UNIT_LABEL[payload.intervalUnit ?? ''] ?? ''}`.trim(),
+    leadDays: payload.leadDays ?? 0,
+    assignee: payload.assigneeName ?? '—',
+    nextDue: demoNextDue(payload),
+    status: '启用',
+    sop: payload.sopCode ?? ''
+  });
+  planShow.value = false;
+  message.success('维保计划已创建（演示数据仅存于当前会话）');
 }
 
 function demoNotice(text: string, ok = false): void {
@@ -131,7 +268,7 @@ function demoNotice(text: string, ok = false): void {
     desc="PM 触发：时间型 / 读数型 / 条件型 / 组合；关键度决定 SLA 与是否强制 PM；设备停用或维修中不触发工单。"
   >
     <template #actions>
-      <NButton size="small" @click="demoNotice('新建维保计划需选择范围、周期与 SOP（演示）')">＋ 新建计划</NButton>
+      <NButton size="small" @click="planShow = true">＋ 新建计划</NButton>
       <NButton size="small" type="primary" @click="demoNotice('已扫描到期计划并生成 PM 工单（演示）', true)">
         扫描到期
       </NButton>
@@ -141,7 +278,7 @@ function demoNotice(text: string, ok = false): void {
       <AsKpi
         label="启用中计划"
         :value="enabledPlans"
-        :sub="`共 ${db.maintPlans.length} 个计划`"
+        :sub="`共 ${planRows.length} 个计划`"
         icon="mdi:calendar-check-outline"
         tone="primary"
       />
@@ -185,7 +322,7 @@ function demoNotice(text: string, ok = false): void {
             quaternary
             @click="activeTab = 'inspect'"
           >
-            巡检任务
+            点检执行
           </NButton>
           <NButton
             size="tiny"
@@ -211,7 +348,7 @@ function demoNotice(text: string, ok = false): void {
 
       <AsTable
         v-if="activeTab === 'plan'"
-        :rows="db.maintPlans"
+        :rows="planRows"
         :columns="planColumns"
         :search-keys="['planNo', 'name', 'scope', 'assignee', 'sop']"
         search-placeholder="搜索计划 / 范围 / 执行人"
@@ -231,17 +368,20 @@ function demoNotice(text: string, ok = false): void {
           }
         ]"
         :actions="['view']"
+        :action-labels="{ view: '触发' }"
         :page-size="10"
         @view="trigger"
       />
       <AsTable
         v-else-if="activeTab === 'inspect'"
-        :rows="db.inspectTasks"
+        :rows="inspectTaskRows"
         :columns="inspectColumns"
         :search-keys="['taskNo', 'plan', 'scope', 'assignee']"
         search-placeholder="搜索任务 / 范围 / 执行人"
-        :actions="[]"
+        :actions="['view']"
+        :action-labels="{ view: '执行' }"
         :page-size="10"
+        @view="openInspect"
       />
       <AsTable
         v-else-if="activeTab === 'meter'"
@@ -278,10 +418,20 @@ function demoNotice(text: string, ok = false): void {
             ]
           }
         ]"
-        :actions="[]"
+        :actions="['edit']"
+        :action-labels="{ edit: '编辑' }"
         :page-size="10"
-      />
+        @edit="openKbEdit"
+      >
+        <template #toolbar>
+          <NButton size="small" type="primary" @click="openKbFromWo">从工单转入</NButton>
+        </template>
+      </AsTable>
     </AsPanel>
+
+    <MaintPlanModal v-model:show="planShow" @save="submitPlan" />
+    <InspectionExecuteModal v-model:show="inspectShow" :task="activeInspectTask" @executed="onInspectExecuted" />
+    <KnowledgeEditModal v-model:show="kbShow" :mode="kbMode" :record="activeKbRow" />
   </AsPage>
 </template>
 

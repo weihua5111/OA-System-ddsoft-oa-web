@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 20261219-chenweihua：资产详情抽屉（基本信息 / 事件流水 / 单据 / 折旧 / 维修 / 盘点 六页签）。
-// 依赖：AsTimeline、demo/index（映射与关联查询）、components/cell。被依赖：ledger.vue。
+// 资产详情抽屉（基本信息 / 事件流水 / 单据 / 折旧 / 维修 / 盘点 / 组件清单 七页签）。
+// 依赖：AsTimeline、AssetBomPanel、demo/index（映射与关联查询）、components/cell。被依赖：ledger.vue。
 // 约束：从 ledger.vue 抽出以满足「单文件 ≤500 行」；价值字段受 showValue 控制；状态值一律映射中文。
 import { computed, ref, watch } from 'vue';
 import { type DataTableColumns, NTag } from 'naive-ui';
@@ -18,10 +18,11 @@ import {
   workOrdersOfAsset
 } from '../demo';
 import type { Asset } from '../demo/types';
+import AssetBomPanel from './AssetBomPanel.vue';
 import AsTimeline from './AsTimeline.vue';
 import { moneyCell, numCell, tagCell } from './cell';
 
-const props = defineProps<{ show: boolean; asset: Asset | null; showValue: boolean }>();
+const props = defineProps<{ show: boolean; asset: Asset | null; assetId: string; showValue: boolean }>();
 const emit = defineEmits<{ (e: 'update:show', value: boolean): void }>();
 
 const tab = ref('basic');
@@ -180,6 +181,10 @@ const depColumns: DataTableColumns<any> = [
             <div v-if="r.reason" class="sub-note">原因：{{ r.reason }}</div>
           </div>
           <NEmpty v-if="!invs.length" description="暂无盘点记录" size="small" />
+        </NTabPane>
+
+        <NTabPane name="bom" tab="组件清单（BOM）">
+          <AssetBomPanel :asset-id="assetId" />
         </NTabPane>
       </NTabs>
     </NDrawerContent>

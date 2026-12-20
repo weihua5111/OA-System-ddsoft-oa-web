@@ -9,6 +9,20 @@ import { assets, events } from './assets';
 import { bills } from './bills';
 import { depreciations, periods, valueChanges } from './finance';
 import { inventoryPlans, inventoryResults } from './inventory';
+import {
+  apiKeys,
+  complianceDevices,
+  inspectionPlans,
+  inspectionRecords,
+  inventoryTasks,
+  openApiLogs,
+  purchaseOrders,
+  selfTasks,
+  verifyLogs,
+  vouchers,
+  webhooks
+} from './f0';
+import { boms, stockIns } from './m2';
 import { categories, categoryAttrs, locations, suppliers } from './master';
 import {
   faultCodes,
@@ -37,6 +51,8 @@ export const db = reactive({
   workOrders,
   spareParts,
   spareTxns,
+  stockIns,
+  boms,
   faultCodes,
   knowledgeBase,
   inspectTasks,
@@ -45,7 +61,18 @@ export const db = reactive({
   inventoryResults,
   alertRules,
   alerts,
-  auditLogs
+  auditLogs,
+  apiKeys,
+  webhooks,
+  openApiLogs,
+  vouchers,
+  selfTasks,
+  inspectionPlans,
+  inspectionRecords,
+  complianceDevices,
+  verifyLogs,
+  purchaseOrders,
+  inventoryTasks
 });
 
 /* ------------------------------ 展示映射 ------------------------------ */

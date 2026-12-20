@@ -8,6 +8,7 @@ import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
+import InventoryTaskPanel from './components/InventoryTaskPanel.vue';
 import { moneyCell, numCell, tagCell, toneFrom, twoLineCell } from './components/cell';
 import { db, fmtMoney, inventoryResultTone, kpi } from './demo';
 import { blockDemoWrite } from './demo/source';
@@ -232,11 +233,21 @@ function demoNotice(text: string, ok = false): void {
           >
             盘点结果与差异
           </NButton>
+          <NButton
+            size="tiny"
+            :type="activeTab === 'task' ? 'primary' : 'default'"
+            quaternary
+            @click="activeTab = 'task'"
+          >
+            盘点任务
+          </NButton>
         </NSpace>
       </template>
 
+      <InventoryTaskPanel v-if="activeTab === 'task'" />
+
       <AsTable
-        v-if="activeTab === 'plan'"
+        v-else-if="activeTab === 'plan'"
         :rows="db.inventoryPlans"
         :columns="planColumns"
         :search-keys="['planNo', 'name', 'scope', 'owner']"

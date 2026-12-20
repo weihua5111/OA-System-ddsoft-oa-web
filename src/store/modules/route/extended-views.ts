@@ -19,6 +19,14 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   asset_alert: () => import('@/views/asset/alert.vue'),
   asset_report: () => import('@/views/asset/report.vue'),
   asset_setting: () => import('@/views/asset/setting.vue'),
+  // F0：员工自助 / 专项合规台账 / 购置验收（沿用 asset 外壳，路由见 routes/index.ts）。
+  asset_self_service: () => import('@/views/asset/self-service.vue'),
+  asset_compliance: () => import('@/views/asset/compliance.vue'),
+  asset_purchase: () => import('@/views/asset/purchase.vue'),
+  // F1 三赛道：IDC 机房 / 制造效能 / ITSM 服务。
+  asset_idc: () => import('@/views/asset/idc.vue'),
+  asset_mfg: () => import('@/views/asset/mfg.vue'),
+  asset_itsm: () => import('@/views/asset/itsm.vue'),
 
   // 20261218-chenweihua：会议中心静态演示（全功能外壳 + 9 个页面）。后端落地后整组移除。
   meetingCenterShell: () => import('@/views/meeting-center/meeting-center-shell.vue'),

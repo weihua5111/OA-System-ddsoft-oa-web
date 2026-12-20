@@ -4,13 +4,15 @@
 // 被依赖：路由 /asset/finance。
 // 约束：计提幂等、结账后冻结、仅最近期间可反结账；暂估入账不计提；尾差调整保证累计折旧精确等于应计折旧额（03 册）。
 import { computed, ref } from 'vue';
-import { type DataTableColumns, useMessage } from 'naive-ui';
+import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import type { EChartsOption } from 'echarts';
+import { pushVoucher } from '@/service/api/asset';
 import AsChart from './components/AsChart.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
+import DepPostModal from './components/DepPostModal.vue';
 import { moneyCell, numCell, tagCell, toneFrom, twoLineCell } from './components/cell';
 import {
   CHART_GRID,
@@ -26,8 +28,10 @@ import { blockDemoWrite } from './demo/source';
 defineOptions({ name: 'AssetFinance' });
 
 const message = useMessage();
+const dialog = useDialog();
 const colors = useChartColors();
 const activeTab = ref('dep');
+const depPostShow = ref(false);
 
 const periodTone: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
   已结账: 'success',
@@ -108,6 +112,26 @@ const valueColumns: DataTableColumns<any> = [
   { title: '变更后', key: 'after', width: 120, render: (r: any) => moneyCell(fmtMoney(r.after)) },
   { title: '审批人', key: 'approver', width: 96 },
   { title: '原因', key: 'reason', minWidth: 220, ellipsis: { tooltip: true } }
+];
+
+const voucherTone: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
+  已推送: 'success',
+  待推送: 'warning',
+  推送失败: 'error'
+};
+
+const voucherColumns: DataTableColumns<any> = [
+  { title: '期间', key: 'period', width: 88, render: (r: any) => numCell(r.period) },
+  { title: '凭证号', key: 'voucherNo', width: 176, render: (r: any) => twoLineCell(r.voucherNo, r.targetSystem) },
+  { title: '资产数', key: 'assetCount', width: 88, render: (r: any) => numCell(r.assetCount) },
+  { title: '金额', key: 'amount', width: 130, render: (r: any) => moneyCell(fmtMoney(r.amount)) },
+  {
+    title: '推送状态',
+    key: 'status',
+    width: 100,
+    render: (r: any) => tagCell(r.status, toneFrom(voucherTone, r.status))
+  },
+  { title: '推送时间', key: 'pushTime', width: 150, render: (r: any) => r.pushTime ?? '—' }
 ];
 
 const depRows = computed(() => db.depreciations);
@@ -206,6 +230,39 @@ function exportFinance(): void {
 
   message.info('已提交财务导出任务（Excel + JSON），导出内容按角色脱敏并留痕');
 }
+
+// 凭证推送对接财务系统属外部写操作，必须二次确认；后台态失败不回退种子。
+function pushVouchers(): void {
+  dialog.warning({
+    title: '推送凭证到财务系统',
+    content: '确认将待推送凭证推送至金蝶云·财务？推送后凭证状态锁定，重复推送需先在财务系统撤销。',
+    positiveText: '确认推送',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      const pending = db.vouchers.filter(v => v.status === '待推送');
+      if (!pending.length) {
+        message.info('当前没有待推送凭证');
+        return;
+      }
+      try {
+        await pushVoucher({ period: kpi.currentPeriod.value });
+        pending.forEach(v => {
+          v.status = '已推送';
+          v.pushTime = '2026-12-20 10:30';
+        });
+        message.success(`已推送 ${pending.length} 张凭证至财务系统（已同步后台）`);
+      } catch {
+        // 后台未开放或请求失败：演示态落本地并明确提示，后台态不回退种子。
+        if (blockDemoWrite(msg => message.warning(msg))) return;
+        pending.forEach(v => {
+          v.status = '已推送';
+          v.pushTime = '2026-12-20 10:30';
+        });
+        message.success(`已推送 ${pending.length} 张凭证（演示数据仅存于当前会话）`);
+      }
+    }
+  });
+}
 </script>
 
 <template>
@@ -216,7 +273,8 @@ function exportFinance(): void {
     <template #actions>
       <NButton size="small" @click="verify">一致性校验</NButton>
       <NButton size="small" @click="exportFinance">导出</NButton>
-      <NButton size="small" type="primary" @click="calc">执行计提</NButton>
+      <NButton size="small" @click="calc">执行计提</NButton>
+      <NButton size="small" type="primary" @click="depPostShow = true">计提与过账</NButton>
     </template>
 
     <div class="kpi-grid">
@@ -289,6 +347,14 @@ function exportFinance(): void {
           >
             价值变动
           </NButton>
+          <NButton
+            size="tiny"
+            :type="activeTab === 'voucher' ? 'primary' : 'default'"
+            quaternary
+            @click="activeTab = 'voucher'"
+          >
+            凭证推送记录
+          </NButton>
         </NSpace>
       </template>
 
@@ -303,7 +369,7 @@ function exportFinance(): void {
         :actions="[]"
       />
       <AsTable
-        v-else
+        v-else-if="activeTab === 'val'"
         :rows="db.valueChanges"
         :columns="valueColumns"
         :search-keys="['assetNo', 'assetName', 'reason']"
@@ -318,7 +384,29 @@ function exportFinance(): void {
         :page-size="10"
         :actions="[]"
       />
+      <AsTable
+        v-else
+        :rows="db.vouchers"
+        :columns="voucherColumns"
+        :search-keys="['voucherNo', 'period', 'targetSystem']"
+        search-placeholder="搜索凭证号 / 期间 / 系统"
+        :filters="[
+          {
+            key: 'status',
+            label: '推送状态',
+            options: ['已推送', '待推送', '推送失败'].map(v => ({ label: v, value: v }))
+          }
+        ]"
+        :page-size="10"
+        :actions="[]"
+      >
+        <template #toolbar>
+          <NButton size="small" @click="pushVouchers">推送凭证</NButton>
+        </template>
+      </AsTable>
     </AsPanel>
+
+    <DepPostModal v-model:show="depPostShow" />
   </AsPage>
 </template>
 

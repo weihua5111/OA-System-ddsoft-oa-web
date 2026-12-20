@@ -2,15 +2,18 @@
 // 20261219-chenweihua：维修工单（报修 → 受理 → 派工 → 处理 → 验收 → 关闭闭环）。
 // 依赖：AsPage/AsKpi/AsPanel/AsTable、demo/index、components/cell。被依赖：路由 /asset/work-order。
 // 约束：终态资产不可报修；停机时长必填时间；备件扣减不得为负；完工必须填故障原因与措施（04 册 R-OP-030/034/037）。
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { type DataTableColumns, useMessage } from 'naive-ui';
+import { recommendKnowledge, referenceKnowledge } from '@/service/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
 import { moneyCell, numCell, tagCell, toneFrom, twoLineCell } from './components/cell';
 import { criticalityLabel, criticalityTone, db, fmtMoney, isFinalStatus, kpi, woStatusTone } from './demo';
-import { blockDemoWrite } from './demo/source';
+import { blockDemoWrite, isBackendMode } from './demo/source';
+import { mapKnowledgeVO } from './demo/f0-map';
+import type { Knowledge } from './demo/f0-types';
 import type { WorkOrder } from './demo/types';
 
 defineOptions({ name: 'AssetWorkOrder' });
@@ -91,9 +94,50 @@ const spareColumns: DataTableColumns<any> = [
   { title: '批次', key: 'batch', width: 148 }
 ];
 
+const recommended = ref<Knowledge[]>([]);
+
+// 推荐方案按故障码匹配历史知识：后台态走接口（按引用+评分排序），演示态取本地生效条目。
+async function loadRecommendations(faultCode: string): Promise<void> {
+  if (!faultCode) {
+    recommended.value = [];
+    return;
+  }
+  if (isBackendMode()) {
+    try {
+      recommended.value = (await recommendKnowledge(faultCode)).map(mapKnowledgeVO);
+    } catch {
+      recommended.value = [];
+    }
+    return;
+  }
+  recommended.value = db.knowledgeBase.filter(k => k.faultCode === faultCode && k.status === '生效').slice(0, 3);
+}
+
+// 引用方案会让知识条目引用计数 +1（F0-7 验收点），后台态走接口，演示态改本地计数。
+async function reference(k: Knowledge): Promise<void> {
+  const woNo = detail.value?.orderNo ?? '';
+  if (isBackendMode()) {
+    try {
+      await referenceKnowledge(k.id, woNo);
+      k.uses += 1;
+      message.success(`已引用方案「${k.title}」，引用计数 +1（已同步后台）`);
+    } catch {
+      // 请求层已原样弹出后端错误
+    }
+    return;
+  }
+  k.uses += 1;
+  message.success(`已引用方案「${k.title}」，引用计数 +1（演示数据仅存于当前会话）`);
+}
+
 function openDetail(row: WorkOrder): void {
   detail.value = row;
+  loadRecommendations(row.faultCode);
 }
+
+watch(detail, w => {
+  if (!w) recommended.value = [];
+});
 
 function advance(): void {
   if (blockDemoWrite(msg => message.warning(msg))) return;
@@ -287,6 +331,18 @@ function demoNotice(text: string, ok = false): void {
           <strong>合计 {{ fmtMoney(detail.laborCost + detail.spareCost + detail.outsourceCost) }}</strong>
         </div>
 
+        <div class="block-title">推荐方案（按故障码 {{ detail.faultCode }} 匹配）</div>
+        <div v-if="recommended.length" class="recommend-list">
+          <div v-for="k in recommended" :key="k.id" class="recommend-item">
+            <strong>{{ k.title }}</strong>
+            <span>原因：{{ k.cause }}</span>
+            <span>措施：{{ k.action }}</span>
+            <span class="recommend-meta">引用 {{ k.uses }} · 评分 {{ k.rating }} · 平均 {{ k.avgHours }} 小时</span>
+            <NButton size="tiny" text type="primary" class="recommend-ref" @click="reference(k)">引用此方案</NButton>
+          </div>
+        </div>
+        <NEmpty v-else description="该故障码暂无生效的历史方案" size="small" />
+
         <div class="rule-note">
           规则：完工必须填写故障原因与处理措施（≥ 10
           字）；标记停机必须填停机时间；验收不通过回到处理中并计返修次数；关闭后不可修改，只能追加备注。
@@ -362,6 +418,39 @@ function demoNotice(text: string, ok = false): void {
   margin-left: auto;
   font-weight: 600;
   color: var(--text-1);
+}
+
+.recommend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recommend-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+  background: var(--fill-2);
+  border-left: 3px solid var(--primary-color);
+  border-radius: 4px;
+}
+
+.recommend-item strong {
+  font-size: 13px;
+  color: var(--text-1);
+}
+
+.recommend-meta {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.recommend-ref {
+  align-self: flex-start;
 }
 
 .rule-note {

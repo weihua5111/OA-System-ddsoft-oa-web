@@ -5,7 +5,7 @@
 // 约束：资产必须挂末级位置；有资产时禁止停用；后台态读写走接口，失败不回退静态种子。
 import { computed, reactive, ref } from 'vue';
 import { type DataTableColumns, useMessage } from 'naive-ui';
-import { addLocation, setLocationStatus } from '@/service/api/asset';
+import { addLocation, setLocationStatus, updateLocation } from '@/service/api/asset';
 import type { LocationSaveDTO } from '@/types/api/asset';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -26,6 +26,8 @@ const detailShow = computed({
   }
 });
 const createShow = ref(false);
+/** 非空表示编辑：复用新增表单，但编码只读且必须带 revision 走乐观锁 */
+const editingId = ref<string | null>(null);
 const modalStyle = { width: '560px' };
 
 const form = reactive({
@@ -34,7 +36,8 @@ const form = reactive({
   parentId: 'L03',
   type: '房间' as AssetLocation['type'],
   manager: '',
-  capacity: 0
+  capacity: 0,
+  revision: 0
 });
 
 const rows = computed(() =>
@@ -151,50 +154,109 @@ async function toggleStatus(loc: AssetLocation): Promise<void> {
   message.success(`「${loc.name}」已${next === '0' ? '启用' : '停用'}`);
 }
 
-async function submitCreate(): Promise<void> {
-  if (!form.name.trim() || !form.code.trim()) {
-    message.warning('位置名称与编码为必填项');
+function openCreate(): void {
+  editingId.value = null;
+  // 用默认值对象一次性覆盖，避免编辑残留到新增表单
+  Object.assign(form, {
+    name: '',
+    code: '',
+    parentId: 'L03',
+    type: '房间' as AssetLocation['type'],
+    manager: '',
+    capacity: 0,
+    revision: 0
+  });
+  createShow.value = true;
+}
+
+function openEdit(loc: AssetLocation): void {
+  editingId.value = loc.id;
+  Object.assign(form, {
+    name: loc.name,
+    code: loc.code,
+    parentId: loc.parentId,
+    type: loc.type,
+    manager: loc.manager === '—' ? '' : loc.manager,
+    capacity: loc.capacity ?? 0,
+    revision: loc.revision ?? 0
+  });
+  createShow.value = true;
+}
+
+function locationPayload(editing: boolean): LocationSaveDTO {
+  return {
+    locationCode: form.code.trim(),
+    locationName: form.name.trim(),
+    parentId: form.parentId,
+    locationType: LOCATION_TYPE_ENUM[form.type],
+    capacity: form.capacity || undefined,
+    isVirtual: form.type === '虚拟' ? '1' : '0',
+    managerUserId: form.manager.trim() || undefined,
+    // 乐观锁只在编辑时携带，新增时带 revision 会被后端当成非法参数
+    ...(editing ? { id: editingId.value ?? undefined, revision: form.revision } : {})
+  };
+}
+
+function validateForm(editing: boolean): string | null {
+  if (!form.name.trim() || !form.code.trim()) return '位置名称与编码为必填项';
+  if (!editing && db.locations.some(l => l.code === form.code.trim())) {
+    return '位置编码已存在，编码全局唯一且创建后不可修改';
+  }
+  if (form.parentId === editingId.value) return '上级位置不能是自己';
+  return null;
+}
+
+async function submitForm(): Promise<void> {
+  const editing = editingId.value !== null;
+  const error = validateForm(editing);
+  if (error) {
+    message.warning(error);
     return;
   }
-  if (db.locations.some(l => l.code === form.code.trim())) {
-    message.error('位置编码已存在，编码全局唯一且创建后不可修改');
-    return;
-  }
+  const payload = locationPayload(editing);
   if (isBackendMode()) {
-    const payload: LocationSaveDTO = {
-      locationCode: form.code.trim(),
-      locationName: form.name.trim(),
-      parentId: form.parentId,
-      locationType: LOCATION_TYPE_ENUM[form.type],
-      capacity: form.capacity || undefined,
-      isVirtual: form.type === '虚拟' ? '1' : '0'
-    };
     try {
-      await addLocation(payload);
+      if (editing) await updateLocation(editingId.value!, payload);
+      else await addLocation(payload);
       await reloadAssetData();
       createShow.value = false;
-      message.success('位置已同步后台');
+      message.success(editing ? '位置已更新并同步后台' : '位置已同步后台');
     } catch {
-      // 请求层已原样弹出后端错误，本地不新增假数据
+      // 请求层已原样弹出后端错误（含乐观锁冲突），本地不新增/修改假数据
     }
     return;
   }
-  const parent = db.locations.find(l => l.id === form.parentId);
-  db.locations.push({
-    id: `L${Date.now()}`,
-    code: form.code.trim(),
-    name: form.name.trim(),
-    parentId: form.parentId,
-    level: (parent?.level ?? 0) + 1,
-    isLeaf: true,
-    type: form.type,
-    manager: form.manager || '—',
-    capacity: form.capacity || undefined,
-    isVirtual: form.type === '虚拟',
-    status: '0'
-  });
+  if (editing) {
+    const loc = db.locations.find(l => l.id === editingId.value);
+    if (loc) {
+      Object.assign(loc, {
+        name: form.name.trim(),
+        parentId: form.parentId,
+        type: form.type,
+        manager: form.manager || '—',
+        capacity: form.capacity || undefined,
+        isVirtual: form.type === '虚拟'
+      });
+    }
+    message.success('位置已更新（演示数据仅存于当前会话）');
+  } else {
+    const parent = db.locations.find(l => l.id === form.parentId);
+    db.locations.push({
+      id: `L${Date.now()}`,
+      code: form.code.trim(),
+      name: form.name.trim(),
+      parentId: form.parentId,
+      level: (parent?.level ?? 0) + 1,
+      isLeaf: true,
+      type: form.type,
+      manager: form.manager || '—',
+      capacity: form.capacity || undefined,
+      isVirtual: form.type === '虚拟',
+      status: '0'
+    });
+    message.success('位置已创建（演示数据仅存于当前会话）');
+  }
   createShow.value = false;
-  message.success('位置已创建（演示数据仅存于当前会话）');
 }
 
 const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l => ({ label: l.name, value: l.id })));
@@ -206,7 +268,7 @@ const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l =
     desc="位置树：园区 → 楼栋 → 楼层 → 房间 → 库位；资产必须挂末级位置；虚拟位置（在途/外借）不参与实地盘点。"
   >
     <template #actions>
-      <NButton size="small" type="primary" @click="createShow = true">＋ 新增位置</NButton>
+      <NButton size="small" type="primary" @click="openCreate">＋ 新增位置</NButton>
     </template>
 
     <AsPanel title="位置清单" :extra="`${rows.length} 个位置 · 「查看」看该位置资产`">
@@ -219,7 +281,7 @@ const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l =
         :actions="['view', 'edit']"
         :page-size="12"
         @view="(r: any) => (detail = r)"
-        @edit="(r: any) => toggleStatus(r)"
+        @edit="(r: any) => openEdit(r)"
       />
     </AsPanel>
 
@@ -247,21 +309,34 @@ const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l =
         />
         <NEmpty v-if="!detailAssets.length" description="该位置暂无资产" size="small" />
 
+        <NSpace>
+          <NButton size="small" @click="toggleStatus(detail)">
+            {{ detail.status === '0' ? '停用位置' : '启用位置' }}
+          </NButton>
+          <NButton size="small" type="primary" @click="openEdit(detail)">编辑位置</NButton>
+        </NSpace>
+
         <div class="rule-note">
           规则：位置有资产时禁止停用；位置删除需无子位置、无资产、无历史单据引用；位置路径为冗余字段，真源是位置 ID。
         </div>
       </NDrawerContent>
     </NDrawer>
 
-    <NModal v-model:show="createShow" preset="card" title="新增位置" :style="modalStyle" :mask-closable="false">
+    <NModal
+      v-model:show="createShow"
+      preset="card"
+      :title="editingId ? '编辑位置' : '新增位置'"
+      :style="modalStyle"
+      :mask-closable="false"
+    >
       <NForm label-placement="left" label-width="88" size="small">
         <NFormItem label="上级位置">
           <NSelect v-model:value="form.parentId" :options="parentOptions" />
         </NFormItem>
         <NFormItem label="位置名称"><NInput v-model:value="form.name" placeholder="如：机房 303" /></NFormItem>
         <NFormItem label="位置编码">
-          <NInput v-model:value="form.code" placeholder="如：PA-B1-F3-303" />
-          <template #feedback>编码全局唯一，创建后不可修改</template>
+          <NInput v-model:value="form.code" placeholder="如：PA-B1-F3-303" :disabled="!!editingId" />
+          <template #feedback>编码全局唯一，创建后不可修改；编辑时携带 revision 走乐观锁</template>
         </NFormItem>
         <NFormItem label="类型">
           <NSelect
@@ -275,7 +350,7 @@ const parentOptions = computed(() => db.locations.filter(l => !l.isLeaf).map(l =
       <template #footer>
         <NSpace justify="end">
           <NButton size="small" @click="createShow = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitCreate">保存</NButton>
+          <NButton size="small" type="primary" @click="submitForm">保存</NButton>
         </NSpace>
       </template>
     </NModal>

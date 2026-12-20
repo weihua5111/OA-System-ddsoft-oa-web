@@ -22,6 +22,8 @@ const props = withDefaults(
     createLabel?: string;
     pageSize?: number;
     actions?: ('view' | 'edit')[];
+    /** 行动作语义与默认「查看/编辑」不同时，由页面显式改名（默认行为不变） */
+    actionLabels?: Partial<Record<'view' | 'edit', string>>;
     emptyText?: string;
     /** 外部传入的检索关键字（如顶栏全局搜索 / 路由 query），变化时同步到检索框 */
     keyword?: string;
@@ -34,6 +36,7 @@ const props = withDefaults(
     createLabel: '',
     pageSize: 10,
     actions: () => ['view'],
+    actionLabels: () => ({}),
     emptyText: '暂无数据',
     keyword: ''
   }
@@ -108,7 +111,7 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
                 else emit('edit', row);
               }
             },
-            { default: () => (a === 'view' ? '查看' : '编辑') }
+            { default: () => props.actionLabels[a] ?? (a === 'view' ? '查看' : '编辑') }
           )
         )
       )

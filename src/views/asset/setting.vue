@@ -10,6 +10,7 @@ import type { CodeRuleSaveDTO, CodeSegmentDTO } from '@/types/api/asset';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
+import OpenIntegrationPanel from './components/OpenIntegrationPanel.vue';
 import { tagCell, twoLineCell } from './components/cell';
 import { db, severityTone } from './demo';
 import { demoMode } from './demo/mode';
@@ -269,10 +270,20 @@ const auditColumns: DataTableColumns<any> = [
           >
             操作审计
           </NButton>
+          <NButton
+            size="tiny"
+            :type="activeTab === 'open' ? 'primary' : 'default'"
+            quaternary
+            @click="activeTab = 'open'"
+          >
+            开放集成
+          </NButton>
         </NSpace>
       </template>
 
-      <div v-if="activeTab === 'code'">
+      <OpenIntegrationPanel v-if="activeTab === 'open'" />
+
+      <div v-else-if="activeTab === 'code'">
         <NDataTable
           size="small"
           :bordered="false"

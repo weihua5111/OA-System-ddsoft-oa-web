@@ -2,21 +2,51 @@
 // 20261219-chenweihua：备件与库存（档案 + 库存策略 + 出入库流水 + ABC 分类 + 批次追溯）。
 // 依赖：AsPage/AsKpi/AsPanel/AsTable、demo/index、components/cell。被依赖：路由 /asset/spare。
 // 约束：出库不得使库存为负；安全库存/再订货点按公式计算；批次可反查用到哪些工单（04 册 R-SP-020/021/022）。
-import { computed, ref } from 'vue';
-import { type DataTableColumns, useMessage } from 'naive-ui';
+import { computed, onMounted, ref, watch } from 'vue';
+import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
+import { addStockIn, getSparePartPage, getSpareTxns, getStockInPage, postStockIn } from '@/service/api/asset';
+import type { SpareTxnVO, StockInSaveDTO } from '@/types/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
 import AsTable from './components/AsTable.vue';
+import StockInModal from './components/StockInModal.vue';
 import { type TagTone, moneyCell, numCell, tagCell, toneFrom, twoLineCell } from './components/cell';
 import { db, fmtMoney, kpi } from './demo';
-import { blockDemoWrite } from './demo/source';
-import type { SparePart } from './demo/types';
+import { mapSparePartVO, mapSpareTxnVO, mapStockInVO } from './demo/m2-map';
+import { blockDemoWrite, isBackendMode } from './demo/source';
+import type { SparePart, SpareTxn, StockIn } from './demo/types';
 
 defineOptions({ name: 'AssetSpare' });
 
 const message = useMessage();
+const dialog = useDialog();
 const activeTab = ref('part');
+const stockInShow = ref(false);
+/** 后台态 db.* 会被清空，备件与入库单分别用本地 ref 承接接口数据 */
+const backendParts = ref<SparePart[]>([]);
+const backendStockIns = ref<StockIn[]>([]);
+const backendTxns = ref<SpareTxnVO[]>([]);
+
+async function loadSpareData(): Promise<void> {
+  if (!isBackendMode()) return;
+  try {
+    const [parts, ins] = await Promise.all([
+      getSparePartPage({ pageNum: 1, pageSize: 200 }),
+      getStockInPage({ pageNum: 1, pageSize: 200 })
+    ]);
+    backendParts.value = parts.rows.map(mapSparePartVO);
+    backendStockIns.value = ins.rows.map(mapStockInVO);
+  } catch {
+    // 请求层已原样弹出后端错误，此处只置空态，不回退演示种子
+    backendParts.value = [];
+    backendStockIns.value = [];
+  }
+}
+
+onMounted(loadSpareData);
+watch(isBackendMode, loadSpareData);
+
 const detail = ref<SparePart | null>(null);
 const detailShow = computed({
   get: () => detail.value !== null,
@@ -25,8 +55,10 @@ const detailShow = computed({
   }
 });
 
+const partRows = computed(() => (isBackendMode() ? backendParts.value : db.spareParts));
+const stockInRows = computed(() => (isBackendMode() ? backendStockIns.value : db.stockIns));
 const rows = computed(() =>
-  db.spareParts.map(p => ({
+  partRows.value.map(p => ({
     ...p,
     available: p.onHand - p.reserved,
     stockValue: p.onHand * p.price
@@ -115,7 +147,24 @@ const abcColumns: DataTableColumns<any> = [
   { title: '管理策略', key: 'strategy', minWidth: 240 }
 ];
 
-const detailTxns = computed(() => (detail.value ? db.spareTxns.filter(t => t.partCode === detail.value!.code) : []));
+const backendTxnRows = computed(() => backendTxns.value.map(mapSpareTxnVO));
+
+const detailTxns = computed(() => {
+  if (!detail.value) return [];
+  return isBackendMode() ? backendTxnRows.value : db.spareTxns.filter(t => t.partCode === detail.value!.code);
+});
+
+/** 详情抽屉打开时按备件拉取后台流水，演示态直接读 db.spareTxns */
+async function openDetail(part: SparePart): Promise<void> {
+  detail.value = part;
+  if (!isBackendMode()) return;
+  try {
+    backendTxns.value = await getSpareTxns(part.id);
+  } catch {
+    // 请求层已原样弹出后端错误，流水区显示空态
+    backendTxns.value = [];
+  }
+}
 
 function recalcAbc(): void {
   if (blockDemoWrite(msg => message.warning(msg))) return;
@@ -133,10 +182,106 @@ function outStock(row: any): void {
   message.success(`已生成领用出库草稿：${row.name} × 1（演示）`);
 }
 
-function demoNotice(text: string, ok = false): void {
-  if (blockDemoWrite(msg => message.warning(msg))) return;
-  if (ok) message.success(text);
-  else message.info(text);
+const stockInColumns: DataTableColumns<any> = [
+  { title: '入库单', key: 'stockInNo', width: 200, render: (r: StockIn) => twoLineCell(r.supplierName, r.stockInNo) },
+  { title: '采购订单', key: 'purchaseOrderNo', width: 150, render: (r: StockIn) => r.purchaseOrderNo ?? '—' },
+  { title: '仓库', key: 'warehouse', width: 120 },
+  { title: '数量', key: 'totalQty', width: 80, render: (r: StockIn) => numCell(r.totalQty) },
+  { title: '金额', key: 'totalAmount', width: 120, render: (r: StockIn) => moneyCell(fmtMoney(r.totalAmount)) },
+  {
+    title: '状态',
+    key: 'status',
+    width: 96,
+    render: (r: StockIn) =>
+      tagCell(r.status === 'POSTED' ? '已过账' : '草稿', r.status === 'POSTED' ? 'success' : 'warning')
+  },
+  { title: '过账时间', key: 'postTime', width: 148, render: (r: StockIn) => r.postTime ?? '—' }
+];
+
+async function saveStockIn(payload: StockInSaveDTO): Promise<void> {
+  if (isBackendMode()) {
+    try {
+      const vo = await addStockIn(payload);
+      backendStockIns.value.unshift(mapStockInVO(vo));
+      stockInShow.value = false;
+      message.success(`入库单已保存：${vo.stockInNo ?? '—'}（已同步后台）`);
+    } catch {
+      // 请求层已原样弹出后端错误，表单保持打开供修改
+    }
+    return;
+  }
+  const no = `RK-20261219-${String(db.stockIns.length + 1).padStart(4, '0')}`;
+  db.stockIns.unshift({
+    id: `SI${Date.now()}`,
+    stockInNo: no,
+    supplierName: payload.supplierName ?? '',
+    purchaseOrderNo: payload.purchaseOrderNo ?? '',
+    warehouse: payload.warehouse ?? '',
+    location: payload.location ?? '',
+    status: 'DRAFT',
+    totalQty: payload.items.reduce((sum, item) => sum + (item.quantity ?? 0), 0),
+    totalAmount: payload.items.reduce((sum, item) => sum + (item.quantity ?? 0) * (item.unitPrice ?? 0), 0),
+    remark: payload.remark,
+    items: payload.items.map(item => ({
+      partCode: item.partCode ?? '',
+      partName: item.partName ?? '',
+      spec: item.spec ?? '',
+      unit: item.unit ?? '',
+      quantity: item.quantity ?? 0,
+      unitPrice: item.unitPrice ?? 0,
+      batchNo: item.batchNo ?? '',
+      location: item.location ?? ''
+    }))
+  });
+  stockInShow.value = false;
+  message.success(`入库单草稿已保存：${no}（演示数据仅存于当前会话）`);
+}
+
+/** 过账是库存增加的唯一入口且不可撤销，必须二次确认 */
+function postIn(row: StockIn): void {
+  if (row.status === 'POSTED') {
+    message.warning('该入库单已过账，不可重复过账');
+    return;
+  }
+  dialog.warning({
+    title: '采购入库过账',
+    content: `确认过账 ${row.stockInNo}？将增加库存并写入出入库流水，过账后不可撤销。`,
+    positiveText: '确认过账',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      if (!isBackendMode()) {
+        row.status = 'POSTED';
+        row.postTime = '2026-12-19 10:30';
+        row.items.forEach(item => {
+          const part = db.spareParts.find(p => p.code === item.partCode);
+          if (part) part.onHand += item.quantity;
+          const txn: SpareTxn = {
+            id: `T${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
+            partCode: item.partCode,
+            partName: item.partName,
+            type: '采购入库',
+            qty: item.quantity,
+            location: item.location,
+            batch: item.batchNo,
+            refNo: row.stockInNo,
+            operator: '吴磊',
+            time: '2026-12-19 10:30'
+          };
+          db.spareTxns.unshift(txn);
+        });
+        message.success(`${row.stockInNo} 已过账，库存已增加（演示数据仅存于当前会话）`);
+        return;
+      }
+      try {
+        const vo = await postStockIn(row.id);
+        const index = backendStockIns.value.findIndex(s => s.id === row.id);
+        if (index >= 0) backendStockIns.value[index] = mapStockInVO(vo);
+        message.success(`${row.stockInNo} 已过账，库存已增加（已同步后台）`);
+      } catch {
+        // 请求层已原样弹出后端错误，本地状态保持不变
+      }
+    }
+  });
 }
 </script>
 
@@ -147,7 +292,7 @@ function demoNotice(text: string, ok = false): void {
   >
     <template #actions>
       <NButton size="small" @click="recalcAbc">ABC 重算</NButton>
-      <NButton size="small" type="primary" @click="demoNotice('采购入库需关联采购订单（演示）')">＋ 采购入库</NButton>
+      <NButton size="small" type="primary" @click="stockInShow = true">＋ 采购入库</NButton>
     </template>
 
     <div class="kpi-grid">
@@ -202,6 +347,14 @@ function demoNotice(text: string, ok = false): void {
           >
             ABC 分析
           </NButton>
+          <NButton
+            size="tiny"
+            :type="activeTab === 'stockin' ? 'primary' : 'default'"
+            quaternary
+            @click="activeTab = 'stockin'"
+          >
+            采购入库单
+          </NButton>
         </NSpace>
       </template>
 
@@ -224,8 +377,9 @@ function demoNotice(text: string, ok = false): void {
           { key: 'category', label: '分类', options: ['机械', '电气', 'IT', '耗材'].map(v => ({ label: v, value: v })) }
         ]"
         :actions="['view', 'edit']"
+        :action-labels="{ edit: '出库' }"
         :page-size="10"
-        @view="(r: any) => (detail = r)"
+        @view="(r: any) => openDetail(r)"
         @edit="outStock"
       />
       <AsTable
@@ -248,12 +402,33 @@ function demoNotice(text: string, ok = false): void {
         :page-size="10"
       />
       <NDataTable
-        v-else
+        v-else-if="activeTab === 'abc'"
         size="small"
         :bordered="false"
         :columns="abcColumns"
         :data="abcRows"
         :row-key="(r: any) => r.abc"
+      />
+      <AsTable
+        v-else
+        :rows="stockInRows"
+        :columns="stockInColumns"
+        :search-keys="['stockInNo', 'supplierName', 'purchaseOrderNo', 'warehouse']"
+        search-placeholder="搜索入库单 / 供应商 / 采购订单"
+        :filters="[
+          {
+            key: 'status',
+            label: '状态',
+            options: [
+              { label: '草稿', value: 'DRAFT' },
+              { label: '已过账', value: 'POSTED' }
+            ]
+          }
+        ]"
+        :actions="['view']"
+        :action-labels="{ view: '过账' }"
+        :page-size="10"
+        @view="(r: any) => postIn(r)"
       />
     </AsPanel>
 
@@ -293,6 +468,8 @@ function demoNotice(text: string, ok = false): void {
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <StockInModal v-model:show="stockInShow" :parts="rows" @save="saveStockIn" />
   </AsPage>
 </template>
 

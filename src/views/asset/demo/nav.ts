@@ -35,7 +35,8 @@ export const navGroups = computed<AsNavGroup[]>(() => [
     title: '单据与财务',
     items: [
       { path: '/asset/bill', label: '单据中心', icon: 'mdi:file-swap-outline', badge: kpi.billInflight.value },
-      { path: '/asset/finance', label: '财务与折旧', icon: 'mdi:calculator-variant-outline' }
+      { path: '/asset/finance', label: '财务与折旧', icon: 'mdi:calculator-variant-outline' },
+      { path: '/asset/purchase', label: '购置验收', icon: 'mdi:truck-check-outline' }
     ]
   },
   {
@@ -55,13 +56,23 @@ export const navGroups = computed<AsNavGroup[]>(() => [
         icon: 'mdi:clipboard-check-outline',
         badge: kpi.invDiffPending.value
       },
+      { path: '/asset/compliance', label: '专项合规台账', icon: 'mdi:certificate-outline' },
       { path: '/asset/alert', label: '预警中心', icon: 'mdi:bell-alert-outline', badge: kpi.alertPending.value }
+    ]
+  },
+  {
+    title: '行业赛道',
+    items: [
+      { path: '/asset/idc', label: 'IDC 机房', icon: 'mdi:server-outline' },
+      { path: '/asset/mfg', label: '制造效能', icon: 'mdi:factory-outline' },
+      { path: '/asset/itsm', label: 'ITSM 服务', icon: 'mdi:headset' }
     ]
   },
   {
     title: '分析与配置',
     items: [
       { path: '/asset/report', label: '报表中心', icon: 'mdi:file-chart-outline' },
+      { path: '/asset/self-service', label: '员工自助', icon: 'mdi:account-outline' },
       { path: '/asset/setting', label: '规则配置', icon: 'mdi:tune-variant' }
     ]
   }
