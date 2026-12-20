@@ -225,32 +225,11 @@ function submitApply(payload: BillSaveDTO): void {
 
     <AsPanel title="自助数据">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'assets' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'assets'"
-          >
-            我的资产
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'bills' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'bills'"
-          >
-            我的申请
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'tasks' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'tasks'"
-          >
-            待我确认
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="assets">我的资产</NTab>
+          <NTab name="bills">我的申请</NTab>
+          <NTab name="tasks">待我确认</NTab>
+        </NTabs>
       </template>
 
       <AsTable

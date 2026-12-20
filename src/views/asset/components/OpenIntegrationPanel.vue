@@ -278,22 +278,11 @@ function blocked(): void {
 
 <template>
   <div class="integration">
-    <NSpace :size="4" class="integration-tabs">
-      <NButton size="tiny" :type="activeTab === 'key' ? 'primary' : 'default'" quaternary @click="activeTab = 'key'">
-        API Key 管理
-      </NButton>
-      <NButton
-        size="tiny"
-        :type="activeTab === 'webhook' ? 'primary' : 'default'"
-        quaternary
-        @click="activeTab = 'webhook'"
-      >
-        Webhook 订阅
-      </NButton>
-      <NButton size="tiny" :type="activeTab === 'log' ? 'primary' : 'default'" quaternary @click="activeTab = 'log'">
-        集成日志
-      </NButton>
-    </NSpace>
+    <NTabs v-model:value="activeTab" class="integration-tabs" type="line" size="small">
+      <NTab name="key">API Key 管理</NTab>
+      <NTab name="webhook">Webhook 订阅</NTab>
+      <NTab name="log">集成日志</NTab>
+    </NTabs>
 
     <div v-if="activeTab === 'key'" class="integration-block">
       <div class="integration-bar">

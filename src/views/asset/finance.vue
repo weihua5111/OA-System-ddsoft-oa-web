@@ -330,32 +330,11 @@ function pushVouchers(): void {
 
     <AsPanel title="折旧与价值" :extra="`折旧明细 ${depRows.length} 条 · 价值变动 ${db.valueChanges.length} 条`">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'dep' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'dep'"
-          >
-            折旧明细
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'val' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'val'"
-          >
-            价值变动
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'voucher' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'voucher'"
-          >
-            凭证推送记录
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="dep">折旧明细</NTab>
+          <NTab name="val">价值变动</NTab>
+          <NTab name="voucher">凭证推送记录</NTab>
+        </NTabs>
       </template>
 
       <AsTable

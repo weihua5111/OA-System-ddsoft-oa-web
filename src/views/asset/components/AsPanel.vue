@@ -59,6 +59,29 @@ provide(AS_PANEL_HEAD_KEY, headSearchEl);
   white-space: nowrap;
 }
 
+/*
+ * 20261220-chenweihua：标题行里的页签统一用 naive-ui 的 NTabs（line 型），
+ * 压紧标签的上下内边距与标签间距，使其贴合标题行高度；去掉 tabs 自带底线，
+ * 避免与标题行自身的分隔线叠成两条。
+ */
+.as-panel-head :deep(.n-tabs) {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.as-panel-head :deep(.n-tabs.n-tabs--line-type .n-tabs-nav .n-tabs-nav-scroll-content) {
+  border-bottom: none;
+}
+
+.as-panel-head :deep(.n-tabs-tab) {
+  padding: 2px 0;
+  font-size: 13px;
+}
+
+.as-panel-head :deep(.n-tabs-tab-pad) {
+  width: 20px;
+}
+
 .as-panel-extra {
   flex: 0 1 auto;
   min-width: 0;

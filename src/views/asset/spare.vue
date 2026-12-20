@@ -322,40 +322,12 @@ function postIn(row: StockIn): void {
 
     <AsPanel title="备件数据">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'part' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'part'"
-          >
-            备件档案
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'txn' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'txn'"
-          >
-            出入库流水
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'abc' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'abc'"
-          >
-            ABC 分析
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'stockin' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'stockin'"
-          >
-            采购入库单
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="part">备件档案</NTab>
+          <NTab name="txn">出入库流水</NTab>
+          <NTab name="abc">ABC 分析</NTab>
+          <NTab name="stockin">采购入库单</NTab>
+        </NTabs>
       </template>
 
       <AsTable

@@ -236,24 +236,10 @@ async function upload(): Promise<void> {
 
     <AsPanel title="专项台账数据">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'ledger' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'ledger'"
-          >
-            三类台账
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'alert' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'alert'"
-          >
-            到期提醒
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="ledger">三类台账</NTab>
+          <NTab name="alert">到期提醒</NTab>
+        </NTabs>
       </template>
 
       <AsTable

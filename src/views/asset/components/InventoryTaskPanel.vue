@@ -193,40 +193,12 @@ function handleDiff(row: any): void {
 
     <AsPanel title="盘点任务与三类清单">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'tasks' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'tasks'"
-          >
-            子任务
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'completion' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'completion'"
-          >
-            完成比例
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'diff' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'diff'"
-          >
-            盘盈盘亏
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'location' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'location'"
-          >
-            位置异常
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="tasks">子任务</NTab>
+          <NTab name="completion">完成比例</NTab>
+          <NTab name="diff">盘盈盘亏</NTab>
+          <NTab name="location">位置异常</NTab>
+        </NTabs>
       </template>
 
       <AsTable

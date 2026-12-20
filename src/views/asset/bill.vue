@@ -73,6 +73,11 @@ const rows = computed(() => {
   });
 });
 
+/** NTabs 回传类型较宽（string | number），收敛回单据页签的窄类型 */
+function onTypeChange(value: string | number) {
+  activeType.value = value as 'ALL' | BillType;
+}
+
 const columns: DataTableColumns<Bill> = [
   { title: '单据', key: 'billNo', width: 260, render: (r: Bill) => twoLineCell(r.title, r.billNo) },
   { title: '类型', key: 'type', width: 96, render: (r: Bill) => tagCell(billTypeLabel[r.type], 'info') },
@@ -318,18 +323,9 @@ function demoNotice(text: string, ok = false): void {
 
     <AsPanel title="单据列表" :extra="`${rows.length} 张 · 「查看」看明细与审批轨迹`">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            v-for="t in typeTabs"
-            :key="t.value"
-            size="tiny"
-            :type="activeType === t.value ? 'primary' : 'default'"
-            quaternary
-            @click="activeType = t.value"
-          >
-            {{ t.label }}（{{ t.count }}）
-          </NButton>
-        </NSpace>
+        <NTabs :value="activeType" type="line" size="small" @update:value="onTypeChange">
+          <NTab v-for="t in typeTabs" :key="t.value" :name="t.value">{{ t.label }}（{{ t.count }}）</NTab>
+        </NTabs>
       </template>
 
       <AsTable

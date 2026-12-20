@@ -216,32 +216,11 @@ function demoNotice(text: string, ok = false): void {
 
     <AsPanel title="盘点数据">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'plan' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'plan'"
-          >
-            盘点计划
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'diff' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'diff'"
-          >
-            盘点结果与差异
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'task' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'task'"
-          >
-            盘点任务
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="plan">盘点计划</NTab>
+          <NTab name="diff">盘点结果与差异</NTab>
+          <NTab name="task">盘点任务</NTab>
+        </NTabs>
       </template>
 
       <InventoryTaskPanel v-if="activeTab === 'task'" />

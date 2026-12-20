@@ -307,43 +307,13 @@ function demoNotice(text: string, ok = false): void {
 
     <AsPanel title="运维基础数据">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'plan' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'plan'"
-          >
-            维保计划
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'inspect' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'inspect'"
-          >
-            点检执行
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'meter' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'meter'"
-          >
-            计量读数
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'fault' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'fault'"
-          >
-            故障码
-          </NButton>
-          <NButton size="tiny" :type="activeTab === 'kb' ? 'primary' : 'default'" quaternary @click="activeTab = 'kb'">
-            知识库
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="plan">维保计划</NTab>
+          <NTab name="inspect">点检执行</NTab>
+          <NTab name="meter">计量读数</NTab>
+          <NTab name="fault">故障码</NTab>
+          <NTab name="kb">知识库</NTab>
+        </NTabs>
       </template>
 
       <AsTable

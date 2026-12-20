@@ -237,48 +237,13 @@ const auditColumns: DataTableColumns<any> = [
 
     <AsPanel title="配置项">
       <template #extra>
-        <NSpace :size="4">
-          <NButton
-            size="tiny"
-            :type="activeTab === 'code' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'code'"
-          >
-            编码规则
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'alert' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'alert'"
-          >
-            预警规则
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'perm' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'perm'"
-          >
-            权限矩阵
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'audit' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'audit'"
-          >
-            操作审计
-          </NButton>
-          <NButton
-            size="tiny"
-            :type="activeTab === 'open' ? 'primary' : 'default'"
-            quaternary
-            @click="activeTab = 'open'"
-          >
-            开放集成
-          </NButton>
-        </NSpace>
+        <NTabs v-model:value="activeTab" type="line" size="small">
+          <NTab name="code">编码规则</NTab>
+          <NTab name="alert">预警规则</NTab>
+          <NTab name="perm">权限矩阵</NTab>
+          <NTab name="audit">操作审计</NTab>
+          <NTab name="open">开放集成</NTab>
+        </NTabs>
       </template>
 
       <OpenIntegrationPanel v-if="activeTab === 'open'" />
