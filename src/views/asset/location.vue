@@ -64,7 +64,14 @@ function locationPath(id: string): string {
 }
 
 const columns: DataTableColumns<any> = [
-  { title: '位置', key: 'name', width: 240, render: (r: any) => twoLineCell(r.name, r.path) },
+  // 树表首列已用缩进表达层级：整条路径单行显示（超宽省略号 + 悬停看全），不再主副两行堆叠
+  {
+    title: '位置',
+    key: 'name',
+    width: 240,
+    ellipsis: { tooltip: true },
+    render: (r: any) => r.path || r.name
+  },
   { title: '编码', key: 'code', width: 132 },
   { title: '类型', key: 'type', width: 88 },
   { title: '负责人', key: 'manager', width: 96 },
