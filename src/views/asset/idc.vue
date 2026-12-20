@@ -176,80 +176,65 @@ function applyDemoDelete(list: { id: string }[], id: string): void {
   if (index >= 0) list.splice(index, 1);
 }
 
-function deleteRack(row: Rack): void {
-  confirmDelete(row.rackName, async () => {
+type DeleteKind = 'rack' | 'subnet' | 'ip' | 'port' | 'cable' | 'edge';
+const DELETE_LABEL: Record<DeleteKind, string> = {
+  rack: '机柜',
+  subnet: '网段',
+  ip: 'IP',
+  port: '端口',
+  cable: '线缆',
+  edge: '连线'
+};
+
+function demoList(kind: DeleteKind): { id: string }[] {
+  if (kind === 'rack') return db.racks;
+  if (kind === 'subnet') return db.subnets;
+  if (kind === 'ip') return db.ips;
+  if (kind === 'port') return db.ports;
+  if (kind === 'cable') return db.cables;
+  return db.topoEdges;
+}
+
+async function callRemove(kind: DeleteKind, id: string): Promise<void> {
+  if (kind === 'rack') await removeRack(id);
+  else if (kind === 'subnet') await removeSubnet(id);
+  else if (kind === 'ip') await removeIp(id);
+  else if (kind === 'port') await removePort(id);
+  else if (kind === 'cable') await removeCable(id);
+  else await removeTopoEdge(id);
+}
+
+function removeRow(kind: DeleteKind, id: string, name: string): void {
+  confirmDelete(name, async () => {
     if (isBackendMode()) {
       try {
-        await removeRack(row.id);
+        await callRemove(kind, id);
       } catch {
         return;
       }
     } else {
-      applyDemoDelete(db.racks, row.id);
+      applyDemoDelete(demoList(kind), id);
     }
-    message.success(isBackendMode() ? '机柜已删除（已同步后台）' : '机柜已删除（演示数据仅存于当前会话）');
+    const scope = isBackendMode() ? '已同步后台' : '演示数据仅存于当前会话';
+    message.success(`${DELETE_LABEL[kind]}已删除（${scope}）`);
     await loadAll();
   });
+}
+
+function deleteRack(row: Rack): void {
+  removeRow('rack', row.id, row.rackName);
 }
 function deleteSubnet(row: Subnet): void {
-  confirmDelete(row.subnetName, async () => {
-    if (isBackendMode()) {
-      try {
-        await removeSubnet(row.id);
-      } catch {
-        return;
-      }
-    } else {
-      applyDemoDelete(db.subnets, row.id);
-    }
-    message.success(isBackendMode() ? '网段已删除（已同步后台）' : '网段已删除（演示数据仅存于当前会话）');
-    await loadAll();
-  });
+  removeRow('subnet', row.id, row.subnetName);
 }
 function deleteIp(row: Ip): void {
-  confirmDelete(row.ip, async () => {
-    if (isBackendMode()) {
-      try {
-        await removeIp(row.id);
-      } catch {
-        return;
-      }
-    } else {
-      applyDemoDelete(db.ips, row.id);
-    }
-    message.success(isBackendMode() ? 'IP 已删除（已同步后台）' : 'IP 已删除（演示数据仅存于当前会话）');
-    await loadAll();
-  });
+  removeRow('ip', row.id, row.ip);
 }
 function deletePort(row: Port): void {
-  confirmDelete(`${row.assetId} · ${row.portName}`, async () => {
-    if (isBackendMode()) {
-      try {
-        await removePort(row.id);
-      } catch {
-        return;
-      }
-    } else {
-      applyDemoDelete(db.ports, row.id);
-    }
-    message.success(isBackendMode() ? '端口已删除（已同步后台）' : '端口已删除（演示数据仅存于当前会话）');
-    await loadAll();
-  });
+  removeRow('port', row.id, `${row.assetId} · ${row.portName}`);
 }
 function deleteCable(row: Cable): void {
-  confirmDelete(`${row.fromPortId} → ${row.toPortId}`, async () => {
-    if (isBackendMode()) {
-      try {
-        await removeCable(row.id);
-      } catch {
-        return;
-      }
-    } else {
-      applyDemoDelete(db.cables, row.id);
-    }
-    message.success(isBackendMode() ? '线缆已删除（已同步后台）' : '线缆已删除（演示数据仅存于当前会话）');
-    await loadAll();
-  });
+  removeRow('cable', row.id, `${row.fromPortId} → ${row.toPortId}`);
 }
 function releaseUnit(row: RackUnit): void {
   confirmDelete(`${row.deviceName} 占用的 U${row.uStart}-${row.uStart + row.uCount - 1}`, async () => {
@@ -269,19 +254,7 @@ function releaseUnit(row: RackUnit): void {
   });
 }
 function deleteEdge(row: TopoEdge): void {
-  confirmDelete(`${row.fromAssetId} → ${row.toAssetId}`, async () => {
-    if (isBackendMode()) {
-      try {
-        await removeTopoEdge(row.id);
-      } catch {
-        return;
-      }
-    } else {
-      applyDemoDelete(db.topoEdges, row.id);
-    }
-    message.success(isBackendMode() ? '连线已删除（已同步后台）' : '连线已删除（演示数据仅存于当前会话）');
-    await loadAll();
-  });
+  removeRow('edge', row.id, `${row.fromAssetId} → ${row.toAssetId}`);
 }
 
 const stateTone: Record<string, TagTone> = {
