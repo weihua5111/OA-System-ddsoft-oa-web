@@ -1,14 +1,13 @@
 <script setup lang="ts">
-// 20261219-chenweihua：资产台账（表格 / 卡片双视图 + 详情抽屉 + 建卡弹框）。
-// 依赖：AsPage/AsKpi/AsPanel/AsTable/AsAssetCards/AsAssetDrawer、demo/index、demo/source、service/api/asset、components/cell。
+// 20261219-chenweihua：资产台账（表格 / 卡片双视图 + 建卡弹框；查看跳完整档案页 /asset/ledger/:id）。
+// 依赖：AsPage/AsKpi/AsPanel/AsTable/AsAssetCards、demo/index、demo/source、service/api/asset、components/cell。
 // 被依赖：路由 /asset/ledger。
 // 约束：状态列必须映射中文；价值字段按权限裁剪（后端无权限返回 null）；后台态不开放 M1 建卡，导出走真实接口。
 import { computed, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { type DataTableColumns, useMessage } from 'naive-ui';
 import { exportAssetInfo, getCategoryAttrs } from '@/service/api/asset';
 import AsAssetCards from './components/AsAssetCards.vue';
-import AsAssetDrawer from './components/AsAssetDrawer.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -22,22 +21,15 @@ import type { Asset, CategoryAttr } from './demo/types';
 defineOptions({ name: 'AssetLedger' });
 
 const route = useRoute();
+const router = useRouter();
 const message = useMessage();
 
 /** 演示层「财务视角」开关：关闭时隐藏价值字段，模拟无 asset:ledger:view-value 权限 */
 const showValue = ref(true);
 /** 列表呈现方式：表格（核对/导出）｜卡片（扫读状态与价值） */
 const viewMode = ref<'table' | 'card'>('table');
-const detail = ref<Asset | null>(null);
 const createShow = ref(false);
 const modalStyle = { width: '720px' };
-
-const detailShow = computed({
-  get: () => detail.value !== null,
-  set: (v: boolean) => {
-    if (!v) detail.value = null;
-  }
-});
 
 const form = reactive({
   name: '',
@@ -121,8 +113,9 @@ const filters = computed(() => [
   { key: 'categoryId', label: '分类', options: leafCategories.value.map(c => ({ label: c.name, value: c.id })) }
 ]);
 
+/** 查看/点击行统一跳完整档案独立页（/asset/ledger/:id），不再弹抽屉 */
 function openDetail(row: Asset): void {
-  detail.value = row;
+  router.push(`/asset/ledger/${row.id}`);
 }
 
 /* ------------------------------ 建卡（演示） ------------------------------ */
@@ -345,8 +338,6 @@ async function exportLedger(): Promise<void> {
         @view="openDetail"
       />
     </AsPanel>
-
-    <AsAssetDrawer v-model:show="detailShow" :asset="detail" :asset-id="detail?.id ?? ''" :show-value="showValue" />
 
     <NModal v-model:show="createShow" preset="card" title="建卡入库" :style="modalStyle" :mask-closable="false">
       <NForm label-placement="left" label-width="96" size="small">
