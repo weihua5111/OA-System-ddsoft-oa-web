@@ -27,6 +27,8 @@ const props = withDefaults(
     emptyText?: string;
     /** 外部传入的检索关键字（如顶栏全局搜索 / 路由 query），变化时同步到检索框 */
     keyword?: string;
+    /** 页面把检索条搬到面板头时关闭内置工具栏（默认 false，既有页面不受影响） */
+    hideToolbar?: boolean;
   }>(),
   {
     rowKey: 'id',
@@ -38,7 +40,8 @@ const props = withDefaults(
     actions: () => ['view'],
     actionLabels: () => ({}),
     emptyText: '暂无数据',
-    keyword: ''
+    keyword: '',
+    hideToolbar: false
   }
 );
 
@@ -88,6 +91,11 @@ watch([kw, filterValues], () => {
   page.value = 1;
 });
 
+// 检索条上移到面板头后由外部筛行：行数变少可能把当前页顶出范围，越界时收到末页
+watch(pageCount, count => {
+  if (page.value > count) page.value = count;
+});
+
 const tableColumns = computed<DataTableColumns<any>>(() => {
   if (!props.actions.length) return props.columns;
   const actionCol: any = {
@@ -122,7 +130,7 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
 
 <template>
   <div class="as-table">
-    <div class="as-toolbar">
+    <div v-if="!hideToolbar" class="as-toolbar">
       <NInput
         v-if="searchKeys.length"
         v-model:value="kw"

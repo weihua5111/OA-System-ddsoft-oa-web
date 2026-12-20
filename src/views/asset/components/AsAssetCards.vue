@@ -19,6 +19,8 @@ const props = withDefaults(
     showValue?: boolean;
     keyword?: string;
     emptyText?: string;
+    /** 页面把检索条搬到面板头时关闭内置工具栏（默认 false，既有页面不受影响） */
+    hideToolbar?: boolean;
   }>(),
   {
     searchKeys: () => [],
@@ -27,7 +29,8 @@ const props = withDefaults(
     pageSize: 12,
     showValue: true,
     keyword: '',
-    emptyText: '没有符合条件的资产'
+    emptyText: '没有符合条件的资产',
+    hideToolbar: false
   }
 );
 
@@ -71,6 +74,11 @@ watch([kw, filterValues], () => {
   page.value = 1;
 });
 
+// 检索条上移到面板头后由外部筛行：行数变少可能把当前页顶出范围，越界时收到末页
+watch(pageCount, count => {
+  if (page.value > count) page.value = count;
+});
+
 /** 净值率：净值 / 原值；原值为 0（暂估未确认）时返回 0 */
 function netRate(row: Asset): number {
   return row.originalValue > 0 ? Math.round((row.netValue / row.originalValue) * 100) : 0;
@@ -79,7 +87,7 @@ function netRate(row: Asset): number {
 
 <template>
   <div class="as-cards">
-    <div class="as-toolbar">
+    <div v-if="!hideToolbar" class="as-toolbar">
       <NInput
         v-if="searchKeys.length"
         v-model:value="kw"
