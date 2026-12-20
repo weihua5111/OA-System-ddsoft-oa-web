@@ -22,6 +22,26 @@ import {
   vouchers,
   webhooks
 } from './f0';
+// F1 三赛道演示种子：按赛道拆分子文件，桶文件 ./f1 保持导出名不变。
+import {
+  budgetItems,
+  budgets,
+  cables,
+  changes,
+  ciRelations,
+  ips,
+  metrics,
+  oeeRecords,
+  pmPlans,
+  ports,
+  rackUnits,
+  racks,
+  slaPolicies,
+  slaRecords,
+  subnets,
+  topoEdges,
+  topoNodes
+} from './f1';
 import { boms, stockIns } from './m2';
 import { categories, categoryAttrs, locations, suppliers } from './master';
 import {
@@ -72,7 +92,25 @@ export const db = reactive({
   complianceDevices,
   verifyLogs,
   purchaseOrders,
-  inventoryTasks
+  inventoryTasks,
+  // F1 三赛道：演示态读这些种子，后台态由各页 loadAll 覆盖为空态/接口数据。
+  racks,
+  rackUnits,
+  subnets,
+  ips,
+  ports,
+  cables,
+  topoNodes,
+  topoEdges,
+  oeeRecords,
+  metrics,
+  pmPlans,
+  budgets,
+  budgetItems,
+  slaPolicies,
+  slaRecords,
+  ciRelations,
+  changes
 });
 
 /* ------------------------------ 展示映射 ------------------------------ */
