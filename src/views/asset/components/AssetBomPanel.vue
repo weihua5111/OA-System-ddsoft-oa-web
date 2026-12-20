@@ -235,7 +235,14 @@ const currentItems = computed(() => selected.value?.items ?? []);
 
     <div v-if="selected" class="detail-block">
       <div class="detail-title">V{{ selected.revisionNo }} 组件明细（{{ currentItems.length }} 项）</div>
-      <NDataTable size="small" :bordered="false" :columns="itemColumns" :data="currentItems" row-key="partNo" />
+      <NDataTable
+        size="small"
+        :bordered="false"
+        :columns="itemColumns"
+        :data="currentItems"
+        :scroll-x="1040"
+        row-key="partNo"
+      />
     </div>
 
     <BomVersionModal v-model:show="modalShow" :asset-id="assetId" @save="saveVersion" />

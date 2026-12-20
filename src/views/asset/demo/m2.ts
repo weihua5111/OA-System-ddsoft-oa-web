@@ -89,6 +89,45 @@ export const boms: Bom[] = [
       },
       {
         level: 1,
+        partNo: 'CPU-XEON-6338',
+        partName: 'Intel Xeon Gold 6338 处理器',
+        qtyPerParent: 2,
+        unit: '颗',
+        makeBuy: 'BUY',
+        isCritical: true,
+        criticality: 'A',
+        supplier: 'Intel',
+        leadTimeDays: 30,
+        substitute: ''
+      },
+      {
+        level: 1,
+        partNo: 'MEM-128G-DDR5',
+        partName: '内存条 128G DDR5',
+        qtyPerParent: 4,
+        unit: '条',
+        makeBuy: 'BUY',
+        isCritical: true,
+        criticality: 'A',
+        supplier: '长鑫存储',
+        leadTimeDays: 15,
+        substitute: 'MEM-64G-DDR5'
+      },
+      {
+        level: 1,
+        partNo: 'SSD-1920G-SAS',
+        partName: '1.92TB SSD 硬盘',
+        qtyPerParent: 4,
+        unit: '块',
+        makeBuy: 'BUY',
+        isCritical: true,
+        criticality: 'A',
+        supplier: '三星电子',
+        leadTimeDays: 20,
+        substitute: 'SSD-960G-SAS'
+      },
+      {
+        level: 1,
         partNo: 'PSU-RED-800',
         partName: '冗余电源模块',
         qtyPerParent: 2,
@@ -99,19 +138,6 @@ export const boms: Bom[] = [
         supplier: '华南机电设备有限公司',
         leadTimeDays: 30,
         substitute: 'PSU-RED-750'
-      },
-      {
-        level: 1,
-        partNo: 'MEM-32G-DDR5',
-        partName: '内存条 32G',
-        qtyPerParent: 4,
-        unit: '条',
-        makeBuy: 'BUY',
-        isCritical: false,
-        criticality: 'B',
-        supplier: '长鑫存储',
-        leadTimeDays: 15,
-        substitute: 'MEM-64G-DDR5'
       },
       {
         level: 1,
