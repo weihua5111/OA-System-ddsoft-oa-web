@@ -156,6 +156,33 @@ const filteredIconifyIcons = computed(() => {
   return list;
 });
 
+/**
+ * 20261221-陈伟华-弹窗图标分批渲染：
+ * 一次性挂载 7769 个 @iconify/vue 的 Icon 组件会阻塞弹窗打开（点击后明显卡顿、动画掉帧），
+ * 改为首屏只渲染 160 个，网格滚动到接近底部再追加下一批；
+ * 搜索/切换分类/重新打开弹窗时重置回首屏。
+ */
+const PICKER_RENDER_STEP = 160;
+const pickerRenderLimit = ref(PICKER_RENDER_STEP);
+/** 当前实际渲染的图标列表（按批次截断） */
+const pickerIcons = computed(() => filteredIconifyIcons.value.slice(0, pickerRenderLimit.value));
+/** 是否还有未渲染的图标 */
+const pickerHasMore = computed(() => filteredIconifyIcons.value.length > pickerRenderLimit.value);
+
+/** 搜索词或分类变化后回到首屏，避免残留旧批次数 */
+watch([iconifySearch, iconifyCategory], () => {
+  pickerRenderLimit.value = PICKER_RENDER_STEP;
+});
+
+/** 网格滚动到接近底部时追加一批图标 */
+function handlePickerScroll(e: Event) {
+  if (!pickerHasMore.value) return;
+  const el = e.currentTarget as HTMLElement;
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+    pickerRenderLimit.value += PICKER_RENDER_STEP;
+  }
+}
+
 // 计算属性
 
 /** 当前是否有有效图标可预览 */
@@ -272,6 +299,8 @@ function openIconifyPicker() {
   iconifyPickerVisible.value = true;
   iconifySearch.value = '';
   iconifyCategory.value = 'all';
+  // 每次打开从首屏开始渲染，关闭前滚到很深的批次不会把打开耗时带回来
+  pickerRenderLimit.value = PICKER_RENDER_STEP;
 }
 
 /** 选中 iconify 图标 */
@@ -485,7 +514,7 @@ watch(
       v-model:show="iconifyPickerVisible"
       title="选择在线图标"
       preset="card"
-      style="width: 720px; max-width: 96vw"
+      style="width: 960px; max-width: 96vw"
     >
       <NSpace vertical :size="16" style="width: 100%">
         <!-- 搜索 + 分类 -->
@@ -504,9 +533,9 @@ watch(
 
         <!-- 图标网格 -->
         <div v-if="!candidatesReady" class="iconify-picker-empty">图标加载中…</div>
-        <div v-else class="iconify-picker-grid">
+        <div v-else class="iconify-picker-grid" @scroll="handlePickerScroll">
           <div
-            v-for="name in filteredIconifyIcons"
+            v-for="name in pickerIcons"
             :key="name"
             class="iconify-picker-item"
             :class="{ active: validIconifyName === name }"
