@@ -1048,7 +1048,7 @@ onMounted(() => {
       <!-- 统计卡片 -->
       <div class="grid grid-cols-2 mb-6 gap-4 lg:grid-cols-5 sm:grid-cols-3">
         <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
           role="button"
           tabindex="0"
           @click="
@@ -1063,7 +1063,7 @@ onMounted(() => {
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
         <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
           role="button"
           tabindex="0"
           @click="
@@ -1078,7 +1078,7 @@ onMounted(() => {
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
         <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
           role="button"
           tabindex="0"
           @click="
@@ -1093,7 +1093,7 @@ onMounted(() => {
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
         <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
+          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
           role="button"
           tabindex="0"
           @click="
@@ -1107,7 +1107,7 @@ onMounted(() => {
           <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.resolved }}</p>
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
+        <div class="rounded-xl p-4 shadow-sm transition hover:shadow-md">
           <p class="text-xs text-purple-500 font-medium">客户满意度</p>
           <p class="mt-1 text-2xl text-purple-600 font-bold">{{ stats.satisfaction }}</p>
           <p class="mt-1 text-xs text-gray-400">平均评分</p>
@@ -1115,7 +1115,7 @@ onMounted(() => {
       </div>
 
       <!-- 主内容卡片 -->
-      <div class="rounded-xl bg-white p-6 shadow-sm">
+      <div class="rounded-xl p-6 shadow-sm">
         <!-- 搜索和筛选 -->
         <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
