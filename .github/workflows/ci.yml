@@ -100,6 +100,14 @@ jobs:
         # 新增汇点必须走 sanitizeHtml / safeEvaluator，或显式更新基线并说明原因。
         run: pnpm check:sinks
 
+      - name: 准备构建环境变量（模板入库，真实 .env 不入库）
+        # 全新检出不含 .env / .env.prod（均被 .gitignore 忽略），而 vite.config.mts
+        # 启动即校验 VITE_ICON_PREFIX / VITE_ICON_LOCAL_PREFIX，缺失会在配置加载阶段直接退出。
+        # 用入库模板兜底；prod 模式下 .env.prod 覆盖 .env 中的 localhost 地址，产物走相对路径。
+        run: |
+          cp .env.example .env
+          cp .env.prod.example .env.prod
+
       - name: 构建
         run: pnpm build
 
