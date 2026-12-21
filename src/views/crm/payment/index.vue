@@ -28,14 +28,16 @@ import {
   NScrollbar,
   NSelect,
   NSpace,
-  NStatistic,
   NTag,
   NTooltip,
   useDialog,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { CardOutline, HourglassOutline, TimeOutline, WalletOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import {
   approvePayment,
   deletePayment,
@@ -439,6 +441,42 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '付款笔数',
+    value: statistics.value.totalCount,
+    sub: '笔付款',
+    tone: 'primary',
+    icon: CardOutline
+  },
+  {
+    key: 'amount',
+    label: '付款总额',
+    value: formatCurrency(statistics.value.totalAmount),
+    sub: '付款总金额',
+    tone: 'info',
+    icon: WalletOutline
+  },
+  {
+    key: 'pendingApproval',
+    label: '待审批',
+    value: formatCurrency(statistics.value.pendingApprovalAmount),
+    sub: '待审批金额',
+    tone: 'warning',
+    icon: TimeOutline
+  },
+  {
+    key: 'pendingPayment',
+    label: '待付款',
+    value: formatCurrency(statistics.value.pendingPaymentAmount),
+    sub: '待付款金额',
+    tone: 'danger',
+    icon: HourglassOutline
+  }
+]);
+
 onMounted(() => {
   loadStatistics();
   loadData();
@@ -457,43 +495,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
-        <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <NStatistic label="付款笔数" :value="statistics.totalCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">笔</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic
-            label="付款总额"
-            :value="formatCurrency(statistics.totalAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic
-            label="待审批"
-            :value="formatCurrency(statistics.pendingApprovalAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-red-500">
-          <NStatistic
-            label="待付款"
-            :value="formatCurrency(statistics.pendingPaymentAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
-          </NStatistic>
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" :loading="statsLoading" class="mb-4" />
 
       <!-- 付款列表 -->
       <NCard>

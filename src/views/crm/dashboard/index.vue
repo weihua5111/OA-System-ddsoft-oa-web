@@ -24,14 +24,24 @@ import {
 import {
   BarChartOutline,
   CallOutline,
+  CardOutline,
   CaretDownOutline,
+  CashOutline,
+  ChatbubbleEllipsesOutline,
   ChevronBackOutline,
   ChevronForwardOutline,
   DocumentTextOutline,
+  DocumentsOutline,
   FileTrayOutline,
-  PersonAddOutline
+  PeopleOutline,
+  PersonAddOutline,
+  SwapHorizontalOutline,
+  TimeOutline,
+  TrendingUpOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { fetchDashboardStats, fetchSalesFunnel, fetchSalesRanking } from '../api';
 import type { CrmDashboardStats, CrmSalesFunnel, CrmSalesRanking } from '../types';
 import SalesFunnelChart from './components/SalesFunnelChart.vue';
@@ -419,6 +429,119 @@ async function loadData() {
   }
 }
 
+// 20261221-chenweihua：核心指标 / 趋势统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'customers',
+    label: '客户总数',
+    value: stats.value?.totalCustomers || 0,
+    sub: `+${stats.value?.newCustomersThisMonth || 0} 本月新增`,
+    tone: 'primary',
+    icon: PeopleOutline
+  },
+  {
+    key: 'income',
+    label: '本月收入',
+    value: formatCurrency(stats.value?.revenueThisMonth || 0),
+    sub: '环比增长 +12.5%',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'expense',
+    label: '本月支出',
+    value: formatCurrency((stats.value?.revenueThisMonth || 0) * 0.6),
+    sub: '环比下降 -8.3%',
+    tone: 'danger',
+    icon: CardOutline
+  },
+  {
+    key: 'pending',
+    label: '本月待回款',
+    value: formatCurrency(stats.value?.pendingAmount || 0),
+    sub: `逾期金额 ${formatCurrency(stats.value?.overdueAmount || 0)}`,
+    tone: 'warning',
+    icon: TimeOutline
+  },
+  {
+    key: 'conversion',
+    label: '本月商机转化率',
+    value: `${stats.value?.conversionRate || 0}%`,
+    sub: `成交 ${stats.value?.wonOpportunities || 0} / 流失 ${stats.value?.lostOpportunities || 0}`,
+    tone: 'primary',
+    icon: TrendingUpOutline
+  },
+  {
+    key: 'balance',
+    label: '本月收支对比',
+    value: formatCurrency(stats.value?.revenueThisMonth || 0),
+    sub: '收入 vs 支出',
+    tone: 'info',
+    icon: SwapHorizontalOutline
+  }
+]);
+
+const trendKpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'followups',
+    label: trendData.value.followups.label,
+    value: stats.value?.followupsThisMonth || 0,
+    sub: '次',
+    tone: 'primary',
+    icon: ChatbubbleEllipsesOutline
+  },
+  {
+    key: 'opportunities',
+    label: trendData.value.opportunities.label,
+    value: stats.value?.newOpportunities || 0,
+    sub: '个',
+    tone: 'info',
+    icon: TrendingUpOutline
+  },
+  {
+    key: 'activeCustomers',
+    label: trendData.value.activeCustomers.label,
+    value: stats.value?.activeCustomers || 0,
+    sub: '个',
+    tone: 'warning',
+    icon: PeopleOutline
+  },
+  {
+    key: 'newContracts',
+    label: '本月新增合同',
+    value: stats.value?.newContractsThisMonth || 0,
+    sub: '份',
+    tone: 'danger',
+    icon: DocumentsOutline
+  },
+  {
+    key: 'leads',
+    label: '本月线索数',
+    value: stats.value?.totalCustomers || 0,
+    sub: `待转化 ${stats.value?.newCustomersThisMonth || 0} 个`,
+    tone: 'primary',
+    icon: PersonAddOutline
+  }
+]);
+
+/** 卡片 key -> 迷你趋势图数据（供 CrmKpiCards 默认插槽渲染） */
+const kpiCharts: Record<string, { name: string; data: { date: string; value: number }[]; color?: string }[]> = {
+  customers: trendData.value.customers.series,
+  income: [{ name: '收入', color: '#22c55e', data: incomeData }],
+  expense: [{ name: '支出', color: '#f87171', data: expenseData }],
+  pending: [{ name: '回款', color: '#f97316', data: pendingData }],
+  conversion: [{ name: '转化', color: '#3b82f6', data: conversionData }],
+  balance: [
+    { name: '收入', color: '#22c55e', data: incomeData },
+    { name: '支出', color: '#f87171', data: expenseData }
+  ],
+  followups: trendData.value.followups.series,
+  opportunities: trendData.value.opportunities.series,
+  activeCustomers: trendData.value.activeCustomers.series,
+  newContracts: [{ name: '新合同', color: '#3b82f6', data: incomeData }],
+  leads: trendData.value.customers.series
+};
+
 // 生命周期
 
 onMounted(() => {
@@ -461,106 +584,11 @@ onMounted(() => {
       </div>
 
       <!-- 核心指标 -->
-      <div class="grid mb-4 w-full" style="grid-template-columns: repeat(6, 1fr); gap: 16px">
-        <NCard :bordered="false" hoverable>
-          <div class="txt-3 mb-1 text-xs">客户总数</div>
-          <div class="text-xl text-pink-500 font-bold">
-            {{ stats?.totalCustomers || 0 }}
-            <span class="txt-3 ml-1 text-xs">个</span>
-          </div>
-          <div class="txt-3 mt-1 text-xs">+{{ stats?.newCustomersThisMonth || 0 }} 本月新增</div>
-          <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="60" />
-        </NCard>
-
-        <NCard :bordered="false" hoverable>
-          <div class="txt-3 mb-1 text-xs">本月收入</div>
-          <div class="text-xl text-green-600 font-bold">
-            {{ formatCurrency(stats?.revenueThisMonth || 0) }}
-            <span class="txt-3 ml-1 text-xs">元</span>
-          </div>
-          <div class="mt-1 text-xs">
-            <span class="text-green-600">+12.5%</span>
-            <span class="txt-3 ml-1">环比增长</span>
-          </div>
-          <MiniTrendChart
-            :series="[{ name: '收入', color: '#22c55e', data: incomeData }]"
-            :loading="loading"
-            :height="60"
-          />
-        </NCard>
-
-        <NCard :bordered="false" hoverable>
-          <div class="txt-3 mb-1 text-xs">本月支出</div>
-          <div class="text-xl text-red-500 font-bold">
-            {{ formatCurrency((stats?.revenueThisMonth || 0) * 0.6) }}
-            <span class="txt-3 ml-1 text-xs">元</span>
-          </div>
-          <div class="mt-1 text-xs">
-            <span class="text-red-500">-8.3%</span>
-            <span class="txt-3 ml-1">环比下降</span>
-          </div>
-          <MiniTrendChart
-            :series="[{ name: '支出', color: '#f87171', data: expenseData }]"
-            :loading="loading"
-            :height="60"
-          />
-        </NCard>
-
-        <NCard :bordered="false" hoverable>
-          <div class="txt-3 mb-1 text-xs">本月待回款</div>
-          <div class="text-xl text-orange-500 font-bold">
-            {{ formatCurrency(stats?.pendingAmount || 0) }}
-            <span class="txt-3 ml-1 text-xs">元</span>
-          </div>
-          <div class="mt-1 text-xs">
-            <span class="text-red-500">{{ formatCurrency(stats?.overdueAmount || 0) }}</span>
-            <span class="txt-3 ml-1">逾期金额</span>
-          </div>
-          <MiniTrendChart
-            :series="[{ name: '回款', color: '#f97316', data: pendingData }]"
-            :loading="loading"
-            :height="60"
-          />
-        </NCard>
-
-        <NCard :bordered="false" hoverable>
-          <div class="txt-3 mb-1 text-xs">本月商机转化率</div>
-          <div class="text-xl text-blue-500 font-bold">
-            {{ stats?.conversionRate || 0 }}
-            <span class="txt-3 ml-1 text-xs">%</span>
-          </div>
-          <div class="mt-1 text-xs">
-            <span class="text-green-600">成交 {{ stats?.wonOpportunities || 0 }}</span>
-            <span class="txt-3 ml-1">/ 流失 {{ stats?.lostOpportunities || 0 }}</span>
-          </div>
-          <MiniTrendChart
-            :series="[{ name: '转化', color: '#3b82f6', data: conversionData }]"
-            :loading="loading"
-            :height="60"
-          />
-        </NCard>
-
-        <NCard :bordered="false" hoverable>
-          <div class="txt-3 mb-1 text-xs">本月收支对比</div>
-          <div class="text-xl text-cyan-500 font-bold">
-            {{ formatCurrency(stats?.revenueThisMonth || 0) }}
-            <span class="txt-3 ml-1 text-xs">元</span>
-          </div>
-          <div class="mt-1 text-xs">
-            <span class="text-green-600">收入</span>
-            <span class="txt-3 ml-1">vs</span>
-            <span class="ml-1 text-red-500">支出</span>
-          </div>
-          <MiniTrendChart
-            :series="[
-              { name: '收入', color: '#22c55e', data: incomeData },
-              { name: '支出', color: '#f87171', data: expenseData }
-            ]"
-            :loading="loading"
-            :height="60"
-          />
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" :cols="6" :loading="loading" class="mb-4">
+        <template #default="{ item }">
+          <MiniTrendChart :series="kpiCharts[item.key] || []" :loading="loading" :height="60" />
+        </template>
+      </CrmKpiCards>
 
       <!-- 展开按钮 -->
       <div class="mb-4 flex justify-center">
@@ -579,60 +607,12 @@ onMounted(() => {
 
       <!-- 趋势统计图 -->
       <Transition name="slide-down">
-        <div
-          v-if="showSecondRow"
-          class="second-row-grid grid mb-4"
-          style="grid-template-columns: repeat(5, 1fr); gap: 16px"
-        >
-          <NCard :bordered="false" hoverable>
-            <div class="txt-3 mb-1 text-xs">{{ trendData.followups.label }}</div>
-            <div class="text-xl text-green-600 font-bold">
-              {{ stats?.followupsThisMonth || 0 }}
-              <span class="txt-3 ml-1 text-xs">次</span>
-            </div>
-            <MiniTrendChart :series="trendData.followups.series" :loading="loading" :height="60" />
-          </NCard>
-
-          <NCard :bordered="false" hoverable>
-            <div class="txt-3 mb-1 text-xs">{{ trendData.opportunities.label }}</div>
-            <div class="text-xl text-orange-500 font-bold">
-              {{ stats?.newOpportunities || 0 }}
-              <span class="txt-3 ml-1 text-xs">个</span>
-            </div>
-            <MiniTrendChart :series="trendData.opportunities.series" :loading="loading" :height="60" />
-          </NCard>
-
-          <NCard :bordered="false" hoverable>
-            <div class="txt-3 mb-1 text-xs">本月活跃客户</div>
-            <div class="text-xl text-purple-500 font-bold">
-              {{ stats?.activeCustomers || 0 }}
-              <span class="txt-3 ml-1 text-xs">个</span>
-            </div>
-            <MiniTrendChart :series="trendData.activeCustomers.series" :loading="loading" :height="60" />
-          </NCard>
-
-          <NCard :bordered="false" hoverable>
-            <div class="txt-3 mb-1 text-xs">本月新增合同</div>
-            <div class="text-xl text-blue-500 font-bold">
-              {{ stats?.newContractsThisMonth || 0 }}
-              <span class="txt-3 ml-1 text-xs">份</span>
-            </div>
-            <MiniTrendChart
-              :series="[{ name: '新合同', color: '#3b82f6', data: incomeData }]"
-              :loading="loading"
-              :height="60"
-            />
-          </NCard>
-
-          <NCard :bordered="false" hoverable>
-            <div class="txt-3 mb-1 text-xs">本月线索数</div>
-            <div class="text-xl text-pink-500 font-bold">
-              {{ stats?.totalCustomers || 0 }}
-              <span class="txt-3 ml-1 text-xs">个</span>
-            </div>
-            <div class="txt-3 mt-1 text-xs">待转化 {{ stats?.newCustomersThisMonth || 0 }} 个</div>
-            <MiniTrendChart :series="trendData.customers.series" :loading="loading" :height="50" />
-          </NCard>
+        <div v-if="showSecondRow" class="mb-4">
+          <CrmKpiCards :items="trendKpiItems" :cols="5" :loading="loading">
+            <template #default="{ item }">
+              <MiniTrendChart :series="kpiCharts[item.key] || []" :loading="loading" :height="60" />
+            </template>
+          </CrmKpiCards>
         </div>
       </Transition>
 
@@ -834,17 +814,6 @@ onMounted(() => {
   height: calc(100% - 40px);
   display: flex;
   flex-direction: column;
-}
-
-/* 核心指标 + 趋势统计卡片 */
-:deep(.grid.mb-4 .n-card) {
-  height: 168px;
-  overflow: hidden;
-}
-
-:deep(.grid.mb-4 .n-card .relative) {
-  flex: 1;
-  min-height: 0;
 }
 
 /* 销售漏斗卡片 */

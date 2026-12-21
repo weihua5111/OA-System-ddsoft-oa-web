@@ -28,7 +28,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { BriefcaseOutline, CubeOutline, DesktopOutline, HardwareChipOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 // 类型定义
@@ -854,6 +857,42 @@ function handlePageSizeChange(pageSize: number) {
   loadData();
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '产品总数',
+    value: stats.value.total,
+    sub: '个产品',
+    tone: 'primary',
+    icon: CubeOutline
+  },
+  {
+    key: 'software',
+    label: '软件产品',
+    value: stats.value.software,
+    sub: '个软件产品',
+    tone: 'info',
+    icon: DesktopOutline
+  },
+  {
+    key: 'hardware',
+    label: '硬件产品',
+    value: stats.value.hardware,
+    sub: '个硬件产品',
+    tone: 'warning',
+    icon: HardwareChipOutline
+  },
+  {
+    key: 'service',
+    label: '服务产品',
+    value: stats.value.service,
+    sub: '个服务产品',
+    tone: 'danger',
+    icon: BriefcaseOutline
+  }
+]);
+
 onMounted(() => {
   loadData();
 });
@@ -879,52 +918,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-6 gap-4 md:grid-cols-4">
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-100">
-              <i class="i-carbon-product text-xl text-blue-600"></i>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500">产品总数</p>
-              <p class="text-xl text-gray-800 font-bold">{{ stats.total }}</p>
-            </div>
-          </div>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-cyan-100">
-              <i class="i-carbon-application text-xl text-cyan-600"></i>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500">软件产品</p>
-              <p class="text-xl text-cyan-600 font-bold">{{ stats.software }}</p>
-            </div>
-          </div>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-orange-100">
-              <i class="i-carbon-chip text-xl text-orange-600"></i>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500">硬件产品</p>
-              <p class="text-xl text-orange-600 font-bold">{{ stats.hardware }}</p>
-            </div>
-          </div>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-green-100">
-              <i class="i-carbon-service-desk text-xl text-green-600"></i>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500">服务产品</p>
-              <p class="text-xl text-green-600 font-bold">{{ stats.service }}</p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <CrmKpiCards :items="kpiItems" class="mb-6" />
 
       <!-- 主内容区 -->
       <div class="rounded-xl bg-white p-6 shadow-sm">

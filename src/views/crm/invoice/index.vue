@@ -28,14 +28,16 @@ import {
   NScrollbar,
   NSelect,
   NSpace,
-  NStatistic,
   NTag,
   NTooltip,
   useDialog,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { CalendarOutline, CashOutline, ReceiptOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import {
   deleteInvoice,
   fetchInvoiceDetail,
@@ -473,6 +475,42 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '发票张数',
+    value: statistics.value.totalCount,
+    sub: '张发票',
+    tone: 'primary',
+    icon: ReceiptOutline
+  },
+  {
+    key: 'amount',
+    label: '发票金额',
+    value: formatCurrency(statistics.value.totalAmount),
+    sub: '开票总金额',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'pending',
+    label: '待开票',
+    value: statistics.value.pendingCount,
+    sub: '张待开票',
+    tone: 'warning',
+    icon: TimeOutline
+  },
+  {
+    key: 'today',
+    label: '今日开票',
+    value: formatCurrency(statistics.value.todayIssued),
+    sub: '今日开票金额',
+    tone: 'danger',
+    icon: CalendarOutline
+  }
+]);
+
 onMounted(() => {
   loadStatistics();
   loadData();
@@ -491,38 +529,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
-        <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <NStatistic label="发票张数" :value="statistics.totalCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">张</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic
-            label="发票金额"
-            :value="formatCurrency(statistics.totalAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic label="待开票" :value="statistics.pendingCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">张</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <NStatistic
-            label="今日开票"
-            :value="formatCurrency(statistics.todayIssued)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
-          </NStatistic>
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" :loading="statsLoading" class="mb-4" />
 
       <!-- 发票列表 -->
       <NCard>

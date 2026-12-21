@@ -146,6 +146,10 @@ ensureCrmData();
   --pv-primary: rgb(var(--primary-color));
   --pv-primary-soft: rgb(var(--primary-color) / 0.12);
   --pv-primary-softer: rgb(var(--primary-color) / 0.07);
+  /* 20261221-chenweihua：补齐 KPI 卡片语义色令牌，与 /pm/index 保持一致 */
+  --pv-warning: rgb(var(--warning-color));
+  --pv-error: rgb(var(--error-color));
+  --pv-info: rgb(var(--info-color));
   --pv-surface: rgb(var(--container-bg-color));
   --pv-layout: rgb(var(--layout-bg-color));
   --pv-text: rgb(var(--base-text-color));

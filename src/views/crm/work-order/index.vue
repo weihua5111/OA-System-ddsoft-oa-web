@@ -38,8 +38,17 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import {
+  CheckmarkCircleOutline,
+  ConstructOutline,
+  PersonAddOutline,
+  SyncOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 defineOptions({ name: 'CrmWorkOrder' });
 
@@ -1324,6 +1333,50 @@ function getStatusTimeline(order: WorkOrder) {
 
 // 生命周期
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '工单总数',
+    value: stats.value.total,
+    sub: '个工单',
+    tone: 'primary',
+    icon: ConstructOutline
+  },
+  {
+    key: 'pendingAssign',
+    label: '待分配',
+    value: stats.value.pendingAssign,
+    sub: '个待分配工单',
+    tone: 'info',
+    icon: PersonAddOutline
+  },
+  {
+    key: 'processing',
+    label: '处理中',
+    value: stats.value.processing,
+    sub: '个处理中工单',
+    tone: 'warning',
+    icon: SyncOutline
+  },
+  {
+    key: 'pendingConfirm',
+    label: '待确认',
+    value: stats.value.pendingConfirm,
+    sub: '个待确认工单',
+    tone: 'danger',
+    icon: TimeOutline
+  },
+  {
+    key: 'completed',
+    label: '已完成',
+    value: stats.value.completed,
+    sub: '个已完成工单',
+    tone: 'primary',
+    icon: CheckmarkCircleOutline
+  }
+]);
+
 onMounted(() => {
   loadData();
 });
@@ -1341,28 +1394,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-5">
-        <div class="rounded-lg bg-white p-4 shadow-sm">
-          <div class="text-sm text-gray-500">工单总数</div>
-          <div class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</div>
-        </div>
-        <div class="rounded-lg bg-white p-4 shadow-sm">
-          <div class="text-sm text-gray-500">待分配</div>
-          <div class="mt-1 text-2xl text-orange-600 font-bold">{{ stats.pendingAssign }}</div>
-        </div>
-        <div class="rounded-lg bg-white p-4 shadow-sm">
-          <div class="text-sm text-gray-500">处理中</div>
-          <div class="mt-1 text-2xl text-blue-600 font-bold">{{ stats.processing }}</div>
-        </div>
-        <div class="rounded-lg bg-white p-4 shadow-sm">
-          <div class="text-sm text-gray-500">待确认</div>
-          <div class="mt-1 text-2xl text-indigo-600 font-bold">{{ stats.pendingConfirm }}</div>
-        </div>
-        <div class="rounded-lg bg-white p-4 shadow-sm">
-          <div class="text-sm text-gray-500">已完成</div>
-          <div class="mt-1 text-2xl text-green-600 font-bold">{{ stats.completed }}</div>
-        </div>
-      </div>
+      <CrmKpiCards :items="kpiItems" :cols="5" class="mb-4" />
 
       <!-- 主内容卡片 -->
       <div class="rounded-xl bg-white p-6 shadow-sm">

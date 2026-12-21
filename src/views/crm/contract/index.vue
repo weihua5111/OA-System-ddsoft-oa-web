@@ -28,14 +28,16 @@ import {
   NScrollbar,
   NSelect,
   NSpace,
-  NStatistic,
   NTag,
   NTooltip,
   useDialog,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { CashOutline, CheckmarkCircleOutline, DocumentsOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { deleteContract, fetchContractDetail, fetchContractList, fetchContractStatistics, saveContract } from './api';
 import {
   type CrmContract,
@@ -469,6 +471,42 @@ function formatNumber(value: number): string {
 
 // 生命周期
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '合同总数',
+    value: statistics.value.totalCount,
+    sub: '份合同',
+    tone: 'primary',
+    icon: DocumentsOutline
+  },
+  {
+    key: 'amount',
+    label: '合同总金额',
+    value: formatCurrency(statistics.value.totalAmount),
+    sub: '合同金额',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'received',
+    label: '已回款',
+    value: formatCurrency(statistics.value.receivedAmount),
+    sub: '已到账金额',
+    tone: 'warning',
+    icon: CheckmarkCircleOutline
+  },
+  {
+    key: 'unreceived',
+    label: '待回款',
+    value: formatCurrency(statistics.value.unreceivedAmount),
+    sub: '尚未回款金额',
+    tone: 'danger',
+    icon: TimeOutline
+  }
+]);
+
 onMounted(() => {
   loadStatistics();
   loadData();
@@ -491,51 +529,7 @@ const formatPaymentRate = (received: number, total: number) => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
-        <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <NStatistic label="合同总数" :value="statistics.totalCount" :loading="statsLoading">
-            <template #suffix>
-              <span class="ml-1 text-xs text-gray-400">份</span>
-            </template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic
-            label="合同总金额"
-            :value="formatCurrency(statistics.totalAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix>
-              <span class="ml-1 text-xs text-gray-400">元</span>
-            </template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <NStatistic
-            label="已回款"
-            :value="formatCurrency(statistics.receivedAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix>
-              <span class="ml-1 text-xs text-gray-400">元</span>
-            </template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic
-            label="待回款"
-            :value="formatCurrency(statistics.unreceivedAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix>
-              <span class="ml-1 text-xs text-gray-400">元</span>
-            </template>
-          </NStatistic>
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" :loading="statsLoading" class="mb-4" />
 
       <!-- 合同列表 -->
       <NCard>

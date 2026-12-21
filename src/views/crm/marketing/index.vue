@@ -31,7 +31,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { CheckmarkDoneOutline, MegaphoneOutline, PeopleOutline, PlayCircleOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 function formatNumber(value: number | undefined | null): string {
@@ -714,6 +717,42 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale());
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '营销活动数',
+    value: stats.value.total,
+    sub: '个活动',
+    tone: 'primary',
+    icon: MegaphoneOutline
+  },
+  {
+    key: 'ongoing',
+    label: '进行中',
+    value: stats.value.ongoing,
+    sub: '个活动',
+    tone: 'info',
+    icon: PlayCircleOutline
+  },
+  {
+    key: 'ended',
+    label: '已结束',
+    value: stats.value.ended,
+    sub: '个活动',
+    tone: 'warning',
+    icon: CheckmarkDoneOutline
+  },
+  {
+    key: 'reached',
+    label: '总触达客户',
+    value: formatNumber(stats.value.reached),
+    sub: '人次',
+    tone: 'danger',
+    icon: PeopleOutline
+  }
+]);
+
 // ─── Load initial data ────────────────────────────────────────────────────────
 
 loadData();
@@ -731,36 +770,7 @@ loadData();
       </div>
 
       <!-- Stats Cards -->
-      <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
-        <NGridItem>
-          <div class="rounded-xl bg-white p-5 shadow-sm">
-            <p class="text-sm text-blue-600 font-medium">营销活动数</p>
-            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
-            <p class="mt-1 text-xs text-gray-400">个活动</p>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="rounded-xl bg-white p-5 shadow-sm">
-            <p class="text-sm text-green-600 font-medium">进行中</p>
-            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ stats.ongoing }}</p>
-            <p class="mt-1 text-xs text-gray-400">个活动</p>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="rounded-xl bg-white p-5 shadow-sm">
-            <p class="text-sm text-orange-600 font-medium">已结束</p>
-            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ stats.ended }}</p>
-            <p class="mt-1 text-xs text-gray-400">个活动</p>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="rounded-xl bg-white p-5 shadow-sm">
-            <p class="text-sm text-purple-600 font-medium">总触达客户</p>
-            <p class="mt-2 text-2xl text-gray-800 font-bold">{{ formatNumber(stats.reached) }}</p>
-            <p class="mt-1 text-xs text-gray-400">人次</p>
-          </div>
-        </NGridItem>
-      </NGrid>
+      <CrmKpiCards :items="kpiItems" class="mb-4" />
 
       <!-- Tabs（去掉多余的白底包裹 div，保留筛选功能） -->
       <NTabs v-model:value="activeTab" type="line" animated class="mb-4" @update:value="handleTabChange">

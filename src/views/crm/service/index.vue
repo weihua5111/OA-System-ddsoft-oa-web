@@ -41,10 +41,13 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
 import { Icon } from '@iconify/vue';
+import { CheckmarkCircleOutline, HeadsetOutline, StarOutline, SyncOutline, TimeOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmService' });
@@ -1029,6 +1032,60 @@ const processingTimeline = computed(() => {
   return timeline;
 });
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'all',
+    label: '服务总数',
+    value: stats.value.total,
+    sub: '个工单',
+    tone: 'primary',
+    icon: HeadsetOutline,
+    clickable: true
+  },
+  {
+    key: 'pending',
+    label: '待处理',
+    value: stats.value.pending,
+    sub: '个工单',
+    tone: 'info',
+    icon: TimeOutline,
+    clickable: true
+  },
+  {
+    key: 'processing',
+    label: '处理中',
+    value: stats.value.processing,
+    sub: '个工单',
+    tone: 'warning',
+    icon: SyncOutline,
+    clickable: true
+  },
+  {
+    key: 'resolved',
+    label: '已解决',
+    value: stats.value.resolved,
+    sub: '个工单',
+    tone: 'danger',
+    icon: CheckmarkCircleOutline,
+    clickable: true
+  },
+  {
+    key: 'satisfaction',
+    label: '客户满意度',
+    value: stats.value.satisfaction,
+    sub: '平均评分',
+    tone: 'primary',
+    icon: StarOutline
+  }
+]);
+
+/** 点击统计卡片：按对应状态筛选工单 */
+function handleKpiSelect(key: string) {
+  filterStatus.value = key === 'all' ? null : key;
+  handleSearch();
+}
+
 onMounted(() => {
   loadData();
 });
@@ -1046,73 +1103,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-6 gap-4 lg:grid-cols-5 sm:grid-cols-3">
-        <div
-          class="page-card cursor-pointer p-4"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = null;
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <p class="text-xs text-gray-500 font-medium">服务总数</p>
-          <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
-          <p class="mt-1 text-xs text-gray-400">个工单</p>
-        </div>
-        <div
-          class="page-card cursor-pointer p-4"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = 'pending';
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <p class="text-xs text-orange-500 font-medium">待处理</p>
-          <p class="mt-1 text-2xl text-orange-600 font-bold">{{ stats.pending }}</p>
-          <p class="mt-1 text-xs text-gray-400">个工单</p>
-        </div>
-        <div
-          class="page-card cursor-pointer p-4"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = 'processing';
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <p class="text-xs text-blue-500 font-medium">处理中</p>
-          <p class="mt-1 text-2xl text-blue-600 font-bold">{{ stats.processing }}</p>
-          <p class="mt-1 text-xs text-gray-400">个工单</p>
-        </div>
-        <div
-          class="page-card cursor-pointer p-4"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = 'resolved';
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <p class="text-xs text-green-500 font-medium">已解决</p>
-          <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.resolved }}</p>
-          <p class="mt-1 text-xs text-gray-400">个工单</p>
-        </div>
-        <div class="page-card p-4">
-          <p class="text-xs text-purple-500 font-medium">客户满意度</p>
-          <p class="mt-1 text-2xl text-purple-600 font-bold">{{ stats.satisfaction }}</p>
-          <p class="mt-1 text-xs text-gray-400">平均评分</p>
-        </div>
-      </div>
+      <CrmKpiCards :items="kpiItems" :cols="5" class="mb-6" @select="handleKpiSelect" />
 
       <!-- 主内容卡片 -->
       <div class="page-card p-6">

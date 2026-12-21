@@ -41,6 +41,8 @@ import {
   PersonOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { fetchCustomerDetail } from '../api';
 import {
   CrmContactStatusOptions,
@@ -295,6 +297,42 @@ const opportunityColumns: DataTableColumns<any> = [
   { title: '预计成交日期', key: 'expectedCloseDate', width: 130 },
   { title: '负责人', key: 'ownerName', width: 100 }
 ];
+
+// 20261221-chenweihua：统计概览卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'contacts',
+    label: '联系人',
+    value: stats.value.contactCount,
+    sub: '位联系人',
+    tone: 'primary',
+    icon: PeopleOutline
+  },
+  {
+    key: 'contracts',
+    label: '合同',
+    value: stats.value.contractCount,
+    sub: '份合同',
+    tone: 'info',
+    icon: DocumentTextOutline
+  },
+  {
+    key: 'followups',
+    label: '跟进次数',
+    value: stats.value.followupCount,
+    sub: '次跟进',
+    tone: 'warning',
+    icon: CalendarOutline
+  },
+  {
+    key: 'dealAmount',
+    label: '成交金额',
+    value: formatMoney(stats.value.dealAmount),
+    sub: '元',
+    tone: 'danger',
+    icon: CashOutline
+  }
+]);
 
 // 加载数据
 loadCustomerDetail();
@@ -563,47 +601,7 @@ loadCustomerDetail();
           <NGi>
             <!-- 统计概览 -->
             <NCard title="数据概览" :bordered="false">
-              <div class="stats-grid">
-                <div class="stat-item stat-blue">
-                  <div class="stat-icon">
-                    <NIcon :component="PeopleOutline" aria-hidden="true" />
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-value">{{ stats.contactCount }}</div>
-                    <div class="stat-label">联系人</div>
-                  </div>
-                </div>
-
-                <div class="stat-item stat-green">
-                  <div class="stat-icon">
-                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-value">{{ stats.contractCount }}</div>
-                    <div class="stat-label">合同</div>
-                  </div>
-                </div>
-
-                <div class="stat-item stat-orange">
-                  <div class="stat-icon">
-                    <NIcon :component="CalendarOutline" aria-hidden="true" />
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-value">{{ stats.followupCount }}</div>
-                    <div class="stat-label">跟进次数</div>
-                  </div>
-                </div>
-
-                <div class="stat-item stat-purple">
-                  <div class="stat-icon">
-                    <NIcon :component="CashOutline" aria-hidden="true" />
-                  </div>
-                  <div class="stat-content">
-                    <div class="stat-value">{{ formatMoney(stats.dealAmount) }}</div>
-                    <div class="stat-label">成交金额</div>
-                  </div>
-                </div>
-              </div>
+              <CrmKpiCards :items="kpiItems" :cols="2" />
             </NCard>
 
             <!-- 快捷操作 -->
@@ -769,83 +767,6 @@ loadCustomerDetail();
 
 .text-warning {
   color: #f59e0b;
-}
-
-/* 统计卡片 */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.stat-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--fill-2);
-}
-
-.stat-blue {
-  background: rgb(var(--primary-color) / 0.06);
-}
-
-.stat-green {
-  background: #f0fdf4;
-}
-
-.stat-orange {
-  background: #fff7ed;
-}
-
-.stat-purple {
-  background: #faf5ff;
-}
-
-.stat-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-}
-
-.stat-blue .stat-icon {
-  background: #3b82f6;
-  color: #fff;
-}
-
-.stat-green .stat-icon {
-  background: #22c55e;
-  color: #fff;
-}
-
-.stat-orange .stat-icon {
-  background: #f59e0b;
-  color: #fff;
-}
-
-.stat-purple .stat-icon {
-  background: #8b5cf6;
-  color: #fff;
-}
-
-.stat-content {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.stat-label {
-  font-size: 12px;
-  color: var(--text-2);
 }
 
 /* 快捷操作 */

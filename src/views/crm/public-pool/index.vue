@@ -22,6 +22,9 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { FlashOutline, PeopleOutline, TimeOutline, TrendingUpOutline } from '@vicons/ionicons5';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { fetchPublicPoolCustomers, grabCustomer } from '../api';
 import { CrmIndustryOptions, type CrmPublicPoolCustomer } from '../types';
 
@@ -260,6 +263,42 @@ function handleReset() {
 
 // 生命周期
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '公海客户总数',
+    value: total.value,
+    sub: '个公海客户',
+    tone: 'primary',
+    icon: PeopleOutline
+  },
+  {
+    key: 'noFollow',
+    label: '长期未跟进',
+    value: longTimeNoFollowCount.value,
+    sub: '超过 30 天未跟进',
+    tone: 'warning',
+    icon: TimeOutline
+  },
+  {
+    key: 'todayGrab',
+    label: '今日抢取',
+    value: 5,
+    sub: '个客户',
+    tone: 'info',
+    icon: FlashOutline
+  },
+  {
+    key: 'weekNew',
+    label: '本周新增',
+    value: 12,
+    sub: '个客户',
+    tone: 'danger',
+    icon: TrendingUpOutline
+  }
+]);
+
 onMounted(() => {
   loadData();
 });
@@ -277,26 +316,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-4 mb-4 gap-4">
-        <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <div class="text-xs text-gray-500">公海客户总数</div>
-          <div class="text-2xl text-blue-600 font-bold">{{ total }}</div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <div class="text-xs text-gray-500">长期未跟进</div>
-          <div class="text-2xl text-orange-600 font-bold">
-            {{ longTimeNoFollowCount }}
-          </div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <div class="text-xs text-gray-500">今日抢取</div>
-          <div class="text-2xl text-green-600 font-bold">5</div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <div class="text-xs text-gray-500">本周新增</div>
-          <div class="text-2xl text-purple-600 font-bold">12</div>
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" class="mb-4" />
 
       <!-- 主内容卡片 -->
       <NCard>

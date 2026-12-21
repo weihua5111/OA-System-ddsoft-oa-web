@@ -27,7 +27,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
+import { BagHandleOutline, CartOutline, CashOutline, CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 function formatNumber(value: number | undefined | null): string {
@@ -698,6 +701,50 @@ function getApprovalStepIndex(status: PurchaseStatus): number {
 
 // 生命周期
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '采购单总数',
+    value: statistics.value.totalCount,
+    sub: '个采购单',
+    tone: 'primary',
+    icon: BagHandleOutline
+  },
+  {
+    key: 'pendingApproval',
+    label: '待审批',
+    value: statistics.value.pendingApproval,
+    sub: '个待审批采购单',
+    tone: 'info',
+    icon: TimeOutline
+  },
+  {
+    key: 'purchasing',
+    label: '采购中',
+    value: statistics.value.purchasing,
+    sub: '个采购中订单',
+    tone: 'warning',
+    icon: CartOutline
+  },
+  {
+    key: 'completed',
+    label: '已完成',
+    value: statistics.value.completed,
+    sub: '个已完成采购单',
+    tone: 'danger',
+    icon: CheckmarkCircleOutline
+  },
+  {
+    key: 'amount',
+    label: '采购总金额',
+    value: formatMoney(statistics.value.totalAmount),
+    sub: '元',
+    tone: 'primary',
+    icon: CashOutline
+  }
+]);
+
 onMounted(() => {
   loadData();
 });
@@ -720,33 +767,7 @@ const formatPaymentRate = (paid: number, total: number) => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-6 gap-4 lg:grid-cols-5 sm:grid-cols-3">
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <p class="text-xs text-blue-600 font-medium">采购单总数</p>
-          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.totalCount }}</p>
-          <p class="mt-1 text-xs text-gray-400">个</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <p class="text-xs text-orange-600 font-medium">待审批</p>
-          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.pendingApproval }}</p>
-          <p class="mt-1 text-xs text-gray-400">个</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <p class="text-xs text-purple-600 font-medium">采购中</p>
-          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.purchasing }}</p>
-          <p class="mt-1 text-xs text-gray-400">个</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <p class="text-xs text-green-600 font-medium">已完成</p>
-          <p class="mt-1 text-xl text-gray-800 font-bold">{{ statistics.completed }}</p>
-          <p class="mt-1 text-xs text-gray-400">个</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
-          <p class="text-xs text-red-600 font-medium">采购总金额</p>
-          <p class="mt-1 text-xl text-gray-800 font-bold">{{ formatMoney(statistics.totalAmount) }}</p>
-          <p class="mt-1 text-xs text-gray-400">元</p>
-        </div>
-      </div>
+      <CrmKpiCards :items="kpiItems" :cols="5" class="mb-6" />
 
       <!-- 主内容卡片 -->
       <div class="rounded-xl bg-white p-6 shadow-sm">

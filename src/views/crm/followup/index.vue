@@ -35,8 +35,22 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-import { AddOutline, SearchOutline, TrashOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  AlarmOutline,
+  CalendarOutline,
+  ChatbubbleEllipsesOutline,
+  CheckmarkCircleOutline,
+  CheckmarkDoneOutline,
+  SearchOutline,
+  StarOutline,
+  TimeOutline,
+  TrashOutline,
+  TrendingUpOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import FollowupRecordForm from '../components/FollowupRecordForm.vue';
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
 import { demoMode } from '../demo/mode';
@@ -538,6 +552,77 @@ const veryImportantCount = computed(
 const pendingPlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'pending').length);
 const overduePlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'overdue').length);
 const completedPlanCount = computed(() => allFollowupPlans.value.filter(p => p.planStatus === 'completed').length);
+
+// 20261221-chenweihua：跟进记录 / 计划统计卡片统一为 /pm/index 的 KPI 卡片风格
+const recordKpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '总记录数',
+    value: allFollowupRecords.value.length,
+    sub: '条跟进记录',
+    tone: 'primary',
+    icon: ChatbubbleEllipsesOutline
+  },
+  {
+    key: 'dealClosed',
+    label: '已成交',
+    value: dealClosedCount.value,
+    sub: '条已成交记录',
+    tone: 'info',
+    icon: CheckmarkDoneOutline
+  },
+  {
+    key: 'opportunity',
+    label: '产生商机',
+    value: hasOpportunityCount.value,
+    sub: '条产生商机记录',
+    tone: 'warning',
+    icon: TrendingUpOutline
+  },
+  {
+    key: 'veryImportant',
+    label: '非常重要',
+    value: veryImportantCount.value,
+    sub: '条高重要度记录',
+    tone: 'danger',
+    icon: StarOutline
+  }
+]);
+
+const planKpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '总计划数',
+    value: allFollowupPlans.value.length,
+    sub: '条跟进计划',
+    tone: 'primary',
+    icon: CalendarOutline
+  },
+  {
+    key: 'pending',
+    label: '待跟进',
+    value: pendingPlanCount.value,
+    sub: '条待跟进计划',
+    tone: 'warning',
+    icon: TimeOutline
+  },
+  {
+    key: 'overdue',
+    label: '已逾期',
+    value: overduePlanCount.value,
+    sub: '条逾期计划',
+    tone: 'danger',
+    icon: AlarmOutline
+  },
+  {
+    key: 'completed',
+    label: '已完成',
+    value: completedPlanCount.value,
+    sub: '条已完成计划',
+    tone: 'info',
+    icon: CheckmarkCircleOutline
+  }
+]);
 
 // 方法映射
 
@@ -1596,24 +1681,7 @@ onUnmounted(() => {
             </div>
 
             <!-- 统计卡片 -->
-            <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
-              <div class="rounded-lg from-blue-50 to-blue-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-blue-600 font-bold">{{ allFollowupRecords.length }}</div>
-                <div class="mt-1 text-sm text-blue-500">总记录数</div>
-              </div>
-              <div class="rounded-lg from-green-50 to-green-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-green-600 font-bold">{{ dealClosedCount }}</div>
-                <div class="mt-1 text-sm text-green-500">已成交</div>
-              </div>
-              <div class="rounded-lg from-purple-50 to-purple-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-purple-600 font-bold">{{ hasOpportunityCount }}</div>
-                <div class="mt-1 text-sm text-purple-500">产生商机</div>
-              </div>
-              <div class="rounded-lg from-orange-50 to-orange-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-orange-600 font-bold">{{ veryImportantCount }}</div>
-                <div class="mt-1 text-sm text-orange-500">非常重要</div>
-              </div>
-            </div>
+            <CrmKpiCards :items="recordKpiItems" class="mb-4" />
 
             <!-- 数据表格 -->
             <NDataTable
@@ -1710,24 +1778,7 @@ onUnmounted(() => {
             </div>
 
             <!-- 统计卡片 -->
-            <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-4">
-              <div class="rounded-lg from-blue-50 to-blue-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-blue-600 font-bold">{{ allFollowupPlans.length }}</div>
-                <div class="mt-1 text-sm text-blue-500">总计划数</div>
-              </div>
-              <div class="rounded-lg from-orange-50 to-orange-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-orange-600 font-bold">{{ pendingPlanCount }}</div>
-                <div class="mt-1 text-sm text-orange-500">待跟进</div>
-              </div>
-              <div class="rounded-lg from-red-50 to-red-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-red-600 font-bold">{{ overduePlanCount }}</div>
-                <div class="mt-1 text-sm text-red-500">已逾期</div>
-              </div>
-              <div class="rounded-lg from-green-50 to-green-100 bg-gradient-to-br p-4">
-                <div class="text-2xl text-green-600 font-bold">{{ completedPlanCount }}</div>
-                <div class="mt-1 text-sm text-green-500">已完成</div>
-              </div>
-            </div>
+            <CrmKpiCards :items="planKpiItems" class="mb-4" />
 
             <!-- 数据表格 -->
             <NDataTable

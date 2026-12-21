@@ -18,13 +18,15 @@ import {
   NProgress,
   NSelect,
   NSpin,
-  NStatistic,
   NTabPane,
   NTabs,
   NTag
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { CashOutline, DocumentsOutline, PeopleOutline, WalletOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { fetchStatistics } from '../api';
 
 // 导入h
@@ -55,6 +57,42 @@ function formatCurrency(value: number): string {
   }
   return value.toLocaleString(getLocale());
 }
+
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'customers',
+    label: '客户总数',
+    value: 80,
+    sub: '个 · 较上月 +12',
+    tone: 'primary',
+    icon: PeopleOutline
+  },
+  {
+    key: 'amount',
+    label: '成交总额',
+    value: formatCurrency(25800000),
+    sub: '元 · 较上月 +18.5%',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'contracts',
+    label: '合同数量',
+    value: 42,
+    sub: '份 · 较上月 +8',
+    tone: 'warning',
+    icon: DocumentsOutline
+  },
+  {
+    key: 'avgPrice',
+    label: '平均客单价',
+    value: formatCurrency(322500),
+    sub: '元 · 较上月 -5.2%',
+    tone: 'danger',
+    icon: WalletOutline
+  }
+]);
 
 // 数据加载
 
@@ -218,63 +256,7 @@ const formatRevenue = (value: number) => {
       </NCard>
 
       <!-- 核心指标 -->
-      <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
-        <NGridItem>
-          <NCard class="!border-l-4 !border-l-blue-500" :bordered="false" hoverable>
-            <NStatistic label="客户总数" :value="80">
-              <template #suffix>
-                <span class="ml-1 text-xs text-gray-400">个</span>
-              </template>
-            </NStatistic>
-            <div class="mt-2 flex items-center text-xs">
-              <span class="text-green-600">+12</span>
-              <span class="ml-1 text-gray-400">较上月</span>
-            </div>
-          </NCard>
-        </NGridItem>
-
-        <NGridItem>
-          <NCard class="!border-l-4 !border-l-green-500" :bordered="false" hoverable>
-            <NStatistic label="成交总额" :value="formatCurrency(25800000)">
-              <template #suffix>
-                <span class="ml-1 text-xs text-gray-400">元</span>
-              </template>
-            </NStatistic>
-            <div class="mt-2 flex items-center text-xs">
-              <span class="text-green-600">+18.5%</span>
-              <span class="ml-1 text-gray-400">较上月</span>
-            </div>
-          </NCard>
-        </NGridItem>
-
-        <NGridItem>
-          <NCard class="!border-l-4 !border-l-orange-500" :bordered="false" hoverable>
-            <NStatistic label="合同数量" :value="42">
-              <template #suffix>
-                <span class="ml-1 text-xs text-gray-400">份</span>
-              </template>
-            </NStatistic>
-            <div class="mt-2 flex items-center text-xs">
-              <span class="text-green-600">+8</span>
-              <span class="ml-1 text-gray-400">较上月</span>
-            </div>
-          </NCard>
-        </NGridItem>
-
-        <NGridItem>
-          <NCard class="!border-l-4 !border-l-purple-500" :bordered="false" hoverable>
-            <NStatistic label="平均客单价" :value="formatCurrency(322500)">
-              <template #suffix>
-                <span class="ml-1 text-xs text-gray-400">元</span>
-              </template>
-            </NStatistic>
-            <div class="mt-2 flex items-center text-xs">
-              <span class="text-red-500">-5.2%</span>
-              <span class="ml-1 text-gray-400">较上月</span>
-            </div>
-          </NCard>
-        </NGridItem>
-      </NGrid>
+      <CrmKpiCards :items="kpiItems" :loading="loading" class="mb-4" />
 
       <!-- 图表区域 -->
       <!-- 20261221-chenweihua：页签改为分段器样式，与现有分段切换交互保持一致 -->

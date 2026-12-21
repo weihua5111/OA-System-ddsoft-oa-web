@@ -28,14 +28,22 @@ import {
   NScrollbar,
   NSelect,
   NSpace,
-  NStatistic,
   NTag,
   NTooltip,
   useDialog,
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import {
+  AddCircleOutline,
+  CashOutline,
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  PaperPlaneOutline
+} from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import {
   convertToContract,
   deleteQuote,
@@ -535,6 +543,50 @@ function formatCurrency(value: number): string {
   return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '报价总数',
+    value: statistics.value.totalCount,
+    sub: '份报价',
+    tone: 'primary',
+    icon: DocumentTextOutline
+  },
+  {
+    key: 'amount',
+    label: '报价总额',
+    value: formatCurrency(statistics.value.totalAmount),
+    sub: '报价总金额',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'accepted',
+    label: '已接受',
+    value: statistics.value.acceptedCount,
+    sub: '份已接受报价',
+    tone: 'warning',
+    icon: CheckmarkCircleOutline
+  },
+  {
+    key: 'sent',
+    label: '已发送',
+    value: statistics.value.sentCount,
+    sub: '份已发送报价',
+    tone: 'danger',
+    icon: PaperPlaneOutline
+  },
+  {
+    key: 'thisMonth',
+    label: '本月新增',
+    value: statistics.value.thisMonthCount,
+    sub: '份新增报价',
+    tone: 'primary',
+    icon: AddCircleOutline
+  }
+]);
+
 onMounted(() => {
   loadStatistics();
   loadData();
@@ -557,38 +609,7 @@ const formatPercent = (value?: number) => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-4 gap-4 md:grid-cols-5">
-        <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <NStatistic label="报价总数" :value="statistics.totalCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-purple-500">
-          <NStatistic
-            label="报价总额"
-            :value="formatCurrency(statistics.totalAmount)"
-            :loading="statsLoading"
-            :precision="2"
-          >
-            <template #suffix><span class="ml-1 text-xs text-gray-400">元</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <NStatistic label="已接受" :value="statistics.acceptedCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <NStatistic label="已发送" :value="statistics.sentCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
-          </NStatistic>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-indigo-500">
-          <NStatistic label="本月新增" :value="statistics.thisMonthCount" :loading="statsLoading">
-            <template #suffix><span class="ml-1 text-xs text-gray-400">份</span></template>
-          </NStatistic>
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" :loading="statsLoading" :cols="5" class="mb-4" />
 
       <!-- 报价列表 -->
       <NCard>

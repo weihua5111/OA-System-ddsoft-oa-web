@@ -29,7 +29,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { CheckmarkCircleOutline, ClipboardOutline, SyncOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmTask' });
@@ -886,6 +889,52 @@ function handleCloseDrawer() {
   drawerVisible.value = false;
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'all',
+    label: '任务总数',
+    value: stats.value.total,
+    sub: '项任务',
+    tone: 'primary',
+    icon: ClipboardOutline,
+    clickable: true
+  },
+  {
+    key: 'todo',
+    label: '待处理',
+    value: stats.value.todo,
+    sub: '项任务',
+    tone: 'info',
+    icon: TimeOutline,
+    clickable: true
+  },
+  {
+    key: 'in_progress',
+    label: '进行中',
+    value: stats.value.inProgress,
+    sub: '项任务',
+    tone: 'warning',
+    icon: SyncOutline,
+    clickable: true
+  },
+  {
+    key: 'completed',
+    label: '已完成',
+    value: stats.value.completed,
+    sub: '项任务',
+    tone: 'danger',
+    icon: CheckmarkCircleOutline,
+    clickable: true
+  }
+]);
+
+/** 点击统计卡片：按对应状态筛选任务 */
+function handleKpiSelect(key: string) {
+  filterStatus.value = key === 'all' ? null : (key as TaskStatus);
+  handleSearch();
+}
+
 onMounted(() => {
   loadData();
 });
@@ -903,92 +952,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-2 mb-6 gap-4 sm:grid-cols-4">
-        <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = null;
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-xs text-gray-500 font-medium">任务总数</p>
-              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-50">
-              <span class="text-xl text-blue-500">📋</span>
-            </div>
-          </div>
-        </div>
-        <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = 'todo';
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-xs text-gray-500 font-medium">待处理</p>
-              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.todo }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-amber-50">
-              <span class="text-xl text-amber-500">⏳</span>
-            </div>
-          </div>
-        </div>
-        <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = 'in_progress';
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-xs text-gray-500 font-medium">进行中</p>
-              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.inProgress }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-cyan-50">
-              <span class="text-xl text-cyan-500">🔄</span>
-            </div>
-          </div>
-        </div>
-        <div
-          class="cursor-pointer rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md"
-          role="button"
-          tabindex="0"
-          @click="
-            filterStatus = 'completed';
-            handleSearch();
-          "
-          @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-          @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-xs text-gray-500 font-medium">已完成</p>
-              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.completed }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-emerald-50">
-              <span class="text-xl text-emerald-500">✅</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <CrmKpiCards :items="kpiItems" class="mb-6" @select="handleKpiSelect" />
 
       <!-- 主内容卡片 -->
       <div class="rounded-xl bg-white p-6 shadow-sm">

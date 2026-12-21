@@ -26,7 +26,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { CashOutline, CloseCircleOutline, HourglassOutline, TrendingUpOutline, TrophyOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { deleteOpportunity, fetchOpportunityList, saveOpportunity } from '../api';
 import {
   type CrmOpportunity,
@@ -233,6 +236,50 @@ function handleDragOver(e: DragEvent) {
 
 // 生命周期
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '商机总数',
+    value: total.value,
+    sub: '个商机',
+    tone: 'primary',
+    icon: TrendingUpOutline
+  },
+  {
+    key: 'amount',
+    label: '商机总额',
+    value: formatCurrency(totalAmount.value),
+    sub: '元',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'active',
+    label: '进行中',
+    value: activeOpportunityCount.value,
+    sub: '个进行中商机',
+    tone: 'warning',
+    icon: HourglassOutline
+  },
+  {
+    key: 'won',
+    label: '已成交',
+    value: wonOpportunityCount.value,
+    sub: '个已成交商机',
+    tone: 'danger',
+    icon: TrophyOutline
+  },
+  {
+    key: 'lost',
+    label: '已流失',
+    value: lostOpportunityCount.value,
+    sub: '个已流失商机',
+    tone: 'primary',
+    icon: CloseCircleOutline
+  }
+]);
+
 onMounted(() => {
   loadData();
 });
@@ -250,34 +297,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-5 mb-4 gap-4">
-        <NCard size="small" class="!border-l-4 !border-l-blue-500">
-          <div class="text-xs text-gray-500">商机总数</div>
-          <div class="text-2xl font-bold">{{ total }}</div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-green-500">
-          <div class="text-xs text-gray-500">商机总额</div>
-          <div class="text-2xl text-green-600 font-bold">{{ formatCurrency(totalAmount) }}</div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-orange-500">
-          <div class="text-xs text-gray-500">进行中</div>
-          <div class="text-2xl text-orange-600 font-bold">
-            {{ activeOpportunityCount }}
-          </div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-teal-500">
-          <div class="text-xs text-gray-500">已成交</div>
-          <div class="text-2xl text-teal-600 font-bold">
-            {{ wonOpportunityCount }}
-          </div>
-        </NCard>
-        <NCard size="small" class="!border-l-4 !border-l-red-500">
-          <div class="text-xs text-gray-500">已流失</div>
-          <div class="text-2xl text-red-600 font-bold">
-            {{ lostOpportunityCount }}
-          </div>
-        </NCard>
-      </div>
+      <CrmKpiCards :items="kpiItems" :cols="5" class="mb-4" />
 
       <!-- 搜索筛选 -->
       <NCard class="mb-4">

@@ -18,7 +18,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { BarChartOutline, ShieldCheckmarkOutline, StatsChartOutline, TrendingUpOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmAdvanced' });
@@ -50,6 +53,43 @@ const salesForecast = ref({
 });
 
 const maxTrendValue = computed(() => Math.max(1, ...salesForecast.value.trend.map(t => t.value)));
+
+// 20261221-chenweihua：销售预测指标卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'month',
+    label: '本月预测',
+    value: formatMoney(salesForecast.value.thisMonth),
+    sub: '同比 +15.3%',
+    tone: 'primary',
+    icon: TrendingUpOutline
+  },
+  {
+    key: 'quarter',
+    label: '本季度预测',
+    value: formatMoney(salesForecast.value.thisQuarter),
+    sub: '同比 +22.8%',
+    tone: 'info',
+    icon: BarChartOutline
+  },
+  {
+    key: 'year',
+    label: '本年预测',
+    value: formatMoney(salesForecast.value.thisYear),
+    sub: '同比 +18.6%',
+    tone: 'warning',
+    icon: StatsChartOutline
+  },
+  {
+    key: 'confidence',
+    label: '预测置信度',
+    value: `${salesForecast.value.confidenceLevel}%`,
+    sub: '综合预测置信度',
+    tone: 'danger',
+    icon: ShieldCheckmarkOutline,
+    percent: salesForecast.value.confidenceLevel
+  }
+]);
 
 // 漏斗诊断数据
 
@@ -305,51 +345,8 @@ function getFunnelColor(index: number): string {
       <p class="txt-2 mt-1 text-sm">CRM智能分析高级功能，数据驱动业务增长</p>
     </div>
 
-    <!-- 销售预测指标卡片：与工作台核心指标同一套卡片布局 -->
-    <div class="grid grid-cols-4 mb-4 w-full gap-4">
-      <NCard :bordered="false" hoverable>
-        <div class="txt-3 mb-1 text-xs">本月预测</div>
-        <div class="text-xl text-blue-500 font-bold">
-          {{ formatMoney(salesForecast.thisMonth) }}
-          <span class="txt-3 ml-1 text-xs">元</span>
-        </div>
-        <div class="txt-3 mt-1 text-xs">同比 +15.3%</div>
-      </NCard>
-
-      <NCard :bordered="false" hoverable>
-        <div class="txt-3 mb-1 text-xs">本季度预测</div>
-        <div class="text-xl text-purple-500 font-bold">
-          {{ formatMoney(salesForecast.thisQuarter) }}
-          <span class="txt-3 ml-1 text-xs">元</span>
-        </div>
-        <div class="txt-3 mt-1 text-xs">同比 +22.8%</div>
-      </NCard>
-
-      <NCard :bordered="false" hoverable>
-        <div class="txt-3 mb-1 text-xs">本年预测</div>
-        <div class="text-xl text-orange-500 font-bold">
-          {{ formatMoney(salesForecast.thisYear) }}
-          <span class="txt-3 ml-1 text-xs">元</span>
-        </div>
-        <div class="txt-3 mt-1 text-xs">同比 +18.6%</div>
-      </NCard>
-
-      <NCard :bordered="false" hoverable>
-        <div class="txt-3 mb-1 text-xs">预测置信度</div>
-        <div class="text-xl text-green-600 font-bold">
-          {{ salesForecast.confidenceLevel }}
-          <span class="txt-3 ml-1 text-xs">%</span>
-        </div>
-        <NProgress
-          class="mt-2"
-          type="line"
-          :percentage="salesForecast.confidenceLevel"
-          :height="6"
-          :show-indicator="false"
-          color="#22c55e"
-        />
-      </NCard>
-    </div>
+    <!-- 销售预测指标卡片：统一为 /pm/index 的 KPI 卡片风格 -->
+    <CrmKpiCards :items="kpiItems" class="mb-4" />
 
     <!-- 月度成交额趋势 -->
     <NGrid :cols="1" :x-gap="16" :y-gap="16" class="mb-4">

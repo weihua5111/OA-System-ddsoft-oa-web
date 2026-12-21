@@ -25,7 +25,10 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { ArrowUndoOutline, CheckmarkCircleOutline, DocumentTextOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import OrderForm from '../components/OrderForm.vue';
 import { demoMode } from '../demo/mode';
 
@@ -948,6 +951,42 @@ function handleCancel(order: Order) {
   });
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '订单总数',
+    value: stats.value.total,
+    sub: '全部订单',
+    tone: 'primary',
+    icon: DocumentTextOutline
+  },
+  {
+    key: 'pending',
+    label: '待付款',
+    value: stats.value.pending,
+    sub: '待客户付款',
+    tone: 'warning',
+    icon: TimeOutline
+  },
+  {
+    key: 'completed',
+    label: '已完成',
+    value: stats.value.completed,
+    sub: '交易成功',
+    tone: 'info',
+    icon: CheckmarkCircleOutline
+  },
+  {
+    key: 'refunded',
+    label: '退款中/已退款',
+    value: stats.value.refunded,
+    sub: '退款订单',
+    tone: 'danger',
+    icon: ArrowUndoOutline
+  }
+]);
+
 onMounted(() => {
   loadData();
 });
@@ -965,92 +1004,7 @@ onMounted(() => {
       </div>
 
       <!-- Stat Cards -->
-      <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
-        <NGridItem>
-          <div class="cursor-pointer rounded-xl bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm text-gray-500 font-medium">订单总数</p>
-                <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
-              </div>
-              <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-50">
-                <svg class="h-5 w-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
-                  />
-                </svg>
-              </div>
-            </div>
-            <p class="mt-2 text-xs text-gray-400">全部订单</p>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="cursor-pointer rounded-xl bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm text-gray-500 font-medium">待付款</p>
-                <p class="mt-1 text-2xl text-orange-500 font-bold">{{ stats.pending }}</p>
-              </div>
-              <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-orange-50">
-                <svg class="h-5 w-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </div>
-            </div>
-            <p class="mt-2 text-xs text-gray-400">待客户付款</p>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="cursor-pointer rounded-xl bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm text-gray-500 font-medium">已完成</p>
-                <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.completed }}</p>
-              </div>
-              <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-green-50">
-                <svg class="h-5 w-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </div>
-            </div>
-            <p class="mt-2 text-xs text-gray-400">交易成功</p>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="cursor-pointer rounded-xl bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm text-gray-500 font-medium">退款中/已退款</p>
-                <p class="mt-1 text-2xl text-red-500 font-bold">{{ stats.refunded }}</p>
-              </div>
-              <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50">
-                <svg class="h-5 w-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z"
-                  />
-                </svg>
-              </div>
-            </div>
-            <p class="mt-2 text-xs text-gray-400">退款订单</p>
-          </div>
-        </NGridItem>
-      </NGrid>
+      <CrmKpiCards :items="kpiItems" class="mb-4" />
 
       <!-- Table Card -->
       <div class="rounded-xl bg-white p-6 shadow-sm">

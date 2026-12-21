@@ -16,8 +16,6 @@ import {
   NCard,
   NDataTable,
   NEmpty,
-  NGi,
-  NGrid,
   NIcon,
   NModal,
   NProgress,
@@ -30,9 +28,19 @@ import type { DataTableColumns, PaginationProps } from 'naive-ui';
 
 // 20260825-修复：CrmContractStatusLabels/Colors 及相关类型实际定义在 crm/contract/types，
 // fetchContractStatistics 实际定义在 @/service/api/contract（与 fetchContractList 同为 /system/contract 前缀）
-import { AddOutline, AlertCircleOutline, CashOutline, DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
+import {
+  AddOutline,
+  AlertCircleOutline,
+  CashOutline,
+  CheckmarkCircleOutline,
+  DocumentTextOutline,
+  RefreshOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import { fetchContractStatistics } from '@/service/api/contract';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../../components/kpi';
 import type { CrmContract, CrmContractQuery, CrmContractStatistics, CrmContractStatus } from '../../contract/types';
 import { CrmContractStatusColors, CrmContractStatusLabels } from '../../contract/types';
 import { fetchContractListWithPage } from '../../../_business/contract/contract/api';
@@ -114,6 +122,42 @@ function formatMoney(amount: number): string {
   if (amount >= 10000) return `${(amount / 10000).toFixed(2)}万`;
   return amount.toLocaleString(getLocale());
 }
+
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '合同总数',
+    value: contractList.value.length,
+    sub: '份合同',
+    tone: 'primary',
+    icon: DocumentTextOutline
+  },
+  {
+    key: 'amount',
+    label: '合同总金额',
+    value: formatMoney(statistics.value?.totalAmount || 0),
+    sub: '元',
+    tone: 'info',
+    icon: CashOutline
+  },
+  {
+    key: 'received',
+    label: '已回款金额',
+    value: formatMoney(statistics.value?.receivedAmount || 0),
+    sub: '元',
+    tone: 'warning',
+    icon: CheckmarkCircleOutline
+  },
+  {
+    key: 'pending',
+    label: '待回款金额',
+    value: formatMoney(statistics.value?.pendingAmount || 0),
+    sub: '元',
+    tone: 'danger',
+    icon: TimeOutline
+  }
+]);
 
 /** 获取合同状态标签 */
 function getStatusLabel(status: CrmContractStatus): string {
@@ -369,60 +413,7 @@ defineExpose({
 <template>
   <div class="crm-contract-tab">
     <!-- 统计卡片区 -->
-    <NGrid :cols="4" :x-gap="12" :y-gap="12" class="statistics-grid">
-      <NGi>
-        <NCard size="small" class="stat-card stat-total">
-          <div class="stat-content">
-            <div class="stat-icon">
-              <NIcon :component="DocumentTextOutline" aria-hidden="true" />
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ contractList.length }}</div>
-              <div class="stat-label">合同总数</div>
-            </div>
-          </div>
-        </NCard>
-      </NGi>
-      <NGi>
-        <NCard size="small" class="stat-card stat-amount">
-          <div class="stat-content">
-            <div class="stat-icon">
-              <NIcon :component="CashOutline" aria-hidden="true" />
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ formatMoney(statistics?.totalAmount || 0) }}</div>
-              <div class="stat-label">合同总金额</div>
-            </div>
-          </div>
-        </NCard>
-      </NGi>
-      <NGi>
-        <NCard size="small" class="stat-card stat-received">
-          <div class="stat-content">
-            <div class="stat-icon">
-              <NIcon :component="CashOutline" aria-hidden="true" />
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ formatMoney(statistics?.receivedAmount || 0) }}</div>
-              <div class="stat-label">已回款金额</div>
-            </div>
-          </div>
-        </NCard>
-      </NGi>
-      <NGi>
-        <NCard size="small" class="stat-card stat-pending">
-          <div class="stat-content">
-            <div class="stat-icon">
-              <NIcon :component="CashOutline" aria-hidden="true" />
-            </div>
-            <div class="stat-info">
-              <div class="stat-value">{{ formatMoney(statistics?.pendingAmount || 0) }}</div>
-              <div class="stat-label">待回款金额</div>
-            </div>
-          </div>
-        </NCard>
-      </NGi>
-    </NGrid>
+    <CrmKpiCards :items="kpiItems" class="mb-4" />
 
     <!-- 合同到期提醒 -->
     <NAlert
@@ -502,72 +493,6 @@ defineExpose({
   padding: 0;
 }
 
-/* 统计卡片样式 */
-.statistics-grid {
-  margin-bottom: 16px;
-}
-
-.stat-card {
-  border-radius: 8px;
-}
-
-.stat-card :deep(.n-card__content) {
-  padding: 12px 16px;
-}
-
-.stat-content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.stat-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-}
-
-.stat-total .stat-icon {
-  background: rgb(var(--primary-color) / 0.06);
-  color: #3b82f6;
-}
-
-.stat-amount .stat-icon {
-  background: #f0fdf4;
-  color: #22c55e;
-}
-
-.stat-received .stat-icon {
-  background: #fef3c7;
-  color: #f59e0b;
-}
-
-.stat-pending .stat-icon {
-  background: #fce7f3;
-  color: #ec4899;
-}
-
-.stat-info {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-1);
-  line-height: 1.2;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: var(--text-2);
-  margin-top: 2px;
-}
-
 /* 提醒样式 */
 .reminder-alert {
   margin-bottom: 16px;
@@ -635,10 +560,6 @@ defineExpose({
 
 /* 响应式 */
 @media (max-width: 768px) {
-  .statistics-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
   .toolbar {
     flex-direction: column;
     align-items: flex-start;

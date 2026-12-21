@@ -34,7 +34,10 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { DeleteOutlined, FlagOutlined, PlusOutlined, SearchOutlined, TeamOutlined } from '@vicons/antd';
+import { CheckmarkCircleOutline, FolderOpenOutline, PlayCircleOutline, WarningOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import CrmKpiCards from '../components/CrmKpiCards.vue';
+import type { CrmKpiItem } from '../components/kpi';
 import { demoMode } from '../demo/mode';
 
 defineOptions({ name: 'CrmProject' });
@@ -763,6 +766,42 @@ function getMilestoneStatusLabel(status: string) {
   }
 }
 
+// 20261221-chenweihua：统计卡片统一为 /pm/index 的 KPI 卡片风格
+const kpiItems = computed<CrmKpiItem[]>(() => [
+  {
+    key: 'total',
+    label: '项目总数',
+    value: stats.value.total,
+    sub: '个项目',
+    tone: 'primary',
+    icon: FolderOpenOutline
+  },
+  {
+    key: 'inProgress',
+    label: '进行中',
+    value: stats.value.inProgress,
+    sub: '个进行中项目',
+    tone: 'info',
+    icon: PlayCircleOutline
+  },
+  {
+    key: 'completed',
+    label: '已完成',
+    value: stats.value.completed,
+    sub: '个已完成项目',
+    tone: 'warning',
+    icon: CheckmarkCircleOutline
+  },
+  {
+    key: 'atRisk',
+    label: '延期风险',
+    value: stats.value.atRisk,
+    sub: '个风险项目',
+    tone: 'danger',
+    icon: WarningOutline
+  }
+]);
+
 onMounted(() => {
   // 初始化加载
 });
@@ -780,91 +819,7 @@ onMounted(() => {
       </div>
 
       <!-- 统计卡片 -->
-      <div class="grid grid-cols-1 mb-4 gap-4 lg:grid-cols-4 sm:grid-cols-2">
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500">项目总数</p>
-              <p class="mt-1 text-2xl text-gray-800 font-bold">{{ stats.total }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-100">
-              <NIcon size="20" color="#3b82f6" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#3b82f6">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-              </NIcon>
-            </div>
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500">进行中</p>
-              <p class="mt-1 text-2xl text-blue-600 font-bold">{{ stats.inProgress }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-100">
-              <NIcon size="20" color="#3b82f6" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#3b82f6">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
-              </NIcon>
-            </div>
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500">已完成</p>
-              <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.completed }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-green-100">
-              <NIcon size="20" color="#22c55e" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#22c55e">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </NIcon>
-            </div>
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500">延期风险</p>
-              <p class="mt-1 text-2xl text-orange-600 font-bold">{{ stats.atRisk }}</p>
-            </div>
-            <div class="h-10 w-10 flex items-center justify-center rounded-lg bg-orange-100">
-              <NIcon size="20" color="#f59e0b" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#f59e0b">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
-              </NIcon>
-            </div>
-          </div>
-        </div>
-      </div>
+      <CrmKpiCards :items="kpiItems" class="mb-4" />
 
       <!-- 搜索和操作栏 -->
       <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
