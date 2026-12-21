@@ -109,14 +109,14 @@ const tenantEnabled = ref<boolean>(false);
 const tenantOption = ref<SelectOption[]>([]);
 
 /**
- * 20261127-chenweihua：按演示站要求，默认预填管理员账号与口令，访客打开登录页即可直接登录。
- * 固定凭据会随前端产物公开，仅适用于当前演示环境；正式生产部署前应清空这两个默认值，
- * 或改由部署环境注入，避免把可登录口令随源码分发。
+ * 20261127-chenweihua：演示站默认预填管理员账号；口令仅在本地开发构建保留。
+ * 生产构建经 import.meta.env.DEV 静态替换并被压缩器死代码消除，避免固定口令随公开产物分发、
+ * 触发 clean-dist --strict 门禁；线上演示如需一键登录，改由部署环境注入。
  */
 const model: Api.Auth.PwdLoginForm = reactive({
   tenantId: '000000',
   username: 'admin',
-  password: 'admin123'
+  password: import.meta.env.DEV ? 'admin123' : ''
 });
 
 type RuleKey = Extract<keyof Api.Auth.PwdLoginForm, 'username' | 'password' | 'code' | 'tenantId'>;

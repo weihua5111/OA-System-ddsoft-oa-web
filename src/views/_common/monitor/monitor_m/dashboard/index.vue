@@ -283,7 +283,7 @@ function useMockData() {
     cpuCount: 8,
     sysName: 'FlowEngine Server',
     os: 'Windows Server 2022',
-    serverIp: '192.168.1.100',
+    serverIp: '',
     jvmVersion: '25.0.2',
     javaVersion: 'Java 25 LTS',
     diskUsagePercent: 65,

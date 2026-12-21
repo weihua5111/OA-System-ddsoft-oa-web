@@ -161,10 +161,12 @@ jobs:
           fi
           # 3d) 20261114（审计 H1 / M2）：CSP 占位符必须已被构建插件替换；
           #     内网地址不得出现在公开产物里。
+          # 20261221：IP 末两段必须按 0-255 校验——压缩后的 SVG path 坐标
+          #     （如 192.168.376.336，实为 192.168 / .376 / .336 路径数字拼接）会被宽松正则误判。
           if grep -rlE '__CSP_(CONNECT_WILDCARD|FRAME_EXTRA|WS_EXTRA)__' dist | grep -q .; then
             echo "::error::产物里残留 CSP 占位符，构建插件未生效"; fail=1
           fi
-          if grep -rlE '192\.168\.[0-9]+\.[0-9]+|ws://192\.168\.' dist --include='*.js' --include='*.html' | grep -q .; then
+          if grep -rlE '192\.168\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[0-9]{1,2})\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[0-9]{1,2})|ws://192\.168\.' dist --include='*.js' --include='*.html' | grep -q .; then
             echo "::error::产物里出现内网地址"; fail=1
           fi
           # 4) 产物里不该再有 brotli 副本（官方 nginx 无 ngx_brotli 模块）

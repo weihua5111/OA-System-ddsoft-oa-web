@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
           <div v-if="isLocalhost" class="fc-scan-upload-warn">
             手机访问不到本机地址，请把下面的地址改成局域网 IP 或域名
           </div>
-          <ElInput v-if="isLocalhost" v-model="baseUrl" placeholder="http://192.168.1.10:9527" />
+          <ElInput v-if="isLocalhost" v-model="baseUrl" placeholder="http://局域网IP:9527" />
 
           <div class="fc-scan-upload-url">{{ scanUrl }}</div>
 
