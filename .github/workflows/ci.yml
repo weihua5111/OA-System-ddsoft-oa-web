@@ -9,7 +9,7 @@
 #     actions/setup-node@v4          → 49933ea5288caeca8642d1e84afbd3f7d6820020
 #     actions/upload-artifact@v4     → ea165f8d65b6e75b540449e92b4886f43607fa02
 #     actions/download-artifact@v4   → d3f86a106a0bac45b974a628896c90dbdf5c8093
-#     aquasecurity/trivy-action      → 915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2（tag 实际名为 v0.28.0）
+#     aquasecurity/setup-trivy       → 81e514348e19b6112ce2a7e3ecbafe19c1e1f567（v0.3.1；原 trivy-action 复合清单嵌套引用的 setup-trivy@v0.2.1 上游已不存在，20261221 改为直接安装 CLI 扫描）
 #   SHA 来源：GitHub API git/ref/tags 与 git/tags 解引用，2026-11-15 核验。
 #
 # 【这个流水线守住什么】
@@ -231,19 +231,32 @@ jobs:
           echo "镜像体积："
           docker images oa-web:ci --format '{{.Size}}'
 
-      - name: 漏洞扫描（Trivy）
-        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
+      - name: 安装 Trivy
+        # 20261221：原 aquasecurity/trivy-action@915b19 的复合清单嵌套引用
+        # aquasecurity/setup-trivy@v0.2.1，该 tag 在上游不存在，Set up job 阶段即解析失败。
+        # 改为直接使用存在的 setup-trivy@v0.3.1（commit 81e5143）安装 CLI，再用 trivy image 扫描。
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
-          image-ref: oa-web:ci
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          ignore-unfixed: true
-          exit-code: '1'
+          version: v0.56.1
+          cache: true
+
+      - name: 漏洞扫描（Trivy）
+        run: |
+          trivy image \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --format table \
+            oa-web:ci
 
       - name: 起容器冒烟（HTTP 模式）
         run: |
           set -euo pipefail
-          docker run -d --name oa-web-ci -p 18080:80 oa-web:ci
+          # Linux runner 默认不解析 host.docker.internal，而 nginx 启动时就要解析
+          # upstream 主机名（host.docker.internal:8083/8078），缺 host-gateway 会直接 emerg 退出。
+          docker run -d --name oa-web-ci -p 18080:80 \
+            --add-host=host.docker.internal:host-gateway \
+            oa-web:ci
           # 等 nginx 起来
           for i in $(seq 1 30); do
             if curl -fsS -o /dev/null http://127.0.0.1:18080/; then break; fi
