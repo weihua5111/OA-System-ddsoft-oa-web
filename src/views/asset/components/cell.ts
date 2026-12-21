@@ -5,7 +5,7 @@
 import { h } from 'vue';
 import { NTag } from 'naive-ui';
 
-export type TagTone = 'default' | 'info' | 'success' | 'warning' | 'error';
+export type TagTone = 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error';
 
 /** 语义色查表：避免嵌套三元（eslint no-nested-ternary），未命中回落默认值 */
 export function toneFrom(map: Record<string, TagTone>, key: string, fallback: TagTone = 'default'): TagTone {

@@ -5,16 +5,23 @@
 import { computed, ref, watch } from 'vue';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import { addBom, getAssetBoms, getBom, publishBom, removeBom } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { BomSaveDTO, BomVO } from '@/types/api/asset';
 import { db } from '../demo';
 import { mapBomVO } from '../demo/m2-map';
 import { isBackendMode } from '../demo/source';
 import type { Bom, BomItem } from '../demo/types';
+import { ASSET_M2_PERMS } from '../perms';
 import BomVersionModal from './BomVersionModal.vue';
 
 const props = defineProps<{ assetId: string }>();
 const message = useMessage();
 const dialog = useDialog();
+// 20261220-chenweihua：新建/发布/删除分属不同权限码，按权限隐藏对应按钮。
+const { hasAuth } = useAuth();
+const canAdd = computed(() => hasAuth(ASSET_M2_PERMS.bomAdd.code));
+const canPublish = computed(() => hasAuth(ASSET_M2_PERMS.bomPublish.code));
+const canRemove = computed(() => hasAuth(ASSET_M2_PERMS.bomRemove.code));
 
 const versions = ref<Bom[]>([]);
 const selected = ref<Bom | null>(null);
@@ -207,9 +214,9 @@ const currentItems = computed(() => selected.value?.items ?? []);
     <div class="bom-head">
       <strong>版本列表</strong>
       <NSpace :size="4">
-        <NButton size="tiny" @click="modalShow = true">＋ 新建版本</NButton>
-        <NButton size="tiny" type="primary" @click="publish">发布</NButton>
-        <NButton size="tiny" @click="removeDraft">删除草稿</NButton>
+        <NButton v-if="canAdd" size="tiny" @click="modalShow = true">＋ 新建版本</NButton>
+        <NButton v-if="canPublish" size="tiny" type="primary" @click="publish">发布</NButton>
+        <NButton v-if="canRemove" size="tiny" @click="removeDraft">删除草稿</NButton>
       </NSpace>
     </div>
 

@@ -15,6 +15,10 @@ export interface RackVO {
   locationId?: string;
   uTotal?: number;
   powerLimitKw?: number;
+  weightLimitKg?: number;
+  rowNo?: string;
+  colNo?: number;
+  orientation?: string;
   usedU?: number;
   status?: string;
   remark?: string;
@@ -25,6 +29,11 @@ export interface RackSaveDTO {
   locationId?: string;
   uTotal: number;
   powerLimitKw?: number;
+  weightLimitKg?: number;
+  rowNo?: string;
+  colNo?: number;
+  orientation?: string;
+  status?: string;
   remark?: string;
 }
 export interface RackUnitVO {
@@ -361,15 +370,9 @@ export interface ImpactVO {
   rootAssetId?: string;
   levels: ImpactLevelVO[];
 }
-export interface SlaAlertVO {
-  id: string;
-  bizType?: string;
-  bizId?: string;
-  policyId?: string;
-  deadline?: string;
-  kind?: string;
-  level?: string;
-}
+// 20261220-chenweihua：/asset/itsm/sla/alerts 后端实际返回 ItsSlaRecordVO，字段与 SlaRecordVO 一致；
+// 原先的 deadline/kind/level 是臆造字段，会让预警面板整列显示「—」，此处改为对齐后端出参。
+export type SlaAlertVO = SlaRecordVO;
 export interface ItsQuery {
   pageNum?: number;
   pageSize?: number;

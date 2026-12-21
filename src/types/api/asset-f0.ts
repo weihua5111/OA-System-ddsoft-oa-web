@@ -185,21 +185,43 @@ export interface InspectionTaskQuery {
   keyword?: string;
   status?: string;
 }
-// readings 以「点检项=读数」的键值传入，避免前端臆造点检项 ID 结构。
+// 20261220-chenweihua：入参对齐后端 InspectionRecordSaveDTO —— readings/photoFileIds/经纬度在后端都是字符串列，
+// 原先传对象/数组/数字会被 Jackson 拒绝；readings 传 JSON 文本，photoFileIds 传逗号分隔的附件 ID。
 export interface InspectionRecordDTO {
   taskId: string;
   result: 'NORMAL' | 'ABNORMAL';
   abnormalDesc?: string;
-  readings?: Record<string, string>;
-  photoFileIds?: string[];
-  lat?: number;
-  lng?: number;
+  readings?: string;
+  photoFileIds?: string;
+  latitude?: string;
+  longitude?: string;
+  remark?: string;
 }
+// 20261220-chenweihua：异常转工单按后端 AbnormalToWoDTO(recordId, woNo, remark) 传，
+// 原先传 taskId/assetNo/faultDesc 后端取不到点检记录，必报「点检记录不存在」。
 export interface AbnormalToWoDTO {
-  taskId: string;
-  assetNo: string;
-  faultDesc: string;
-  urgency?: string;
+  recordId: string;
+  woNo?: string;
+  remark?: string;
+}
+// 20261220-chenweihua：点检记录出参（后端 InspectionRecordVO），提交与转工单都返回它。
+export interface InspectionRecordVO {
+  id: string;
+  taskId?: string;
+  taskNo?: string;
+  assetId?: string;
+  operatorId?: string;
+  operatorName?: string;
+  recordTime?: string;
+  latitude?: string;
+  longitude?: string;
+  photoFileIds?: string;
+  readings?: string;
+  result?: string;
+  abnormalDesc?: string;
+  workOrderNo?: string;
+  remark?: string;
+  revision?: number;
 }
 
 /* ------------------------------ F0-5 专项台账 ------------------------------ */

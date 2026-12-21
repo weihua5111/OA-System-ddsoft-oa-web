@@ -6,6 +6,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { type DataTableColumns, useMessage } from 'naive-ui';
 import { addCategory, addCategoryAttr, getCategoryAttrs, setCategoryStatus, updateCategory } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { CategoryAttrSaveDTO, CategorySaveDTO } from '@/types/api/asset';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -14,12 +15,15 @@ import { db, depMethodLabel } from './demo';
 import { demoMode } from './demo/mode';
 import { isBackendMode, mapCategoryAttr, reloadAssetData } from './demo/source';
 import type { AssetCategory, CategoryAttr, DepMethod } from './demo/types';
+import { ASSET_PERMS } from './perms';
 
 defineOptions({ name: 'AssetCategory' });
 
 const catModalStyle = { width: '560px' };
 const attrModalStyle = { width: '520px' };
 
+// 20261220-chenweihua：写操作按钮按权限门控，读操作不门控。
+const { hasAuth } = useAuth();
 const message = useMessage();
 const currentId = ref('C17');
 
@@ -379,8 +383,10 @@ async function submitCat(): Promise<void> {
     desc="分类树对齐 GB/T 14885-2022 大类；分类绑定属性模板、折旧策略与编码前缀，建卡时继承；策略变更不影响已建卡片。"
   >
     <template #actions>
-      <NButton size="small" @click="openAttrModal">＋ 新增属性</NButton>
-      <NButton size="small" type="primary" @click="openCatModal">＋ 新增分类</NButton>
+      <NButton v-if="hasAuth(ASSET_PERMS.categoryAdd.code)" size="small" @click="openAttrModal">＋ 新增属性</NButton>
+      <NButton v-if="hasAuth(ASSET_PERMS.categoryAdd.code)" size="small" type="primary" @click="openCatModal">
+        ＋ 新增分类
+      </NButton>
     </template>
 
     <div class="cat-grid">
@@ -436,10 +442,12 @@ async function submitCat(): Promise<void> {
             变更单迁移）；删除需无子分类、无卡片、无单据引用；停用后仅禁止新卡片与新单据选择。
           </div>
           <NSpace>
-            <NButton size="small" @click="toggleStatus(current)">
+            <NButton v-if="hasAuth(ASSET_PERMS.categoryEdit.code)" size="small" @click="toggleStatus(current)">
               {{ current.status === '0' ? '停用分类' : '启用分类' }}
             </NButton>
-            <NButton size="small" @click="openCatModal(current)">修改名称</NButton>
+            <NButton v-if="hasAuth(ASSET_PERMS.categoryEdit.code)" size="small" @click="openCatModal(current)">
+              修改名称
+            </NButton>
           </NSpace>
         </AsPanel>
 

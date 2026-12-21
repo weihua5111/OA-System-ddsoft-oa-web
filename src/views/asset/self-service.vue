@@ -6,6 +6,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import { confirmSelfTask, getMyAssets, getMyBills, getMyTasks } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { BillSaveDTO } from '@/types/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
@@ -19,11 +20,14 @@ import { mapBillVO } from './demo/m2-map';
 import { isBackendMode } from './demo/source';
 import type { SelfTask } from './demo/f0-types';
 import type { Asset, Bill } from './demo/types';
+import { ASSET_F0_PERMS } from './perms';
 
 defineOptions({ name: 'AssetSelfService' });
 
 const message = useMessage();
 const dialog = useDialog();
+// 20261220-chenweihua：写操作按钮按 perms.ts 权限码门控，读操作不门控。
+const { hasAuth } = useAuth();
 const activeTab = ref('assets');
 const applyShow = ref(false);
 
@@ -263,7 +267,9 @@ function submitApply(payload: BillSaveDTO): void {
             options: ['待确认', '已同意', '已驳回'].map(v => ({ label: v, value: v }))
           }
         ]"
-        :actions="myTasks.some(t => t.status === '待确认') ? ['view', 'edit'] : []"
+        :actions="
+          hasAuth(ASSET_F0_PERMS.selfConfirm.code) && myTasks.some(t => t.status === '待确认') ? ['view', 'edit'] : []
+        "
         :action-labels="{ view: '同意', edit: '驳回' }"
         :page-size="10"
         @view="(r: SelfTask) => confirmTask(r, true)"

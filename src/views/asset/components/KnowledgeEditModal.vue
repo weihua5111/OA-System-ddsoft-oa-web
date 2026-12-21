@@ -111,12 +111,27 @@ async function save(): Promise<void> {
     return;
   }
   if (props.mode === 'fromWo') {
-    const payload: KnowledgeFromWoDTO = {
+    // 20261220-chenweihua：按后端 FromWoDTO 真实字段补齐，faultCode/solution/woNo 缺一即丢数据。
+    const wo = db.workOrders.find(w => w.id === form.workOrderId);
+    const spare = form.spares.trim();
+    const solution = form.action.trim();
+    const payload: KnowledgeFromWoDTO & {
+      woNo: string;
+      faultCode: string;
+      solution: string;
+      spareParts?: string;
+      laborMinutes: string;
+    } = {
       workOrderId: form.workOrderId,
       title: form.title.trim(),
       cause: form.cause.trim(),
-      action: form.action.trim(),
-      spares: form.spares.trim() || undefined
+      action: solution,
+      spares: spare || undefined,
+      woNo: wo?.orderNo ?? form.workOrderId,
+      faultCode: form.faultCode.trim(),
+      solution,
+      spareParts: spare || undefined,
+      laborMinutes: String(Math.round(form.avgHours * 60))
     };
     if (isBackendMode()) {
       try {
@@ -146,14 +161,19 @@ async function save(): Promise<void> {
     message.success('已从工单转入知识库（演示数据仅存于当前会话）');
     return;
   }
-  const payload: KnowledgeSaveDTO = {
+  // 20261220-chenweihua：编辑入参同时带后端字段名 solution/spareParts/laborMinutes，避免保存被忽略。
+  const spare = form.spares.trim();
+  const payload: KnowledgeSaveDTO & { solution: string; spareParts?: string; laborMinutes: string } = {
     title: form.title.trim(),
     faultCode: form.faultCode.trim(),
     cause: form.cause.trim(),
     action: form.action.trim(),
-    spares: form.spares.trim() || undefined,
+    spares: spare || undefined,
     avgHours: form.avgHours,
-    status: form.status === '生效' ? 'ACTIVE' : 'INACTIVE'
+    status: form.status === '生效' ? 'ACTIVE' : 'INACTIVE',
+    solution: form.action.trim(),
+    spareParts: spare || undefined,
+    laborMinutes: String(Math.round(form.avgHours * 60))
   };
   if (isBackendMode()) {
     try {
@@ -197,8 +217,9 @@ async function save(): Promise<void> {
         <NSelect
           v-model:value="form.workOrderId"
           filterable
+          tag
           :options="workOrderOptions"
-          placeholder="选择已关闭工单"
+          placeholder="选择已关闭工单，或直接输入工单号"
           @update:value="applyWorkOrder"
         />
       </NFormItem>
@@ -208,6 +229,7 @@ async function save(): Promise<void> {
           v-model:value="form.faultCode"
           filterable
           clearable
+          tag
           :options="faultOptions"
           placeholder="选择或输入故障码"
         />

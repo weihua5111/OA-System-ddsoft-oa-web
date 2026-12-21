@@ -4,6 +4,8 @@
 // 约束：基线冻结后不可改；差异必须生成单据闭环；盘点人 ≠ 复核人 ≠ 保管人；抽样需记录随机种子（05 册）。
 import { computed, ref } from 'vue';
 import { type DataTableColumns, useMessage } from 'naive-ui';
+import { useAuth } from '@/hooks/business/auth';
+import AsBackendPending from './components/AsBackendPending.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -13,10 +15,13 @@ import { moneyCell, numCell, tagCell, toneFrom, twoLineCell } from './components
 import { db, fmtMoney, inventoryResultTone, kpi } from './demo';
 import { blockDemoWrite } from './demo/source';
 import type { InventoryPlan, InventoryResult } from './demo/types';
+import { ASSET_F0_PERMS } from './perms';
 
 defineOptions({ name: 'AssetInventory' });
 
 const message = useMessage();
+// 20261220-chenweihua：写操作按钮按 perms.ts 权限码门控，读操作不门控。
+const { hasAuth } = useAuth();
 const activeTab = ref('plan');
 const detailPlan = ref<InventoryPlan | null>(null);
 const detailShow = computed({
@@ -178,10 +183,17 @@ function demoNotice(text: string, ok = false): void {
     <template #actions>
       <NButton size="small" @click="recheck">复核抽盘</NButton>
       <NButton size="small" @click="report">生成报告</NButton>
-      <NButton size="small" type="primary" @click="demoNotice('新建盘点计划需确定范围、容差与是否冻结（演示）')">
+      <NButton
+        v-if="hasAuth(ASSET_F0_PERMS.inventoryAdd.code)"
+        size="small"
+        type="primary"
+        @click="demoNotice('新建盘点计划需确定范围、容差与是否冻结（演示）')"
+      >
         ＋ 新建计划
       </NButton>
     </template>
+
+    <AsBackendPending :keys="['inventoryPlans', 'inventoryResults']" label="盘点与稽核" />
 
     <div class="kpi-grid">
       <AsKpi
@@ -269,7 +281,7 @@ function demoNotice(text: string, ok = false): void {
             options: ['待处理', '已处理', '已忽略'].map(v => ({ label: v, value: v }))
           }
         ]"
-        :actions="['edit']"
+        :actions="hasAuth(ASSET_F0_PERMS.inventoryWriteback.code) ? ['edit'] : []"
         :page-size="10"
         @edit="handleDiff"
       />

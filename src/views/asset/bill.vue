@@ -16,7 +16,9 @@ import {
   reverseBill,
   submitBill
 } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { BillSaveDTO, BillVO } from '@/types/api/asset';
+import AsBackendPending from './components/AsBackendPending.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -27,12 +29,15 @@ import { approveTone, billTypeLabel, db, effectTone, fmtMoney, kpi } from './dem
 import { mapBillVO } from './demo/m2-map';
 import { blockDemoWrite, isBackendMode } from './demo/source';
 import type { Bill, BillType } from './demo/types';
+import { ASSET_M2_PERMS } from './perms';
 
 defineOptions({ name: 'AssetBill' });
 
 const route = useRoute();
 const message = useMessage();
 const dialog = useDialog();
+// 20261220-chenweihua：写操作按钮按 perms.ts 权限码门控，读操作不门控。
+const { hasAuth } = useAuth();
 
 const activeType = ref<'ALL' | BillType>('ALL');
 const detail = ref<Bill | null>(null);
@@ -132,10 +137,27 @@ const itemColumns: DataTableColumns<any> = [
   }
 ];
 
-/** 审批轨迹（演示：按单据状态推导，正式由流程引擎回传） */
+/**
+ * 审批与生效轨迹。
+ * 20261220-chenweihua：后台态只用后端真实字段，不再推导审批环节与审批人——
+ * 原实现把「部门负责人审批 / 资产管理员审批 李敏」和时间按申请时间推导出来，在后台态属于在真实单据上显示假记录。
+ * 后端 BillVO 只有 approverId 没有姓名，审批人显示 ID；生效操作人后端未返回，显示「—」。
+ */
 const flowSteps = computed(() => {
   const b = detail.value;
   if (!b) return [];
+  if (isBackendMode()) {
+    return [
+      { label: '提交申请', time: b.applyTime || '—', done: true, actor: b.applicant || '—' },
+      {
+        label: '审批',
+        time: b.approveTime || '—',
+        done: b.approveStatus === '已通过' || b.approveStatus === '已驳回',
+        actor: b.approverId || '—'
+      },
+      { label: '执行生效', time: b.effectTime || '—', done: b.effectStatus === '已生效', actor: '—' }
+    ];
+  }
   const steps = [{ label: '提交申请', time: b.applyTime, done: true, actor: b.applicant }];
   steps.push({
     label: '部门负责人审批',
@@ -296,8 +318,12 @@ function demoNotice(text: string, ok = false): void {
     desc="资产状态只能由单据生效改变；审批通过 ≠ 生效；已生效单据不可编辑，只能冲销；同一资产同一类型只能有一张在途单据。"
   >
     <template #actions>
-      <NButton size="small" type="primary" @click="createShow = true">＋ 新建单据</NButton>
+      <NButton v-if="hasAuth(ASSET_M2_PERMS.billAdd.code)" size="small" type="primary" @click="createShow = true">
+        ＋ 新建单据
+      </NButton>
     </template>
+
+    <AsBackendPending :keys="['bills']" label="单据中心" />
 
     <div class="kpi-grid">
       <AsKpi
@@ -409,11 +435,26 @@ function demoNotice(text: string, ok = false): void {
 
         <template #footer>
           <NSpace>
-            <NButton size="small" @click="runAction('submit')">提交审批</NButton>
-            <NButton size="small" @click="runAction('approve')">审批通过</NButton>
-            <NButton size="small" type="primary" @click="runAction('effect')">执行生效</NButton>
-            <NButton size="small" @click="runAction('reverse')">冲销</NButton>
-            <NButton size="small" @click="runAction('cancel')">作废</NButton>
+            <NButton v-if="hasAuth(ASSET_M2_PERMS.billEdit.code)" size="small" @click="runAction('submit')">
+              提交审批
+            </NButton>
+            <NButton v-if="hasAuth(ASSET_M2_PERMS.billApprove.code)" size="small" @click="runAction('approve')">
+              审批通过
+            </NButton>
+            <NButton
+              v-if="hasAuth(ASSET_M2_PERMS.billEffect.code)"
+              size="small"
+              type="primary"
+              @click="runAction('effect')"
+            >
+              执行生效
+            </NButton>
+            <NButton v-if="hasAuth(ASSET_M2_PERMS.billReverse.code)" size="small" @click="runAction('reverse')">
+              冲销
+            </NButton>
+            <NButton v-if="hasAuth(ASSET_M2_PERMS.billEdit.code)" size="small" @click="runAction('cancel')">
+              作废
+            </NButton>
             <NButton size="small" @click="demoNotice('已生成审批待办（演示）')">催办</NButton>
           </NSpace>
         </template>

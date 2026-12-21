@@ -551,6 +551,7 @@ export const request = createFlatRequest(
       return null;
     },
 
+    // eslint-disable-next-line complexity
     async onError(error, instance) {
       // when the request is fail, you can show error message
 
@@ -709,6 +710,20 @@ function handleDeviceAttestDenied(error: HttpErrorLike): boolean {
 }
 
 async function notifyRequestFailure(error: HttpErrorLike, message: string) {
+  // 20261221: 后台静默续期（POST /auth/refresh）失败不弹全局红 toast。
+  // 它是令牌换发的后台链路——代码设计本就是「后端暂不可达时保留登录态、下次自然恢复」，
+  // 用户没有执行任何操作，弹「后端服务异常（500）：POST /auth/refresh」只会制造恐慌。
+  // 401 已在 onError 里交给 handleUnauthorized，这里只静默 5xx（后端真异常/未启动）。
+  // 遵循「静默吞错需留可观测痕迹」：只记方法与路径，不打印响应体。
+  const status = error.response?.status;
+  if (isRedeemRequestUrl(error.config?.url) && status !== undefined && status >= 500 && status < 600) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      `[request] ${String(error.config?.method || 'post').toUpperCase()} /auth/refresh 返回 ${status}，静默跳过全局提示（后台续期下次自然恢复）`
+    );
+    return;
+  }
+
   // 20261121-chenweihua: 设备准入拒绝走一次性友好弹窗，不进通用 toast 分流
   if (handleDeviceAttestDenied(error)) return;
 

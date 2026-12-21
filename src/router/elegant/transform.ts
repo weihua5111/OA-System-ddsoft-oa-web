@@ -438,6 +438,8 @@ const routeMap: RouteMap = {
   "app-download": "/app-download",
   "app-special": "/app-special",
   "app-update": "/app-update",
+  "asset": "/asset",
+  "asset_dcim": "/asset/dcim",
   "avue-config": "/avue-config",
   "avue-config-list": "/avue-config-list",
   "avue-config-preview": "/avue-config-preview",

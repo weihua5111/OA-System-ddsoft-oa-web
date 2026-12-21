@@ -4,6 +4,7 @@
 // 约束：忽略必须填原因且不再升级；转单与单据双向关联，单据完成自动关闭预警；预警幂等不重复（06 册）。
 import { computed, ref } from 'vue';
 import { type DataTableColumns, useMessage } from 'naive-ui';
+import AsBackendPending from './components/AsBackendPending.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -136,6 +137,8 @@ function demoNotice(text: string, ok = false): void {
         立即扫描
       </NButton>
     </template>
+
+    <AsBackendPending :keys="['alerts', 'alertRules']" label="预警中心" />
 
     <div class="kpi-grid">
       <AsKpi

@@ -77,7 +77,16 @@ const RELATION_TYPE: Record<string, CiRelation['relationType']> = {
   HOSTED_ON: '承载于'
 };
 const IMPACT_LEVEL: Record<string, Change['impactLevel']> = { HIGH: '高', MEDIUM: '中', LOW: '低' };
-const CHANGE_STATUS: Record<string, Change['status']> = { REGISTERED: '已登记', ASSESSED: '已评估' };
+const CHANGE_STATUS: Record<string, Change['status']> = {
+  REGISTERED: '已登记',
+  ASSESSED: '已评估',
+  PENDING_APPROVAL: '待审批',
+  APPROVED: '已批准',
+  IMPLEMENTING: '实施中',
+  COMPLETED: '已完成',
+  ROLLED_BACK: '已回滚',
+  REJECTED: '已驳回'
+};
 
 // 演示态表单存中文，提交 DTO 需转回后端枚举；集中放置避免各弹框各写一套映射。
 export const BIZ_TYPE_CODE: Record<string, string> = { 项目: 'PROJECT', 物料: 'MATERIAL', 合同: 'CONTRACT' };
@@ -93,6 +102,10 @@ export function mapRackVO(vo: RackVO): Rack {
     locationId: vo.locationId ?? '',
     uTotal: vo.uTotal ?? 0,
     powerLimitKw: num(vo.powerLimitKw),
+    weightLimitKg: num(vo.weightLimitKg),
+    rowNo: vo.rowNo ?? '',
+    colNo: vo.colNo ?? 0,
+    orientation: vo.orientation ?? 'front',
     usedU: vo.usedU ?? 0,
     status: RACK_STATUS[vo.status ?? ''] ?? '在线',
     remark: vo.remark ?? ''

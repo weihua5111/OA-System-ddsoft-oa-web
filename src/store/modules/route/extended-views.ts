@@ -8,6 +8,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   assetShell: () => import('@/views/asset/asset-shell.vue'),
   asset_dashboard: () => import('@/views/asset/dashboard.vue'),
   asset_ledger: () => import('@/views/asset/ledger.vue'),
+  // 20261220-chenweihua：资产详情独立页；不登记会被 transform.ts 丢弃整条路由 → 404。
+  asset_ledger_detail: () => import('@/views/asset/ledger-detail.vue'),
   asset_category: () => import('@/views/asset/category.vue'),
   asset_location: () => import('@/views/asset/location.vue'),
   asset_bill: () => import('@/views/asset/bill.vue'),
@@ -25,6 +27,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   asset_purchase: () => import('@/views/asset/purchase.vue'),
   // F1 三赛道：IDC 机房 / 制造效能 / ITSM 服务。
   asset_idc: () => import('@/views/asset/idc.vue'),
+  // DCIM 设备管理：6 域专业子系统。
+  asset_dcim: () => import('@/views/asset/dcim/index.vue'),
   asset_mfg: () => import('@/views/asset/mfg.vue'),
   asset_itsm: () => import('@/views/asset/itsm.vue'),
 

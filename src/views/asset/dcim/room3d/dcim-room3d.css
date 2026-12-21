@@ -1,0 +1,300 @@
+/* DCIM 机房 3D 视图样式：从 DcimRoom3D.vue 抽出以保持单文件 ≤300 行。
+ * 颜色全走 CSS 变量以适配浅色主题；canvas 由场景类动态挂载，用后代选择器命中。 */
+.dcim3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  overflow: hidden;
+}
+.dcim3d .dcim3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.dcim3d .dcim3d-canvas:active {
+  cursor: grabbing;
+}
+.dcim3d-loading,
+.dcim3d-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.dcim3d-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 9px;
+  border: 1px solid var(--line-color);
+  border-radius: 12px;
+  background: var(--surface-bg-color);
+  color: var(--text-2);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+}
+.dcim3d-label.on {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.dcim3d-stat {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.dcim3d-stat-item b {
+  color: var(--text-1);
+}
+.dcim3d-stat-item.has-alert b {
+  color: rgb(var(--error-color));
+}
+.dcim3d-tools {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 6px;
+}
+.dcim3d-tools button {
+  padding: 6px 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 16px;
+  background: var(--surface-bg-color);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.dcim3d-tools button:hover {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.dcim3d-tools button.active {
+  border-color: rgb(var(--primary-color));
+  background: color-mix(in srgb, rgb(var(--primary-color)) 14%, var(--surface-bg-color));
+  color: rgb(var(--primary-color));
+}
+.dcim3d-tools button.motion-toggle.off {
+  color: var(--text-3);
+}
+.dcim3d-info {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  width: 200px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  font-size: 12px;
+}
+.dcim3d-info-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  color: var(--text-1);
+}
+.dcim3d-info-head button {
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 16px;
+  cursor: pointer;
+}
+.dcim3d-info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  color: var(--text-3);
+}
+.dcim3d-info-row b {
+  color: var(--text-2);
+}
+.dcim3d-legend {
+  position: absolute;
+  top: 54px;
+  left: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  color: var(--text-2);
+  font-size: 11px;
+}
+.dcim3d-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.dcim3d-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.heat-low {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 35%, var(--fill-2));
+}
+.heat-mid {
+  background: rgb(var(--primary-color));
+}
+.heat-high {
+  background: rgb(var(--error-color));
+}
+.st-run {
+  background: rgb(var(--success-color));
+}
+.st-fix {
+  background: rgb(var(--warning-color));
+}
+.st-idle {
+  background: rgb(var(--text-3));
+}
+.dcim3d-note {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-color);
+  color: var(--text-3);
+  max-width: 240px;
+  line-height: 1.5;
+}
+.dcim3d-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 176px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--surface-bg-color);
+  color: var(--text-3);
+  font-size: 11px;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .dcim3d-hint,
+  .dcim3d-legend {
+    display: none;
+  }
+}
+
+/* LIVE 条：数值来自前端模拟器，明确标注「演示模拟数据」；呼吸点仅作状态提示。 */
+.dcim3d-live {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  max-width: calc(100% - 300px);
+  padding: 7px 12px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  color: var(--text-3);
+  font-size: 11px;
+  pointer-events: none;
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--success-color));
+  animation: dcim-live-pulse 1.8s ease-in-out infinite;
+}
+.live-word {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgb(var(--success-color));
+}
+.live-clock {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.live-item b {
+  margin-left: 4px;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.live-item.has-alert b {
+  color: rgb(var(--error-color));
+}
+.live-demo {
+  padding: 1px 6px;
+  border: 1px solid var(--line-color);
+  border-radius: 4px;
+  font-size: 10px;
+}
+@keyframes dcim-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+@media (max-width: 900px) {
+  .dcim3d-live {
+    top: 10px;
+    max-width: calc(100% - 24px);
+  }
+  .dcim3d-stat {
+    display: none;
+  }
+  .dcim3d-legend {
+    top: 68px;
+  }
+}
+.dcim3d-sensor-alarm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  border: 1px solid rgb(var(--error-color));
+  border-radius: 10px;
+  background: var(--surface-bg-color);
+  color: rgb(var(--error-color));
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+  box-shadow: 0 2px 8px color-mix(in srgb, rgb(var(--error-color)) 24%, transparent);
+}
+.dcim3d-sensor-info {
+  border-color: rgb(var(--error-color));
+}
+.dcim3d-sensor-info .dcim3d-note {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}

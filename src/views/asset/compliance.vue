@@ -6,6 +6,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import { getCompliancePage, getDueAlerts, getVerifyLogs, uploadCertificate } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { DueAlertVO } from '@/types/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
@@ -17,11 +18,14 @@ import { db } from './demo';
 import { mapComplianceVO, mapVerifyLogVO } from './demo/f0-map';
 import { isBackendMode } from './demo/source';
 import type { ComplianceDevice, VerifyLog } from './demo/f0-types';
+import { ASSET_F0_PERMS } from './perms';
 
 defineOptions({ name: 'AssetCompliance' });
 
 const message = useMessage();
 const dialog = useDialog();
+// 20261220-chenweihua：写操作按钮按 perms.ts 权限码门控，读操作不门控。
+const { hasAuth } = useAuth();
 const activeTab = ref('ledger');
 const modalShow = ref(false);
 const modalMode = ref<'add' | 'edit'>('add');
@@ -200,7 +204,9 @@ async function upload(): Promise<void> {
     desc="计量器具 / 特种设备 / 安全附件三类法定台账；到期前 30 天预警；证书与检定记录可追溯，与资产台账关联但不混入备注。"
   >
     <template #actions>
-      <NButton size="small" type="primary" @click="openAdd">＋ 登记台账</NButton>
+      <NButton v-if="hasAuth(ASSET_F0_PERMS.complianceAdd.code)" size="small" type="primary" @click="openAdd">
+        ＋ 登记台账
+      </NButton>
     </template>
 
     <div class="kpi-grid">
@@ -260,14 +266,14 @@ async function upload(): Promise<void> {
             options: ['有效', '临期', '已过期'].map(v => ({ label: v, value: v }))
           }
         ]"
-        :actions="['view', 'edit']"
+        :actions="hasAuth(ASSET_F0_PERMS.complianceEdit.code) ? ['view', 'edit'] : ['view']"
         :action-labels="{ view: '检定记录', edit: '编辑' }"
         :page-size="10"
         @view="openVerify"
         @edit="openEdit"
       >
         <template #toolbar>
-          <NButton size="small" @click="openAdd">＋ 登记</NButton>
+          <NButton v-if="hasAuth(ASSET_F0_PERMS.complianceAdd.code)" size="small" @click="openAdd">＋ 登记</NButton>
         </template>
       </AsTable>
       <AsTable
@@ -288,7 +294,14 @@ async function upload(): Promise<void> {
         <NDataTable size="small" :bordered="false" :columns="verifyColumns" :data="activeLogs" row-key="id" />
         <NEmpty v-if="!activeLogs.length" description="暂无检定记录" size="small" />
         <template #footer>
-          <NButton size="small" type="primary" @click="openCert(activeDevice!)">上传证书</NButton>
+          <NButton
+            v-if="hasAuth(ASSET_F0_PERMS.complianceVerify.code)"
+            size="small"
+            type="primary"
+            @click="openCert(activeDevice!)"
+          >
+            上传证书
+          </NButton>
         </template>
       </NDrawerContent>
     </NDrawer>
@@ -303,7 +316,9 @@ async function upload(): Promise<void> {
       <template #footer>
         <NSpace justify="end">
           <NButton size="small" @click="certShow = false">取消</NButton>
-          <NButton size="small" type="primary" @click="upload">上传</NButton>
+          <NButton v-if="hasAuth(ASSET_F0_PERMS.complianceVerify.code)" size="small" type="primary" @click="upload">
+            上传
+          </NButton>
         </NSpace>
       </template>
     </NModal>

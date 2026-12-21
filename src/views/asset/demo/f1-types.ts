@@ -11,6 +11,10 @@ export interface Rack {
   locationId: string;
   uTotal: number;
   powerLimitKw: number;
+  weightLimitKg?: number;
+  rowNo?: string;
+  colNo?: number;
+  orientation?: string;
   usedU: number;
   status: '在线' | '离线' | '维护';
   remark: string;
@@ -113,6 +117,11 @@ export interface Metric {
   partsChanged: number;
   startTime: string;
   finishTime: string;
+  /** 以下为演示态扩展的故障分类字段（后台 VO 无此字段时为空，页面按「未分类」展示，不推断） */
+  faultType?: string;
+  cause?: string;
+  maintenanceType?: '故障维修' | '预防维修' | '改善维修';
+  technician?: string;
 }
 
 export interface PmPlan {
@@ -188,6 +197,10 @@ export interface CiRelation {
   status: '有效' | '失效';
 }
 
+export type ChangeKind = '标准变更' | '普通变更' | '紧急变更';
+export type ChangeStatus = '已登记' | '已评估' | '待审批' | '已批准' | '实施中' | '已完成' | '已回滚' | '已驳回';
+export type CabStatus = '未提交' | '待审批' | '已批准' | '已驳回';
+
 export interface Change {
   id: string;
   assetId: string;
@@ -195,5 +208,15 @@ export interface Change {
   changeDesc: string;
   impactLevel: '高' | '中' | '低';
   affectedAssetIds: string;
-  status: '已登记' | '已评估';
+  status: ChangeStatus;
+  changeType?: ChangeKind;
+  changeWindow?: string;
+  riskLevel?: '高' | '中' | '低';
+  implementPlan?: string;
+  rollbackPlan?: string;
+  cabStatus?: CabStatus;
+  approver?: string;
+  approvalNote?: string;
+  approvedAt?: string;
+  completedAt?: string;
 }

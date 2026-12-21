@@ -5,11 +5,13 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { type DataTableColumns, useMessage } from 'naive-ui';
 import { getInventoryLists, getInventoryTaskPage } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { InventoryDiffRowVO, InventoryLocationRowVO } from '@/types/api/asset';
 import { db } from '../demo';
 import { mapInventoryTaskVO } from '../demo/f0-map';
 import { isBackendMode } from '../demo/source';
 import type { InventoryTask } from '../demo/f0-types';
+import { ASSET_F0_PERMS } from '../perms';
 import AsKpi from './AsKpi.vue';
 import AsPanel from './AsPanel.vue';
 import AsTable from './AsTable.vue';
@@ -19,6 +21,9 @@ import { tagCell, toneFrom, twoLineCell } from './cell';
 defineOptions({ name: 'InventoryTaskPanel' });
 
 const message = useMessage();
+// 20261220-chenweihua：差异处理会回写台账，属写操作，按权限隐藏「处理」动作。
+const { hasAuth } = useAuth();
+const canWriteback = computed(() => hasAuth(ASSET_F0_PERMS.inventoryWriteback.code));
 const activeTab = ref('tasks');
 const diffShow = ref(false);
 const activeDiff = ref<{
@@ -223,7 +228,7 @@ function handleDiff(row: any): void {
         :columns="diffColumns"
         :search-keys="['assetNo', 'assetName', 'diffType']"
         search-placeholder="搜索资产 / 差异类型"
-        :actions="['edit']"
+        :actions="canWriteback ? ['edit'] : []"
         :action-labels="{ edit: '处理' }"
         :page-size="10"
         @edit="handleDiff"
@@ -234,7 +239,7 @@ function handleDiff(row: any): void {
         :columns="locationColumns"
         :search-keys="['assetNo', 'assetName', 'planLocation', 'actualLocation']"
         search-placeholder="搜索资产 / 位置"
-        :actions="['edit']"
+        :actions="canWriteback ? ['edit'] : []"
         :action-labels="{ edit: '处理' }"
         :page-size="10"
         @edit="handleDiff"

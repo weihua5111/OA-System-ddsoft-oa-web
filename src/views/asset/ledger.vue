@@ -7,6 +7,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type DataTableColumns, useMessage } from 'naive-ui';
 import { exportAssetInfo, getCategoryAttrs } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import AsAssetCards from './components/AsAssetCards.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
@@ -17,9 +18,12 @@ import { useLedgerRouteFilter } from './composables/use-ledger-route-filter';
 import { assetStatusLabel, assetStatusTone, criticalityLabel, criticalityTone, db, fmtMoney, kpi } from './demo';
 import { BACKEND_BLOCKED_MSG, isBackendMode, mapCategoryAttr } from './demo/source';
 import type { Asset, CategoryAttr } from './demo/types';
+import { ASSET_PERMS } from './perms';
 
 defineOptions({ name: 'AssetLedger' });
 
+// 20261220-chenweihua：导出属敏感操作，按台账导出权限门控。
+const { hasAuth } = useAuth();
 const route = useRoute();
 const router = useRouter();
 const message = useMessage();
@@ -260,7 +264,7 @@ async function exportLedger(): Promise<void> {
         <template #checked>显示价值</template>
         <template #unchecked>脱敏</template>
       </NSwitch>
-      <NButton size="small" @click="exportLedger">导出</NButton>
+      <NButton v-if="hasAuth(ASSET_PERMS.infoExport.code)" size="small" @click="exportLedger">导出</NButton>
       <NButton size="small" type="primary" @click="createShow = true">＋ 建卡入库</NButton>
     </template>
 

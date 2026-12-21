@@ -367,6 +367,7 @@ export function removeBom(id: string): Promise<void> {
   return api<undefined>({ url: `/asset/bom/${id}`, method: 'delete' });
 }
 
-// F0/F1 接口单独成文件守住行数上限；统一从 asset.ts 再导出，调用方仍只 import 一个模块。
+// F0/F1/DCIM 接口单独成文件守住行数上限；统一从 asset.ts 再导出，调用方仍只 import 一个模块。
 export * from './asset-f0';
 export * from './asset-f1';
+export * from './asset-dcim';

@@ -292,6 +292,8 @@ declare module "@elegant-router/types" {
     "app-download": "/app-download";
     "app-special": "/app-special";
     "app-update": "/app-update";
+    "asset": "/asset";
+    "asset_dcim": "/asset/dcim";
     "avue-config": "/avue-config";
     "avue-config-list": "/avue-config-list";
     "avue-config-preview": "/avue-config-preview";
@@ -1135,6 +1137,7 @@ declare module "@elegant-router/types" {
     | "app-download"
     | "app-special"
     | "app-update"
+    | "asset"
     | "avue-config"
     | "avue-config-list"
     | "avue-config-preview"
@@ -1496,6 +1499,7 @@ declare module "@elegant-router/types" {
     | "system_system_temp_migrate_tenant-package"
     | "system_system_temp_migrate_tenant"
     | "system_system_temp_migrate_user"
+    | "asset_dcim"
     | "avue-config-list"
     | "avue-config-preview"
     | "avue-config"

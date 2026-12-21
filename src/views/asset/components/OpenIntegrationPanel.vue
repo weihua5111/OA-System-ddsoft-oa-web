@@ -14,11 +14,13 @@ import {
   setApiKeyStatus,
   setWebhookStatus
 } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import type { ApiKeySaveDTO, WebhookSaveDTO } from '@/types/api/asset';
 import { db } from '../demo';
 import { mapApiKeyVO, mapOpenApiLogVO, mapWebhookVO } from '../demo/f0-map';
 import { blockDemoWrite, isBackendMode } from '../demo/source';
 import type { ApiKey, OpenApiLog, Webhook } from '../demo/f0-types';
+import { ASSET_F0_PERMS } from '../perms';
 import { tagCell, toneFrom } from './cell';
 import AsTable from './AsTable.vue';
 
@@ -26,6 +28,17 @@ defineOptions({ name: 'OpenIntegrationPanel' });
 
 const message = useMessage();
 const dialog = useDialog();
+// 20261220-chenweihua：新建/启停/删除分属不同权限码，按权限隐藏对应按钮与行动作。
+const { hasAuth } = useAuth();
+const canAdd = computed(() => hasAuth(ASSET_F0_PERMS.openApiAdd.code));
+const canEdit = computed(() => hasAuth(ASSET_F0_PERMS.openApiEdit.code));
+const canRemove = computed(() => hasAuth(ASSET_F0_PERMS.openApiRemove.code));
+const keyActions = computed<('view' | 'edit')[]>(() => {
+  const list: ('view' | 'edit')[] = [];
+  if (canEdit.value) list.push('edit');
+  if (canRemove.value) list.push('view');
+  return list;
+});
 const activeTab = ref('key');
 const keyShow = ref(false);
 const webhookShow = ref(false);
@@ -287,14 +300,14 @@ function blocked(): void {
     <div v-if="activeTab === 'key'" class="integration-block">
       <div class="integration-bar">
         <span class="integration-hint">对外 REST API 使用 API Key 鉴权；无 Key 或 Key 被禁用均返回 401。</span>
-        <NButton size="small" type="primary" @click="keyShow = true">＋ 新建 Key</NButton>
+        <NButton v-if="canAdd" size="small" type="primary" @click="keyShow = true">＋ 新建 Key</NButton>
       </div>
       <AsTable
         :rows="keyRows"
         :columns="keyColumns"
         :search-keys="['appName', 'keyName', 'keyPrefix', 'scopes']"
         search-placeholder="搜索应用 / Key / 权限"
-        :actions="['edit', 'view']"
+        :actions="keyActions"
         :action-labels="{ edit: '状态', view: '删除' }"
         :page-size="10"
         @edit="toggleKey"
@@ -307,14 +320,14 @@ function blocked(): void {
         <span class="integration-hint">
           事件发生后异步推送到订阅地址；推送失败按指数退避重试，成功率按近 7 日统计。
         </span>
-        <NButton size="small" type="primary" @click="webhookShow = true">＋ 新建订阅</NButton>
+        <NButton v-if="canAdd" size="small" type="primary" @click="webhookShow = true">＋ 新建订阅</NButton>
       </div>
       <AsTable
         :rows="webhookRows"
         :columns="webhookColumns"
         :search-keys="['name', 'url', 'events']"
         search-placeholder="搜索名称 / 地址 / 事件"
-        :actions="['edit']"
+        :actions="canEdit ? ['edit'] : []"
         :action-labels="{ edit: '启停' }"
         :page-size="10"
         @edit="toggleWebhook"

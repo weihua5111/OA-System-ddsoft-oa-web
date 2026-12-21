@@ -9,6 +9,9 @@ import * as echarts from '@/utils/echarts';
 
 const props = withDefaults(defineProps<{ option: EChartsOption; height?: number }>(), { height: 240 });
 
+// 20261220-chenweihua：图表点击下钻（R-KPI-012），由页面决定跳到哪里，容器不关心业务。
+const emit = defineEmits<{ chartClick: [params: unknown] }>();
+
 const el = ref<HTMLDivElement | null>(null);
 const themeStore = useThemeStore();
 let chart: echarts.ECharts | null = null;
@@ -22,6 +25,7 @@ function render(): void {
 onMounted(() => {
   if (!el.value) return;
   chart = echarts.init(el.value);
+  chart.on('click', params => emit('chartClick', params));
   render();
   observer = new ResizeObserver(() => {
     chart?.resize();

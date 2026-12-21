@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// F1-IDC：机柜 U 位 / IPAM / 端口线缆 / 拓扑四页签。拓扑画布自研 SVG 渲染与拖拽，不引入第三方图库。
-// 依赖：AsPage/AsKpi/AsPanel/AsTable、demo/index、demo/f1-map、demo/source、service/api/asset、cell、各弹框。
-// 被依赖：路由 /asset/idc。
-// 约束：删除/释放 U 位/删连线均二次确认；后台态失败只置空，绝不拿演示种子冒充后台数据。
-import { computed, h, onMounted, reactive, ref, watch } from 'vue';
-import { type DataTableColumns, NButton, useDialog, useMessage } from 'naive-ui';
+// F1-IDC：四页签编排与双态数据桥接，领域视图由 RackElevation/IpMatrix/PortPanel/TopoCanvas 承担。
+// 依赖：AsPage/AsKpi/各领域组件、demo 映射、API、弹框组件。被依赖：路由 /asset/idc。
+// 约束：后台态失败一律置空；删除/释放/删连线二次确认；表格下沉为次要视图。
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NButton, useDialog, useMessage } from 'naive-ui';
 import {
   getCablePage,
   getIpPage,
@@ -24,17 +23,17 @@ import {
 } from '@/service/api/asset';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
-import AsPanel from './components/AsPanel.vue';
-import AsTable from './components/AsTable.vue';
 import CableModal from './components/CableModal.vue';
+import IpMatrix from './components/IpMatrix.vue';
 import IpModal from './components/IpModal.vue';
 import PortModal from './components/PortModal.vue';
+import PortPanel from './components/PortPanel.vue';
+import RackElevation from './components/RackElevation.vue';
 import RackModal from './components/RackModal.vue';
 import RackUnitModal from './components/RackUnitModal.vue';
 import SubnetModal from './components/SubnetModal.vue';
 import TopoCanvas from './components/TopoCanvas.vue';
 import TopoEdgeModal from './components/TopoEdgeModal.vue';
-import { type TagTone, numCell, tagCell, toneFrom, twoLineCell } from './components/cell';
 import { db } from './demo';
 import {
   mapCableVO,
@@ -48,13 +47,10 @@ import {
 } from './demo/f1-map';
 import { isBackendMode } from './demo/source';
 import type { Cable, Ip, Port, Rack, RackUnit, Subnet, TopoEdge, TopoNode } from './demo/f1-types';
-
 defineOptions({ name: 'AssetIdc' });
-
 const message = useMessage();
 const dialog = useDialog();
 const activeTab = ref('rack');
-
 const backendRacks = ref<Rack[]>([]);
 const backendUnits = ref<RackUnit[]>([]);
 const backendSubnets = ref<Subnet[]>([]);
@@ -63,7 +59,7 @@ const backendPorts = ref<Port[]>([]);
 const backendCables = ref<Cable[]>([]);
 const backendNodes = ref<TopoNode[]>([]);
 const backendEdges = ref<TopoEdge[]>([]);
-
+// 演示态直接读 db，后台态只读接口回填；失败置空，绝不拿种子冒充后台数据
 const rackRows = computed(() => (isBackendMode() ? backendRacks.value : db.racks));
 const subnetRows = computed(() => (isBackendMode() ? backendSubnets.value : db.subnets));
 const ipRows = computed(() => (isBackendMode() ? backendIps.value : db.ips));
@@ -71,17 +67,16 @@ const portRows = computed(() => (isBackendMode() ? backendPorts.value : db.ports
 const cableRows = computed(() => (isBackendMode() ? backendCables.value : db.cables));
 const nodes = computed(() => (isBackendMode() ? backendNodes.value : db.topoNodes));
 const edges = computed(() => (isBackendMode() ? backendEdges.value : db.topoEdges));
-
+type Mode = 'add' | 'edit';
 const editor = reactive({
-  rack: { show: false, mode: 'add' as 'add' | 'edit', row: null as Rack | null },
+  rack: { show: false, mode: 'add' as Mode, row: null as Rack | null },
   unit: { show: false, rackId: '' },
-  subnet: { show: false, mode: 'add' as 'add' | 'edit', row: null as Subnet | null },
-  ip: { show: false, mode: 'add' as 'add' | 'edit', row: null as Ip | null },
-  port: { show: false, mode: 'add' as 'add' | 'edit', row: null as Port | null },
-  cable: { show: false, mode: 'add' as 'add' | 'edit', row: null as Cable | null },
+  subnet: { show: false, mode: 'add' as Mode, row: null as Subnet | null },
+  ip: { show: false, mode: 'add' as Mode, row: null as Ip | null },
+  port: { show: false, mode: 'add' as Mode, row: null as Port | null },
+  cable: { show: false, mode: 'add' as Mode, row: null as Cable | null },
   edge: { show: false }
 });
-
 async function loadAll(): Promise<void> {
   if (!isBackendMode()) return;
   const [racks, subnets, ips, ports, cables, topo] = await Promise.allSettled([
@@ -99,68 +94,38 @@ async function loadAll(): Promise<void> {
   backendCables.value = cables.status === 'fulfilled' ? cables.value.rows.map(mapCableVO) : [];
   backendNodes.value = topo.status === 'fulfilled' ? (topo.value.nodes ?? []).map(mapTopoNodeVO) : [];
   backendEdges.value = topo.status === 'fulfilled' ? (topo.value.edges ?? []).map(mapTopoEdgeVO) : [];
+  // U 位明细依赖机柜列表，逐柜拉取；单柜失败不影响其它机柜
+  const results = await Promise.allSettled(backendRacks.value.map(rack => getRackUnits(rack.id)));
+  backendUnits.value = results.flatMap(result =>
+    result.status === 'fulfilled' ? result.value.map(mapRackUnitVO) : []
+  );
 }
-
 onMounted(loadAll);
 watch(isBackendMode, loadAll);
-
-const activeRack = ref<Rack | null>(null);
-const unitShow = ref(false);
-const unitRows = computed(() =>
-  isBackendMode() ? backendUnits.value : db.rackUnits.filter(u => u.rackId === activeRack.value?.id)
-);
-
-async function openUnits(row: Rack): Promise<void> {
-  activeRack.value = row;
-  if (isBackendMode()) {
-    try {
-      backendUnits.value = (await getRackUnits(row.id)).map(mapRackUnitVO);
-    } catch {
-      backendUnits.value = [];
-    }
-  }
-  unitShow.value = true;
+function open(key: 'rack' | 'subnet' | 'ip' | 'port' | 'cable', mode: Mode, row?: unknown): void {
+  const target = editor[key] as { show: boolean; mode: Mode; row: unknown };
+  Object.assign(target, { show: true, mode, row: row ?? null });
 }
-
-function openRack(mode: 'add' | 'edit', row?: Rack): void {
-  editor.rack.mode = mode;
-  editor.rack.row = row ?? null;
-  editor.rack.show = true;
-}
-function openSubnet(mode: 'add' | 'edit', row?: Subnet): void {
-  editor.subnet.mode = mode;
-  editor.subnet.row = row ?? null;
-  editor.subnet.show = true;
-}
-function openIp(mode: 'add' | 'edit', row?: Ip): void {
-  editor.ip.mode = mode;
-  editor.ip.row = row ?? null;
-  editor.ip.show = true;
-}
-function openPort(mode: 'add' | 'edit', row?: Port): void {
-  editor.port.mode = mode;
-  editor.port.row = row ?? null;
-  editor.port.show = true;
-}
-function openCable(mode: 'add' | 'edit', row?: Cable): void {
-  editor.cable.mode = mode;
-  editor.cable.row = row ?? null;
-  editor.cable.show = true;
-}
-
 function addCurrent(): void {
-  if (activeTab.value === 'rack') openRack('add');
-  else if (activeTab.value === 'subnet') openSubnet('add');
-  else if (activeTab.value === 'ip') openIp('add');
-  else if (activeTab.value === 'port') openPort('add');
-  else if (activeTab.value === 'cable') openCable('add');
+  if (activeTab.value === 'rack') open('rack', 'add');
+  else if (activeTab.value === 'subnet') open('subnet', 'add');
+  else if (activeTab.value === 'port') open('port', 'add');
   else editor.edge.show = true;
 }
-
-async function reloadUnits(): Promise<void> {
-  if (activeRack.value) await openUnits(activeRack.value);
+const allocateUnit = (rackId: string): void => {
+  editor.unit.rackId = rackId;
+  editor.unit.show = true;
+};
+type DeleteKind = 'rack' | 'subnet' | 'ip' | 'port' | 'cable' | 'edge';
+const DEMO = { rack: db.racks, subnet: db.subnets, ip: db.ips, port: db.ports, cable: db.cables, edge: db.topoEdges };
+async function callRemove(kind: DeleteKind, id: string): Promise<void> {
+  if (kind === 'rack') await removeRack(id);
+  else if (kind === 'subnet') await removeSubnet(id);
+  else if (kind === 'ip') await removeIp(id);
+  else if (kind === 'port') await removePort(id);
+  else if (kind === 'cable') await removeCable(id);
+  else await removeTopoEdge(id);
 }
-
 function confirmDelete(name: string, action: () => Promise<void>): void {
   dialog.warning({
     title: '删除确认',
@@ -170,202 +135,45 @@ function confirmDelete(name: string, action: () => Promise<void>): void {
     onPositiveClick: action
   });
 }
-
-function applyDemoDelete(list: { id: string }[], id: string): void {
-  const index = list.findIndex(row => row.id === id);
-  if (index >= 0) list.splice(index, 1);
-}
-
-type DeleteKind = 'rack' | 'subnet' | 'ip' | 'port' | 'cable' | 'edge';
-const DELETE_LABEL: Record<DeleteKind, string> = {
-  rack: '机柜',
-  subnet: '网段',
-  ip: 'IP',
-  port: '端口',
-  cable: '线缆',
-  edge: '连线'
-};
-
-function demoList(kind: DeleteKind): { id: string }[] {
-  if (kind === 'rack') return db.racks;
-  if (kind === 'subnet') return db.subnets;
-  if (kind === 'ip') return db.ips;
-  if (kind === 'port') return db.ports;
-  if (kind === 'cable') return db.cables;
-  return db.topoEdges;
-}
-
-async function callRemove(kind: DeleteKind, id: string): Promise<void> {
-  if (kind === 'rack') await removeRack(id);
-  else if (kind === 'subnet') await removeSubnet(id);
-  else if (kind === 'ip') await removeIp(id);
-  else if (kind === 'port') await removePort(id);
-  else if (kind === 'cable') await removeCable(id);
-  else await removeTopoEdge(id);
-}
-
 function removeRow(kind: DeleteKind, id: string, name: string): void {
   confirmDelete(name, async () => {
-    if (isBackendMode()) {
-      try {
-        await callRemove(kind, id);
-      } catch {
-        return;
+    try {
+      if (isBackendMode()) await callRemove(kind, id);
+      else {
+        const list = DEMO[kind];
+        const index = list.findIndex(row => row.id === id);
+        if (index >= 0) list.splice(index, 1);
       }
-    } else {
-      applyDemoDelete(demoList(kind), id);
+    } catch {
+      return;
     }
     const scope = isBackendMode() ? '已同步后台' : '演示数据仅存于当前会话';
-    message.success(`${DELETE_LABEL[kind]}已删除（${scope}）`);
+    message.success(`${name} 已删除（${scope}）`);
     await loadAll();
   });
 }
-
-function deleteRack(row: Rack): void {
-  removeRow('rack', row.id, row.rackName);
-}
-function deleteSubnet(row: Subnet): void {
-  removeRow('subnet', row.id, row.subnetName);
-}
-function deleteIp(row: Ip): void {
-  removeRow('ip', row.id, row.ip);
-}
-function deletePort(row: Port): void {
-  removeRow('port', row.id, `${row.assetId} · ${row.portName}`);
-}
-function deleteCable(row: Cable): void {
-  removeRow('cable', row.id, `${row.fromPortId} → ${row.toPortId}`);
-}
 function releaseUnit(row: RackUnit): void {
   confirmDelete(`${row.deviceName} 占用的 U${row.uStart}-${row.uStart + row.uCount - 1}`, async () => {
-    if (isBackendMode()) {
-      try {
-        await removeRackUnit(row.id);
-      } catch {
-        return;
+    try {
+      if (isBackendMode()) await removeRackUnit(row.id);
+      else {
+        const index = db.rackUnits.findIndex(unit => unit.id === row.id);
+        if (index >= 0) db.rackUnits.splice(index, 1);
+        const rack = db.racks.find(item => item.id === row.rackId);
+        if (rack) rack.usedU = Math.max(0, rack.usedU - row.uCount);
       }
-    } else {
-      applyDemoDelete(db.rackUnits, row.id);
-      const rack = db.racks.find(r => r.id === row.rackId);
-      if (rack) rack.usedU = Math.max(0, rack.usedU - row.uCount);
+    } catch {
+      return;
     }
     message.success(isBackendMode() ? 'U 位已释放（已同步后台）' : 'U 位已释放（演示数据仅存于当前会话）');
-    await reloadUnits();
+    await loadAll();
   });
 }
-function deleteEdge(row: TopoEdge): void {
-  removeRow('edge', row.id, `${row.fromAssetId} → ${row.toAssetId}`);
-}
-
-const stateTone: Record<string, TagTone> = {
-  在线: 'success',
-  离线: 'default',
-  维护: 'warning',
-  启用: 'success',
-  停用: 'default',
-  空闲: 'default',
-  已用: 'success',
-  预留: 'info',
-  冲突: 'error',
-  已连接: 'success',
-  故障: 'error',
-  在用: 'success',
-  闲置: 'default',
-  已占用: 'info'
-};
-
-const rackColumns: DataTableColumns<Rack> = [
-  { title: '机柜', key: 'rackCode', width: 190, render: (r: Rack) => twoLineCell(r.rackName, r.rackCode) },
-  { title: '位置', key: 'locationId', width: 130 },
-  {
-    title: 'U 位使用',
-    key: 'usedU',
-    width: 110,
-    render: (r: Rack) => numCell(`${r.usedU}/${r.uTotal}`)
-  },
-  { title: '功率上限', key: 'powerLimitKw', width: 100, render: (r: Rack) => `${r.powerLimitKw} kW` },
-  { title: '状态', key: 'status', width: 90, render: (r: Rack) => tagCell(r.status, toneFrom(stateTone, r.status)) },
-  {
-    title: '',
-    key: '__units',
-    width: 64,
-    render: (r: Rack) =>
-      h(NButton, { size: 'tiny', text: true, type: 'primary', onClick: () => openUnits(r) }, { default: () => 'U 位' })
-  }
-];
-const unitColumns: DataTableColumns<RackUnit> = [
-  {
-    title: 'U 位区间',
-    key: 'uStart',
-    width: 120,
-    render: (r: RackUnit) => `U${r.uStart} - U${r.uStart + r.uCount - 1}`
-  },
-  { title: '设备', key: 'deviceName', minWidth: 180 },
-  { title: '资产 ID', key: 'assetId', width: 170 },
-  {
-    title: '状态',
-    key: 'status',
-    width: 90,
-    render: (r: RackUnit) => tagCell(r.status, toneFrom(stateTone, r.status))
-  },
-  {
-    title: '操作',
-    key: '__release',
-    width: 72,
-    render: (r: RackUnit) =>
-      h(
-        NButton,
-        { size: 'tiny', text: true, type: 'primary', onClick: () => releaseUnit(r) },
-        { default: () => '释放' }
-      )
-  }
-];
-const subnetColumns: DataTableColumns<Subnet> = [
-  { title: '网段', key: 'subnetCidr', width: 190, render: (r: Subnet) => twoLineCell(r.subnetCidr, r.subnetName) },
-  { title: '网关', key: 'gateway', width: 140 },
-  { title: 'VLAN', key: 'vlanId', width: 80, render: (r: Subnet) => numCell(r.vlanId) },
-  { title: '版本', key: 'ipVersion', width: 80 },
-  { title: '状态', key: 'status', width: 90, render: (r: Subnet) => tagCell(r.status, toneFrom(stateTone, r.status)) }
-];
-const ipColumns: DataTableColumns<Ip> = [
-  { title: 'IP 地址', key: 'ip', width: 140, render: (r: Ip) => numCell(r.ip) },
-  { title: '网段 ID', key: 'subnetId', width: 90 },
-  { title: 'MAC', key: 'mac', width: 160 },
-  {
-    title: '绑定',
-    key: 'bindAssetId',
-    width: 190,
-    render: (r: Ip) => `${r.bindAssetId || '—'} ${r.bindPort ? `/ ${r.bindPort}` : ''}`
-  },
-  {
-    title: '主 IP',
-    key: 'isPrimary',
-    width: 80,
-    render: (r: Ip) => tagCell(r.isPrimary ? '主' : '备', r.isPrimary ? 'info' : 'default')
-  },
-  { title: '状态', key: 'status', width: 90, render: (r: Ip) => tagCell(r.status, toneFrom(stateTone, r.status)) }
-];
-const portColumns: DataTableColumns<Port> = [
-  { title: '资产 ID', key: 'assetId', width: 170 },
-  { title: '端口名', key: 'portName', width: 100 },
-  { title: '类型', key: 'portType', width: 90 },
-  { title: '速率', key: 'speed', width: 80 },
-  { title: 'MAC', key: 'mac', width: 160 },
-  { title: '状态', key: 'status', width: 90, render: (r: Port) => tagCell(r.status, toneFrom(stateTone, r.status)) }
-];
-const cableColumns: DataTableColumns<Cable> = [
-  { title: '连接', key: 'fromPortId', width: 180, render: (r: Cable) => `${r.fromPortId} → ${r.toPortId}` },
-  { title: '类型', key: 'cableType', width: 100 },
-  { title: '长度', key: 'lengthM', width: 90, render: (r: Cable) => `${r.lengthM} m` },
-  { title: '状态', key: 'status', width: 90, render: (r: Cable) => tagCell(r.status, toneFrom(stateTone, r.status)) }
-];
-const totalU = computed(() => rackRows.value.reduce((sum, r) => sum + r.uTotal, 0));
-const usedU = computed(() => rackRows.value.reduce((sum, r) => sum + r.usedU, 0));
-const conflictIps = computed(() => ipRows.value.filter(i => i.status === '冲突').length);
-const usedCables = computed(() => cableRows.value.filter(c => c.status === '在用').length);
-
-/* 画布拖拽只在松手时落库，避免拖动过程反复打接口 */
 async function onNodeSave(node: TopoNode): Promise<void> {
+  const target = isBackendMode()
+    ? backendNodes.value.find(n => n.id === node.id)
+    : db.topoNodes.find(n => n.id === node.id);
+  if (target) Object.assign(target, { posX: node.posX, posY: node.posY });
   if (!isBackendMode()) {
     message.success('节点坐标已保存（演示数据仅存于当前会话）');
     return;
@@ -382,17 +190,20 @@ async function onNodeSave(node: TopoNode): Promise<void> {
     // 请求层已原样弹出后端错误
   }
 }
+const totalU = computed(() => rackRows.value.reduce((sum, rack) => sum + rack.uTotal, 0));
+const usedU = computed(() => rackRows.value.reduce((sum, rack) => sum + rack.usedU, 0));
+const conflictIps = computed(() => ipRows.value.filter(ip => ip.status === '冲突').length);
+const usedCables = computed(() => cableRows.value.filter(cable => cable.status === '在用').length);
 </script>
 
 <template>
   <AsPage
     title="IDC 机房资产"
-    desc="机柜 U 位占用校验 / IPAM 网段与地址 / 端口线缆台账 / 自研拓扑画布；拓扑坐标持久化在应用层，删除资产不级联删边。"
+    desc="机柜 U 位立面 / IPAM 地址矩阵 / 设备端口面板 / 分层网络拓扑；领域视图为主，台账表格下沉为次要视图。"
   >
     <template #actions>
       <NButton size="small" type="primary" @click="addCurrent">＋ 新增</NButton>
     </template>
-
     <div class="kpi-grid">
       <AsKpi label="机柜总数" :value="rackRows.length" sub="在册机柜" icon="mdi:server-rack" tone="primary" />
       <AsKpi
@@ -406,126 +217,57 @@ async function onNodeSave(node: TopoNode): Promise<void> {
       <AsKpi label="IP 冲突" :value="conflictIps" sub="同网段重复地址" icon="mdi:ip-network" tone="danger" />
       <AsKpi label="在用线缆" :value="usedCables" sub="已连接端口链路" icon="mdi:cable-data" tone="success" />
     </div>
-
-    <AsPanel
-      title="IDC 三赛道数据"
-      :extra="`机柜 ${rackRows.length} · 网段 ${subnetRows.length} · IP ${ipRows.length} · 端口 ${portRows.length} · 线缆 ${cableRows.length}`"
-    >
-      <NTabs v-model:value="activeTab" type="line" size="small">
-        <NTabPane name="rack" tab="机柜 U 位">
-          <AsTable
-            :rows="rackRows"
-            :columns="rackColumns"
-            :search-keys="['rackCode', 'rackName', 'locationId']"
-            search-placeholder="搜索机柜 / 位置"
-            :filters="[
-              { key: 'status', label: '状态', options: ['在线', '离线', '维护'].map(v => ({ label: v, value: v })) }
-            ]"
-            :actions="['view', 'edit']"
-            :action-labels="{ view: '编辑', edit: '删除' }"
-            :page-size="10"
-            @view="openRack('edit', $event)"
-            @edit="deleteRack"
-          >
-            <template #toolbar>
-              <NButton size="small" @click="openRack('add')">＋ 机柜</NButton>
-            </template>
-          </AsTable>
-        </NTabPane>
-
-        <NTabPane name="subnet" tab="IPAM 网段">
-          <AsTable
-            :rows="subnetRows"
-            :columns="subnetColumns"
-            :search-keys="['subnetCidr', 'subnetName', 'gateway']"
-            search-placeholder="搜索网段 / 网关"
-            :actions="['view', 'edit']"
-            :action-labels="{ view: '编辑', edit: '删除' }"
-            :page-size="10"
-            @view="openSubnet('edit', $event)"
-            @edit="deleteSubnet"
-          >
-            <template #toolbar>
-              <NButton size="small" @click="openSubnet('add')">＋ 网段</NButton>
-            </template>
-          </AsTable>
-          <div class="sub-section">IP 地址台账</div>
-          <AsTable
-            :rows="ipRows"
-            :columns="ipColumns"
-            :search-keys="['ip', 'mac', 'bindAssetId']"
-            search-placeholder="搜索 IP / MAC / 资产"
-            :filters="[
-              {
-                key: 'status',
-                label: '状态',
-                options: ['空闲', '已用', '预留', '冲突'].map(v => ({ label: v, value: v }))
-              }
-            ]"
-            :actions="['view', 'edit']"
-            :action-labels="{ view: '编辑', edit: '删除' }"
-            :page-size="10"
-            @view="openIp('edit', $event)"
-            @edit="deleteIp"
-          >
-            <template #toolbar>
-              <NButton size="small" @click="openIp('add')">＋ IP</NButton>
-            </template>
-          </AsTable>
-        </NTabPane>
-
-        <NTabPane name="port" tab="端口线缆">
-          <AsTable
-            :rows="portRows"
-            :columns="portColumns"
-            :search-keys="['assetId', 'portName', 'mac']"
-            search-placeholder="搜索资产 / 端口 / MAC"
-            :actions="['view', 'edit']"
-            :action-labels="{ view: '编辑', edit: '删除' }"
-            :page-size="10"
-            @view="openPort('edit', $event)"
-            @edit="deletePort"
-          >
-            <template #toolbar>
-              <NButton size="small" @click="openPort('add')">＋ 端口</NButton>
-            </template>
-          </AsTable>
-          <div class="sub-section">线缆台账</div>
-          <AsTable
-            :rows="cableRows"
-            :columns="cableColumns"
-            :search-keys="['fromPortId', 'toPortId', 'cableType']"
-            search-placeholder="搜索端口 / 线缆类型"
-            :actions="['view', 'edit']"
-            :action-labels="{ view: '编辑', edit: '删除' }"
-            :page-size="10"
-            @view="openCable('edit', $event)"
-            @edit="deleteCable"
-          >
-            <template #toolbar>
-              <NButton size="small" @click="openCable('add')">＋ 线缆</NButton>
-            </template>
-          </AsTable>
-        </NTabPane>
-
-        <NTabPane name="topo" tab="网络拓扑">
-          <TopoCanvas
-            :nodes="nodes"
-            :edges="edges"
-            @add="editor.edge.show = true"
-            @save-node="onNodeSave"
-            @delete-edge="deleteEdge"
-          />
-        </NTabPane>
-      </NTabs>
-    </AsPanel>
-
+    <NTabs v-model:value="activeTab" type="line" size="small" class="idc-tabs">
+      <NTabPane name="rack" tab="机柜 U 位">
+        <RackElevation
+          :racks="rackRows"
+          :units="isBackendMode() ? backendUnits : db.rackUnits"
+          @allocate="allocateUnit"
+          @release="releaseUnit"
+          @edit-rack="open('rack', 'edit', $event)"
+          @delete-rack="removeRow('rack', $event.id, $event.rackName)"
+        />
+      </NTabPane>
+      <NTabPane name="subnet" tab="IPAM 网段">
+        <IpMatrix
+          :subnets="subnetRows"
+          :ips="ipRows"
+          @add-subnet="open('subnet', 'add')"
+          @edit-subnet="open('subnet', 'edit', $event)"
+          @delete-subnet="removeRow('subnet', $event.id, $event.subnetName)"
+          @add-ip="open('ip', 'add')"
+          @edit-ip="open('ip', 'edit', $event)"
+          @delete-ip="removeRow('ip', $event.id, $event.ip)"
+        />
+      </NTabPane>
+      <NTabPane name="port" tab="端口线缆">
+        <PortPanel
+          :ports="portRows"
+          :cables="cableRows"
+          @add-port="open('port', 'add')"
+          @edit-port="open('port', 'edit', $event)"
+          @delete-port="removeRow('port', $event.id, `${$event.assetId} · ${$event.portName}`)"
+          @add-cable="open('cable', 'add')"
+          @edit-cable="open('cable', 'edit', $event)"
+          @delete-cable="removeRow('cable', $event.id, `${$event.fromPortId} → ${$event.toPortId}`)"
+        />
+      </NTabPane>
+      <NTabPane name="topo" tab="网络拓扑">
+        <TopoCanvas
+          :nodes="nodes"
+          :edges="edges"
+          @add="editor.edge.show = true"
+          @save-node="onNodeSave"
+          @delete-edge="removeRow('edge', $event.id, `${$event.fromAssetId} → ${$event.toAssetId}`)"
+        />
+      </NTabPane>
+    </NTabs>
     <RackModal v-model:show="editor.rack.show" :mode="editor.rack.mode" :record="editor.rack.row" @saved="loadAll" />
     <RackUnitModal
       v-model:show="editor.unit.show"
       :racks="rackRows"
       :default-rack-id="editor.unit.rackId"
-      @saved="reloadUnits"
+      @saved="loadAll"
     />
     <SubnetModal
       v-model:show="editor.subnet.show"
@@ -549,41 +291,12 @@ async function onNodeSave(node: TopoNode): Promise<void> {
       @saved="loadAll"
     />
     <TopoEdgeModal v-model:show="editor.edge.show" :nodes="nodes" @saved="loadAll" />
-
-    <NDrawer v-model:show="unitShow" :width="620" placement="right">
-      <NDrawerContent :title="`U 位占用 · ${activeRack?.rackName ?? ''}`" closable>
-        <NDataTable size="small" :bordered="false" :columns="unitColumns" :data="unitRows" row-key="id" />
-        <NEmpty v-if="!unitRows.length" description="该机柜暂无 U 位占用" size="small" />
-        <template #footer>
-          <NSpace>
-            <NButton
-              size="small"
-              type="primary"
-              @click="
-                editor.unit.rackId = activeRack?.id ?? '';
-                editor.unit.show = true;
-              "
-            >
-              ＋ 占用 U 位
-            </NButton>
-            <NButton size="small" @click="openRack('edit', activeRack!)">编辑机柜</NButton>
-          </NSpace>
-        </template>
-      </NDrawerContent>
-    </NDrawer>
   </AsPage>
 </template>
 
+<!-- prettier-ignore -->
 <style scoped>
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-.sub-section {
-  margin: 16px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+/* 页签内容区的面板/栅格统一垂直间距，避免上下面板贴在一起 */
+.idc-tabs :deep(.n-tab-pane) { display: flex; flex-direction: column; gap: 16px; }
 </style>

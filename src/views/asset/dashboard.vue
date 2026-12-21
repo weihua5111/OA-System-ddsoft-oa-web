@@ -1,182 +1,137 @@
 <script setup lang="ts">
-// 20261219-chenweihua：资产工作台（行动优先：左 2fr 图表 + 右 1fr 待办与动态）。
-// 依赖：AsPage/AsKpi/AsPanel/AsChart、demo/index、demo/mode、components/chart-theme、vue-router。
+// 20261220-chenweihua：资产工作台支持演示/后台双数据源：演示开关打开时用本地种子按同口径汇总，关闭后走后端 /asset/dashboard/summary。
+// 依赖：AsPage/AsKpi/AsPanel/AsChart、chart-theme、@/service/api/asset-dashboard、./demo/mode、./composables/use-dashboard-demo、vue-router。
 // 被依赖：路由 /asset/dashboard。
-// 约束：KPI 一排 4 张且副指标可核对；后台态无指标聚合接口，展示空态而不拿台账分页推算全量指标。
-import { computed } from 'vue';
+// 约束：口径见需求规格书 07 册；每个指标标注口径与数据截至时间（R-KPI-002）；卡片与图表点击必须能下钻到明细（R-KPI-003/012）。
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import type { EChartsOption } from 'echarts';
+import { getAssetDashboardSummary } from '@/service/api/asset-dashboard';
+import type { AssetDashboardSummary } from '@/types/api/asset-dashboard';
 import AsChart from './components/AsChart.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
-import {
-  CHART_GRID,
-  baseTooltip,
-  categoryAxis,
-  seriesColors,
-  useChartColors,
-  valueAxis
-} from './components/chart-theme';
-import { categoryDistribution, db, depTrend, fmtMoney, fmtPct, fmtWan, kpi, statusDistribution } from './demo';
+import { useDashboardCharts } from './composables/use-dashboard-charts';
+import { buildDemoDashboardSummary } from './composables/use-dashboard-demo';
 import { demoMode } from './demo/mode';
-import { statusColor } from './demo/theme';
 
 defineOptions({ name: 'AssetDashboard' });
 
 const router = useRouter();
-const colors = useChartColors();
 
-/* ------------------------------ KPI ------------------------------ */
+const loading = ref(false);
+const errorMessage = ref('');
+const data = ref<AssetDashboardSummary | null>(null);
+const { depOption, depExtra, statusOption, categoryOption } = useDashboardCharts(data);
 
-const kpis = computed(() => [
-  {
-    label: '资产总数',
-    value: kpi.assetTotal.value,
-    sub: `固定资产 ${kpi.fixedAssetCount.value} 件 · 终态 ${kpi.finalCount.value} 件`,
-    icon: 'mdi:cube-outline',
-    tone: 'primary' as const,
-    to: '/asset/ledger'
-  },
-  {
-    label: '资产原值',
-    value: fmtWan(kpi.originalValue.value),
-    sub: `净值 ${fmtWan(kpi.netValue.value)} · 净值率 ${fmtPct(kpi.netValueRate.value)}`,
-    icon: 'mdi:cash-multiple',
-    tone: 'default' as const,
-    to: '/asset/finance'
-  },
-  {
-    label: '闲置率',
-    value: fmtPct(kpi.idleRate.value),
-    sub: `闲置 ${kpi.idleCount.value} 件 · 长期闲置 ${kpi.longIdleCount.value} 件`,
-    icon: 'mdi:package-variant-closed',
-    tone: 'warning' as const,
-    to: '/asset/ledger?useStatus=闲置'
-  },
-  {
-    label: '待处理预警',
-    value: kpi.alertPending.value,
-    sub: `紧急/严重 ${kpi.alertCritical.value} 条 · 已升级 ${kpi.alertEscalated.value} 条`,
-    icon: 'mdi:bell-alert-outline',
-    tone: 'danger' as const,
-    to: '/asset/alert'
+interface ChartClickParam {
+  data?: { status?: string; categoryId?: string };
+}
+
+async function load(): Promise<void> {
+  errorMessage.value = '';
+  if (demoMode.value) {
+    // 演示态：直接用本地静态种子按后端同口径汇总，不请求接口、不显示加载遮罩
+    data.value = buildDemoDashboardSummary();
+    return;
   }
-]);
+  loading.value = true;
+  try {
+    data.value = await getAssetDashboardSummary();
+  } catch (e) {
+    errorMessage.value = e instanceof Error ? e.message : '工作台指标加载失败';
+  } finally {
+    loading.value = false;
+  }
+}
 
-/* ------------------------------ 图表 ------------------------------ */
-
-const depOption = computed<EChartsOption>(() => {
-  const c = colors.value;
-  const rows = depTrend.value;
-  return {
-    grid: CHART_GRID,
-    tooltip: { trigger: 'axis', ...baseTooltip(c) },
-    xAxis: categoryAxis(
-      c,
-      rows.map(r => r.period)
-    ),
-    yAxis: valueAxis(c, '万元'),
-    series: [
-      {
-        name: '本期折旧',
-        type: 'line',
-        smooth: false,
-        symbol: 'circle',
-        symbolSize: 4,
-        lineStyle: { width: 2, color: c.primary },
-        itemStyle: { color: c.primary, borderColor: c.surface, borderWidth: 1.5 },
-        areaStyle: { color: c.primary, opacity: 0.08 },
-        data: rows.map(r => Number(r.value.toFixed(2)))
-      }
-    ]
-  };
+onMounted(load);
+watch(demoMode, () => {
+  load();
 });
 
-const statusOption = computed<EChartsOption>(() => {
-  const c = colors.value;
-  const rows = statusDistribution.value.filter(r => r.count > 0);
-  return {
-    tooltip: { trigger: 'item', ...baseTooltip(c), formatter: '{b}：{c} 件（{d}%）' },
-    legend: {
-      bottom: 0,
-      itemWidth: 8,
-      itemHeight: 8,
-      textStyle: { color: c.text2, fontSize: 12 }
+const kpi = computed(() => data.value?.kpi ?? null);
+const asOfText = computed(() => (data.value?.asOf ?? '').replace('T', ' ').slice(0, 16));
+const isEmpty = computed(() => data.value !== null && data.value.kpi.assetTotal === 0);
+
+// 后端金额/比率字段为 BigDecimal，序列化可能是字符串；统一转数值再格式化，避免 toFixed 作用在字符串上
+function fmtMoney(value: number | string | null): string {
+  if (value === null || value === '') return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return `¥${n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`;
+}
+
+function fmtWan(value: number | string | null): string {
+  if (value === null || value === '') return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return (n / 10000).toFixed(2);
+}
+
+function fmtPct(value: number | string | null): string {
+  if (value === null || value === '') return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return `${n.toFixed(2)}%`;
+}
+
+const kpis = computed(() => {
+  const k = kpi.value;
+  if (!k) return [];
+  return [
+    {
+      label: '资产总数',
+      value: k.assetTotal,
+      unit: '件',
+      sub: `固定资产 ${k.fixedAssetCount} 件 · 终态 ${k.finalCount} 件`,
+      icon: 'mdi:cube-outline',
+      tone: 'primary' as const,
+      hint: '口径：有效资产卡片数（del_flag=0），含终态；终态 = 已报废/已处置/盘亏。',
+      to: '/asset/ledger'
     },
-    series: [
-      {
-        name: '状态分布',
-        type: 'pie',
-        radius: ['48%', '70%'],
-        center: ['50%', '42%'],
-        itemStyle: { borderColor: c.surface, borderWidth: 2 },
-        label: { show: false },
-        data: rows.map(r => ({ name: r.label, value: r.count, itemStyle: { color: statusColor[r.status] } }))
-      }
-    ],
-    graphic: [
-      {
-        type: 'text',
-        left: 'center',
-        top: '36%',
-        style: { text: String(kpi.assetTotal.value), fontSize: 24, fontWeight: 600, fill: c.text1, textAlign: 'center' }
-      },
-      {
-        type: 'text',
-        left: 'center',
-        top: '47%',
-        style: { text: '件', fontSize: 12, fill: c.text3, textAlign: 'center' }
-      }
-    ]
-  };
-});
-
-const categoryOption = computed<EChartsOption>(() => {
-  const c = colors.value;
-  const rows = categoryDistribution.value.slice(0, 6);
-  return {
-    grid: { ...CHART_GRID, left: 8, right: 24 },
-    tooltip: { trigger: 'axis', ...baseTooltip(c), formatter: '{b}：{c} 万元' },
-    xAxis: { ...valueAxis(c, '万元'), type: 'value' },
-    yAxis: {
-      ...categoryAxis(
-        c,
-        rows.map(r => r.name)
-      ),
-      type: 'category',
-      inverse: true
+    {
+      label: '资产原值',
+      value: fmtWan(k.originalValue),
+      unit: k.originalValue === null ? '' : '万元',
+      sub: `净值 ${fmtWan(k.netValue)} 万元 · 净值率 ${fmtPct(k.netValueRate)}`,
+      icon: 'mdi:cash-multiple',
+      tone: 'default' as const,
+      hint: '口径：仅固定资产的原值合计；净值率 = 净值 / 原值。无金额权限时不出数。',
+      to: '/asset/finance'
     },
-    series: [
-      {
-        name: '原值',
-        type: 'bar',
-        barWidth: 14,
-        itemStyle: { color: seriesColors[2], borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: 'right', color: c.text2, fontSize: 11, formatter: '{c}' },
-        data: rows.map(r => Number(r.value.toFixed(1)))
-      }
-    ]
-  };
+    {
+      label: '闲置率',
+      value: fmtPct(k.idleRate),
+      unit: '',
+      sub: `闲置 ${k.idleCount} 件 · 长期闲置 ${k.longIdleCount} 件`,
+      icon: 'mdi:package-variant-closed',
+      tone: 'warning' as const,
+      hint: '口径：闲置资产数 / 非终态资产数；长期闲置 = 闲置且闲置天数 > 90 天。',
+      to: '/asset/ledger?useStatus=IDLE'
+    },
+    {
+      label: '在途单据',
+      value: data.value?.billInflightCount ?? 0,
+      unit: '件',
+      sub: `盘点进行中 ${data.value?.inventory.doingTasks ?? 0} · 待开始 ${data.value?.inventory.pendingTasks ?? 0}`,
+      icon: 'mdi:file-clock-outline',
+      tone: 'info' as const,
+      hint: '口径：审批中或已通过且未生效的单据（02 册 R-BL-010）。',
+      to: '/asset/bill'
+    }
+  ];
 });
 
-/* ------------------------------ 行动栏 ------------------------------ */
+function onStatusClick(params: unknown): void {
+  const status = (params as ChartClickParam).data?.status;
+  if (status) router.push({ path: '/asset/ledger', query: { status } });
+}
 
-const todoBills = computed(() =>
-  db.bills
-    .filter(b => b.approveStatus === '审批中' || (b.approveStatus === '已通过' && b.effectStatus === '未生效'))
-    .slice(0, 3)
-);
-
-const criticalAlerts = computed(() =>
-  db.alerts.filter(a => a.status === '待处理' && (a.severity === '严重' || a.severity === '紧急')).slice(0, 3)
-);
-
-const pendingDiffs = computed(() => db.inventoryResults.filter(r => r.handleStatus === '待处理').slice(0, 3));
-
-const stockoutSpares = computed(() => db.spareParts.filter(p => p.onHand - p.reserved < p.safetyStock).slice(0, 3));
-
-const recentEvents = computed(() => [...db.events].sort((a, b) => (a.time < b.time ? 1 : -1)).slice(0, 6));
+function onCategoryClick(params: unknown): void {
+  const categoryId = (params as ChartClickParam).data?.categoryId;
+  if (categoryId) router.push({ path: '/asset/ledger', query: { categoryId } });
+}
 
 function go(path: string): void {
   router.push(path);
@@ -184,155 +139,160 @@ function go(path: string): void {
 </script>
 
 <template>
-  <AsPage
-    title="资产工作台"
-    desc="口径：资产总数含终态；闲置率 = 闲置资产数 / 非终态资产数；账实一致率 = 账实相符数 / 盘点基线数。数据截至 2026-12-19。"
-  >
+  <AsPage title="资产工作台" :desc="`数据截至 ${asOfText || '—'}；指标口径见各卡片问号与需求规格书 07 册。`">
     <template #actions>
       <NButton size="small" @click="go('/asset/inventory')">盘点任务</NButton>
       <NButton size="small" type="primary" @click="go('/asset/ledger')">资产台账</NButton>
     </template>
 
-    <NAlert v-if="!demoMode" type="info" :bordered="false">
-      M1 后台仅提供台账分页与基础主数据，未提供全量指标聚合接口；工作台指标暂不展示，请到资产台账查询。
+    <NAlert v-if="errorMessage" type="error" :bordered="false" title="工作台指标加载失败">
+      <div class="error-row">
+        <span>{{ errorMessage }}</span>
+        <NButton size="small" @click="load">重试</NButton>
+      </div>
     </NAlert>
 
-    <div v-if="demoMode" class="kpi-grid">
-      <AsKpi
-        v-for="k in kpis"
-        :key="k.label"
-        :label="k.label"
-        :value="k.value"
-        :sub="k.sub"
-        :icon="k.icon"
-        :tone="k.tone"
-        clickable
-        @click="go(k.to)"
-      />
-    </div>
+    <NSpin :show="loading">
+      <NAlert v-if="isEmpty" type="info" :bordered="false">
+        当前租户还没有资产卡片，指标全为 0；资产入库建卡后这里会自动出数。
+      </NAlert>
 
-    <div v-if="demoMode" class="main-grid">
-      <div class="left-col">
-        <AsPanel title="折旧趋势" extra="近 6 期 · 单位万元 · 含已结账与进行中期间">
-          <AsChart :option="depOption" :height="220" />
-        </AsPanel>
+      <div v-if="data" class="kpi-grid">
+        <AsKpi
+          v-for="k in kpis"
+          :key="k.label"
+          :label="k.label"
+          :value="k.value"
+          :unit="k.unit"
+          :sub="k.sub"
+          :icon="k.icon"
+          :tone="k.tone"
+          :hint="k.hint"
+          clickable
+          @click="go(k.to)"
+        />
+      </div>
 
-        <div class="two-col">
-          <AsPanel title="资产状态分布" extra="按件数计 · 中心数字为资产总数">
-            <AsChart :option="statusOption" :height="240" />
+      <div v-if="data" class="main-grid">
+        <div class="left-col">
+          <AsPanel title="折旧趋势" :extra="depExtra">
+            <AsChart :option="depOption" :height="220" />
+            <NEmpty v-if="!data.depreciationTrend.length" description="暂无折旧记录" size="small" />
           </AsPanel>
-          <AsPanel title="分类原值分布" extra="按原值计 · 单位万元 · 取前 6 类">
-            <AsChart :option="categoryOption" :height="240" />
+
+          <div class="two-col">
+            <AsPanel title="资产状态分布" extra="按件数计 · 点击扇区下钻台账">
+              <AsChart :option="statusOption" :height="240" @chart-click="onStatusClick" />
+              <NEmpty v-if="!data.statusDistribution.length" description="暂无资产" size="small" />
+            </AsPanel>
+            <AsPanel title="分类原值分布" extra="按原值计 · 单位万元 · 点击条形下钻台账">
+              <AsChart :option="categoryOption" :height="240" @chart-click="onCategoryClick" />
+              <NEmpty v-if="!data.categoryValues.length" description="暂无资产" size="small" />
+            </AsPanel>
+          </div>
+
+          <AsPanel title="维修成本 TOP" extra="按累计维修费用排序 · 维修费/原值 ≥ 50% 建议评估报废">
+            <div class="repair-list">
+              <button
+                v-for="r in data.repairTop"
+                :key="r.assetNo"
+                type="button"
+                class="row"
+                @click="go(`/asset/ledger?assetNo=${r.assetNo}`)"
+              >
+                <span class="row-main">
+                  <strong>{{ r.assetName }}</strong>
+                  <span>{{ r.assetNo }} · 维修 {{ r.repairCount }} 次 · 停机 {{ r.downtimeHours }} 小时</span>
+                </span>
+                <span class="row-right">
+                  <span class="row-num">{{ fmtMoney(r.repairCost) }}</span>
+                  <span class="row-sub">
+                    {{
+                      r.repairCost === null || !r.originalValue ? '—' : fmtPct((r.repairCost / r.originalValue) * 100)
+                    }}
+                  </span>
+                </span>
+              </button>
+              <NEmpty v-if="!data.repairTop.length" description="暂无维修记录" size="small" />
+            </div>
           </AsPanel>
         </div>
 
-        <AsPanel title="维修成本 TOP" extra="按累计维修费用排序 · 维修费/原值 ≥ 50% 建议评估报废">
-          <div class="repair-list">
-            <button
-              v-for="r in db.assets
-                .filter(a => a.repairCost > 0)
-                .sort((x, y) => y.repairCost - x.repairCost)
-                .slice(0, 5)"
-              :key="r.assetNo"
-              type="button"
-              class="row"
-              @click="go(`/asset/ledger?assetNo=${r.assetNo}`)"
-            >
-              <span class="row-main">
-                <strong>{{ r.name }}</strong>
-                <span>{{ r.assetNo }} · 维修 {{ r.repairCount }} 次 · 停机 {{ r.downtimeHours }} 小时</span>
-              </span>
-              <span class="row-right">
-                <span class="row-num">{{ fmtMoney(r.repairCost) }}</span>
-                <span class="row-sub">
-                  {{ r.originalValue ? fmtPct((r.repairCost / r.originalValue) * 100) : '—' }}
+        <div class="right-col">
+          <AsPanel title="今日关注" extra="点击进入处理">
+            <div class="group">
+              <div class="group-title">在途单据（{{ data.billInflightCount }}）</div>
+              <button
+                v-for="b in data.billTodos"
+                :key="b.billNo"
+                type="button"
+                class="row"
+                @click="go(`/asset/bill?billNo=${b.billNo}`)"
+              >
+                <span class="row-main">
+                  <strong>{{ b.title }}</strong>
+                  <span>{{ b.billNo }} · {{ b.applicantName }} · {{ b.applyTime.replace('T', ' ').slice(0, 16) }}</span>
                 </span>
-              </span>
-            </button>
-            <NEmpty v-if="!db.assets.some(a => a.repairCost > 0)" description="暂无维修记录" size="small" />
-          </div>
-        </AsPanel>
+                <NTag size="small" :bordered="false" :type="b.approveStatus === 'APPROVING' ? 'info' : 'warning'">
+                  {{ b.approveStatus === 'APPROVING' ? '待审批' : '待生效' }}
+                </NTag>
+              </button>
+              <div v-if="!data.billTodos.length" class="group-empty">在途单据已清空</div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">备件可用量低于安全库存（{{ data.spareShortageCount }}）</div>
+              <button
+                v-for="p in data.spareShortages"
+                :key="p.partCode"
+                type="button"
+                class="row"
+                @click="go('/asset/spare')"
+              >
+                <span class="row-main">
+                  <strong>{{ p.partName }}</strong>
+                  <span>{{ p.partCode }} · 可用 {{ p.onHand - p.reserved }} / 安全 {{ p.safetyStock }}</span>
+                </span>
+                <NTag size="small" :bordered="false" :type="p.onHand - p.reserved <= 0 ? 'error' : 'warning'">
+                  {{ p.onHand - p.reserved <= 0 ? '缺货' : '偏低' }}
+                </NTag>
+              </button>
+              <div v-if="!data.spareShortages.length" class="group-empty">备件库存充足</div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">盘点（差异合计 {{ data.inventory.diffTotal }}）</div>
+              <button type="button" class="row" @click="go('/asset/inventory')">
+                <span class="row-main">
+                  <strong>盘点任务</strong>
+                  <span>进行中 {{ data.inventory.doingTasks }} · 待开始 {{ data.inventory.pendingTasks }}</span>
+                </span>
+              </button>
+            </div>
+          </AsPanel>
+
+          <AsPanel title="最近动态" extra="资产事件流水 · 最新 6 条">
+            <div class="feed">
+              <button
+                v-for="e in data.recentEvents"
+                :key="`${e.assetNo}-${e.eventTime}`"
+                type="button"
+                class="row"
+                @click="go(`/asset/ledger?assetNo=${e.assetNo}`)"
+              >
+                <span class="row-main">
+                  <strong>{{ e.eventType }}</strong>
+                  <span>
+                    {{ e.eventTime.replace('T', ' ').slice(0, 16) }} · {{ e.operatorName ?? '—' }} · {{ e.assetNo }}
+                  </span>
+                </span>
+              </button>
+              <NEmpty v-if="!data.recentEvents.length" description="暂无事件流水" size="small" />
+            </div>
+          </AsPanel>
+        </div>
       </div>
-
-      <div class="right-col">
-        <AsPanel title="今日关注" extra="点击进入处理">
-          <div class="group">
-            <div class="group-title">待办单据（{{ kpi.billInflight.value }}）</div>
-            <button
-              v-for="b in todoBills"
-              :key="b.id"
-              type="button"
-              class="row"
-              @click="go(`/asset/bill?billNo=${b.billNo}`)"
-            >
-              <span class="row-main">
-                <strong>{{ b.title }}</strong>
-                <span>{{ b.billNo }} · {{ b.applicant }} · {{ b.applyTime }}</span>
-              </span>
-              <NTag size="small" :bordered="false" :type="b.approveStatus === '审批中' ? 'info' : 'warning'">
-                {{ b.approveStatus === '审批中' ? '待审批' : '待生效' }}
-              </NTag>
-            </button>
-            <div v-if="!todoBills.length" class="group-empty">在途单据已清空</div>
-          </div>
-
-          <div class="group">
-            <div class="group-title">紧急预警（{{ kpi.alertCritical.value }}）</div>
-            <button v-for="a in criticalAlerts" :key="a.id" type="button" class="row" @click="go('/asset/alert')">
-              <span class="row-main">
-                <strong>{{ a.ruleName }}</strong>
-                <span>{{ a.objectName }} · {{ a.owner }}</span>
-              </span>
-              <NTag size="small" :bordered="false" type="error">{{ a.severity }}</NTag>
-            </button>
-            <div v-if="!criticalAlerts.length" class="group-empty">无紧急预警</div>
-          </div>
-
-          <div class="group">
-            <div class="group-title">盘点差异待处理（{{ kpi.invDiffPending.value }}）</div>
-            <button v-for="d in pendingDiffs" :key="d.id" type="button" class="row" @click="go('/asset/inventory')">
-              <span class="row-main">
-                <strong>{{ d.assetName }}</strong>
-                <span>{{ d.planNo }} · {{ d.result }} · {{ d.checker }}</span>
-              </span>
-              <NTag size="small" :bordered="false" type="warning">待处理</NTag>
-            </button>
-            <div v-if="!pendingDiffs.length" class="group-empty">差异已全部闭环</div>
-          </div>
-
-          <div class="group">
-            <div class="group-title">备件低于安全库存（{{ kpi.spareBelowRop.value }}）</div>
-            <button v-for="p in stockoutSpares" :key="p.id" type="button" class="row" @click="go('/asset/spare')">
-              <span class="row-main">
-                <strong>{{ p.name }}</strong>
-                <span>{{ p.code }} · 可用 {{ p.onHand - p.reserved }} / 安全 {{ p.safetyStock }}</span>
-              </span>
-              <NTag size="small" :bordered="false" :type="p.onHand - p.reserved <= 0 ? 'error' : 'warning'">
-                {{ p.onHand - p.reserved <= 0 ? '缺货' : '偏低' }}
-              </NTag>
-            </button>
-            <div v-if="!stockoutSpares.length" class="group-empty">备件库存充足</div>
-          </div>
-        </AsPanel>
-
-        <AsPanel title="最近动态" extra="资产事件流水 · 最新 6 条">
-          <div class="feed">
-            <button
-              v-for="e in recentEvents"
-              :key="e.id"
-              type="button"
-              class="row"
-              @click="go(`/asset/ledger?assetNo=${db.assets.find(a => a.id === e.assetId)?.assetNo ?? ''}`)"
-            >
-              <span class="row-main">
-                <strong>{{ e.type }}</strong>
-                <span>{{ e.time }} · {{ e.operator }} · {{ e.location }}</span>
-              </span>
-            </button>
-          </div>
-        </AsPanel>
-      </div>
-    </div>
+    </NSpin>
   </AsPage>
 </template>
 
@@ -348,6 +308,7 @@ function go(path: string): void {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+  margin-top: 16px;
 }
 
 .left-col,
@@ -390,6 +351,13 @@ function go(path: string): void {
   padding: 8px 6px;
   font-size: 12px;
   color: var(--text-3);
+}
+
+.error-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .row {

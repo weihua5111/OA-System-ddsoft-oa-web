@@ -3785,6 +3785,13 @@ const customRoutes: ManualRoute[] = [
         component: 'view.asset_ledger',
         meta: { title: '资产台账', icon: 'mdi:table', constant: true }
       },
+      // 20261220-chenweihua：资产详情独立页（/asset/ledger/:id），隐藏菜单，视图在 extended-views.ts 登记。
+      {
+        name: 'asset_ledger_detail',
+        path: 'ledger/:id',
+        component: 'view.asset_ledger_detail',
+        meta: { title: '资产详情', icon: 'mdi:card-account-details-outline', constant: true, hideInMenu: true }
+      },
       {
         name: 'asset_category',
         path: 'category',
@@ -3874,6 +3881,12 @@ const customRoutes: ManualRoute[] = [
         path: 'idc',
         component: 'view.asset_idc',
         meta: { title: 'IDC 机房', icon: 'mdi:server-outline', constant: true }
+      },
+      {
+        name: 'asset_dcim',
+        path: 'dcim',
+        component: 'view.asset_dcim',
+        meta: { title: 'DCIM 设备管理', icon: 'mdi:server-network-outline', constant: true }
       },
       {
         name: 'asset_mfg',

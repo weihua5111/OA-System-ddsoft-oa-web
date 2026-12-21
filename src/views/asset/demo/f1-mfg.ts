@@ -1,10 +1,11 @@
 // F1 三赛道演示种子出口：按赛道拆分子文件，调用方仍只从 ./f1 导入。
 // 依赖：./f1-idc、./f1-mfg、./f1-itsm。被依赖：demo/index（并入 db）。
 // 约束：导出名保持不变，主 agent 直接按这些名字挂载到 db。
+// 20261220-chenweihua：MFG 种子扩充为 4 台设备 × 5 个统计日（OEE）、10 条维修工时、7 项点检定修计划。
 
 import type { Budget, BudgetItem, Metric, OeeRecord, PmPlan } from './f1-types';
 /* ------------------------------ MFG 赛道 ------------------------------ */
-// OEE 四条效率值按引擎口径落库：时间利用率 0.9、性能 0.83、质量 0.98 时综合约 0.74。
+// OEE 四条效率值按引擎口径落库：时间利用率 × 性能效率 × 质量合格率，保留 4 位小数。
 export const oeeRecords: OeeRecord[] = [
   {
     id: 'OE01',
@@ -19,22 +20,7 @@ export const oeeRecords: OeeRecord[] = [
     availability: 0.9,
     performance: 0.8333,
     quality: 0.9852,
-    oee: 0.7388
-  },
-  {
-    id: 'OE02',
-    assetId: 'PL-MFG-2022-000001',
-    assetName: 'SMT 贴片机 A',
-    statDate: '2026-12-18',
-    planMinutes: 480,
-    runMinutes: 456,
-    idealCycleSec: 40,
-    outputQty: 620,
-    defectQty: 5,
-    availability: 0.95,
-    performance: 0.9064,
-    quality: 0.9919,
-    oee: 0.854
+    oee: 0.7389
   },
   {
     id: 'OE03',
@@ -49,7 +35,7 @@ export const oeeRecords: OeeRecord[] = [
     availability: 0.85,
     performance: 0.8824,
     quality: 0.975,
-    oee: 0.731
+    oee: 0.7313
   },
   {
     id: 'OE04',
@@ -64,7 +50,67 @@ export const oeeRecords: OeeRecord[] = [
     availability: 0.9625,
     performance: 0.9091,
     quality: 0.9929,
-    oee: 0.869
+    oee: 0.8688
+  },
+  {
+    id: 'OE14',
+    assetId: 'PL-MFG-2023-000004',
+    assetName: '波峰焊',
+    statDate: '2026-12-19',
+    planMinutes: 480,
+    runMinutes: 384,
+    idealCycleSec: 50,
+    outputQty: 420,
+    defectQty: 10,
+    availability: 0.8,
+    performance: 0.9115,
+    quality: 0.9762,
+    oee: 0.7118
+  },
+  {
+    id: 'OE02',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    statDate: '2026-12-18',
+    planMinutes: 480,
+    runMinutes: 456,
+    idealCycleSec: 40,
+    outputQty: 620,
+    defectQty: 5,
+    availability: 0.95,
+    performance: 0.9064,
+    quality: 0.9919,
+    oee: 0.8541
+  },
+  {
+    id: 'OE08',
+    assetId: 'PL-MFG-2022-000002',
+    assetName: 'SMT 贴片机 B',
+    statDate: '2026-12-18',
+    planMinutes: 480,
+    runMinutes: 420,
+    idealCycleSec: 45,
+    outputQty: 450,
+    defectQty: 9,
+    availability: 0.875,
+    performance: 0.8036,
+    quality: 0.98,
+    oee: 0.6891
+  },
+  {
+    id: 'OE11',
+    assetId: 'PL-MFG-2023-000003',
+    assetName: '回流焊炉',
+    statDate: '2026-12-18',
+    planMinutes: 480,
+    runMinutes: 468,
+    idealCycleSec: 60,
+    outputQty: 430,
+    defectQty: 4,
+    availability: 0.975,
+    performance: 0.9188,
+    quality: 0.9907,
+    oee: 0.8875
   },
   {
     id: 'OE05',
@@ -79,11 +125,242 @@ export const oeeRecords: OeeRecord[] = [
     availability: 0.75,
     performance: 0.8796,
     quality: 0.9605,
-    oee: 0.6335
+    oee: 0.6336
+  },
+  {
+    id: 'OE06',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    statDate: '2026-12-17',
+    planMinutes: 480,
+    runMinutes: 444,
+    idealCycleSec: 40,
+    outputQty: 520,
+    defectQty: 6,
+    availability: 0.925,
+    performance: 0.7808,
+    quality: 0.9885,
+    oee: 0.7139
+  },
+  {
+    id: 'OE09',
+    assetId: 'PL-MFG-2022-000002',
+    assetName: 'SMT 贴片机 B',
+    statDate: '2026-12-17',
+    planMinutes: 480,
+    runMinutes: 448,
+    idealCycleSec: 45,
+    outputQty: 500,
+    defectQty: 6,
+    availability: 0.9333,
+    performance: 0.8371,
+    quality: 0.988,
+    oee: 0.7719
+  },
+  {
+    id: 'OE12',
+    assetId: 'PL-MFG-2023-000003',
+    assetName: '回流焊炉',
+    statDate: '2026-12-17',
+    planMinutes: 480,
+    runMinutes: 450,
+    idealCycleSec: 60,
+    outputQty: 420,
+    defectQty: 2,
+    availability: 0.9375,
+    performance: 0.9333,
+    quality: 0.9952,
+    oee: 0.8708
+  },
+  {
+    id: 'OE15',
+    assetId: 'PL-MFG-2023-000004',
+    assetName: '波峰焊',
+    statDate: '2026-12-17',
+    planMinutes: 480,
+    runMinutes: 372,
+    idealCycleSec: 50,
+    outputQty: 390,
+    defectQty: 18,
+    availability: 0.775,
+    performance: 0.8737,
+    quality: 0.9538,
+    oee: 0.6458
+  },
+  {
+    id: 'OE07',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    statDate: '2026-12-16',
+    planMinutes: 480,
+    runMinutes: 400,
+    idealCycleSec: 40,
+    outputQty: 480,
+    defectQty: 9,
+    availability: 0.8333,
+    performance: 0.8,
+    quality: 0.9812,
+    oee: 0.6541
+  },
+  {
+    id: 'OE10',
+    assetId: 'PL-MFG-2022-000002',
+    assetName: 'SMT 贴片机 B',
+    statDate: '2026-12-16',
+    planMinutes: 480,
+    runMinutes: 390,
+    idealCycleSec: 45,
+    outputQty: 430,
+    defectQty: 11,
+    availability: 0.8125,
+    performance: 0.8269,
+    quality: 0.9744,
+    oee: 0.6547
+  },
+  {
+    id: 'OE13',
+    assetId: 'PL-MFG-2023-000003',
+    assetName: '回流焊炉',
+    statDate: '2026-12-16',
+    planMinutes: 480,
+    runMinutes: 432,
+    idealCycleSec: 60,
+    outputQty: 390,
+    defectQty: 5,
+    availability: 0.9,
+    performance: 0.9028,
+    quality: 0.9872,
+    oee: 0.8021
+  },
+  {
+    id: 'OE16',
+    assetId: 'PL-MFG-2023-000004',
+    assetName: '波峰焊',
+    statDate: '2026-12-16',
+    planMinutes: 480,
+    runMinutes: 348,
+    idealCycleSec: 50,
+    outputQty: 360,
+    defectQty: 14,
+    availability: 0.725,
+    performance: 0.8621,
+    quality: 0.9611,
+    oee: 0.6007
+  },
+  {
+    id: 'OE17',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    statDate: '2026-12-15',
+    planMinutes: 480,
+    runMinutes: 456,
+    idealCycleSec: 40,
+    outputQty: 560,
+    defectQty: 7,
+    availability: 0.95,
+    performance: 0.8187,
+    quality: 0.9875,
+    oee: 0.768
+  },
+  {
+    id: 'OE18',
+    assetId: 'PL-MFG-2022-000002',
+    assetName: 'SMT 贴片机 B',
+    statDate: '2026-12-15',
+    planMinutes: 480,
+    runMinutes: 432,
+    idealCycleSec: 45,
+    outputQty: 470,
+    defectQty: 8,
+    availability: 0.9,
+    performance: 0.816,
+    quality: 0.983,
+    oee: 0.7219
+  },
+  {
+    id: 'OE19',
+    assetId: 'PL-MFG-2023-000003',
+    assetName: '回流焊炉',
+    statDate: '2026-12-15',
+    planMinutes: 480,
+    runMinutes: 460,
+    idealCycleSec: 60,
+    outputQty: 430,
+    defectQty: 3,
+    availability: 0.9583,
+    performance: 0.9348,
+    quality: 0.993,
+    oee: 0.8895
+  },
+  {
+    id: 'OE20',
+    assetId: 'PL-MFG-2023-000004',
+    assetName: '波峰焊',
+    statDate: '2026-12-15',
+    planMinutes: 480,
+    runMinutes: 370,
+    idealCycleSec: 50,
+    outputQty: 380,
+    defectQty: 16,
+    availability: 0.7708,
+    performance: 0.8559,
+    quality: 0.9579,
+    oee: 0.632
   }
 ];
 
 export const metrics: Metric[] = [
+  {
+    id: 'MT05',
+    woId: 'WO-20261219-002',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    responseMin: 6,
+    repairMin: 28,
+    downtimeMin: 34,
+    hangMin: 6,
+    partsChanged: 1,
+    startTime: '2026-12-19 14:10',
+    finishTime: '2026-12-19 14:38',
+    faultType: '伺服驱动报警',
+    cause: 'X 轴伺服驱动器过流',
+    maintenanceType: '故障维修',
+    technician: '李强'
+  },
+  {
+    id: 'MT06',
+    woId: 'WO-20261219-004',
+    assetId: 'PL-MFG-2022-000002',
+    assetName: 'SMT 贴片机 B',
+    responseMin: 10,
+    repairMin: 75,
+    downtimeMin: 90,
+    hangMin: 12,
+    partsChanged: 2,
+    startTime: '2026-12-19 15:05',
+    finishTime: '2026-12-19 16:20',
+    faultType: '视觉相机偏移',
+    cause: '相机支架松动',
+    maintenanceType: '故障维修',
+    technician: '赵磊'
+  },
+  {
+    id: 'MT07',
+    woId: 'WO-20261219-006',
+    assetId: 'PL-MFG-2023-000004',
+    assetName: '波峰焊',
+    responseMin: 9,
+    repairMin: 55,
+    downtimeMin: 65,
+    hangMin: 10,
+    partsChanged: 1,
+    startTime: '2026-12-19 09:40',
+    finishTime: '2026-12-19 10:35',
+    faultType: '锡炉温控异常',
+    cause: '温控模块漂移',
+    maintenanceType: '故障维修',
+    technician: '周鹏'
+  },
   {
     id: 'MT01',
     woId: 'WO-20261218-001',
@@ -95,7 +372,28 @@ export const metrics: Metric[] = [
     hangMin: 7,
     partsChanged: 2,
     startTime: '2026-12-18 09:12',
-    finishTime: '2026-12-18 10:04'
+    finishTime: '2026-12-18 10:04',
+    faultType: '贴装头真空异常',
+    cause: '吸嘴密封圈老化',
+    maintenanceType: '故障维修',
+    technician: '李强'
+  },
+  {
+    id: 'MT08',
+    woId: 'WO-20261218-005',
+    assetId: 'PL-MFG-2023-000003',
+    assetName: '回流焊炉',
+    responseMin: 4,
+    repairMin: 18,
+    downtimeMin: 22,
+    hangMin: 4,
+    partsChanged: 0,
+    startTime: '2026-12-18 13:20',
+    finishTime: '2026-12-18 13:38',
+    faultType: '温区传感器异常',
+    cause: '保护套管积碳',
+    maintenanceType: '预防维修',
+    technician: '王敏'
   },
   {
     id: 'MT02',
@@ -108,7 +406,11 @@ export const metrics: Metric[] = [
     hangMin: 15,
     partsChanged: 1,
     startTime: '2026-12-17 14:20',
-    finishTime: '2026-12-17 16:05'
+    finishTime: '2026-12-17 16:05',
+    faultType: '供料器卡料',
+    cause: '供料器齿轮磨损',
+    maintenanceType: '故障维修',
+    technician: '赵磊'
   },
   {
     id: 'MT03',
@@ -121,7 +423,45 @@ export const metrics: Metric[] = [
     hangMin: 5,
     partsChanged: 0,
     startTime: '2026-12-16 11:00',
-    finishTime: '2026-12-16 11:35'
+    finishTime: '2026-12-16 11:35',
+    faultType: '温区传感器异常',
+    cause: '热电偶接线松动',
+    maintenanceType: '故障维修',
+    technician: '王敏'
+  },
+  {
+    id: 'MT09',
+    woId: 'WO-20261216-003',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    responseMin: 7,
+    repairMin: 22,
+    downtimeMin: 28,
+    hangMin: 6,
+    partsChanged: 1,
+    startTime: '2026-12-16 08:50',
+    finishTime: '2026-12-16 09:12',
+    faultType: '贴装头真空异常',
+    cause: '真空发生器堵塞',
+    maintenanceType: '预防维修',
+    technician: '李强'
+  },
+  {
+    id: 'MT10',
+    woId: 'WO-20261216-001',
+    assetId: 'PL-MFG-2022-000002',
+    assetName: 'SMT 贴片机 B',
+    responseMin: 18,
+    repairMin: 130,
+    downtimeMin: 150,
+    hangMin: 20,
+    partsChanged: 2,
+    startTime: '2026-12-16 10:10',
+    finishTime: '2026-12-16 12:20',
+    faultType: '供料器卡料',
+    cause: '供料器传动轴卡滞',
+    maintenanceType: '故障维修',
+    technician: '赵磊'
   },
   {
     id: 'MT04',
@@ -134,7 +474,11 @@ export const metrics: Metric[] = [
     hangMin: 20,
     partsChanged: 3,
     startTime: '2026-12-15 08:30',
-    finishTime: '2026-12-15 10:50'
+    finishTime: '2026-12-15 10:50',
+    faultType: '锡炉温控异常',
+    cause: '加热管老化',
+    maintenanceType: '故障维修',
+    technician: '周鹏'
   }
 ];
 
@@ -182,6 +526,39 @@ export const pmPlans: PmPlan[] = [
     nextDueDate: '2026-12-24',
     inspectItemIds: 'II03',
     status: '停用'
+  },
+  {
+    id: 'PM05',
+    planNo: 'PM-PLAN-005',
+    assetId: 'PL-MFG-2022-000001',
+    assetName: 'SMT 贴片机 A',
+    planName: '周点检与导轨润滑',
+    cycleDays: 7,
+    nextDueDate: '2026-12-23',
+    inspectItemIds: 'II02,II03',
+    status: '启用'
+  },
+  {
+    id: 'PM06',
+    planNo: 'PM-PLAN-006',
+    assetId: 'PL-MFG-2023-000004',
+    assetName: '波峰焊',
+    planName: '锡炉与加热管检测',
+    cycleDays: 14,
+    nextDueDate: '2026-12-18',
+    inspectItemIds: 'II04',
+    status: '启用'
+  },
+  {
+    id: 'PM07',
+    planNo: 'PM-PLAN-007',
+    assetId: 'PL-MFG-2023-000003',
+    assetName: '回流焊炉',
+    planName: '炉膛与排风月度清洁',
+    cycleDays: 30,
+    nextDueDate: '2026-12-30',
+    inspectItemIds: 'II06',
+    status: '启用'
   }
 ];
 

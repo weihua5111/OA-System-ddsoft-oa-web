@@ -4,10 +4,11 @@
 // 约束：每张报表标注口径与数据源；导出按角色脱敏并留痕；大报表异步导出、单次上限 50 万行（07 册）。
 import { computed, ref } from 'vue';
 import { useMessage } from 'naive-ui';
+import AsBackendPending from './components/AsBackendPending.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
-import { fmtMoney, fmtPct, kpi } from './demo';
+import { fmtPct, fmtWan, kpi } from './demo';
 import { blockDemoWrite } from './demo/source';
 
 defineOptions({ name: 'AssetReport' });
@@ -133,6 +134,8 @@ function exportReport(item: ReportDef): void {
       <NInput v-model:value="keyword" size="small" clearable placeholder="搜索报表名称 / 口径" class="report-search" />
     </template>
 
+    <AsBackendPending :keys="['inventoryPlans', 'alerts']" label="报表中心" />
+
     <div class="kpi-grid">
       <AsKpi
         label="预置报表"
@@ -143,8 +146,9 @@ function exportReport(item: ReportDef): void {
       />
       <AsKpi
         label="资产原值"
-        :value="fmtMoney(kpi.originalValue.value)"
-        :sub="`净值 ${fmtMoney(kpi.netValue.value)}`"
+        :value="fmtWan(kpi.originalValue.value)"
+        unit="万元"
+        :sub="`净值 ${fmtWan(kpi.netValue.value)} 万元`"
         icon="mdi:cash-multiple"
         tone="default"
       />
@@ -164,20 +168,22 @@ function exportReport(item: ReportDef): void {
       />
     </div>
 
-    <AsPanel v-for="g in filteredGroups" :key="g.title" :title="g.title" :extra="`${g.extra} · ${g.items.length} 张`">
-      <div class="report-list">
-        <div v-for="item in g.items" :key="item.name" class="report-row">
-          <span class="report-main">
-            <strong>{{ item.name }}</strong>
-            <span>{{ item.caliber }} · 数据源 {{ item.source }}</span>
-          </span>
-          <NButton size="tiny" quaternary type="primary" @click="exportReport(item)">导出</NButton>
+    <div v-if="filteredGroups.length" class="report-grid">
+      <AsPanel v-for="g in filteredGroups" :key="g.title" :title="g.title" :extra="`${g.extra} · ${g.items.length} 张`">
+        <div class="report-list">
+          <div v-for="item in g.items" :key="item.name" class="report-row">
+            <span class="report-main">
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.caliber }} · 数据源 {{ item.source }}</span>
+            </span>
+            <NButton size="tiny" quaternary type="primary" @click="exportReport(item)">导出</NButton>
+          </div>
         </div>
-      </div>
-      <NEmpty v-if="!g.items.length" description="没有匹配的报表" size="small" />
-    </AsPanel>
+        <NEmpty v-if="!g.items.length" description="没有匹配的报表" size="small" />
+      </AsPanel>
+    </div>
 
-    <NEmpty v-if="!filteredGroups.length" description="没有匹配的报表" size="small" />
+    <NEmpty v-else description="没有匹配的报表" size="small" />
   </AsPage>
 </template>
 
@@ -190,6 +196,20 @@ function exportReport(item: ReportDef): void {
 
 .report-search {
   width: 220px;
+}
+
+/* 五大类分组一行两列：同一行面板等高，窄屏自动回落单列 */
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .report-list {

@@ -1,0 +1,239 @@
+/* DCIM 专业级浮层样式：分层导航、热力、巡检推演、层级视图。颜色全部走 CSS 变量。 */
+.pro-drill {
+  position: absolute;
+  top: 50px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  max-width: min(440px, calc(100% - 24px));
+}
+.pro-drill-crumbs,
+.pro-drill-levels,
+.pro-heat-modes,
+.pro-patrol-row,
+.pro-sim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.pro-drill-crumbs {
+  padding: 4px 7px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+}
+.pro-drill-levels {
+  padding: 4px 6px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+}
+.pro-drill button,
+.pro-level-card,
+.pro-heat button,
+.pro-patrol button {
+  padding: 4px 9px;
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  background: var(--surface-bg-color);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+.pro-drill-crumbs button {
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+}
+.pro-drill-crumbs button.current {
+  color: rgb(var(--primary-color));
+  font-weight: 600;
+}
+.pro-level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  min-width: 150px;
+  padding: 9px 11px;
+  text-align: left;
+}
+.pro-level-card b,
+.pro-sim-result b {
+  color: var(--text-1);
+}
+.pro-level-card span {
+  color: var(--text-3);
+  font-size: 10px;
+}
+.pro-drill-levels button.active,
+.pro-heat button.active,
+.pro-speed button.active,
+.pro-play.active {
+  border-color: rgb(var(--primary-color));
+  background: color-mix(in srgb, rgb(var(--primary-color)) 14%, var(--surface-bg-color));
+  color: rgb(var(--primary-color));
+}
+.pro-demo-tag {
+  padding: 1px 6px;
+  border: 1px dashed var(--line-color);
+  border-radius: 4px;
+  color: rgb(var(--warning-color));
+  font-size: 10px;
+  white-space: nowrap;
+}
+.pro-head {
+  color: var(--text-1);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pro-level-view {
+  position: absolute;
+  top: 150px;
+  left: 12px;
+  z-index: 3;
+  width: 232px;
+  max-height: 52%;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-bg-color) 92%, transparent);
+}
+.pro-level-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.pro-level-cards,
+.pro-port-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pro-port-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pro-port-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  font-size: 11px;
+}
+.pro-port-cell span {
+  color: var(--text-3);
+  font-size: 10px;
+}
+.pro-heat {
+  position: absolute;
+  top: 100px;
+  right: 12px;
+  z-index: 2;
+  width: 190px;
+  padding: 9px 11px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  font-size: 11px;
+}
+.pro-heat-source {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.pro-heat-top {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-color);
+}
+.pro-heat-top-head {
+  margin-bottom: 5px;
+  color: var(--text-2);
+}
+.pro-heat-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 0;
+  color: var(--text-2);
+}
+.pro-rank {
+  width: 14px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.pro-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.pro-value {
+  margin-left: auto;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.pro-patrol {
+  position: absolute;
+  left: 12px;
+  bottom: 54px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 8px 10px;
+  border: 1px solid var(--line-color);
+  border-radius: 8px;
+  background: var(--surface-bg-color);
+  font-size: 11px;
+}
+.pro-speed {
+  display: inline-flex;
+  gap: 2px;
+}
+.pro-step {
+  color: var(--text-3);
+}
+.pro-sim-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-color);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.pro-sim-result .pro-demo-tag {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+@media (max-width: 900px) {
+  .pro-drill-levels,
+  .pro-heat {
+    display: none;
+  }
+  .pro-patrol {
+    bottom: 50px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-drill button,
+  .pro-level-card,
+  .pro-heat button,
+  .pro-patrol button {
+    transition: none;
+  }
+}

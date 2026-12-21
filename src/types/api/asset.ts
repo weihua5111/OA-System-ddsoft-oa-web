@@ -513,3 +513,6 @@ export type {
   TopoNodeSaveDTO,
   TopoNodeVO
 } from './asset-f1';
+
+// DCIM 设备管理的 VO/DTO 单独成文件守住行数上限；调用方仍只从 asset.ts 导入。
+export * from './asset-dcim';

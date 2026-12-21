@@ -6,6 +6,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import { acceptPurchase, getPurchase, getPurchasePage } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
 import AsPanel from './components/AsPanel.vue';
@@ -16,11 +17,14 @@ import { db, fmtMoney } from './demo';
 import { mapPurchaseOrderVO } from './demo/f0-map';
 import { isBackendMode } from './demo/source';
 import type { PurchaseOrder } from './demo/f0-types';
+import { ASSET_F0_PERMS } from './perms';
 
 defineOptions({ name: 'AssetPurchase' });
 
 const message = useMessage();
 const dialog = useDialog();
+// 20261220-chenweihua：写操作按钮按 perms.ts 权限码门控，读操作不门控。
+const { hasAuth } = useAuth();
 const orderShow = ref(false);
 const detail = ref<PurchaseOrder | null>(null);
 const detailShow = computed({
@@ -32,6 +36,10 @@ const detailShow = computed({
 
 const backendOrders = ref<PurchaseOrder[]>([]);
 const orderRows = computed(() => (isBackendMode() ? backendOrders.value : db.purchaseOrders));
+// 20261220-chenweihua：验收属写操作，无权限时行操作仅保留查看。
+const orderActions = computed((): ('view' | 'edit')[] =>
+  hasAuth(ASSET_F0_PERMS.purchaseAccept.code) ? ['view', 'edit'] : ['view']
+);
 
 async function loadAll(): Promise<void> {
   if (!isBackendMode()) return;
@@ -188,7 +196,9 @@ function accept(row: PurchaseOrder): void {
     desc="采购计划 → 订单 → 在途追踪 → 验收入账；验收通过自动生成资产卡片（复用编码规则），过程资料挂附件。"
   >
     <template #actions>
-      <NButton size="small" type="primary" @click="orderShow = true">＋ 新建采购订单</NButton>
+      <NButton v-if="hasAuth(ASSET_F0_PERMS.purchaseAdd.code)" size="small" type="primary" @click="orderShow = true">
+        ＋ 新建采购订单
+      </NButton>
     </template>
 
     <div class="kpi-grid">
@@ -235,7 +245,7 @@ function accept(row: PurchaseOrder): void {
             options: ['草稿', '在途', '部分验收', '已验收'].map(v => ({ label: v, value: v }))
           }
         ]"
-        :actions="['view', 'edit']"
+        :actions="orderActions"
         :action-labels="{ view: '查看', edit: '验收' }"
         :page-size="10"
         @view="openDetail"
@@ -261,7 +271,13 @@ function accept(row: PurchaseOrder): void {
         <NDataTable size="small" :bordered="false" :columns="itemColumns" :data="detail.items" row-key="assetName" />
         <template #footer>
           <NSpace>
-            <NButton size="small" type="primary" :disabled="detail.status === '已验收'" @click="accept(detail)">
+            <NButton
+              v-if="hasAuth(ASSET_F0_PERMS.purchaseAccept.code)"
+              size="small"
+              type="primary"
+              :disabled="detail.status === '已验收'"
+              @click="accept(detail)"
+            >
               验收建账
             </NButton>
           </NSpace>

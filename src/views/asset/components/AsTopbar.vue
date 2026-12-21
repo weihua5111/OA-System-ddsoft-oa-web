@@ -6,7 +6,8 @@ import { ref } from 'vue';
 import { useThemeStore } from '@/store/modules/theme';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 
-defineProps<{ title: string; demoMode: boolean }>();
+// 20261220-chenweihua：新增 demoLocked 入参——生产构建下演示态被硬锁定，顶栏不再渲染开关，避免出现「点了没反应」的假控件。
+defineProps<{ title: string; demoMode: boolean; demoLocked?: boolean }>();
 const emit = defineEmits<{
   search: [keyword: string];
   toggleDemo: [on: boolean];
@@ -45,7 +46,11 @@ const keyword = ref('');
       >
         <SvgIcon :icon="themeStore.darkMode ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" />
       </button>
-      <div class="demo-switch" :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'">
+      <div
+        v-if="!demoLocked"
+        class="demo-switch"
+        :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'"
+      >
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="emit('toggleDemo', $event)" />
       </div>

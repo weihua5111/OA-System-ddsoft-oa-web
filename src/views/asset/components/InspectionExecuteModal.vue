@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import { abnormalToWorkOrder, saveInspectionRecord } from '@/service/api/asset';
 import type { AbnormalToWoDTO, InspectionRecordDTO } from '@/types/api/asset';
+import type { InspectionRecordVO } from '@/types/api/asset-f0';
 import { db } from '../demo';
 import { isBackendMode } from '../demo/source';
 import type { InspectionTask } from '../demo/f0-types';
@@ -37,6 +38,8 @@ interface ReadingRow {
 const readings = ref<ReadingRow[]>([]);
 const photoCount = ref(0);
 const abnormalDesc = ref('');
+// 20261220-chenweihua：后台转工单按点检记录 ID 关联，提交记录后才有；演示态不用。
+const lastRecordId = ref('');
 
 const defaultItems = [
   { item: '设备外观', standard: '无破损、无漏油' },
@@ -52,6 +55,7 @@ watch(
       readings.value = defaultItems.map(i => ({ ...i, value: '', abnormal: false }));
       photoCount.value = 0;
       abnormalDesc.value = '';
+      lastRecordId.value = '';
     }
   }
 );
@@ -103,21 +107,24 @@ async function submit(): Promise<void> {
     message.warning('存在异常项，请填写异常描述');
     return;
   }
+  // 20261220-chenweihua：readings 传 JSON 文本；照片与经纬度是占位，后台态不传，避免把假附件 ID / 假坐标写进库。
   const payload: InspectionRecordDTO = {
     taskId: props.task.id,
     result: hasAbnormal.value ? 'ABNORMAL' : 'NORMAL',
     abnormalDesc: abnormalDesc.value.trim() || undefined,
-    readings: Object.fromEntries(readings.value.map(r => [r.item, r.value])),
-    photoFileIds: Array.from({ length: photoCount.value }, (_, i) => `photo-${i + 1}`),
-    lat: 31.2304,
-    lng: 121.4737
+    readings: JSON.stringify(Object.fromEntries(readings.value.map(r => [r.item, r.value])))
   };
   if (isBackendMode()) {
     try {
-      await saveInspectionRecord(payload);
-      message.success('点检记录已提交（已同步后台，含位置与照片留痕）');
-      showProxy.value = false;
+      const vo: InspectionRecordVO = await saveInspectionRecord(payload);
+      lastRecordId.value = vo.id ?? '';
       emit('executed', hasAbnormal.value);
+      if (hasAbnormal.value) {
+        message.success('点检记录已提交（已同步后台），可继续把异常转工单');
+        return;
+      }
+      message.success('点检记录已提交（已同步后台）');
+      showProxy.value = false;
     } catch {
       // 请求层已原样弹出后端错误
     }
@@ -144,6 +151,33 @@ function toWorkOrder(): void {
     message.warning('当前无异常项可转工单');
     return;
   }
+  // 20261220-chenweihua：后台按点检记录转工单（recordId），资产由记录带出，不需要也不接受前端指定资产。
+  if (isBackendMode()) {
+    if (!lastRecordId.value) {
+      message.warning('请先提交点检记录，再转工单（后台按点检记录关联工单）');
+      return;
+    }
+    dialog.warning({
+      title: '异常转工单',
+      content: `确认将异常「${abnormalDesc.value.trim()}」转为工单？工单将关联本次点检记录。`,
+      positiveText: '确认转单',
+      negativeText: '取消',
+      onPositiveClick: async () => {
+        const payload: AbnormalToWoDTO = {
+          recordId: lastRecordId.value,
+          remark: abnormalDesc.value.trim() || undefined
+        };
+        try {
+          const vo = await abnormalToWorkOrder(payload);
+          message.success(`异常已转工单 ${vo.workOrderNo ?? ''}（已同步后台）`);
+          showProxy.value = false;
+        } catch {
+          // 请求层已原样弹出后端错误
+        }
+      }
+    });
+    return;
+  }
   if (!selectedAsset.value) {
     message.warning('请选择异常资产');
     return;
@@ -153,21 +187,8 @@ function toWorkOrder(): void {
     content: `确认将异常「${abnormalDesc.value.trim()}」转为报修工单？工单将关联原点检记录 ${props.task.taskNo}。`,
     positiveText: '确认转单',
     negativeText: '取消',
-    onPositiveClick: async () => {
-      const payload: AbnormalToWoDTO = {
-        taskId: props.task!.id,
-        assetNo: selectedAsset.value,
-        faultDesc: abnormalDesc.value.trim()
-      };
-      if (isBackendMode()) {
-        try {
-          await abnormalToWorkOrder(payload);
-          message.success('异常已转报修工单（已同步后台）');
-        } catch {
-          // 请求层已原样弹出后端错误
-        }
-        return;
-      }
+    onPositiveClick: () => {
+      // 20261220-chenweihua：后台分支已在上方按 recordId 处理，这里只走演示态写种子。
       const no = `WO-20261220-${String(db.workOrders.length + 1).padStart(5, '0')}`;
       db.workOrders.unshift({
         id: `W${Date.now()}`,
@@ -225,6 +246,7 @@ function toWorkOrder(): void {
     </NFormItem>
     <div class="insp-to-wo">
       <NSelect
+        v-if="!isBackendMode()"
         v-model:value="selectedAsset"
         filterable
         :options="assetOptions"

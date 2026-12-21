@@ -63,7 +63,7 @@ export const navGroups = computed<AsNavGroup[]>(() => [
   {
     title: '行业应用',
     items: [
-      { path: '/asset/idc', label: 'IDC 机房', icon: 'mdi:server-outline' },
+      { path: '/asset/dcim', label: 'DCIM 设备管理', icon: 'mdi:server-network-outline' },
       { path: '/asset/mfg', label: '制造效能', icon: 'mdi:factory' },
       { path: '/asset/itsm', label: 'ITSM 服务', icon: 'mdi:headset' }
     ]

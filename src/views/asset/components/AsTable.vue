@@ -28,6 +28,10 @@ const props = withDefaults(
     actions?: ('view' | 'edit')[];
     /** 行动作语义与默认「查看/编辑」不同时，由页面显式改名（默认行为不变） */
     actionLabels?: Partial<Record<'view' | 'edit', string>>;
+    /** 按行决定行动作是否可见（如已关闭记录不显示「升级」）；缺省全部可见 */
+    actionVisible?: (row: any, action: 'view' | 'edit') => boolean;
+    /** 表格最小横向滚动宽度，默认 960；半宽面板内可显式调小，避免本可容纳的列被强制横向滚动 */
+    scrollX?: number;
     emptyText?: string;
     /** 外部传入的检索关键字（如顶栏全局搜索 / 路由 query），变化时同步到检索框 */
     keyword?: string;
@@ -41,6 +45,8 @@ const props = withDefaults(
     pageSize: 10,
     actions: () => ['view'],
     actionLabels: () => ({}),
+    actionVisible: undefined,
+    scrollX: 960,
     emptyText: '暂无数据',
     keyword: ''
   }
@@ -152,21 +158,23 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
       h(
         'div',
         { class: 'as-row-actions' },
-        props.actions.map(a =>
-          h(
-            NButton,
-            {
-              size: 'tiny',
-              text: true,
-              type: 'primary',
-              onClick: () => {
-                if (a === 'view') emit('view', row);
-                else emit('edit', row);
-              }
-            },
-            { default: () => props.actionLabels[a] ?? (a === 'view' ? '查看' : '编辑') }
+        props.actions
+          .filter(a => !props.actionVisible || props.actionVisible(row, a))
+          .map(a =>
+            h(
+              NButton,
+              {
+                size: 'tiny',
+                text: true,
+                type: 'primary',
+                onClick: () => {
+                  if (a === 'view') emit('view', row);
+                  else emit('edit', row);
+                }
+              },
+              { default: () => props.actionLabels[a] ?? (a === 'view' ? '查看' : '编辑') }
+            )
           )
-        )
       )
   };
   return [...props.columns, actionCol];
@@ -231,7 +239,7 @@ const tableColumns = computed<DataTableColumns<any>>(() => {
       :bordered="false"
       size="small"
       :max-height="560"
-      :scroll-x="960"
+      :scroll-x="scrollX"
     >
       <template #empty>
         <NEmpty :description="emptyText" size="small" />

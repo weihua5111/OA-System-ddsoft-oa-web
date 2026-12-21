@@ -157,6 +157,9 @@ export interface Bill {
   applyTime: string;
   reason: string;
   approveStatus: '草稿' | '审批中' | '已通过' | '已驳回' | '已撤回';
+  /** 20261220-chenweihua：审批时间与审批人，后台态用于渲染真实审批轨迹（后端 BillVO 只给 approverId，无姓名） */
+  approveTime?: string;
+  approverId?: string;
   effectStatus: '未生效' | '已生效' | '部分生效' | '已作废';
   effectTime?: string;
   flowInstanceId?: string;

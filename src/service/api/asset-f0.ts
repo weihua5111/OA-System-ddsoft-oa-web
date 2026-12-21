@@ -47,6 +47,8 @@ import type {
   WebhookSaveDTO,
   WebhookVO
 } from '@/types/api/asset';
+// 20261220-chenweihua：点检记录出参只在 F0 内部使用，直接从源文件导入，避免改动并行会话归属的 barrel。
+import type { InspectionRecordVO } from '@/types/api/asset-f0';
 import { api } from './asset';
 
 /* ------------------------------ F0-1 开放集成 ------------------------------ */
@@ -165,11 +167,11 @@ export function getInspectionTaskPage(params: InspectionTaskQuery): Promise<Page
   return api({ url: '/asset/inspection/task/page', method: 'get', params });
 }
 
-export function saveInspectionRecord(data: InspectionRecordDTO): Promise<InspectionTaskVO> {
+export function saveInspectionRecord(data: InspectionRecordDTO): Promise<InspectionRecordVO> {
   return api({ url: '/asset/inspection/record', method: 'post', data });
 }
 
-export function abnormalToWorkOrder(data: AbnormalToWoDTO): Promise<BillVO> {
+export function abnormalToWorkOrder(data: AbnormalToWoDTO): Promise<InspectionRecordVO> {
   return api({ url: '/asset/inspection/abnormal-to-wo', method: 'post', data });
 }
 

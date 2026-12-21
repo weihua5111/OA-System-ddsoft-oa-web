@@ -143,6 +143,26 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'asset',
+    path: '/asset',
+    component: 'layout.base',
+    meta: {
+      title: 'asset',
+      i18nKey: 'route.asset'
+    },
+    children: [
+      {
+        name: 'asset_dcim',
+        path: '/asset/dcim',
+        component: 'view.asset_dcim',
+        meta: {
+          title: 'asset_dcim',
+          i18nKey: 'route.asset_dcim'
+        }
+      }
+    ]
+  },
+  {
     name: 'avue-config',
     path: '/avue-config',
     component: 'layout.base$view.avue-config',

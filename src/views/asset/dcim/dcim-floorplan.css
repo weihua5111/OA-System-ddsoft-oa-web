@@ -1,0 +1,267 @@
+/* DCIM 机房图纸编辑器样式：颜色全部走项目 CSS 变量；图元用 currentColor 继承状态色。 */
+.fp-wrap {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 224px;
+  gap: 10px;
+  min-height: 560px;
+}
+
+.fp-palette,
+.fp-props {
+  overflow: auto;
+  max-height: 640px;
+  padding: 10px;
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  background: var(--surface-bg-color);
+}
+
+.fp-palette h4,
+.fp-props h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.fp-props h4.fp-props-title {
+  margin-top: 14px;
+}
+
+.fp-group {
+  margin-bottom: 12px;
+}
+
+.fp-group-title {
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+}
+
+.fp-symbols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.fp-symbol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 4px 2px;
+  font-size: 10px;
+  color: var(--text-2);
+  cursor: pointer;
+  border: 1px solid var(--line-color);
+  border-radius: 4px;
+  background: transparent;
+}
+
+.fp-symbol:hover {
+  color: var(--text-1);
+  border-color: rgb(var(--primary-color));
+}
+
+.fp-symbol svg {
+  width: 30px;
+  height: 28px;
+  color: rgb(var(--primary-color));
+}
+
+.fp-center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.fp-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  background: var(--fill-2);
+}
+
+.fp-stage svg {
+  display: block;
+  width: 100%;
+  height: 560px;
+  touch-action: none;
+  user-select: none;
+}
+
+.fp-item {
+  color: rgb(var(--primary-color));
+  cursor: move;
+}
+
+.fp-item.fp-status-alarm {
+  color: rgb(var(--error-color));
+}
+
+.fp-item.fp-status-offline {
+  color: rgb(var(--text-3));
+}
+
+.fp-item.fp-status-maintain {
+  color: rgb(var(--warning-color));
+}
+
+.fp-item.fp-selected {
+  filter: drop-shadow(0 0 3px rgb(var(--primary-color)));
+}
+
+.fp-box,
+.fp-stroke,
+.fp-stroke-wide,
+.fp-dash {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-stroke-wide {
+  stroke-width: 4;
+}
+
+.fp-dash {
+  stroke-dasharray: 6 4;
+}
+
+.fp-line {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.fp-fill-soft {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-inner {
+  fill: currentColor;
+  fill-opacity: 0.1;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.fp-room {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-aisle {
+  fill: currentColor;
+  fill-opacity: 0.08;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 8 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-glass {
+  fill: currentColor;
+  fill-opacity: 0.14;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.fp-label {
+  font-size: 11px;
+  fill: var(--text-1);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface-bg-color);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.fp-selection {
+  fill: none;
+  stroke: rgb(var(--primary-color));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.fp-layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.fp-field {
+  margin-bottom: 8px;
+}
+
+.fp-field > span {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.fp-field :deep(.n-input),
+.fp-field :deep(.n-input-number),
+.fp-field :deep(.n-select) {
+  width: 100%;
+}
+
+.fp-grid-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fp-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+
+@media (max-width: 1100px) {
+  .fp-wrap {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+
+  .fp-props {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
+}

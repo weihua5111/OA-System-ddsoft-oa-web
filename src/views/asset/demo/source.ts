@@ -4,6 +4,7 @@
  * 约束：演示关=后台接口回填，接口失败只置空态并保留请求层的原始报错，绝不拿演示种子冒充后台数据。
  */
 // 20261219-chenweihua：资产域数据源桥接，切换开关后各页仍读写同一个 db，由本文件决定其内容来源。
+import { ref } from 'vue';
 import { getAssetInfoPage, getCategoryTree, getLocationTree, getSupplierPage } from '@/service/api/asset';
 import type { AssetInfoVO, CategoryAttrVO, CategoryVO, LocationVO, SupplierVO } from '@/types/api/asset';
 import { backendReady, demoMode } from './mode';
@@ -198,12 +199,23 @@ const LOADED_KEYS: readonly string[] = ['categories', 'locations', 'suppliers', 
 let reloadSeq = 0;
 let loadedMode: boolean | null = null;
 
+/**
+ * 20261220-chenweihua：后台态下被清空的集合名（后端未提供）。
+ * 页面用它判断「本页数据尚未接入后台」，从而显式提示而不是静默显示空表/0。
+ */
+export const backendClearedKeys = ref<string[]>([]);
+
 /** 后台态下未加载的集合一律清空；切回演示态再由 seed 整体恢复 */
 function clearExcept(loadedKeys: readonly string[]): void {
   const target = db as unknown as Record<string, unknown[]>;
+  const cleared: string[] = [];
   Object.keys(db).forEach(key => {
-    if (!loadedKeys.includes(key)) target[key] = [];
+    if (!loadedKeys.includes(key)) {
+      target[key] = [];
+      cleared.push(key);
+    }
   });
+  backendClearedKeys.value = cleared;
 }
 
 async function loadInto<K extends LoadKey>(seq: number, key: K, read: () => Promise<RowMap[K]>): Promise<void> {
@@ -224,6 +236,7 @@ export async function reloadAssetData(): Promise<void> {
   loadedMode = demoMode.value;
   if (demoMode.value) {
     Object.assign(db, clone(seed));
+    backendClearedKeys.value = [];
     backendReady.value = false;
     return;
   }

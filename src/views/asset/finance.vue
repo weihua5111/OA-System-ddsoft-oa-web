@@ -7,6 +7,8 @@ import { computed, ref } from 'vue';
 import { type DataTableColumns, useDialog, useMessage } from 'naive-ui';
 import type { EChartsOption } from 'echarts';
 import { pushVoucher } from '@/service/api/asset';
+import { useAuth } from '@/hooks/business/auth';
+import AsBackendPending from './components/AsBackendPending.vue';
 import AsChart from './components/AsChart.vue';
 import AsKpi from './components/AsKpi.vue';
 import AsPage from './components/AsPage.vue';
@@ -24,12 +26,15 @@ import {
 } from './components/chart-theme';
 import { categoryDistribution, db, depMethodLabel, fmtMoney, fmtPct, fmtWan, kpi } from './demo';
 import { blockDemoWrite } from './demo/source';
+import { ASSET_F0_PERMS } from './perms';
 
 defineOptions({ name: 'AssetFinance' });
 
 const message = useMessage();
 const dialog = useDialog();
 const colors = useChartColors();
+// 20261220-chenweihua：写操作按钮按 perms.ts 权限码门控，读操作不门控。
+const { hasAuth } = useAuth();
 const activeTab = ref('dep');
 const depPostShow = ref(false);
 
@@ -273,9 +278,18 @@ function pushVouchers(): void {
     <template #actions>
       <NButton size="small" @click="verify">一致性校验</NButton>
       <NButton size="small" @click="exportFinance">导出</NButton>
-      <NButton size="small" @click="calc">执行计提</NButton>
-      <NButton size="small" type="primary" @click="depPostShow = true">计提与过账</NButton>
+      <NButton v-if="hasAuth(ASSET_F0_PERMS.depreciationPost.code)" size="small" @click="calc">执行计提</NButton>
+      <NButton
+        v-if="hasAuth(ASSET_F0_PERMS.depreciationPost.code)"
+        size="small"
+        type="primary"
+        @click="depPostShow = true"
+      >
+        计提与过账
+      </NButton>
     </template>
+
+    <AsBackendPending :keys="['periods', 'depreciations', 'valueChanges', 'vouchers']" label="财务价值与折旧" />
 
     <div class="kpi-grid">
       <AsKpi
@@ -318,7 +332,9 @@ function pushVouchers(): void {
           :row-key="(r: any) => r.period"
         />
         <NSpace class="period-actions">
-          <NButton size="small" @click="closePeriod">结账当前期间</NButton>
+          <NButton v-if="hasAuth(ASSET_F0_PERMS.depreciationPost.code)" size="small" @click="closePeriod">
+            结账当前期间
+          </NButton>
           <NButton size="small" @click="reopen">反结账</NButton>
         </NSpace>
       </AsPanel>
@@ -380,7 +396,9 @@ function pushVouchers(): void {
         :actions="[]"
       >
         <template #toolbar>
-          <NButton size="small" @click="pushVouchers">推送凭证</NButton>
+          <NButton v-if="hasAuth(ASSET_F0_PERMS.depreciationVoucher.code)" size="small" @click="pushVouchers">
+            推送凭证
+          </NButton>
         </template>
       </AsTable>
     </AsPanel>

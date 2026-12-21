@@ -49,6 +49,8 @@ export function mapBillVO(vo: BillVO): Bill {
     applyTime: vo.applyTime ?? '',
     reason: vo.reason ?? '',
     approveStatus: APPROVE_STATUS[vo.approveStatus ?? ''] ?? '草稿',
+    approveTime: vo.approveTime ?? undefined,
+    approverId: vo.approverId ?? undefined,
     effectStatus: EFFECT_STATUS[vo.effectStatus ?? ''] ?? '未生效',
     effectTime: vo.effectTime,
     flowInstanceId: vo.flowInstanceId,

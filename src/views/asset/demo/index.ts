@@ -44,6 +44,28 @@ import {
 } from './f1';
 import { boms, stockIns } from './m2';
 import { categories, categoryAttrs, locations, suppliers } from './master';
+// DCIM 六域种子：桶文件 ./dcim 保持导出名不变，写操作在演示态改这里的数组。
+import {
+  alertEvents,
+  changeOrders,
+  dataPermissions,
+  dcimReports,
+  discoveryDiffs,
+  discoveryTasks,
+  dualControls,
+  dutyRoster,
+  energyMetrics,
+  idcCategories,
+  idcDevices,
+  idcSpaceNodes,
+  lifecycleEvents,
+  maintContracts,
+  monitorPoints,
+  outOfBandTasks,
+  rackDetails,
+  visitorBookings,
+  workOrdersExt
+} from './dcim';
 import {
   faultCodes,
   inspectTasks,
@@ -110,7 +132,27 @@ export const db = reactive({
   slaPolicies,
   slaRecords,
   ciRelations,
-  changes
+  changes,
+  // DCIM 六域：演示态读这些种子，后台态由容器页 loadAll 覆盖。
+  idcCategories,
+  idcSpaceNodes,
+  idcDevices,
+  lifecycleEvents,
+  maintContracts,
+  rackDetails,
+  monitorPoints,
+  alertEvents,
+  energyMetrics,
+  changeOrders,
+  workOrdersExt,
+  outOfBandTasks,
+  dutyRoster,
+  dataPermissions,
+  dualControls,
+  visitorBookings,
+  discoveryTasks,
+  discoveryDiffs,
+  dcimReports
 });
 
 /* ------------------------------ 展示映射 ------------------------------ */
