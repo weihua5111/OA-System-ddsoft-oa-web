@@ -9,7 +9,7 @@
 #     actions/setup-node@v4          → 49933ea5288caeca8642d1e84afbd3f7d6820020
 #     actions/upload-artifact@v4     → ea165f8d65b6e75b540449e92b4886f43607fa02
 #     actions/download-artifact@v4   → d3f86a106a0bac45b974a628896c90dbdf5c8093
-#     aquasecurity/setup-trivy       → 81e514348e19b6112ce2a7e3ecbafe19c1e1f567（v0.3.1；原 trivy-action 复合清单嵌套引用的 setup-trivy@v0.2.1 上游已不存在，20261221 改为直接安装 CLI 扫描）
+#     Trivy 镜像扫描（非 action）    → 0.77.0 官方 release 二进制在「安装 Trivy」步骤直装（trivy-action 嵌套的 setup-trivy@v0.2.1 上游缺失、setup-trivy@v0.3.1 复合动作内部快速失败，20261221 改道 run 直装）
 #   SHA 来源：GitHub API git/ref/tags 与 git/tags 解引用，2026-11-15 核验。
 #
 # 【这个流水线守住什么】
@@ -232,13 +232,18 @@ jobs:
           docker images oa-web:ci --format '{{.Size}}'
 
       - name: 安装 Trivy
-        # 20261221：原 aquasecurity/trivy-action@915b19 的复合清单嵌套引用
-        # aquasecurity/setup-trivy@v0.2.1，该 tag 在上游不存在，Set up job 阶段即解析失败。
-        # 改为直接使用存在的 setup-trivy@v0.3.1（commit 81e5143）安装 CLI，再用 trivy image 扫描。
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: v0.56.1
-          cache: true
+        # 20261221：trivy-action@915b19 嵌套引用的 setup-trivy@v0.2.1 上游缺失；
+        # 换 setup-trivy@v0.3.1 后其复合动作内部步骤仍快速失败。改为直接下载官方
+        # release 二进制：步骤内联、日志可见、无第三方 action 嵌套与缓存依赖。
+        run: |
+          set -euo pipefail
+          TRIVY_VERSION=0.77.0
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" -o /tmp/trivy.tar.gz
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+          install -m 0755 /tmp/trivy "$HOME/.local/bin/trivy"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/trivy" --version
 
       - name: 漏洞扫描（Trivy）
         run: |
