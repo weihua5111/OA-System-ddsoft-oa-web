@@ -115,12 +115,7 @@ declare module "@elegant-router/types" {
     "personnel_archives": "/personnel/archives";
     "personnel_contract": "/personnel/contract";
     "personnel_wages": "/personnel/wages";
-    "platform-management": "/platform-management";
     "platform": "/platform";
-    "platform_add": "/platform/add";
-    "platform_detail": "/platform/detail";
-    "platform_edit": "/platform/edit";
-    "platform_list": "/platform/list";
     "portal_carousel": "/portal/carousel";
     "portal_carousel_blank": "/portal/carousel/blank";
     "price_detail": "/price/detail";
@@ -203,11 +198,6 @@ declare module "@elegant-router/types" {
     "route_alias_views_calendar": "/route/alias/views/calendar";
     "route_alias_views_kanban": "/route/alias/views/kanban";
     "route_alias_views_list": "/route/alias/views/list";
-    "service-management": "/service-management";
-    "service_add": "/service/add";
-    "service_detail": "/service/detail";
-    "service_edit": "/service/edit";
-    "service_list": "/service/list";
     "svc-app-admin": "/svc-app-admin";
     "svc-backup": "/svc-backup";
     "svc-basic": "/svc-basic";
@@ -303,8 +293,6 @@ declare module "@elegant-router/types" {
     "backup": "/backup";
     "basic-settings": "/basic-settings";
     "basic-settings-copy": "/basic-settings-copy";
-    "bi": "/bi";
-    "bi_bi": "/bi/bi";
     "bidding": "/bidding";
     "business": "/business";
     "business_business": "/business/business";
@@ -736,8 +724,6 @@ declare module "@elegant-router/types" {
     "role": "/role";
     "role_role": "/role/role";
     "role_user-level": "/role/user-level";
-    "service": "/service";
-    "service_service": "/service/service";
     "service-center": "/service-center";
     "service-hall": "/service-hall";
     "service-items": "/service-items";
@@ -949,12 +935,7 @@ declare module "@elegant-router/types" {
     | "personnel_archives"
     | "personnel_contract"
     | "personnel_wages"
-    | "platform-management"
     | "platform"
-    | "platform_add"
-    | "platform_detail"
-    | "platform_edit"
-    | "platform_list"
     | "portal_carousel"
     | "portal_carousel_blank"
     | "price_detail"
@@ -1037,11 +1018,6 @@ declare module "@elegant-router/types" {
     | "route_alias_views_calendar"
     | "route_alias_views_kanban"
     | "route_alias_views_list"
-    | "service-management"
-    | "service_add"
-    | "service_detail"
-    | "service_edit"
-    | "service_list"
     | "svc-app-admin"
     | "svc-backup"
     | "svc-basic"
@@ -1146,7 +1122,6 @@ declare module "@elegant-router/types" {
     | "backup"
     | "basic-settings"
     | "basic-settings-copy"
-    | "bi"
     | "bidding"
     | "business"
     | "calendar"
@@ -1196,7 +1171,6 @@ declare module "@elegant-router/types" {
     | "reservation"
     | "rili-calendar"
     | "role"
-    | "service"
     | "service-center"
     | "service-hall"
     | "service-items"
@@ -1246,11 +1220,9 @@ declare module "@elegant-router/types" {
     | "legacy-twoinfo-special-detail"
     | "library"
     | "personnel"
-    | "platform-management"
     | "platform"
     | "project-detail-v2"
     | "route"
-    | "service-management"
     | "svc-app-admin"
     | "svc-backup"
     | "svc-basic"
@@ -1309,7 +1281,6 @@ declare module "@elegant-router/types" {
     | "app-download"
     | "app-special"
     | "app-update"
-    | "bi_bi"
     | "business_business_portfolio"
     | "business_business_special"
     | "calendar"
@@ -1415,7 +1386,6 @@ declare module "@elegant-router/types" {
     | "service-center"
     | "service-hall"
     | "service-items"
-    | "service_service"
     | "session_session"
     | "system-compare"
     | "system-design"
@@ -1849,11 +1819,6 @@ declare module "@elegant-router/types" {
     | "personnel_archives"
     | "personnel_contract"
     | "personnel_wages"
-    | "platform-management"
-    | "platform_add"
-    | "platform_detail"
-    | "platform_edit"
-    | "platform_list"
     | "portal_carousel_blank"
     | "price_detail"
     | "price_index"
@@ -1924,11 +1889,6 @@ declare module "@elegant-router/types" {
     | "route_alias_views_calendar"
     | "route_alias_views_kanban"
     | "route_alias_views_list"
-    | "service-management"
-    | "service_add"
-    | "service_detail"
-    | "service_edit"
-    | "service_list"
     | "svc-app-admin"
     | "svc-backup"
     | "svc-basic"

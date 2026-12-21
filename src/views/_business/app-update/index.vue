@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCard, NIcon, NInput, NSpace, NTab, NTabs } from 'naive-ui';
+import { NButton, NCard, NIcon, NInput, NSpace, NTab, NTabs, useMessage } from 'naive-ui';
 import { AddOutline, DownloadOutline, SearchOutline } from '@vicons/ionicons5';
+import { useAuthStore } from '@/store/modules/auth';
 import VersionList from './components/VersionList.vue';
 import VersionForm from './components/VersionForm.vue';
 
 const router = useRouter();
+const message = useMessage();
+const authStore = useAuthStore();
+
+/** 版本维护页仅超级管理员角色可进入，其余用户回到下载页 */
+const isSuperAdmin = computed(() => authStore.userInfo.roles.includes('superadmin'));
 const mounted = ref(false);
 const versionListRef = ref<InstanceType<typeof VersionList> | null>(null);
 const searchKeyword = ref('');
@@ -46,13 +52,18 @@ const handleRefresh = () => {
 };
 
 onMounted(() => {
+  if (!isSuperAdmin.value) {
+    message.warning('仅超级管理员可维护版本');
+    router.replace('/app-download');
+    return;
+  }
   mounted.value = true;
 });
 </script>
 
 <template>
   <div class="app-update-container">
-    <NCard v-if="mounted" :bordered="false" class="page-card">
+    <NCard v-if="mounted && isSuperAdmin" :bordered="false" class="page-card">
       <template #header>
         <div class="card-header">
           <span class="page-title">APP版本更新管理</span>

@@ -693,8 +693,6 @@ const local: App.I18n.Schema = {
     'app-update': '应用更新',
     'app-classify-business-type': '业务类型管理',
     'app-special': '专题应用',
-    bi: '商业智能',
-    bi_bi: '商业智能',
     business: '商业',
     business_business: '商业',
     business_business_portfolio: '作品集',
@@ -820,8 +818,6 @@ const local: App.I18n.Schema = {
     price_price: '价格管理',
     product: '产品',
     product_product: '产品管理',
-    service: '服务',
-    service_service: '服务',
     system_system: '系统',
     system_system_temp: '临时',
     system_system_temp_migrate: '迁移',
@@ -1584,7 +1580,6 @@ const local: App.I18n.Schema = {
         fileSuffix: '文件后缀',
         url: '文件地址',
         createTime: '创建时间',
-        service: '服务商',
         form: {
           file: {
             required: '请选择文件',

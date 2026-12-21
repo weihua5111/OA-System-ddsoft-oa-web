@@ -544,11 +544,6 @@ const local: App.I18n.Schema = {
     onlineform_list: 'Form List',
     onlineform_edit: 'Edit Form',
     onlineform_shared: 'Shared Form',
-    'service-management': 'Service Management',
-    service_list: 'Service List',
-    service_add: 'Add Service',
-    'platform-management': 'Platform Management',
-    platform_list: 'Platform List',
     // Workflow
     workflow: 'Workflow',
     workflow_task: 'Tasks',

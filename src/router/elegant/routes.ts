@@ -139,7 +139,8 @@ export const generatedRoutes: GeneratedRoute[] = [
     component: 'layout.base$view.app-update',
     meta: {
       title: 'app-update',
-      i18nKey: 'route.app-update'
+      i18nKey: 'route.app-update',
+      roles: ['superadmin']
     }
   },
   {
@@ -244,26 +245,6 @@ export const generatedRoutes: GeneratedRoute[] = [
       title: 'basic-settings-copy',
       i18nKey: 'route.basic-settings-copy'
     }
-  },
-  {
-    name: 'bi',
-    path: '/bi',
-    component: 'layout.base',
-    meta: {
-      title: 'bi',
-      i18nKey: 'route.bi'
-    },
-    children: [
-      {
-        name: 'bi_bi',
-        path: '/bi/bi',
-        component: 'view.bi_bi',
-        meta: {
-          title: 'bi_bi',
-          i18nKey: 'route.bi_bi'
-        }
-      }
-    ]
   },
   {
     name: 'bidding',
@@ -4313,28 +4294,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'role_user-level',
           i18nKey: 'route.role_user-level'
-        }
-      }
-    ]
-  },
-  {
-    name: 'service',
-    path: '/service',
-    component: 'layout.base',
-    meta: {
-      title: 'service',
-      i18nKey: 'route.service',
-      icon: 'material-symbols:apps',
-      order: 2
-    },
-    children: [
-      {
-        name: 'service_service',
-        path: '/service/service',
-        component: 'view.service_service',
-        meta: {
-          title: 'service_service',
-          i18nKey: 'route.service_service'
         }
       }
     ]

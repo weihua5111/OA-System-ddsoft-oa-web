@@ -4,18 +4,31 @@
 // 平台卡一行一个、占满内容宽度；版本记录收进弹框，避免小卡片里堆历史版本。
 import { computed, ref } from 'vue';
 import type { Component } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   DownloadOutline,
   LaptopOutline,
   LogoAndroid,
   LogoWindows,
   PhonePortraitOutline,
+  SettingsOutline,
   TimeOutline
 } from '@vicons/ionicons5';
+import { useAuthStore } from '@/store/modules/auth';
 import { publishedVersions } from '../app-update/store';
 import type { AppPlatform, AppVersionConfig } from '../app-update/data';
 
 defineOptions({ name: 'AppDownload' });
+
+const router = useRouter();
+const authStore = useAuthStore();
+
+/** 版本维护入口只对超级管理员角色（roleKey = superadmin）开放 */
+const isSuperAdmin = computed(() => authStore.userInfo.roles.includes('superadmin'));
+
+const goMaintain = () => {
+  router.push('/app-update');
+};
 
 const platformInfo: Record<AppPlatform, { name: string; kind: string; ext: string; icon: Component }> = {
   windows: { name: 'Windows', kind: '桌面客户端', ext: '.exe', icon: LogoWindows },
@@ -82,8 +95,14 @@ const latestMeta = (version: AppVersionConfig) =>
 <template>
   <div class="app-download-page">
     <header class="page-head">
-      <h1 class="page-title">应用下载</h1>
-      <p class="page-desc">选择对应平台下载 OA 客户端；历史版本点「版本记录」查看。</p>
+      <div class="page-head-text">
+        <h1 class="page-title">应用下载</h1>
+        <p class="page-desc">选择对应平台下载 OA 客户端；历史版本点「版本记录」查看。</p>
+      </div>
+      <NButton v-if="isSuperAdmin" type="primary" secondary @click="goMaintain">
+        <template #icon><NIcon :component="SettingsOutline" aria-hidden="true" /></template>
+        维护版本
+      </NButton>
     </header>
 
     <section v-for="section in sections" :key="section.title" class="platform-group">
@@ -168,7 +187,16 @@ const latestMeta = (version: AppVersionConfig) =>
 }
 
 .page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 16px;
+}
+
+.page-head-text {
+  min-width: 0;
 }
 
 .page-title {

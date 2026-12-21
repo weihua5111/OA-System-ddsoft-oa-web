@@ -274,18 +274,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   community_community_weibo_index: () => import('@/views/_business/community/community/weibo/index.vue'),
   community_community_notes_index: () => import('@/views/_business/community/community/notes/index.vue'),
 
-  // Service / Platform module
-  // 20260810-ChenWeihua-Fix: 路由表里硬编码了 'view.service_service'（无后缀），
-  // 例如 /platform-management/platform-list、/service/list、/service/detail 等，
-  // 必须把根 key 也注册进来，否则整条路由被 transform 丢弃 → 空白页。
-  service_service: () => import('@/views/_business/service/service/index.vue'),
-  service_service_ServiceList: () => import('@/views/_business/service/service/index.vue'),
-  service_service_AddService: () => import('@/views/_business/service/service/index.vue'),
-  service_service_ServiceDetail: () => import('@/views/_business/service/service/index.vue'),
-  service_service_platformList: () => import('@/views/_business/service/service/index.vue'),
-  service_service_addPlatform: () => import('@/views/_business/service/service/index.vue'),
-  service_service_platformDetail: () => import('@/views/_business/service/service/index.vue'),
-
   // Workflow module (wrong naming in dynamicConstantRoutes)
   workflow_task_index: () => import('@/views/_business/workflow/workflow/task/index.vue'),
   workflow_start_index: () => import('@/views/_business/workflow/workflow/start/index.vue'),
@@ -335,8 +323,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 20260723-新增：表单物理业务表管理（管理员）
   'workflow_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
   'workflow_admin_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
-
-  bi_index: () => import('@/views/_business/bi/bi/index.vue'),
 
   // Contract module (wrong naming in dynamicConstantRoutes)
   contract_index: () => import('@/views/_business/contract/contract/dashboard/index.vue'),

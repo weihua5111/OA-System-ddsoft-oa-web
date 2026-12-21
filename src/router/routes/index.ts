@@ -15,8 +15,8 @@ import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
 //
 // 20260809-ChenWeihua-Fix: 必须把 extendedViews 合并进去！
 // 原因：
-//   - /design/editor、/system/role、/platform-management/* 等路由引用的 view key
-//     （design-entry_Editor、system_role、service_service 等）只在 extended-views.ts 里注册，
+//   - /design/editor、/system/role 等路由引用的 view key
+//     （design-entry_Editor、system_role 等）只在 extended-views.ts 里注册，
 //     不在 imports.ts 的 views 里。
 //   - transform.ts 的 getViewName() 在 views[view] 不存在时会 throw，
 //     导致整条路由被 catch 后 return []，路由表里压根没有这条路径 → 404。
@@ -3556,7 +3556,8 @@ const customRoutes: ManualRoute[] = [
     meta: {
       title: '应用更新',
       i18nKey: 'route.hhy_app-update',
-      hideInMenu: true
+      hideInMenu: true,
+      roles: ['superadmin']
     }
   },
   {
@@ -3576,7 +3577,8 @@ const customRoutes: ManualRoute[] = [
     meta: {
       title: 'APP版本更新管理',
       i18nKey: 'route.hhy_hhy_app-update',
-      hideInMenu: true
+      hideInMenu: true,
+      roles: ['superadmin']
     }
   },
   {
@@ -5469,131 +5471,6 @@ const dynamicConstantRoutes: AnyElegantRoute[] = [
       icon: 'material-symbols:account-circle-full',
       hideInMenu: true
     }
-  },
-  // 服务专题模块
-  {
-    name: 'service-management',
-    path: '/service-management',
-    component: 'layout.base',
-    redirect: '/service-management/service-list',
-    meta: {
-      title: '服务专题',
-      i18nKey: 'route.service-management',
-      icon: 'ant-design:customer-service-outlined',
-      order: 8,
-      constant: true
-    },
-    children: [
-      {
-        name: 'service_list',
-        path: 'service-list',
-        component: 'view.service_service',
-        meta: {
-          title: '服务专题列表',
-          i18nKey: 'route.service_list',
-          icon: 'lucide:list',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'service_add',
-        path: 'service-add',
-        component: 'view.service_service',
-        meta: {
-          title: '新建服务专题',
-          i18nKey: 'route.service_add',
-          icon: 'lucide:plus',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'service_edit',
-        path: 'service-edit/:id',
-        component: 'view.service_service',
-        props: true,
-        meta: {
-          title: '编辑服务专题',
-          icon: 'lucide:edit',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'service_detail',
-        path: 'service-detail/:id',
-        component: 'view.service_service',
-        props: true,
-        meta: {
-          title: '服务专题详情',
-          icon: 'lucide:eye',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
-  },
-  // 办事专题模块
-  {
-    name: 'platform-management',
-    path: '/platform-management',
-    component: 'layout.base',
-    redirect: '/platform-management/platform-list',
-    meta: {
-      title: '办事专题',
-      i18nKey: 'route.platform-management',
-      icon: 'ant-design:project-outlined',
-      order: 9,
-      constant: true
-    },
-    children: [
-      {
-        name: 'platform_list',
-        path: 'platform-list',
-        component: 'view.service_service',
-        meta: {
-          title: '办事专题列表',
-          i18nKey: 'route.platform_list',
-          icon: 'lucide:list',
-          keepAlive: true
-        }
-      },
-      {
-        name: 'platform_add',
-        path: 'platform-add',
-        component: 'view.service_service',
-        meta: {
-          title: '新建办事专题',
-          icon: 'lucide:plus',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'platform_edit',
-        path: 'platform-edit/:id',
-        component: 'view.service_service',
-        props: true,
-        meta: {
-          title: '编辑办事专题',
-          icon: 'lucide:edit',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      },
-      {
-        name: 'platform_detail',
-        path: 'platform-detail/:id',
-        component: 'view.service_service',
-        props: true,
-        meta: {
-          title: '办事专题详情',
-          icon: 'lucide:eye',
-          hideInMenu: true,
-          keepAlive: true
-        }
-      }
-    ]
   },
   // 流程管理模块
   {
