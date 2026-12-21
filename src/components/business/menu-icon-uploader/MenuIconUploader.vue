@@ -40,6 +40,7 @@ import { uploadFile } from '@/service/api/system/personal-setting';
 import type { SysIcon } from '@/service/api/icon';
 import IconLibrarySelector, { getIconUrl } from '@/components/business/icon-library/IconLibrarySelector.vue';
 import { COMMON_ICONIFY_ICONS, ICON_SET_CATEGORIES } from './iconify-icons-data';
+import { matchIconifySearchRoots, resolveIconifySearchToken } from './iconify-zh-keywords';
 
 export interface MenuIconConfig {
   /** 图标类型 */
@@ -139,14 +140,12 @@ const filteredIconifyIcons = computed(() => {
   let list = COMMON_ICONIFY_ICONS;
   const kw = iconifySearch.value.trim().toLowerCase();
   if (kw) {
-    // 搜索支持：图标名包含关键词 或 匹配集合前缀（如 "ph:" 只显示 phosphor 图标）
+    // 20261221-陈伟华-支持空格分词（多词取交集）与中文搜索：
+    // 中文词先经词表换成英文词根，再匹配图标名；英文词与原行为一致（包含匹配）
+    const tokenRoots = kw.split(/\s+/).map(resolveIconifySearchToken);
     list = list.filter(name => {
       const lowerName = name.toLowerCase();
-      if (lowerName.includes(kw)) return true;
-      // 支持 "set:name" 格式的前缀搜索（如 "mdi" 匹配所有 mdi: 图标）
-      const setPrefix = kw.endsWith(':') ? kw : `${kw}:`;
-      if (lowerName.startsWith(setPrefix)) return true;
-      return false;
+      return tokenRoots.every(roots => matchIconifySearchRoots(lowerName, roots));
     });
   }
   if (iconifyCategory.value !== 'all') {
@@ -519,7 +518,12 @@ watch(
       <NSpace vertical :size="16" style="width: 100%">
         <!-- 搜索 + 分类 -->
         <div class="iconify-picker-header">
-          <NInput v-model:value="iconifySearch" placeholder="搜索图标..." clearable style="width: 220px">
+          <NInput
+            v-model:value="iconifySearch"
+            placeholder="搜索图标（支持中文，如：用户、设置）..."
+            clearable
+            style="width: 260px"
+          >
             <template #prefix>
               <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
