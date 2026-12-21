@@ -24,7 +24,7 @@ import {
   NScrollbar,
   NSelect,
   NSpace,
-  NTabPane,
+  NTab,
   NTabs,
   NTag,
   useDialog,
@@ -772,14 +772,18 @@ loadData();
       <!-- Stats Cards -->
       <CrmKpiCards :items="kpiItems" class="mb-4" />
 
-      <!-- Tabs（去掉多余的白底包裹 div，保留筛选功能） -->
-      <NTabs v-model:value="activeTab" type="line" animated class="mb-4" @update:value="handleTabChange">
-        <NTabPane name="all" tab="全部" />
-        <NTabPane name="sms" tab="短信" />
-        <NTabPane name="email" tab="邮件" />
-        <NTabPane name="wechat" tab="微信" />
-        <NTabPane name="activity" tab="活动" />
-        <NTabPane name="discount" tab="优惠" />
+      <!--
+        20261221-chenweihua：类型筛选仅切换 activeTab，不需要面板内容。
+        使用 NTab（纯页签）替代空的 NTabPane：空的 NTabPane 在该版 naive-ui 中会生成空白面板并占用高度，
+        导致页签文字不可见、下方出现大块空白间隔。
+      -->
+      <NTabs v-model:value="activeTab" type="line" class="mb-4" @update:value="handleTabChange">
+        <NTab name="all" tab="全部" />
+        <NTab name="sms" tab="短信" />
+        <NTab name="email" tab="邮件" />
+        <NTab name="wechat" tab="微信" />
+        <NTab name="activity" tab="活动" />
+        <NTab name="discount" tab="优惠" />
       </NTabs>
 
       <!-- Table Card -->
