@@ -782,7 +782,6 @@ onMounted(() => {
 .payment-container {
   height: 100%;
   overflow: auto;
-  background: #f5f6f7;
 }
 
 :deep(.n-card) {

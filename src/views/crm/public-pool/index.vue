@@ -388,7 +388,6 @@ onMounted(() => {
 .public-pool-container {
   height: 100%;
   overflow: auto;
-  background: var(--fill-2, rgb(247, 248, 250));
 }
 
 :deep(.n-card) {

@@ -5,8 +5,37 @@
  * @date 2026-04-22
  */
 import { defineOptions } from 'vue';
-import { ref, onMounted, computed, h } from 'vue';
-import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NModal, NSwitch, NPopover, NAvatar, NScrollbar, NProgress, NAlert, NDivider, NUpload, useMessage, useDialog } from 'naive-ui';
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NProgress,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
 import {
   AddOutline,
@@ -51,12 +80,12 @@ import {
 } from '../types';
 import { allCustomers } from '../mockData';
 import FollowupRecordForm, { type FollowupRecordFormData } from '../components/FollowupRecordForm.vue';
+import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
 
 defineOptions({ name: 'CrmCustomerList' });
 
@@ -3433,7 +3462,6 @@ onMounted(() => {
 .customer-list-container {
   height: 100%;
   overflow: auto;
-  background: #f5f6f8;
 }
 
 :deep(.n-card) {

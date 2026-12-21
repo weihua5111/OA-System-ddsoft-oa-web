@@ -1595,16 +1595,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* 20261221-chenweihua：页面底色与卡片样式对齐 /crm/dashboard（卡片布局） */
+/* 页面底色由外壳 crm-content 提供，容器本身不再叠加背景 */
 .service-container {
   height: 100%;
   overflow: auto;
-  background: var(--fill-2, rgb(247, 248, 250));
-}
-
-/* 深色下沿用外壳布局底色，避免页面底色与卡片明暗倒挂 */
-:global(html.dark) .service-container {
-  background: transparent;
 }
 
 /* 卡片容器：亮色白底、暗色用 surface 令牌，圆角与阴影同工作台 NCard */

@@ -1141,7 +1141,6 @@ onMounted(() => {
 .task-container {
   height: 100%;
   overflow: auto;
-  background: var(--hover-bg-color);
 }
 
 :deep(.row-urgent) {

@@ -484,7 +484,6 @@ onMounted(() => {
 .opportunity-container {
   height: 100%;
   overflow: hidden;
-  background: #f5f6f8;
 }
 
 .kanban-wrapper {
