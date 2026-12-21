@@ -277,7 +277,8 @@ const formatRevenue = (value: number) => {
       </NGrid>
 
       <!-- 图表区域 -->
-      <NTabs v-model:value="activeTab" type="line" class="mb-4">
+      <!-- 20261221-chenweihua：页签改为分段器样式，与现有分段切换交互保持一致 -->
+      <NTabs v-model:value="activeTab" type="segment" class="mb-4">
         <NTabPane name="overview" tab="总览">
           <!-- 趋势图 -->
           <NCard title="业绩趋势" class="mb-4">
