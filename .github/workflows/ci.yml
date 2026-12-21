@@ -109,7 +109,15 @@ jobs:
           cp .env.prod.example .env.prod
 
       - name: 构建
-        run: pnpm build
+        # package.json 的 build 脚本为本地大内存机硬编码 24576MB 堆；GitHub 标准 runner
+        # 仅 16GB 内存，脚本内 CLI 参数会覆盖 job 级 NODE_OPTIONS=12288，堆上限超过物理内存
+        # 后 GC 抖动/swap 会让构建耗时失控（实测 30min+ 仍未完成）。CI 显式用 12GB 复现
+        # 同一构建链（与本文件顶部 NODE_OPTIONS 注释的设计一致）。
+        run: |
+          node scripts/check-named-exports.mjs
+          node scripts/check-blank-layout.mjs
+          node --max-old-space-size=12288 ./node_modules/vite/bin/vite.js build --mode prod
+          node scripts/clean-dist.mjs
 
       - name: 检查分片循环依赖
         # 曾经踩过：manualChunks 分组导致 vue → element-plus → naive-ui → vue 成环，
