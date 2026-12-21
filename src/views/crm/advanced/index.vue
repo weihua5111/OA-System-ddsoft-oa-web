@@ -4,24 +4,16 @@
  * @author chenweihua
  * @date 2026-04-22
  */
-import { defineOptions } from 'vue';
-import { computed, ref } from 'vue';
-import { h } from 'vue';
+import { computed, h, ref } from 'vue';
 import {
   NButton,
   NCard,
-  NCollapse,
-  NCollapseItem,
   NDataTable,
-  NEmpty,
   NGrid,
   NGridItem,
-  NIcon,
   NInputNumber,
   NProgress,
-  NScrollbar,
   NSpace,
-  NStatistic,
   NTag,
   useMessage
 } from 'naive-ui';
@@ -307,378 +299,402 @@ function getFunnelColor(index: number): string {
 
 <template>
   <div class="advanced-container">
-    <div class="min-h-screen bg-gray-50 !p-0">
-      <!-- 页面标题 -->
-      <div class="mb-6">
-        <h1 class="text-2xl text-gray-800 font-bold">高级能力</h1>
-        <p class="mt-1 text-sm text-gray-500">CRM智能分析高级功能，数据驱动业务增长</p>
-      </div>
-
-      <NGrid :cols="1" :x-gap="0" :y-gap="6">
-        <!-- 第一行: 销售预测 -->
-        <NGridItem>
-          <NCard title="销售预测" :bordered="false" size="small">
-            <template #header-extra>
-              <div class="flex items-center gap-2">
-                <span class="text-sm text-gray-500">预测置信度</span>
-                <NProgress
-                  type="line"
-                  :percentage="salesForecast.confidenceLevel"
-                  :height="8"
-                  :show-indicator="false"
-                  :width="80"
-                  color="#22c55e"
-                />
-                <span class="text-sm text-green-600 font-medium">{{ salesForecast.confidenceLevel }}%</span>
-              </div>
-            </template>
-
-            <!-- 预测金额统计卡片 -->
-            <div class="grid grid-cols-3 mb-6 gap-4">
-              <div class="rounded-xl from-blue-500 to-indigo-600 bg-gradient-to-br p-5 text-white shadow-lg">
-                <p class="text-sm text-blue-100 font-medium">本月预测</p>
-                <p class="mt-2 text-2xl font-bold">{{ formatMoney(salesForecast.thisMonth) }}</p>
-                <p class="mt-1 text-xs text-blue-200">同比 +15.3%</p>
-              </div>
-              <div class="rounded-xl from-purple-500 to-pink-600 bg-gradient-to-br p-5 text-white shadow-lg">
-                <p class="text-sm text-purple-100 font-medium">本季度预测</p>
-                <p class="mt-2 text-2xl font-bold">{{ formatMoney(salesForecast.thisQuarter) }}</p>
-                <p class="mt-1 text-xs text-purple-200">同比 +22.8%</p>
-              </div>
-              <div class="rounded-xl from-amber-500 to-orange-600 bg-gradient-to-br p-5 text-white shadow-lg">
-                <p class="text-sm text-amber-100 font-medium">本年预测</p>
-                <p class="mt-2 text-2xl font-bold">{{ formatMoney(salesForecast.thisYear) }}</p>
-                <p class="mt-1 text-xs text-amber-200">同比 +18.6%</p>
-              </div>
-            </div>
-
-            <!-- 趋势图区域 -->
-            <div class="rounded-xl bg-gray-50 p-4">
-              <p class="mb-4 text-sm text-gray-700 font-medium">月度成交额趋势（万元）</p>
-              <div class="h-40 flex items-end justify-between gap-2 px-2">
-                <div
-                  v-for="(item, index) in salesForecast.trend"
-                  :key="index"
-                  class="flex flex-col flex-1 items-center"
-                >
-                  <div
-                    class="w-full rounded-t bg-gradient-to-t transition-all duration-300 hover:opacity-80"
-                    :class="[
-                      index === salesForecast.trend.length - 1
-                        ? 'from-orange-500 to-amber-400'
-                        : 'from-blue-400 to-indigo-400'
-                    ]"
-                    :style="{ height: getTrendBarHeight(item.value) }"
-                  ></div>
-                  <span class="mt-2 text-xs text-gray-500">{{ item.month }}</span>
-                </div>
-              </div>
-            </div>
-          </NCard>
-        </NGridItem>
-
-        <!-- 第二行: 漏斗诊断 + 客户分群 -->
-        <NGridItem>
-          <NGrid :cols="2" :x-gap="6" :y-gap="6">
-            <!-- 漏斗诊断 -->
-            <NGridItem>
-              <NCard title="漏斗诊断" :bordered="false" size="small">
-                <div class="space-y-3">
-                  <div v-for="(item, index) in funnelDiagnosis" :key="item.stage" class="relative">
-                    <!-- 阶段信息 -->
-                    <div class="mb-1 flex items-center gap-3">
-                      <span class="w-20 text-sm text-gray-700 font-medium">{{ item.stageName }}</span>
-                      <span class="text-sm text-gray-500">{{ item.count }}个</span>
-                      <span v-if="item.amount > 0" class="text-sm text-orange-500 font-medium">
-                        {{ formatMoney(item.amount) }}
-                      </span>
-                    </div>
-
-                    <!-- 漏斗条形 -->
-                    <div class="relative">
-                      <div
-                        class="h-8 rounded-lg bg-gradient-to-r transition-all hover:shadow-md"
-                        :class="getFunnelColor(index)"
-                        :style="{ width: getFunnelWidth(index, funnelDiagnosis.length) }"
-                      ></div>
-
-                      <!-- 转化率标签 -->
-                      <div v-if="index > 0" class="absolute right-0 flex items-center gap-1 text-xs -top-6">
-                        <span class="text-green-600 font-medium">↓{{ item.conversionRate }}%</span>
-                        <span class="text-gray-400">转化</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- 总体转化率 -->
-                  <div class="mt-6 border-t border-gray-100 pt-4">
-                    <div class="flex items-center justify-between">
-                      <span class="text-sm text-gray-600">总体转化率</span>
-                      <span class="text-lg text-green-600 font-bold">
-                        {{
-                          formatConversionRate(
-                            funnelDiagnosis[funnelDiagnosis.length - 1].count,
-                            funnelDiagnosis[0].count
-                          )
-                        }}%
-                      </span>
-                    </div>
-                    <NProgress
-                      type="line"
-                      :percentage="(funnelDiagnosis[funnelDiagnosis.length - 1].count / funnelDiagnosis[0].count) * 100"
-                      :height="8"
-                      :show-indicator="false"
-                      color="#22c55e"
-                      class="mt-2"
-                    />
-                  </div>
-                </div>
-              </NCard>
-            </NGridItem>
-
-            <!-- 客户分群 -->
-            <NGridItem>
-              <NCard title="客户分群" :bordered="false" size="small">
-                <div class="space-y-4">
-                  <div v-for="segment in customerSegments" :key="segment.name" class="relative">
-                    <div class="mb-1 flex items-center justify-between">
-                      <span class="text-sm text-gray-700 font-medium">{{ segment.name }}</span>
-                      <span class="text-sm font-bold" :style="{ color: segment.color }">
-                        {{ segment.count }}人
-                        <span class="ml-1 text-xs text-gray-400 font-normal">({{ segment.percentage }}%)</span>
-                      </span>
-                    </div>
-                    <div class="h-6 overflow-hidden rounded-full bg-gray-100">
-                      <div
-                        class="h-full rounded-full bg-gradient-to-r transition-all duration-500"
-                        :class="segment.gradient"
-                        :style="{ width: segment.percentage + '%' }"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <!-- 汇总信息 -->
-                  <div class="mt-6 border-t border-gray-100 pt-4">
-                    <div class="flex items-center justify-between">
-                      <span class="text-sm text-gray-600">客户总量</span>
-                      <span class="text-lg text-gray-800 font-bold">
-                        {{ customerSegments.reduce((sum, s) => sum + s.count, 0) }}人
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </NCard>
-            </NGridItem>
-          </NGrid>
-        </NGridItem>
-
-        <!-- 第三行: RFM分析 -->
-        <NGridItem>
-          <NCard title="RFM分析" :bordered="false" size="small">
-            <template #header-extra>
-              <div class="flex items-center gap-4 text-xs text-gray-500">
-                <span>
-                  <span class="text-gray-700 font-medium">R</span>
-                  = 最近购买天数
-                </span>
-                <span>
-                  <span class="text-gray-700 font-medium">F</span>
-                  = 购买频次
-                </span>
-                <span>
-                  <span class="text-gray-700 font-medium">M</span>
-                  = 累计消费
-                </span>
-              </div>
-            </template>
-
-            <NDataTable
-              :columns="rfmColumns"
-              :data="rfmSegments"
-              :bordered="false"
-              size="small"
-              :pagination="false"
-              :row-key="(row: RfmSegment) => row.segment"
-            />
-
-            <!-- RFM说明 -->
-            <div class="mt-4 rounded-lg bg-blue-50 p-4">
-              <p class="mb-2 text-sm text-blue-800 font-medium">RFM模型说明</p>
-              <div class="grid grid-cols-3 gap-4 text-xs text-blue-700">
-                <div>
-                  <span class="font-medium">R (Recency)</span>
-                  ：最近一次消费距离现在的天数，越小越有价值
-                </div>
-                <div>
-                  <span class="font-medium">F (Frequency)</span>
-                  ：消费频率，周期内消费次数越多越有价值
-                </div>
-                <div>
-                  <span class="font-medium">M (Monetary)</span>
-                  ：累计消费金额，总消费金额越高越有价值
-                </div>
-              </div>
-            </div>
-          </NCard>
-        </NGridItem>
-
-        <!-- 第四行: 公海规则配置 -->
-        <NGridItem>
-          <NCard title="公海规则配置" :bordered="false" size="small">
-            <template #header-extra>
-              <NSpace>
-                <NButton v-if="!isEditingRules" type="primary" size="small" @click="handleEditRules">编辑规则</NButton>
-                <template v-else>
-                  <NButton size="small" @click="handleCancelRules">取消</NButton>
-                  <NButton type="primary" size="small" @click="handleSaveRules">保存</NButton>
-                </template>
-              </NSpace>
-            </template>
-
-            <div class="grid grid-cols-4 gap-6">
-              <div class="rounded-xl bg-gray-50 p-4">
-                <div class="mb-3 flex items-center gap-2">
-                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-blue-100">
-                    <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <p class="text-sm text-gray-700 font-medium">自动回收时间</p>
-                    <p class="text-xs text-gray-400">超过天数自动释放</p>
-                  </div>
-                </div>
-                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
-                  {{ publicPoolRules.autoRecycleDays }}
-                  <span class="text-sm text-gray-500 font-normal">天</span>
-                </div>
-                <NInputNumber v-else v-model:value="publicPoolRules.autoRecycleDays" :min="1" :max="365" size="small" />
-              </div>
-
-              <div class="rounded-xl bg-gray-50 p-4">
-                <div class="mb-3 flex items-center gap-2">
-                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-purple-100">
-                    <svg class="h-5 w-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <p class="text-sm text-gray-700 font-medium">最大持有客户数</p>
-                    <p class="text-xs text-gray-400">每人持有上限</p>
-                  </div>
-                </div>
-                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
-                  {{ publicPoolRules.maxCustomerCount }}
-                  <span class="text-sm text-gray-500 font-normal">个</span>
-                </div>
-                <NInputNumber
-                  v-else
-                  v-model:value="publicPoolRules.maxCustomerCount"
-                  :min="1"
-                  :max="1000"
-                  size="small"
-                />
-              </div>
-
-              <div class="rounded-xl bg-gray-50 p-4">
-                <div class="mb-3 flex items-center gap-2">
-                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-green-100">
-                    <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <p class="text-sm text-gray-700 font-medium">首次跟进时限</p>
-                    <p class="text-xs text-gray-400">领取后需在限期内跟进</p>
-                  </div>
-                </div>
-                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
-                  {{ publicPoolRules.firstFollowDays }}
-                  <span class="text-sm text-gray-500 font-normal">天</span>
-                </div>
-                <NInputNumber v-else v-model:value="publicPoolRules.firstFollowDays" :min="1" :max="30" size="small" />
-              </div>
-
-              <div class="rounded-xl bg-gray-50 p-4">
-                <div class="mb-3 flex items-center gap-2">
-                  <div class="h-10 w-10 flex items-center justify-center rounded-full bg-red-100">
-                    <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <p class="text-sm text-gray-700 font-medium">未跟进回收时限</p>
-                    <p class="text-xs text-gray-400">超过期限未跟进自动回收</p>
-                  </div>
-                </div>
-                <div v-if="!isEditingRules" class="text-2xl text-gray-800 font-bold">
-                  {{ publicPoolRules.noFollowRecycleDays }}
-                  <span class="text-sm text-gray-500 font-normal">天</span>
-                </div>
-                <NInputNumber
-                  v-else
-                  v-model:value="publicPoolRules.noFollowRecycleDays"
-                  :min="1"
-                  :max="30"
-                  size="small"
-                />
-              </div>
-            </div>
-
-            <!-- 规则说明 -->
-            <div class="mt-6 rounded-lg bg-amber-50 p-4">
-              <p class="mb-2 text-sm text-amber-800 font-medium">规则说明</p>
-              <ul class="text-xs text-amber-700 space-y-1">
-                <li>• 自动回收：销售持有客户超过设定天数未产生跟进记录，客户自动释放到公海</li>
-                <li>• 持有上限：每个销售人员最多持有的客户数量上限，超出后无法领取新客户</li>
-                <li>• 首次跟进：新领取客户需在设定天数内完成首次跟进，否则自动释放</li>
-                <li>• 未跟进回收：客户被领取后如超过设定天数无跟进记录，自动释放到公海</li>
-              </ul>
-            </div>
-          </NCard>
-        </NGridItem>
-      </NGrid>
+    <!-- 页面标题（与工作台保持同一间距与语义色令牌） -->
+    <div class="mb-6 pl-5">
+      <h1 class="txt-1 text-2xl font-bold">高级能力</h1>
+      <p class="txt-2 mt-1 text-sm">CRM智能分析高级功能，数据驱动业务增长</p>
     </div>
+
+    <!-- 销售预测指标卡片：与工作台核心指标同一套卡片布局 -->
+    <div class="grid grid-cols-4 mb-4 w-full gap-4">
+      <NCard :bordered="false" hoverable>
+        <div class="txt-3 mb-1 text-xs">本月预测</div>
+        <div class="text-xl text-blue-500 font-bold">
+          {{ formatMoney(salesForecast.thisMonth) }}
+          <span class="txt-3 ml-1 text-xs">元</span>
+        </div>
+        <div class="txt-3 mt-1 text-xs">同比 +15.3%</div>
+      </NCard>
+
+      <NCard :bordered="false" hoverable>
+        <div class="txt-3 mb-1 text-xs">本季度预测</div>
+        <div class="text-xl text-purple-500 font-bold">
+          {{ formatMoney(salesForecast.thisQuarter) }}
+          <span class="txt-3 ml-1 text-xs">元</span>
+        </div>
+        <div class="txt-3 mt-1 text-xs">同比 +22.8%</div>
+      </NCard>
+
+      <NCard :bordered="false" hoverable>
+        <div class="txt-3 mb-1 text-xs">本年预测</div>
+        <div class="text-xl text-orange-500 font-bold">
+          {{ formatMoney(salesForecast.thisYear) }}
+          <span class="txt-3 ml-1 text-xs">元</span>
+        </div>
+        <div class="txt-3 mt-1 text-xs">同比 +18.6%</div>
+      </NCard>
+
+      <NCard :bordered="false" hoverable>
+        <div class="txt-3 mb-1 text-xs">预测置信度</div>
+        <div class="text-xl text-green-600 font-bold">
+          {{ salesForecast.confidenceLevel }}
+          <span class="txt-3 ml-1 text-xs">%</span>
+        </div>
+        <NProgress
+          class="mt-2"
+          type="line"
+          :percentage="salesForecast.confidenceLevel"
+          :height="6"
+          :show-indicator="false"
+          color="#22c55e"
+        />
+      </NCard>
+    </div>
+
+    <!-- 月度成交额趋势 -->
+    <NGrid :cols="1" :x-gap="16" :y-gap="16" class="mb-4">
+      <NGridItem>
+        <NCard title="月度成交额趋势（万元）" :bordered="false" hoverable>
+          <div class="h-48 flex items-end gap-2 px-2">
+            <div v-for="(item, index) in salesForecast.trend" :key="index" class="flex flex-col flex-1 items-center">
+              <div
+                class="w-full rounded-t bg-gradient-to-t transition-all duration-300 hover:opacity-80"
+                :class="[
+                  index === salesForecast.trend.length - 1
+                    ? 'from-orange-500 to-amber-400'
+                    : 'from-blue-400 to-indigo-400'
+                ]"
+                :style="{ height: getTrendBarHeight(item.value) }"
+              ></div>
+              <span class="txt-3 mt-2 text-xs">{{ item.month }}</span>
+            </div>
+          </div>
+        </NCard>
+      </NGridItem>
+    </NGrid>
+
+    <!-- 第二行: 漏斗诊断 + 客户分群 -->
+    <NGrid :cols="2" :x-gap="16" :y-gap="16" class="mb-4">
+      <!-- 漏斗诊断 -->
+      <NGridItem>
+        <NCard title="漏斗诊断" :bordered="false" hoverable class="h-full">
+          <div class="space-y-3">
+            <div v-for="(item, index) in funnelDiagnosis" :key="item.stage" class="relative">
+              <!-- 阶段信息 -->
+              <div class="mb-1 flex items-center gap-3">
+                <span class="txt-1 w-20 text-sm font-medium">{{ item.stageName }}</span>
+                <span class="txt-2 text-sm">{{ item.count }}个</span>
+                <span v-if="item.amount > 0" class="text-sm text-orange-500 font-medium">
+                  {{ formatMoney(item.amount) }}
+                </span>
+              </div>
+
+              <!-- 漏斗条形 -->
+              <div class="relative">
+                <div
+                  class="h-8 rounded-lg bg-gradient-to-r transition-all hover:shadow-md"
+                  :class="getFunnelColor(index)"
+                  :style="{ width: getFunnelWidth(index, funnelDiagnosis.length) }"
+                ></div>
+
+                <!-- 转化率标签 -->
+                <div v-if="index > 0" class="absolute right-0 flex items-center gap-1 text-xs -top-6">
+                  <span class="text-green-600 font-medium">↓{{ item.conversionRate }}%</span>
+                  <span class="txt-3">转化</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 总体转化率（无数据时不渲染，避免空数组取下标报错） -->
+            <div v-if="funnelDiagnosis.length" class="divider-soft mt-6 border-t pt-4">
+              <div class="flex items-center justify-between">
+                <span class="txt-2 text-sm">总体转化率</span>
+                <span class="text-lg text-green-600 font-bold">
+                  {{
+                    formatConversionRate(funnelDiagnosis[funnelDiagnosis.length - 1].count, funnelDiagnosis[0].count)
+                  }}%
+                </span>
+              </div>
+              <NProgress
+                type="line"
+                :percentage="(funnelDiagnosis[funnelDiagnosis.length - 1].count / funnelDiagnosis[0].count) * 100"
+                :height="8"
+                :show-indicator="false"
+                color="#22c55e"
+                class="mt-2"
+              />
+            </div>
+          </div>
+        </NCard>
+      </NGridItem>
+
+      <!-- 客户分群 -->
+      <NGridItem>
+        <NCard title="客户分群" :bordered="false" hoverable class="h-full">
+          <div class="space-y-4">
+            <div v-for="segment in customerSegments" :key="segment.name" class="relative">
+              <div class="mb-1 flex items-center justify-between">
+                <span class="txt-1 text-sm font-medium">{{ segment.name }}</span>
+                <span class="text-sm font-bold" :style="{ color: segment.color }">
+                  {{ segment.count }}人
+                  <span class="txt-3 ml-1 text-xs font-normal">({{ segment.percentage }}%)</span>
+                </span>
+              </div>
+              <div class="track h-6 overflow-hidden rounded-full">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r transition-all duration-500"
+                  :class="segment.gradient"
+                  :style="{ width: segment.percentage + '%' }"
+                ></div>
+              </div>
+            </div>
+
+            <!-- 汇总信息 -->
+            <div class="divider-soft mt-6 border-t pt-4">
+              <div class="flex items-center justify-between">
+                <span class="txt-2 text-sm">客户总量</span>
+                <span class="txt-1 text-lg font-bold">
+                  {{ customerSegments.reduce((sum, s) => sum + s.count, 0) }}人
+                </span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </NGridItem>
+    </NGrid>
+
+    <!-- 第三行: RFM分析 -->
+    <NGrid :cols="1" :x-gap="16" :y-gap="16" class="mb-4">
+      <NGridItem>
+        <NCard title="RFM分析" :bordered="false" hoverable>
+          <template #header-extra>
+            <div class="txt-3 flex items-center gap-4 text-xs">
+              <span>
+                <span class="txt-1 font-medium">R</span>
+                = 最近购买天数
+              </span>
+              <span>
+                <span class="txt-1 font-medium">F</span>
+                = 购买频次
+              </span>
+              <span>
+                <span class="txt-1 font-medium">M</span>
+                = 累计消费
+              </span>
+            </div>
+          </template>
+
+          <NDataTable
+            :columns="rfmColumns"
+            :data="rfmSegments"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(row: RfmSegment) => row.segment"
+          />
+
+          <!-- RFM说明 -->
+          <div class="notice-info mt-4 rounded-lg p-4">
+            <p class="txt-1 mb-2 text-sm font-medium">RFM模型说明</p>
+            <div class="txt-2 grid grid-cols-3 gap-4 text-xs">
+              <div>
+                <span class="txt-1 font-medium">R (Recency)</span>
+                ：最近一次消费距离现在的天数，越小越有价值
+              </div>
+              <div>
+                <span class="txt-1 font-medium">F (Frequency)</span>
+                ：消费频率，周期内消费次数越多越有价值
+              </div>
+              <div>
+                <span class="txt-1 font-medium">M (Monetary)</span>
+                ：累计消费金额，总消费金额越高越有价值
+              </div>
+            </div>
+          </div>
+        </NCard>
+      </NGridItem>
+    </NGrid>
+
+    <!-- 第四行: 公海规则配置 -->
+    <NGrid :cols="1" :x-gap="16" :y-gap="16" class="mb-4">
+      <NGridItem>
+        <NCard title="公海规则配置" :bordered="false" hoverable>
+          <template #header-extra>
+            <NSpace>
+              <NButton v-if="!isEditingRules" type="primary" size="small" @click="handleEditRules">编辑规则</NButton>
+              <template v-else>
+                <NButton size="small" @click="handleCancelRules">取消</NButton>
+                <NButton type="primary" size="small" @click="handleSaveRules">保存</NButton>
+              </template>
+            </NSpace>
+          </template>
+
+          <div class="grid grid-cols-4 gap-4">
+            <div class="panel-subtle rounded-xl p-4">
+              <div class="mb-3 flex items-center gap-2">
+                <div class="h-10 w-10 flex items-center justify-center rounded-full bg-blue-100">
+                  <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <p class="txt-1 text-sm font-medium">自动回收时间</p>
+                  <p class="txt-3 text-xs">超过天数自动释放</p>
+                </div>
+              </div>
+              <div v-if="!isEditingRules" class="txt-1 text-2xl font-bold">
+                {{ publicPoolRules.autoRecycleDays }}
+                <span class="txt-3 text-sm font-normal">天</span>
+              </div>
+              <NInputNumber v-else v-model:value="publicPoolRules.autoRecycleDays" :min="1" :max="365" size="small" />
+            </div>
+
+            <div class="panel-subtle rounded-xl p-4">
+              <div class="mb-3 flex items-center gap-2">
+                <div class="h-10 w-10 flex items-center justify-center rounded-full bg-purple-100">
+                  <svg class="h-5 w-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <p class="txt-1 text-sm font-medium">最大持有客户数</p>
+                  <p class="txt-3 text-xs">每人持有上限</p>
+                </div>
+              </div>
+              <div v-if="!isEditingRules" class="txt-1 text-2xl font-bold">
+                {{ publicPoolRules.maxCustomerCount }}
+                <span class="txt-3 text-sm font-normal">个</span>
+              </div>
+              <NInputNumber v-else v-model:value="publicPoolRules.maxCustomerCount" :min="1" :max="1000" size="small" />
+            </div>
+
+            <div class="panel-subtle rounded-xl p-4">
+              <div class="mb-3 flex items-center gap-2">
+                <div class="h-10 w-10 flex items-center justify-center rounded-full bg-green-100">
+                  <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <p class="txt-1 text-sm font-medium">首次跟进时限</p>
+                  <p class="txt-3 text-xs">领取后需在限期内跟进</p>
+                </div>
+              </div>
+              <div v-if="!isEditingRules" class="txt-1 text-2xl font-bold">
+                {{ publicPoolRules.firstFollowDays }}
+                <span class="txt-3 text-sm font-normal">天</span>
+              </div>
+              <NInputNumber v-else v-model:value="publicPoolRules.firstFollowDays" :min="1" :max="30" size="small" />
+            </div>
+
+            <div class="panel-subtle rounded-xl p-4">
+              <div class="mb-3 flex items-center gap-2">
+                <div class="h-10 w-10 flex items-center justify-center rounded-full bg-red-100">
+                  <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <p class="txt-1 text-sm font-medium">未跟进回收时限</p>
+                  <p class="txt-3 text-xs">超过期限未跟进自动回收</p>
+                </div>
+              </div>
+              <div v-if="!isEditingRules" class="txt-1 text-2xl font-bold">
+                {{ publicPoolRules.noFollowRecycleDays }}
+                <span class="txt-3 text-sm font-normal">天</span>
+              </div>
+              <NInputNumber
+                v-else
+                v-model:value="publicPoolRules.noFollowRecycleDays"
+                :min="1"
+                :max="30"
+                size="small"
+              />
+            </div>
+          </div>
+
+          <!-- 规则说明 -->
+          <div class="notice-warn mt-4 rounded-lg p-4">
+            <p class="txt-1 mb-2 text-sm font-medium">规则说明</p>
+            <ul class="txt-2 text-xs space-y-1">
+              <li>• 自动回收：销售持有客户超过设定天数未产生跟进记录，客户自动释放到公海</li>
+              <li>• 持有上限：每个销售人员最多持有的客户数量上限，超出后无法领取新客户</li>
+              <li>• 首次跟进：新领取客户需在设定天数内完成首次跟进，否则自动释放</li>
+              <li>• 未跟进回收：客户被领取后如超过设定天数无跟进记录，自动释放到公海</li>
+            </ul>
+          </div>
+        </NCard>
+      </NGridItem>
+    </NGrid>
   </div>
 </template>
 
 <style scoped>
+/* 20261221-chenweihua：页面底色/标题/卡片样式对齐 /crm/dashboard 的卡片布局 */
 .advanced-container {
   height: 100%;
   overflow: auto;
+  background: var(--fill-2, rgb(247, 248, 250));
+}
+
+/* 深色下沿用外壳布局底色，避免页面底色比卡片更亮造成明暗倒挂 */
+:global(html.dark) .advanced-container {
+  background: transparent;
+}
+
+/* 语义文字色令牌，随明暗主题联动 */
+.txt-1 {
+  color: var(--text-1);
+}
+.txt-2 {
+  color: var(--text-2);
+}
+.txt-3 {
+  color: var(--text-3);
+}
+
+/* 卡片内浅底块、进度条轨道、分隔线统一走令牌 */
+.panel-subtle {
+  background: var(--fill-2);
+}
+.track {
+  background: var(--fill-3);
+}
+.divider-soft {
+  border-color: var(--divider-soft);
+}
+
+/* 说明块保持浅色调性，同时适配深色底 */
+.notice-info {
+  background: rgba(59, 130, 246, 0.08);
+}
+.notice-warn {
+  background: rgba(245, 158, 11, 0.1);
 }
 
 :deep(.n-card) {
   border-radius: 12px;
-}
-
-:deep(.n-card-header) {
-  padding: 16px 20px;
-  font-weight: 600;
-}
-
-:deep(.n-card__content) {
-  padding: 16px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 :deep(.n-data-table-th) {
