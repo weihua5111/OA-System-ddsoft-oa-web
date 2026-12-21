@@ -1048,7 +1048,7 @@ onMounted(() => {
       <!-- 统计卡片 -->
       <div class="grid grid-cols-2 mb-6 gap-4 lg:grid-cols-5 sm:grid-cols-3">
         <div
-          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
+          class="page-card cursor-pointer p-4"
           role="button"
           tabindex="0"
           @click="
@@ -1063,7 +1063,7 @@ onMounted(() => {
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
         <div
-          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
+          class="page-card cursor-pointer p-4"
           role="button"
           tabindex="0"
           @click="
@@ -1078,7 +1078,7 @@ onMounted(() => {
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
         <div
-          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
+          class="page-card cursor-pointer p-4"
           role="button"
           tabindex="0"
           @click="
@@ -1093,7 +1093,7 @@ onMounted(() => {
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
         <div
-          class="cursor-pointer rounded-xl p-4 shadow-sm transition hover:shadow-md"
+          class="page-card cursor-pointer p-4"
           role="button"
           tabindex="0"
           @click="
@@ -1107,7 +1107,7 @@ onMounted(() => {
           <p class="mt-1 text-2xl text-green-600 font-bold">{{ stats.resolved }}</p>
           <p class="mt-1 text-xs text-gray-400">个工单</p>
         </div>
-        <div class="rounded-xl p-4 shadow-sm transition hover:shadow-md">
+        <div class="page-card p-4">
           <p class="text-xs text-purple-500 font-medium">客户满意度</p>
           <p class="mt-1 text-2xl text-purple-600 font-bold">{{ stats.satisfaction }}</p>
           <p class="mt-1 text-xs text-gray-400">平均评分</p>
@@ -1115,7 +1115,7 @@ onMounted(() => {
       </div>
 
       <!-- 主内容卡片 -->
-      <div class="rounded-xl p-6 shadow-sm">
+      <div class="page-card p-6">
         <!-- 搜索和筛选 -->
         <div class="mb-4 flex flex-wrap items-center gap-3">
           <NInput
@@ -1595,10 +1595,28 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 20261221-chenweihua：页面底色与卡片样式对齐 /crm/dashboard（卡片布局） */
 .service-container {
   height: 100%;
   overflow: auto;
-  background: var(--hover-bg-color);
+  background: var(--fill-2, rgb(247, 248, 250));
+}
+
+/* 深色下沿用外壳布局底色，避免页面底色与卡片明暗倒挂 */
+:global(html.dark) .service-container {
+  background: transparent;
+}
+
+/* 卡片容器：亮色白底、暗色用 surface 令牌，圆角与阴影同工作台 NCard */
+.page-card {
+  border-radius: 12px;
+  background: var(--surface-bg-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s;
+}
+
+.page-card:hover {
+  box-shadow: var(--shadow-2);
 }
 
 .col-span-2 {
