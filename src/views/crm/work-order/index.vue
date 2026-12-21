@@ -1737,7 +1737,6 @@ onMounted(() => {
 .workorder-container {
   height: 100%;
   overflow: auto;
-  background: var(--hover-bg-color);
 }
 
 :deep(.n-data-table-th) {

@@ -762,17 +762,15 @@ loadData();
         </NGridItem>
       </NGrid>
 
-      <!-- Tabs -->
-      <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
-        <NTabs v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
-          <NTabPane name="all" tab="全部" />
-          <NTabPane name="sms" tab="短信" />
-          <NTabPane name="email" tab="邮件" />
-          <NTabPane name="wechat" tab="微信" />
-          <NTabPane name="activity" tab="活动" />
-          <NTabPane name="discount" tab="优惠" />
-        </NTabs>
-      </div>
+      <!-- Tabs（去掉多余的白底包裹 div，保留筛选功能） -->
+      <NTabs v-model:value="activeTab" type="line" animated class="mb-4" @update:value="handleTabChange">
+        <NTabPane name="all" tab="全部" />
+        <NTabPane name="sms" tab="短信" />
+        <NTabPane name="email" tab="邮件" />
+        <NTabPane name="wechat" tab="微信" />
+        <NTabPane name="activity" tab="活动" />
+        <NTabPane name="discount" tab="优惠" />
+      </NTabs>
 
       <!-- Table Card -->
       <div class="rounded-xl bg-white p-4 shadow-sm">

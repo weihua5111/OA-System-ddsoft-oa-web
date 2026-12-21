@@ -560,10 +560,10 @@ const formatRevenue = (value: number) => {
 </template>
 
 <style scoped>
+/* 页面底色由外壳 crm-content 提供，容器本身不再叠加背景 */
 .statistics-container {
   height: 100%;
   overflow: auto;
-  background: #f5f6f8;
 }
 
 :deep(.n-card) {

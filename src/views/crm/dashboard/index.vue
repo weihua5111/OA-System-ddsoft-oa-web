@@ -779,16 +779,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 页面底色由外壳 crm-content 提供，容器本身不再叠加背景 */
 .dashboard-container {
   height: 100%;
   overflow: auto;
-  background: var(--fill-2, rgb(247, 248, 250));
-}
-
-/* 20261123-chenweihua：深色适配——暗色下 --fill-2（58,58,60）比卡片底色还亮，
-   会出现「背景亮、卡片暗」的倒挂；改为透明露出外壳的布局底（--pv-layout），随主题联动 */
-:global(html.dark) .dashboard-container {
-  background: transparent;
 }
 
 /* 20261123-chenweihua：深色适配——原模板里硬编码的浅灰原子类

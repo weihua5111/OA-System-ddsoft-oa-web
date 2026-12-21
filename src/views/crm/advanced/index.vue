@@ -650,16 +650,10 @@ function getFunnelColor(index: number): string {
 </template>
 
 <style scoped>
-/* 20261221-chenweihua：页面底色/标题/卡片样式对齐 /crm/dashboard 的卡片布局 */
+/* 20261221-chenweihua：页面底色由外壳 crm-content 提供，容器本身不再叠加背景 */
 .advanced-container {
   height: 100%;
   overflow: auto;
-  background: var(--fill-2, rgb(247, 248, 250));
-}
-
-/* 深色下沿用外壳布局底色，避免页面底色比卡片更亮造成明暗倒挂 */
-:global(html.dark) .advanced-container {
-  background: transparent;
 }
 
 /* 语义文字色令牌，随明暗主题联动 */

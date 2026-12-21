@@ -1874,10 +1874,10 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* 页面底色由外壳 crm-content 提供，容器本身不再叠加背景 */
 .followup-container {
   height: 100%;
   overflow: auto;
-  background-color: var(--surface-bg-color);
 }
 
 .bg-white {
