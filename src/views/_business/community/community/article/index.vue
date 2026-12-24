@@ -6,6 +6,7 @@
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
+import { fetchArticleList } from '@/service/api/community';
 import type { CommunityArticle } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 import PullRefresh from '@/components/common/PullRefresh.vue';

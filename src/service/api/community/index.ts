@@ -20,7 +20,10 @@ import {
   saveNote,
   saveTag
 } from '@/service/api/notes';
+import { fetchInfoArticlePage } from '@/service/api/info/article';
 import type {
+  CommunityArticleListResp,
+  CommunityArticleQuery,
   CommunityCategory,
   CommunityCategoryQuery,
   CommunityCollectedWork,
@@ -39,6 +42,22 @@ import type {
   CommunityVoteListResp,
   CommunityVoteQuery
 } from '@/service/api/community/types';
+
+/** 社区文章列表（兼容旧社区页面，底层复用信息平台文章分页） */
+export async function fetchArticleList(params?: CommunityArticleQuery): Promise<CommunityArticleListResp> {
+  const res = await fetchInfoArticlePage({
+    keyword: params?.keyword,
+    pageNo: params?.pageNo ?? 1,
+    pageSize: params?.pageSize ?? 20,
+    queryType: 'manage'
+  });
+  return {
+    list: (res.list || []) as any,
+    total: res.total || 0,
+    pageNo: res.pageNo ?? params?.pageNo ?? 1,
+    pageSize: res.pageSize ?? params?.pageSize ?? 20
+  };
+}
 
 /** 社区帖子 API */
 export function fetchCommunityPostPage(params?: CommunityPostQuery) {
