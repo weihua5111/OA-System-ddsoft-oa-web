@@ -14,6 +14,8 @@ import type { AiChatAgent } from '@/types/api/ai';
 import { useAiStream } from '@/views/_business/ai/composables/useAiStream';
 import type { StreamChatItem } from '@/views/_business/ai/composables/useAiStream';
 import AiChatPanel from '@/views/_business/ai/components/AiChatPanel.vue';
+import AiTechIcon from '@/components/AiTechIcon/index.vue';
+import { AI_TECH_ICON_STYLES, aiTechIconStyle, setAiTechIconStyle } from '@/components/AiTechIcon/icon-style';
 import { aiErrorText, errText, isModelUnconfigured } from '@/views/_business/ai/shared';
 import {
   collectAiPageContext,
@@ -49,6 +51,9 @@ const {
   approve: approveApprovalAction,
   reject: rejectApprovalAction
 } = useApprovalActions();
+
+// 20261226-chenweihua：开发环境展示图标风格切换条，便于人工对比 4 套效果，生产构建自动隐藏
+const isDev = import.meta.env.DEV;
 
 const visible = ref(false);
 const agents = ref<AiChatAgent[]>([]);
@@ -280,6 +285,20 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 
 <template>
   <div v-if="authStore.isLogin && !hideOnAiPage" class="floating-ai">
+    <!-- 20261226-chenweihua：仅开发环境可见的图标风格预览切换，4 套风格同步作用于悬浮按钮与智能体头像 -->
+    <div v-if="isDev" class="icon-style-switch" role="group" aria-label="AI 图标风格预览">
+      <span class="iss-title">图标风格</span>
+      <button
+        v-for="opt in AI_TECH_ICON_STYLES"
+        :key="opt.id"
+        type="button"
+        class="iss-btn"
+        :class="{ 'is-active': aiTechIconStyle === opt.id }"
+        @click="setAiTechIconStyle(opt.id)"
+      >
+        {{ opt.label }}
+      </button>
+    </div>
     <div v-if="visible" class="floating-panel" role="dialog" aria-label="AI 助手">
       <div class="floating-head">
         <div class="floating-brand">
@@ -357,141 +376,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
       <span class="floating-btn__ring" aria-hidden="true" />
       <span class="floating-btn__pulse" aria-hidden="true" />
       <span class="floating-btn__core">
-        <!-- 20261226-chenweihua：3D 液态玻璃球内核，虹彩星云流动 + 玻璃高光 + 星环卫星，替换整套线稿风格图标 -->
-        <svg class="robot-icon" viewBox="0 0 48 48" width="44" height="44" fill="none" aria-hidden="true">
-          <defs>
-            <radialGradient id="aiOrbHalo" cx="0.5" cy="0.5" r="0.5">
-              <stop stop-color="#6ff2ff" stop-opacity="0.55" />
-              <stop offset="0.55" stop-color="#6a63ff" stop-opacity="0.22" />
-              <stop offset="1" stop-color="#6a63ff" stop-opacity="0" />
-            </radialGradient>
-            <radialGradient id="aiOrbBody" cx="0.34" cy="0.27" r="0.86">
-              <stop stop-color="#ffffff" />
-              <stop offset="0.16" stop-color="#c4fcff" />
-              <stop offset="0.4" stop-color="#48d2ff" />
-              <stop offset="0.67" stop-color="#2c66ff" />
-              <stop offset="0.87" stop-color="#6527e6" />
-              <stop offset="1" stop-color="#190a58" />
-            </radialGradient>
-            <radialGradient id="aiOrbNebulaA" cx="0.5" cy="0.5" r="0.5">
-              <stop stop-color="#a7fbff" stop-opacity="0.95" />
-              <stop offset="0.6" stop-color="#2e8cff" stop-opacity="0.55" />
-              <stop offset="1" stop-color="#2e8cff" stop-opacity="0" />
-            </radialGradient>
-            <radialGradient id="aiOrbNebulaB" cx="0.5" cy="0.5" r="0.5">
-              <stop stop-color="#ff9cf5" stop-opacity="0.7" />
-              <stop offset="0.62" stop-color="#7a4dff" stop-opacity="0.45" />
-              <stop offset="1" stop-color="#7a4dff" stop-opacity="0" />
-            </radialGradient>
-            <linearGradient id="aiOrbStroke" x1="5" y1="8" x2="43" y2="40" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#c8fdff" />
-              <stop offset="0.5" stop-color="#4cc9ff" />
-              <stop offset="1" stop-color="#b79cff" />
-            </linearGradient>
-            <radialGradient id="aiOrbRim" cx="0.5" cy="0.5" r="0.5">
-              <stop offset="0.72" stop-color="#ffffff" stop-opacity="0" />
-              <stop offset="0.9" stop-color="#b9fbff" stop-opacity="0.45" />
-              <stop offset="1" stop-color="#e7feff" stop-opacity="0.9" />
-            </radialGradient>
-            <clipPath id="aiOrbClip">
-              <circle cx="24" cy="24" r="15" />
-            </clipPath>
-            <filter id="aiOrbBlur" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="1.8" />
-            </filter>
-          </defs>
-          <!-- 外层呼吸光晕与旋转星环 -->
-          <circle class="orb-halo" cx="24" cy="24" r="22" fill="url(#aiOrbHalo)" />
-          <g class="orb-orbit-ring">
-            <circle
-              cx="24"
-              cy="24"
-              r="20.2"
-              stroke="url(#aiOrbStroke)"
-              stroke-opacity="0.4"
-              stroke-width="0.9"
-              stroke-dasharray="14 5 3 5"
-            />
-            <circle
-              cx="24"
-              cy="24"
-              r="20.2"
-              stroke="#d9fdff"
-              stroke-width="1.2"
-              stroke-linecap="round"
-              stroke-dasharray="1.6 62"
-            />
-          </g>
-          <!-- 玻璃球体与内部流动星云 -->
-          <circle cx="24" cy="24" r="15" fill="url(#aiOrbBody)" />
-          <g clip-path="url(#aiOrbClip)">
-            <g class="orb-nebula">
-              <ellipse
-                cx="24"
-                cy="24"
-                rx="13"
-                ry="4.8"
-                fill="url(#aiOrbNebulaA)"
-                transform="rotate(28 24 24)"
-                filter="url(#aiOrbBlur)"
-              />
-              <ellipse
-                cx="24"
-                cy="24"
-                rx="11"
-                ry="3.6"
-                fill="url(#aiOrbNebulaB)"
-                transform="rotate(-34 24 24)"
-                filter="url(#aiOrbBlur)"
-              />
-              <path
-                d="M10 26c4.6-8.8 14.6-12 25-8.2"
-                stroke="url(#aiOrbStroke)"
-                stroke-opacity="0.62"
-                stroke-width="1.3"
-                stroke-linecap="round"
-              />
-              <path
-                d="M12.5 32c5.2-6.4 13.2-8.4 22-5.4"
-                stroke="#e6c8ff"
-                stroke-opacity="0.35"
-                stroke-width="1"
-                stroke-linecap="round"
-              />
-            </g>
-            <circle cx="24" cy="24" r="15" fill="url(#aiOrbRim)" />
-          </g>
-          <!-- 玻璃边缘、镜面高光与底部反光 -->
-          <circle cx="24" cy="24" r="15" stroke="url(#aiOrbStroke)" stroke-opacity="0.85" stroke-width="1.1" />
-          <path
-            class="orb-gloss"
-            d="M13.4 17.2c2.2-4.2 6.4-6.6 11.2-6.8"
-            stroke="#ffffff"
-            stroke-width="2"
-            stroke-linecap="round"
-            opacity="0.85"
-          />
-          <circle cx="17.2" cy="16.6" r="2.2" fill="#ffffff" opacity="0.28" />
-          <path
-            d="M33.6 30.8c-2 1.6-4.6 2.4-7.2 2.2"
-            stroke="#d9c6ff"
-            stroke-width="1.1"
-            stroke-linecap="round"
-            opacity="0.55"
-          />
-          <!-- 前景星环与卫星光点 -->
-          <g class="orb-satellite">
-            <path
-              d="M6.6 30.4c3.8 5.4 10.2 8.6 17.4 8.6 6.8 0 12.8-2.8 16.6-7.4"
-              stroke="url(#aiOrbStroke)"
-              stroke-width="1"
-              stroke-linecap="round"
-              opacity="0.72"
-            />
-            <circle class="orb-sat" cx="40.6" cy="31.6" r="1.35" fill="#e8feff" />
-            <circle class="orb-sat orb-sat--delay" cx="17.8" cy="15.8" r="0.9" fill="#c6f8ff" />
-          </g>
-        </svg>
+        <!-- 20261226-chenweihua：悬浮按钮图标交给 AiTechIcon 统一渲染，4 套风格随切换器实时更换 -->
+        <AiTechIcon class="robot-icon" :style-id="aiTechIconStyle" :size="44" />
       </span>
     </button>
   </div>
@@ -503,6 +389,48 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   right: 24px;
   bottom: 24px;
   z-index: 2000;
+}
+/* 20261226-chenweihua：开发环境图标风格预览条，悬浮在按钮上方，选择后本地记忆 */
+.icon-style-switch {
+  position: absolute;
+  right: 0;
+  bottom: 72px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  white-space: nowrap;
+  background: rgba(8, 16, 40, 0.94);
+  border: 1px solid rgba(140, 230, 255, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(8, 20, 60, 0.45);
+}
+.iss-title {
+  margin-right: 2px;
+  font-size: 12px;
+  color: rgba(196, 240, 255, 0.78);
+}
+.iss-btn {
+  padding: 4px 9px;
+  font-size: 12px;
+  color: rgba(214, 246, 255, 0.86);
+  cursor: pointer;
+  background: rgba(110, 190, 255, 0.12);
+  border: 1px solid rgba(120, 210, 255, 0.22);
+  border-radius: 8px;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+.iss-btn:hover {
+  color: #fff;
+  background: rgba(110, 200, 255, 0.24);
+}
+.iss-btn.is-active {
+  color: #fff;
+  background: linear-gradient(120deg, rgba(58, 196, 255, 0.85), rgba(126, 92, 255, 0.85));
+  border-color: rgba(190, 244, 255, 0.65);
 }
 .floating-btn {
   position: relative;
@@ -673,33 +601,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 .robot-icon {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 0 9px rgba(100, 232, 255, 0.8));
-}
-/* 20261226-chenweihua：3D 玻璃球内核动效，星云缓慢旋转、光晕呼吸、星环旋转与卫星闪烁 */
-.orb-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-orb-halo 3.4s ease-in-out infinite;
-}
-.orb-orbit-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-core-spin 18s linear infinite;
-}
-.orb-nebula {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-orb-nebula 10s linear infinite;
-}
-.orb-gloss {
-  animation: ai-orb-gloss 3.6s ease-in-out infinite;
-}
-.orb-sat {
-  filter: drop-shadow(0 0 4px rgba(190, 251, 255, 0.95));
-  animation: ai-orb-sat 2.6s ease-in-out infinite;
-}
-.orb-sat--delay {
-  animation-delay: 1.3s;
 }
 @keyframes ai-halo-breathe {
   0%,
@@ -748,51 +649,12 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     transform: scale(1.42);
   }
 }
-@keyframes ai-orb-halo {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-  50% {
-    opacity: 0.95;
-    transform: scale(1.06);
-  }
-}
-@keyframes ai-orb-nebula {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes ai-orb-gloss {
-  0%,
-  100% {
-    opacity: 0.7;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes ai-orb-sat {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .floating-btn__halo,
   .floating-btn__orbit,
   .floating-btn__ring,
   .floating-btn__pulse,
-  .floating-btn__core::after,
-  .orb-halo,
-  .orb-orbit-ring,
-  .orb-nebula,
-  .orb-gloss,
-  .orb-sat {
+  .floating-btn__core::after {
     animation: none;
   }
   .floating-btn__pulse {

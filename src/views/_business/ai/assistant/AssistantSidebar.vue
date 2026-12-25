@@ -5,6 +5,8 @@
 import { computed, ref } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSelect, NSpace } from 'naive-ui';
 import type { AiChatAgent, AiConversation } from '@/types/api/ai';
+import AiTechIcon from '@/components/AiTechIcon/index.vue';
+import { aiTechIconStyle } from '@/components/AiTechIcon/icon-style';
 import { fmtTime } from '../shared';
 
 const props = defineProps<{
@@ -107,111 +109,8 @@ function confirmRename(): void {
       <div v-if="activeAgent" class="agent-card">
         <div class="agent-avatar">
           <img v-if="isImageAvatar(activeAgent.avatar)" :src="activeAgent.avatar" alt="avatar" />
-          <!-- 20261226-chenweihua：非图片头像改为 3D 液态玻璃球，星云流动与高光层次和悬浮按钮保持统一视觉 -->
-          <svg v-else class="agent-avatar__icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <defs>
-              <radialGradient id="aiAgentOrbHalo" cx="0.5" cy="0.5" r="0.5">
-                <stop stop-color="#6ff2ff" stop-opacity="0.55" />
-                <stop offset="0.55" stop-color="#6a63ff" stop-opacity="0.22" />
-                <stop offset="1" stop-color="#6a63ff" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="aiAgentOrbBody" cx="0.34" cy="0.27" r="0.86">
-                <stop stop-color="#ffffff" />
-                <stop offset="0.16" stop-color="#c4fcff" />
-                <stop offset="0.4" stop-color="#48d2ff" />
-                <stop offset="0.67" stop-color="#2c66ff" />
-                <stop offset="0.87" stop-color="#6527e6" />
-                <stop offset="1" stop-color="#190a58" />
-              </radialGradient>
-              <radialGradient id="aiAgentOrbNebulaA" cx="0.5" cy="0.5" r="0.5">
-                <stop stop-color="#a7fbff" stop-opacity="0.95" />
-                <stop offset="0.6" stop-color="#2e8cff" stop-opacity="0.55" />
-                <stop offset="1" stop-color="#2e8cff" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="aiAgentOrbNebulaB" cx="0.5" cy="0.5" r="0.5">
-                <stop stop-color="#ff9cf5" stop-opacity="0.7" />
-                <stop offset="0.62" stop-color="#7a4dff" stop-opacity="0.45" />
-                <stop offset="1" stop-color="#7a4dff" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="aiAgentOrbStroke" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#c8fdff" />
-                <stop offset="0.5" stop-color="#4cc9ff" />
-                <stop offset="1" stop-color="#b79cff" />
-              </linearGradient>
-              <radialGradient id="aiAgentOrbRim" cx="0.5" cy="0.5" r="0.5">
-                <stop offset="0.72" stop-color="#ffffff" stop-opacity="0" />
-                <stop offset="0.9" stop-color="#b9fbff" stop-opacity="0.45" />
-                <stop offset="1" stop-color="#e7feff" stop-opacity="0.9" />
-              </radialGradient>
-              <clipPath id="aiAgentOrbClip">
-                <circle cx="16" cy="16" r="9.4" />
-              </clipPath>
-              <filter id="aiAgentOrbBlur" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="1.2" />
-              </filter>
-            </defs>
-            <!-- 光晕与旋转星环 -->
-            <circle class="agent-avatar__halo" cx="16" cy="16" r="14" fill="url(#aiAgentOrbHalo)" />
-            <circle
-              class="agent-avatar__ring"
-              cx="16"
-              cy="16"
-              r="13"
-              stroke="url(#aiAgentOrbStroke)"
-              stroke-opacity="0.45"
-              stroke-width="1"
-              stroke-dasharray="5 3 1 3"
-            />
-            <!-- 玻璃球体与内部流动星云 -->
-            <circle cx="16" cy="16" r="9.4" fill="url(#aiAgentOrbBody)" />
-            <g clip-path="url(#aiAgentOrbClip)">
-              <g class="agent-avatar__nebula">
-                <ellipse
-                  cx="16"
-                  cy="16"
-                  rx="8.4"
-                  ry="3"
-                  fill="url(#aiAgentOrbNebulaA)"
-                  transform="rotate(28 16 16)"
-                  filter="url(#aiAgentOrbBlur)"
-                />
-                <ellipse
-                  cx="16"
-                  cy="16"
-                  rx="7"
-                  ry="2.4"
-                  fill="url(#aiAgentOrbNebulaB)"
-                  transform="rotate(-34 16 16)"
-                  filter="url(#aiAgentOrbBlur)"
-                />
-                <path
-                  d="M6.8 17.4c3-5.6 9.4-7.8 16-5.6"
-                  stroke="url(#aiAgentOrbStroke)"
-                  stroke-opacity="0.62"
-                  stroke-width="1"
-                  stroke-linecap="round"
-                />
-              </g>
-              <circle cx="16" cy="16" r="9.4" fill="url(#aiAgentOrbRim)" />
-            </g>
-            <!-- 玻璃边缘、镜面高光与前景星环 -->
-            <circle cx="16" cy="16" r="9.4" stroke="url(#aiAgentOrbStroke)" stroke-opacity="0.85" stroke-width="0.9" />
-            <path
-              d="M9.2 12.4c1.4-2.7 4-4.2 7-4.4"
-              stroke="#ffffff"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              opacity="0.85"
-            />
-            <path
-              d="M4.8 19.4c2.6 3.6 6.8 5.7 11.4 5.7 4.4 0 8.2-1.8 10.8-4.8"
-              stroke="url(#aiAgentOrbStroke)"
-              stroke-width="0.9"
-              stroke-linecap="round"
-              opacity="0.7"
-            />
-            <circle cx="26.8" cy="20.6" r="1" fill="#e8feff" />
-          </svg>
+          <!-- 20261226-chenweihua：非图片头像交给 AiTechIcon 统一渲染，和悬浮按钮同步切换 4 套图标风格 -->
+          <AiTechIcon v-else class="agent-avatar__icon" :style-id="aiTechIconStyle" :size="26" />
         </div>
         <div class="agent-info">
           <div class="agent-name">{{ activeAgent.name }}</div>
@@ -319,48 +218,11 @@ function confirmRename(): void {
   height: 100%;
   object-fit: cover;
 }
-/* 20261226-chenweihua：3D 液态玻璃球头像带呼吸光晕、星环慢转与内部星云流动 */
+/* 20261226-chenweihua：头像外框呼吸光晕，内部图标由 AiTechIcon 统一渲染 */
 .agent-avatar__icon {
   width: 26px;
   height: 26px;
-  filter: drop-shadow(0 0 6px rgba(99, 229, 255, 0.55));
   animation: ai-avatar-breathe 3.6s ease-in-out infinite;
-}
-.agent-avatar__halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-avatar-halo 3.2s ease-in-out infinite;
-}
-.agent-avatar__ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-avatar-ring-spin 16s linear infinite;
-}
-.agent-avatar__nebula {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-avatar-nebula 11s linear infinite;
-}
-@keyframes ai-avatar-halo {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.94);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-}
-@keyframes ai-avatar-ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes ai-avatar-nebula {
-  to {
-    transform: rotate(360deg);
-  }
 }
 @keyframes ai-avatar-breathe {
   0%,
@@ -374,10 +236,7 @@ function confirmRename(): void {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agent-avatar__icon,
-  .agent-avatar__halo,
-  .agent-avatar__ring,
-  .agent-avatar__nebula {
+  .agent-avatar__icon {
     animation: none;
   }
 }
