@@ -13,8 +13,8 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
-import { dismissToast, pushToast, toasts } from './demo/store';
-import { backendReady, demoMode, setDemoMode } from './demo/mode';
+import { dismissToast, toasts } from './demo/store';
+import { demoMode, setDemoMode } from './demo/mode';
 import { ensurePartnerData, reloadPartnerData } from './demo/source';
 import PvPartnerSidebar from './components/PvPartnerSidebar.vue';
 import PvPartnerTopbar from './components/PvPartnerTopbar.vue';
@@ -70,7 +70,6 @@ function openTheme(): void {
 function onToggleDemo(on: boolean): void {
   setDemoMode(on);
   reloadPartnerData();
-  pushToast(on ? 'info' : 'warning', on ? '已开启静态演示数据' : '已关闭演示数据，切换为后台服务');
 }
 /*
   20261115-chenweihua：数据初始化从 onMounted 提到 setup 同步执行。
@@ -100,13 +99,6 @@ ensurePartnerData();
         @open-theme="openTheme"
       />
 
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭，当前使用后台服务{{
-          backendReady
-            ? '（接口分期接入中，未接入的资源显示空数据）'
-            : '（后台未就绪，显示空数据；接口就绪后自动加载）'
-        }}。
-      </NAlert>
       <main ref="contentEl" class="pv-content">
         <NConfigProvider abstract :theme-overrides="pvThemeOverrides">
           <!--
@@ -275,10 +267,6 @@ ensurePartnerData();
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.backend-banner {
-  margin: 12px 20px 0;
-  border-radius: var(--pv-radius);
 }
 .pv-content {
   flex: 1;

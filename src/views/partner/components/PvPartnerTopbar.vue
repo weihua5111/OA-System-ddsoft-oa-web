@@ -78,11 +78,10 @@ const icons: Record<string, string> = {
           <path :d="themeStore.darkMode ? icons.sun : icons.moon" />
         </svg>
       </button>
-      <div class="demo-switch" :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'">
+      <div class="demo-switch">
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="emit('toggleDemo', $event)" />
       </div>
-      <div class="env-tag">{{ demoMode ? 'DEV 演示' : '后台模式' }}</div>
       <UserAvatar />
     </div>
   </header>
@@ -192,15 +191,6 @@ const icons: Record<string, string> = {
   border-color: var(--pv-primary);
   background: var(--pv-primary-soft);
 }
-.env-tag {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--pv-primary);
-  background: var(--pv-primary-soft);
-  padding: 4px 10px;
-  border-radius: var(--pv-radius);
-  white-space: nowrap;
-}
 .demo-switch {
   display: flex;
   align-items: center;
@@ -231,9 +221,6 @@ const icons: Record<string, string> = {
   }
 }
 @media (max-width: 980px) {
-  .env-tag {
-    display: none;
-  }
   .search {
     flex-basis: 150px;
     min-width: 110px;

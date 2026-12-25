@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// 20261115-chenweihua：HR 页框。统一完成数据装载、演示开关、角色切换、提示与后台未就绪空态提示。
+// 20261115-chenweihua：HR 页框。统一完成数据装载、演示开关、角色切换与提示。
 // 依赖：demo/source、demo/store、demo/mode。被依赖：全部 hr 页面。
 import { inject, onMounted, provide, ref } from 'vue';
 import { ensureHrData } from '../demo/source';
-import { backendReady, demoMode, demoRole, setDemoRole } from '../demo/mode';
+import { demoMode, demoRole, setDemoRole } from '../demo/mode';
 import { dismissToast, toasts } from '../demo/store';
 import HrDemoSwitch from './hr-demo-switch.vue';
 
@@ -42,9 +42,6 @@ onMounted(() => {
         <HrDemoSwitch v-if="!embedded" />
       </NSpace>
     </div>
-    <NAlert v-if="!demoMode && !backendReady" type="warning" :bordered="false" class="hr-page__alert">
-      后台模式：人事后端接口未就绪，当前显示空态；接通后自动展示真实数据。
-    </NAlert>
     <div class="hr-page__body">
       <slot />
     </div>

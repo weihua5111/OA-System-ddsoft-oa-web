@@ -6,10 +6,10 @@
 // 约束：配色完全继承主系统 :root 主题令牌（下方 --pv-* 别名），明暗/主题色自动联动；数据源开关只切 demo 层。
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NConfigProvider, useMessage } from 'naive-ui';
+import { NConfigProvider } from 'naive-ui';
 import type { GlobalThemeOverrides } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
-import { demoMode, demoSupported } from './demo/mode';
+import { demoMode } from './demo/mode';
 import { setDemo } from './demo/source';
 import AnswerSidebar from './components/AnswerSidebar.vue';
 import AnswerTopbar from './components/AnswerTopbar.vue';
@@ -26,7 +26,6 @@ const answerThemeOverrides: GlobalThemeOverrides = {
 
 const route = useRoute();
 const router = useRouter();
-const message = useMessage();
 const appStore = useAppStore();
 
 const pageTitle = computed(() => (route.meta.title as string) || '问答广场');
@@ -52,7 +51,6 @@ function onSearch(keyword: string): void {
 
 function onToggleDemo(on: boolean): void {
   setDemo(on);
-  message.info(on ? '已开启静态演示数据' : '已关闭演示数据，切换为后台服务');
 }
 
 function openTheme(): void {
@@ -73,10 +71,6 @@ function openTheme(): void {
         @toggle-demo="onToggleDemo"
         @open-theme="openTheme"
       />
-
-      <NAlert v-if="demoSupported && !demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭，当前使用后台服务；接口异常时展示空态，不自动回退演示数据。
-      </NAlert>
 
       <main ref="contentEl" class="answer-content">
         <NConfigProvider abstract :theme-overrides="answerThemeOverrides">
@@ -176,12 +170,6 @@ function openTheme(): void {
   min-width: 0;
 }
 
-.backend-banner {
-  flex: 0 0 auto;
-  margin: 12px 20px 0;
-  border-radius: var(--pv-radius);
-}
-
 .answer-content {
   flex: 1;
   overflow-y: auto;
@@ -198,10 +186,6 @@ function openTheme(): void {
 
   .answer-main {
     min-height: 0;
-  }
-
-  .backend-banner {
-    margin: 8px 12px 0;
   }
 }
 </style>

@@ -8,11 +8,10 @@
 // 演示数据与后台接口的切换只走 toggleCrmDemo 一个入口。
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { type GlobalThemeOverrides, NAlert, NConfigProvider } from 'naive-ui';
+import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
-import { backendReady, demoMode } from './demo/mode';
+import { demoMode } from './demo/mode';
 import { dataEpoch, ensureCrmData, toggleCrmDemo } from './demo/source';
-import { wiredSummary } from './demo/catalog';
 import CrmSidebar from './components/CrmSidebar.vue';
 import CrmTopbar from './components/CrmTopbar.vue';
 
@@ -30,7 +29,6 @@ const route = useRoute();
 const appStore = useAppStore();
 
 const pageTitle = computed(() => (route.meta.title as string) || '客户管理');
-const wired = computed(() => wiredSummary());
 
 const contentEl = ref<HTMLElement | null>(null);
 watch(
@@ -61,19 +59,7 @@ ensureCrmData();
     <CrmSidebar />
 
     <div class="crm-main">
-      <CrmTopbar
-        :title="pageTitle"
-        :demo-mode="demoMode"
-        :backend-ready="backendReady"
-        @toggle-demo="onToggleDemo"
-        @open-theme="openTheme"
-      />
-
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭：已接入后台的 {{ wired.wired }}/{{ wired.total }} 个页面走 /crm/** 接口{{
-          backendReady ? '。' : '（后台未就绪，当前显示空数据）。'
-        }}未接入的页面显示空态，补接口后自动生效。
-      </NAlert>
+      <CrmTopbar :title="pageTitle" :demo-mode="demoMode" @toggle-demo="onToggleDemo" @open-theme="openTheme" />
 
       <main ref="contentEl" class="crm-content">
         <NConfigProvider abstract :theme-overrides="crmThemeOverrides">
@@ -183,11 +169,6 @@ ensureCrmData();
   flex-direction: column;
   min-width: 0;
   background: var(--pv-layout);
-}
-
-.backend-banner {
-  margin: 12px 12px 0;
-  border-radius: var(--pv-radius);
 }
 
 .crm-content {

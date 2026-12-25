@@ -94,11 +94,10 @@ const icons: Record<string, string> = {
           <path :d="themeStore.darkMode ? icons.sun : icons.moon" />
         </svg>
       </button>
-      <div class="demo-switch" :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'">
+      <div class="demo-switch">
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="onToggleDemo" />
       </div>
-      <div class="env-tag">{{ demoMode ? 'DEV 演示' : '后台模式' }}</div>
       <div v-if="demoMode" class="role-box" title="演示视角（验收权限矩阵用，后台态以真实登录态为准）">
         <span class="role-label">视角</span>
         <NSelect
@@ -214,15 +213,6 @@ const icons: Record<string, string> = {
   border-color: var(--pv-primary);
   background: var(--pv-primary-soft);
 }
-.env-tag {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--pv-primary);
-  background: var(--pv-primary-soft);
-  padding: 4px 10px;
-  border-radius: var(--pv-radius);
-  white-space: nowrap;
-}
 .demo-switch {
   display: flex;
   align-items: center;
@@ -268,7 +258,6 @@ const icons: Record<string, string> = {
   }
 }
 @media (max-width: 980px) {
-  .env-tag,
   .role-box {
     display: none;
   }

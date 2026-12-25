@@ -1,20 +1,16 @@
 <script setup lang="ts">
 // 20261123-chenweihua：CRM 子系统顶栏（页面标题 + 数据源开关 + 主题/明暗图标钮 + 用户头像）。
-// 依赖：naive-ui（NSwitch / NTag / NTooltip）、demo/catalog（接入进度口径）、
-//       主系统 UserAvatar（头像/昵称/下拉菜单）与 theme store（明暗切换）。
+// 依赖：naive-ui（NSwitch）、主系统 UserAvatar（头像/昵称/下拉菜单）与 theme store（明暗切换）。
 // 被依赖：crm-shell.vue。只上抛事件，不在顶栏内直接改数据源，保证「一键切换」只走一个入口。
 // 20261123-chenweihua：右上角对齐 /crms 顶栏——「返回 OA」按钮改为用户头像（下拉可回主系统），
 // 带文字的「主题」按钮改为「主题设置 + 切换明暗」两个纯图标按钮。
-import { computed } from 'vue';
-import { NSwitch, NTag, NTooltip } from 'naive-ui';
+import { NSwitch } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
-import { wiredSummary } from '../demo/catalog';
 
-const props = defineProps<{
+defineProps<{
   title: string;
   demoMode: boolean;
-  backendReady: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -23,15 +19,6 @@ const emit = defineEmits<{
 }>();
 
 const themeStore = useThemeStore();
-
-const wired = computed(() => wiredSummary());
-
-const sourceTag = computed(() => {
-  if (props.demoMode) return { text: '静态演示数据', type: 'info' as const };
-  return props.backendReady
-    ? { text: '后台接口已连接', type: 'success' as const }
-    : { text: '后台未就绪 · 空数据', type: 'warning' as const };
-});
 </script>
 
 <template>
@@ -43,20 +30,10 @@ const sourceTag = computed(() => {
     </div>
 
     <div class="actions">
-      <NTag :type="sourceTag.type" size="small" :bordered="false" round>{{ sourceTag.text }}</NTag>
-
-      <NTooltip trigger="hover" placement="bottom">
-        <template #trigger>
-          <div class="switch-wrap">
-            <span class="switch-label">演示数据</span>
-            <NSwitch :value="demoMode" size="small" @update:value="(v: boolean) => emit('toggleDemo', v)" />
-          </div>
-        </template>
-        开启使用静态演示数据；关闭后已接入的页面改走后台 /crm/** 接口，未接入的页面显示空态（{{ wired.wired }}/{{
-          wired.total
-        }}
-        页已接入）
-      </NTooltip>
+      <div class="switch-wrap">
+        <span class="switch-label">演示数据</span>
+        <NSwitch :value="demoMode" size="small" @update:value="(v: boolean) => emit('toggleDemo', v)" />
+      </div>
 
       <!--
         20261123-chenweihua：主题/明暗纯图标按钮，样式与交互对齐 /crms 顶栏（CrmsTopbar 的 icon-btn）；

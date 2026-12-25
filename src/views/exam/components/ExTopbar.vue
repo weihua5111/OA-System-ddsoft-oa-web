@@ -32,9 +32,9 @@ function toggleDark(): void {
   <header class="ex-top">
     <div class="crumb">{{ title }}</div>
     <div class="top-right">
-      <label class="demo-switch" :title="demoMode ? '当前为静态演示数据，关闭后走后台服务' : '当前为后台服务'">
+      <label class="demo-switch">
         <NSwitch :value="demoMode" size="small" @update:value="(v: boolean) => emit('toggleDemo', v)" />
-        <span class="demo-text">{{ demoMode ? '演示数据' : '后台模式' }}</span>
+        <span class="demo-text">演示数据</span>
       </label>
       <NSelect
         :value="props.role"

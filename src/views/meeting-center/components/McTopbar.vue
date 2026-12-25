@@ -67,11 +67,10 @@ function toggleDark(): void {
           <path :d="themeStore.darkMode ? sun : moon" />
         </svg>
       </button>
-      <div class="demo-switch" :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'">
+      <div class="demo-switch">
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="emit('toggleDemo', $event)" />
       </div>
-      <div class="env-tag">{{ demoMode ? 'DEV 演示' : '后台模式' }}</div>
       <UserAvatar />
     </div>
   </header>
@@ -152,14 +151,6 @@ function toggleDark(): void {
   color: var(--mc-primary);
   border-color: var(--mc-primary);
 }
-.env-tag {
-  padding: 4px 8px;
-  border: 1px solid var(--mc-border);
-  border-radius: 4px;
-  font-size: 10px;
-  color: var(--mc-warning);
-  white-space: nowrap;
-}
 .demo-switch {
   display: flex;
   align-items: center;
@@ -189,9 +180,6 @@ function toggleDark(): void {
   }
 }
 @media (max-width: 980px) {
-  .env-tag {
-    display: none;
-  }
   .search {
     flex-basis: 150px;
     min-width: 110px;

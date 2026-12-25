@@ -6,9 +6,9 @@
 //   开关只切数据源不改视觉；后台态接口失败显示空态，绝不回退静态种子。
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { type GlobalThemeOverrides, NAlert, NConfigProvider } from 'naive-ui';
+import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
-import { backendReady, demoLocked, demoMode, setDemoMode } from './demo/mode';
+import { demoLocked, demoMode, setDemoMode } from './demo/mode';
 import { ensureAssetData, reloadAssetData } from './demo/source';
 import AsSidebar from './components/AsSidebar.vue';
 import AsTopbar from './components/AsTopbar.vue';
@@ -61,7 +61,6 @@ function openTheme(): void {
 function onToggleDemo(on: boolean): void {
   setDemoMode(on);
   reloadAssetData();
-  window.$message?.info(on ? '已开启静态演示数据' : '已关闭演示数据，切换为后台服务');
 }
 
 // 20261219-chenweihua：与 partner-shell 同手法，在 setup 同步播种，避免子页 mounted 读到空数组。
@@ -81,14 +80,6 @@ ensureAssetData();
         @toggle-demo="onToggleDemo"
         @open-theme="openTheme"
       />
-
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭，当前使用后台服务{{
-          backendReady
-            ? '（接口分期接入中，未接入的资源显示空数据）'
-            : '（后台未就绪，显示空数据；接口就绪后切换或刷新页面重试）'
-        }}。{{ demoLocked ? '' : '可在右上角打开「演示数据」开关恢复静态演示数据。' }}
-      </NAlert>
 
       <main ref="contentEl" class="as-content">
         <NConfigProvider abstract :theme-overrides="asThemeOverrides">
@@ -129,11 +120,6 @@ ensureAssetData();
   flex: 1;
   flex-direction: column;
   min-width: 0;
-}
-
-.backend-banner {
-  margin: 12px 20px 0;
-  border-radius: 6px;
 }
 
 /*

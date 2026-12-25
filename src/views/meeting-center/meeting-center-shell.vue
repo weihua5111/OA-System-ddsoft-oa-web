@@ -5,8 +5,8 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
-import { dismissToast, pushToast, toasts } from './demo/store';
-import { backendReady, demoMode, setDemoMode } from './demo/mode';
+import { dismissToast, toasts } from './demo/store';
+import { demoMode, setDemoMode } from './demo/mode';
 import { ensureMeetingData, reloadMeetingData } from './demo/source';
 import McSidebar from './components/McSidebar.vue';
 import McTopbar from './components/McTopbar.vue';
@@ -43,7 +43,6 @@ function doSearch(keyword: string): void {
 function onToggleDemo(on: boolean): void {
   setDemoMode(on);
   reloadMeetingData();
-  pushToast(on ? 'info' : 'warning', on ? '已开启静态演示数据' : '已关闭演示数据，切换为后台服务');
 }
 
 // 外壳常驻后子页 setup/mounted 早于外壳 mounted，初始化必须在 setup 同步发起
@@ -55,13 +54,6 @@ ensureMeetingData();
     <McSidebar />
     <div class="mc-main">
       <McTopbar :title="pageTitle" :demo-mode="demoMode" @search="doSearch" @toggle-demo="onToggleDemo" />
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        {{
-          backendReady
-            ? '演示数据已关闭，当前使用后台服务（个别资源暂无数据时，请检查权限或稍后重试）。'
-            : '演示数据已关闭，当前使用后台服务（后台未就绪，显示空数据；接口就绪后自动加载）。'
-        }}
-      </NAlert>
       <main ref="contentEl" class="mc-content">
         <NConfigProvider abstract :theme-overrides="pvThemeOverrides">
           <RouterView v-slot="{ Component, route: leafRoute }">
@@ -137,10 +129,6 @@ ensureMeetingData();
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-}
-.backend-banner {
-  margin-top: -4px;
-  border-radius: var(--mc-radius);
 }
 .mc-content {
   flex: 1;

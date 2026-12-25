@@ -46,15 +46,10 @@ const keyword = ref('');
       >
         <SvgIcon :icon="themeStore.darkMode ? 'mdi:white-balance-sunny' : 'mdi:weather-night'" />
       </button>
-      <div
-        v-if="!demoLocked"
-        class="demo-switch"
-        :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'"
-      >
+      <div v-if="!demoLocked" class="demo-switch">
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="emit('toggleDemo', $event)" />
       </div>
-      <div class="env-tag">{{ demoMode ? 'DEV 演示' : '后台模式' }}</div>
       <UserAvatar />
     </div>
   </header>
@@ -186,16 +181,6 @@ const keyword = ref('');
   color: var(--text-2);
 }
 
-.env-tag {
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  color: rgb(var(--primary-color));
-  white-space: nowrap;
-  background: rgb(var(--primary-color) / 0.12);
-  border-radius: 6px;
-}
-
 @media (max-width: 1200px) {
   .search {
     flex-basis: 180px;
@@ -203,10 +188,6 @@ const keyword = ref('');
 }
 
 @media (max-width: 980px) {
-  .env-tag {
-    display: none;
-  }
-
   .search {
     flex-basis: 150px;
     min-width: 110px;

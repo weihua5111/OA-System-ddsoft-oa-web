@@ -9,7 +9,7 @@ import { useRoute } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import type { ExamRole } from '@/types/api/exam';
 import { currentRole, dismissToast, pushToast, setRole, tick, toasts } from './demo/store';
-import { backendReady, demoMode, setDemoMode } from './demo/mode';
+import { demoMode, setDemoMode } from './demo/mode';
 import { ensureExamData, reloadExamData } from './demo/source';
 import ExSidebar from './components/ExSidebar.vue';
 import ExTopbar from './components/ExTopbar.vue';
@@ -49,7 +49,6 @@ onBeforeUnmount(() => {
 function onToggleDemo(on: boolean): void {
   setDemoMode(on);
   reloadExamData();
-  pushToast(on ? 'info' : 'warning', on ? '已开启静态演示数据' : '已关闭演示数据，切换为后台服务');
 }
 function onChangeRole(role: ExamRole): void {
   setRole(role);
@@ -72,9 +71,6 @@ ensureExamData();
         @toggle-demo="onToggleDemo"
         @change-role="onChangeRole"
       />
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭，当前使用后台服务{{ backendReady ? '' : '（后台未就绪，显示空数据；接口就绪后自动加载）' }}。
-      </NAlert>
       <main ref="contentEl" class="ex-content">
         <NConfigProvider abstract :theme-overrides="exThemeOverrides">
           <RouterView v-slot="{ Component, route: leafRoute }">
@@ -173,10 +169,6 @@ ensureExamData();
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.backend-banner {
-  margin: 12px 0 0;
-  border-radius: var(--ex-radius);
 }
 .ex-content {
   flex: 1;

@@ -82,15 +82,10 @@ function onSearch(): void {
           <path :d="themeStore.darkMode ? icons.sun : icons.moon" />
         </svg>
       </button>
-      <div
-        v-if="demoSupported"
-        class="demo-switch"
-        :title="demoMode ? '当前使用静态演示数据，关闭后切换为后台服务' : '当前使用后台服务'"
-      >
+      <div v-if="demoSupported" class="demo-switch">
         <span class="ds-label">演示数据</span>
         <NSwitch :value="demoMode" size="small" @update:value="emit('toggleDemo', $event)" />
       </div>
-      <div v-if="demoSupported" class="env-tag">{{ demoMode ? '演示' : '后台模式' }}</div>
       <UserAvatar />
     </div>
   </header>
@@ -216,23 +211,9 @@ function onSearch(): void {
   white-space: nowrap;
 }
 
-.env-tag {
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--pv-primary-soft);
-  color: var(--pv-primary);
-  font-size: 11px;
-  line-height: 22px;
-  white-space: nowrap;
-}
-
 @media (max-width: 1100px) {
   .search {
     width: 160px;
-  }
-  .env-tag {
-    display: none;
   }
 }
 

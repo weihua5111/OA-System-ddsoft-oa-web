@@ -132,7 +132,6 @@ function backHome(): void {
             <span>Meeting Center</span>
           </div>
         </div>
-        <span class="ms-demo">{{ demoMode ? '演示环境' : '后台服务' }}</span>
       </header>
 
       <section v-if="checking" class="ms-invalid">
@@ -249,13 +248,6 @@ function backHome(): void {
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--mc-muted);
-}
-.ms-demo {
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--mc-primary-soft);
-  color: var(--mc-primary);
-  font-size: 10px;
 }
 .ms-meeting {
   padding: 14px;

@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// 20261127-chenweihua：问答子系统左侧导航（品牌区 + 分组导航 + 数据源状态页脚），手法同 /partner、/pm。
-// 依赖：nav.ts（唯一菜单来源）、demo/mode、useAuth（管理入口按 answer:admin:list 门控）、vue-router。
+// 20261127-chenweihua：问答子系统左侧导航（品牌区 + 分组导航），手法同 /partner、/pm。
+// 依赖：nav.ts（唯一菜单来源）、useAuth（管理入口按 answer:admin:list 门控）、vue-router。
 // 被依赖：answer-shell.vue。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
 import { ChatbubbleEllipsesOutline } from '@vicons/ionicons5';
 import { useAuth } from '@/hooks/business/auth';
-import { demoMode } from '../demo/mode';
 import { ANSWER_NAV, isAnswerNavActive } from '../nav';
 
 const route = useRoute();
@@ -54,11 +53,6 @@ function go(path: string): void {
         </button>
       </div>
     </nav>
-
-    <div class="side-foot">
-      <span class="foot-dot" :class="{ live: !demoMode }" />
-      {{ demoMode ? '静态演示数据' : '后台服务 · 实时' }}
-    </div>
   </aside>
 </template>
 
@@ -167,27 +161,6 @@ function go(path: string): void {
   text-overflow: ellipsis;
 }
 
-.side-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 16px 14px;
-  border-top: 1px solid var(--pv-border-soft);
-  font-size: 11px;
-  color: var(--pv-faint);
-}
-
-.foot-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pv-warning);
-}
-
-.foot-dot.live {
-  background: var(--pv-success);
-}
-
 /* 窄屏：侧栏收成顶部横向导航条，避免 216px 固定宽度在手机上挤掉内容区 */
 @media (max-width: 860px) {
   .answer-side {
@@ -200,8 +173,7 @@ function go(path: string): void {
   }
 
   .brand,
-  .nav-title,
-  .side-foot {
+  .nav-title {
     display: none;
   }
 

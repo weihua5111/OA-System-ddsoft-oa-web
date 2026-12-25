@@ -37,18 +37,9 @@ const searchOptions = computed(() => {
 });
 
 // 20261115-chenweihua：演示开关对齐 partner PvPartnerTopbar 的「演示数据」开关——开＝演示数据、关＝后台接口。
-// 默认开＝演示态（与 partner 一致）；拨关即切后台接口。环境标签沿用「DEV 演示 / 后台模式」，另保留「接口降级」提示。
+// 20261225-chenweihua：去掉演示/后台环境提示，仅在后台接口降级时保留告警标签。
 const demoOn = computed(() => store.dsMode === 'demo');
-
-const envLabel = computed(() => {
-  if (store.dsMode === 'demo') return 'DEV 演示';
-  return store.fallback ? '接口降级' : '后台模式';
-});
-
-const envType = computed<'default' | 'success' | 'warning'>(() => {
-  if (store.dsMode === 'demo') return 'default';
-  return store.fallback ? 'warning' : 'success';
-});
+const showFallback = computed(() => store.dsMode !== 'demo' && store.fallback);
 
 /**
  * 搜索候选：按需加载。
@@ -122,11 +113,11 @@ function refresh() {
       20261115-chenweihua：数据源一键切换开关，对齐 partner 右上角「演示数据」开关（PvPartnerTopbar）。
       开＝演示数据、关＝后台接口；默认开＝演示态（与 partner 一致），拨关即切后台接口。
     -->
-    <div class="im-toolbar__dswrap" :title="demoOn ? '当前使用静态演示数据，关闭后切换为后台接口' : '当前使用后台接口'">
+    <div class="im-toolbar__dswrap">
       <span class="im-toolbar__dslabel">演示数据</span>
       <NSwitch :value="demoOn" size="small" @update:value="onDemoToggle" />
     </div>
-    <NTag :type="envType" size="small" round class="im-toolbar__env">{{ envLabel }}</NTag>
+    <NTag v-if="showFallback" type="warning" size="small" round class="im-toolbar__env">接口降级</NTag>
     <NButton size="tiny" quaternary @click="showDs = true">数据源设置</NButton>
 
     <div class="im-toolbar__unit">
