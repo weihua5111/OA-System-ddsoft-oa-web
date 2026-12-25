@@ -204,8 +204,8 @@ function confirmRename(): void {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  /* 20261226-chenweihua：浅蓝色细边框 + 淡蓝透明底，描边不要太浓，保证头像图标通透 */
-  background: radial-gradient(circle at 50% 46%, rgba(40, 112, 220, 0.16), rgba(10, 32, 82, 0.08) 72%, transparent);
+  /* 20261226-chenweihua：头像改为不透明深蓝全息底，避免透出侧栏背景影响极光漩涡图标；边框仍为浅蓝细线 */
+  background: radial-gradient(circle at 34% 28%, #1d56c4 0%, #133786 40%, #0c2058 74%, #0a1640 100%);
   border: 1px solid rgba(96, 186, 255, 0.38);
   box-shadow: inset 0 0 8px rgba(84, 190, 255, 0.12);
 }

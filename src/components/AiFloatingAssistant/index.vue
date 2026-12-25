@@ -462,12 +462,12 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   height: 54px;
   overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：恢复浅蓝色细边框与淡淡蓝底，描边和光晕都压低存在感，突出极光漩涡图标 */
-  background: radial-gradient(circle at 50% 46%, rgba(40, 112, 220, 0.18), rgba(10, 32, 82, 0.1) 72%, transparent);
+  /* 20261226-chenweihua：内核改为不透明深蓝全息底，避免透出页面内容干扰极光漩涡图标；边框保持浅蓝细线 */
+  background: radial-gradient(circle at 34% 28%, #1d56c4 0%, #133786 40%, #0c2058 74%, #0a1640 100%);
   border: 1px solid rgba(96, 186, 255, 0.42);
   border-radius: 50%;
   box-shadow:
-    inset 0 0 10px rgba(84, 190, 255, 0.16),
+    inset 0 0 12px rgba(84, 190, 255, 0.18),
     0 0 12px rgba(64, 168, 255, 0.2);
   transition: transform 0.2s ease;
 }
