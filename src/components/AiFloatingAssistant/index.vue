@@ -352,40 +352,86 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
       </div>
     </div>
     <button v-else type="button" class="floating-btn" title="打开 AI 助手" aria-label="打开 AI 助手" @click="open">
+      <span class="floating-btn__halo" aria-hidden="true" />
       <span class="floating-btn__ring" aria-hidden="true" />
       <span class="floating-btn__pulse" aria-hidden="true" />
       <span class="floating-btn__core">
-        <!-- 20261225-chenweihua：AI 机器人图标，霓虹描边 + 发光天线，突出科技感 -->
-        <svg class="robot-icon" viewBox="0 0 32 32" width="34" height="34" fill="none" aria-hidden="true">
-          <path d="M16 8.6V6.2" stroke="#7fe9ff" stroke-width="1.5" stroke-linecap="round" />
-          <circle cx="16" cy="4.6" r="1.7" fill="#9ff5ff" />
-          <rect x="4.4" y="13.6" width="2.6" height="6" rx="1.3" fill="#59d5ff" />
-          <rect x="25" y="13.6" width="2.6" height="6" rx="1.3" fill="#59d5ff" />
-          <rect
-            x="7"
-            y="9"
-            width="18"
-            height="14"
-            rx="5"
-            fill="url(#aiRobotHead)"
-            stroke="#79e6ff"
-            stroke-width="1.2"
+        <!-- 20261226-chenweihua：全息机器人图标，渐变描边 + 轨道星环 + 呼吸眼神光，替换原传统线条图标 -->
+        <svg class="robot-icon" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="aiRobotHead" x1="12" y1="13" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#2c6ee4" />
+              <stop offset="0.55" stop-color="#16317a" />
+              <stop offset="1" stop-color="#21145c" />
+            </linearGradient>
+            <linearGradient id="aiRobotStroke" x1="8" y1="9" x2="32" y2="31" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#b2f9ff" />
+              <stop offset="0.5" stop-color="#58d6ff" />
+              <stop offset="1" stop-color="#b99cff" />
+            </linearGradient>
+            <linearGradient id="aiRobotVisor" x1="12" y1="20" x2="28" y2="20" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#05122e" />
+              <stop offset="1" stop-color="#0c2757" />
+            </linearGradient>
+          </defs>
+          <!-- 轨道星环与星点，营造全息 AI 视觉 -->
+          <ellipse
+            cx="20"
+            cy="21.4"
+            rx="16.4"
+            ry="6.6"
+            stroke="url(#aiRobotStroke)"
+            stroke-opacity="0.42"
+            stroke-width="1.1"
+            transform="rotate(-18 20 21.4)"
           />
-          <rect x="11" y="13.8" width="2.8" height="3.4" rx="1.4" fill="#6ff4ff" />
-          <rect x="18.2" y="13.8" width="2.8" height="3.4" rx="1.4" fill="#6ff4ff" />
+          <circle class="robot-star" cx="35.4" cy="14.2" r="1.3" fill="#d9fcff" />
+          <circle cx="4.8" cy="27.8" r="1" fill="#b7a6ff" />
+          <!-- 天线与发光信号点 -->
+          <path d="M20 12.2V8.8" stroke="url(#aiRobotStroke)" stroke-width="1.6" stroke-linecap="round" />
+          <circle class="robot-antenna" cx="20" cy="7.2" r="2.1" fill="#c9fbff" />
+          <!-- 两侧耳部传感器 -->
+          <rect x="6.2" y="18" width="3.2" height="7.4" rx="1.6" fill="url(#aiRobotStroke)" />
+          <rect x="30.6" y="18" width="3.2" height="7.4" rx="1.6" fill="url(#aiRobotStroke)" />
+          <!-- 头壳与面罩 -->
+          <rect
+            x="9.2"
+            y="12.2"
+            width="21.6"
+            height="17"
+            rx="6.6"
+            fill="url(#aiRobotHead)"
+            stroke="url(#aiRobotStroke)"
+            stroke-width="1.4"
+          />
+          <rect
+            x="11.8"
+            y="16.2"
+            width="16.4"
+            height="7.4"
+            rx="3.7"
+            fill="url(#aiRobotVisor)"
+            stroke="#7ce8ff"
+            stroke-opacity="0.28"
+            stroke-width="0.8"
+          />
+          <!-- 动态眼神光 -->
+          <rect class="robot-eye" x="14.2" y="18.1" width="3.3" height="3.5" rx="1.65" fill="#76f7ff" />
+          <rect class="robot-eye" x="22.5" y="18.1" width="3.3" height="3.5" rx="1.65" fill="#76f7ff" />
+          <!-- 微笑嘴型与顶部高光 -->
           <path
-            d="M12.4 19.8c1.1.9 2.3 1.3 3.6 1.3s2.5-.4 3.6-1.3"
-            stroke="#7fe9ff"
+            d="M16.8 26.4c1 .8 2.1 1.2 3.2 1.2s2.2-.4 3.2-1.2"
+            stroke="#82eaff"
             stroke-width="1.3"
             stroke-linecap="round"
           />
-          <path d="M26.4 6.4l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6Z" fill="#b8f7ff" />
-          <defs>
-            <linearGradient id="aiRobotHead" x1="16" y1="9" x2="16" y2="23" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#153c86" />
-              <stop offset="1" stop-color="#0a1740" />
-            </linearGradient>
-          </defs>
+          <path
+            d="M13.8 14.9c2.3-1.1 4.7-1.6 7.1-1.6"
+            stroke="#e6feff"
+            stroke-opacity="0.55"
+            stroke-width="1"
+            stroke-linecap="round"
+          />
         </svg>
       </span>
     </button>
@@ -411,20 +457,37 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   border: 0;
   border-radius: 50%;
 }
-/* 20261225-chenweihua：旋转能量环 + 扩散脉冲 + 霓虹机器人内核，悬停带扫光与抬升反馈 */
+/* 20261226-chenweihua：升级为「光晕呼吸 + 旋转能量弧环 + 扩散脉冲 + 全息机器人核心」，悬停时环速加快并抬升 */
+.floating-btn__halo {
+  position: absolute;
+  inset: -15px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(0, 210, 255, 0.34) 0%, rgba(93, 86, 255, 0.18) 44%, transparent 70%);
+  border-radius: 50%;
+  filter: blur(4px);
+  animation: ai-halo-breathe 3.4s ease-in-out infinite;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
 .floating-btn__ring {
   position: absolute;
-  inset: -3px;
+  inset: -4px;
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
     rgba(0, 229, 255, 0),
-    #00e5ff 18%,
-    #6d5efc 42%,
-    #00e5ff 68%,
+    #00e5ff 16%,
+    #7b6bff 40%,
+    #00f0ff 64%,
+    #6d5efc 82%,
     rgba(0, 229, 255, 0)
   );
-  animation: ai-ring-spin 4.2s linear infinite;
+  /* 用径向遮罩挖空中心，只保留外圈发光弧段，避免整块色盘压住内核 */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  filter: drop-shadow(0 0 7px rgba(0, 229, 255, 0.62));
+  animation: ai-ring-spin 3.6s linear infinite;
 }
 .floating-btn__pulse {
   position: absolute;
@@ -432,6 +495,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   pointer-events: none;
   border: 1px solid rgba(96, 226, 255, 0.55);
   border-radius: 50%;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
   animation: ai-pulse 2.6s ease-out infinite;
 }
 .floating-btn__core {
@@ -443,15 +507,17 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   overflow: hidden;
   color: #eaf9ff;
   background:
-    radial-gradient(circle at 30% 22%, rgba(112, 235, 255, 0.34), transparent 42%),
-    linear-gradient(145deg, #0b1e4f 0%, #123a8a 52%, #4029a8 100%);
-  border: 1px solid rgba(139, 235, 255, 0.58);
+    radial-gradient(circle at 30% 22%, rgba(137, 244, 255, 0.42), transparent 42%),
+    radial-gradient(circle at 72% 78%, rgba(121, 92, 255, 0.42), transparent 48%),
+    linear-gradient(148deg, #08183f 0%, #123a8a 48%, #3a1f91 100%);
+  border: 1px solid rgba(159, 240, 255, 0.68);
   border-radius: 50%;
   box-shadow:
-    0 0 0 1px rgba(6, 16, 46, 0.68),
-    0 8px 24px rgba(24, 96, 255, 0.42),
-    0 0 22px rgba(0, 229, 255, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    0 0 0 1px rgba(6, 16, 46, 0.72),
+    inset 0 0 18px rgba(72, 214, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 10px 26px rgba(24, 96, 255, 0.5),
+    0 0 28px rgba(0, 229, 255, 0.38);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
@@ -461,16 +527,33 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   inset: 0;
   pointer-events: none;
   content: '';
-  background: linear-gradient(115deg, transparent 20%, rgba(160, 244, 255, 0.28) 46%, transparent 68%);
+  background: linear-gradient(115deg, transparent 20%, rgba(160, 244, 255, 0.3) 46%, transparent 68%);
   transform: translateX(-120%);
   transition: transform 0.55s ease;
 }
+.floating-btn__core::after {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  content: '';
+  border: 1px dashed rgba(128, 236, 255, 0.42);
+  border-radius: 50%;
+  animation: ai-core-spin 9s linear infinite;
+}
+.floating-btn:hover .floating-btn__halo {
+  opacity: 1;
+  transform: scale(1.08);
+}
+.floating-btn:hover .floating-btn__ring {
+  animation-duration: 1.6s;
+}
 .floating-btn:hover .floating-btn__core {
   box-shadow:
-    0 0 0 1px rgba(6, 16, 46, 0.68),
-    0 12px 28px rgba(24, 96, 255, 0.52),
-    0 0 30px rgba(0, 229, 255, 0.46),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    0 0 0 1px rgba(6, 16, 46, 0.72),
+    inset 0 0 22px rgba(72, 214, 255, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 12px 30px rgba(24, 96, 255, 0.56),
+    0 0 34px rgba(0, 229, 255, 0.5);
   transform: translateY(-3px) scale(1.04);
 }
 .floating-btn:hover .floating-btn__core::before {
@@ -482,9 +565,38 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 .robot-icon {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 0 6px rgba(100, 232, 255, 0.65));
+  filter: drop-shadow(0 0 7px rgba(100, 232, 255, 0.72));
+}
+/* 眼神光与天线呼吸闪烁，弱化静态图标的呆板感 */
+.robot-eye {
+  filter: drop-shadow(0 0 4px rgba(111, 244, 255, 0.95));
+  animation: ai-eye-pulse 2.4s ease-in-out infinite;
+}
+.robot-antenna {
+  filter: drop-shadow(0 0 5px rgba(159, 245, 255, 0.9));
+  animation: ai-antenna-pulse 2.4s ease-in-out infinite;
+}
+.robot-star {
+  filter: drop-shadow(0 0 4px rgba(190, 247, 255, 0.9));
+  animation: ai-eye-pulse 3.2s ease-in-out infinite;
+}
+@keyframes ai-halo-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
 }
 @keyframes ai-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ai-core-spin {
   to {
     transform: rotate(360deg);
   }
@@ -500,9 +612,32 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     transform: scale(1.42);
   }
 }
+@keyframes ai-eye-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes ai-antenna-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .floating-btn__halo,
   .floating-btn__ring,
-  .floating-btn__pulse {
+  .floating-btn__pulse,
+  .floating-btn__core::after,
+  .robot-eye,
+  .robot-antenna,
+  .robot-star {
     animation: none;
   }
   .floating-btn__pulse {
