@@ -14,7 +14,7 @@ import type { TabsInst } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
 import { $t } from '@/locales';
 import SvgIcon from '@/components/custom/svg-icon.vue';
-import AiChatWorkspace from '@/views/_business/ai/dashboard/chat/ChatWorkspace.vue';
+import AiAssistantPage from '@/views/_business/ai/assistant/index.vue';
 import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-word-filter';
 import { fetchSensitiveWordConfig } from '@/views/_business/im/im/api';
 import RiliCalendar from '@/views/_business/rili-calendar/index.vue';
@@ -457,7 +457,7 @@ onUnmounted(() => {
       </template>
 
       <!-- 智能体模块（页内右侧承载 WorkAi Agent 完整页面，带自己的 sidebar+main） -->
-      <AiChatWorkspace v-else-if="activeTab === 'workai'" class="wecom-workai-wrap" />
+      <AiAssistantPage v-else-if="activeTab === 'workai'" class="wecom-workai-wrap" />
 
       <!-- 通讯录模块（内部通过 Store 获取数据） -->
       <WecomContact v-else-if="activeTab === 'contact'" @chat-user="handleContactChat" @open-group="handleOpenGroup" />
