@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ACTION_WHITELIST,
+  COMPONENT_WHITELIST,
+  buildRenderPlan,
+  projectDualTrack,
+  resolveHandoff,
+  validateShellSchema
+} from '../contract';
+
+const VALID_SCHEMA = {
+  uiSchemaId: 'ai-native-workbench',
+  fallback: { classicRoute: '/workbench' },
+  component: 'page',
+  children: [
+    {
+      component: 'section',
+      title: '待办概览',
+      children: [
+        { component: 'stat', label: '任务数', value: 12 },
+        { component: 'text', text: '语义口径来自后端契约' }
+      ]
+    },
+    {
+      component: 'form',
+      title: '发起任务',
+      children: [
+        { component: 'input', name: 'goal', label: '目标' },
+        { component: 'button', label: '交给智能体执行', action: 'agent.task.create', payload: { riskLevel: 3 } }
+      ]
+    },
+    { component: 'table', columns: ['name', 'status'], rows: [{ name: '合同审查', status: '待确认' }] }
+  ]
+};
+
+describe('WEB-AI-01-01 UI Schema 白名单契约', () => {
+  it('组件与动作白名单与后端 UiSchemaActionService 逐项一致', () => {
+    expect(COMPONENT_WHITELIST).toEqual([
+      'page',
+      'section',
+      'card',
+      'stat',
+      'table',
+      'form',
+      'input',
+      'select',
+      'button',
+      'text',
+      'tabs',
+      'chart'
+    ]);
+    expect(ACTION_WHITELIST).toEqual([
+      'agent.task.create',
+      'knowledge.search',
+      'knowledge.ask',
+      'model.invoke',
+      'digitalEmployee.list',
+      'memory.search',
+      'workflow.run',
+      'task.query',
+      'none'
+    ]);
+  });
+
+  it('合法 Schema 通过校验并给出安全回退路由', () => {
+    const result = validateShellSchema(VALID_SCHEMA);
+    expect(result.valid).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.fallbackRoute).toBe('/workbench');
+  });
+
+  it('拒绝白名单外组件、未绑定动作与 page 缺 children', () => {
+    const bad = {
+      fallback: { classicRoute: '/workbench' },
+      component: 'page',
+      children: [{ component: 'iframe' }, { component: 'button', action: 'system.user.delete' }]
+    };
+    const result = validateShellSchema(bad);
+    expect(result.valid).toBe(false);
+    // 路径与后端 validateNode 一致：数组元素直接以父路径加下标命名
+    expect(result.errors).toContain('root[0].component not in whitelist: iframe');
+    expect(result.errors).toContain('root[1].action not bound: system.user.delete');
+    expect(validateShellSchema({ component: 'page', fallback: { classicRoute: '/workbench' } }).errors).toContain(
+      'root.children required'
+    );
+  });
+
+  it('拒绝任意 HTML、事件属性、脚本协议与外链', () => {
+    const payloads: unknown[] = [
+      { component: 'text', text: '<script>alert(1)</script>' },
+      { component: 'text', text: 'javascript:alert(1)' },
+      { component: 'text', text: 'x onerror=alert(1)' },
+      { component: 'text', text: 'x onload=alert(1)' },
+      { component: 'text', text: 'data:text/html,<script>1</script>' },
+      { component: 'text', text: 'vbscript:msgbox(1)' },
+      { component: 'text', text: '<iframe src="x"></iframe>' },
+      { component: 'text', text: 'https://evil.example/payload' },
+      { component: 'text', html: '<b>raw</b>' },
+      { component: 'text', innerHTML: '<img src=x onerror=1>' },
+      { component: 'text', dangerouslySetInnerHTML: { __html: 'x' } },
+      { component: 'text', srcDoc: '<script>1</script>' },
+      { component: 'text', iframe: 'https://evil.example' }
+    ];
+    for (const child of payloads) {
+      const schema = { ...VALID_SCHEMA, children: [child] };
+      const result = validateShellSchema(schema);
+      expect(result.valid, JSON.stringify(child)).toBe(false);
+      expect(result.errors.length, JSON.stringify(child)).toBeGreaterThan(0);
+      expect(buildRenderPlan(schema).nodes, JSON.stringify(child)).toEqual([]);
+    }
+  });
+
+  it('数据节点只做危险内容扫描，不误判为组件节点', () => {
+    const ok = validateShellSchema({
+      ...VALID_SCHEMA,
+      children: [{ component: 'button', label: '问数', action: 'knowledge.ask', payload: { threshold: 3 } }]
+    });
+    expect(ok.valid).toBe(true);
+    const bad = validateShellSchema({
+      ...VALID_SCHEMA,
+      children: [
+        { component: 'button', label: '问数', action: 'knowledge.ask', payload: { url: 'https://evil.example' } }
+      ]
+    });
+    expect(bad.valid).toBe(false);
+    expect(bad.errors.some(e => e.includes('dangerous content'))).toBe(true);
+  });
+
+  it('fallback.classicRoute 必须存在且为站内相对路径', () => {
+    for (const route of [undefined, 'https://evil.example', '//evil.example', '/workbench" onclick="x']) {
+      const result = validateShellSchema({ ...VALID_SCHEMA, fallback: route ? { classicRoute: route } : {} });
+      expect(result.valid, String(route)).toBe(false);
+      expect(result.errors).toContain('root.fallback.classicRoute required or invalid');
+    }
+  });
+});
+
+describe('WEB-AI-01-01 同源双轨投影', () => {
+  it('AI 投影与传统投影对同一 Schema 产出相同动作清单与字段口径', () => {
+    const left = projectDualTrack(VALID_SCHEMA);
+    const right = projectDualTrack(JSON.parse(JSON.stringify(VALID_SCHEMA)));
+    expect(left).toEqual(right);
+    expect(left.actions).toEqual(['agent.task.create']);
+    expect(left.fields).toContain('goal');
+    expect(left.fields).toContain('name');
+    expect(left.signature).toBe('agent.task.create|goal,name,status');
+  });
+
+  it('非法 Schema 不产生任何投影动作', () => {
+    expect(projectDualTrack({ component: 'iframe', fallback: { classicRoute: 'https://evil.example' } })).toEqual({
+      actions: [],
+      actionCount: 0,
+      fields: [],
+      signature: ''
+    });
+  });
+});
+
+describe('WEB-AI-01-02 降级、人工接手与高风险确认', () => {
+  it('按策略决策标记高风险动作需要确定性确认', () => {
+    const plan = buildRenderPlan(VALID_SCHEMA, { 'agent.task.create': { requireConfirm: true, riskLevel: 3 } });
+    expect(plan.errors).toEqual([]);
+    const button = plan.nodes.find(n => n.component === 'button');
+    expect(button?.confirmRequired).toBe(true);
+    expect(button?.riskLevel).toBe(3);
+  });
+
+  it('人工接手上下文携带回退路由、SchemaId、原因与已填字段', () => {
+    const handoff = resolveHandoff(VALID_SCHEMA, 'AI 超时', { goal: '整理周报' });
+    expect(handoff.classicRoute).toBe('/workbench');
+    expect(handoff.schemaId).toBe('ai-native-workbench');
+    expect(handoff.reason).toBe('AI 超时');
+    expect(handoff.formValues).toEqual({ goal: '整理周报' });
+    expect(handoff.at).toBeTruthy();
+  });
+
+  it('无回退路由时人工接手仍回到默认传统工作台', () => {
+    const handoff = resolveHandoff({ component: 'page', children: [] }, '校验失败');
+    expect(handoff.classicRoute).toBe('/workbench');
+  });
+});

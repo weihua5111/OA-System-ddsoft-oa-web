@@ -334,6 +334,22 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 路由见 routes/index.ts 的 oa-contract-homes
   'oa-contract-homes': () => import('@/views/_business/contract/contract/homes-shell.vue'),
 
+  // 新版合同中心：父路由常驻外壳 + 六个子页，视图键必须在此登记，否则 transform 会丢整条路由。
+  'contract-hub-shell': () => import('@/views/contract-hub/components/ContractShell.vue'),
+  'contract-hub-workbench': () => import('@/views/contract-hub/workbench/index.vue'),
+  'contract-hub-ledger': () => import('@/views/contract-hub/ledger/index.vue'),
+  'contract-hub-detail': () => import('@/views/contract-hub/detail/index.vue'),
+  'contract-hub-parties': () => import('@/views/contract-hub/parties/index.vue'),
+  'contract-hub-insights': () => import('@/views/contract-hub/insights/index.vue'),
+  'contract-hub-governance': () => import('@/views/contract-hub/governance/index.vue'),
+  'contract-hub-templates': () => import('@/views/contract-hub/templates/index.vue'),
+  'contract-hub-seals': () => import('@/views/contract-hub/seals/index.vue'),
+  'contract-hub-obligations': () => import('@/views/contract-hub/obligations/index.vue'),
+  'contract-hub-renewals': () => import('@/views/contract-hub/renewals/index.vue'),
+  'contract-hub-matching': () => import('@/views/contract-hub/matching/index.vue'),
+  'contract-hub-family': () => import('@/views/contract-hub/family/index.vue'),
+  'contract-hub-audit': () => import('@/views/contract-hub/audit/index.vue'),
+
   // Other missing views
   monitor_flowengine_monitor: () => import('@/views/_business/monitor/flowengine-monitor/index.vue'),
   icon_index: () => import('@/views/_business/icon/index.vue'),
@@ -878,5 +894,70 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   pm_resources: () => import('@/views/pm/resources/index.vue'),
   pm_types: () => import('@/views/pm/types/index.vue'),
   pm_recycle: () => import('@/views/pm/recycle/index.vue'),
-  pm_notifications: () => import('@/views/pm/notifications/index.vue')
+  pm_notifications: () => import('@/views/pm/notifications/index.vue'),
+
+  // 20261221-chenweihua：AI 智能体平台 14 个页面（views/_business/ai/*）。
+  //   · 两套键同时登记：后端 sys_menu(component=_business/ai/<page>/index) 规范化后是
+  //     -business_ai_<page>；customRoutes 静态路由引用 ai_<page>。
+  //   · 缺任何一条都会触发 getViewName() 抛错 → 整条路由被静默丢弃 → 404。
+  '-business_ai_dashboard': () => import('@/views/_business/ai/dashboard/index.vue'),
+  // 20261222-chenweihua：AI 独立外壳（左侧 AI 导航 + 右侧子页出口），父路由 /ai 使用。
+  aiShell: () => import('@/views/_business/ai/shell/AiShell.vue'),
+  '-business_ai_model': () => import('@/views/_business/ai/model/index.vue'),
+  // 20261225：模型配置页（左下角入口，双注册）。
+  '-business_ai_model-config': () => import('@/views/_business/ai/model-config/index.vue'),
+  'ai_model-config': () => import('@/views/_business/ai/model-config/index.vue'),
+  '-business_ai_agent': () => import('@/views/_business/ai/agent/index.vue'),
+  '-business_ai_capability': () => import('@/views/_business/ai/capability/index.vue'),
+  '-business_ai_approval': () => import('@/views/_business/ai/approval/index.vue'),
+  '-business_ai_run': () => import('@/views/_business/ai/run/index.vue'),
+  '-business_ai_knowledge': () => import('@/views/_business/ai/knowledge/index.vue'),
+  '-business_ai_prompt': () => import('@/views/_business/ai/prompt/index.vue'),
+  '-business_ai_workflow': () => import('@/views/_business/ai/workflow/index.vue'),
+  '-business_ai_automation': () => import('@/views/_business/ai/automation/index.vue'),
+  '-business_ai_skill': () => import('@/views/_business/ai/skill/index.vue'),
+  '-business_ai_eval': () => import('@/views/_business/ai/eval/index.vue'),
+  '-business_ai_personal': () => import('@/views/_business/ai/personal/index.vue'),
+  '-business_ai_assistant': () => import('@/views/_business/ai/assistant/index.vue'),
+  ai_dashboard: () => import('@/views/_business/ai/dashboard/index.vue'),
+  ai_model: () => import('@/views/_business/ai/model/index.vue'),
+  ai_agent: () => import('@/views/_business/ai/agent/index.vue'),
+  ai_capability: () => import('@/views/_business/ai/capability/index.vue'),
+  ai_approval: () => import('@/views/_business/ai/approval/index.vue'),
+  ai_run: () => import('@/views/_business/ai/run/index.vue'),
+  ai_knowledge: () => import('@/views/_business/ai/knowledge/index.vue'),
+  ai_prompt: () => import('@/views/_business/ai/prompt/index.vue'),
+  ai_workflow: () => import('@/views/_business/ai/workflow/index.vue'),
+  ai_automation: () => import('@/views/_business/ai/automation/index.vue'),
+  ai_skill: () => import('@/views/_business/ai/skill/index.vue'),
+  ai_eval: () => import('@/views/_business/ai/eval/index.vue'),
+  ai_personal: () => import('@/views/_business/ai/personal/index.vue'),
+  ai_assistant: () => import('@/views/_business/ai/assistant/index.vue'),
+  // 20261225：AI 原生管理/运营 3 页（知识 RAG 运营 / UI Schema 管理 / 策略内核治理）。
+  // 同样双注册：后端 sys_menu 规范化键（-business_ai_<page>）与 customRoutes 静态路由键（ai_<page>）。
+  '-business_ai_knowledge-ops': () => import('@/views/_business/ai/knowledge-ops/index.vue'),
+  '-business_ai_ui-schema-admin': () => import('@/views/_business/ai/ui-schema-admin/index.vue'),
+  '-business_ai_policy-admin': () => import('@/views/_business/ai/policy-admin/index.vue'),
+  '-business_ai_team-space': () => import('@/views/_business/ai/team-space/index.vue'),
+  'ai_knowledge-ops': () => import('@/views/_business/ai/knowledge-ops/index.vue'),
+  'ai_ui-schema-admin': () => import('@/views/_business/ai/ui-schema-admin/index.vue'),
+  'ai_policy-admin': () => import('@/views/_business/ai/policy-admin/index.vue'),
+  'ai_team-space': () => import('@/views/_business/ai/team-space/index.vue'),
+
+  // 20261225-chenweihua：内控审计独立子系统（/audit，W0/W1：风险分类 / 风险库与评估 / 热力图 / 控制库 / RCM / 留痕）。
+  // 父路由 /audit 以 view.auditShell 引用（routes/index.ts 的 customRoutes 末段），子页全部 hideInMenu；
+  // 缺任何一条 transform.ts 的 getViewName() 会抛错 → 整条路由被丢弃 → 404。
+  auditShell: () => import('@/views/audit/audit-shell.vue'),
+  'audit-dashboard': () => import('@/views/audit/dashboard.vue'),
+  'audit-risk-category': () => import('@/views/audit/risk-category.vue'),
+  'audit-risk-list': () => import('@/views/audit/risk-list.vue'),
+  'audit-risk-heatmap': () => import('@/views/audit/risk-heatmap.vue'),
+  'audit-control-list': () => import('@/views/audit/control-list.vue'),
+  'audit-rcm-list': () => import('@/views/audit/rcm-list.vue'),
+  'audit-rcm-detail': () => import('@/views/audit/rcm-detail.vue'),
+  'audit-logs': () => import('@/views/audit/logs.vue'),
+
+  // AI 原生操作投影独立整屏页。路由见 routes/index.ts 的 ai_native_shell，
+  // 对应 component: 'layout.blank$view.ai_native_shell'；不登记会被 transform.ts 静默丢弃 → 404。
+  ai_native_shell: () => import('@/views/_business/ai-native-shell/AiNativeShellPage.vue')
 };

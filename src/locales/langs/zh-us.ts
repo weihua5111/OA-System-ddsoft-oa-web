@@ -944,6 +944,8 @@ const local: App.I18n.Schema = {
     'basic-settings-copy': '基础设置副本',
     bidding: '招标',
     'collab-task': '协作任务',
+    // AI 原生操作投影独立整屏页，与 routes/index.ts 的 ai_native_shell 同步
+    ai_native_shell: 'AI 原生工作台',
     'collab-task_collab': '协作',
     'collab-task_collab_collab': '协作空间',
     'collab-task_collab_files': '文件',

@@ -687,6 +687,8 @@ const local: App.I18n.Schema = {
     'affair-progress': 'Affair Progress',
     calendar: 'Calendar',
     workai: 'Work AI',
+    // AI-native operation projection standalone page, synced with ai_native_shell in routes/index.ts
+    ai_native_shell: 'AI Native Workbench',
     'collab-task': 'Collaboration Task',
     'icon-generator': 'Icon Generator',
     // 20260916-chenweihua: Studio all-in-one design tool (fullscreen standalone page).

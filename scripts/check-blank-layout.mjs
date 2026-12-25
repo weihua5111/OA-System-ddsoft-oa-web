@@ -77,7 +77,10 @@ export const KEEP_BLANK_PATHS = new Set([
   '/avue-config/editor',
   '/avue-config/preview',
   '/design/editor',
-  '/design/preview'
+  '/design/preview',
+  // AI 原生投影工作台：整块全屏 Schema 渲染区，constant + hideInMenu，
+  // 只作为受白名单约束的独立操作投影入口，永远不从菜单或标签栏打开
+  '/ai-native-shell'
 ]);
 
 /** 允许以 layout.blank 作为父级聚合路由（带 children）的前缀：整模块都是全屏编辑器 */

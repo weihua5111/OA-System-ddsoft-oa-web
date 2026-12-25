@@ -95,6 +95,141 @@ const customRoutes: ManualRoute[] = [
       keepAlive: false
     }
   },
+  // 20261221-chenweihua：AI 智能体平台（/ai/* 14 页）。
+  //   · 视图目录 views/_business/ai/* 会被 elegant-router 扫出 ai_* 生成版（仅 title，无 icon/order）；
+  //     'ai' 前缀整体排掉生成版，由本段手写父路由统一接管，避免同名覆盖丢 meta。
+  //   · 父路由 name 不含下划线；子路由 name 必须含下划线并对应 view.ai_*（均已在 extended-views 登记）。
+  //   · 不标 constant：管理员页面走后端 sys_menu 权限（ai:*:*）；员工助手/我的空间同样要求登录，
+  //     后端在 @SaCheckPermission("ai:assistant:list") / ai:personal:list 控制可见性。
+  {
+    name: 'ai',
+    path: '/ai',
+    component: 'view.aiShell',
+    redirect: '/ai/dashboard',
+    meta: {
+      title: 'AI 智能体',
+      icon: 'mdi:robot-outline',
+      order: 56,
+      keepAlive: false
+    },
+    children: [
+      {
+        name: 'ai_dashboard',
+        path: '/ai/dashboard',
+        component: 'view.ai_dashboard',
+        meta: { title: '运营概览', icon: 'mdi:view-dashboard-outline' }
+      },
+      {
+        name: 'ai_model',
+        path: '/ai/model',
+        component: 'view.ai_model',
+        meta: { title: '模型服务', icon: 'mdi:brain' }
+      },
+      {
+        name: 'ai_model-config',
+        path: '/ai/model-config',
+        component: 'view.ai_model-config',
+        meta: { title: '模型配置', icon: 'mdi:brain', hideInMenu: true, keepAlive: false }
+      },
+      {
+        name: 'ai_agent',
+        path: '/ai/agent',
+        component: 'view.ai_agent',
+        meta: { title: '智能体管理', icon: 'mdi:robot-outline' }
+      },
+      {
+        name: 'ai_capability',
+        path: '/ai/capability',
+        component: 'view.ai_capability',
+        meta: { title: '能力与权限', icon: 'mdi:shield-key-outline' }
+      },
+      {
+        name: 'ai_approval',
+        path: '/ai/approval',
+        component: 'view.ai_approval',
+        meta: { title: '写操作审批', icon: 'mdi:clipboard-check-outline' }
+      },
+      {
+        name: 'ai_run',
+        path: '/ai/run',
+        component: 'view.ai_run',
+        meta: { title: '运行与审计', icon: 'mdi:history' }
+      },
+      {
+        name: 'ai_knowledge',
+        path: '/ai/knowledge',
+        component: 'view.ai_knowledge',
+        meta: { title: '知识库', icon: 'mdi:book-open-variant' }
+      },
+      {
+        name: 'ai_prompt',
+        path: '/ai/prompt',
+        component: 'view.ai_prompt',
+        meta: { title: '提示词库', icon: 'mdi:text-box-outline' }
+      },
+      {
+        name: 'ai_workflow',
+        path: '/ai/workflow',
+        component: 'view.ai_workflow',
+        meta: { title: '工作流编排', icon: 'mdi:graph-outline' }
+      },
+      {
+        name: 'ai_automation',
+        path: '/ai/automation',
+        component: 'view.ai_automation',
+        meta: { title: '自动化任务', icon: 'mdi:calendar-sync' }
+      },
+      {
+        name: 'ai_skill',
+        path: '/ai/skill',
+        component: 'view.ai_skill',
+        meta: { title: '技能库', icon: 'mdi:puzzle-outline' }
+      },
+      {
+        name: 'ai_eval',
+        path: '/ai/eval',
+        component: 'view.ai_eval',
+        meta: { title: '评测与开放', icon: 'mdi:flask-outline' }
+      },
+      {
+        name: 'ai_personal',
+        path: '/ai/personal',
+        component: 'view.ai_personal',
+        meta: { title: '我的空间', icon: 'mdi:account-circle-outline' }
+      },
+      {
+        name: 'ai_assistant',
+        path: '/ai/assistant',
+        component: 'view.ai_assistant',
+        meta: { title: '智能助手', icon: 'mdi:message-text-outline' }
+      },
+      // 20261225：AI 原生管理/运营 3 页（契约分别对应 /knowledge、/ui-schema、/policy/kernel）。
+      {
+        name: 'ai_knowledge-ops',
+        path: '/ai/knowledge-ops',
+        component: 'view.ai_knowledge-ops',
+        meta: { title: '知识 RAG 运营', icon: 'mdi:database-search-outline' }
+      },
+      {
+        name: 'ai_ui-schema-admin',
+        path: '/ai/ui-schema-admin',
+        component: 'view.ai_ui-schema-admin',
+        meta: { title: 'UI Schema 管理', icon: 'mdi:code-json' }
+      },
+      {
+        name: 'ai_policy-admin',
+        path: '/ai/policy-admin',
+        component: 'view.ai_policy-admin',
+        meta: { title: '策略内核治理', icon: 'mdi:gavel' }
+      },
+      {
+        name: 'ai_team-space',
+        path: '/ai/team-space',
+        component: 'view.ai_team-space',
+        meta: { title: '团队空间与模板', icon: 'mdi:account-group-outline' }
+      }
+    ]
+  },
   // 图标生成器模块（20260816-改为 BlankLayout：新窗口打开为独立无后台框架页面，
   //   遵循 docs/《20260816-前端页面无后台框架独立访问说明.md》）
   {
@@ -2821,32 +2956,16 @@ const customRoutes: ManualRoute[] = [
     }
   },
 
-  // OA合同管理模块
-  // 20261105-chenweihua：本块原先登记在 dynamicConstantRoutes 里，那是个死容器——
-  // 全文件只有 createDynamicRoutes() 会读它，而 meta.constant 的项又被归到它返回的
-  // constantRoutes 上，调用方（store/modules/route/index.ts）只消费 .authRoutes，
-  // 所以 /oa/contract/* 在 static、dynamic 两种模式下都没进过路由表，访问即 404。
-  // 接口菜单 sys_menu 里「合同工作台 / 合同管理」两条的 href 正好指向
-  // /oa/contract/home 与 /oa/contract/list，因此线上表现是「点了菜单白屏/404」。
-  // 与 /oa/task 同因同修（见上方 OA 任务管理模块的注释），移到 customRoutes 走
-  // createStaticRoutes 的 constant 分支正常注册。
-  //
-  // 父路由 name 由 'oa_contract' 改成了 'oa-contract'（连字符、无下划线）：
-  //    transform.ts 的 isFirstLevelRoute 用 `!name.includes('_')` 判一级路由，带下划线的
-  //    父级会把子路由「拆平」到顶层注册，而这里的子路由 path 是相对写法（'home'/'list'/
-  //    'detail/:id'），顶层注册相对 path 会让 vue-router 抛
-  //    「Route paths should start with a "/"」—— 而且该异常发生在 addRoutesToVueRouter 的
-  //    forEach 里，会连带中断它之后的所有路由注册，表现为首屏整页空白。
-  //    改成连字符后子路由正常嵌套在 layout.base 下（否则连后台框架都套不上）。
-  //    5 个子路由 name 保持 oa_contract_* 不动：它们已在 elegant-router.d.ts 的
-  //    RouteKey 联合里，且被 _business/oa/oa/contract 旧页面与合同模块大量引用。
+  // 合同中心（新版）
+  // 旧合同 UI 的入口在这里统一改为重定向：外部按旧路由名跳转仍然可达，
+  // 但不再渲染旧页面；旧组件文件暂留供 CRM / 日历 / OKR 等引用，后端阶段再整体清理。
   {
-    name: 'oa-contract',
-    path: '/oa/contract',
-    component: 'layout.base',
-    redirect: '/oa/contract/home',
+    name: 'contract-hub',
+    path: '/contract-hub',
+    component: 'view.contract-hub-shell',
+    redirect: '/contract-hub/workbench',
     meta: {
-      title: '合同管理',
+      title: '合同中心',
       i18nKey: 'route.oa_contract',
       icon: 'i-ant-design-file-text-outlined',
       order: 7,
@@ -2854,106 +2973,184 @@ const customRoutes: ManualRoute[] = [
     },
     children: [
       {
-        name: 'oa_contract_home',
-        path: 'home',
-        component: 'view.contract_index',
-        meta: {
-          title: '合同首页',
-          i18nKey: 'route.oa_contract_home',
-          icon: 'i-ant-design-home-outlined',
-          keepAlive: true
-        }
+        name: 'contract-hub_workbench',
+        path: '/contract-hub/workbench',
+        component: 'view.contract-hub-workbench',
+        meta: { title: '工作台', i18nKey: 'route.oa_contract_home', hideInMenu: true }
       },
       {
-        name: 'oa_contract_list',
-        path: 'list',
-        component: 'view.contract_list_index',
-        meta: {
-          title: '合同列表',
-          i18nKey: 'route.oa_contract_list',
-          icon: 'i-ant-design-ordered-list-outlined',
-          keepAlive: true
-        }
+        name: 'contract-hub_ledger',
+        path: '/contract-hub/ledger',
+        component: 'view.contract-hub-ledger',
+        meta: { title: '合同台账', i18nKey: 'route.oa_contract_list', hideInMenu: true }
       },
       {
-        name: 'oa_contract_detail',
-        path: 'detail/:id',
-        component: 'view.contract_detail_index',
+        name: 'contract-hub_detail',
+        path: '/contract-hub/detail/:id',
+        component: 'view.contract-hub-detail',
         props: true,
-        meta: {
-          title: '合同详情',
-          i18nKey: 'route.oa_contract_detail',
-          icon: 'i-ant-design-info-circle-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
+        meta: { title: '合同详情', i18nKey: 'route.oa_contract_detail', hideInMenu: true }
       },
       {
-        name: 'oa_contract_add',
-        path: 'add',
-        component: 'view.contract_form_AddContract',
-        meta: {
-          title: '新建合同',
-          i18nKey: 'route.oa_contract_add',
-          icon: 'i-ant-design-plus-circle-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
+        name: 'contract-hub_parties',
+        path: '/contract-hub/parties',
+        component: 'view.contract-hub-parties',
+        meta: { title: '相对方与组织', hideInMenu: true }
       },
       {
-        name: 'oa_contract_plan',
-        path: 'plan/:id',
-        component: 'view.contract_plan_index',
-        props: true,
-        meta: {
-          title: '合同计划',
-          i18nKey: 'route.oa_contract_plan',
-          icon: 'i-ant-design-calendar-outlined',
-          hideInMenu: true,
-          keepAlive: true
-        }
+        name: 'contract-hub_insights',
+        path: '/contract-hub/insights',
+        component: 'view.contract-hub-insights',
+        meta: { title: '洞察报表', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_governance',
+        path: '/contract-hub/governance',
+        component: 'view.contract-hub-governance',
+        meta: { title: '治理与设置', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_templates',
+        path: '/contract-hub/templates',
+        component: 'view.contract-hub-templates',
+        meta: { title: '范本与条款', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_seals',
+        path: '/contract-hub/seals',
+        component: 'view.contract-hub-seals',
+        meta: { title: '印章台账', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_obligations',
+        path: '/contract-hub/obligations',
+        component: 'view.contract-hub-obligations',
+        meta: { title: '义务中心', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_renewals',
+        path: '/contract-hub/renewals',
+        component: 'view.contract-hub-renewals',
+        meta: { title: '续签管道', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_matching',
+        path: '/contract-hub/matching',
+        component: 'view.contract-hub-matching',
+        meta: { title: '三单匹配', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_family',
+        path: '/contract-hub/family',
+        component: 'view.contract-hub-family',
+        meta: { title: '合同族谱', hideInMenu: true }
+      },
+      {
+        name: 'contract-hub_audit',
+        path: '/contract-hub/audit',
+        component: 'view.contract-hub-audit',
+        meta: { title: '审计轨迹', hideInMenu: true }
       }
     ]
   },
-  // 合同工作台独立访问路由（20261116-chenweihua）
-  // 与 /oa/contract/home 渲染同一张工作台，区别是自带左侧合同菜单，且菜单切换的页面
-  // 直接在右侧内容区渲染（不跳出到带系统框架的 /oa/contract/*）。
-  // 做法与 /okr/dashboards、/exam 外壳同款：父路由 component 直接是自带侧栏的外壳
-  // （view.oa-contract-homes），子路由复用既有合同视图 key，由外壳内的 RouterView 承载。
-  // 约束：
-  // 1) 父路由 name 不含下划线（顶层），子路由 name 必须含下划线（transform 的
-  //    isFirstLevelRoute 判据是 `!name.includes('_')`）；
-  // 2) 带 children 的顶层路由 component 只能写 'view.xxx'（不能写 layout.xxx$view.xxx，
-  //    那条只适用于无子路由的单级路由，否则整串被当 layout 名找不到 → 静默 404）；
-  // 3) constant + hideInMenu：仅按地址直达，不进菜单、不参与菜单权限过滤，
-  //    页面内接口仍按登录态与后端权限鉴权；
-  // 4) 详情（detail/:id）、合同计划（plan/:id）依赖必填参数，不放进外壳子路由。
+
+  // 旧入口重定向别名：保留路由名，避免 CRM / OKR / 门户等按 name 跳转时抛错。
+  {
+    name: 'oa-contract',
+    path: '/oa/contract',
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同管理', i18nKey: 'route.oa_contract', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa_contract_home',
+    path: '/oa/contract/home',
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同首页', i18nKey: 'route.oa_contract_home', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa_contract_list',
+    path: '/oa/contract/list',
+    redirect: '/contract-hub/ledger',
+    meta: { title: '合同列表', i18nKey: 'route.oa_contract_list', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa_contract_detail',
+    path: '/oa/contract/detail/:id',
+    redirect: to => ({ path: `/contract-hub/detail/${to.params.id}`, query: to.query }),
+    meta: { title: '合同详情', i18nKey: 'route.oa_contract_detail', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa_contract_add',
+    path: '/oa/contract/add',
+    redirect: '/contract-hub/ledger',
+    meta: { title: '新建合同', i18nKey: 'route.oa_contract_add', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa_contract_plan',
+    path: '/oa/contract/plan/:id',
+    redirect: to => ({ path: `/contract-hub/detail/${to.params.id}`, query: to.query }),
+    meta: { title: '合同计划', i18nKey: 'route.oa_contract_plan', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'contract_contract',
+    path: '/contract/contract',
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同中心', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'contract_contract_dashboard',
+    path: '/contract/contract/dashboard',
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同工作台', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'contract_contract_list',
+    path: '/contract/contract/list',
+    redirect: '/contract-hub/ledger',
+    meta: { title: '合同台账', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'contract_contract_detail',
+    path: '/contract/contract/detail',
+    redirect: to => ({ path: '/contract-hub/detail', query: to.query }),
+    meta: { title: '合同详情', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'contract_contract_plan',
+    path: '/contract/contract/plan',
+    redirect: '/contract-hub/ledger',
+    meta: { title: '合同计划', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa_oa_contract',
+    path: '/oa/oa/contract',
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同中心', constant: true, hideInMenu: true }
+  },
+  // 旧独立外壳路径重定向到新版合同中心，保留路由名供既有代码按名跳转。
   {
     name: 'oa-contract-homes',
     path: '/oa/contract/homes',
-    component: 'view.oa-contract-homes',
-    redirect: '/oa/contract/homes/home',
-    meta: { title: '合同工作台', i18nKey: 'route.oa_contract', constant: true, hideInMenu: true, keepAlive: false },
-    children: [
-      {
-        name: 'oa-contract-homes_home',
-        path: 'home',
-        component: 'view.contract_index',
-        meta: { title: '合同工作台', i18nKey: 'route.oa_contract_home', hideInMenu: true, keepAlive: true }
-      },
-      {
-        name: 'oa-contract-homes_list',
-        path: 'list',
-        component: 'view.contract_list_index',
-        meta: { title: '合同列表', i18nKey: 'route.oa_contract_list', hideInMenu: true, keepAlive: true }
-      },
-      {
-        name: 'oa-contract-homes_add',
-        path: 'add',
-        component: 'view.contract_form_AddContract',
-        meta: { title: '新建合同', i18nKey: 'route.oa_contract_add', hideInMenu: true, keepAlive: true }
-      }
-    ]
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同工作台', i18nKey: 'route.oa_contract', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa-contract-homes_home',
+    path: '/oa/contract/homes/home',
+    redirect: '/contract-hub/workbench',
+    meta: { title: '合同工作台', i18nKey: 'route.oa_contract_home', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa-contract-homes_list',
+    path: '/oa/contract/homes/list',
+    redirect: '/contract-hub/ledger',
+    meta: { title: '合同列表', i18nKey: 'route.oa_contract_list', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'oa-contract-homes_add',
+    path: '/oa/contract/homes/add',
+    redirect: '/contract-hub/ledger',
+    meta: { title: '新建合同', i18nKey: 'route.oa_contract_add', constant: true, hideInMenu: true }
   },
   // 20261115-chenweihua：指标在线动态监测（/indicator 九页 + 指标详情）
   //
@@ -3896,6 +4093,86 @@ const customRoutes: ManualRoute[] = [
         meta: { title: 'ITSM 服务', icon: 'mdi:headset', constant: true }
       }
     ]
+  },
+  // 20261225-chenweihua：内控审计独立子系统（/audit，W0/W1 先行落地）。
+  //   父路由挂自包含外壳 view.auditShell（左侧分组导航 + 顶栏 + 内容区，手法同 assetShell / pmShell / partnerShell），
+  //   子页在外壳内容区切换、全部 hideInMenu（主菜单只留「内控审计」一个入口）；视图在 extended-views.ts 登记。
+  //   数据源：顶栏「演示数据」一键开关（默认演示内存库；关闭后走 /audit/v1/** 后台接口）。
+  //   子路由 name 必须含下划线（audit_dashboard 而非 audit-dashboard），component key 用连字符（view.audit-dashboard）。
+  //   dev 免登录放行见 guard/route.ts 的 /audit 前缀。
+  {
+    name: 'audit',
+    path: '/audit',
+    component: 'view.auditShell',
+    redirect: '/audit/dashboard',
+    meta: { title: '内控审计', icon: 'lucide:shield-check', order: 4, constant: true, keepAlive: false },
+    children: [
+      {
+        name: 'audit_dashboard',
+        path: 'dashboard',
+        component: 'view.audit-dashboard',
+        meta: { title: '内控驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_risk_category',
+        path: 'risk-category',
+        component: 'view.audit-risk-category',
+        meta: { title: '风险分类框架', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_risk_list',
+        path: 'risk/list',
+        component: 'view.audit-risk-list',
+        meta: { title: '风险库与评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_risk_heatmap',
+        path: 'risk/heatmap',
+        component: 'view.audit-risk-heatmap',
+        meta: { title: '风险热力图', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_control_list',
+        path: 'control/list',
+        component: 'view.audit-control-list',
+        meta: { title: '控制库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_rcm_list',
+        path: 'rcm/list',
+        component: 'view.audit-rcm-list',
+        meta: { title: 'RCM 控制矩阵', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_rcm_detail',
+        path: 'rcm/:id',
+        component: 'view.audit-rcm-detail',
+        meta: { title: 'RCM 矩阵详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_logs',
+        path: 'logs',
+        component: 'view.audit-logs',
+        meta: { title: '操作留痕', constant: true, hideInMenu: true }
+      }
+    ]
+  },
+  // AI 原生操作投影独立整屏页：由 layout.blank 承载，避免 OA 框架挤压画布。
+  //   · name 必须含下划线（transform 判据），且不能与生成器同名（否则生成版覆盖手写版）；
+  //   · 视图在 extended-views.ts 登记为 ai_native_shell，i18n 键在两份语言包同步；
+  //   · 不进主菜单：入口由业务侧按 URL 直达，免登录放行仍由路由守卫白名单统一控制。
+  {
+    name: 'ai_native_shell',
+    path: '/ai-native-shell',
+    component: 'layout.blank$view.ai_native_shell',
+    meta: {
+      title: 'AI 原生工作台',
+      i18nKey: 'route.ai_native_shell',
+      icon: 'mdi:view-dashboard-outline',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: false
+    }
   }
 ];
 
@@ -3933,6 +4210,11 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // 20261219-chenweihua：容量预警页。生成器会按 views/capacity/ 产出同名顶层路由（只有 title/i18nKey），
   // 同名覆盖手写版后 hideInMenu 等 meta 会丢，且视图未在 imports.ts 登记 ⇒ 按前缀排掉生成版。
   'capacity',
+  // 合同中心由手写常驻外壳接管；生成版会按 views/contract-hub 产出同名父路由覆盖手写版。
+  // 旧合同目录的生成版同时排除，避免老入口与新入口并存。
+  'contract-hub',
+  'contract_contract',
+  'oa_oa_contract',
   'studio',
   'okr',
   'database',
@@ -3994,6 +4276,12 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   // （不带 constant），static 模式登录后按同名覆盖手写版；手写版带 constant 且 ask/my/admin/detail
   // 四个扁平页只有手写版，故前缀整体排掉生成版由 customRoutes 接管（与 help-docs/form-market 同法）。
   'answer',
+  // 20261221-chenweihua：AI 智能体平台（/ai/*）。views/_business/ai 下 14 个目录页面
+  // 会被生成器扫出 ai_* 生成版，登录后同名覆盖手写版会导致子页缺路由/丢 icon，故前缀整体排掉。
+  'ai',
+  // AI 原生操作投影独立页。views/_business/ai-native-shell 会被生成器扫出同名路由，
+  // 不带 constant/meta.standalone 的生成版若落进 authRoutes 会覆盖手写版，整屏壳残留无子视图。
+  'ai_native_shell',
   // 20261219-chenweihua：设备/资产管理静态演示。views/asset/ 目录会被 elegant-router 扫出同名父路由
   // （不带 constant），登录后按同名覆盖手写版 ⇒ 整族失配 404（与 partner/exam/pm 同因同解）。
   'asset'
