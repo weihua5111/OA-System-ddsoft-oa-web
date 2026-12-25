@@ -4,14 +4,14 @@
  *
  * 结构：
  * - 工作台概览：管理员看运营总览 + 用量统计，普通员工看个人工作台
- * - 智能对话：原 WorkAi 的模型/技能/常用模板已去重融合进 /ai/assistant 智能助手，
- *   本页按钮直接打开智能助手页面，不再额外维护一套对话工作台。
+ * - 智能对话：同页签内直接展示智能助手，不再跳转到 /ai/assistant 路由。
  */
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuth } from '@/hooks/business/auth';
 import { AI_PERMS } from '../perms';
 import { useAiPageBridge } from '../embed/pageBridge';
+import AiAssistantPage from '../assistant/index.vue';
 import AiDashboardHome from './AiDashboardHome.vue';
 import UsagePanel from './UsagePanel.vue';
 
@@ -21,6 +21,9 @@ const route = useRoute();
 const router = useRouter();
 const { hasAuth } = useAuth();
 
+/** 当前工作台页签：概览 / 智能对话（同页切换，保持当前路由不变） */
+const activeTab = ref<'overview' | 'chat'>('overview');
+
 /** 仅管理员展示用量统计，普通员工展示个人工作台 */
 const isAdmin = computed(() => hasAuth(AI_PERMS.overviewList.code));
 
@@ -29,19 +32,24 @@ function openPage(path: string): void {
   router.push(path);
 }
 
-/** 打开智能助手页面（兼容概览页「打开智能助手 / 开始对话」与顶部「智能对话」按钮） */
+/** 切换到智能对话页签（兼容概览页「打开智能助手 / 开始对话」与顶部「智能对话」按钮） */
 function openAssistant(): void {
-  router.push('/ai/assistant');
+  activeTab.value = 'chat';
 }
 
-/** 概览页「打开智能助手 / 开始对话」统一直达 /ai/assistant */
+/** 概览页「打开智能助手 / 开始对话」统一在当前页切换到智能助手 */
 function startChat(): void {
   openAssistant();
 }
 
-// 兼容旧地址 /ai/dashboard?tab=chat，直接重定向到智能助手页面
+/** 切换工作台概览 / 智能对话页签 */
+function setActiveTab(tab: 'overview' | 'chat'): void {
+  activeTab.value = tab;
+}
+
+// 兼容旧地址 /ai/dashboard?tab=chat，直接在当前页切到智能对话页签
 onMounted(() => {
-  if (route.query.tab === 'chat') router.replace('/ai/assistant');
+  if (route.query.tab === 'chat') activeTab.value = 'chat';
 });
 
 useAiPageBridge({
@@ -66,12 +74,17 @@ useAiPageBridge({
       name: '打开智能功能页',
       description: '跳转到智能助手/自动化/模板中心，参数：{"page":"assistant|automation|team-space"}',
       run: args => {
+        const page = String(args.page || '');
+        // 当前工作台已内置智能助手页签，assistant 直接同页切换
+        if (page === 'assistant') {
+          openAssistant();
+          return '已打开智能助手';
+        }
         const map: Record<string, string> = {
-          assistant: '/ai/assistant',
           automation: '/ai/automation',
           'team-space': '/ai/team-space'
         };
-        const path = map[String(args.page || '')];
+        const path = map[page];
         if (!path) throw new Error('page 仅支持 assistant / automation / team-space');
         openPage(path);
         return '已打开对应页面';
@@ -83,19 +96,39 @@ useAiPageBridge({
 
 <template>
   <div class="ai-page dashboard-page">
-    <!-- 20261229-chenweihua：页签与 header 同一行；「智能对话」直接打开 /ai/assistant 智能助手页面 -->
-    <AiDashboardHome mode="auto" @start-chat="startChat">
+    <!-- 20261229-chenweihua：页签与 header 同一行；点击「智能对话」在当前页签内展示智能助手，不跳路由 -->
+    <AiDashboardHome mode="auto" :active="activeTab" @start-chat="startChat">
       <template #tabs>
         <div class="dashboard-tabs" role="tablist" aria-label="AI 工作台视图">
-          <button type="button" role="tab" class="dashboard-tab is-active" aria-selected="true">工作台概览</button>
-          <button type="button" role="tab" class="dashboard-tab" aria-selected="false" @click="openAssistant">
+          <button
+            type="button"
+            role="tab"
+            class="dashboard-tab"
+            :class="{ 'is-active': activeTab === 'overview' }"
+            :aria-selected="activeTab === 'overview'"
+            @click="setActiveTab('overview')"
+          >
+            工作台概览
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="dashboard-tab"
+            :class="{ 'is-active': activeTab === 'chat' }"
+            :aria-selected="activeTab === 'chat'"
+            @click="setActiveTab('chat')"
+          >
             智能对话
           </button>
         </div>
       </template>
+      <template #assistant>
+        <AiAssistantPage class="dashboard-assistant" />
+      </template>
     </AiDashboardHome>
 
-    <UsagePanel v-if="isAdmin" />
+    <!-- 用量统计仅在概览页签展示 -->
+    <UsagePanel v-if="isAdmin && activeTab === 'overview'" />
   </div>
 </template>
 
@@ -134,6 +167,11 @@ useAiPageBridge({
   font-weight: 600;
   color: #fff;
   background: rgb(var(--primary-color, 47 124 246));
+}
+/* 20261229-chenweihua：内嵌智能助手高度扣除外壳顶栏、页面 header 与间距，避免整页出现纵向滚动条 */
+.dashboard-page :deep(.assistant-page) {
+  height: calc(100vh - 136px);
+  min-height: 480px;
 }
 @media (max-width: 900px) {
   .dashboard-page :deep(.home-head) {

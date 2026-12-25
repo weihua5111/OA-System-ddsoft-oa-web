@@ -4,7 +4,7 @@
  * 参考 /partner/dashboard 的行动优先布局，管理员展示全局 KPI、趋势、热门问题与今日关注；
  * 普通员工（嵌入 /workai 时）展示个人用量、最近运行、可用智能体与待审批。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NIcon, NSpin, NTooltip, useMessage } from 'naive-ui';
 import { HelpCircleOutline } from '@vicons/ionicons5';
@@ -38,7 +38,10 @@ import PersonalDashboardView from './PersonalDashboardView.vue';
 import { dist } from './format';
 import type { KpiItem, QuickLink } from './types';
 
-const props = withDefaults(defineProps<{ mode?: 'auto' | 'admin' | 'personal' }>(), { mode: 'auto' });
+const props = withDefaults(defineProps<{ mode?: 'auto' | 'admin' | 'personal'; active?: 'overview' | 'chat' }>(), {
+  mode: 'auto',
+  active: 'overview'
+});
 const emit = defineEmits<{ (e: 'startChat'): void }>();
 
 defineOptions({ name: 'AiDashboardHome' });
@@ -56,6 +59,7 @@ const canDraftWorkflow = computed(() => hasAuth(AI_PERMS.workflowAdd.code));
 const canCrystallize = computed(() => hasAuth(AI_PERMS.workflowPublish.code));
 
 const loading = ref(false);
+const loaded = ref(false);
 const dashboard = ref<AiDashboardData | null>(null);
 const usage = ref<AiUsage | null>(null);
 const hotPaths = ref<AiHotQuestion[]>([]);
@@ -248,6 +252,7 @@ async function load(): Promise<void> {
     message.error(errText(e));
   } finally {
     loading.value = false;
+    loaded.value = true;
   }
 }
 
@@ -279,7 +284,16 @@ async function crystallizeFromHot(question: string): Promise<void> {
   }
 }
 
-onMounted(load);
+// 20261229-chenweihua：切到「智能对话」tab 时只展示智能助手，不重复请求概览数据；首次切回概览再补加载
+onMounted(() => {
+  if (props.active !== 'chat') load();
+});
+watch(
+  () => props.active,
+  value => {
+    if (value !== 'chat' && !loaded.value && !loading.value) load();
+  }
+);
 </script>
 
 <template>
@@ -305,37 +319,43 @@ onMounted(load);
 
     <NSpin :show="loading">
       <div class="ai-home-body">
-        <DashboardKpis :items="isAdminView ? adminKpis : personalKpis" />
-        <AdminDashboardView
-          v-if="isAdminView"
-          :summary="summary"
-          :trend-series="trendSeries"
-          :trend-runs="trendRuns"
-          :trend-failed="trendFailed"
-          :model-dist="modelDist"
-          :agent-dist="agentDist"
-          :hot-top="hotTop"
-          :pending-approvals="pendingApprovals"
-          :failed-runs="failedRuns"
-          :recent-runs="recentRuns"
-          :creating-question="creatingQuestion"
-          :crystallizing-question="crystallizingQuestion"
-          :can-draft-workflow="canDraftWorkflow"
-          :can-crystallize="canCrystallize"
-          @draft="draftFromHot"
-          @crystallize="crystallizeFromHot"
-        />
-        <PersonalDashboardView
-          v-else
-          :recent-runs="personalRecent"
-          :agents="agents"
-          :pending-approvals="personalPending"
-          :pending-count="personalPendingCount"
-          :can-personal="canPersonal"
-          :can-assistant="canAssistant"
-          :quick-links="personalQuickLinks"
-          @quick="openQuick"
-        />
+        <!-- 20261229-chenweihua：当前页签为智能对话时，直接在页面内展示智能助手，不再跳转外部路由 -->
+        <template v-if="active === 'chat'">
+          <slot name="assistant" />
+        </template>
+        <template v-else>
+          <DashboardKpis :items="isAdminView ? adminKpis : personalKpis" />
+          <AdminDashboardView
+            v-if="isAdminView"
+            :summary="summary"
+            :trend-series="trendSeries"
+            :trend-runs="trendRuns"
+            :trend-failed="trendFailed"
+            :model-dist="modelDist"
+            :agent-dist="agentDist"
+            :hot-top="hotTop"
+            :pending-approvals="pendingApprovals"
+            :failed-runs="failedRuns"
+            :recent-runs="recentRuns"
+            :creating-question="creatingQuestion"
+            :crystallizing-question="crystallizingQuestion"
+            :can-draft-workflow="canDraftWorkflow"
+            :can-crystallize="canCrystallize"
+            @draft="draftFromHot"
+            @crystallize="crystallizeFromHot"
+          />
+          <PersonalDashboardView
+            v-else
+            :recent-runs="personalRecent"
+            :agents="agents"
+            :pending-approvals="personalPending"
+            :pending-count="personalPendingCount"
+            :can-personal="canPersonal"
+            :can-assistant="canAssistant"
+            :quick-links="personalQuickLinks"
+            @quick="openQuick"
+          />
+        </template>
       </div>
     </NSpin>
   </div>
