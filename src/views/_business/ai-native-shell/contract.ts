@@ -146,11 +146,10 @@ function validateNode(node: unknown, path: string, errors: string[]): void {
     if (key.startsWith('on') || FORBIDDEN_KEYS.has(key)) {
       errors.push(`${path}.${key} forbidden`);
     }
-    if (DATA_KEYS.has(key) || EXTRA_DATA_KEYS.has(key)) {
+    const isDataKey = DATA_KEYS.has(key) || EXTRA_DATA_KEYS.has(key);
+    if (isDataKey) {
       scanData(value, `${path}.${key}`, errors);
-      continue;
-    }
-    if (typeof value === 'string') {
+    } else if (typeof value === 'string') {
       if (DANGEROUS_PATTERN.test(value)) errors.push(`${path}.${key} dangerous content`);
       if (key === 'action' && !(ACTION_WHITELIST as readonly string[]).includes(value)) {
         errors.push(`${path}.action not bound: ${value}`);
@@ -163,8 +162,7 @@ function validateNode(node: unknown, path: string, errors: string[]): void {
         }
       });
     } else if (isRecord(value)) {
-      if (DATA_KEYS.has(key) || EXTRA_DATA_KEYS.has(key)) scanData(value, `${path}.${key}`, errors);
-      else validateNode(value, `${path}.${key}`, errors);
+      validateNode(value, `${path}.${key}`, errors);
     }
   }
   if (component === 'page' && !Object.hasOwn(node, 'children')) {
@@ -195,6 +193,57 @@ export function validateShellSchema(schema: unknown): ShellValidationResult {
   };
 }
 
+/** 把单个已校验节点投影为纯数据 RenderNode，不承担树遍历与深度控制。 */
+function toRenderNode(node: SchemaRecord, id: string, decisions: Record<string, PolicyDecision>): RenderNode {
+  const action = textOf(node.action);
+  const decision = action && decisions[action] ? decisions[action] : undefined;
+  const riskLevel = isRecord(node.payload) ? Number(node.payload.riskLevel ?? 0) : 0;
+  return {
+    id,
+    component: String(node.component),
+    title: textOf(node.title),
+    label: textOf(node.label),
+    value: typeof node.value === 'number' || typeof node.value === 'string' ? node.value : undefined,
+    text: textOf(node.text),
+    placeholder: textOf(node.placeholder),
+    name: textOf(node.name),
+    columns: Array.isArray(node.columns) ? node.columns.map(String) : undefined,
+    rows: Array.isArray(node.rows) ? node.rows.filter(isRecord) : undefined,
+    options: Array.isArray(node.options)
+      ? node.options
+          .filter(isRecord)
+          .map(o => ({ label: textOf(o.label), value: textOf(o.value) as string | number | undefined }))
+      : undefined,
+    action,
+    confirmRequired: Boolean(decision?.requireConfirm) || riskLevel >= 3,
+    riskLevel: decision?.riskLevel ?? riskLevel
+  };
+}
+
+function appendRecords(target: SchemaRecord[], values: unknown[]): void {
+  for (const value of values) {
+    if (isRecord(value)) target.push(value);
+  }
+}
+
+/** 收集 children 与 tabs.items[].children 两类子节点，展平遍历以控制嵌套深度。 */
+function childNodesOf(node: SchemaRecord): SchemaRecord[] {
+  const result: SchemaRecord[] = [];
+  if (Array.isArray(node.children)) {
+    appendRecords(result, node.children);
+  }
+  if (Array.isArray(node.items)) {
+    const tabChildren = node.items
+      .filter(isRecord)
+      .map(item => item.children)
+      .filter(Array.isArray);
+    for (const children of tabChildren) {
+      appendRecords(result, children);
+    }
+  }
+  return result;
+}
+
 /**
  * 把已校验的 Schema 展平为纯数据渲染计划。
  * 展平而非递归渲染组件：模板只做文本插值，杜绝动态组件名与 v-html 注入面。
@@ -209,45 +258,10 @@ export function buildRenderPlan(schema: unknown, decisions: Record<string, Polic
 
   const walk = (node: SchemaRecord, depth = 0): void => {
     if (depth > 16) return;
-    const component = String(node.component);
-    const id = `ans-${seq++}`;
-    const action = textOf(node.action);
-    const decision = action && decisions[action] ? decisions[action] : undefined;
-    const riskLevel = isRecord(node.payload) ? Number(node.payload.riskLevel ?? 0) : 0;
-    const base: RenderNode = {
-      id,
-      component,
-      title: textOf(node.title),
-      label: textOf(node.label),
-      value: typeof node.value === 'number' || typeof node.value === 'string' ? node.value : undefined,
-      text: textOf(node.text),
-      placeholder: textOf(node.placeholder),
-      name: textOf(node.name),
-      columns: Array.isArray(node.columns) ? node.columns.map(String) : undefined,
-      rows: Array.isArray(node.rows) ? node.rows.filter(isRecord) : undefined,
-      options: Array.isArray(node.options)
-        ? node.options
-            .filter(isRecord)
-            .map(o => ({ label: textOf(o.label), value: textOf(o.value) as string | number | undefined }))
-        : undefined,
-      action,
-      confirmRequired: Boolean(decision?.requireConfirm) || riskLevel >= 3,
-      riskLevel: decision?.riskLevel ?? riskLevel
-    };
-    nodes.push(base);
-    if (Array.isArray(node.children)) {
-      for (const child of node.children) {
-        if (isRecord(child)) walk(child, depth + 1);
-      }
-    }
-    if (Array.isArray(node.items)) {
-      for (const item of node.items) {
-        if (isRecord(item) && Array.isArray(item.children)) {
-          for (const child of item.children) {
-            if (isRecord(child)) walk(child, depth + 1);
-          }
-        }
-      }
+    seq += 1;
+    nodes.push(toRenderNode(node, `ans-${seq}`, decisions));
+    for (const child of childNodesOf(node)) {
+      walk(child, depth + 1);
     }
   };
 

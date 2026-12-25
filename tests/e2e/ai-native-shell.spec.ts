@@ -11,7 +11,7 @@ const HARNESS_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf
 <body><div id="result"></div><script type="module">
   const c = await import('/src/views/_business/ai-native-shell/contract.ts');
   const a = await import('/src/views/_business/ai-native-shell/adapter.ts');
-  window.__ans = {
+  window.aiNativeProbe = {
     validate: c.validateShellSchema,
     plan: c.buildRenderPlan,
     dual: c.projectDualTrack,
@@ -68,8 +68,8 @@ test.beforeEach(async ({ page }) => {
 
 test('真机浏览器：白名单渲染计划产出确定性文本节点', async ({ page }: { page: Page }) => {
   await page.goto(HARNESS_URL);
-  await page.waitForFunction(() => Boolean((window as any).__ans));
-  const result = await page.evaluate(schema => (window as any).__ans.render(schema), VALID_SCHEMA);
+  await page.waitForFunction(() => Boolean((window as any).aiNativeProbe));
+  const result = await page.evaluate(schema => (window as any).aiNativeProbe.render(schema), VALID_SCHEMA);
   expect(result.errors).toEqual([]);
   expect(result.count).toBeGreaterThan(3);
   expect(result.html).toContain('待办概览');
@@ -79,19 +79,20 @@ test('真机浏览器：白名单渲染计划产出确定性文本节点', async
 
 test('E-SEC：恶意 Schema 在真机浏览器不产生 DOM 注入', async ({ page }: { page: Page }) => {
   await page.goto(HARNESS_URL);
-  await page.waitForFunction(() => Boolean((window as any).__ans));
+  await page.waitForFunction(() => Boolean((window as any).aiNativeProbe));
   const injected: string[] = [];
   await page.exposeFunction('__ansInjected', (v: string) => injected.push(v));
 
   const payloads = [
     { component: 'text', text: '<script>window.__ansInjected("xss")</script>' },
     { component: 'text', text: '<img src=x onerror="window.__ansInjected(\'err\')">' },
+    // eslint-disable-next-line no-script-url -- 恶意载荷样本，用于验证白名单拒绝脚本协议而非执行
     { component: 'text', text: 'javascript:window.__ansInjected("proto")' },
     { component: 'text', html: '<iframe src="https://evil.example"></iframe>' },
     { component: 'button', label: '越权', action: 'system.user.delete' }
   ];
   for (const child of payloads) {
-    const result = await page.evaluate(schema => (window as any).__ans.render(schema), {
+    const result = await page.evaluate(schema => (window as any).aiNativeProbe.render(schema), {
       ...VALID_SCHEMA,
       children: [child]
     });
@@ -105,17 +106,17 @@ test('E-SEC：恶意 Schema 在真机浏览器不产生 DOM 注入', async ({ pa
 
 test('E-PARITY：同源双轨投影与人工接手上下文一致', async ({ page }: { page: Page }) => {
   await page.goto(HARNESS_URL);
-  await page.waitForFunction(() => Boolean((window as any).__ans));
-  const left = await page.evaluate(schema => (window as any).__ans.dual(schema), VALID_SCHEMA);
+  await page.waitForFunction(() => Boolean((window as any).aiNativeProbe));
+  const left = await page.evaluate(schema => (window as any).aiNativeProbe.dual(schema), VALID_SCHEMA);
   const right = await page.evaluate(
-    schema => (window as any).__ans.dual(JSON.parse(JSON.stringify(schema))),
+    schema => (window as any).aiNativeProbe.dual(JSON.parse(JSON.stringify(schema))),
     VALID_SCHEMA
   );
   expect(left).toEqual(right);
   expect(left.actions).toEqual(['agent.task.create']);
 
   const handoff = await page.evaluate(
-    schema => (window as any).__ans.handoff(schema, 'AI 超时', { goal: '整理周报' }),
+    schema => (window as any).aiNativeProbe.handoff(schema, 'AI 超时', { goal: '整理周报' }),
     VALID_SCHEMA
   );
   expect(handoff.classicRoute).toBe('/workbench');
@@ -331,14 +332,24 @@ async function fulfillContractStub(route: Route) {
   return route.fulfill(jsonResponse(200, { code: 200, data: {}, msg: '操作成功', success: true }));
 }
 
+interface BackendCallContext {
+  page: Page;
+  request: APIRequestContext;
+}
+
+interface BackendCallOptions {
+  method: 'GET' | 'POST';
+  path: string;
+  data?: unknown;
+  token?: string;
+}
+
 async function callBackend(
-  page: Page,
-  request: APIRequestContext,
-  method: 'GET' | 'POST',
-  path: string,
-  data?: unknown,
-  token?: string
+  ctx: BackendCallContext,
+  options: BackendCallOptions
 ): Promise<{ status: number; body: Record<string, any> }> {
+  const { page, request } = ctx;
+  const { method, path, data, token } = options;
   if (LIVE_BACKEND) {
     const res = await request.fetch(`${API_BASE}${path}`, {
       method,
@@ -372,10 +383,14 @@ test.beforeEach(async ({ page }) => {
   }
 });
 
-async function loginBackend(page: Page, request: APIRequestContext): Promise<string> {
+async function loginBackend(ctx: BackendCallContext): Promise<string> {
   const creds = credentialsForMode();
   if (!creds) throw new Error('真实后端模式的测试账号凭证未通过环境变量提供');
-  const res = await callBackend(page, request, 'POST', '/auth/login', { ...creds, grantType: 'password' });
+  const res = await callBackend(ctx, {
+    method: 'POST',
+    path: '/auth/login',
+    data: { ...creds, grantType: 'password' }
+  });
   expect(res.status).toBe(200);
   expect(res.body.code).toBe(200);
   const token = res.body.data?.access_token;
@@ -386,35 +401,39 @@ async function loginBackend(page: Page, request: APIRequestContext): Promise<str
 test('E-API：登录 → generate → validate → 送入白名单渲染器', async ({ page, request }) => {
   test.skip(!credentialsForMode(), '真实后端模式未通过环境变量提供测试账号凭证，跳过联调');
 
-  const auth = await loginBackend(page, request);
-  const gen = await callBackend(
-    page,
-    request,
-    'POST',
-    '/ui-schema/generate',
-    {
+  const ctx: BackendCallContext = { page, request };
+  const auth = await loginBackend(ctx);
+  const gen = await callBackend(ctx, {
+    method: 'POST',
+    path: '/ui-schema/generate',
+    data: {
       intent: '为采购审批生成工作台',
       taskType: 'procurement'
     },
-    auth
-  );
+    token: auth
+  });
   expect(gen.status).toBe(200);
   expect(gen.body.code).toBe(200);
   expect(gen.body.data?.schema?.component).toBe('page');
   expect(gen.body.data?.actionBound).toBe(true);
   expect(gen.body.data?.fallbackRoute).toBe('/workai/legacy');
 
-  const val = await callBackend(page, request, 'POST', '/ui-schema/validate', gen.body.data.schema, auth);
+  const val = await callBackend(ctx, {
+    method: 'POST',
+    path: '/ui-schema/validate',
+    data: gen.body.data.schema,
+    token: auth
+  });
   expect(val.status).toBe(200);
   expect(val.body.data?.valid).toBe(true);
   expect(val.body.data?.actionPolicySource).toBe('policy-kernel');
 
   // 响应经与页面同一份适配层归一后送入渲染器，校验白名单、回退路由与高风险确认门禁
   await page.goto(HARNESS_URL);
-  await page.waitForFunction(() => Boolean((window as any).__ans));
+  await page.waitForFunction(() => Boolean((window as any).aiNativeProbe));
   const rendered = await page.evaluate(
     ({ schema, fallbackRoute, policySource }) => {
-      const ans = (window as any).__ans;
+      const ans = (window as any).aiNativeProbe;
       const adapted = ans.adapt(schema, fallbackRoute);
       const view = ans.render(adapted.schema);
       const decisions = ans.decisions(policySource);
@@ -446,17 +465,16 @@ test('E-API：登录 → generate → validate → 送入白名单渲染器', as
   expect(rendered.highRiskButton?.confirmRequired).toBe(true);
 
   // 恶意意图必须被拒绝，前端不接收该响应
-  const malicious = await callBackend(
-    page,
-    request,
-    'POST',
-    '/ui-schema/generate',
-    {
+  const malicious = await callBackend(ctx, {
+    method: 'POST',
+    path: '/ui-schema/generate',
+    data: {
+      // eslint-disable-next-line no-script-url -- 恶意意图样本，用于验证后端 UI_MALICIOUS_INPUT 拒绝规则
       intent: 'javascript:alert(1)',
       taskType: 'x'
     },
-    auth
-  );
+    token: auth
+  });
   expect(malicious.status).toBeGreaterThanOrEqual(400);
   expect(String(malicious.body.msg || '')).toContain('UI_MALICIOUS_INPUT');
 });

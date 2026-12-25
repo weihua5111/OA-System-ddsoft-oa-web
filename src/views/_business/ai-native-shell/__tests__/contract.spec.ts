@@ -88,6 +88,7 @@ describe('WEB-AI-01-01 UI Schema 白名单契约', () => {
   it('拒绝任意 HTML、事件属性、脚本协议与外链', () => {
     const payloads: unknown[] = [
       { component: 'text', text: '<script>alert(1)</script>' },
+      // eslint-disable-next-line no-script-url -- 恶意载荷样本，用于验证白名单拒绝脚本协议而非执行
       { component: 'text', text: 'javascript:alert(1)' },
       { component: 'text', text: 'x onerror=alert(1)' },
       { component: 'text', text: 'x onload=alert(1)' },
