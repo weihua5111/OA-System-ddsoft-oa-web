@@ -520,58 +520,9 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   place-items: center;
   width: 54px;
   height: 54px;
-  overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：内核背景改为流动极光球面，多层蓝紫光团缓慢位移，不再使用传统单色渐变球 */
-  background:
-    radial-gradient(circle at 28% 24%, rgba(165, 252, 255, 0.52) 0%, rgba(72, 188, 255, 0.18) 28%, transparent 50%),
-    radial-gradient(circle at 78% 26%, rgba(84, 126, 255, 0.5) 0%, transparent 46%),
-    radial-gradient(circle at 74% 80%, rgba(184, 126, 255, 0.56) 0%, rgba(90, 70, 230, 0.2) 34%, transparent 56%),
-    radial-gradient(circle at 22% 78%, rgba(0, 216, 255, 0.42) 0%, transparent 44%),
-    linear-gradient(145deg, #06143a 0%, #0d2a72 46%, #2b177f 100%);
-  background-position: 20% 20%;
-  background-size: 170% 170%;
-  border: 1px solid rgba(159, 240, 255, 0.68);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1px rgba(6, 16, 46, 0.75),
-    inset 0 0 22px rgba(96, 228, 255, 0.42),
-    inset 0 -8px 16px rgba(104, 66, 255, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    0 10px 26px rgba(24, 96, 255, 0.52),
-    0 0 30px rgba(0, 229, 255, 0.42);
-  animation: ai-core-bg-flow 9s ease-in-out infinite;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.floating-btn__core::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: '';
-  background: linear-gradient(115deg, transparent 20%, rgba(160, 244, 255, 0.32) 46%, transparent 68%);
-  transform: translateX(-120%);
-  transition: transform 0.55s ease;
-}
-/* 内核旋转激光弧边：遮罩只留 1px 细环，形成高速扫描光圈 */
-.floating-btn__core::after {
-  position: absolute;
-  inset: 4px;
-  pointer-events: none;
-  content: '';
-  background: conic-gradient(
-    from 0deg,
-    transparent 0 22%,
-    rgba(126, 246, 255, 0.9) 32%,
-    transparent 44% 62%,
-    rgba(167, 139, 250, 0.85) 78%,
-    transparent 92%
-  );
-  border-radius: 50%;
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-  animation: ai-core-spin 4.2s linear infinite;
+  /* 20261226-chenweihua：去掉内核圆形底框与描边，直接展示裸图标，便于对比不同风格效果 */
+  transition: transform 0.2s ease;
 }
 .floating-btn:hover .floating-btn__halo {
   opacity: 1;
@@ -584,16 +535,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   animation-duration: 1.6s;
 }
 .floating-btn:hover .floating-btn__core {
-  box-shadow:
-    0 0 0 1px rgba(6, 16, 46, 0.75),
-    inset 0 0 24px rgba(72, 214, 255, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 12px 30px rgba(24, 96, 255, 0.58),
-    0 0 36px rgba(0, 229, 255, 0.55);
   transform: translateY(-3px) scale(1.04);
-}
-.floating-btn:hover .floating-btn__core::before {
-  transform: translateX(120%);
 }
 .floating-btn:active .floating-btn__core {
   transform: translateY(-1px) scale(0.96);
@@ -628,16 +570,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     transform: rotate(360deg);
   }
 }
-/* 20261226-chenweihua：通过背景位移让多层极光光团缓慢流动，形成全息能量球面质感 */
-@keyframes ai-core-bg-flow {
-  0%,
-  100% {
-    background-position: 20% 20%;
-  }
-  50% {
-    background-position: 80% 80%;
-  }
-}
 @keyframes ai-pulse {
   0% {
     opacity: 0.7;
@@ -653,18 +585,13 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   .floating-btn__halo,
   .floating-btn__orbit,
   .floating-btn__ring,
-  .floating-btn__pulse,
-  .floating-btn__core::after {
+  .floating-btn__pulse {
     animation: none;
   }
   .floating-btn__pulse {
     opacity: 0;
   }
-  .floating-btn__core::before {
-    display: none;
-  }
   .floating-btn__core {
-    animation: none;
     transition: none;
   }
 }

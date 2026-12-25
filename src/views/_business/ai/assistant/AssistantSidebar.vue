@@ -205,13 +205,7 @@ function confirmRename(): void {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 30% 24%, rgba(122, 239, 255, 0.34), transparent 46%),
-    linear-gradient(145deg, rgba(23, 65, 148, 0.32), rgba(72, 48, 168, 0.24));
-  border: 1px solid rgba(112, 218, 255, 0.34);
-  box-shadow:
-    0 0 12px rgba(47, 165, 255, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  /* 20261226-chenweihua：去掉头像外圈底框与描边，直接展示图标本身 */
 }
 .agent-avatar img {
   width: 100%;
