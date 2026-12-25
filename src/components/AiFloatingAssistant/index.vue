@@ -15,7 +15,6 @@ import { useAiStream } from '@/views/_business/ai/composables/useAiStream';
 import type { StreamChatItem } from '@/views/_business/ai/composables/useAiStream';
 import AiChatPanel from '@/views/_business/ai/components/AiChatPanel.vue';
 import AiTechIcon from '@/components/AiTechIcon/index.vue';
-import { AI_TECH_ICON_STYLES, aiTechIconStyle, setAiTechIconStyle } from '@/components/AiTechIcon/icon-style';
 import { aiErrorText, errText, isModelUnconfigured } from '@/views/_business/ai/shared';
 import {
   collectAiPageContext,
@@ -51,9 +50,6 @@ const {
   approve: approveApprovalAction,
   reject: rejectApprovalAction
 } = useApprovalActions();
-
-// 20261226-chenweihua：开发环境展示图标风格切换条，便于人工对比 4 套效果，生产构建自动隐藏
-const isDev = import.meta.env.DEV;
 
 const visible = ref(false);
 const agents = ref<AiChatAgent[]>([]);
@@ -285,20 +281,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 
 <template>
   <div v-if="authStore.isLogin && !hideOnAiPage" class="floating-ai">
-    <!-- 20261226-chenweihua：仅开发环境可见的图标风格预览切换，4 套风格同步作用于悬浮按钮与智能体头像 -->
-    <div v-if="isDev" class="icon-style-switch" role="group" aria-label="AI 图标风格预览">
-      <span class="iss-title">图标风格</span>
-      <button
-        v-for="opt in AI_TECH_ICON_STYLES"
-        :key="opt.id"
-        type="button"
-        class="iss-btn"
-        :class="{ 'is-active': aiTechIconStyle === opt.id }"
-        @click="setAiTechIconStyle(opt.id)"
-      >
-        {{ opt.label }}
-      </button>
-    </div>
     <div v-if="visible" class="floating-panel" role="dialog" aria-label="AI 助手">
       <div class="floating-head">
         <div class="floating-brand">
@@ -376,8 +358,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
       <span class="floating-btn__ring" aria-hidden="true" />
       <span class="floating-btn__pulse" aria-hidden="true" />
       <span class="floating-btn__core">
-        <!-- 20261226-chenweihua：悬浮按钮图标交给 AiTechIcon 统一渲染，4 套风格随切换器实时更换 -->
-        <AiTechIcon class="robot-icon" :style-id="aiTechIconStyle" :size="44" />
+        <!-- 20261226-chenweihua：悬浮按钮使用最终选定的极光漩涡图标 -->
+        <AiTechIcon class="robot-icon" :size="44" />
       </span>
     </button>
   </div>
@@ -389,48 +371,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   right: 24px;
   bottom: 24px;
   z-index: 2000;
-}
-/* 20261226-chenweihua：开发环境图标风格预览条，悬浮在按钮上方，选择后本地记忆 */
-.icon-style-switch {
-  position: absolute;
-  right: 0;
-  bottom: 72px;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 8px 10px;
-  white-space: nowrap;
-  background: rgba(8, 16, 40, 0.94);
-  border: 1px solid rgba(140, 230, 255, 0.35);
-  border-radius: 12px;
-  box-shadow: 0 10px 26px rgba(8, 20, 60, 0.45);
-}
-.iss-title {
-  margin-right: 2px;
-  font-size: 12px;
-  color: rgba(196, 240, 255, 0.78);
-}
-.iss-btn {
-  padding: 4px 9px;
-  font-size: 12px;
-  color: rgba(214, 246, 255, 0.86);
-  cursor: pointer;
-  background: rgba(110, 190, 255, 0.12);
-  border: 1px solid rgba(120, 210, 255, 0.22);
-  border-radius: 8px;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease;
-}
-.iss-btn:hover {
-  color: #fff;
-  background: rgba(110, 200, 255, 0.24);
-}
-.iss-btn.is-active {
-  color: #fff;
-  background: linear-gradient(120deg, rgba(58, 196, 255, 0.85), rgba(126, 92, 255, 0.85));
-  border-color: rgba(190, 244, 255, 0.65);
 }
 .floating-btn {
   position: relative;
@@ -520,8 +460,15 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   place-items: center;
   width: 54px;
   height: 54px;
+  overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：去掉内核圆形底框与描边，直接展示裸图标，便于对比不同风格效果 */
+  /* 20261226-chenweihua：恢复浅蓝色细边框与淡淡蓝底，描边和光晕都压低存在感，突出极光漩涡图标 */
+  background: radial-gradient(circle at 50% 46%, rgba(40, 112, 220, 0.18), rgba(10, 32, 82, 0.1) 72%, transparent);
+  border: 1px solid rgba(96, 186, 255, 0.42);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 10px rgba(84, 190, 255, 0.16),
+    0 0 12px rgba(64, 168, 255, 0.2);
   transition: transform 0.2s ease;
 }
 .floating-btn:hover .floating-btn__halo {
@@ -561,11 +508,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   }
 }
 @keyframes ai-ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes ai-core-spin {
   to {
     transform: rotate(360deg);
   }

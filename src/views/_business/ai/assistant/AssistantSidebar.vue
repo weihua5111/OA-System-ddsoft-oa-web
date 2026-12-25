@@ -6,7 +6,6 @@ import { computed, ref } from 'vue';
 import { NButton, NInput, NModal, NPopconfirm, NSelect, NSpace } from 'naive-ui';
 import type { AiChatAgent, AiConversation } from '@/types/api/ai';
 import AiTechIcon from '@/components/AiTechIcon/index.vue';
-import { aiTechIconStyle } from '@/components/AiTechIcon/icon-style';
 import { fmtTime } from '../shared';
 
 const props = defineProps<{
@@ -109,8 +108,8 @@ function confirmRename(): void {
       <div v-if="activeAgent" class="agent-card">
         <div class="agent-avatar">
           <img v-if="isImageAvatar(activeAgent.avatar)" :src="activeAgent.avatar" alt="avatar" />
-          <!-- 20261226-chenweihua：非图片头像交给 AiTechIcon 统一渲染，和悬浮按钮同步切换 4 套图标风格 -->
-          <AiTechIcon v-else class="agent-avatar__icon" :style-id="aiTechIconStyle" :size="26" />
+          <!-- 20261226-chenweihua：非图片头像使用最终选定的极光漩涡图标，与悬浮按钮保持同款视觉 -->
+          <AiTechIcon v-else class="agent-avatar__icon" :size="26" />
         </div>
         <div class="agent-info">
           <div class="agent-name">{{ activeAgent.name }}</div>
@@ -205,7 +204,10 @@ function confirmRename(): void {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  /* 20261226-chenweihua：去掉头像外圈底框与描边，直接展示图标本身 */
+  /* 20261226-chenweihua：浅蓝色细边框 + 淡蓝透明底，描边不要太浓，保证头像图标通透 */
+  background: radial-gradient(circle at 50% 46%, rgba(40, 112, 220, 0.16), rgba(10, 32, 82, 0.08) 72%, transparent);
+  border: 1px solid rgba(96, 186, 255, 0.38);
+  box-shadow: inset 0 0 8px rgba(84, 190, 255, 0.12);
 }
 .agent-avatar img {
   width: 100%;
