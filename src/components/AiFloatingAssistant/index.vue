@@ -462,8 +462,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   height: 54px;
   overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：内核改为不透明深蓝全息底，避免透出页面内容干扰极光漩涡图标；边框保持浅蓝细线 */
-  background: radial-gradient(circle at 34% 28%, #1d56c4 0%, #133786 40%, #0c2058 74%, #0a1640 100%);
+  /* 20261226-chenweihua：内核使用不透明浅一档的蓝紫全息底，画面更通透且不露出页面内容；边框保持浅蓝细线 */
+  background: radial-gradient(circle at 34% 28%, #3a8cf2 0%, #2360c9 40%, #173b8d 74%, #112a6a 100%);
   border: 1px solid rgba(96, 186, 255, 0.42);
   border-radius: 50%;
   box-shadow:
