@@ -27,6 +27,42 @@ const palette = computed(() =>
 const max = computed(() => Math.max(1, ...props.data.map(d => d.value)));
 const total = computed(() => props.data.reduce((s, d) => s + d.value, 0));
 
+/*
+ * 20261229-chenweihua：大数值紧凑格式化（万/亿/万亿），避免环形图中心总量与图例数值撑破卡片；
+ * 悬浮 title 仍保留完整数值，不影响精确读数。
+ */
+function compactNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  const abs = Math.abs(value);
+  const units: [number, string][] = [
+    [1e12, '万亿'],
+    [1e8, '亿'],
+    [1e4, '万']
+  ];
+  for (const [base, unit] of units) {
+    if (abs >= base) {
+      const scaled = value / base;
+      // 缩放后绝对值越大保留小数越少：>=100 取整、>=10 一位、其余两位，并去掉多余的 0
+      const absScaled = Math.abs(scaled);
+      let digits = 2;
+      if (absScaled >= 100) digits = 0;
+      else if (absScaled >= 10) digits = 1;
+      return `${Number(scaled.toFixed(digits))}${unit}`;
+    }
+  }
+  // 极大数量（万亿以上仍很长）退回科学计数，保证始终在圆环内可读
+  return abs >= 1e16 ? value.toExponential(1).replace('e+', 'e') : String(value);
+}
+
+const totalText = computed(() => compactNumber(total.value));
+/** 环形图中心字号按字符数自适应：数字越长字号越小，避免横向溢出圆环 */
+const totalFontSize = computed(() => {
+  const len = totalText.value.length;
+  if (len <= 4) return 24;
+  if (len <= 6) return 17;
+  return 13;
+});
+
 // 响应式容器宽度
 const container = ref<HTMLElement | null>(null);
 const boxW = ref(320);
@@ -152,7 +188,10 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
         stroke-linecap="butt"
         class="donut-seg"
       />
-      <text x="70" y="66" text-anchor="middle" class="donut-total">{{ total }}</text>
+      <text x="70" y="66" text-anchor="middle" class="donut-total" :font-size="totalFontSize">
+        <title>{{ total }}{{ unit ? ` ${unit}` : '' }}</title>
+        {{ totalText }}
+      </text>
       <text x="70" y="84" text-anchor="middle" class="donut-cap">总计{{ unit ? `（${unit}）` : '' }}</text>
     </svg>
 
@@ -282,11 +321,16 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
     </div>
 
     <div v-if="type === 'donut'" class="legend">
-      <div v-for="(s, i) in segments" :key="i" class="legend-item">
+      <div
+        v-for="(s, i) in segments"
+        :key="i"
+        class="legend-item"
+        :title="`${s.label}：${s.value}${unit ? ` ${unit}` : ''}（${Math.round(s.frac * 100)}%）`"
+      >
         <span class="dot" :style="{ background: s.color }" />
         <span class="lg-label">{{ s.label }}</span>
         <span class="lg-val">
-          {{ s.value }}
+          {{ compactNumber(s.value) }}
           <em>{{ Math.round(s.frac * 100) }}%</em>
         </span>
       </div>
@@ -301,10 +345,12 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   gap: 12px;
   align-items: center;
   width: 100%;
+  min-width: 0;
 }
 /* donut 与图例居中，且图例限宽：宽面板下不再被 flex:1 拉到最右侧 */
 .is-donut {
   justify-content: center;
+  overflow: hidden;
 }
 .is-donut .legend {
   flex: 0 1 300px;
@@ -317,6 +363,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
 .donut {
   max-width: 150px;
   flex: 0 0 150px;
+  overflow: hidden;
 }
 .donut circle:first-child {
   stroke: rgb(var(--base-text-color) / 0.08);
@@ -328,7 +375,6 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   transition: stroke-dasharray 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .donut-total {
-  font-size: 24px;
   font-weight: 600;
   fill: var(--pv-text);
   font-variant-numeric: tabular-nums;
@@ -412,6 +458,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-size: 12px;
 }
 .dot {
@@ -428,8 +475,14 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
   text-overflow: ellipsis;
 }
 .lg-val {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 58%;
+  overflow: hidden;
   font-weight: 600;
   color: var(--pv-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
 .lg-val em {

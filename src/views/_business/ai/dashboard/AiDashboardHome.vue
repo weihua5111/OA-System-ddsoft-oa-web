@@ -292,6 +292,8 @@ onMounted(load);
         </template>
         {{ headDesc }}
       </NTooltip>
+      <!-- 20261229-chenweihua：页签插槽，供 /ai/dashboard 把「工作台概览 / 智能对话」放到同一行 -->
+      <slot name="tabs" />
       <div class="home-actions">
         <NButton size="small" :loading="loading" @click="load">刷新数据</NButton>
         <NButton v-if="isAdminView" size="small" type="primary" :disabled="!canAssistant" @click="emit('startChat')">

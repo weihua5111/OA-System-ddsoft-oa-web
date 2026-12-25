@@ -92,33 +92,40 @@ useAiPageBridge({
 
 <template>
   <div class="ai-page dashboard-page">
-    <div class="dashboard-tabs" role="tablist" aria-label="AI 工作台视图">
-      <button
-        type="button"
-        role="tab"
-        class="dashboard-tab"
-        :class="{ 'is-active': activeTab === 'overview' }"
-        :aria-selected="activeTab === 'overview'"
-        @click="activeTab = 'overview'"
-      >
-        工作台概览
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="dashboard-tab"
-        :class="{ 'is-active': activeTab === 'chat' }"
-        :aria-selected="activeTab === 'chat'"
-        @click="activeTab = 'chat'"
-      >
-        智能对话
-      </button>
-    </div>
+    <!-- 20261229-chenweihua：页签通过插槽渲染进 AiDashboardHome 的 header 同一行；对话页签下保留 header、隐藏概览主体 -->
+    <AiDashboardHome
+      mode="auto"
+      class="dashboard-home"
+      :class="{ 'is-chat': activeTab === 'chat' }"
+      @start-chat="startChat"
+    >
+      <template #tabs>
+        <div class="dashboard-tabs" role="tablist" aria-label="AI 工作台视图">
+          <button
+            type="button"
+            role="tab"
+            class="dashboard-tab"
+            :class="{ 'is-active': activeTab === 'overview' }"
+            :aria-selected="activeTab === 'overview'"
+            @click="activeTab = 'overview'"
+          >
+            工作台概览
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="dashboard-tab"
+            :class="{ 'is-active': activeTab === 'chat' }"
+            :aria-selected="activeTab === 'chat'"
+            @click="activeTab = 'chat'"
+          >
+            智能对话
+          </button>
+        </div>
+      </template>
+    </AiDashboardHome>
 
-    <div v-show="activeTab === 'overview'" class="dashboard-overview">
-      <AiDashboardHome mode="auto" @start-chat="startChat" />
-      <UsagePanel v-if="isAdmin" />
-    </div>
+    <UsagePanel v-if="isAdmin" v-show="activeTab === 'overview'" />
 
     <div v-if="chatMounted" v-show="activeTab === 'chat'" class="dashboard-chat">
       <ChatWorkspace />
@@ -135,21 +142,21 @@ useAiPageBridge({
 }
 .dashboard-tabs {
   display: inline-flex;
-  align-self: flex-start;
+  flex: 0 0 auto;
   gap: 4px;
-  padding: 4px;
+  padding: 3px;
   background: rgb(var(--container-bg-color, 255 255 255));
   border: 1px solid rgb(var(--base-text-color, 31 41 55) / 0.1);
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .dashboard-tab {
-  padding: 6px 16px;
+  padding: 4px 12px;
   font-size: 13px;
   color: rgb(var(--base-text-color, 31 41 55));
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   transition:
     color 0.15s ease,
     background 0.15s ease;
@@ -162,15 +169,19 @@ useAiPageBridge({
   color: #fff;
   background: rgb(var(--primary-color, 47 124 246));
 }
-.dashboard-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* 智能对话页签：隐藏概览主体，只保留头部标题/页签/操作按钮 */
+.dashboard-page :deep(.ai-home.is-chat .ai-home-body) {
+  display: none;
 }
 .dashboard-chat {
   display: flex;
-  height: calc(100vh - 160px);
+  height: calc(100vh - 156px);
   min-height: 520px;
+}
+@media (max-width: 900px) {
+  .dashboard-page :deep(.home-head) {
+    flex-wrap: wrap;
+  }
 }
 .dashboard-chat :deep(.workbuddy-page) {
   flex: 1;
