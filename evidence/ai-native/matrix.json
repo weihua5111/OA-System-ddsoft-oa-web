@@ -1,0 +1,611 @@
+{
+  "task": "D9-05-01",
+  "criterion": "E-E2E 多端矩阵",
+  "timestamp": "2026-12-25T06:06:07.951Z",
+  "startedAt": "2026-12-25T06:05:28.136Z",
+  "browser": {
+    "name": "Chrome",
+    "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "version": "159.0.8154.58"
+  },
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "targets": [
+    "Web",
+    "Desktop"
+  ],
+  "scenarios": [
+    "whitelist_render",
+    "invalid_schema_reject",
+    "ai_unavailable_degrade",
+    "handoff_entry",
+    "high_risk_confirm"
+  ],
+  "totalCases": 30,
+  "passCount": 30,
+  "failCount": 0,
+  "totalDurationMs": 2344,
+  "cases": [
+    {
+      "id": "Web@1280x800/whitelist_render",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "whitelist_render",
+      "status": "PASS",
+      "durationMs": 76,
+      "detail": {
+        "whitelistRendered": true,
+        "nodeCount": 6,
+        "dualActions": [
+          "agent.task.create"
+        ],
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "id": "Web@1280x800/invalid_schema_reject",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "invalid_schema_reject",
+      "status": "PASS",
+      "durationMs": 204,
+      "detail": {
+        "payloadCount": 9,
+        "rejected": 9,
+        "xssExecuted": 0
+      }
+    },
+    {
+      "id": "Web@1280x800/ai_unavailable_degrade",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "ai_unavailable_degrade",
+      "status": "PASS",
+      "durationMs": 55,
+      "detail": {
+        "degraded": true,
+        "fallbackRoute": "/workbench",
+        "handoffEntry": true
+      }
+    },
+    {
+      "id": "Web@1280x800/handoff_entry",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "handoff_entry",
+      "status": "PASS",
+      "durationMs": 126,
+      "detail": {
+        "handoffEmitted": true,
+        "classicRoute": "/workbench",
+        "schemaId": "ai-native-workbench",
+        "formValuesPreserved": true
+      }
+    },
+    {
+      "id": "Web@1280x800/high_risk_confirm",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "high_risk_confirm",
+      "status": "PASS",
+      "durationMs": 219,
+      "detail": {
+        "confirmDialogShown": true,
+        "blockedBeforeConfirm": true,
+        "emittedAfterConfirm": "agent.task.create"
+      }
+    },
+    {
+      "id": "Desktop@1280x800/whitelist_render",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "whitelist_render",
+      "status": "PASS",
+      "durationMs": 9,
+      "detail": {
+        "whitelistRendered": true,
+        "nodeCount": 3,
+        "dualActions": [
+          "agent.task.create"
+        ],
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "id": "Desktop@1280x800/invalid_schema_reject",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "invalid_schema_reject",
+      "status": "PASS",
+      "durationMs": 48,
+      "detail": {
+        "payloadCount": 9,
+        "rejected": 9,
+        "xssExecuted": 0
+      }
+    },
+    {
+      "id": "Desktop@1280x800/ai_unavailable_degrade",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "ai_unavailable_degrade",
+      "status": "PASS",
+      "durationMs": 8,
+      "detail": {
+        "degraded": true,
+        "fallbackRoute": "/workbench",
+        "handoffEntry": true
+      }
+    },
+    {
+      "id": "Desktop@1280x800/handoff_entry",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "handoff_entry",
+      "status": "PASS",
+      "durationMs": 108,
+      "detail": {
+        "handoffEmitted": true,
+        "classicRoute": "/workbench",
+        "schemaId": "desktop-ai-native-workbench",
+        "formValuesPreserved": true
+      }
+    },
+    {
+      "id": "Desktop@1280x800/high_risk_confirm",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "scenario": "high_risk_confirm",
+      "status": "PASS",
+      "durationMs": 9,
+      "detail": {
+        "confirmRequiredInPlan": true,
+        "riskLevel": 3,
+        "directActionButtons": 0,
+        "note": "Desktop 为纯文本投影，动作执行需经后端 Policy 确认，不提供绕过确认的直接动作按钮"
+      }
+    },
+    {
+      "id": "Web@1440x900/whitelist_render",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "whitelist_render",
+      "status": "PASS",
+      "durationMs": 81,
+      "detail": {
+        "whitelistRendered": true,
+        "nodeCount": 6,
+        "dualActions": [
+          "agent.task.create"
+        ],
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "id": "Web@1440x900/invalid_schema_reject",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "invalid_schema_reject",
+      "status": "PASS",
+      "durationMs": 172,
+      "detail": {
+        "payloadCount": 9,
+        "rejected": 9,
+        "xssExecuted": 0
+      }
+    },
+    {
+      "id": "Web@1440x900/ai_unavailable_degrade",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "ai_unavailable_degrade",
+      "status": "PASS",
+      "durationMs": 60,
+      "detail": {
+        "degraded": true,
+        "fallbackRoute": "/workbench",
+        "handoffEntry": true
+      }
+    },
+    {
+      "id": "Web@1440x900/handoff_entry",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "handoff_entry",
+      "status": "PASS",
+      "durationMs": 76,
+      "detail": {
+        "handoffEmitted": true,
+        "classicRoute": "/workbench",
+        "schemaId": "ai-native-workbench",
+        "formValuesPreserved": true
+      }
+    },
+    {
+      "id": "Web@1440x900/high_risk_confirm",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "high_risk_confirm",
+      "status": "PASS",
+      "durationMs": 232,
+      "detail": {
+        "confirmDialogShown": true,
+        "blockedBeforeConfirm": true,
+        "emittedAfterConfirm": "agent.task.create"
+      }
+    },
+    {
+      "id": "Desktop@1440x900/whitelist_render",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "whitelist_render",
+      "status": "PASS",
+      "durationMs": 7,
+      "detail": {
+        "whitelistRendered": true,
+        "nodeCount": 3,
+        "dualActions": [
+          "agent.task.create"
+        ],
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "id": "Desktop@1440x900/invalid_schema_reject",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "invalid_schema_reject",
+      "status": "PASS",
+      "durationMs": 61,
+      "detail": {
+        "payloadCount": 9,
+        "rejected": 9,
+        "xssExecuted": 0
+      }
+    },
+    {
+      "id": "Desktop@1440x900/ai_unavailable_degrade",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "ai_unavailable_degrade",
+      "status": "PASS",
+      "durationMs": 5,
+      "detail": {
+        "degraded": true,
+        "fallbackRoute": "/workbench",
+        "handoffEntry": true
+      }
+    },
+    {
+      "id": "Desktop@1440x900/handoff_entry",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "handoff_entry",
+      "status": "PASS",
+      "durationMs": 101,
+      "detail": {
+        "handoffEmitted": true,
+        "classicRoute": "/workbench",
+        "schemaId": "desktop-ai-native-workbench",
+        "formValuesPreserved": true
+      }
+    },
+    {
+      "id": "Desktop@1440x900/high_risk_confirm",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scenario": "high_risk_confirm",
+      "status": "PASS",
+      "durationMs": 4,
+      "detail": {
+        "confirmRequiredInPlan": true,
+        "riskLevel": 3,
+        "directActionButtons": 0,
+        "note": "Desktop 为纯文本投影，动作执行需经后端 Policy 确认，不提供绕过确认的直接动作按钮"
+      }
+    },
+    {
+      "id": "Web@1920x1080/whitelist_render",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "whitelist_render",
+      "status": "PASS",
+      "durationMs": 53,
+      "detail": {
+        "whitelistRendered": true,
+        "nodeCount": 6,
+        "dualActions": [
+          "agent.task.create"
+        ],
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "id": "Web@1920x1080/invalid_schema_reject",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "invalid_schema_reject",
+      "status": "PASS",
+      "durationMs": 112,
+      "detail": {
+        "payloadCount": 9,
+        "rejected": 9,
+        "xssExecuted": 0
+      }
+    },
+    {
+      "id": "Web@1920x1080/ai_unavailable_degrade",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "ai_unavailable_degrade",
+      "status": "PASS",
+      "durationMs": 47,
+      "detail": {
+        "degraded": true,
+        "fallbackRoute": "/workbench",
+        "handoffEntry": true
+      }
+    },
+    {
+      "id": "Web@1920x1080/handoff_entry",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "handoff_entry",
+      "status": "PASS",
+      "durationMs": 82,
+      "detail": {
+        "handoffEmitted": true,
+        "classicRoute": "/workbench",
+        "schemaId": "ai-native-workbench",
+        "formValuesPreserved": true
+      }
+    },
+    {
+      "id": "Web@1920x1080/high_risk_confirm",
+      "target": "Web",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "high_risk_confirm",
+      "status": "PASS",
+      "durationMs": 227,
+      "detail": {
+        "confirmDialogShown": true,
+        "blockedBeforeConfirm": true,
+        "emittedAfterConfirm": "agent.task.create"
+      }
+    },
+    {
+      "id": "Desktop@1920x1080/whitelist_render",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "whitelist_render",
+      "status": "PASS",
+      "durationMs": 7,
+      "detail": {
+        "whitelistRendered": true,
+        "nodeCount": 3,
+        "dualActions": [
+          "agent.task.create"
+        ],
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "id": "Desktop@1920x1080/invalid_schema_reject",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "invalid_schema_reject",
+      "status": "PASS",
+      "durationMs": 45,
+      "detail": {
+        "payloadCount": 9,
+        "rejected": 9,
+        "xssExecuted": 0
+      }
+    },
+    {
+      "id": "Desktop@1920x1080/ai_unavailable_degrade",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "ai_unavailable_degrade",
+      "status": "PASS",
+      "durationMs": 6,
+      "detail": {
+        "degraded": true,
+        "fallbackRoute": "/workbench",
+        "handoffEntry": true
+      }
+    },
+    {
+      "id": "Desktop@1920x1080/handoff_entry",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "handoff_entry",
+      "status": "PASS",
+      "durationMs": 101,
+      "detail": {
+        "handoffEmitted": true,
+        "classicRoute": "/workbench",
+        "schemaId": "desktop-ai-native-workbench",
+        "formValuesPreserved": true
+      }
+    },
+    {
+      "id": "Desktop@1920x1080/high_risk_confirm",
+      "target": "Desktop",
+      "browser": "Chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scenario": "high_risk_confirm",
+      "status": "PASS",
+      "durationMs": 3,
+      "detail": {
+        "confirmRequiredInPlan": true,
+        "riskLevel": 3,
+        "directActionButtons": 0,
+        "note": "Desktop 为纯文本投影，动作执行需经后端 Policy 确认，不提供绕过确认的直接动作按钮"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "D:/dev/ddsoft-oa-web/tests/e2e/ai-native-shell.spec.ts",
+      "sha256": "4844105d53d23942c0855acd908f9a6c17137eff6f0e7bc8586aa1f3f20d83ce",
+      "size": 19486,
+      "mtime": "2026-12-25T05:39:38.259Z"
+    },
+    {
+      "path": "D:/dev/ddsoft-oa-web/src/views/_business/ai-native-shell/contract.ts",
+      "sha256": "4667ac257b3114d19cc3382cb7c359b2d35aad2cbc1c463ce66dc21cf287b104",
+      "size": 10359,
+      "mtime": "2026-12-25T06:01:10.821Z"
+    },
+    {
+      "path": "D:/dev/ddsoft-oa-web/src/views/_business/ai-native-shell/AiNativeShell.vue",
+      "sha256": "0751b1f4b47f020ec775b026642c143704f8988ea14024d1dc314474649b6426",
+      "size": 11087,
+      "mtime": "2026-12-25T05:02:52.811Z"
+    },
+    {
+      "path": "D:/dev/ddsoft-oa-desktop/ui/ai-native.html",
+      "sha256": "0ad3c6db633c393e0e8a6e27b4aeb23e7458044fb05884d81e922c13ae5ba356",
+      "size": 10134,
+      "mtime": "2026-12-25T04:39:17.831Z"
+    },
+    {
+      "path": "D:/dev/ddsoft-oa-desktop/ui/ai-native-shell.js",
+      "sha256": "87d202f3922196c4ee27ca76db71cab27cb88eaf676ef4844cc1eed76dcbe58e",
+      "size": 10221,
+      "mtime": "2026-12-25T03:55:06.274Z"
+    }
+  ]
+}

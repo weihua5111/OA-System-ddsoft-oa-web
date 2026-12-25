@@ -1,0 +1,136 @@
+{
+  "scope": "ddsoft-oa-web AI 原生操作投影路由接入与后端契约联调",
+  "mode": "contract-stub",
+  "live_backend_status": "offline_during_evidence_run",
+  "live_backend_reason": "并行开发线对 ddsoft-oa-service 执行 clean 重构建，flowengine-server.jar 暂时移除，8083 在 E2E 取证窗口 ECONNREFUSED；联合负责人要求先以契约桩取证，不伪称真实后端",
+  "checked_at": "2026-12-25T13:23:32+08:00",
+  "last_live_probe_at": "2026-12-25T14:06:16+08:00",
+  "last_live_probe_result": "jar 已于 13:57 重建完成，但 8083 端口仍未监听（POST /auth/login ECONNREFUSED，13 次有界重试均失败）；保持 contract-stub 模式，不伪造 live-backend 通过",
+  "route": {
+    "name": "ai_native_shell",
+    "path": "/ai-native-shell",
+    "component": "layout.blank$view.ai_native_shell",
+    "view_key": "ai_native_shell",
+    "view_component": "src/views/_business/ai-native-shell/AiNativeShellPage.vue",
+    "i18n_keys": ["route.ai_native_shell"],
+    "four_place_sync": [
+      "src/router/routes/index.ts (customRoutes + CUSTOM_ROUTE_OVERRIDE_PREFIXES)",
+      "src/router/routes/index.ts (filteredGeneratedRoutes 排除生成版)",
+      "src/store/modules/route/extended-views.ts (ai_native_shell 视图登记)",
+      "src/locales/langs/zh-us.ts 与 en-us.ts (route.ai_native_shell)"
+    ]
+  },
+  "commands": [
+    {
+      "command": "npx vitest run src/views/_business/ai-native-shell/__tests__/",
+      "executed_at": "2026-12-25T13:21:00+08:00",
+      "result": "PASS",
+      "passed": 18,
+      "failed": 0,
+      "files": 3
+    },
+    {
+      "command": "node ./node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p docs/ai-native/tsconfig.check.json",
+      "executed_at": "2026-12-25T13:21:00+08:00",
+      "result": "PASS",
+      "errors": 0
+    },
+    {
+      "command": "PLAYWRIGHT_CHROME_EXECUTABLE=\"C:/Program Files/Google/Chrome/Application/chrome.exe\" npx playwright test --project=chromium tests/e2e/ai-native-shell.spec.ts --reporter=list",
+      "executed_at": "2026-12-25T13:23:06+08:00",
+      "result": "PASS",
+      "mode": "contract-stub",
+      "passed": 6,
+      "failed": 0,
+      "browser": "Chrome 158 (本机可执行文件)"
+    }
+  ],
+  "backend_endpoints": {
+    "auth_login": {
+      "method": "POST",
+      "path": "/auth/login",
+      "request_shape": "{clientId, grantType, tenantId, username, password}",
+      "response_summary": "R{code:200, data:{access_token:<string>, expires_in:7200}, msg:'操作成功', success:true}",
+      "validation_in_stub": "校验 grantType=password 且 clientId 非空，否则返回 code:400"
+    },
+    "ui_schema_generate": {
+      "method": "POST",
+      "path": "/ui-schema/generate",
+      "request_shape": "{intent, taskType}",
+      "response_summary": "R{code:200, data:{schema:{component:'page', children:[...], fallbackRoute:'/workai/legacy'}, renderMode:'template', streaming:false, chunks:['page','sections','actions','done'], citationSlot:{source:'knowledge',binding:'knowledge.search',populated:false}, whitelistBound:true, actionBound:true, fallbackRoute:'/workai/legacy'}, msg:'操作成功', success:true}",
+      "malicious_intent": "code:400, msg 含 UI_MALICIOUS_INPUT；空 intent 返回 UI_INTENT_REQUIRED"
+    },
+    "ui_schema_validate": {
+      "method": "POST",
+      "path": "/ui-schema/validate",
+      "request_shape": "Schema Map 对象本身",
+      "response_summary": "R{code:200, data:{valid:true, errors:[], componentWhitelist:[12项], actionWhitelist:[9项], actionPolicySource:'policy-kernel'}, msg:'操作成功', success:true}"
+    },
+    "ui_schema_views": { "method": "GET", "path": "/ui-schema/views", "response_summary": "未鉴权返回 HTTP 401 R{code:401,msg:'认证失败，无法访问系统资源'}" },
+    "ai_compat_features": { "method": "GET", "path": "/ai-compat/features", "response_summary": "未鉴权返回 HTTP 401；带 admin Bearer Token 返回 code:200 与兼容特性数组" }
+  },
+  "real_backend_probe_before_outage": {
+    "mode": "real-backend-probe",
+    "executed_at": "2026-12-25T12:46:00+08:00",
+    "base": "http://127.0.0.1:8083",
+    "credential_source": "环境变量传入（未写入代码、证据或仓库）",
+    "results": [
+      {
+        "endpoint": "POST /auth/login",
+        "status": 200,
+        "code": 200,
+        "summary": "取得 access_token（token 与凭据均不落盘）"
+      },
+      {
+        "endpoint": "POST /ui-schema/generate",
+        "status": 200,
+        "code": 200,
+        "request": { "intent": "为采购审批生成工作台", "taskType": "procurement" },
+        "response_summary": "schema.component=page；renderMode=template；streaming=false；actionBound=true；whitelistBound=true；fallbackRoute=/workai/legacy；含 agent.task.create 按钮"
+      },
+      {
+        "endpoint": "POST /ui-schema/validate",
+        "status": 200,
+        "code": 200,
+        "response_summary": "valid=true；errors=[]；componentWhitelist 12 项；actionWhitelist 9 项；actionPolicySource=policy-kernel"
+      },
+      {
+        "endpoint": "GET /ai-compat/features",
+        "status": 200,
+        "code": 200,
+        "response_summary": "返回兼容特性数组（feature / legacyController / kernelAction / permission / parity）"
+      }
+    ]
+  },
+  "e2e_cases": [
+    "真机浏览器：白名单渲染计划产出确定性文本节点",
+    "E-SEC：恶意 Schema 在真机浏览器不产生 DOM 注入",
+    "E-PARITY：同源双轨投影与人工接手上下文一致",
+    "E-SEC：渲染器模板无 v-html 与 innerHTML 注入面",
+    "E-API：登录 → generate → validate → 送入白名单渲染器 (contract-stub)",
+    "E-ROUTE：打开 /ai-native-shell 渲染 AiNativeShell 并保留确认门禁 (contract-stub)"
+  ],
+  "gates_verified": {
+    "whitelist": "12 组件 / 9 动作白名单与后端同源；恶意 Schema 渲染计划为空",
+    "degrade": "aiAvailable=false 与 Schema 校验失败均进入降级态，展示固定视口提示与人工接手",
+    "confirm": "policy-kernel 在线时 agent.task.create 标记 requireConfirm；取消不 emit，确认后仅 emit 一次",
+    "fallback": "fallbackRoute 归一为 fallback.classicRoute，外链回退被 SAFE_ROUTE_PATTERN 拒绝",
+    "p0_static": "emoji 扫描 0 匹配；无硬编码颜色（仅 #fff 例外）；无紫粉渐变与 AI 模板文案"
+  },
+  "evidence_grade": "E-A (contract-stub 模式，live-backend 待 8083 恢复后复跑升级)",
+  "files": [
+    "src/views/_business/ai-native-shell/AiNativeShell.vue",
+    "src/views/_business/ai-native-shell/AiNativeShellPage.vue",
+    "src/views/_business/ai-native-shell/adapter.ts",
+    "src/views/_business/ai-native-shell/index.ts",
+    "src/views/_business/ai-native-shell/__tests__/adapter.spec.ts",
+    "src/views/_business/ai-native-shell/__tests__/shell.spec.ts",
+    "src/service/api/ai-native-shell.ts",
+    "src/router/routes/index.ts",
+    "src/store/modules/route/extended-views.ts",
+    "src/locales/langs/zh-us.ts",
+    "src/locales/langs/en-us.ts",
+    "tests/e2e/ai-native-shell.spec.ts"
+  ],
+  "credential_policy": "无凭证、无 access_token、无测试口令写入代码、证据或仓库；真实后端模式仅在 AI_NATIVE_LIVE_BACKEND=1 且环境变量提供测试账号时启用"
+}

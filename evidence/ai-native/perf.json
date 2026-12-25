@@ -1,0 +1,654 @@
+{
+  "task": "D9-05-01",
+  "criterion": "E-PERF 页面预算",
+  "timestamp": "2026-12-25T06:06:07.953Z",
+  "browser": {
+    "name": "Chrome",
+    "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "version": "159.0.8154.58"
+  },
+  "thresholds": {
+    "fcpMs": 800,
+    "lcpMs": 2000,
+    "interactiveMs": 1200,
+    "firstScreenScriptBytes": 512000,
+    "scope": "firstScreenScriptBytes 统计应用首屏脚本：Web=Vite lib 模式 esbuild 压缩后的 AI Shell 生产等价包（含 Vue 运行时、contract.ts 与 AiNativeShell.vue，本地静态服务提供，无 HMR/dev chunk），Desktop=ai-native-shell.js本地文件；Vite dev server 模式的全部字节与冷启动观测在 perf.json 的 devServerObservation 中单独留证",
+    "rationale": "FCP≤800ms / LCP≤2000ms 对齐 Google Core Web Vitals Good 区间；首屏可交互≤1200ms（LCP 预算的 60%，覆盖组件挂载与事件绑定）；首屏脚本≤500KB 防止主线程解析阻塞。按本机 Chrome 每个组合 5 次独立加载取中位数，原始值全量留证；阈值不放宽，dev 模式观测作为 advisory 不替代生产等价预算判定。"
+  },
+  "webProductionBundle": {
+    "mode": "vite-lib-esbuild-minified",
+    "file": "C:\\Users\\45113\\AppData\\Local\\Temp\\d90501\\dist\\ai-native-shell-prod.js",
+    "size": 129398,
+    "sha256": "b9a49cbcdfb6ce531fae089dde873e37de9e851d944723b3a8ae02c29f22c545"
+  },
+  "devServerObservation": {
+    "status": "ADVISORY",
+    "reason": "Vite dev server 含 HMR 客户端与未压缩 dev chunk，仅作开发态参考；预算判定用生产等价压缩包",
+    "coldFcpMs": 172,
+    "warmMedian": {
+      "fcpMs": 136,
+      "lcpMs": 136,
+      "interactiveMs": 101.7,
+      "firstScreenScriptBytes": 99019,
+      "allScriptBytes": 747732,
+      "devOnlyScriptBytes": 648713,
+      "totalResourceBytes": 787324
+    },
+    "warmAllScriptBytes": 747732,
+    "warmDevOnlyScriptBytes": 648713
+  },
+  "measurements": [
+    {
+      "target": "Web",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "measurementMode": "vite-lib-production-minified-static-server",
+      "samplingMethod": "5 次独立页面加载取中位数（原始值见 runs，阈值不放宽）",
+      "runs": [
+        {
+          "measured": {
+            "fcpMs": 80,
+            "lcpMs": 80,
+            "interactiveMs": 36.9,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129998
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 56,
+            "lcpMs": 56,
+            "interactiveMs": 36.2,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 72,
+            "lcpMs": 72,
+            "interactiveMs": 51.6,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 72,
+            "lcpMs": 72,
+            "interactiveMs": 38.1,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 92,
+            "lcpMs": 92,
+            "interactiveMs": 49.4,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        }
+      ],
+      "resourceCount": 1,
+      "resources": [
+        {
+          "name": "http://127.0.0.1:63741/ai-native-shell-prod.js",
+          "type": "script",
+          "bytes": 129698
+        }
+      ],
+      "measured": {
+        "fcpMs": 72,
+        "lcpMs": 72,
+        "interactiveMs": 38.1,
+        "firstScreenScriptBytes": 129698,
+        "allScriptBytes": 129698,
+        "devOnlyScriptBytes": 0,
+        "totalResourceBytes": 129698
+      },
+      "thresholds": {
+        "fcpMs": 800,
+        "lcpMs": 2000,
+        "interactiveMs": 1200,
+        "firstScreenScriptBytes": 512000
+      },
+      "status": "PASS"
+    },
+    {
+      "target": "Desktop",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "measurementMode": "file-protocol-local-bytes",
+      "samplingMethod": "5 次独立页面加载取中位数（原始值见 runs，阈值不放宽）",
+      "runs": [
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 100,
+            "interactiveMs": 69.4,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 108,
+            "interactiveMs": 67,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 108,
+            "interactiveMs": 83.3,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 108,
+            "interactiveMs": 71.3,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 96,
+            "interactiveMs": 81.2,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        }
+      ],
+      "resourceCount": 2,
+      "resources": [
+        {
+          "type": "document",
+          "bytes": 10134
+        },
+        {
+          "type": "script",
+          "bytes": 10221
+        }
+      ],
+      "measured": {
+        "fcpMs": 76,
+        "lcpMs": 108,
+        "interactiveMs": 71.3,
+        "firstScreenScriptBytes": 10221,
+        "allScriptBytes": 10221,
+        "devOnlyScriptBytes": 0,
+        "totalResourceBytes": 20355
+      },
+      "thresholds": {
+        "fcpMs": 800,
+        "lcpMs": 2000,
+        "interactiveMs": 1200,
+        "firstScreenScriptBytes": 512000
+      },
+      "status": "PASS"
+    },
+    {
+      "target": "Web",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "measurementMode": "vite-lib-production-minified-static-server",
+      "samplingMethod": "5 次独立页面加载取中位数（原始值见 runs，阈值不放宽）",
+      "runs": [
+        {
+          "measured": {
+            "fcpMs": 80,
+            "lcpMs": 80,
+            "interactiveMs": 43.5,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 76,
+            "interactiveMs": 47.1,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 72,
+            "lcpMs": 72,
+            "interactiveMs": 44.4,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 64,
+            "interactiveMs": 40.3,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 72,
+            "lcpMs": 72,
+            "interactiveMs": 42.9,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        }
+      ],
+      "resourceCount": 1,
+      "resources": [
+        {
+          "name": "http://127.0.0.1:63741/ai-native-shell-prod.js",
+          "type": "script",
+          "bytes": 129698
+        }
+      ],
+      "measured": {
+        "fcpMs": 72,
+        "lcpMs": 72,
+        "interactiveMs": 43.5,
+        "firstScreenScriptBytes": 129698,
+        "allScriptBytes": 129698,
+        "devOnlyScriptBytes": 0,
+        "totalResourceBytes": 129698
+      },
+      "thresholds": {
+        "fcpMs": 800,
+        "lcpMs": 2000,
+        "interactiveMs": 1200,
+        "firstScreenScriptBytes": 512000
+      },
+      "status": "PASS"
+    },
+    {
+      "target": "Desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "measurementMode": "file-protocol-local-bytes",
+      "samplingMethod": "5 次独立页面加载取中位数（原始值见 runs，阈值不放宽）",
+      "runs": [
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 92,
+            "interactiveMs": 63,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 96,
+            "interactiveMs": 71.1,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 96,
+            "interactiveMs": 65.7,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 68,
+            "lcpMs": 104,
+            "interactiveMs": 71.4,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 108,
+            "interactiveMs": 78.2,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        }
+      ],
+      "resourceCount": 2,
+      "resources": [
+        {
+          "type": "document",
+          "bytes": 10134
+        },
+        {
+          "type": "script",
+          "bytes": 10221
+        }
+      ],
+      "measured": {
+        "fcpMs": 68,
+        "lcpMs": 96,
+        "interactiveMs": 71.1,
+        "firstScreenScriptBytes": 10221,
+        "allScriptBytes": 10221,
+        "devOnlyScriptBytes": 0,
+        "totalResourceBytes": 20355
+      },
+      "thresholds": {
+        "fcpMs": 800,
+        "lcpMs": 2000,
+        "interactiveMs": 1200,
+        "firstScreenScriptBytes": 512000
+      },
+      "status": "PASS"
+    },
+    {
+      "target": "Web",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "measurementMode": "vite-lib-production-minified-static-server",
+      "samplingMethod": "5 次独立页面加载取中位数（原始值见 runs，阈值不放宽）",
+      "runs": [
+        {
+          "measured": {
+            "fcpMs": 72,
+            "lcpMs": 72,
+            "interactiveMs": 43.6,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 80,
+            "lcpMs": 80,
+            "interactiveMs": 46.2,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 64,
+            "interactiveMs": 33.7,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 60,
+            "lcpMs": 60,
+            "interactiveMs": 37,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        },
+        {
+          "measured": {
+            "fcpMs": 60,
+            "lcpMs": 60,
+            "interactiveMs": 35.3,
+            "firstScreenScriptBytes": 129698,
+            "allScriptBytes": 129698,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 129698
+          },
+          "status": "PASS",
+          "resourceCount": 1
+        }
+      ],
+      "resourceCount": 1,
+      "resources": [
+        {
+          "name": "http://127.0.0.1:63741/ai-native-shell-prod.js",
+          "type": "script",
+          "bytes": 129698
+        }
+      ],
+      "measured": {
+        "fcpMs": 64,
+        "lcpMs": 64,
+        "interactiveMs": 37,
+        "firstScreenScriptBytes": 129698,
+        "allScriptBytes": 129698,
+        "devOnlyScriptBytes": 0,
+        "totalResourceBytes": 129698
+      },
+      "thresholds": {
+        "fcpMs": 800,
+        "lcpMs": 2000,
+        "interactiveMs": 1200,
+        "firstScreenScriptBytes": 512000
+      },
+      "status": "PASS"
+    },
+    {
+      "target": "Desktop",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "measurementMode": "file-protocol-local-bytes",
+      "samplingMethod": "5 次独立页面加载取中位数（原始值见 runs，阈值不放宽）",
+      "runs": [
+        {
+          "measured": {
+            "fcpMs": 64,
+            "lcpMs": 100,
+            "interactiveMs": 74.7,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 76,
+            "lcpMs": 96,
+            "interactiveMs": 66.9,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 80,
+            "lcpMs": 96,
+            "interactiveMs": 82.2,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 72,
+            "lcpMs": 104,
+            "interactiveMs": 75.7,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        },
+        {
+          "measured": {
+            "fcpMs": 56,
+            "lcpMs": 92,
+            "interactiveMs": 57.1,
+            "firstScreenScriptBytes": 10221,
+            "allScriptBytes": 10221,
+            "devOnlyScriptBytes": 0,
+            "totalResourceBytes": 20355
+          },
+          "status": "PASS",
+          "resourceCount": 2
+        }
+      ],
+      "resourceCount": 2,
+      "resources": [
+        {
+          "type": "document",
+          "bytes": 10134
+        },
+        {
+          "type": "script",
+          "bytes": 10221
+        }
+      ],
+      "measured": {
+        "fcpMs": 72,
+        "lcpMs": 96,
+        "interactiveMs": 74.7,
+        "firstScreenScriptBytes": 10221,
+        "allScriptBytes": 10221,
+        "devOnlyScriptBytes": 0,
+        "totalResourceBytes": 20355
+      },
+      "thresholds": {
+        "fcpMs": 800,
+        "lcpMs": 2000,
+        "interactiveMs": 1200,
+        "firstScreenScriptBytes": 512000
+      },
+      "status": "PASS"
+    }
+  ],
+  "passCount": 6,
+  "failCount": 0,
+  "status": "PASS"
+}
