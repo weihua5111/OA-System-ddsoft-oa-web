@@ -107,29 +107,67 @@ function confirmRename(): void {
       <div v-if="activeAgent" class="agent-card">
         <div class="agent-avatar">
           <img v-if="isImageAvatar(activeAgent.avatar)" :src="activeAgent.avatar" alt="avatar" />
-          <!-- 20261226-chenweihua：非图片头像不再使用 emoji 字符，统一渲染矢量 AI 核心图标，避免传统表情风格 -->
+          <!-- 20261226-chenweihua：非图片头像改为赛博六边形 AI 芯片，电路走线与神经网络内核和悬浮按钮保持同一科技语言 -->
           <svg v-else class="agent-avatar__icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <defs>
-              <linearGradient id="aiAgentAvatarGrad" x1="7" y1="6" x2="25" y2="26" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#a8f8ff" />
-                <stop offset="0.5" stop-color="#64ccff" />
-                <stop offset="1" stop-color="#b89dff" />
+              <linearGradient id="aiAgentAvatarGrad" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#b2fbff" />
+                <stop offset="0.5" stop-color="#4cc9ff" />
+                <stop offset="1" stop-color="#b79cff" />
               </linearGradient>
+              <linearGradient id="aiAgentAvatarBody" x1="9" y1="8" x2="23" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1d4fc4" />
+                <stop offset="0.55" stop-color="#102c7a" />
+                <stop offset="1" stop-color="#2b197a" />
+              </linearGradient>
+              <radialGradient id="aiAgentAvatarCore" cx="0.36" cy="0.32" r="0.75">
+                <stop stop-color="#ffffff" />
+                <stop offset="0.45" stop-color="#9ff9ff" />
+                <stop offset="0.8" stop-color="#4f9dff" />
+                <stop offset="1" stop-color="#8b5cff" stop-opacity="0.65" />
+              </radialGradient>
             </defs>
+            <!-- 旋转 HUD 虚线环 -->
             <circle
+              class="agent-avatar__ring"
               cx="16"
               cy="16"
-              r="11.6"
-              stroke="#96eaff"
-              stroke-opacity="0.35"
+              r="13.2"
+              stroke="url(#aiAgentAvatarGrad)"
+              stroke-opacity="0.42"
               stroke-width="1"
-              stroke-dasharray="2 4"
+              stroke-dasharray="2.6 4"
+            />
+            <!-- 六边形芯片轮廓与电路引脚 -->
+            <path
+              d="M16 7.4l7.5 4.35v8.7L16 24.8l-7.5-4.35v-8.7L16 7.4Z"
+              fill="url(#aiAgentAvatarBody)"
+              stroke="url(#aiAgentAvatarGrad)"
+              stroke-width="1.3"
             />
             <path
-              d="M16 6.4l2.1 5.2a2 2 0 0 0 1.18 1.18l5.2 2.1-5.2 2.1a2 2 0 0 0-1.18 1.18L16 25.4l-2.1-5.24a2 2 0 0 0-1.18-1.18l-5.2-2.1 5.2-2.1a2 2 0 0 0 1.18-1.18L16 6.4Z"
-              fill="url(#aiAgentAvatarGrad)"
+              d="M16 7.4V4.6M8.5 11.9l2.3 1.3M23.5 11.9l-2.3 1.3M8.5 20.1l2.3-1.3M23.5 20.1l-2.3-1.3M16 24.8v2.8"
+              stroke="url(#aiAgentAvatarGrad)"
+              stroke-opacity="0.62"
+              stroke-width="1"
+              stroke-linecap="round"
             />
-            <circle cx="23.9" cy="8.1" r="1.5" fill="#d9fdff" />
+            <circle cx="16" cy="4.4" r="1.1" fill="#b8fbff" />
+            <circle cx="24.4" cy="23.6" r="1" fill="#b79cff" />
+            <circle cx="7.6" cy="23.6" r="1" fill="#8ff4ff" />
+            <!-- 中央神经网络与发光核心 -->
+            <path
+              d="M16 16l-3.5-2M16 16l3.5-2M16 16v4"
+              stroke="#c4fcff"
+              stroke-opacity="0.82"
+              stroke-width="0.9"
+              stroke-linecap="round"
+            />
+            <circle cx="12.5" cy="14" r="0.95" fill="#8ff4ff" />
+            <circle cx="19.5" cy="14" r="0.95" fill="#c6b3ff" />
+            <circle cx="16" cy="20" r="0.95" fill="#8ff4ff" />
+            <circle cx="16" cy="16" r="3.4" fill="url(#aiAgentAvatarCore)" />
+            <circle cx="16" cy="16" r="1.25" fill="#f6feff" />
           </svg>
         </div>
         <div class="agent-info">
@@ -238,12 +276,22 @@ function confirmRename(): void {
   height: 100%;
   object-fit: cover;
 }
-/* 20261226-chenweihua：矢量 AI 核心图标带呼吸光晕，替代原有 emoji 展示 */
+/* 20261226-chenweihua：赛博 AI 芯片头像带呼吸光晕与 HUD 环慢转，替代原有 emoji 展示 */
 .agent-avatar__icon {
   width: 26px;
   height: 26px;
   filter: drop-shadow(0 0 6px rgba(99, 229, 255, 0.55));
   animation: ai-avatar-breathe 3.6s ease-in-out infinite;
+}
+.agent-avatar__ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ai-avatar-ring-spin 14s linear infinite;
+}
+@keyframes ai-avatar-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes ai-avatar-breathe {
   0%,
@@ -257,7 +305,8 @@ function confirmRename(): void {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agent-avatar__icon {
+  .agent-avatar__icon,
+  .agent-avatar__ring {
     animation: none;
   }
 }

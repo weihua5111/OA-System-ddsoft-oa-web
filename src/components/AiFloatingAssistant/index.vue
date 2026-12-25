@@ -357,91 +357,111 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
       <span class="floating-btn__ring" aria-hidden="true" />
       <span class="floating-btn__pulse" aria-hidden="true" />
       <span class="floating-btn__core">
-        <!-- 20261226-chenweihua：抽象全息 AI 能量核心，双层陀螺轨道 + 星芒内核 + 流动极光，替代传统机器人脸谱 -->
+        <!-- 20261226-chenweihua：赛博 AI 芯片内核，六边形处理器 + 流动数据电路 + 神经网络节点 + HUD 旋转环 -->
         <svg class="robot-icon" viewBox="0 0 44 44" width="42" height="42" fill="none" aria-hidden="true">
           <defs>
-            <radialGradient id="aiCoreOrb" cx="0.34" cy="0.28" r="0.78">
-              <stop stop-color="#d8fdff" />
-              <stop offset="0.32" stop-color="#5fe1ff" />
-              <stop offset="0.68" stop-color="#3479ff" />
-              <stop offset="1" stop-color="#5b2ed6" stop-opacity="0.85" />
-            </radialGradient>
-            <linearGradient id="aiCoreRing" x1="4" y1="10" x2="40" y2="34" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#a8faff" />
-              <stop offset="0.5" stop-color="#59d2ff" />
+            <linearGradient id="aiChipStroke" x1="4" y1="5" x2="40" y2="39" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#b2fbff" />
+              <stop offset="0.5" stop-color="#4cc9ff" />
               <stop offset="1" stop-color="#b79cff" />
             </linearGradient>
-            <linearGradient id="aiCoreStar" x1="14" y1="11" x2="30" y2="33" gradientUnits="userSpaceOnUse">
+            <linearGradient id="aiChipBody" x1="13" y1="12" x2="31" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#1d4fc4" />
+              <stop offset="0.55" stop-color="#102c7a" />
+              <stop offset="1" stop-color="#2b197a" />
+            </linearGradient>
+            <radialGradient id="aiChipCore" cx="0.36" cy="0.32" r="0.75">
               <stop stop-color="#ffffff" />
-              <stop offset="0.45" stop-color="#c9fcff" />
-              <stop offset="1" stop-color="#b8a0ff" />
-            </linearGradient>
-            <linearGradient id="aiCoreEdge" x1="11" y1="11" x2="33" y2="33" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#e6feff" stop-opacity="0.9" />
-              <stop offset="1" stop-color="#a58bff" stop-opacity="0.35" />
-            </linearGradient>
+              <stop offset="0.42" stop-color="#9ff9ff" />
+              <stop offset="0.78" stop-color="#4f9dff" />
+              <stop offset="1" stop-color="#8b5cff" stop-opacity="0.65" />
+            </radialGradient>
+            <radialGradient id="aiChipHalo" cx="0.5" cy="0.5" r="0.5">
+              <stop stop-color="#7ef4ff" stop-opacity="0.75" />
+              <stop offset="1" stop-color="#7c5cff" stop-opacity="0" />
+            </radialGradient>
           </defs>
-          <!-- 内层短划光环 -->
-          <circle
-            class="core-halo"
-            cx="22"
-            cy="22"
-            r="15.6"
-            stroke="url(#aiCoreRing)"
-            stroke-opacity="0.42"
-            stroke-width="0.9"
-            stroke-dasharray="1.6 4.6"
-          />
-          <!-- 双层陀螺轨道环与运行光点 -->
-          <g class="core-orbit core-orbit--a">
-            <ellipse
+          <!-- HUD 旋转分段环与四向刻度 -->
+          <g class="chip-hud">
+            <circle
               cx="22"
               cy="22"
-              rx="18.4"
-              ry="6.6"
-              stroke="url(#aiCoreRing)"
-              stroke-opacity="0.55"
+              r="19"
+              stroke="url(#aiChipStroke)"
+              stroke-opacity="0.5"
               stroke-width="0.9"
+              stroke-dasharray="9 3.2 2 3.2"
             />
-            <circle cx="40.2" cy="21.8" r="1.3" fill="#b8fbff" />
-          </g>
-          <g class="core-orbit core-orbit--b">
-            <ellipse
-              cx="22"
-              cy="22"
-              rx="18.4"
-              ry="6.6"
-              stroke="url(#aiCoreRing)"
-              stroke-opacity="0.42"
-              stroke-width="0.85"
+            <path
+              d="M22 2.2v3.2M22 38.6v3.2M2.2 22h3.2M38.6 22h3.2"
+              stroke="url(#aiChipStroke)"
+              stroke-width="1.1"
+              stroke-linecap="round"
             />
-            <circle cx="3.8" cy="22.2" r="1.15" fill="#c6b3ff" />
+            <circle cx="22" cy="3" r="1" fill="#b8fbff" />
+            <circle cx="41" cy="22" r="1" fill="#c6b3ff" />
           </g>
-          <!-- 发光能量球体与高光 -->
-          <circle class="core-orb" cx="22" cy="22" r="10.6" fill="url(#aiCoreOrb)" />
-          <circle cx="22" cy="22" r="10.6" stroke="url(#aiCoreEdge)" stroke-width="0.8" />
+          <!-- 芯片外围数据电路与流动光点 -->
+          <g
+            class="chip-circuit"
+            stroke="url(#aiChipStroke)"
+            stroke-width="0.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M22 12.2V8" />
+            <path d="M13.6 17.1l-3.8-2.3H6" />
+            <path d="M13.6 26.9l-3.8 2.3H6" />
+            <path d="M30.4 17.1l3.8-2.3H38" />
+            <path d="M30.4 26.9l3.8 2.3H38" />
+            <path d="M22 31.8v4.2" />
+          </g>
+          <g class="chip-flows" stroke="#c4fcff" stroke-width="1.15" stroke-linecap="round">
+            <path d="M22 12.2V8" />
+            <path d="M13.6 17.1l-3.8-2.3H6" />
+            <path d="M13.6 26.9l-3.8 2.3H6" />
+            <path d="M30.4 17.1l3.8-2.3H38" />
+            <path d="M30.4 26.9l3.8 2.3H38" />
+            <path d="M22 31.8v4.2" />
+          </g>
+          <!-- 电路端点焊盘 -->
+          <g class="chip-nodes">
+            <circle cx="22" cy="7.4" r="1.25" fill="#b8fbff" />
+            <circle cx="5.4" cy="14.6" r="1.15" fill="#8ff4ff" />
+            <circle cx="5.4" cy="29.4" r="1.15" fill="#b79cff" />
+            <circle cx="38.6" cy="14.6" r="1.15" fill="#c6b3ff" />
+            <circle cx="38.6" cy="29.4" r="1.15" fill="#8ff4ff" />
+            <circle cx="22" cy="36.6" r="1.25" fill="#b8fbff" />
+          </g>
+          <!-- 六边形芯片主体与内层轮廓 -->
           <path
-            d="M14.6 18.4c2.4-3.2 6.2-4.8 10.2-4.2"
-            stroke="#f2feff"
-            stroke-opacity="0.62"
-            stroke-width="1"
+            d="M22 12.2l8.4 4.85v9.9L22 31.8l-8.4-4.85v-9.9L22 12.2Z"
+            fill="url(#aiChipBody)"
+            stroke="url(#aiChipStroke)"
+            stroke-width="1.3"
+          />
+          <path
+            d="M22 15.1l5.9 3.4v6.8L22 28.7l-5.9-3.4v-6.8L22 15.1Z"
+            stroke="url(#aiChipStroke)"
+            stroke-opacity="0.5"
+            stroke-width="0.85"
+          />
+          <!-- 中央神经网络：核心光点 + 三向连接节点 -->
+          <circle class="chip-halo" cx="22" cy="22" r="8.2" fill="url(#aiChipHalo)" />
+          <path
+            class="chip-net"
+            d="M22 22l-4.7-2.7M22 22l4.7-2.7M22 22v5.4"
+            stroke="#c4fcff"
+            stroke-opacity="0.85"
+            stroke-width="0.85"
             stroke-linecap="round"
           />
-          <!-- 内核四芒星与小光核 -->
-          <path
-            class="core-star"
-            d="M22 13.2l2.1 6.2 6.2 2.6-6.2 2.6-2.1 6.2-2.1-6.2-6.2-2.6 6.2-2.6 2.1-6.2Z"
-            fill="url(#aiCoreStar)"
-          />
-          <circle class="core-spark" cx="22" cy="22" r="2.1" fill="#f4feff" />
-          <!-- 环绕数据节点与星点 -->
-          <g class="core-nodes">
-            <circle cx="6.8" cy="14.6" r="1.15" fill="#9ff8ff" />
-            <circle cx="37.2" cy="12.4" r="0.95" fill="#c9b6ff" />
-            <circle cx="36.4" cy="31.8" r="1.05" fill="#7df3ff" />
-            <circle cx="8.4" cy="32.6" r="0.9" fill="#b7a6ff" />
-          </g>
-          <circle class="robot-star" cx="34.2" cy="6.6" r="0.85" fill="#d9fcff" />
+          <circle cx="17.3" cy="19.3" r="1.05" fill="#8ff4ff" />
+          <circle cx="26.7" cy="19.3" r="1.05" fill="#c6b3ff" />
+          <circle cx="22" cy="27.4" r="1.05" fill="#8ff4ff" />
+          <circle class="chip-core-glow" cx="22" cy="22" r="4.6" fill="url(#aiChipCore)" opacity="0.45" />
+          <circle class="chip-core" cx="22" cy="22" r="2.7" fill="url(#aiChipCore)" />
+          <circle cx="22" cy="22" r="1.15" fill="#f6feff" />
         </svg>
       </span>
     </button>
@@ -626,50 +646,64 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   z-index: 1;
   filter: drop-shadow(0 0 9px rgba(100, 232, 255, 0.8));
 }
-/* 20261226-chenweihua：轨道环、光圈与星芒内核分别做匀速/呼吸动效，形成悬浮全息核心 */
-.core-halo {
+/* 20261226-chenweihua：赛博芯片 HUD 旋转、电路数据流、焊盘闪烁与核心呼吸动效 */
+.chip-hud {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ai-core-spin 18s linear infinite;
+  animation: ai-core-spin 16s linear infinite;
 }
-.core-orbit {
+.chip-flows path {
+  stroke-dasharray: 1.2 14;
+  animation: ai-chip-flow 1.7s linear infinite;
+}
+.chip-flows path:nth-child(2) {
+  animation-delay: -0.28s;
+}
+.chip-flows path:nth-child(3) {
+  animation-delay: -0.56s;
+}
+.chip-flows path:nth-child(4) {
+  animation-delay: -0.84s;
+}
+.chip-flows path:nth-child(5) {
+  animation-delay: -1.12s;
+}
+.chip-flows path:nth-child(6) {
+  animation-delay: -1.4s;
+}
+.chip-nodes circle {
+  filter: drop-shadow(0 0 3px rgba(126, 244, 255, 0.9));
+  animation: ai-chip-node 2.6s ease-in-out infinite;
+}
+.chip-nodes circle:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.chip-nodes circle:nth-child(3) {
+  animation-delay: 1s;
+}
+.chip-nodes circle:nth-child(4) {
+  animation-delay: 1.5s;
+}
+.chip-nodes circle:nth-child(5) {
+  animation-delay: 2s;
+}
+.chip-nodes circle:nth-child(6) {
+  animation-delay: 2.5s;
+}
+.chip-halo {
+  animation: ai-chip-halo 2.8s ease-in-out infinite;
+}
+.chip-net {
+  animation: ai-chip-halo 2.8s ease-in-out infinite;
+}
+.chip-core-glow {
+  animation: ai-chip-halo 2.4s ease-in-out infinite;
+}
+.chip-core {
+  filter: drop-shadow(0 0 5px rgba(190, 251, 255, 0.95));
   transform-box: fill-box;
   transform-origin: center;
-}
-.core-orbit--a {
-  animation: ai-core-orbit-a 7.5s linear infinite;
-}
-.core-orbit--b {
-  animation: ai-core-orbit-b 10.5s linear infinite;
-}
-.core-orb {
-  filter: drop-shadow(0 0 6px rgba(76, 222, 255, 0.75));
-}
-.core-star {
-  filter: drop-shadow(0 0 5px rgba(205, 251, 255, 0.95));
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ai-core-star 3.2s ease-in-out infinite;
-}
-.core-spark {
-  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
-  animation: ai-core-spark 2.4s ease-in-out infinite;
-}
-.core-nodes circle {
-  animation: ai-core-node 2.8s ease-in-out infinite;
-}
-.core-nodes circle:nth-child(2) {
-  animation-delay: 0.7s;
-}
-.core-nodes circle:nth-child(3) {
-  animation-delay: 1.4s;
-}
-.core-nodes circle:nth-child(4) {
-  animation-delay: 2.1s;
-}
-.robot-star {
-  filter: drop-shadow(0 0 4px rgba(190, 247, 255, 0.9));
-  animation: ai-core-node 3.6s ease-in-out infinite;
+  animation: ai-chip-core 2.4s ease-in-out infinite;
 }
 @keyframes ai-halo-breathe {
   0%,
@@ -718,49 +752,41 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     transform: scale(1.42);
   }
 }
-@keyframes ai-core-orbit-a {
+@keyframes ai-chip-flow {
   from {
-    transform: rotate(-24deg);
+    stroke-dashoffset: 15.2;
   }
   to {
-    transform: rotate(336deg);
+    stroke-dashoffset: 0;
   }
 }
-@keyframes ai-core-orbit-b {
-  from {
-    transform: rotate(204deg);
-  }
-  to {
-    transform: rotate(-156deg);
-  }
-}
-@keyframes ai-core-star {
+@keyframes ai-chip-node {
   0%,
   100% {
-    opacity: 0.92;
-    transform: scale(0.9) rotate(0deg);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.1) rotate(45deg);
-  }
-}
-@keyframes ai-core-spark {
-  0%,
-  100% {
-    opacity: 0.7;
+    opacity: 0.35;
   }
   50% {
     opacity: 1;
   }
 }
-@keyframes ai-core-node {
+@keyframes ai-chip-halo {
   0%,
   100% {
-    opacity: 0.32;
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+@keyframes ai-chip-core {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(0.9);
   }
   50% {
     opacity: 1;
+    transform: scale(1.12);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -769,13 +795,13 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   .floating-btn__ring,
   .floating-btn__pulse,
   .floating-btn__core::after,
-  .core-halo,
-  .core-orbit--a,
-  .core-orbit--b,
-  .core-star,
-  .core-spark,
-  .core-nodes circle,
-  .robot-star {
+  .chip-hud,
+  .chip-flows path,
+  .chip-nodes circle,
+  .chip-halo,
+  .chip-net,
+  .chip-core-glow,
+  .chip-core {
     animation: none;
   }
   .floating-btn__pulse {
