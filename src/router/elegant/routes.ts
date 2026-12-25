@@ -4764,15 +4764,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'workbuddy',
-    path: '/workbuddy',
-    component: 'layout.base$view.workbuddy',
-    meta: {
-      title: 'workbuddy',
-      i18nKey: 'route.workbuddy'
-    }
-  },
-  {
     name: 'workflow',
     path: '/workflow',
     component: 'layout.base',

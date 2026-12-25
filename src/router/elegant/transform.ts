@@ -918,7 +918,6 @@ const routeMap: RouteMap = {
   "wecom_wecom-training": "/wecom/wecom-training",
   "wecom_workbench": "/wecom/workbench",
   "workbench": "/workbench",
-  "workbuddy": "/workbuddy",
   "workflow": "/workflow",
   "workflow_log": "/workflow/log",
   "workflow_model-debug": "/workflow/model-debug",

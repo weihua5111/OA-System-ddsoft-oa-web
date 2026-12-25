@@ -472,5 +472,4 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "wecom_wecom-training": () => import("@/views/wecom/wecom-training/index.vue"),
   wecom_workbench: () => import("@/views/wecom/workbench/index.vue"),
   workbench: () => import("@/views/workbench/index.vue"),
-  workbuddy: () => import("@/views/workbuddy/index.vue"),
 };

@@ -1221,21 +1221,14 @@ const customRoutes: ManualRoute[] = [
       hideInMenu: true
     }
   },
-  // 20260817-WorkAi 企业级办公 Agent 平台
-  //   独立访问页：layout.base + meta.standalone（判据在 base-layout，20261112 起不再查手工名单）。
-  //   菜单带 _nav=1（当前窗口/tab标签页）→ 完整框架；直接 URL 访问 → 全屏独立页面。
+  // 20261229-chenweihua：/workai 独立页面已整合到 /ai/dashboard（工作台概览 + 智能对话 + 用量统计），
+  // 原路由改为重定向，兼容旧链接/收藏/历史菜单地址，不再单独渲染页面。
   {
     name: 'workai',
     path: '/workai',
-    component: 'layout.base$view.workbuddy',
+    redirect: '/ai/dashboard',
     meta: {
-      standalone: true,
-      title: 'WorkAi 智能办公助手',
-      i18nKey: 'route.workai',
-      icon: 'i-ion:chatbubbles-outline',
-      order: 57,
-      constant: true,
-      keepAlive: false
+      hideInMenu: true
     }
   },
   // 通用项目管理模块 PM（20261127-chenweihua）
@@ -5174,7 +5167,7 @@ export function createStaticRoutes() {
     // 排除自动生成的 rili-calendar 路由（customRoutes 中已手动注册为 BlankLayout + constant: true，
     //   避免同名两条路由争抢同一路径：自动生成版不带 constant 会落进 authRoutes 并覆盖手写版）
     if (name === 'rili-calendar') return false;
-    // 排除自动生成的 workai 路由（customRoutes 中已手动注册为双模式 base + constant: true，避免同名重复注册）
+    // 排除自动生成的 workai 路由（/workai 已整合到 /ai/dashboard，仅保留 customRoutes 中的重定向）
     if (name === 'workai') return false;
     /**
      * 20261008-chenweihua

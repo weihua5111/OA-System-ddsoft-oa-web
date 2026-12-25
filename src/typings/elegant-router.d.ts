@@ -772,7 +772,6 @@ declare module "@elegant-router/types" {
     "wecom_wecom-training": "/wecom/wecom-training";
     "wecom_workbench": "/wecom/workbench";
     "workbench": "/workbench";
-    "workbuddy": "/workbuddy";
     "workflow": "/workflow";
     "workflow_log": "/workflow/log";
     "workflow_model-debug": "/workflow/model-debug";
@@ -1191,7 +1190,6 @@ declare module "@elegant-router/types" {
     | "user-center"
     | "wecom"
     | "workbench"
-    | "workbuddy"
     | "workflow"
     | "workrecord"
   >;
@@ -1721,7 +1719,6 @@ declare module "@elegant-router/types" {
     | "wecom_wecom-training"
     | "wecom_workbench"
     | "workbench"
-    | "workbuddy"
   >;
 
   /**
