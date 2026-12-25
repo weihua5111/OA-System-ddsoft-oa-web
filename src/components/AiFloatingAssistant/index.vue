@@ -443,7 +443,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
           </g>
           <circle class="robot-star" cx="34.2" cy="6.6" r="0.85" fill="#d9fcff" />
         </svg>
-        <span class="floating-btn__aurora" aria-hidden="true" />
       </span>
     </button>
   </div>
@@ -546,16 +545,17 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   height: 54px;
   overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：深海玻璃球底 + 青色/紫色极光晕，突出通透感和未来感 */
+  /* 20261226-chenweihua：内核底色修正为蓝紫全息球面，左上青蓝高光 + 右下紫色辉光，与外圈能量环保持同一色系 */
   background:
-    radial-gradient(circle at 50% 42%, rgba(74, 206, 255, 0.34), transparent 58%),
-    radial-gradient(circle at 74% 80%, rgba(125, 90, 255, 0.34), transparent 50%),
-    linear-gradient(150deg, #050f2c 0%, #0b1f55 47%, #24136b 100%);
+    radial-gradient(circle at 30% 22%, rgba(142, 247, 255, 0.5) 0%, rgba(72, 190, 255, 0.16) 30%, transparent 52%),
+    radial-gradient(circle at 76% 80%, rgba(150, 112, 255, 0.52) 0%, rgba(90, 70, 230, 0.18) 36%, transparent 58%),
+    linear-gradient(155deg, #0a2a6e 0%, #1247b4 46%, #3a1fa0 100%);
   border: 1px solid rgba(159, 240, 255, 0.68);
   border-radius: 50%;
   box-shadow:
     0 0 0 1px rgba(6, 16, 46, 0.75),
-    inset 0 0 20px rgba(72, 214, 255, 0.38),
+    inset 0 0 22px rgba(96, 228, 255, 0.42),
+    inset 0 -8px 16px rgba(104, 66, 255, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
     0 10px 26px rgba(24, 96, 255, 0.52),
     0 0 30px rgba(0, 229, 255, 0.42);
@@ -590,26 +590,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
   animation: ai-core-spin 4.2s linear infinite;
-}
-/* 流动极光：内核底层缓慢旋转的柔光，替代生硬的扫描直线 */
-.floating-btn__aurora {
-  position: absolute;
-  inset: -8px;
-  z-index: 0;
-  pointer-events: none;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0 20%,
-    rgba(87, 238, 255, 0.55) 32%,
-    transparent 45% 60%,
-    rgba(164, 123, 255, 0.55) 74%,
-    transparent 88%
-  );
-  border-radius: 50%;
-  filter: blur(7px);
-  opacity: 0.8;
-  mix-blend-mode: screen;
-  animation: ai-core-spin 6s linear infinite;
 }
 .floating-btn:hover .floating-btn__halo {
   opacity: 1;
@@ -774,7 +754,6 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   .floating-btn__ring,
   .floating-btn__pulse,
   .floating-btn__core::after,
-  .floating-btn__aurora,
   .core-halo,
   .core-orbit--a,
   .core-orbit--b,
