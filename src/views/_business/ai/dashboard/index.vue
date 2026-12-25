@@ -168,10 +168,11 @@ useAiPageBridge({
   color: #fff;
   background: rgb(var(--primary-color, 47 124 246));
 }
-/* 20261229-chenweihua：内嵌智能助手高度扣除外壳顶栏、页面 header 与间距，避免整页出现纵向滚动条 */
-.dashboard-page :deep(.assistant-page) {
+/* 20261229-chenweihua：内嵌智能助手去掉自身内边距以贴合工作台内容区，高度扣除外壳顶栏、页面 header 与间距，避免整页出现纵向滚动条 */
+.dashboard-page :deep(.assistant-page.dashboard-assistant) {
   height: calc(100vh - 136px);
   min-height: 480px;
+  padding: 0;
 }
 @media (max-width: 900px) {
   .dashboard-page :deep(.home-head) {
