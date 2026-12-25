@@ -133,14 +133,22 @@ onMounted(load);
     </template>
 
     <NGrid v-if="data" :cols="6" :x-gap="12" :y-gap="12" responsive="screen" item-responsive class="usage-stats">
-      <NGi span="6 s:3 m:2 l:1"><NStatistic label="调用次数" :value="formatNumber(data.summary.calls)" /></NGi>
-      <NGi span="6 s:3 m:2 l:1"><NStatistic label="失败次数" :value="formatNumber(data.summary.failedRuns)" /></NGi>
-      <NGi span="6 s:3 m:2 l:1"><NStatistic label="Token" :value="formatNumber(data.summary.tokens)" /></NGi>
-      <NGi span="6 s:3 m:2 l:1"><NStatistic label="估算费用" :value="formatCost(data.summary.cost)" /></NGi>
-      <NGi span="6 s:3 m:2 l:1">
+      <NGi span="6 s:3 m:2 l:1" class="usage-stat">
+        <NStatistic label="调用次数" :value="formatNumber(data.summary.calls)" />
+      </NGi>
+      <NGi span="6 s:3 m:2 l:1" class="usage-stat">
+        <NStatistic label="失败次数" :value="formatNumber(data.summary.failedRuns)" />
+      </NGi>
+      <NGi span="6 s:3 m:2 l:1" class="usage-stat">
+        <NStatistic label="Token" :value="formatNumber(data.summary.tokens)" />
+      </NGi>
+      <NGi span="6 s:3 m:2 l:1" class="usage-stat">
+        <NStatistic label="估算费用" :value="formatCost(data.summary.cost)" />
+      </NGi>
+      <NGi span="6 s:3 m:2 l:1" class="usage-stat">
         <NStatistic label="活跃用户" :value="formatNumber(data.summary.activeUsers)" />
       </NGi>
-      <NGi span="6 s:3 m:2 l:1">
+      <NGi span="6 s:3 m:2 l:1" class="usage-stat">
         <NStatistic label="平均耗时" :value="`${formatNumber(data.summary.avgDurationMs)}ms`" />
       </NGi>
     </NGrid>
@@ -209,5 +217,19 @@ onMounted(load);
 <style scoped>
 .usage-stats {
   margin-bottom: 8px;
+}
+/* 20261229-chenweihua：每项统计做成轻量卡片，与工作台其余面板视觉统一 */
+.usage-stat {
+  padding: 12px 14px;
+  background: rgb(var(--base-text-color) / 0.03);
+  border: 1px solid rgb(var(--base-text-color) / 0.08);
+  border-radius: 8px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.usage-stat:hover {
+  background: rgb(var(--base-text-color) / 0.05);
+  border-color: rgb(var(--base-text-color) / 0.14);
 }
 </style>

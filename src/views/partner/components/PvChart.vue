@@ -24,16 +24,21 @@ const palette = computed(() =>
     return props.type === 'donut' ? chartColors[i % chartColors.length] : PRIMARY;
   })
 );
-const max = computed(() => Math.max(1, ...props.data.map(d => d.value)));
-const total = computed(() => props.data.reduce((s, d) => s + d.value, 0));
+/** 20261229-chenweihua：后端 Long 以字符串下发时 Number 兜底，防止 sum/除法/格式化成字符串拼接 */
+function num(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+const max = computed(() => Math.max(1, ...props.data.map(d => num(d.value))));
+const total = computed(() => props.data.reduce((s, d) => s + num(d.value), 0));
 
 /*
  * 20261229-chenweihua：大数值紧凑格式化（万/亿/万亿），避免环形图中心总量与图例数值撑破卡片；
  * 悬浮 title 仍保留完整数值，不影响精确读数。
  */
-function compactNumber(value: number): string {
-  if (!Number.isFinite(value)) return '0';
-  const abs = Math.abs(value);
+function compactNumber(value: number | string): string {
+  const n = num(value);
+  const abs = Math.abs(n);
   const units: [number, string][] = [
     [1e12, '万亿'],
     [1e8, '亿'],
@@ -41,7 +46,7 @@ function compactNumber(value: number): string {
   ];
   for (const [base, unit] of units) {
     if (abs >= base) {
-      const scaled = value / base;
+      const scaled = n / base;
       // 缩放后绝对值越大保留小数越少：>=100 取整、>=10 一位、其余两位，并去掉多余的 0
       const absScaled = Math.abs(scaled);
       let digits = 2;
@@ -51,7 +56,7 @@ function compactNumber(value: number): string {
     }
   }
   // 极大数量（万亿以上仍很长）退回科学计数，保证始终在圆环内可读
-  return abs >= 1e16 ? value.toExponential(1).replace('e+', 'e') : String(value);
+  return abs >= 1e16 ? n.toExponential(1).replace('e+', 'e') : String(n);
 }
 
 const totalText = computed(() => compactNumber(total.value));
@@ -92,7 +97,9 @@ const DONUT_GAP = 2;
 const segments = computed(() => {
   let acc = 0;
   return props.data.map((d, i) => {
-    const frac = total.value ? d.value / total.value : 0;
+    // 20261229-chenweihua：统一转成数值，避免字符串值导致弧长、占比与图例显示异常
+    const value = num(d.value);
+    const frac = total.value ? value / total.value : 0;
     const len = frac * C;
     const seg = {
       color: palette.value[i],
@@ -100,7 +107,7 @@ const segments = computed(() => {
       offset: -acc * C,
       frac,
       label: d.label,
-      value: d.value
+      value
     };
     acc += frac;
     return seg;
@@ -120,9 +127,10 @@ const plotH = computed(() => Math.max(30, lineH.value - PAD.top - PAD.bottom));
 const linePoints = computed(() => {
   const n = props.data.length;
   return props.data.map((d, i) => {
+    const value = num(d.value);
     const x = PAD.left + (n > 1 ? (i * plotW.value) / (n - 1) : plotW.value / 2);
-    const y = PAD.top + plotH.value - (d.value / max.value) * plotH.value;
-    return { x, y, label: d.label, value: d.value };
+    const y = PAD.top + plotH.value - (value / max.value) * plotH.value;
+    return { x, y, label: d.label, value };
   });
 });
 const linePath = computed(() =>
@@ -200,7 +208,7 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
         <rect
           :x="80"
           :y="i * (height / data.length) + 6"
-          :width="barW * (d.value / max)"
+          :width="barW * (num(d.value) / max)"
           :height="height / data.length - 12"
           :fill="palette[i]"
           rx="2"
@@ -223,9 +231,9 @@ const barW = computed(() => Math.max(120, boxW.value - 150));
     <svg v-else-if="type === 'funnel'" :viewBox="`0 0 ${boxW} ${height}`" class="chart-svg">
       <g v-for="(d, i) in data" :key="i">
         <rect
-          :x="80 + (barW - barW * (d.value / max)) / 2"
+          :x="80 + (barW - barW * (num(d.value) / max)) / 2"
           :y="i * (height / data.length) + 6"
-          :width="barW * (d.value / max)"
+          :width="barW * (num(d.value) / max)"
           :height="height / data.length - 12"
           :fill="palette[i]"
           rx="2"

@@ -7,10 +7,14 @@ export interface ChartDatum {
   value: number;
 }
 
+// 20261229-chenweihua：后端长整型 calls 会以字符串下发，先转数值再聚合，避免图表里的数值参与字符串拼接后显示为 0
 export function dist(rows: AiUsageRow[] | undefined): ChartDatum[] {
-  const list = [...(rows ?? [])].filter(row => row.calls > 0).sort((a, b) => b.calls - a.calls);
-  const top = list.slice(0, 5).map(row => ({ label: row.name || '未命名', value: row.calls }));
-  const rest = list.slice(5).reduce((total, row) => total + row.calls, 0);
+  const list = [...(rows ?? [])]
+    .map(row => ({ label: row.name || '未命名', value: Number(row.calls) || 0 }))
+    .filter(row => row.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const top = list.slice(0, 5);
+  const rest = list.slice(5).reduce((total, row) => total + row.value, 0);
   if (rest > 0) top.push({ label: '其他', value: rest });
   return top;
 }

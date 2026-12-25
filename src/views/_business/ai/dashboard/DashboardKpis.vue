@@ -50,12 +50,15 @@ function open(item: KpiItem): void {
         </svg>
       </div>
       <div class="kpi-body">
-        <div class="kpi-label">{{ k.label }}</div>
+        <!-- 20261229-chenweihua：标题与补充信息同一行，数值独占下一行，四张 KPI 卡片保持统一 -->
+        <div class="kpi-head">
+          <div class="kpi-label">{{ k.label }}</div>
+          <div class="kpi-sub">{{ k.sub }}</div>
+        </div>
         <div class="kpi-value">
           {{ k.value }}
           <em>{{ k.unit }}</em>
         </div>
-        <div class="kpi-sub">{{ k.sub }}</div>
       </div>
     </button>
   </section>
@@ -119,8 +122,17 @@ function open(item: KpiItem): void {
   flex: 1;
   min-width: 0;
 }
-.kpi-label {
+.kpi-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   margin-bottom: 4px;
+}
+.kpi-label {
+  flex: 0 0 auto;
+  max-width: 50%;
   overflow: hidden;
   font-size: 13px;
   color: var(--pv-muted);
@@ -145,10 +157,12 @@ function open(item: KpiItem): void {
   color: var(--pv-muted);
 }
 .kpi-sub {
-  margin-top: 4px;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-size: 12px;
   color: var(--pv-muted);
+  text-align: right;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
