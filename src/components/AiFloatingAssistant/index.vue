@@ -545,11 +545,15 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   height: 54px;
   overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：内核底色修正为蓝紫全息球面，左上青蓝高光 + 右下紫色辉光，与外圈能量环保持同一色系 */
+  /* 20261226-chenweihua：内核背景改为流动极光球面，多层蓝紫光团缓慢位移，不再使用传统单色渐变球 */
   background:
-    radial-gradient(circle at 30% 22%, rgba(142, 247, 255, 0.5) 0%, rgba(72, 190, 255, 0.16) 30%, transparent 52%),
-    radial-gradient(circle at 76% 80%, rgba(150, 112, 255, 0.52) 0%, rgba(90, 70, 230, 0.18) 36%, transparent 58%),
-    linear-gradient(155deg, #0a2a6e 0%, #1247b4 46%, #3a1fa0 100%);
+    radial-gradient(circle at 28% 24%, rgba(165, 252, 255, 0.52) 0%, rgba(72, 188, 255, 0.18) 28%, transparent 50%),
+    radial-gradient(circle at 78% 26%, rgba(84, 126, 255, 0.5) 0%, transparent 46%),
+    radial-gradient(circle at 74% 80%, rgba(184, 126, 255, 0.56) 0%, rgba(90, 70, 230, 0.2) 34%, transparent 56%),
+    radial-gradient(circle at 22% 78%, rgba(0, 216, 255, 0.42) 0%, transparent 44%),
+    linear-gradient(145deg, #06143a 0%, #0d2a72 46%, #2b177f 100%);
+  background-position: 20% 20%;
+  background-size: 170% 170%;
   border: 1px solid rgba(159, 240, 255, 0.68);
   border-radius: 50%;
   box-shadow:
@@ -559,6 +563,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
     0 10px 26px rgba(24, 96, 255, 0.52),
     0 0 30px rgba(0, 229, 255, 0.42);
+  animation: ai-core-bg-flow 9s ease-in-out infinite;
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
@@ -692,6 +697,16 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     transform: rotate(360deg);
   }
 }
+/* 20261226-chenweihua：通过背景位移让多层极光光团缓慢流动，形成全息能量球面质感 */
+@keyframes ai-core-bg-flow {
+  0%,
+  100% {
+    background-position: 20% 20%;
+  }
+  50% {
+    background-position: 80% 80%;
+  }
+}
 @keyframes ai-pulse {
   0% {
     opacity: 0.7;
@@ -770,6 +785,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
     display: none;
   }
   .floating-btn__core {
+    animation: none;
     transition: none;
   }
 }
