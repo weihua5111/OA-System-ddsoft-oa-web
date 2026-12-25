@@ -7,7 +7,6 @@ import { computed, defineAsyncComponent, provide, ref, watch } from 'vue';
 import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router';
 import { extendedViews } from '@/store/modules/route/extended-views';
 import { hrCan } from './core/perms';
-import { demoMode } from './demo/mode';
 import { hdb } from './demo/store';
 import HrWorkspaceTopbar from './components/hr-workspace-topbar.vue';
 import { HR_NAV_DOMAINS, HR_WORKSPACE_DEFAULT_KEY, findPageByKey, findPageByPath } from './workspace/nav';
@@ -166,13 +165,6 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
           </button>
         </div>
       </nav>
-
-      <div v-if="demoMode" class="side-foot">
-        <div class="demo-pill">
-          <span class="pulse" />
-          静态演示数据
-        </div>
-      </div>
     </aside>
 
     <div class="hr-main">
@@ -198,7 +190,6 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
   --pv-border: rgb(var(--base-text-color) / 0.12);
   --pv-fill: rgb(var(--base-text-color) / 0.045);
   --pv-radius: 6px;
-  --pv-warning: rgb(var(--warning-color));
   --pv-layout: rgb(var(--layout-bg-color));
 
   display: flex;
@@ -321,37 +312,6 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
   padding: 1px 6px;
   border-radius: 4px;
 }
-.side-foot {
-  padding: 14px 16px;
-  border-top: 1px solid var(--pv-border-soft);
-}
-.demo-pill {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--pv-warning);
-  background: rgb(var(--warning-color) / 0.12);
-  padding: 6px 10px;
-  border-radius: var(--pv-radius);
-  margin-bottom: 9px;
-}
-.pulse {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pv-warning);
-  animation: hrPulse 1.8s infinite;
-}
-@keyframes hrPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
 /* 20261119-chenweihua：右侧内容区整体做成卡片（容器底色+圆角+细边+浅投影），
    上/左留 12px 间隙，右侧贴齐视口不留边距（右角直角、去右边框），
    滚动仍在卡片内部，内页 height:100% 布局不受影响。
@@ -378,8 +338,7 @@ defineExpose({ select, onSearch, activeKey, activeLabel });
   .brand-text,
   .nav-title,
   .nav-label,
-  .nav-badge,
-  .side-foot {
+  .nav-badge {
     display: none;
   }
   .nav-item {

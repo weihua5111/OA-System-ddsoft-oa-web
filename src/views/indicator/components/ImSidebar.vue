@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261119-chenweihua：指标监测外壳左侧导航（品牌区 + 分组导航 + 待办徽标 + 演示页脚），样式对齐 PvPartnerSidebar。
+// 20261119-chenweihua：指标监测外壳左侧导航（品牌区 + 分组导航 + 待办徽标），样式对齐 PvPartnerSidebar。
 // 依赖：../store、../data/service。被依赖：indicator-shell.vue。
 // 约束：徽标数值取 DS 既有口径（预警结果条数 / 六类待办合计），不另建统计口径；
 //       导航分组与路由路径覆盖 /indicator 全部子页（详情页 hideInMenu，不进导航）。
@@ -144,14 +144,6 @@ const icons: Record<string, string> = {
         </button>
       </div>
     </nav>
-
-    <!-- 20261119-chenweihua：演示页脚只在演示态渲染，后台态显示「静态演示数据」会误导 -->
-    <div v-if="store.dsMode === 'demo'" class="side-foot">
-      <div class="demo-pill">
-        <span class="pulse" />
-        静态演示数据
-      </div>
-    </div>
   </aside>
 </template>
 
@@ -260,36 +252,6 @@ const icons: Record<string, string> = {
   padding: 1px 6px;
   border-radius: 4px;
 }
-.side-foot {
-  padding: 14px 16px;
-  border-top: 1px solid var(--im-border-soft);
-}
-.demo-pill {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--im-warning);
-  background: rgb(var(--warning-color) / 0.12);
-  padding: 6px 10px;
-  border-radius: var(--im-radius);
-}
-.pulse {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--im-warning);
-  animation: imPulse 1.8s infinite;
-}
-@keyframes imPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
 @media (max-width: 900px) {
   .im-side {
     width: 64px;
@@ -298,8 +260,7 @@ const icons: Record<string, string> = {
   .brand-text,
   .nav-title,
   .nav-label,
-  .nav-badge,
-  .side-foot {
+  .nav-badge {
     display: none;
   }
   .nav-item {

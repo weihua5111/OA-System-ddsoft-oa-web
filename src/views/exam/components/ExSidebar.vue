@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// 20261115-chenweihua：考试外壳左侧导航（品牌区 + 分组导航 + 待办徽标 + 演示页脚）。
-// 依赖：demo/store(db/canAccess/currentRole/resetDemo)、demo/mode。被依赖：exam-shell。
-// 约束：菜单按角色矩阵收敛；徽标取数据层实时口径；仅演示态显示重置入口。
+// 20261115-chenweihua：考试外壳左侧导航（品牌区 + 分组导航 + 待办徽标 + 当前视角）。
+// 依赖：demo/store(db/canAccess/currentRole)。被依赖：exam-shell。
+// 约束：菜单按角色矩阵收敛；徽标取数据层实时口径；页脚仅展示当前视角。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { EXAM_ROLE_LABEL } from '@/types/api/exam';
-import { canAccess, currentRole, db, resetDemo } from '../demo/store';
-import { demoMode } from '../demo/mode';
+import { canAccess, currentRole, db } from '../demo/store';
 
 interface NavItem {
   key: string;
@@ -147,7 +146,6 @@ const icons: Record<string, string> = {
 
     <div class="side-foot">
       <div class="role-line">当前视角：{{ EXAM_ROLE_LABEL[currentRole] }}</div>
-      <button v-if="demoMode" class="reset-btn" @click="resetDemo">重置演示数据</button>
     </div>
   </aside>
 </template>
@@ -266,23 +264,5 @@ const icons: Record<string, string> = {
 .role-line {
   font-size: 11px;
   color: var(--ex-faint);
-  margin-bottom: 8px;
-}
-.reset-btn {
-  width: 100%;
-  padding: 6px 0;
-  border: 1px solid var(--ex-border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ex-text-2);
-  font-size: 12px;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-.reset-btn:hover {
-  border-color: var(--ex-primary);
-  color: var(--ex-primary);
 }
 </style>

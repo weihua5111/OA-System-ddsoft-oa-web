@@ -1,11 +1,9 @@
 <script setup lang="ts">
-// 会议中心外壳左侧导航（品牌区 + 分组导航 + 徽标 + 演示数据重置）。
-// 依赖：demo/source（stats）、demo/mode、demo/store（resetDemo）。被依赖：meeting-center-shell.vue。
-// 约束：徽标数值统一取数据源适配层，后台态不重播演示种子；导航路径与路由表逐条对应。
+// 会议中心外壳左侧导航（品牌区 + 分组导航 + 徽标）。
+// 依赖：demo/source（stats）。被依赖：meeting-center-shell.vue。
+// 约束：徽标数值统一取数据源适配层；导航路径与路由表逐条对应。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { demoMode } from '../demo/mode';
-import { resetDemo } from '../demo/store';
 import { stats } from '../demo/source';
 
 interface NavItem {
@@ -114,23 +112,6 @@ function go(path: string): void {
         </button>
       </div>
     </nav>
-
-    <div class="mc-side-foot">
-      <button v-if="demoMode" class="reset-btn" @click="resetDemo">
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        >
-          <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
-        </svg>
-        重置演示数据
-      </button>
-    </div>
   </aside>
 </template>
 
@@ -241,27 +222,5 @@ function go(path: string): void {
 .nav-item.active .nav-badge {
   background: var(--mc-primary);
   color: #fff;
-}
-.mc-side-foot {
-  padding: 12px;
-  border-top: 1px solid var(--mc-border-soft);
-}
-.reset-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: 30px;
-  border: 1px solid var(--mc-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--mc-muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-.reset-btn:hover {
-  color: var(--mc-primary);
-  border-color: var(--mc-primary);
 }
 </style>

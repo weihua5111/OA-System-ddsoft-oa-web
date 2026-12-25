@@ -58,11 +58,6 @@ function openTheme(): void {
   appStore.themeDrawerVisible = true;
 }
 
-/** 演示数据是模块级静态种子，最可靠的「重置」就是重载页面 */
-function resetDemo(): void {
-  window.location.reload();
-}
-
 function onToggleDemo(on: boolean): void {
   setDemoMode(on);
   reloadAssetData();
@@ -75,7 +70,7 @@ ensureAssetData();
 
 <template>
   <div class="as-app page-root">
-    <AsSidebar :demo-mode="demoMode" @reset="resetDemo" />
+    <AsSidebar />
 
     <div class="as-main">
       <AsTopbar

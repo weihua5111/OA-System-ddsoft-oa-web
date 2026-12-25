@@ -1,12 +1,9 @@
 <script setup lang="ts">
-// 20261219-chenweihua：资产模块外壳左侧导航（品牌区 + 分组导航 + 待办徽标 + 数据源页脚）。
+// 20261219-chenweihua：资产模块外壳左侧导航（品牌区 + 分组导航 + 待办徽标）。
 // 依赖：demo/nav（navGroups）。被依赖：asset-shell.vue。
-// 约束：徽标口径来自 demo/nav；后台态不提供演示重置入口；颜色一律走全局语义变量（UI 规范 §3）。
+// 约束：徽标口径来自 demo/nav；颜色一律走全局语义变量（UI 规范 §3）。
 import { useRoute, useRouter } from 'vue-router';
 import { navGroups } from '../demo/nav';
-
-defineProps<{ demoMode: boolean }>();
-const emit = defineEmits<{ reset: [] }>();
 
 const route = useRoute();
 const router = useRouter();
@@ -48,10 +45,6 @@ function go(path: string): void {
         </button>
       </div>
     </nav>
-
-    <div class="side-foot">
-      <button v-if="demoMode" class="reset-btn" @click="emit('reset')">重置演示数据</button>
-    </div>
   </aside>
 </template>
 
@@ -176,30 +169,6 @@ function go(path: string): void {
   border-radius: 4px;
 }
 
-.side-foot {
-  padding: 14px 16px;
-  border-top: 1px solid var(--line-color);
-}
-
-.reset-btn {
-  width: 100%;
-  padding: 7px;
-  font-size: 12px;
-  color: var(--text-2);
-  cursor: pointer;
-  background: var(--fill-2);
-  border: 1px solid var(--line-color);
-  border-radius: 6px;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.reset-btn:hover {
-  color: rgb(var(--primary-color));
-  background: rgb(var(--primary-color) / 0.12);
-}
-
 @media (max-width: 900px) {
   .as-side {
     flex-basis: 64px;
@@ -209,8 +178,7 @@ function go(path: string): void {
   .brand-text,
   .nav-title,
   .nav-label,
-  .nav-badge,
-  .side-foot {
+  .nav-badge {
     display: none;
   }
 

@@ -1,13 +1,11 @@
 <script setup lang="ts">
-// 20261123-chenweihua：CRM 子系统左侧导航（品牌区 + 分组导航 + 演示页脚）。
-// 依赖：demo/catalog（单一导航来源）、demo/mode、demo/source（重置演示数据）、vue-router。
+// 20261123-chenweihua：CRM 子系统左侧导航（品牌区 + 分组导航）。
+// 依赖：demo/catalog（单一导航来源）、vue-router。
 // 被依赖：crm-shell.vue。
 // 约束：分组与顺序只读 CRM_NAV，不在组件内另写一份菜单；徽标/角标不另建统计口径。
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CRM_GROUPS, CRM_NAV, type CrmNavItem } from '../demo/catalog';
-import { demoMode } from '../demo/mode';
-import { resetCrmData } from '../demo/source';
 
 const route = useRoute();
 const router = useRouter();
@@ -59,10 +57,6 @@ function go(path: string): void {
   if (route.path === `/crm/${path}`) return;
   router.push(`/crm/${path}`);
 }
-
-function onReset(): void {
-  resetCrmData();
-}
 </script>
 
 <template>
@@ -107,14 +101,6 @@ function onReset(): void {
         </button>
       </div>
     </nav>
-
-    <div v-if="demoMode" class="side-foot">
-      <div class="demo-pill">
-        <span class="pulse" />
-        静态演示数据
-      </div>
-      <button class="reset-btn" @click="onReset">重置演示数据</button>
-    </div>
   </aside>
 </template>
 
@@ -221,64 +207,5 @@ function onReset(): void {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.side-foot {
-  padding: 12px 14px 14px;
-  border-top: 1px solid var(--pv-border-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.demo-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--pv-primary-softer);
-  color: var(--pv-primary);
-  font-size: 11px;
-}
-
-.pulse {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: crm-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes crm-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.reset-btn {
-  border: 1px solid var(--pv-border-soft);
-  background: transparent;
-  color: var(--pv-muted);
-  border-radius: var(--pv-radius-sm);
-  height: 28px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.reset-btn:hover {
-  color: var(--pv-text);
-  border-color: var(--pv-border);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulse {
-    animation: none;
-  }
 }
 </style>

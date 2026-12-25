@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261114-chenweihua：伙伴管理外壳左侧导航（品牌区 + 分组导航 + 实时徽标 + 演示数据页脚）。
+// 20261114-chenweihua：伙伴管理外壳左侧导航（品牌区 + 分组导航 + 实时徽标）。
 // 依赖：demo/store（stats）、demo/authorization（adb）、demo/governance（gdb / healthCounts / unclosedQbrItems）、demo/incentive（idb）、
 //       demo/fulfillment（fdb）、demo/performance（pdb）、demo/settlement 与 demo/sourcing（两者都导出 sdb，须别名区分）。
 // 被依赖：partner-shell.vue。
@@ -27,8 +27,7 @@ import { sampleMetrics } from '../demo/sample';
 import { serviceMetrics } from '../demo/service';
 import { sdb as settleDb } from '../demo/settlement';
 import { sdb as sourceDb } from '../demo/sourcing';
-import { demoMode } from '../demo/mode';
-import { resetDemo, stats } from '../demo/store';
+import { stats } from '../demo/store';
 import { trainingMetrics } from '../demo/training';
 
 interface NavItem {
@@ -316,15 +315,6 @@ const icons: Record<string, string> = {
         </button>
       </div>
     </nav>
-
-    <!-- 20261115-mavis：演示页脚只在演示态渲染（审计 F13）——后台态显示「静态演示数据」会误导，重置按钮还会重播种子 -->
-    <div v-if="demoMode" class="side-foot">
-      <div class="demo-pill">
-        <span class="pulse" />
-        静态演示数据
-      </div>
-      <button class="reset-btn" @click="resetDemo">重置演示数据</button>
-    </div>
   </aside>
 </template>
 
@@ -444,52 +434,6 @@ const icons: Record<string, string> = {
   padding: 0 5px;
   border-radius: 2px;
 }
-.side-foot {
-  padding: 14px 16px;
-  border-top: 1px solid var(--pv-border-soft);
-}
-.demo-pill {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--pv-warning);
-  background: rgb(var(--warning-color) / 0.12);
-  padding: 6px 10px;
-  border-radius: var(--pv-radius);
-  margin-bottom: 9px;
-}
-.pulse {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pv-warning);
-  animation: pvPulse 1.8s infinite;
-}
-@keyframes pvPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
-.reset-btn {
-  width: 100%;
-  background: var(--pv-fill);
-  color: var(--pv-text-2);
-  border: 1px solid var(--pv-border-soft);
-  padding: 7px;
-  border-radius: var(--pv-radius);
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.reset-btn:hover {
-  background: var(--pv-primary-soft);
-  color: var(--pv-primary);
-}
 @media (max-width: 900px) {
   .pv-side {
     width: 64px;
@@ -499,8 +443,7 @@ const icons: Record<string, string> = {
   .nav-title,
   .nav-label,
   .nav-badge,
-  .soon-tag,
-  .side-foot {
+  .soon-tag {
     display: none;
   }
   .nav-item {
