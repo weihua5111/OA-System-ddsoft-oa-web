@@ -12,7 +12,7 @@
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import type { ThemeMode } from '../route';
+import type { ResolvedTheme, ThemeMode } from '../route';
 import {
   SHAPE_ICONS,
   SHAPE_IDS,
@@ -34,6 +34,8 @@ const props = defineProps<{
   docName: string;
   /** 主题偏好 */
   theme: ThemeMode;
+  /** 当前实际生效的明/暗主题（用于点击时直接取反，避免 auto 导致多点一次） */
+  resolvedTheme?: ResolvedTheme;
   /** 左面板是否可见 */
   leftVisible: boolean;
   /** 右面板是否可见 */
@@ -81,15 +83,10 @@ defineOptions({ name: 'StudioToolbar' });
 const toolStore = useToolStore();
 const { canUndo, canRedo, undo, redo } = useHistoryActions();
 
-/** 主题按钮在 auto / light / dark 之间轮转，顺序与 Figma 的习惯一致 */
+/** 20261229-chenweihua：主题按钮点击一次直接切换明/暗，不再经过 auto 三态轮转 */
 function cycleTheme() {
-  if (props.theme === 'auto') {
-    emit('update:theme', 'light');
-  } else if (props.theme === 'light') {
-    emit('update:theme', 'dark');
-  } else {
-    emit('update:theme', 'auto');
-  }
+  const current = props.resolvedTheme ?? (props.theme === 'dark' ? 'dark' : 'light');
+  emit('update:theme', current === 'dark' ? 'light' : 'dark');
 }
 
 const themeTitle = computed(() => {

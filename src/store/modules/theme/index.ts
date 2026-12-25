@@ -254,15 +254,10 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
   /** Toggle theme scheme */
   function toggleThemeScheme() {
-    const themeSchemes: UnionKey.ThemeScheme[] = ['light', 'dark', 'auto'];
-
-    const index = themeSchemes.findIndex(item => item === settings.value.themeScheme);
-
-    const nextIndex = index === themeSchemes.length - 1 ? 0 : index + 1;
-
-    const nextThemeScheme = themeSchemes[nextIndex];
-
-    setThemeScheme(nextThemeScheme);
+    // 20261229-chenweihua：点击一次必须切换明暗——以当前生效的 darkMode 取反，
+    // 不再走 light→dark→auto 三态轮转，避免「跟随系统」时第一次点击没有视觉变化；
+    // auto 仍可由主题设置里的三态选项显式选择。
+    setThemeScheme(darkMode.value ? 'light' : 'dark');
   }
 
   /**

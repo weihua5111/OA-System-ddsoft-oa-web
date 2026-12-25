@@ -1678,6 +1678,7 @@ function toggleBrowserFullscreen() {
       <Toolbar
         v-show="!viewportBlocked"
         :theme="theme"
+        :resolved-theme="resolvedTheme"
         :doc-name="docName"
         :left-visible="!leftCollapsed"
         :right-visible="!rightCollapsed"
