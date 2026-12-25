@@ -462,8 +462,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   height: 54px;
   overflow: hidden;
   color: #eaf9ff;
-  /* 20261226-chenweihua：内核背景再提亮一档为明快天蓝渐变，保持不透明且与极光漩涡图标对比清晰 */
-  background: radial-gradient(circle at 34% 28%, #5aa8ff 0%, #3a7ce8 38%, #2755bd 72%, #1c3f96 100%);
+  /* 20261226-chenweihua：内核背景继续提亮为柔和浅蓝渐变，保持不透明并承托极光漩涡的高亮旋臂 */
+  background: radial-gradient(circle at 34% 28%, #8cc8ff 0%, #5f9cf2 40%, #3f72d4 74%, #2c56b2 100%);
   border: 1px solid rgba(96, 186, 255, 0.42);
   border-radius: 50%;
   box-shadow:
