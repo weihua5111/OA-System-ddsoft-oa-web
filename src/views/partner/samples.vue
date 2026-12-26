@@ -200,8 +200,12 @@ const columns: DataTableColumns<SampleCheck> = [
     render: s =>
       h('div', [
         h('div', { class: 't-no' }, s.sampleNo),
-        h('div', s.name),
-        h('div', { class: 't-sub' }, partnerName(s.partnerId))
+        // 20261226-chenweihua：样品名与伙伴名同一行，中间用 | 隔开；窄列下各自单行省略
+        h('div', { class: 't-line' }, [
+          h('div', { class: 't-name' }, s.name),
+          h('span', { class: 't-sep' }, '|'),
+          h('div', { class: 't-sub' }, partnerName(s.partnerId))
+        ])
       ])
   },
   {
@@ -263,6 +267,24 @@ const summary = computed(() => {
     title="样品验证管理"
     desc="供应商在线送检（样品信息+工艺说明）→ 采购方验收（合格/不合格+报告附件）→ 合格率统计关联伙伴档案与准入终审；不合格可整改后重新送检，轮次全程留痕。"
   >
+    <!--
+      20261226-chenweihua：送检记录检索条提到页头行，与标题同排；它只作用于「送检记录」页签，
+      切到「合格率统计」时按 v-if 隐藏，不误导成统计页的筛选项。
+    -->
+    <template #nav>
+      <PvSearchBar
+        v-if="tab === 'records'"
+        placeholder="搜索送检号 / 样品 / 伙伴 / 送检人"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="modals?.openSubmit()">＋ 登记送检</NButton>
     </template>
@@ -290,16 +312,6 @@ const summary = computed(() => {
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="records" tab="送检记录" display-directive="show:lazy">
         <div class="tab-body">
-          <PvSearchBar
-            placeholder="搜索送检号 / 样品 / 伙伴 / 送检人"
-            :keyword="keyword"
-            :filters="filterDefs"
-            :values="searchValues"
-            keyword-width="240px"
-            @update:keyword="(v: string) => (keyword = v)"
-            @filter="onFilter"
-            @reset="onReset"
-          />
           <NDataTable
             :columns="columns"
             :data="filtered"
@@ -386,9 +398,31 @@ const summary = computed(() => {
   font-weight: 600;
   color: var(--pv-text);
 }
+/* 20261226-chenweihua：样品名与伙伴名同行，| 分隔；两者都可压缩省略，| 不压缩 */
+.t-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.t-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.t-sep {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+}
 .t-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   font-size: 12px;
   color: var(--pv-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .num {
   font-variant-numeric: tabular-nums;
