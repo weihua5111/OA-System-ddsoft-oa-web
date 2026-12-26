@@ -1,8 +1,14 @@
 import { request } from '@/service/request';
+import type {
+  TenantPackageList,
+  TenantPackageOperateParams,
+  TenantPackageSearchParams,
+  TenantPackageSelectList
+} from './types';
 
 /** 获取租户套餐列表 */
-export function fetchGetTenantPackageList(params?: Api.System.TenantPackageSearchParams) {
-  return request<Api.System.TenantPackageList>({
+export function fetchGetTenantPackageList(params?: TenantPackageSearchParams) {
+  return request<TenantPackageList>({
     url: '/system/tenant/package/list',
     method: 'get',
     params
@@ -10,14 +16,14 @@ export function fetchGetTenantPackageList(params?: Api.System.TenantPackageSearc
 }
 /** 获取租户下拉列表 */
 export function fetchGetTenantPackageSelectList() {
-  return request<Api.System.TenantPackageSelectList[]>({
+  return request<TenantPackageSelectList[]>({
     url: '/system/tenant/package/selectList',
     method: 'get'
   });
 }
 
 /** 新增租户套餐 */
-export function fetchCreateTenantPackage(data: Api.System.TenantPackageOperateParams) {
+export function fetchCreateTenantPackage(data: TenantPackageOperateParams) {
   return request<boolean>({
     url: '/system/tenant/package',
     method: 'post',
@@ -26,7 +32,7 @@ export function fetchCreateTenantPackage(data: Api.System.TenantPackageOperatePa
 }
 
 /** 修改租户套餐 */
-export function fetchUpdateTenantPackage(data: Api.System.TenantPackageOperateParams) {
+export function fetchUpdateTenantPackage(data: TenantPackageOperateParams) {
   return request<boolean>({
     url: '/system/tenant/package',
     method: 'put',
@@ -43,7 +49,7 @@ export function fetchBatchDeleteTenantPackage(packageIds: CommonType.IdType[]) {
 }
 
 /** 修改租户套餐状态 */
-export function fetchUpdateTenantPackageStatus(data: Api.System.TenantPackageOperateParams) {
+export function fetchUpdateTenantPackageStatus(data: TenantPackageOperateParams) {
   return request<boolean>({
     url: `/system/tenant/package/changeStatus`,
     method: 'put',

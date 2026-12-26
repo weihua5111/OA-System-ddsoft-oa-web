@@ -13,18 +13,30 @@ import {
 import { resolveSafeUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 
+/**
+ * 模块未读数视图模型：统计/自定义设置接口返回 code/name/count/sort/status，
+ * 共享 SysNotice 类型未声明这些字段，在视图内补齐。
+ */
+type ModuleUnreadItem = MessageModule & {
+  name?: string;
+  code?: string;
+  count?: number;
+  sort?: number | string;
+  status?: string;
+};
+
 defineOptions({
   name: 'MessageMini'
 });
 
 /** 模块未读数列表 */
-const moduleUnreadList = ref<MessageModule[]>([]);
+const moduleUnreadList = ref<ModuleUnreadItem[]>([]);
 
 /** 消息列表 */
 const messageList = ref<MessageNotice[]>([]);
 
 /** 自定义设置列表 */
-const customSettingList = ref<MessageModule[]>([]);
+const customSettingList = ref<ModuleUnreadItem[]>([]);
 
 /** 当前模块索引 */
 const currentModuleIndex = ref(-1);
@@ -70,14 +82,14 @@ const moduleContainerHeight = ref(0);
 
 /** 合并后的模块列表（支持排序和状态过滤） */
 const mergedModuleList = computed(() => {
-  const deepList = JSON.parse(JSON.stringify(moduleUnreadList.value));
+  const deepList: ModuleUnreadItem[] = JSON.parse(JSON.stringify(moduleUnreadList.value));
 
   if (moduleUnreadList.value.length > 0 && customSettingList.value.length > 0) {
-    deepList.forEach((item: MessageModule & { sort?: number; status?: string }) => {
+    deepList.forEach((item) => {
       const customItem = customSettingList.value.find(s => s.name === item.name);
       if (customItem) {
-        item.sort = (customItem as any).sort;
-        item.status = (customItem as any).status;
+        item.sort = customItem.sort;
+        item.status = customItem.status;
       }
       if (item.code === '9999') {
         item.sort = 0;
@@ -85,11 +97,11 @@ const mergedModuleList = computed(() => {
     });
   }
 
-  deepList.sort((a: any, b: any) => Number.parseInt(a.sort || '0') - Number.parseInt(b.sort || '0'));
+  deepList.sort((a, b) => Number.parseInt(String(a.sort || '0'), 10) - Number.parseInt(String(b.sort || '0'), 10));
 
-  const countNotZero: MessageModule[] = [];
-  const countZero: MessageModule[] = [];
-  deepList.forEach((e: MessageModule) => {
+  const countNotZero: ModuleUnreadItem[] = [];
+  const countZero: ModuleUnreadItem[] = [];
+  deepList.forEach((e) => {
     if (e.count !== 0) {
       countNotZero.push(e);
     } else {
@@ -132,7 +144,7 @@ async function getUnreadCountList() {
   if (!error && data) {
     moduleUnreadList.value = [
       { code: '10000', name: '未读消息', count: Number(data.totalCount || 0) }
-    ] as unknown as MessageModule[];
+    ] as unknown as ModuleUnreadItem[];
     checkModuleContainerHeight();
   } else {
     moduleUnreadList.value = [];
@@ -212,6 +224,7 @@ function handleModuleNameClick(code: string, index: number, name: string) {
 /** 查看消息详情 */
 async function handleViewDetails(item: MessageNotice) {
   if (item.readFlag === '0') {
+    if (item.id === undefined || item.id === null) return;
     const { error } = await fetchReadNotice(item.id);
     if (!error) {
       totalUnreadCount.value--;
@@ -245,7 +258,7 @@ async function handleViewDetails(item: MessageNotice) {
 function checkModuleContainerHeight() {
   // 简单判断是否超过一行
   moduleContainerHeight.value = mergedModuleList.value.length > 0 ? 42 : 0;
-  twoLine.value = moduleContainerListRef.value && moduleContainerListRef.value.clientHeight > 34;
+  twoLine.value = Boolean(moduleContainerListRef.value && moduleContainerListRef.value.clientHeight > 34);
 }
 
 const moduleContainerListRef = ref<HTMLElement | null>(null);
@@ -288,7 +301,7 @@ async function getCustomSetting() {
       count: 0,
       sort: Number(item.orderNum || 0),
       status: String(item.status ?? 1)
-    })) as unknown as MessageModule[];
+    })) as unknown as ModuleUnreadItem[];
   }
 }
 
@@ -325,10 +338,10 @@ onMounted(() => {
           round
           checkable
           :checked="currentModuleIndex === index"
-          @click="handleModuleNameClick(item.code, index, item.name)"
+          @click="handleModuleNameClick(item.code ?? '', index, item.name ?? '')"
         >
           {{ item.name }}
-          <NBadge v-if="item.count > 0" :value="item.count" :max="99" type="warning" class="module-badge" />
+          <NBadge v-if="(item.count ?? 0) > 0" :value="item.count ?? 0" :max="99" type="warning" class="module-badge" />
         </NTag>
       </div>
 
@@ -367,7 +380,7 @@ onMounted(() => {
               <div class="message-content">
                 <NEllipsis :line-clamp="2" class="content-text">{{ item.content }}</NEllipsis>
               </div>
-              <div class="message-date">{{ formatDate(item.createDate) }}</div>
+              <div class="message-date">{{ formatDate(item.createDate || '') }}</div>
             </div>
           </div>
         </div>
@@ -429,10 +442,10 @@ onMounted(() => {
               :type="currentModuleIndex === index ? 'primary' : 'default'"
               round
               checkable
-              @click="handleModuleNameClick(item.code, index, item.name)"
+              @click="handleModuleNameClick(item.code ?? '', index, item.name ?? '')"
             >
               {{ item.name }}
-              <NBadge v-if="item.count > 0" :value="item.count" :max="99" type="warning" />
+              <NBadge v-if="(item.count ?? 0) > 0" :value="item.count ?? 0" :max="99" type="warning" />
             </NTag>
           </div>
         </div>

@@ -79,7 +79,7 @@ async function reload() {
       id: r.id,
       name: r.pageName,
       canvasId: r.canvasId ?? '',
-      canvasName: canvasNameOf(r.canvasId)
+      canvasName: canvasNameOf(r.canvasId ?? null)
     }));
   } catch (error) {
     pageError.value = toMessage(error, '加载回收站失败');

@@ -80,7 +80,11 @@ async function save(): Promise<void> {
     }
     return;
   }
-  db.metrics.unshift({ id: `MT${Date.now()}`, ...payload, assetName: payload.assetId });
+  db.metrics.unshift({
+    id: `MT${Date.now()}`,
+    ...payload,
+    assetName: payload.assetId
+  } as unknown as (typeof db.metrics)[number]);
   emit('saved');
   showProxy.value = false;
   message.success('工时指标已录入（演示数据仅存于当前会话）');

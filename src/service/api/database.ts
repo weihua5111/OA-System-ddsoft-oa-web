@@ -7,13 +7,13 @@ import { request } from '@/service/request';
 import type {
   ConnectionListParams,
   DatabaseConnection,
-  DatabaseType,
   PageResponse,
   SaveConnectionParams,
   SqlExecuteParams,
   SqlExecuteResult,
   SqlHistory,
   SqlHistoryQuery,
+  SqlResultData,
   TableColumn,
   TableForeignKey,
   TableIndex,
@@ -523,10 +523,12 @@ export async function fetchTablePreview(params: {
   const limit = normalizeLimit(pageSize);
   const sql = `SELECT * FROM ${assertSafeSqlIdentifier(tableName)} LIMIT ${limit}`;
   const result = await fetchExecuteQuery(connectionId, sql, limit);
+  // SqlExecuteResult 的查询载荷嵌套在 data.data（SqlResultData）上
+  const sqlResult: SqlResultData | undefined = result.data?.data;
   return {
-    columns: result.data?.columns || [],
-    rows: result.data?.rows || [],
-    total: result.data?.total || 0
+    columns: sqlResult?.columns || [],
+    rows: sqlResult?.rows || [],
+    total: sqlResult?.total || 0
   };
 }
 
@@ -618,7 +620,7 @@ export function fetchDeleteSqlHistory(id: string) {
  * @see Backend: 需要后端实现 /database/export/excel
  */
 export function fetchExportExcel(data: { connectionId: string | number; sql: string; fileName?: string }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/export/excel',
     method: 'post',
     data,
@@ -632,7 +634,7 @@ export function fetchExportExcel(data: { connectionId: string | number; sql: str
  * @see Backend: 需要后端实现 /database/export/csv
  */
 export function fetchExportCsv(data: { connectionId: string | number; sql: string; fileName?: string }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/export/csv',
     method: 'post',
     data,
@@ -874,7 +876,7 @@ export function fetchExportQueryExcel(data: {
   sheetName?: string;
   includeHeader?: boolean;
 }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/export/query/excel',
     method: 'post',
     data,
@@ -892,7 +894,7 @@ export function fetchExportTableExcel(data: {
   database?: string;
   fileName?: string;
 }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/export/table/excel',
     method: 'post',
     data,
@@ -910,7 +912,7 @@ export function fetchExportSqlFile(data: {
   includeData?: boolean;
   fileName?: string;
 }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/export/sql',
     method: 'post',
     data,
@@ -927,7 +929,7 @@ export function fetchExportJson(data: {
   database?: string;
   fileName?: string;
 }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/export/json',
     method: 'post',
     data,
@@ -1020,7 +1022,7 @@ export function fetchBackupList(params: { connectionId?: string | number; databa
  * @deprecated FE5.5 死链：`/database/backup/{id}/download` 后端不存在，调用即 404。
  */
 export function fetchDownloadBackup(backupId: string) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: `/database/backup/${backupId}/download`,
     method: 'get',
     responseType: 'blob'
@@ -1066,7 +1068,7 @@ export function fetchDumpDatabase(data: {
   includeRoutines?: boolean;
   includeTriggers?: boolean;
 }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/database/dump',
     method: 'post',
     data,

@@ -2,7 +2,7 @@
 // 20261115-chenweihua：样品合格率统计面板（X1：合格率关联伙伴档案与准入终审）。
 // 依赖：demo/sample（partnerSampleStats / samplePartnerRank 口径单一来源）；被依赖：samples.vue。
 // 约束：比率数据层返回 0–1，本面板负责 ×100 展示；无已出结论记录显示 — 而非 0%。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { type DataTableColumns, NProgress, NTag } from 'naive-ui';
 import {
   type PartnerSampleStats,
@@ -24,7 +24,11 @@ interface RankRow {
 }
 const rows = computed<RankRow[]>(() => samplePartnerRank());
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function rateText(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`;

@@ -427,7 +427,8 @@ export function fetchKeyResultById(id: string): Promise<ApiResult<OkrKeyResult>>
  * 老的 `createKeyResult` 不带计划，目标内联建 KR 等既有流程继续走它，行为不变。
  */
 export function createKeyResultWithPlan(cmd: OkrKeyResultCmd): Promise<ApiResult<string>> {
-  return post<string>('/okr/keyResult/createWithPlan', cmd);
+  // post 第二参是 { params?, data? } 配置对象，cmd 必须放进 data 才会作为请求体发送
+  return post<string>('/okr/keyResult/createWithPlan', { data: cmd });
 }
 
 /** `POST /okr/keyResult`（body=`KeyResultCmd`）→ 新建主键 */
@@ -998,12 +999,12 @@ export function fetchPlansByKr(krId: string): Promise<ApiResult<OkrPlan[]>> {
 
 /** `POST /okr/plan`（body=`OkrPlanCmd`）→ 计划主键 */
 export function createPlan(cmd: OkrPlanCmd): Promise<ApiResult<string>> {
-  return post<string>('/okr/plan', cmd);
+  return post<string>('/okr/plan', { data: cmd });
 }
 
 /** `POST /okr/plan/update`（body=`OkrPlanCmd`，`id` 必填） */
 export function updatePlan(cmd: OkrPlanCmd): Promise<ApiResult<null>> {
-  return post<null>('/okr/plan/update', cmd);
+  return post<null>('/okr/plan/update', { data: cmd });
 }
 
 /**

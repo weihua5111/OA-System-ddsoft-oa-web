@@ -3,7 +3,19 @@
 // 案例卡片/表格（行业/年份/密级 + 关键词筛选），详情抽屉展示案情、手法、处理结果与警示要点；
 // 在线学习进度与考试入口为模拟操作。数据出口：fraudCoreApi.case。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
@@ -128,8 +140,174 @@ async function learn(row: FraudCase): Promise<void> {
   }
 }
 
-function enterExam(): void {
-  toastOk('案例考试入口已开通（演示环境）');
+// ---------------- 案例考试（真实前端交互：作答 / 评分 / 记录留痕） ----------------
+
+interface ExamQuestion {
+  key: string;
+  stem: string;
+  options: string[];
+  answer: number;
+}
+
+interface ExamRecord {
+  id: string;
+  caseCode: string;
+  caseTitle: string;
+  score: number;
+  correct: number;
+  total: number;
+  passed: boolean;
+  at: string;
+}
+
+const MODUS_DISTRACTORS = [
+  '虚构供应商并伪造验收单据套取资金',
+  '通过关联交易转移定价输送利益',
+  '篡改财务凭证隐瞒销售收入',
+  '违规对外担保并挪用项目资金'
+];
+const RESULT_DISTRACTORS = [
+  '仅作口头提醒，未追究任何责任',
+  '案件不予立案，相关人员全部免责',
+  '仅更换岗位，未追回任何损失',
+  '以行政处罚替代刑事追责且未整改'
+];
+const LESSON_DISTRACTORS = [
+  '舞弊属于个人行为，与内控建设无关',
+  '只要加强事后审计即可，无需事前控制',
+  '制度流程应保持不变以维持业务效率',
+  '关联交易无需披露，由管理层自行决定'
+];
+const INDUSTRY_DISTRACTORS = ['金融保险', '教育培训', '医疗健康', '文化传媒'];
+const CONTROL_OPTIONS = [
+  '不相容岗位分离、供应商准入与验收复核、异常交易监测和举报核查联动',
+  '完全依赖业务部门自查，审计仅在年末抽查',
+  '将审批权限全部集中至主要负责人',
+  '取消采购验收环节以提升效率'
+];
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** 确定性洗牌，保证同一案例每次打开题目顺序稳定 */
+function shuffleWith<T>(arr: T[], seed: number): T[] {
+  const a = [...arr];
+  let s = seed % 233280;
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function optionsWithCorrect(
+  correct: string,
+  distractors: string[],
+  seed: number
+): { options: string[]; answer: number } {
+  const pool = [...new Set([correct, ...distractors])].filter(v => v !== correct).slice(0, 3);
+  const options = shuffleWith([correct, ...pool], seed);
+  return { options, answer: options.indexOf(correct) };
+}
+
+function buildQuestions(c: FraudCase): ExamQuestion[] {
+  const seedBase = c.id.split('').reduce((s, ch) => s + ch.charCodeAt(0), 0);
+  const q1 = optionsWithCorrect(c.modus, MODUS_DISTRACTORS, seedBase + 1);
+  const q2 = optionsWithCorrect(c.result, RESULT_DISTRACTORS, seedBase + 2);
+  const q3 = optionsWithCorrect(c.lesson, LESSON_DISTRACTORS, seedBase + 3);
+  const industryPool = industries.value.filter(i => i !== c.industry);
+  const q4 = optionsWithCorrect(
+    c.industry,
+    industryPool.length >= 3 ? industryPool : INDUSTRY_DISTRACTORS,
+    seedBase + 4
+  );
+  return [
+    { key: 'modus', stem: `案例「${c.title}」披露的主要舞弊手法是？`, ...q1 },
+    { key: 'result', stem: '该舞弊案件的处理结果是？', ...q2 },
+    { key: 'lesson', stem: '本案例给出的核心警示要点是？', ...q3 },
+    { key: 'industry', stem: '本案例发生的行业领域是？', ...q4 },
+    { key: 'control', stem: '针对此类舞弊风险，下列控制措施最恰当的是？', options: CONTROL_OPTIONS, answer: 0 }
+  ];
+}
+
+const examRecords = reactive<ExamRecord[]>([]);
+
+const exam = reactive({
+  show: false,
+  item: null as FraudCase | null,
+  questions: [] as ExamQuestion[],
+  answers: {} as Record<string, number>,
+  submitted: false,
+  score: 0,
+  correct: 0,
+  passed: false
+});
+
+const detailRecords = computed(() => examRecords.filter(r => r.caseCode === detail.item?.code));
+
+function openExam(c: FraudCase): void {
+  exam.item = c;
+  exam.questions = buildQuestions(c);
+  exam.answers = {};
+  exam.submitted = false;
+  exam.score = 0;
+  exam.correct = 0;
+  exam.passed = false;
+  exam.show = true;
+}
+
+function answeredCount(): number {
+  return exam.questions.filter(q => exam.answers[q.key] !== undefined).length;
+}
+
+async function submitExam(): Promise<void> {
+  if (!exam.item) return;
+  if (answeredCount() < exam.questions.length) {
+    toastError('请完成全部题目后再交卷');
+    return;
+  }
+  const correct = exam.questions.filter(q => exam.answers[q.key] === q.answer).length;
+  const score = Math.round((correct / exam.questions.length) * 100);
+  exam.correct = correct;
+  exam.score = score;
+  exam.passed = score >= 60;
+  exam.submitted = true;
+  examRecords.unshift({
+    id: `exam-${Date.now()}`,
+    caseCode: exam.item.code,
+    caseTitle: exam.item.title,
+    score,
+    correct,
+    total: exam.questions.length,
+    passed: exam.passed,
+    at: nowText()
+  });
+  if (exam.passed && !exam.item.learned) {
+    try {
+      await fraudCoreApi.case.learn(exam.item.id);
+      exam.item.learned = true;
+      exam.item.learnedCount += 1;
+      const row = rows.value.find(r => r.id === exam.item?.id);
+      if (row) {
+        row.learned = true;
+        row.learnedCount += 1;
+      }
+      await loadStats();
+    } catch (e) {
+      toastError(e);
+    }
+  }
+  toastOk(exam.passed ? `考试通过，得分 ${score} 分，记录已留存` : `未达 60 分合格线（${score} 分），可重新考试`);
+}
+
+function retryExam(): void {
+  if (exam.item) openExam(exam.item);
 }
 
 // ---------------- 案例表格列 ----------------
@@ -328,14 +506,70 @@ const caseColumns = [
           </div>
         </div>
 
+        <div class="d-block">
+          <label>考试记录（{{ detailRecords.length }}）</label>
+          <ul v-if="detailRecords.length" class="exam-record-list">
+            <li v-for="r in detailRecords" :key="r.id" class="exam-record-item">
+              <NTag size="tiny" :bordered="false" :type="r.passed ? 'success' : 'error'">
+                {{ r.passed ? '通过' : '未通过' }}
+              </NTag>
+              <span class="num">{{ r.score }} 分（{{ r.correct }}/{{ r.total }} 题）</span>
+              <span class="mono">{{ r.at }}</span>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无本机考试记录" size="small" />
+        </div>
+
         <div class="d-foot">
           <NButton v-if="!detail.item.learned" size="small" type="primary" @click="learn(detail.item)">
             继续在线学习
           </NButton>
-          <NButton size="small" @click="enterExam">进入案例考试</NButton>
+          <NButton size="small" type="primary" ghost @click="openExam(detail.item)">进入案例考试</NButton>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 案例考试弹层 -->
+    <NModal
+      v-model:show="exam.show"
+      preset="card"
+      :title="`案例考试 · ${exam.item?.title ?? ''}`"
+      class="exam-modal"
+      :mask-closable="false"
+    >
+      <div v-if="exam.item" class="exam-body">
+        <div v-if="!exam.submitted">
+          <div v-for="(q, qi) in exam.questions" :key="q.key" class="exam-q">
+            <div class="exam-stem">{{ qi + 1 }}. {{ q.stem }}</div>
+            <NRadioGroup v-model:value="exam.answers[q.key]" class="exam-opts">
+              <NRadio v-for="(opt, oi) in q.options" :key="oi" :value="oi" class="exam-opt">
+                {{ opt }}
+              </NRadio>
+            </NRadioGroup>
+          </div>
+        </div>
+        <div v-else class="exam-result">
+          <NTag size="large" :bordered="false" :type="exam.passed ? 'success' : 'error'">
+            {{ exam.passed ? '考试通过' : '未通过' }}
+          </NTag>
+          <div class="exam-score">{{ exam.score }} 分</div>
+          <p class="exam-result-text">
+            答对 {{ exam.correct }} / {{ exam.questions.length }} 题，合格线 60
+            分；成绩与考试时间已写入本机演示考试记录。
+          </p>
+          <div class="exam-result-actions">
+            <NButton size="small" @click="retryExam">重新考试</NButton>
+            <NButton size="small" type="primary" @click="exam.show = false">完成</NButton>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <div v-if="!exam.submitted" class="exam-foot">
+          <span class="exam-progress">已答 {{ answeredCount() }} / {{ exam.questions.length }} 题</span>
+          <NButton size="small" type="primary" @click="submitExam">交卷评分</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -480,5 +714,88 @@ const caseColumns = [
   display: flex;
   gap: 12px;
   margin-top: 16px;
+}
+.exam-modal {
+  width: 660px;
+  max-width: 92vw;
+}
+.exam-body {
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.exam-q {
+  margin-bottom: 18px;
+}
+.exam-stem {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.exam-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.exam-opt {
+  font-size: 12px;
+  line-height: 1.5;
+  align-items: flex-start;
+}
+.exam-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  text-align: center;
+}
+.exam-score {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--pv-primary);
+  font-variant-numeric: tabular-nums;
+}
+.exam-result-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pv-muted);
+  line-height: 1.6;
+}
+.exam-result-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.exam-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.exam-progress {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.exam-record-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.exam-record-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.exam-record-item .mono {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 </style>

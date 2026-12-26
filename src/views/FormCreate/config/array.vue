@@ -37,7 +37,7 @@ watch(
       <ElInput v-model="data.valueDefault" placeholder="默认值"></ElInput>
     </ElFormItem>
     <ElFormItem label="尺寸">
-      <ElRadioGroup v-model="data.size" size="mini">
+      <ElRadioGroup v-model="data.size" :size="'mini' as any">
         <ElRadioButton label="medium">正常</ElRadioButton>
         <ElRadioButton label="small">小</ElRadioButton>
         <ElRadioButton label="mini">超小</ElRadioButton>

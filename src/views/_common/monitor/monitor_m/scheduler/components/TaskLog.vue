@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, ref } from 'vue';
+import { type VNode, computed, h, ref } from 'vue';
 import {
   NButton,
   NCard,
@@ -14,7 +14,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
+import type { DataTableColumns, TagProps } from 'naive-ui';
 import {
   type ExecStatus,
   type TaskExecLog,
@@ -54,7 +54,7 @@ const searchParams = ref<TaskExecLogQuery>({
   execStatus: undefined
 });
 
-const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchTaskExecLogList(searchParams.value),
     transform: response => defaultTransform(response),
@@ -69,10 +69,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 48
       },
       {
-        type: 'index',
+        key: 'index',
         title: $t('common.index'),
         align: 'center',
-        width: 64
+        width: 64,
+        render: (_row: TaskExecLog, index: number) => index + 1
       },
       {
         title: '任务名称',
@@ -91,7 +92,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             label: row.execStatus,
             type: 'default'
           };
-          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
+          return h(NTag, { type: config.type as TagProps['type'], size: 'small' }, () => config.label);
         }
       },
       {
@@ -139,7 +140,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 100,
         render: (row: TaskExecLog) => {
-          const btns = [];
+          const btns: VNode[] = [];
           if (hasAuth('monitor:scheduler:log:view')) {
             btns.push(
               h(ButtonIcon, {
@@ -168,6 +169,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
     ]
   });
 
+// useNaivePaginatedTable 不返回 checkedRowKeys，选择态由页面自持并通过 v-model 绑定表格
+const checkedRowKeys = ref<Array<string | number>>([]);
+
 const detailVisible = ref(false);
 const logDetail = ref<TaskExecLog | null>(null);
 
@@ -178,8 +182,8 @@ const drawerWidth = computed(() => `${Math.round(window.innerWidth * 0.8)}px`);
 
 async function viewLogDetail(logId: string) {
   try {
-    const data = await fetchTaskExecLogDetail(logId);
-    logDetail.value = data;
+    const { data: detail } = await fetchTaskExecLogDetail(logId);
+    if (detail) logDetail.value = detail;
     detailVisible.value = true;
   } catch {
     message.error('加载日志详情失败');
@@ -325,7 +329,7 @@ function handleExport() {
         :loading="loading"
         :pagination="mobilePagination"
         :remote="true"
-        :row-key="(row: TaskExecLog) => row.logId"
+        :row-key="(row: TaskExecLog) => row.logId ?? ''"
         :scroll-x="scrollX"
         class="sm:h-full"
       />
@@ -341,7 +345,7 @@ function handleExport() {
             </NDescriptionsItem>
             <NDescriptionsItem label="执行状态">
               <NTag
-                :type="(EXEC_STATUS_OPTIONS[logDetail.execStatus as ExecStatus]?.type as NTagType) || 'default'"
+                :type="(EXEC_STATUS_OPTIONS[logDetail.execStatus as ExecStatus]?.type as TagProps['type']) || 'default'"
                 size="small"
               >
                 {{ EXEC_STATUS_OPTIONS[logDetail.execStatus as ExecStatus]?.label || logDetail.execStatus }}

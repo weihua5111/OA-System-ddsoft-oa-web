@@ -5,6 +5,7 @@
  * 返回形状与契约一致：分页 { rows, total, pageNum, pageSize }；口径对齐超大型中央企业 GRC 台账。
  */
 import { reactive } from 'vue';
+import dayjs from 'dayjs';
 import type { PageData } from '../../types';
 
 // ---------------- 通用枚举 ----------------
@@ -1238,7 +1239,7 @@ export function mergeDecision(id: string, decision: MergeSuggestion, reason: str
   } else {
     m.status = 'DECIDED';
   }
-  m.updatedAt = '2026-12-25';
+  m.updatedAt = dayjs().format('YYYY-MM-DD');
 }
 
 // ---------------- GRC 协同 ----------------
@@ -1314,7 +1315,7 @@ export function maturityEvaluate(): MaturityDimension[] {
   grcArchMainState.maturity.forEach(d => {
     const boost = d.score < 70 ? 2 : 1;
     d.score = Math.min(100, d.score + boost);
-    d.level = Math.max(1, Math.min(5, Math.round(d.score / 20)) as MaturityLevel);
+    d.level = Math.max(1, Math.min(5, Math.round(d.score / 20))) as MaturityLevel;
     const last = d.trend[d.trend.length - 1];
     if (last) last.score = d.score;
   });
@@ -1411,7 +1412,7 @@ export function reportGenerate(cmd: { name: string; period: string }): string {
     period: cmd.period || '2026 年下期',
     score: base,
     status: 'DRAFT',
-    generatedAt: '2026-12-25 09:00',
+    generatedAt: dayjs().format('YYYY-MM-DD HH:mm'),
     domainScores: { governance: base, risk: base, control: base, compliance: base, audit: base },
     summary: '新报告已生成，五域评分依据本期风险、控制、合规与审计数据归集后更新。'
   };

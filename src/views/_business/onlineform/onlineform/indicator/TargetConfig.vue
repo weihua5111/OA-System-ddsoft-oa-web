@@ -32,12 +32,21 @@ import {
 import type { FormItemRule } from 'naive-ui';
 import {
   type IndicatorConfigRequest,
-  type IndicatorItem,
   configIndicator,
   fetchIndicatorDetail,
   toggleIndicatorFollow
 } from '@/service/api/onlineform/indicator';
+import type { FormDesign } from '@/service/api/onlineform/types';
 import { $t } from '@/locales';
+
+/** 指标详情在通用 FormDesign 之外还承载的配置字段（服务层类型未声明，本地交叉补全） */
+type TargetDetail = FormDesign & {
+  description?: string;
+  personResponsibleName?: string;
+  responsibleDepartmentName?: string;
+  startSwitch?: number | boolean;
+  ifFollowWithInterest?: boolean | number;
+};
 
 defineOptions({
   name: 'TargetConfig'
@@ -58,8 +67,8 @@ const indicatorId = computed(() => Number(route.query.id) || 0);
 const isEditMode = computed(() => Boolean(route.query.id));
 const isConfigMode = computed(() => route.query.mode === 'config');
 
-// 指标详情
-const indicatorDetail = ref<Partial<IndicatorItem>>({});
+// 指标详情（当前仅作缓存，未在模板渲染；用宽松记录类型承接服务层载荷）
+const indicatorDetail = ref<Record<string, unknown>>({});
 
 // 关注状态
 const isFollowed = ref(false);
@@ -124,14 +133,16 @@ async function fetchDetail() {
   loading.value = true;
   try {
     const res = await fetchIndicatorDetail(indicatorId.value);
-    if (res?.data) {
-      indicatorDetail.value = res.data;
-      basicForm.formName = res.data.formName || '';
-      basicForm.description = res.data.description || '';
-      basicForm.personResponsible = res.data.personResponsibleName || '';
-      basicForm.responsibleDepartment = res.data.responsibleDepartmentName || '';
-      startSwitch.value = res.data.startSwitch === 1;
-      isFollowed.value = res.data.ifFollowWithInterest || false;
+    // 服务层泛型声明载荷为 { data: FormDesign }，flat 响应需再取一层 data
+    const detail = res?.data?.data as TargetDetail | undefined;
+    if (detail) {
+      indicatorDetail.value = detail;
+      basicForm.formName = detail.formName || '';
+      basicForm.description = detail.description || '';
+      basicForm.personResponsible = detail.personResponsibleName || '';
+      basicForm.responsibleDepartment = detail.responsibleDepartmentName || '';
+      startSwitch.value = detail.startSwitch === 1 || detail.startSwitch === true;
+      isFollowed.value = Boolean(detail.ifFollowWithInterest);
     }
   } catch {
     message.error('获取指标详情失败');
@@ -180,9 +191,10 @@ async function handleToggleFollow() {
   followLoading.value = true;
   try {
     const res = await toggleIndicatorFollow(indicatorId.value);
-    if (res?.data !== undefined) {
-      isFollowed.value = res.data;
-      message.success(res.data ? '关注成功' : '取消关注');
+    const followed = res?.data?.data;
+    if (followed !== undefined) {
+      isFollowed.value = followed;
+      message.success(followed ? '关注成功' : '取消关注');
     }
   } catch {
     message.error('操作失败');

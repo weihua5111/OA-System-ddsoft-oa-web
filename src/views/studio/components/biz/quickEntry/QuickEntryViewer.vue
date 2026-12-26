@@ -24,6 +24,8 @@ interface QuickApp {
 
 interface QuickEntryConfig {
   title?: string;
+  /** 是否显示内置标题栏（默认 true），与全局 BusinessComponentConfig 契约对齐 */
+  showBuiltinTitle?: boolean;
   showMore?: boolean;
   moreUrl?: string;
   /**
@@ -61,11 +63,7 @@ const pageSize = computed(() => resolveBizValue(props.config, 'pageSize', { mock
 const list = computed(() => {
   // 20261013-chenweihua：原写法 `custom.length ? custom : defaultApps` 把
   // 「明确配置了空数组」当成「没配」⇒ 用户清空列表后看到的还是 8 条写死数据。
-  return resolveBizList<{ id: string; name: string; icon: string; color: string; url: string }>(
-    props.config,
-    'appList',
-    { mock: defaultApps }
-  );
+  return resolveBizList<QuickApp>(props.config, 'appList', { mock: defaultApps });
 });
 const pagedCount = computed(() => Math.max(1, Math.ceil(list.value.length / pageSize.value)));
 const pagedApps = computed(() => {

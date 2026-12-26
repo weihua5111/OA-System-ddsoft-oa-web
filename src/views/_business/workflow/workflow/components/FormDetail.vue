@@ -608,7 +608,6 @@ watch(
       v-model:show="showPdfModalFlag"
       preset="card"
       style="width: 1590px; max-width: 98vw; padding: 0"
-      :footer="null"
       :on-close="() => onCancel(0)"
     >
       <div

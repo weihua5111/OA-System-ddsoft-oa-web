@@ -29,6 +29,7 @@ import {
   NImage,
   NImageGroup,
   NInput,
+  NInputNumber,
   NModal,
   NNumberAnimation,
   NPopconfirm,
@@ -275,6 +276,8 @@ const applyDrawerTitle = ref('用印申请');
 /** 拒绝弹窗 */
 const rejectModalVisible = ref(false);
 const rejectComment = ref('');
+/** 待驳回的申请（弹窗 positive-click 不回传行数据，需在打开时暂存） */
+const pendingRejectApply = ref<StampApply | null>(null);
 
 /** 印章详情抽屉 */
 const stampDetailVisible = ref(false);
@@ -634,18 +637,22 @@ function handleApproveApply(apply: StampApply) {
 
 /** 打开拒绝弹窗 */
 function openRejectModal(apply: StampApply) {
+  pendingRejectApply.value = apply;
   rejectComment.value = '';
   rejectModalVisible.value = true;
 }
 
-/** 确认拒绝 */
-function confirmRejectApply(apply: StampApply) {
+/** 确认拒绝（NModal positive-click 无参数，从暂存引用取当前申请） */
+function confirmRejectApply() {
+  const apply = pendingRejectApply.value;
+  if (!apply) return;
   if (!rejectComment.value.trim()) {
     message.error('请填写驳回原因');
     return;
   }
   emit('reject-apply', apply, rejectComment.value);
   rejectModalVisible.value = false;
+  pendingRejectApply.value = null;
   message.success('申请已驳回');
 }
 
@@ -1084,12 +1091,12 @@ function exportAllRecords() {
           <NGrid :cols="2" :x-gap="16">
             <NGi>
               <NFormItem label="文件份数" path="fileCount">
-                <NInput v-model:value="applyFormData.fileCount" type="number" placeholder="文件数量" :min="1" />
+                <NInputNumber v-model:value="applyFormData.fileCount" placeholder="文件数量" :min="1" style="width: 100%" />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem label="打印份数" path="copyCount">
-                <NInput v-model:value="applyFormData.copyCount" type="number" placeholder="打印数量" :min="1" />
+                <NInputNumber v-model:value="applyFormData.copyCount" placeholder="打印数量" :min="1" style="width: 100%" />
               </NFormItem>
             </NGi>
           </NGrid>

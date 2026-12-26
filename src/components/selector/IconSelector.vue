@@ -57,10 +57,19 @@ interface IconQueryParams {
   keyword?: string;
 }
 
-interface Props {
-  visible: boolean;
-  limit?: number;
-  zIndex?: number;
+/**
+ * 旧版全局 ajax 客户端（由运行时外部脚本注入 window.$httpajax），
+ * 全仓无类型声明且仅此组件使用，按实际调用面补最小本地类型。
+ */
+interface HttpAjaxResponse<T = unknown> {
+  code: number;
+  data: T;
+  [key: string]: unknown;
+}
+
+interface HttpAjax {
+  get<T = unknown>(url: string, config?: unknown): Promise<HttpAjaxResponse<T>>;
+  post<T = unknown>(url: string, data?: unknown, config?: unknown): Promise<HttpAjaxResponse<T>>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -74,6 +83,29 @@ const emit = defineEmits<{
   (e: 'confirm', value: IconItem): void;
   (e: 'cancel'): void;
 }>();
+
+function getHttpAjax(): HttpAjax {
+  return (window as unknown as { $httpajax: HttpAjax }).$httpajax;
+}
+
+/** 上传成功后 naive UploadFileInfo 上挂载的服务端响应（运行时存在，类型未声明） */
+type UploadedFileWithResponse = UploadFileInfo & {
+  response?: { data?: { relativeUrl?: string; name?: string } };
+};
+
+interface Props {
+  visible: boolean;
+  limit?: number;
+  zIndex?: number;
+}
+
+/**
+ * 历史代码向 h 传了第 4 个参数（Vue h 仅接收 1-3 参，第 4 参运行时被忽略）。
+ * 仅放宽静态签名以保留原调用结构与运行时事实，不重构调用；用 rest 元组避免 max-params。
+ */
+const hWithLegacyFourthArg = h as unknown as (
+  ...args: [type: Parameters<typeof h>[0], props?: Parameters<typeof h>[1], children?: unknown, legacyChild?: unknown]
+) => ReturnType<typeof h>;
 
 const message = useMessage();
 
@@ -120,9 +152,9 @@ function handleSearchInput() {
 
 async function loadIconTypes() {
   try {
-    const res = await window.$httpajax.get('/api/admin/api/dict/getSubclassListValue?value=icon_selector');
+    const res = await getHttpAjax().get('/api/admin/api/dict/getSubclassListValue?value=icon_selector');
     if (res.code === 0 && res.data) {
-      iconTypes.value = res.data.map((item: RawIconTypeItem) => ({
+      iconTypes.value = (res.data as RawIconTypeItem[]).map((item: RawIconTypeItem) => ({
         label: item.name || '',
         value: item.value || ''
       }));
@@ -166,15 +198,15 @@ async function loadIcons() {
       params.keyword = searchKeyword.value;
     }
 
-    const res = await window.$httpajax.post(url, params);
+    const res = await getHttpAjax().post(url, params);
 
     if (res.code === 0 && res.data) {
-      const icons = res.data
+      const icons = (res.data as RawIconItem[])
         .filter((item: RawIconItem) => item.image != null && item.image !== '')
         .map((item: RawIconItem & { id?: string | number; name?: string; type?: string }) => ({
           ...item,
           selected: false
-        }));
+        })) as IconItem[];
 
       if (category === 'my') {
         myIcons.value = icons;
@@ -218,8 +250,8 @@ function generateMockIcons(): IconItem[] {
 
 async function getUserId(): Promise<string> {
   try {
-    const userInfo = await window.$httpajax.get('/api/admin/user/getInfo');
-    return userInfo?.data?.userId || '';
+    const userInfo = await getHttpAjax().get('/api/admin/user/getInfo');
+    return (userInfo?.data as { userId?: string } | undefined)?.userId || '';
   } catch {
     return '';
   }
@@ -268,12 +300,12 @@ async function toggleFavorite() {
 
   try {
     if (iconForm.collection) {
-      await window.$httpajax.post('/api/admin/icon/addColletion', {
+      await getHttpAjax().post('/api/admin/icon/addColletion', {
         iconId: currentIcon.value.id
       });
       message.success('添加收藏成功');
     } else {
-      await window.$httpajax.post('/api/admin/icon/delColletion', {
+      await getHttpAjax().post('/api/admin/icon/delColletion', {
         iconId: currentIcon.value.id
       });
       message.success('取消收藏成功');
@@ -332,9 +364,10 @@ async function saveUploadedIcons() {
     const names: string[] = [];
 
     fileList.value.forEach(file => {
-      if (file.response?.data?.relativeUrl) {
-        urls.push(file.response.data.relativeUrl);
-        names.push(file.response.data.name.split('.')[0]);
+      const response = (file as UploadedFileWithResponse).response;
+      if (response?.data?.relativeUrl) {
+        urls.push(response.data.relativeUrl);
+        names.push(response.data.name!.split('.')[0]);
       }
     });
 
@@ -343,7 +376,7 @@ async function saveUploadedIcons() {
       return;
     }
 
-    await window.$httpajax.post('/api/admin/icon/save', {
+    await getHttpAjax().post('/api/admin/icon/save', {
       type: iconForm.type,
       color: iconForm.color,
       length: iconForm.length,
@@ -462,7 +495,7 @@ function renderPreviewPanel() {
   ];
   if (currentIcon.value) {
     children.push(
-      h(
+      hWithLegacyFourthArg(
         NTooltip,
         null,
         {

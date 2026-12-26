@@ -4,12 +4,30 @@
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { SodPair, SodRule, SodRuleCmd, SodRuleDetail } from '../types/process-sod';
 
 const router = useRouter();
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 
 const LEVEL_OPTIONS = [
   { value: 'HIGH', label: '高' },
@@ -207,6 +225,22 @@ async function submit(): Promise<void> {
     toastError('请至少配置一条互斥对');
     return;
   }
+  for (let i = 0; i < modal.pairs.length; i += 1) {
+    const p = modal.pairs[i];
+    if (p.pairType === 'ROLE') {
+      if (!p.roleA.trim() || !p.roleB.trim()) {
+        toastError(`第 ${i + 1} 条岗位互斥对必须填写岗位 A 与岗位 B`);
+        return;
+      }
+      if (p.roleA.trim() === p.roleB.trim()) {
+        toastError(`第 ${i + 1} 条互斥对的两个岗位不能相同`);
+        return;
+      }
+    } else if (!p.privA.trim() || !p.privB.trim()) {
+      toastError(`第 ${i + 1} 条权限互斥对必须填写权限 A 与权限 B`);
+      return;
+    }
+  }
   const cmd: SodRuleCmd = {
     code: f.code.trim(),
     name: f.name.trim(),
@@ -284,6 +318,56 @@ async function runScan(): Promise<void> {
 }
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+
+/** 按当前筛选条件导出全量规则台账 CSV（含互斥对） */
+async function exportRules(): Promise<void> {
+  try {
+    const page = await processSodApi.sod.rulePage({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      riskLevel: query.riskLevel || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无规则可导出');
+      return;
+    }
+    const header = ['规则编码', '规则名称', '类型', '风险等级', '允许豁免', '状态', '互斥对', '规则说明'];
+    const lines = await Promise.all(
+      list.map(async r => {
+        let pairs: SodPair[] = [];
+        try {
+          const d = await processSodApi.sod.ruleDetail(r.id);
+          pairs = d.pairs || [];
+        } catch {
+          pairs = [];
+        }
+        return [
+          r.code,
+          r.name,
+          TYPE_MAP[r.ruleType] || r.ruleType,
+          LEVEL_MAP[r.riskLevel] || r.riskLevel,
+          Number(r.allowWaive) === 1 ? '允许' : '不允许',
+          STATUS_MAP[r.status] || r.status,
+          pairs.map(pairLabel).join('；'),
+          r.description || ''
+        ]
+          .map(csvCell)
+          .join(',');
+      })
+    );
+    downloadBlob(
+      `SoD规则台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 条规则（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 const columns = [
   { title: '规则编码', key: 'code', width: 120, render: (r: SodRule) => h('span', { class: 'mono' }, r.code) },
@@ -383,6 +467,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportRules">导出规则（CSV）</NButton>
       <NButton size="small" :loading="scanning" type="warning" @click="runScan">立即扫描</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增规则</NButton>
     </template>

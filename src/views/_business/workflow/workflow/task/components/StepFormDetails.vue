@@ -11,6 +11,7 @@ import '../../styles/flow-module.scss';
 import { fetchGetFlowLogList, fetchOpinionList } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
 // 20261110-chenweihua：PDF 内嵌显示统一走 NativePdfView（浏览器自带阅读器 + blob 承载）。
 // 自己写 iframe 嵌 /api/xxx.pdf 会被后端响应头 X-Frame-Options: DENY 判为拒绝嵌入 → 白屏。

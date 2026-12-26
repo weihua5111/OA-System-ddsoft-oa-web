@@ -3,13 +3,27 @@
 // 6 个 Tab：培训 / 咨询与举报 / 第三方与境外 / 考核与汇报 / 体系评价与 CAPA / 评审与文化。
 // 举报工单仅显示去标识编号 W-2027-xxxx，任何位置不出现举报人姓名 / 联系方式。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import RiskBar from '../components/RiskBar.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { thirdpartyApprove } from '../demo/ext/cm2-core';
 import type {
   Appraise,
   Consult,
@@ -22,6 +36,18 @@ import type {
 } from '../demo/ext/cm2-core';
 
 defineOptions({ name: 'Cm2Operation' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -42,6 +68,61 @@ const reviewMeeting = ref<{
   actions: ReviewAction[];
 }>({ inputs: [], outputs: [], actions: [] });
 const culturePlan = ref('');
+
+/** 导出合规运行台账（Markdown，多板块，数据全部来自当前已加载数据集） */
+function exportOperationLedger(): void {
+  const lines: string[] = [];
+  lines.push('# 合规运行管理台账');
+  lines.push('');
+  lines.push(`导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}`);
+  lines.push('');
+  lines.push('## 一、培训计划');
+  lines.push('| 课程 | 分层 | 形式 | 必修 | 计划日期 |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  trainPlans.value.forEach(p =>
+    lines.push(`| ${p.name} | ${p.layer} | ${p.form} | ${p.required ? '必修' : '选修'} | ${p.date} |`)
+  );
+  lines.push('');
+  lines.push('## 二、培训记录');
+  lines.push('| 课程 | 受众 | 参训 | 通过率 |');
+  lines.push('| --- | --- | --- | --- |');
+  trainRecords.value.forEach(r =>
+    lines.push(`| ${r.topic} | ${r.audience} | ${r.attend}/${r.total} | ${r.passRate}% |`)
+  );
+  lines.push('');
+  lines.push('## 三、合规咨询');
+  lines.push('| 编号 | 事项 | 紧急度 | 状态 | 提交时间 | 答复 |');
+  lines.push('| --- | --- | --- | --- | --- | --- |');
+  consults.value.forEach(c =>
+    lines.push(`| ${c.no} | ${c.topic} | ${c.urgency} | ${c.status} | ${c.submitAt} | ${c.reply || '待答复'} |`)
+  );
+  lines.push('');
+  lines.push('## 四、第三方准入');
+  lines.push('| 名称 | 类型 | 国别 | 风险 | 尽调 | 承诺函 | 审批 | 缺项 |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+  thirdparties.value.forEach(t =>
+    lines.push(
+      `| ${t.name} | ${t.type} | ${t.country} | ${t.riskLevel} | ${t.ddStatus} | ${t.promiseSigned ? '已签' : '未签'} | ${t.approved ? `已批准(${t.approvedAt || ''})` : '未审批'} | ${t.missing.join('、') || '无'} |`
+    )
+  );
+  lines.push('');
+  lines.push('## 五、CAPA 闭环');
+  lines.push('| 问题 | 纠正措施 | 状态 | 验证结果 | 重开次数 |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  capas.value.forEach(c =>
+    lines.push(`| ${c.problem} | ${c.corrective} | ${c.status} | ${c.verifyResult || '待验证'} | ${c.reopenCount} |`)
+  );
+  lines.push('');
+  lines.push('## 六、境外项目');
+  abroadProjects.value.forEach(p => lines.push(`- ${p.name}（${p.country}）：${p.reviewStatus}`));
+  lines.push('');
+  downloadBlob(
+    `合规运行管理台账-${dayjs().format('YYYYMMDD-HHmm')}.md`,
+    `\uFEFF${lines.join('\n')}`,
+    'text/markdown;charset=utf-8'
+  );
+  toastOk('合规运行台账 Markdown 已开始下载');
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -101,9 +182,13 @@ function openConsult(c: Consult): void {
 
 async function saveReply(): Promise<void> {
   if (!consultDrawer.item) return;
+  if (!consultDrawer.reply.trim()) {
+    toastError('请填写答复内容后再提交');
+    return;
+  }
   try {
-    await cm2CoreApi.operation.consultReply(consultDrawer.item.id, consultDrawer.reply);
-    toastOk('答复已提交');
+    await cm2CoreApi.operation.consultReply(consultDrawer.item.id, consultDrawer.reply.trim());
+    toastOk('答复已提交并同步咨询工单');
     consultDrawer.show = false;
     await load();
   } catch (e) {
@@ -141,12 +226,15 @@ function riskTone(r: Thirdparty['riskLevel']): 'red' | 'yellow' | 'green' {
   return RISK_TONE_MAP[r];
 }
 
-function approveThirdparty(t: Thirdparty): void {
-  if (t.missing.length) {
-    toastError(`阻断：${t.name} 缺少 ${t.missing.join('、')}`);
-    return;
+async function approveThirdparty(t: Thirdparty): Promise<void> {
+  try {
+    const updated = thirdpartyApprove(t.id);
+    const idx = thirdparties.value.findIndex(x => x.id === t.id);
+    if (idx >= 0) thirdparties.value[idx] = { ...updated };
+    toastOk(`${t.name} 准入审批通过（${updated.approvedAt}，审批人：${updated.approvedBy}）`);
+  } catch (e) {
+    toastError(e);
   }
-  toastOk(`${t.name} 准入审批通过`);
 }
 
 // ---------------- CAPA ----------------
@@ -336,11 +424,38 @@ const thirdpartyColumns = [
       )
   },
   {
+    title: '准入审批',
+    key: 'approved',
+    width: 150,
+    render: (r: Thirdparty) =>
+      r.approved
+        ? h('span', { class: 'sub' }, `已批准 ${r.approvedAt || ''}`)
+        : h(LightTag, { tone: 'yellow', text: '待审批' })
+  },
+  {
     title: '操作',
     key: 'ops',
-    width: 90,
-    render: (r: Thirdparty) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => approveThirdparty(r) }, () => '审批')
+    width: 100,
+    render: (r: Thirdparty) => {
+      if (r.approved) {
+        return h(NButton, { text: true, size: 'tiny', disabled: true }, () => '已审批');
+      }
+      const blocked = r.missing.length > 0 || !r.promiseSigned;
+      return h(
+        NPopconfirm,
+        {
+          onPositiveClick: () => approveThirdparty(r),
+          disabled: blocked
+        },
+        {
+          trigger: () =>
+            h(NButton, { text: true, type: blocked ? 'default' : 'primary', size: 'tiny', disabled: blocked }, () =>
+              blocked ? '条件未齐' : '审批通过'
+            ),
+          default: () => `确认批准「${r.name}」准入？审批将写入留痕（审批人/时间）。`
+        }
+      );
+    }
   }
 ];
 
@@ -375,11 +490,25 @@ const capaColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 170,
     render: (r: Cpa) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { size: 'tiny', onClick: () => verifyCapa(r, true) }, () => '有效'),
-        h(NButton, { size: 'tiny', type: 'warning', onClick: () => verifyCapa(r, false) }, () => '无效')
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => verifyCapa(r, true) },
+          {
+            trigger: () => h(NButton, { size: 'tiny', type: 'primary' }, () => '验证有效'),
+            default: () => `确认「${r.problem}」整改措施验证有效并关闭 CAPA？`
+          }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => verifyCapa(r, false) },
+          {
+            trigger: () => h(NButton, { size: 'tiny', type: 'warning' }, () => '验证无效'),
+            default: () => `确认验证无效？该 CAPA 将退回重开并累计重开次数。`
+          }
+        )
       ])
   }
 ];
@@ -398,7 +527,10 @@ const actionColumns = [
 
 <template>
   <AuditPage title="合规运行管理" desc="培训、咨询举报、第三方、考核、体系评价、CAPA 与评审文化">
-    <template #actions><NButton size="small" :loading="loading" @click="load">刷新</NButton></template>
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportOperationLedger">导出台账（Markdown）</NButton>
+    </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
@@ -497,7 +629,8 @@ const actionColumns = [
             </NDataTable>
           </PanelCard>
           <PanelCard title="境外项目">
-            <div class="proj-grid">
+            <NEmpty v-if="!abroadProjects.length" description="暂无境外项目" size="small" />
+            <div v-else class="proj-grid">
               <div v-for="p in abroadProjects" :key="p.id" class="proj-card">
                 <div class="proj-name">{{ p.name }}</div>
                 <div class="proj-meta">{{ p.country }}</div>
@@ -541,6 +674,7 @@ const actionColumns = [
         <!-- 体系评价与 CAPA -->
         <NTabPane name="capa" tab="体系评价与 CAPA">
           <PanelCard title="ISO 19600 要素评分" :extra="`均分 ${evalAvg} 分`">
+            <NEmpty v-if="!evalElements.length" description="暂无要素评分" size="small" />
             <div v-for="e in evalElements" :key="e.code" class="eval-row">
               <div class="eval-head">
                 <span class="eval-code mono">{{ e.code }}</span>
@@ -580,7 +714,8 @@ const actionColumns = [
             </NDataTable>
           </PanelCard>
           <PanelCard title="合规文化计划">
-            <p class="culture-text">{{ culturePlan }}</p>
+            <NEmpty v-if="!culturePlan" description="暂无文化建设计划" size="small" />
+            <p v-else class="culture-text">{{ culturePlan }}</p>
           </PanelCard>
         </NTabPane>
       </NTabs>
@@ -603,7 +738,12 @@ const actionColumns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="consultDrawer.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="saveReply">提交答复</NButton>
+            <NPopconfirm @positive-click="saveReply">
+              <template #trigger>
+                <NButton size="small" type="primary">提交答复</NButton>
+              </template>
+              确认提交该咨询答复？提交后工单状态将变更为「已答复」。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>

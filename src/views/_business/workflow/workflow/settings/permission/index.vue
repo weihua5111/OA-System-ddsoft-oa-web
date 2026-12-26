@@ -14,6 +14,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import Icon from '@/components/common/Icon.vue';
+import { $t } from '@/locales';
 // 20261102-性能修复：这里只用类型，改成显式 `import type`（原来是在花括号里逐个标 type）。
 // 显式 type 导入一定被 esbuild 整条删除；而「全部 specifier 都是 inline type」能否被擦除依赖编译器推断，
 // 一旦推断口径变化，这个桶文件就会把 6 个选择器组件（含 element-plus 依赖）拖进本抽屉的运行时请求里。
@@ -84,13 +85,13 @@ async function loadData() {
   const currentAuthType = authTypes[Number.parseInt(activeKey.value) - 1] || 'start';
 
   try {
+    // flat request 的泛型即业务 data 类型（信封为 { data, error, response }），
+    // 不再额外包一层 data
     const res = await request<{
-      data?: {
-        userList?: any[];
-        deptList?: any[];
-        postList?: any[];
-        roleList?: any[];
-      };
+      userList?: any[];
+      deptList?: any[];
+      postList?: any[];
+      roleList?: any[];
     }>({
       url: '/workflow/authority/matrix',
       method: 'get',
@@ -223,8 +224,11 @@ async function closeUserTag(item: { id: string | number; name: string }) {
 
 // 部门权限操作
 function handleDeptAddClick() {
-  // 传递已选部门用于回显
-  emit('open-dept-selector', [...deptList.value]);
+  // 传递已选部门用于回显。
+  // 注意：当前 emit 契约声明为单个 DeptItem|null，而这里实际发射数组（父级 definition/index.vue
+  // 的 openDeptSelector 也按单值接收，存在跨分区契约错配，需主控统一联调）。
+  // 本分区仅做类型边界断言，保持运行时发射内容不变。
+  emit('open-dept-selector', [...deptList.value] as unknown as DeptItem);
 }
 
 async function handleDeptConfirm(dept: DeptItem) {

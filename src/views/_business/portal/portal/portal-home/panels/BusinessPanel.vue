@@ -11,6 +11,7 @@
 /* eslint-disable vue/no-unused-properties */
 import { h, onMounted, ref } from 'vue';
 import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { EllipsisHorizontalOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -82,8 +83,29 @@ const stats = ref({
 });
 
 // 表格列
-const columns = [
-  { title: '标题', key: 'name', ellipsis: { tooltip: true } },
+interface BusinessRow {
+  id: string;
+  name: string;
+  userName: string;
+  curStep: string;
+  abstractInfo: string;
+  urgency?: string;
+}
+
+const columns: DataTableColumns<BusinessRow> = [
+  {
+    title: '标题',
+    key: 'name',
+    ellipsis: { tooltip: true },
+    // 原模板 #name 插槽未在列上声明 slot，NDataTable 不会渲染；改为 render 以恢复紧急度标签+标题
+    render: row =>
+      h('div', { class: 'cell-name' }, [
+        row.urgency === '紧急'
+          ? h(NTag, { type: 'error', size: 'small' }, { default: () => '紧急' })
+          : h(NTag, { type: 'info', size: 'small' }, { default: () => '一般' }),
+        h('span', { class: 'name-text' }, row.name)
+      ])
+  },
   { title: '发起人', key: 'userName', width: 100 },
   { title: '当前步骤', key: 'curStep', width: 150, ellipsis: { tooltip: true } },
   { title: '摘要', key: 'abstractInfo', ellipsis: { tooltip: true } }
@@ -181,17 +203,9 @@ onMounted(() => {
           :loading="loading"
           :bordered="false"
           size="small"
-          :row-key="(row: any) => row.id"
+          :row-key="(row: BusinessRow) => row.id"
           @row-click="viewDetail"
-        >
-          <template #name="{ row }">
-            <div class="cell-name">
-              <NTag v-if="row.urgency === '紧急'" type="error" size="small">紧急</NTag>
-              <NTag v-else type="info" size="small">一般</NTag>
-              <span class="name-text">{{ row.name }}</span>
-            </div>
-          </template>
-        </NDataTable>
+        />
       </div>
     </div>
   </PanelContainer>

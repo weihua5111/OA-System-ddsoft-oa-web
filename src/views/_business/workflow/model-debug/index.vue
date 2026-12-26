@@ -85,7 +85,7 @@ const versionColumns: DataTableColumns<ModelVersion> = [
     key: 'status',
     width: 100,
     render: row => {
-      const typeMap: Record<string, 'success' | 'warning' | 'error'> = {
+      const typeMap: Record<string, 'success' | 'warning' | 'error' | 'default'> = {
         active: 'success',
         inactive: 'default',
         deprecated: 'error'

@@ -20,8 +20,27 @@
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NProgress, NSpin, NTag } from 'naive-ui';
 import { ArrowForwardOutline, CalendarOutline, FolderOutline, TimeOutline } from '@vicons/ionicons5';
-import type { DataCenterStatistics, PendingItem } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/** 数据中心统计视图模型（共享类型缺失，视图内补齐） */
+interface DataCenterStatistics {
+  tasks: { total: number; completed: number; pending: number; overdue: number; completionRate: number };
+  projects: { total: number; inProgress: number; completed: number; delayed: number; completionRate: number };
+  workflows: { total: number; pending: number; processing: number; completed: number };
+  meetings: { total: number; today: number; thisWeek: number; thisMonth: number };
+  checkIn: { total: number; normal: number; late: number; early: number; absent: number };
+  [key: string]: any;
+}
+
+/** 待办事项视图模型（共享类型缺失，视图内补齐） */
+interface PendingItem {
+  id?: string | number;
+  title?: string;
+  [key: string]: any;
+}
+
+/** 旧版统计/待办接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+type LegacyEnvelope<T = any> = { code?: number | string; data?: T | null };
 // Props & Emits
 
 interface Props {
@@ -38,6 +57,15 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'itemClick', item: PendingItem): void;
 }>();
+
+declare const fetchDataCenterStatistics: () => Promise<LegacyEnvelope<Partial<DataCenterStatistics>>>;
+declare const fetchTaskStatistics: () => Promise<LegacyEnvelope<Record<string, number>>>;
+declare const fetchProjectStatistics: () => Promise<LegacyEnvelope<Record<string, number>>>;
+declare const fetchWorkflowStatistics: () => Promise<LegacyEnvelope<Record<string, number>>>;
+declare const fetchMeetingStatistics: () => Promise<LegacyEnvelope<Record<string, number>>>;
+declare const fetchPendingItems: (params: { pageSize: number }) => Promise<
+  LegacyEnvelope<PendingItem[] | { list?: PendingItem[] }>
+>;
 
 // 状态定义
 
@@ -228,7 +256,7 @@ async function loadPendingItems() {
 
     if (res.code === 0 || res.code === '0') {
       const data = res.data;
-      if (data?.list && Array.isArray(data.list)) {
+      if (!Array.isArray(data) && data?.list && Array.isArray(data.list)) {
         pendingItems.value = data.list;
       } else if (Array.isArray(data)) {
         pendingItems.value = data.slice(0, 5);

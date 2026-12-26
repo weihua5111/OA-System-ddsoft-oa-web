@@ -55,7 +55,8 @@ async function loadData() {
       name: searchKeyword.value || undefined
     });
 
-    if (res.code === 0 || res.code === '0') {
+    // 历史后端可能返回字符串 '0'，类型声明为 number；边界断言保留原比较语义
+    if (res.code === 0 || (res.code as unknown as string) === '0') {
       tableData.value = res.data?.records || [];
       pagination.total = res.data?.total || 0;
     }
@@ -177,7 +178,12 @@ defineExpose({ show });
         >
           <ElTableColumn label="选择" width="60" align="center">
             <template #default="scope">
-              <ElRadio v-model="selectedId" :value="scope.row.id" @click.stop @change="handleRadioChange(scope.row)">
+              <ElRadio
+                v-model="selectedId"
+                :value="scope.row.id"
+                @click.stop
+                @change="handleRadioChange(scope.row as FormItem)"
+              >
                 &nbsp;
               </ElRadio>
             </template>

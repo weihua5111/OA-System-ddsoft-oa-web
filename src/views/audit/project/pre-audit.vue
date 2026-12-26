@@ -1,10 +1,23 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-G1-05 审前调查。
 // 调查项（单位基本情况 / 组织架构 / 业务与收入构成 / 财务数据 / 内控现状 / 风险线索 / 信息系统）、
 // 资料来源、调查结论、调查人、完成状态、附件数；新增调查项、标记完成、详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -92,6 +105,10 @@ function openCreate(): void {
 }
 
 async function submit(): Promise<void> {
+  if (!modal.form.inspector.trim()) {
+    toastError('请填写调查人');
+    return;
+  }
   if (!modal.form.conclusion.trim()) {
     toastError('请填写调查结论');
     return;
@@ -116,13 +133,46 @@ function openDetail(i: PreItem): void {
   detail.show = true;
 }
 
-async function complete(i: PreItem): Promise<void> {
+// ---------------- 完成确认（补充结论说明 / 附件数，留痕） ----------------
+
+const completeModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  conclusion: '',
+  conclusionText: '',
+  attachments: 0
+});
+
+function openComplete(i: PreItem): void {
+  completeModal.id = i.id;
+  completeModal.conclusion = i.conclusion;
+  completeModal.conclusionText = i.conclusionText || '';
+  completeModal.attachments = i.attachments || 0;
+  completeModal.show = true;
+}
+
+async function submitComplete(): Promise<void> {
+  if (!completeModal.conclusionText.trim()) {
+    toastError('请填写结论说明后再标记完成');
+    return;
+  }
+  completeModal.saving = true;
   try {
-    await projectApi.preItem.complete(i.id);
-    toastOk('调查项已标记完成');
+    await projectApi.preItem.update(completeModal.id, {
+      conclusion: completeModal.conclusion,
+      conclusionText: completeModal.conclusionText.trim(),
+      attachments: Number(completeModal.attachments) || 0
+    });
+    await projectApi.preItem.complete(completeModal.id);
+    toastOk('调查项已完成，结论与附件数已留痕');
+    completeModal.show = false;
+    detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    completeModal.saving = false;
   }
 }
 
@@ -160,7 +210,7 @@ const preColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情'),
         h(
           NButton,
-          { text: true, type: 'success', size: 'tiny', disabled: i.status === 'DONE', onClick: () => complete(i) },
+          { text: true, type: 'success', size: 'tiny', disabled: i.status === 'DONE', onClick: () => openComplete(i) },
           () => '标记完成'
         )
       ])
@@ -205,7 +255,11 @@ const preColumns = [
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目" size="small">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目" size="small">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -303,12 +357,76 @@ const preColumns = [
           <label>结论说明</label>
           <p>{{ detail.item.conclusionText || '-' }}</p>
         </div>
+        <div class="m-foot">
+          <NButton size="small" @click="detail.show = false">关闭</NButton>
+          <NButton
+            size="small"
+            type="success"
+            :disabled="detail.item.status === 'DONE'"
+            @click="openComplete(detail.item)"
+          >
+            {{ detail.item.status === 'DONE' ? '已完成' : '补充结论并完成' }}
+          </NButton>
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 完成确认 -->
+    <NModal v-model:show="completeModal.show" preset="card" title="完成审前调查项" style="width: 520px">
+      <div class="form">
+        <div class="f-row span2">
+          <label>调查结论</label>
+          <NInput v-model:value="completeModal.conclusion" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            结论说明
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="completeModal.conclusionText"
+            type="textarea"
+            size="small"
+            :rows="4"
+            placeholder="填写调查过程、发现与结论依据，完成后留痕"
+          />
+        </div>
+        <div class="f-row">
+          <label>附件数</label>
+          <NInputNumber
+            v-model:value="completeModal.attachments"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 160px"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="completeModal.show = false">取消</NButton>
+          <NButton size="small" type="success" :loading="completeModal.saving" @click="submitComplete">
+            确认完成
+          </NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

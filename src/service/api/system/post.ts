@@ -1,8 +1,9 @@
 import { request } from '@/service/request';
+import type { Post, PostList, PostOperateParams, PostSearchParams } from './types';
 
 /** 获取岗位信息列表 */
-export function fetchGetPostList(params?: Api.System.PostSearchParams) {
-  return request<Api.System.PostList>({
+export function fetchGetPostList(params?: PostSearchParams) {
+  return request<PostList>({
     url: '/system/post/list',
     method: 'get',
     params
@@ -10,7 +11,7 @@ export function fetchGetPostList(params?: Api.System.PostSearchParams) {
 }
 
 /** 新增岗位信息 */
-export function fetchCreatePost(data: Api.System.PostOperateParams) {
+export function fetchCreatePost(data: PostOperateParams) {
   return request<boolean>({
     url: '/system/post',
     method: 'post',
@@ -19,7 +20,7 @@ export function fetchCreatePost(data: Api.System.PostOperateParams) {
 }
 
 /** 修改岗位信息 */
-export function fetchUpdatePost(data: Api.System.PostOperateParams) {
+export function fetchUpdatePost(data: PostOperateParams) {
   return request<boolean>({
     url: '/system/post',
     method: 'put',
@@ -37,7 +38,7 @@ export function fetchBatchDeletePost(postIds: CommonType.IdType[]) {
 
 /** 获取岗位选择框列表 */
 export function fetchGetPostSelect(deptId?: CommonType.IdType, postIds?: CommonType.IdType[]) {
-  return request<Api.System.Post[]>({
+  return request<Post[]>({
     url: '/system/post/optionselect',
     method: 'get',
     params: { postIds, deptId }

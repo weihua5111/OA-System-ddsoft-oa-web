@@ -19,7 +19,7 @@ const rows = ref<Whistle[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, pending: 0, investigating: 0, filed: 0 });
 
-const query = reactive<WhistleQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<WhistleQuery & { keyword: string; pageNum: number; pageSize: number }>({
   channel: undefined,
   status: undefined,
   keyword: '',
@@ -140,6 +140,10 @@ function openAccept(row: Whistle): void {
 }
 
 async function submitAccept(): Promise<void> {
+  if (!acceptModal.dept.trim()) {
+    toastError('请填写承办部门 / 联络人');
+    return;
+  }
   acceptModal.saving = true;
   try {
     await complianceOpsApi.whistle.accept(acceptModal.currentId, acceptModal.dept);
@@ -186,6 +190,10 @@ function openTransfer(row: Whistle): void {
 }
 
 async function submitTransfer(): Promise<void> {
+  if (!transferModal.summary.trim()) {
+    toastError('请填写转案摘要');
+    return;
+  }
   transferModal.saving = true;
   try {
     const caseCode = await complianceOpsApi.whistle.transfer(transferModal.currentId, transferModal.summary);
@@ -328,6 +336,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="举报线索清单">
         <NDataTable
@@ -482,6 +491,13 @@ const columns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

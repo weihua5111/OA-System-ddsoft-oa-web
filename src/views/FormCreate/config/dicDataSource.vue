@@ -1,10 +1,28 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { commonApi } from '@/service/api/common';
-import { toZhDigit } from '@/utils/common';
+import { getExcelNameAndSheetList } from '@/service/api/common';
 
 const emit = defineEmits(['ok']);
+
+/**
+ * 旧版 @/utils/common 的 toZhDigit 已缺失，这里按数据来源序号的展示需要补最小实现：
+ * 1..99 转中文数字（如 1→一、10→十、11→十一、20→二十），超出范围回退阿拉伯数字。
+ */
+function toZhDigit(input: number | string): string {
+  const n = Number(input);
+  if (!Number.isFinite(n) || n < 0) return String(input);
+  const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  if (n < 10) return digits[n];
+  if (n === 10) return '十';
+  if (n < 20) return `十${digits[n % 10]}`;
+  if (n < 100) {
+    const tens = Math.floor(n / 10);
+    const ones = n % 10;
+    return `${digits[tens]}十${ones ? digits[ones] : ''}`;
+  }
+  return String(n);
+}
 
 const visible = ref(false);
 const sourceType = ref('excelData');
@@ -167,7 +185,7 @@ function getFilterExcelName(fileId: string, _data: any, atOnce?: boolean) {
   timerGFS = setTimeout(() => {
     _data.sheetList = [];
     if (!['', null, undefined].includes(fileId as any)) {
-      commonApi.getExcelNameAndSheetList(fileId).then((res: any) => {
+      getExcelNameAndSheetList(fileId).then((res: any) => {
         if (res.code == 0) {
           let sheetArr: string[] = [];
           if (Array.isArray(res.data.sheetList) && res.data.sheetList.length > 0) {
@@ -207,7 +225,7 @@ function addDSOption(_option?: any) {
 }
 
 // 给指定数据来源添加筛选条件
-function addFilter(index: number) {
+function addFilter(index: number | string) {
   const data = {
     key: '',
     qeType: '',
@@ -218,17 +236,17 @@ function addFilter(index: number) {
     sheetList: [],
     cell: ''
   };
-  excelDSOptions.value[index].keys.push(data);
+  excelDSOptions.value[Number(index)].keys.push(data);
 }
 
 // 删除excel数据来源
-function delDSOption(index: number) {
-  excelDSOptions.value.splice(index, 1);
+function delDSOption(index: number | string) {
+  excelDSOptions.value.splice(Number(index), 1);
 }
 
 // 删除筛选条件
-function delFilter(index: number, tIndex: number) {
-  excelDSOptions.value[index].keys.splice(tIndex, 1);
+function delFilter(index: number | string, tIndex: number | string) {
+  excelDSOptions.value[Number(index)].keys.splice(Number(tIndex), 1);
 }
 
 // 暴露 edit 方法供外部调用
@@ -438,7 +456,7 @@ defineExpose({
             </ElCollapseItem>
           </template>
         </ElCollapse>
-        <ElButton size="mini" class="es-add-btn" round @click="addDSOption">添加excel数据来源</ElButton>
+        <ElButton :size="'mini' as any" class="es-add-btn" round @click="addDSOption">添加excel数据来源</ElButton>
       </ElTabPane>
     </ElTabs>
   </ElDialog>

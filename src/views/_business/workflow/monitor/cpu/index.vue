@@ -50,7 +50,7 @@ defineOptions({ name: 'WorkflowCpuMonitor' });
 const message = useMessage();
 
 // 计算属性 - 替换模板中的toFixed方法调用
-const systemLoadDisplay = computed(() => systemLoad.value.toFixed(2));
+const systemLoadDisplay = computed(() => cpuStatus.value.systemLoad.toFixed(2));
 const processLoadDisplay = computed(() => `${(cpuStatus.value.processLoad * 100).toFixed(1)}%`);
 
 // 状态

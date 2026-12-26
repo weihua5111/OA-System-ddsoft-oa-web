@@ -276,7 +276,7 @@ defineExpose({
         <!-- 流程列表 -->
         <NSpin :show="dataLoading">
           <NDataTable
-            row-key="id"
+            :row-key="(row: { id?: string | number }) => String(row.id ?? '')"
             :columns="columns"
             :data="loadData"
             :pagination="false"

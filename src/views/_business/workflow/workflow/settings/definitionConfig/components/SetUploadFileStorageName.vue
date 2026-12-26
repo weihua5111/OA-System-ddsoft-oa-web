@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: { name: string; config: TagItem[] }, index: number, dataGroup: string): void;
+  (e: 'ok', value: { name: string; config: TagItem[] }, index: number | string, dataGroup: string): void;
 }>();
 
 defineOptions({ name: 'SetUploadFileStorageName' });
@@ -70,8 +70,8 @@ const curFlowStepFormList = ref<Record<string, any[]>>({});
 // 标签列表
 const attachNameList = ref<TagItem[]>([]);
 
-// 索引和数据组
-const index = ref('');
+// 索引和数据组（add 入参为 number，初始态为 ''，运行时联合）
+const index = ref<number | string>('');
 const dataGroup = ref('');
 const selectChildTableFlag = ref(false);
 const stepFormKey = ref('');

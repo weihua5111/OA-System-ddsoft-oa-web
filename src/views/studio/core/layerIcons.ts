@@ -5,7 +5,11 @@
 
 import type { ComponentType } from '../types';
 
-const LAYER_TYPE_ICONS: Record<ComponentType, string> = {
+/**
+ * 仅登记有专属图标的组件类型；biz-* 等未登记类型由 layerTypeIcon 回退 FALLBACK。
+ * 因此这里是 Partial 映射，而不是要求覆盖整个 ComponentType 联合。
+ */
+const LAYER_TYPE_ICONS: Partial<Record<ComponentType, string>> = {
   rect: 'i-lucide-square',
   ellipse: 'i-lucide-circle',
   line: 'i-lucide-minus',
@@ -83,7 +87,7 @@ export function layerTypeIcon(type: ComponentType | string): string {
   return LAYER_TYPE_ICONS[type as ComponentType] ?? FALLBACK;
 }
 
-/** 单测：登记表覆盖全部 ComponentType */
-export function layerTypeIconEntries(): Readonly<Record<ComponentType, string>> {
+/** 单测：返回已登记的图标映射（未登记类型走 FALLBACK） */
+export function layerTypeIconEntries(): Readonly<Partial<Record<ComponentType, string>>> {
   return LAYER_TYPE_ICONS;
 }

@@ -77,48 +77,48 @@ const columns: DataTableColumns<PaymentRecord> = [
   }
 ];
 
-/** 如果可编辑，添加操作列 */
-const tableColumns = computed(() => {
-  if (props.editable) {
-    return [
-      ...columns,
+/** 操作列单独标注为表格列类型，避免 fixed 被宽化为 string、render row 隐式 any */
+const actionColumn: DataTableColumns<PaymentRecord>[number] = {
+  title: '操作',
+  key: 'actions',
+  width: 120,
+  fixed: 'right',
+  render(row: PaymentRecord) {
+    return h(
+      NSpace,
+      { size: 'small' },
       {
-        title: '操作',
-        key: 'actions',
-        width: 120,
-        fixed: 'right',
-        render(row) {
-          return h(
-            NSpace,
-            { size: 'small' },
+        default: () => [
+          h(
+            NButton,
             {
-              default: () => [
-                h(
-                  NButton,
-                  {
-                    size: 'small',
-                    type: 'primary',
-                    text: true,
-                    onClick: () => emit('edit', row)
-                  },
-                  { default: () => '编辑' }
-                ),
-                h(
-                  NPopconfirm,
-                  {
-                    onPositiveClick: () => emit('delete', row)
-                  },
-                  {
-                    trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-                    default: () => '确定删除该记录？'
-                  }
-                )
-              ]
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => emit('edit', row)
+            },
+            { default: () => '编辑' }
+          ),
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => emit('delete', row)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+              default: () => '确定删除该记录？'
             }
-          );
-        }
+          )
+        ]
       }
-    ];
+    );
+  }
+};
+
+/** 如果可编辑，添加操作列 */
+const tableColumns = computed<DataTableColumns<PaymentRecord>>(() => {
+  if (props.editable) {
+    return [...columns, actionColumn];
   }
   return columns;
 });

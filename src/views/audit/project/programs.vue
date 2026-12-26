@@ -3,7 +3,19 @@
 // 程序编号、名称、对应审计目标 / 风险、程序类型、执行人、执行状态、结论、关联底稿数；新增程序、更改状态并填结论、筛选与详情。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -98,6 +110,10 @@ function openCreate(): void {
 async function submitCreate(): Promise<void> {
   if (!createModal.form.name.trim()) {
     toastError('请填写程序名称');
+    return;
+  }
+  if (!createModal.form.executor.trim()) {
+    toastError('请填写执行人');
     return;
   }
   createModal.saving = true;
@@ -234,7 +250,11 @@ const programColumns = [
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目" size="small">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目" size="small">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -316,7 +336,13 @@ const programColumns = [
         </div>
         <div class="f-row">
           <label>关联底稿数</label>
-          <NInput v-model:value="editModal.form.wpCount" size="small" />
+          <NInputNumber
+            v-model:value="editModal.form.wpCount"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 180px"
+          />
         </div>
         <div class="f-row span2">
           <label>程序结论</label>
@@ -372,6 +398,18 @@ const programColumns = [
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

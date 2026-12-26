@@ -147,7 +147,7 @@ async function confirmOp() {
 }
 
 const columns = computed(() => [
-  { type: 'selection', width: 40 },
+  { type: 'selection' as const, width: 40 },
   { title: '编号', key: 'code', width: 100 },
   {
     title: '任务',
@@ -173,7 +173,7 @@ const columns = computed(() => [
     title: '操作',
     key: 'actions',
     width: 340,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: Task) =>
       h(
         NSpace,
@@ -251,7 +251,7 @@ const columns = computed(() => [
       :pagination="{ pageSize: 15 }"
       size="small"
       :checked-row-keys="checkedIds"
-      @update:checked-row-keys="keys => (checkedIds = keys)"
+      @update:checked-row-keys="keys => (checkedIds = keys as string[])"
     />
   </NCard>
 

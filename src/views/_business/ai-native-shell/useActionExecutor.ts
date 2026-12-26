@@ -4,11 +4,11 @@
  */
 import { ref } from 'vue';
 import {
+  type ActionConfirmCard,
+  type ActionInvokeResult,
   confirmActionHitl,
   createActionRequestKey,
-  invokeAction,
-  type ActionConfirmCard,
-  type ActionInvokeResult
+  invokeAction
 } from '@/service/api/ai-action';
 
 export interface PendingActionConfirmation {
@@ -29,6 +29,8 @@ export interface ActionReceipt {
   invocationId?: number | string;
   hitlId?: number | string;
   result?: Record<string, unknown>;
+  /** 20261227-chenweihua：本次调用的幂等键即网关调用单 trace_id，失败转人工时随上下文携带。 */
+  requestKey?: string;
 }
 
 function successMessage(action: string, res: ActionInvokeResult): string {
@@ -42,14 +44,20 @@ function failedMessage(action: string, code?: string, message?: string): string 
   return `动作 ${action} 执行被拒绝：${prefix}${message || '未返回原因'}`;
 }
 
-function resultToReceipt(action: string, res: ActionInvokeResult): ActionReceipt {
+function resultToReceipt(action: string, res: ActionInvokeResult, requestKey?: string): ActionReceipt {
   if (res.status === 'SUCCESS') {
-    return { status: 'SUCCESS', message: successMessage(action, res), invocationId: res.invocationId, result: res.result };
+    return {
+      status: 'SUCCESS',
+      message: successMessage(action, res),
+      invocationId: res.invocationId,
+      result: res.result,
+      requestKey
+    };
   }
   if (res.status === 'FAILED') {
-    return { status: 'FAILED', message: failedMessage(action, res.code, res.message) };
+    return { status: 'FAILED', message: failedMessage(action, res.code, res.message), requestKey };
   }
-  return { status: res.status, message: `动作 ${action} 返回状态 ${res.status}` };
+  return { status: res.status, message: `动作 ${action} 返回状态 ${res.status}`, requestKey };
 }
 
 export function useActionExecutor() {
@@ -84,16 +92,18 @@ export function useActionExecutor() {
         receipt.value = {
           status: 'PENDING_CONFIRMATION',
           message: `动作 ${action} 需要人工确认（确认单 ${res.hitlId}${res.risk ? `，风险 ${res.risk}` : ''}）`,
-          hitlId: res.hitlId
+          hitlId: res.hitlId,
+          requestKey
         };
       } else {
-        receipt.value = resultToReceipt(action, res);
+        receipt.value = resultToReceipt(action, res, requestKey);
       }
       return receipt.value;
     } catch (error) {
       receipt.value = {
         status: 'FAILED',
-        message: `动作 ${action} 执行失败：${error instanceof Error ? error.message : '未知错误'}`
+        message: `动作 ${action} 执行失败：${error instanceof Error ? error.message : '未知错误'}`,
+        requestKey
       };
       return receipt.value;
     } finally {
@@ -123,12 +133,13 @@ export function useActionExecutor() {
         confirmCode: item.confirmCode
       });
       pending.value = null;
-      receipt.value = resultToReceipt(item.action, res);
+      receipt.value = resultToReceipt(item.action, res, item.requestKey);
       return receipt.value;
     } catch (error) {
       receipt.value = {
         status: 'FAILED',
-        message: `确认失败：${error instanceof Error ? error.message : '未知错误'}`
+        message: `确认失败：${error instanceof Error ? error.message : '未知错误'}`,
+        requestKey: item.requestKey
       };
       return receipt.value;
     } finally {

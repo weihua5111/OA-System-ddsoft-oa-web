@@ -56,7 +56,10 @@ export async function smartDelete(
     try {
       const res = await fetchDel({ path: batch });
 
-      if (res.code === 0 || res.code === '0') {
+      // 历史代码按后端信封 res.code 判断；当前 request 扁平返回类型仅声明
+      // data/error/response，这里做只读断言，运行时访问表达式与原来完全一致。
+      const resCode = (res as unknown as { code?: number | string }).code;
+      if (resCode === 0 || resCode === '0') {
         deleted += batch.length;
       } else {
         failed += batch.length;

@@ -39,7 +39,7 @@ const avatarUrl = computed(() => {
   if (imMsgObj.value?.avatar) {
     return resolveImStaticUrl(imMsgObj.value.avatar);
   }
-  return authStore.userInfo?.avatar || '';
+  return authStore.userInfo?.user?.avatar || '';
 });
 
 // 头像加载失败

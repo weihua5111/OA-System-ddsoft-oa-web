@@ -81,7 +81,26 @@ export const ACTION_WHITELIST = [
   'project.milestone.list',
   'project.risk.list',
   'project.stage.list',
-  'project.update'
+  'project.update',
+  // 20261226-chenweihua：六个业务模块（文件管理/日程/帮文库/信息门户/数据查询/OKR 看板）已注册 Action
+  'file.list',
+  'file.detail',
+  'file.folder.create',
+  'file.rename',
+  'file.move',
+  'file.delete',
+  'calendar.event.list',
+  'calendar.event.create',
+  'helpdocs.config.get',
+  'helpdocs.doc.list',
+  'helpdocs.config.save',
+  'infoportal.article.list',
+  'infoportal.article.detail',
+  'infoportal.article.publish',
+  'dataquery.config.list',
+  'dataquery.config.detail',
+  'dataquery.query.run',
+  'dataquery.config.status'
 ] as const;
 
 export const FORBIDDEN_KEYS = new Set(['html', 'innerHTML', 'dangerouslySetInnerHTML', 'srcDoc', 'iframe']);

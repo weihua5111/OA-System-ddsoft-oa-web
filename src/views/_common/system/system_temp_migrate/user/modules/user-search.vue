@@ -19,7 +19,14 @@ interface Emits {
 // 创建时间范围：不直接落在 model 字段上，而是拆成 params.beginTime/endTime 传给后端
 const dateRangeCreateTime = ref<[string, string] | null>(null);
 
-const model = defineModel<Api.System.UserSearchParams>('model', { required: true });
+// 与列表页搜索模型保持一致：补充 nickName/params，deptId 允许字符串/清空
+type UserSearchModel = Omit<Api.System.UserSearchParams, 'deptId'> & {
+  deptId?: number | string | null;
+  nickName?: string | null;
+  params?: Record<string, unknown>;
+};
+
+const model = defineModel<UserSearchModel>('model', { required: true });
 
 // 重置基准：进入页面时的初始条件快照
 const defaultModel = jsonClone(toRaw(model.value));

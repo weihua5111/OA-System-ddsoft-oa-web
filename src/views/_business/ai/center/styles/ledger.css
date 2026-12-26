@@ -1,0 +1,132 @@
+/* 治理台账（接入域登记 / FDE 场景台账）共用样式。20261226-chenweihua：颜色只走 --pv-* 令牌 */
+.ledger {
+  --pv-primary: rgb(var(--primary-color));
+  --pv-surface: rgb(var(--container-bg-color));
+  --pv-text: rgb(var(--base-text-color));
+  --pv-muted: rgb(var(--base-text-color) / 0.55);
+  --pv-border: rgb(var(--base-text-color) / 0.12);
+  --pv-border-soft: rgb(var(--base-text-color) / 0.08);
+  --pv-warning: rgb(var(--warning-color));
+  --pv-error: rgb(var(--error-color));
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px 4px 4px;
+  color: var(--pv-text);
+}
+
+.ledger-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ledger-title {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.ledger-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ledger-action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.ledger-note {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--warning-color) / 0.28);
+  border-radius: 6px;
+  background: rgb(var(--warning-color) / 0.08);
+  color: var(--pv-text);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ledger-error {
+  margin: 0;
+  color: var(--pv-error);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ledger-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ledger-select {
+  width: 150px;
+  flex: 0 0 auto;
+}
+.ledger-keyword {
+  width: 260px;
+  flex: 0 1 260px;
+}
+
+.ledger-spin {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+/* 抽屉表单 */
+.ledger-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.ledger-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ledger-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.ledger-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 2px;
+}
+.ledger-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 1px solid var(--pv-border-soft);
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.ledger-form-error {
+  margin: 10px 0 0;
+  color: var(--pv-error);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ledger-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+}

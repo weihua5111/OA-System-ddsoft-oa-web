@@ -34,7 +34,8 @@ const { createRequiredRule } = useFormRules();
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: '新增测试表单',
-    edit: '编辑测试表单'
+    edit: '编辑测试表单',
+    view: '查看测试表单'
   };
   return titles[props.operateType];
 });

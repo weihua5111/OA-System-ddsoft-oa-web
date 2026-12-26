@@ -42,7 +42,7 @@
  *   7) 字段兜底：API getFormFields(formId) 拉一次并缓存
  */
 
-import { computed, ref, watch } from 'vue';
+import { type ComputedRef, computed, ref, watch } from 'vue';
 import { fetchGetModelSteps, fetchGetStepSetting } from '@/service/api/workflow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 
@@ -95,10 +95,10 @@ export interface UseStepFormFieldCascadeReturn {
   formFieldVal: ReturnType<typeof ref<string>>;
   loading: ReturnType<typeof ref<boolean>>;
 
-  /** 选项数据 */
-  stepOptions: ReturnType<typeof computed<StepOption[]>>;
-  formOptions: ReturnType<typeof computed<FormOption[]>>;
-  fieldOptions: ReturnType<typeof computed<FieldOption[]>>;
+  /** 选项数据（computed 只读；formOptions 运行时仅投影 label/value） */
+  stepOptions: ComputedRef<StepOption[]>;
+  formOptions: ComputedRef<{ label: string; value: string }[]>;
+  fieldOptions: ComputedRef<FieldOption[]>;
 
   /** 事件 */
   onStepChange: (val: string) => Promise<void>;
@@ -431,7 +431,8 @@ export function useStepFormFieldCascade(opts: UseStepFormFieldCascadeOptions = {
     // 兜底：fields 为空时主动拉
     if (fieldList.length === 0 && target?.formId) {
       const defId = opts.definitionId?.() || '';
-      fieldList = await loadFormFields(defId, target.formId);
+      // 模块级兜底加载函数实际命名为 loadFormFieldsForForm（带全局缓存）
+      fieldList = await loadFormFieldsForForm(defId, target.formId);
       // 回写到 formList 缓存
       if (target && fieldList.length) {
         target.fields = fieldList;

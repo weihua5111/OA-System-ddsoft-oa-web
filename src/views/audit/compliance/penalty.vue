@@ -32,7 +32,7 @@ const rows = ref<CompliancePenalty[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, pending: 0, executing: 0, done: 0, appealed: 0 });
 
-const query = reactive<PenaltyQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<PenaltyQuery & { keyword: string; pageNum: number; pageSize: number }>({
   penaltyType: undefined,
   execStatus: undefined,
   keyword: '',
@@ -258,15 +258,25 @@ const columns = [
       if (r.execStatus === 'PENDING') {
         ops.push(
           h(
-            NButton,
-            { text: true, type: 'primary', size: 'tiny', onClick: () => execute(r, 'EXECUTING') },
-            () => '执行中'
+            NPopconfirm,
+            { onPositiveClick: () => execute(r, 'EXECUTING') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '执行中'),
+              default: () => `确认将处罚「${r.code}」标记为执行中？`
+            }
           )
         );
       }
       if (r.execStatus !== 'DONE') {
         ops.push(
-          h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => execute(r, 'DONE') }, () => '已执行')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => execute(r, 'DONE') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '已执行'),
+              default: () => `确认处罚「${r.code}」已执行完毕？该状态将同步至合规统计。`
+            }
+          )
         );
       }
       if (r.execStatus !== 'DONE' && r.execStatus !== 'APPEALED') {
@@ -351,6 +361,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="处罚问责清单">
         <NDataTable
@@ -482,6 +493,13 @@ const columns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

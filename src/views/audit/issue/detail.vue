@@ -46,7 +46,7 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-const canEdit = computed(() => Boolean(item.value) && item.value.status !== 'CLOSED');
+const canEdit = computed(() => item.value !== null && item.value.status !== 'CLOSED');
 const canAccept = computed(() => item.value?.status === 'PENDING_ACCEPT');
 const canClose = computed(() => item.value?.status === 'ACCEPTED');
 
@@ -259,7 +259,7 @@ function goRemediation(): void {
 
           <PanelCard title="整改证据与验收记录">
             <div class="d-block">
-              <label>整改证据（模拟附件）</label>
+              <label>整改佐证材料</label>
               <div v-if="item.evidence.length" class="chips">
                 <NTag v-for="f in item.evidence" :key="f" size="small" :bordered="false" type="info">{{ f }}</NTag>
               </div>

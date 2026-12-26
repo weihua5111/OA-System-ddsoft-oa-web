@@ -124,7 +124,7 @@ async function onSaveTheme() {
       siderInverted: currentSiderInverted.value,
       pageAnimate: currentPageAnimate.value,
       pageAnimateMode: themeStore.page.animateMode
-    } as StyleConfig);
+    } as unknown as Parameters<typeof fetchSaveStyleConfig>[0]);
 
     // 2. 实时应用前端主题
     if (currentThemeScheme.value !== 'auto') {
@@ -212,7 +212,7 @@ function openUserSelector(index: number) {
   userSelectorRef.value?.show(users);
 }
 
-function handleUserSelectorConfirm(users: { id: string; name: string }[]) {
+function handleUserSelectorConfirm(users: Array<{ id: string | number; name: string }>) {
   if (!data.value.cssSettinList) return;
   data.value.cssSettinList[userSelectorIndex.value] = {
     ...data.value.cssSettinList[userSelectorIndex.value],
@@ -244,19 +244,21 @@ async function loadData() {
   try {
     const res = await fetchGetStyleConfig();
     if (res.data) {
-      data.value = res.data;
+      // API 泛型 defs.flowengine.StyleConfig 字段为宽松 {}，边界收敛到本页本地 StyleConfig
+      const remote = res.data as unknown as StyleConfig;
+      data.value = remote;
       if (!data.value.cssSettinList || data.value.cssSettinList.length === 0) {
         data.value.cssSettinList = [{ name: '', useMemberList: [], departmentList: [] }];
       }
       // 恢复主题设置
-      if (res.data.themeScheme) currentThemeScheme.value = res.data.themeScheme;
-      if (res.data.themeColor) currentThemeColor.value = res.data.themeColor;
-      if (res.data.themeRadius !== undefined) currentThemeRadius.value = res.data.themeRadius;
-      if (res.data.layoutMode) currentLayoutMode.value = res.data.layoutMode;
-      if (res.data.isGrayscale !== undefined) currentGrayscale.value = res.data.isGrayscale;
-      if (res.data.isColourWeakness !== undefined) currentColourWeakness.value = res.data.isColourWeakness;
-      if (res.data.siderInverted !== undefined) currentSiderInverted.value = res.data.siderInverted;
-      if (res.data.pageAnimate !== undefined) currentPageAnimate.value = res.data.pageAnimate;
+      if (remote.themeScheme) currentThemeScheme.value = remote.themeScheme;
+      if (remote.themeColor) currentThemeColor.value = remote.themeColor;
+      if (remote.themeRadius !== undefined) currentThemeRadius.value = remote.themeRadius;
+      if (remote.layoutMode) currentLayoutMode.value = remote.layoutMode;
+      if (remote.isGrayscale !== undefined) currentGrayscale.value = remote.isGrayscale;
+      if (remote.isColourWeakness !== undefined) currentColourWeakness.value = remote.isColourWeakness;
+      if (remote.siderInverted !== undefined) currentSiderInverted.value = remote.siderInverted;
+      if (remote.pageAnimate !== undefined) currentPageAnimate.value = remote.pageAnimate;
     }
   } finally {
     loading.value = false;
@@ -269,7 +271,7 @@ async function onSaveSkinList(item: CssSettingItem, index: number) {
     await fetchSaveStyleConfig({
       ...data.value,
       cssSettinList: data.value.cssSettinList
-    } as StyleConfig);
+    } as unknown as Parameters<typeof fetchSaveStyleConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -285,7 +287,7 @@ async function onSaveCssStyle() {
       id: data.value.id || '1',
       flowCss: data.value.flowCss,
       workCss: data.value.workCss
-    } as StyleConfig);
+    } as unknown as Parameters<typeof fetchSaveStyleConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -306,7 +308,7 @@ async function onSaveMenu() {
       menuAddressMargin: data.value.menuAddressMargin,
       menuAddressValue: data.value.menuAddressValue,
       menuAddressSuffix: data.value.menuAddressSuffix
-    } as StyleConfig);
+    } as unknown as Parameters<typeof fetchSaveStyleConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');

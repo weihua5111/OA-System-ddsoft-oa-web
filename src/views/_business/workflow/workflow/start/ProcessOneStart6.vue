@@ -38,7 +38,13 @@ import {
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
-import type { FormField } from '@/views/_business/form-designer/form-designer/types/field.types';
+
+/** 表单设计器字段最小本地结构（原缺失模块 field.types 的替代，仅用于渲染透传） */
+interface FormField {
+  field?: string;
+  label?: string;
+  [key: string]: unknown;
+}
 
 const props = defineProps<{
   processKey?: string;
@@ -224,7 +230,7 @@ async function loadData() {
 
     // 加载每个分类下的流程
     const promises = categoryOptions.value.map(cate =>
-      fetchLoadProcs({ cateId: cate.id, kind: 'query', page: 1, size: 100 })
+      fetchLoadProcs({ cateId: String(cate.id), kind: 'query', page: 1, size: 100 })
         .then(res => {
           (cate as any).processes = res.data || [];
         })

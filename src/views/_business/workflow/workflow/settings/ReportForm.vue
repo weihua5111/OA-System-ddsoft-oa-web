@@ -21,7 +21,7 @@ import {
   NSpace,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, FormRules } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 // 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
 import { fetchExportFlowData, fetchLoadProcs } from '@/service/api/workflow';
@@ -46,7 +46,7 @@ const formData = reactive({
 });
 
 // 表单验证规则
-const rules = {
+const rules: FormRules = {
   startTime: {
     type: 'number',
     required: true,
@@ -130,12 +130,16 @@ async function fetchFlowList() {
       size: pagination.pageSize
     });
 
-    if (res.data && res.data.list) {
-      flowList.value = res.data.list;
-      pagination.total = res.data.total || 0;
-    } else if (Array.isArray(res.data)) {
-      flowList.value = res.data;
-      pagination.total = res.data.length;
+    // 接口 data 为「分页对象 | 数组」联合；先按数组收窄，再取分页 list。
+    // 后端 FlowDefinition 与本页 FlowItem 字段口径略有差异（version 为 number、分类字段为 categoryName），
+    // 这里仅做边界断言，保持运行时列表对象原样，不做转换。
+    const data = res.data;
+    if (Array.isArray(data)) {
+      flowList.value = data as unknown as FlowItem[];
+      pagination.total = data.length;
+    } else if (data?.list) {
+      flowList.value = data.list as unknown as FlowItem[];
+      pagination.total = data.total || 0;
     } else {
       flowList.value = [];
       pagination.total = 0;
@@ -166,9 +170,10 @@ watch(searchKeyword, () => {
 });
 
 // 选择业务
-function handleSelectFlow(keys: string[]) {
+function handleSelectFlow(keys: Array<string | number>) {
   if (keys.length > 0) {
-    const flow = flowList.value.find(f => f.id === keys[0]);
+    const selectedKey = String(keys[0]);
+    const flow = flowList.value.find(f => f.id === selectedKey);
     if (flow) {
       formData.flowId = flow.id;
       formData.flowName = flow.name;

@@ -17,19 +17,19 @@ const ROUTES: RouteRecordRaw[] = [
     path: '/admin',
     name: 'admin',
     component: Stub,
-    meta: { roles: ['admin', 'super-admin'] }
+    meta: { title: 'Admin', roles: ['admin', 'super-admin'] }
   },
   {
     path: '/finance',
     name: 'finance',
     component: Stub,
-    meta: { permissions: ['finance:view'] }
+    meta: { title: 'Finance', permissions: ['finance:view'] }
   },
   {
     path: '/legacy-perms',
     name: 'legacy_perms',
     component: Stub,
-    meta: { perms: ['legacy:view'] }
+    meta: { title: 'LegacyPerms', perms: ['legacy:view'] }
   },
   { path: '/login', name: 'login', component: Stub },
   { path: '/403', name: '403', component: Stub },
@@ -37,7 +37,7 @@ const ROUTES: RouteRecordRaw[] = [
     path: '/iframe-page',
     name: 'iframe_page',
     component: Stub,
-    meta: { href: 'https://example.com/embed' }
+    meta: { title: 'IframePage', href: 'https://example.com/embed' }
   },
   { path: '/detail/:id', name: 'detail', component: Stub }
 ];

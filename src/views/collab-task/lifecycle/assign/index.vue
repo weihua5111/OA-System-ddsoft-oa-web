@@ -188,7 +188,7 @@ const columns = computed(() => [
     title: '操作',
     key: 'actions',
     width: 120,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: Task) =>
       h(
         NButton,

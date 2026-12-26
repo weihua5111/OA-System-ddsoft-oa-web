@@ -40,7 +40,10 @@ const headers = {
   userAccessToken: getSessionToken()
 };
 
-const formData = reactive<ProductSaveParams>({
+/** 表单模型：companyName 为页面历史字段，未包含在 ProductSaveParams 中，本地扩展 */
+type ProductFormData = ProductSaveParams & { companyName?: string };
+
+const formData = reactive<ProductFormData>({
   productName: '',
   version: '',
   url: '',
@@ -75,8 +78,10 @@ const loadDetail = async (id: string) => {
     const res = await fetchProductDetail(id);
     if (res) {
       Object.assign(formData, res);
-      if (res.introImages && res.introImages.length > 0) {
-        fileList.value = res.introImages.map((url, index) => ({
+      // 历史代码直接从响应对象读取 introImages（flat 信封下该字段可能不存在，属存量缺陷）；仅做类型断言，访问路径不变
+      const legacyDetail = res as unknown as { introImages?: string[] };
+      if (legacyDetail.introImages && legacyDetail.introImages.length > 0) {
+        fileList.value = legacyDetail.introImages.map((url: string, index: number) => ({
           id: String(index),
           url,
           name: `image_${index}.png`,

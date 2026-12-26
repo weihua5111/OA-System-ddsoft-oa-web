@@ -78,7 +78,7 @@ export function pivotTargetRows(
   groups.forEach((list, key) => {
     const first = list[0];
     const quarters: (number | undefined)[] = [undefined, undefined, undefined, undefined];
-    const months: (number | undefined)[] = Array.from({ length: 12 }).fill(undefined);
+    const months: (number | undefined)[] = Array.from({ length: 12 }, () => undefined);
     let yearAmount: number | undefined;
 
     list.forEach(row => {

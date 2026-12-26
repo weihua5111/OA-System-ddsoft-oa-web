@@ -76,7 +76,7 @@ const hasChildren = computed(() => {
 async function loadGroupTree() {
   loading.value = true;
   try {
-    const res = await fetchAppGroupTree({ typeStatus: 1 });
+    const res = await fetchAppGroupTree({ typeStatus: 1 } as Parameters<typeof fetchAppGroupTree>[0] & { typeStatus?: number });
     const data = res.data || [];
 
     // 转换为树形结构
@@ -131,7 +131,7 @@ async function handleDelete() {
 
   submitting.value = true;
   try {
-    await fetchDeleteAppGroup(selectedKey.value);
+    await fetchDeleteAppGroup({ id: selectedKey.value });
     message.success('删除成功');
     emit('success');
     loadGroupTree();

@@ -5,7 +5,7 @@
  * 性能：对象池复用格线；吸附候选 dragStart 建一次；绘制按轴抽稀 + 裁到容器。
  */
 
-import type { GuideCandidate, Rect } from '../../types/geometry';
+import type { Axis, GuideCandidate, Rect } from '../../types/geometry';
 import type { BaselineGrid, LayoutGrid, LayoutGridAlign } from '../../types/layout';
 import { DEFAULT_BASELINE_GRID_COLOR, DEFAULT_LAYOUT_GRID_COLOR } from '../../types/layout';
 
@@ -31,6 +31,19 @@ export interface GridBandLine {
   axis: 'x' | 'y';
   pos: number;
   color: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * 布局/基线网格条带的轻量吸附描述（运行时形状 {axis,value,from,to}）。
+ * 注意它与 types/geometry 的 GuideCandidate（对象边候选 {id,xs,ys,box}）不是同一结构；
+ * 历史上本模块两个导出沿用了 GuideCandidate[] 标注，而 CanvasDom 按该标注接入吸附会话，
+ * 为不改跨文件契约，内部按本接口构造，仅在导出边界做一次受控收敛。
+ */
+export interface LayoutGridBandCandidate {
+  axis: Axis;
+  value: number;
   from: number;
   to: number;
 }
@@ -387,19 +400,20 @@ export function collectBaselineLines(
 /** 格线 → 吸附候选；span 用线自身 from/to（已是容器范围） */
 export function layoutGridLinesToAlignCandidates(lines: readonly GridBandLine[]): GuideCandidate[] {
   if (lines.length === 0) return [];
-  const out: GuideCandidate[] = Array.from({ length: lines.length });
+  const out: LayoutGridBandCandidate[] = Array.from({ length: lines.length });
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]!;
     out[i] = { axis: line.axis, value: line.pos, from: line.from, to: line.to };
   }
-  return out;
+  // 导出签名保持 GuideCandidate[]（CanvasDom 等既有调用方依赖），运行时对象形状不变
+  return out as unknown as GuideCandidate[];
 }
 
 /** 汇总页内布局/基线格线吸附候选（每 host 独立上限） */
 export function collectPageLayoutGridCandidates(hosts: readonly LayoutGridHost[]): GuideCandidate[] {
   beginBandCollect();
   const buf: GridBandLine[] = [];
-  const result: GuideCandidate[] = [];
+  const result: LayoutGridBandCandidate[] = [];
   for (let i = 0; i < hosts.length; i += 1) {
     if (result.length >= MAX_BANDS_PAGE) break;
     const host = hosts[i]!;
@@ -410,13 +424,13 @@ export function collectPageLayoutGridCandidates(hosts: readonly LayoutGridHost[]
     collectLayoutGridLines(host, buf, cap);
     collectBaselineLines(host, buf, cap);
     if (buf.length === 0) continue;
-    const part = layoutGridLinesToAlignCandidates(buf);
+    const part = layoutGridLinesToAlignCandidates(buf) as unknown as LayoutGridBandCandidate[];
     for (let j = 0; j < part.length; j += 1) {
       if (result.length >= MAX_BANDS_PAGE) break;
       result.push(part[j]!);
     }
   }
-  return result;
+  return result as unknown as GuideCandidate[];
 }
 
 /** 浅比两条布局网格是否等价（写库防空撤销） */

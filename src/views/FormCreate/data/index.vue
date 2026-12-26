@@ -167,7 +167,7 @@ async function loadData() {
       formKey: key,
       pageNum: pageNum.value,
       pageSize: pageSize.value,
-      ...(sorter.value?.orderBy ? { orderBy: String(sorter.value.orderBy) } : {})
+      ...((sorter.value as any)?.orderBy ? { orderBy: String((sorter.value as any).orderBy) } : {})
     };
     // 两条路径按「是否限定单一版本」分流，而不是统一走 cross-version：
     //    单版本用 /query/list 更省（后端不用起线程池做 UNION），
@@ -307,7 +307,7 @@ async function handleExport() {
   exporting.value = true;
   try {
     const blob = await fetchExportFormDataCsv(key, version);
-    downloadBlob(blob, `formdata_${key}_v${version}.csv`);
+    downloadBlob(blob as Blob, `formdata_${key}_v${version}.csv`);
     message.success('导出已开始');
   } catch (e) {
     const err = e as { message?: string };

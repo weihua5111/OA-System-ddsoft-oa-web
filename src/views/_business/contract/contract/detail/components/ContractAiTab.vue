@@ -710,9 +710,14 @@ function generateDefaultResponse(): string {
 /** 滚动到底部 */
 function scrollToBottom() {
   nextTick(() => {
-    if (messageScrollRef.value) {
-      messageScrollRef.value.scrollTo({ top: messageScrollRef.value.scrollTop + 1000, behavior: 'smooth' });
-    }
+    const scrollbar = messageScrollRef.value;
+    if (!scrollbar) return;
+    // NScrollbar 实例只暴露 scrollTo/scrollBy，scrollTop 需从其内部滚动容器读取
+    const container = (scrollbar as unknown as { $el?: HTMLElement }).$el?.querySelector<HTMLElement>(
+      '.n-scrollbar-container'
+    );
+    const currentTop = container?.scrollTop ?? 0;
+    scrollbar.scrollTo({ top: currentTop + 1000, behavior: 'smooth' });
   });
 }
 

@@ -9,12 +9,11 @@ import { h, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NEmpty, NGi, NGrid, NSpace, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
-  type MigrationStatus,
-  type PhysicalTableInfo,
   fetchListPhysicalTables,
   fetchMigrateNow,
   fetchMigrationStatus
 } from '@/service/api/workflow';
+import type { MigrationStatus, PhysicalTableInfo } from '@/service/api/workflow/types';
 
 defineOptions({ name: 'WorkflowFormTableManager' });
 
@@ -56,10 +55,11 @@ const columns: DataTableColumns<PhysicalTableInfo> = [
 async function loadAll() {
   loading.value = true;
   try {
-    // 前端 request 工具已剥 R 包装，直接得到 inner data
-    const [tblList, st] = await Promise.all([fetchListPhysicalTables(), fetchMigrationStatus()]);
+    // flat request 返回 { data, error, response }，data 已由 transform 剥 R 包装
+    const [tblRes, stRes] = await Promise.all([fetchListPhysicalTables(), fetchMigrationStatus()]);
+    const tblList = tblRes.data;
     tables.value = Array.isArray(tblList) ? tblList : [];
-    status.value = st || null;
+    status.value = stRes.data ?? null;
   } catch (e: any) {
     message.error(`加载失败: ${e?.message || e}`);
   } finally {
@@ -71,8 +71,9 @@ async function doMigrate() {
   loading.value = true;
   try {
     const res = await fetchMigrateNow();
-    if (res && (res.migratedDrafts !== undefined || res.migratedVars !== undefined)) {
-      message.success(`迁移完成: 草稿 ${res.migratedDrafts || 0} 条, Flowable 变量 ${res.migratedVars || 0} 条`);
+    const migrate = res.data;
+    if (migrate && (migrate.migratedDrafts !== undefined || migrate.migratedVars !== undefined)) {
+      message.success(`迁移完成: 草稿 ${migrate.migratedDrafts || 0} 条, Flowable 变量 ${migrate.migratedVars || 0} 条`);
       await loadAll();
     } else {
       message.error('迁移响应异常');

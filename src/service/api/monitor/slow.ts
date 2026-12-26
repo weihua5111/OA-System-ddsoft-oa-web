@@ -199,7 +199,8 @@ export function fetchSlowLogSummary(params?: SlowLogRangeParams) {
 
 /** 按接口聚合排行（服务端固定按 count DESC, maxMs DESC 排序） */
 export function fetchSlowLogTop(params?: SlowLogTopQuery) {
-  const query: Record<string, string | number> = { ...(pickRangeParams(params) ?? {}) };
+  // beginTime/endTime 为可选且允许 null，query 类型需容纳 null（axios 序列化时按原样处理）
+  const query: Record<string, string | number | null | undefined> = { ...(pickRangeParams(params) ?? {}) };
   if (params?.limit !== null && params?.limit !== undefined) query.limit = params.limit;
   return request<SlowEndpointTopItem[]>({
     url: '/monitor/slow/top',
@@ -218,7 +219,7 @@ export function fetchSlowLogSelfCheck() {
 
 /** JVM 停顿列表（GC pause） */
 export function fetchJvmPauseList(params?: JvmPauseQuery) {
-  const query: Record<string, string | number> = { ...(pickRangeParams(params) ?? {}) };
+  const query: Record<string, string | number | null | undefined> = { ...(pickRangeParams(params) ?? {}) };
   if (params?.limit !== null && params?.limit !== undefined) query.limit = params.limit;
   return request<JvmPauseRecord[]>({
     url: '/monitor/slow/jvm-pause',

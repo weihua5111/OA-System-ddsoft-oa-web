@@ -23,6 +23,7 @@ defineOptions({ name: 'AuditGovPrivacy' });
 const loading = ref(false);
 const err = ref('');
 const rows = ref<PrivacyScene[]>([]);
+const allRows = ref<PrivacyScene[]>([]);
 const total = ref(0);
 
 const query = reactive({
@@ -42,27 +43,33 @@ const rangeText = computed(() => {
 });
 
 const stats = computed(() => ({
-  total: total.value,
-  high: rows.value.filter(r => r.riskLevel === 'HIGH').length,
-  fixing: rows.value.filter(r => r.status === 'FIXING').length
+  total: allRows.value.length,
+  high: allRows.value.filter(r => r.riskLevel === 'HIGH').length,
+  fixing: allRows.value.filter(r => r.status === 'FIXING').length
 }));
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await govDataAiApi.privacy.page({
-      riskLevel: query.riskLevel || undefined,
-      status: query.status || undefined,
-      keyword: query.keyword.trim() || undefined,
-      pageNum: query.pageNum,
-      pageSize: query.pageSize
-    });
+    const [page, allPage] = await Promise.all([
+      govDataAiApi.privacy.page({
+        riskLevel: query.riskLevel || undefined,
+        status: query.status || undefined,
+        keyword: query.keyword.trim() || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      // 顶部统计卡为全量口径，不能只统计当前分页
+      govDataAiApi.privacy.page({ pageNum: 1, pageSize: 500 })
+    ]);
     rows.value = page.rows || [];
     total.value = page.total || 0;
+    allRows.value = allPage.rows || [];
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
+    allRows.value = [];
     total.value = 0;
   } finally {
     loading.value = false;

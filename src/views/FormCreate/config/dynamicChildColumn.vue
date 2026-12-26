@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
-import DataSelectorSelect from '_c/DataSelectorSelect';
+import DataSelectorSelect from '@/components/DataSelectorSelect.vue';
 
 const props = defineProps<{ data: any; childData: any }>();
 
@@ -70,7 +70,7 @@ watch(
 <template>
   <div v-if="childData.show">
     <ElFormItem v-if="excelSelectors.length > 0" label="打开数据选择器时传递的查询条件">
-      <ElButton type="primary" round size="mini" @click="dialogVisible = true">设置条件</ElButton>
+      <ElButton type="primary" round :size="'mini' as any" @click="dialogVisible = true">设置条件</ElButton>
     </ElFormItem>
 
     <ElDialog v-model="dialogVisible" title="选择器查询条件" width="700px">

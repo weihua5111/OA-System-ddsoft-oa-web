@@ -296,8 +296,10 @@ handleLoginRember();
 
 // handleRegister();
 
-async function handleSocialLogin(type: Api.System.SocialSource) {
-  const { data, error } = await fetchSocialAuthBinding(type, model.tenantId);
+async function handleSocialLogin(type: Api.System.SocialSource | 'wechat') {
+  // 登录页微信按钮历史上发送裸 'wechat'（SocialSource 联合只列了 wechat_open/wechat_mp），
+  // 运行时按原值透传，仅在调用 API 的类型边界收窄。
+  const { data, error } = await fetchSocialAuthBinding(type as Api.System.SocialSource, model.tenantId);
   if (error) return;
   // 20261114（审计 M4）：后端返回的跳转地址是配置数据，直接赋值 location.href
   // 等价于把开放重定向交给配置者；先过协议白名单。

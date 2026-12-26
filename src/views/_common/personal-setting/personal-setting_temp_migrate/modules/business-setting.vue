@@ -96,25 +96,27 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetSystemConfig();
     if (!error && data) {
-      if (data.wageMaintainList) wageData.wageMaintainList = data.wageMaintainList;
-      if (data.wageMonitorList) wageData.wageMonitorList = data.wageMonitorList;
-      if (data.contractMaintainList) contractData.contractMaintainList = data.contractMaintainList;
-      if (data.contractMonitorList) contractData.contractMonitorList = data.contractMonitorList;
-      if (data.recordMaintainList) personData.recordMaintainList = data.recordMaintainList;
-      if (data.recordMonitorList) personData.recordMonitorList = data.recordMonitorList;
-      if (data.internMaintainList) internData.internMaintainList = data.internMaintainList;
-      if (data.internMonitorList) internData.internMonitorList = data.internMonitorList;
-      if (data.dataLevel !== undefined) addressData.dataLevel = Number(data.dataLevel);
-      if (data.deptUserName) addressData.deptUserName = data.deptUserName;
-      if (data.deptUserId) addressData.deptUserId = data.deptUserId;
-      if (data.companyUserName) addressData.companyUserName = data.companyUserName;
-      if (data.companyUserId) addressData.companyUserId = data.companyUserId;
-      if (data.organizationUserName) addressData.organizationUserName = data.organizationUserName;
-      if (data.organizationUserId) addressData.organizationUserId = data.organizationUserId;
-      if (data.homepageThematicType) infoData.homepageThematicType = data.homepageThematicType;
-      if (data.columnId) infoData.columnId = data.columnId;
-      if (data.articleType) infoData.articleType = data.articleType;
-      if (data.specialType) infoData.specialType = data.specialType;
+      // 系统配置为后端动态 JSON，按本页消费的业务设置字段在边界收窄
+      const config = data as unknown as Record<string, any>;
+      if (config.wageMaintainList) wageData.wageMaintainList = config.wageMaintainList;
+      if (config.wageMonitorList) wageData.wageMonitorList = config.wageMonitorList;
+      if (config.contractMaintainList) contractData.contractMaintainList = config.contractMaintainList;
+      if (config.contractMonitorList) contractData.contractMonitorList = config.contractMonitorList;
+      if (config.recordMaintainList) personData.recordMaintainList = config.recordMaintainList;
+      if (config.recordMonitorList) personData.recordMonitorList = config.recordMonitorList;
+      if (config.internMaintainList) internData.internMaintainList = config.internMaintainList;
+      if (config.internMonitorList) internData.internMonitorList = config.internMonitorList;
+      if (config.dataLevel !== undefined) addressData.dataLevel = Number(config.dataLevel);
+      if (config.deptUserName) addressData.deptUserName = config.deptUserName;
+      if (config.deptUserId) addressData.deptUserId = config.deptUserId;
+      if (config.companyUserName) addressData.companyUserName = config.companyUserName;
+      if (config.companyUserId) addressData.companyUserId = config.companyUserId;
+      if (config.organizationUserName) addressData.organizationUserName = config.organizationUserName;
+      if (config.organizationUserId) addressData.organizationUserId = config.organizationUserId;
+      if (config.homepageThematicType) infoData.homepageThematicType = config.homepageThematicType;
+      if (config.columnId) infoData.columnId = config.columnId;
+      if (config.articleType) infoData.articleType = config.articleType;
+      if (config.specialType) infoData.specialType = config.specialType;
     }
   } finally {
     loading.value = false;
@@ -124,7 +126,8 @@ async function loadData() {
 function openUserSelector(type: string, list: any[]) {
   userSelectorType.value = type;
   userSelectorIndex.value = 0;
-  userSelectorRef.value?.open({ multiple: true, selectedList: list });
+  // design 版 UserSelector 仅暴露 show(users)，预选人员通过参数传入
+  userSelectorRef.value?.show(list);
 }
 
 function userSelectorCallback(users: any[]) {

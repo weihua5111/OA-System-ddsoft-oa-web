@@ -38,6 +38,7 @@ import {
   fetchUseStamp
 } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
+import { $t } from '@/locales';
 
 const props = withDefaults(defineProps<Props>(), {
   instId: '',
@@ -150,7 +151,8 @@ const selectedStampId = computed({
 async function loadStamps() {
   loading.value = true;
   try {
-    const data = await fetchStampList();
+    // request 运行时为 flat 信封，本组件历史按 FlowStamp[] 直接消费；边界断言保持原取值方式
+    const data = (await fetchStampList()) as unknown as FlowStamp[] | undefined;
     stamps.value = data || [];
 
     // 自动选中默认签章
@@ -172,10 +174,10 @@ async function loadUsageHistory() {
 
   try {
     if (props.stepId) {
-      const data = await fetchStepStampList(props.instId, props.stepId);
+      const data = (await fetchStepStampList(props.instId, props.stepId)) as unknown as FlowStampUsage[] | undefined;
       usageHistory.value = data || [];
     } else {
-      const data = await fetchInstStampList(props.instId);
+      const data = (await fetchInstStampList(props.instId)) as unknown as FlowStampUsage[] | undefined;
       usageHistory.value = data || [];
     }
   } catch (error) {
@@ -488,7 +490,13 @@ defineExpose({
         </NFormItem>
 
         <NFormItem label="设为默认">
-          <NInput v-model:value="uploadForm.isDefault" type="checkbox" style="width: auto" />
+          <!-- 历史用 NInput 承载 checkbox（类型联合不支持），运行时绑定与事件赋值保持不变，仅边界断言 -->
+          <NInput
+            :value="uploadForm.isDefault as unknown as string"
+            :type="'checkbox' as unknown as 'text'"
+            style="width: auto"
+            @update:value="(v: string) => (uploadForm.isDefault = v as unknown as boolean)"
+          />
         </NFormItem>
       </NForm>
 

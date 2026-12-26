@@ -17,6 +17,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
+import type { FormRules, SelectOption } from 'naive-ui';
 import { fetchPriceDetail, savePrice } from '@/service/api/modules/product';
 import type { PriceItem, PriceSaveParams, ProductItem, ProductSpec, UserPriceLevel } from '@/types/api/product';
 
@@ -62,13 +63,15 @@ const formData = reactive<any>({
   params: [] as ProductSpec[]
 });
 
-const rules = {
+const rules: FormRules = {
   name: { required: true, message: '请输入商品名称', trigger: 'blur' },
   selectedProductId: { required: true, message: '请选择关联产品', trigger: 'change', type: 'number' }
 };
 
-// 产品选项
-const productOptions = computed(() => props.productList || []);
+// 产品选项：NSelect 通过 label-field/value-field 映射 productName/id，这里仅做选项类型边界收敛
+const productOptions = computed<SelectOption[]>(
+  () => (props.productList || []) as unknown as SelectOption[]
+);
 
 // 版本选项（根据选中产品加载）
 const versionOptions = ref<any[]>([]);
@@ -86,9 +89,9 @@ const addLevel = () => {
   formData.userCoefficient.push({ userStarLevel: '', userLevelPrice: 0 });
 };
 
-// 移除用户价格等级
-const removeLevel = (idx: number) => {
-  formData.userCoefficient.splice(idx, 1);
+// 移除用户价格等级（v-for 遍历 any 数组时索引类型为 string|number，运行时数组索引恒为 number）
+const removeLevel = (idx: number | string) => {
+  formData.userCoefficient.splice(Number(idx), 1);
 };
 
 // 添加规格
@@ -96,9 +99,9 @@ const addSpec = () => {
   formData.params.push({ paramName: '', paramImage: '', paramUnit: '', paramPrice: 0 });
 };
 
-// 移除规格
-const removeSpec = (idx: number) => {
-  formData.params.splice(idx, 1);
+// 移除规格（同上，兼容模板 v-for 的 string|number 索引类型）
+const removeSpec = (idx: number | string) => {
+  formData.params.splice(Number(idx), 1);
 };
 
 // 监听 visible 变化，加载数据

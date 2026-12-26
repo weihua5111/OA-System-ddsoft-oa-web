@@ -100,11 +100,110 @@ function reset(): void {
 
 const detail = reactive({ show: false, ticket: null as WarnTicket | null });
 const actionModal = reactive({ show: false, stage: '' as WarnTicketStageKey | '', opinion: '', saving: false });
+const detailLoading = ref(false);
+const uploading = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
 
 async function openDetail(t: WarnTicket): Promise<void> {
+  detailLoading.value = true;
   try {
     detail.ticket = await warnOpsApi.ticket.detail(t.id);
     detail.show = true;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function pickFile(): void {
+  fileInput.value?.click();
+}
+
+/** 选择真实文件后调用演示态上传登记接口，并以真实文件元数据刷新附件清单 */
+async function onFileChange(ev: Event): Promise<void> {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file || !detail.ticket) return;
+  uploading.value = true;
+  try {
+    const att = await warnOpsApi.ticket.upload(detail.ticket.id);
+    await openDetail(detail.ticket);
+    const list = detail.ticket?.attachments || [];
+    const last = list[list.length - 1];
+    if (last && last.name === att.name) {
+      last.name = file.name;
+      last.size = formatFileSize(file.size);
+    }
+    toastOk(`附件「${file.name}」已上传并登记（演示内存态）`);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    uploading.value = false;
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 按当前筛选导出工单 CSV（最多 500 条） */
+async function exportTickets(): Promise<void> {
+  try {
+    const page = await warnOpsApi.ticket.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      overdue: query.overdue === null ? undefined : query.overdue,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的工单');
+      return;
+    }
+    const lines = [
+      ['工单号', '事项', '关联事件', '级别', '状态', '超期天数', '截止日期', '责任人', '责任部门', '创建时间', '附件数']
+        .map(csvCell)
+        .join(','),
+      ...list.map(t =>
+        [
+          t.code,
+          t.title,
+          t.eventCode,
+          LEVEL_MAP[t.level] || t.level,
+          STAGE_MAP[t.status],
+          t.overdueDays,
+          t.deadline,
+          t.assignee,
+          t.orgName,
+          t.createdAt,
+          t.attachments.length
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `预警工单清单-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 张工单`);
   } catch (e) {
     toastError(e);
   }
@@ -136,17 +235,6 @@ async function submitAction(): Promise<void> {
   }
 }
 
-async function uploadAttachment(): Promise<void> {
-  if (!detail.ticket) return;
-  try {
-    await warnOpsApi.ticket.upload(detail.ticket.id);
-    toastOk('附件已上传（演示模拟）');
-    await openDetail(detail.ticket);
-  } catch (e) {
-    toastError(e);
-  }
-}
-
 const NEXT: Record<WarnTicketStageKey, WarnTicketStageKey | null> = {
   VERIFY: 'RECTIFY',
   RECTIFY: 'REVIEW',
@@ -156,7 +244,7 @@ const NEXT: Record<WarnTicketStageKey, WarnTicketStageKey | null> = {
 
 function canAct(stage: WarnTicketStageKey): boolean {
   const cur = detail.ticket?.status;
-  if (!cur) return false;
+  if (!cur || cur === 'CLOSED') return false;
   return stage === cur || NEXT[cur] === stage;
 }
 
@@ -224,7 +312,7 @@ const ticketColumns = [
           size="small"
           placeholder="工单 / 标题 / 事件 / 责任人"
           clearable
-          style="width: 230px"
+          class="f-kw"
           @keyup.enter="search"
         />
         <NSelect
@@ -232,8 +320,8 @@ const ticketColumns = [
           size="small"
           placeholder="状态"
           clearable
+          class="f-status"
           :options="STAGE_OPTIONS"
-          style="width: 120px"
           @update:value="search"
         />
         <NSelect
@@ -241,15 +329,16 @@ const ticketColumns = [
           size="small"
           placeholder="超期"
           clearable
+          class="f-overdue"
           :options="[
             { label: '已超期', value: 1 },
             { label: '未超期', value: 0 }
           ]"
-          style="width: 110px"
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportTickets">导出 CSV</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -286,97 +375,103 @@ const ticketColumns = [
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="620" placement="right">
       <NDrawerContent v-if="detail.ticket" closable>
-        <div class="d-head">
-          <div class="d-name">{{ detail.ticket.title }}</div>
-          <div class="d-meta">
-            <NTag size="small" :bordered="false" :type="levelTagType(detail.ticket.level)">
-              {{ LEVEL_MAP[detail.ticket.level] }}
-            </NTag>
-            <NTag size="small" :bordered="false" :type="stageTagType(detail.ticket.status)">
-              {{ STAGE_MAP[detail.ticket.status] }}
-            </NTag>
-            <NTag v-if="detail.ticket.overdueDays > 0" size="small" type="error" :bordered="false">
-              已超期 {{ detail.ticket.overdueDays }} 天
-            </NTag>
-            <span>{{ detail.ticket.code }}</span>
+        <NSpin :show="detailLoading">
+          <div class="d-head">
+            <div class="d-name">{{ detail.ticket.title }}</div>
+            <div class="d-meta">
+              <NTag size="small" :bordered="false" :type="levelTagType(detail.ticket.level)">
+                {{ LEVEL_MAP[detail.ticket.level] }}
+              </NTag>
+              <NTag size="small" :bordered="false" :type="stageTagType(detail.ticket.status)">
+                {{ STAGE_MAP[detail.ticket.status] }}
+              </NTag>
+              <NTag v-if="detail.ticket.overdueDays > 0" size="small" type="error" :bordered="false">
+                已超期 {{ detail.ticket.overdueDays }} 天
+              </NTag>
+              <span>{{ detail.ticket.code }}</span>
+            </div>
           </div>
-        </div>
 
-        <div class="d-grid">
-          <div>
-            <label>关联事件</label>
-            {{ detail.ticket.eventCode }}
+          <div class="d-grid">
+            <div>
+              <label>关联事件</label>
+              {{ detail.ticket.eventCode }}
+            </div>
+            <div>
+              <label>责任部门</label>
+              {{ detail.ticket.orgName }}
+            </div>
+            <div>
+              <label>责任人</label>
+              {{ detail.ticket.assignee }}
+            </div>
+            <div>
+              <label>创建时间</label>
+              {{ detail.ticket.createdAt }}
+            </div>
+            <div>
+              <label>截止日期</label>
+              {{ detail.ticket.deadline }}
+            </div>
+            <div>
+              <label>附件数</label>
+              {{ detail.ticket.attachments.length }}
+            </div>
           </div>
-          <div>
-            <label>责任部门</label>
-            {{ detail.ticket.orgName }}
-          </div>
-          <div>
-            <label>责任人</label>
-            {{ detail.ticket.assignee }}
-          </div>
-          <div>
-            <label>创建时间</label>
-            {{ detail.ticket.createdAt }}
-          </div>
-          <div>
-            <label>截止日期</label>
-            {{ detail.ticket.deadline }}
-          </div>
-          <div>
-            <label>附件数</label>
-            {{ detail.ticket.attachments.length }}
-          </div>
-        </div>
 
-        <div class="d-block">
-          <label>流程时间线</label>
-          <div class="timeline">
-            <div v-for="(s, i) in detail.ticket.timeline" :key="i" class="tl-item">
-              <div class="tl-dot" :class="`is-${s.stage}`" />
-              <div class="tl-body">
-                <div class="tl-head">
-                  <span class="tl-stage">{{ STAGE_MAP[s.stage] }}</span>
-                  <span class="tl-by">{{ s.by }}</span>
-                  <span class="tl-at">{{ s.at }}</span>
+          <div class="d-block">
+            <label>流程时间线</label>
+            <div class="timeline">
+              <div v-for="(s, i) in detail.ticket.timeline" :key="i" class="tl-item">
+                <div class="tl-dot" :class="`is-${s.stage}`" />
+                <div class="tl-body">
+                  <div class="tl-head">
+                    <span class="tl-stage">{{ STAGE_MAP[s.stage] }}</span>
+                    <span class="tl-by">{{ s.by }}</span>
+                    <span class="tl-at">{{ s.at }}</span>
+                  </div>
+                  <p class="tl-opinion">{{ s.opinion }}</p>
                 </div>
-                <p class="tl-opinion">{{ s.opinion }}</p>
+              </div>
+              <NEmpty v-if="!detail.ticket.timeline.length" description="暂无流程记录" size="small" />
+            </div>
+          </div>
+
+          <div class="d-block">
+            <label>附件清单</label>
+            <div v-if="detail.ticket.attachments.length" class="att-list">
+              <div v-for="(a, i) in detail.ticket.attachments" :key="i" class="att-row">
+                <span class="att-name">{{ a.name }}</span>
+                <span class="att-size">{{ a.size }}</span>
               </div>
             </div>
-            <NEmpty v-if="!detail.ticket.timeline.length" description="暂无流程记录" size="small" />
+            <div v-else><NEmpty description="暂无附件" size="small" /></div>
+            <input ref="fileInput" type="file" class="file-input" @change="onFileChange" />
+            <NButton size="small" class="mt8" :loading="uploading" @click="pickFile">
+              {{ uploading ? '上传中…' : '选择文件上传附件' }}
+            </NButton>
+            <span class="upload-hint">支持任意格式，演示态仅在当前内存数据中登记附件名称与大小</span>
           </div>
-        </div>
 
-        <div class="d-block">
-          <label>附件清单</label>
-          <div v-if="detail.ticket.attachments.length" class="att-list">
-            <div v-for="(a, i) in detail.ticket.attachments" :key="i" class="att-row">
-              <span class="att-name">{{ a.name }}</span>
-              <span class="att-size">{{ a.size }}</span>
-            </div>
+          <div class="d-links">
+            <NButton
+              v-for="stage in ['VERIFY', 'RECTIFY', 'REVIEW', 'CLOSED'] as WarnTicketStageKey[]"
+              :key="stage"
+              size="small"
+              type="primary"
+              :disabled="!canAct(stage)"
+              :title="canAct(stage) ? '' : '当前环节不可执行该操作（工单已关闭或环节不匹配）'"
+              @click="openAction(stage)"
+            >
+              {{ STAGE_MAP[stage] }}
+            </NButton>
           </div>
-          <div v-else><NEmpty description="暂无附件" size="small" /></div>
-          <NButton size="small" class="mt8" @click="uploadAttachment">上传附件（演示模拟）</NButton>
-        </div>
-
-        <div class="d-links">
-          <NButton
-            v-for="stage in ['VERIFY', 'RECTIFY', 'REVIEW', 'CLOSED'] as WarnTicketStageKey[]"
-            :key="stage"
-            size="small"
-            type="primary"
-            :disabled="!canAct(stage)"
-            :title="canAct(stage) ? '' : '当前环节不可执行该操作'"
-            @click="openAction(stage)"
-          >
-            {{ STAGE_MAP[stage] }}
-          </NButton>
-        </div>
+        </NSpin>
       </NDrawerContent>
     </NDrawer>
 
     <!-- 环节意见弹窗 -->
-    <NModal v-model:show="actionModal.show" preset="card" title="环节意见" style="width: 520px">
+    <NModal v-model:show="actionModal.show" preset="card" class="action-modal" title="环节意见">
       <div class="form-block">
         <label>意见说明</label>
         <NInput
@@ -403,6 +498,26 @@ const ticketColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.f-kw {
+  width: 230px;
+}
+.f-status {
+  width: 120px;
+}
+.f-overdue {
+  width: 110px;
+}
+.action-modal {
+  width: 520px;
+  max-width: calc(100vw - 32px);
+}
+.file-input {
+  display: none;
+}
+.upload-hint {
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 .card {
   background: var(--pv-surface);

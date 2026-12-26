@@ -2,7 +2,18 @@
 // 20261225-chenweihua：FE-W06-02 数据采集任务。任务调度、执行结果与采集行数；新建任务、立即运行（内存追加执行日志）、
 // 重试失败任务、暂停/启用、详情抽屉（执行日志列表）、状态/数据源筛选 + 分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
@@ -22,6 +33,9 @@ const err = ref('');
 const rows = ref<CollectTask[]>([]);
 const total = ref(0);
 const sources = ref<AuditSource[]>([]);
+const detail = reactive({ show: false, item: null as CollectTask | null });
+/** 行级触发动作 loading，防止重复提交 */
+const busyId = ref('');
 
 const query = reactive({
   keyword: '',
@@ -128,6 +142,10 @@ async function submit(): Promise<void> {
     toastError('请选择数据源');
     return;
   }
+  if (!f.targetTable.trim()) {
+    toastError('请填写采集目标表（如 ods_audit_voucher）');
+    return;
+  }
   modal.saving = true;
   try {
     await analyticsCoreApi.collect.create(f);
@@ -144,38 +162,47 @@ async function submit(): Promise<void> {
 // ---------------- 操作 ----------------
 
 async function runNow(item: CollectTask): Promise<void> {
+  busyId.value = item.id;
   try {
     await analyticsCoreApi.collect.runNow(item.id);
-    toastOk('任务已触发，执行日志已更新');
+    toastOk('任务已触发，执行日志已追加留痕');
     await load();
+    if (detail.item?.id === item.id) await openDetail(item);
   } catch (e) {
     toastError(e);
+  } finally {
+    busyId.value = '';
   }
 }
 
 async function retry(item: CollectTask): Promise<void> {
+  busyId.value = item.id;
   try {
     await analyticsCoreApi.collect.retry(item.id);
-    toastOk('失败任务已重试成功');
+    toastOk('失败任务已重新执行，重试记录已写入日志');
     await load();
+    if (detail.item?.id === item.id) await openDetail(item);
   } catch (e) {
     toastError(e);
+  } finally {
+    busyId.value = '';
   }
 }
 
 async function togglePause(item: CollectTask): Promise<void> {
+  busyId.value = item.id;
   try {
     await analyticsCoreApi.collect.togglePause(item.id);
-    toastOk(item.status === 'PAUSED' ? '任务已恢复启用' : '任务已暂停');
+    toastOk(item.status === 'PAUSED' ? '任务已恢复启用' : '任务已暂停调度');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyId.value = '';
   }
 }
 
 // ---------------- 详情抽屉 ----------------
-
-const detail = reactive({ show: false, item: null as CollectTask | null });
 
 async function openDetail(item: CollectTask): Promise<void> {
   try {
@@ -236,23 +263,54 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 240,
+    width: 260,
     render: (r: CollectTask) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => runNow(r) }, () => '立即运行'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => runNow(r), positiveText: '确认运行', negativeText: '取消' },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'info', size: 'tiny', loading: busyId.value === r.id }, () => '立即运行'),
+            default: () => `确认立即触发任务「${r.name}」？执行结果将追加到执行日志。`
+          }
+        ),
         r.status === 'FAILED'
-          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => retry(r) }, () => '重试')
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => retry(r), positiveText: '确认重试', negativeText: '取消' },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    { text: true, type: 'warning', size: 'tiny', loading: busyId.value === r.id },
+                    () => '重试'
+                  ),
+                default: () => `确认重新执行失败任务「${r.name}」？`
+              }
+            )
           : null,
         h(
-          NButton,
+          NPopconfirm,
+          { onPositiveClick: () => togglePause(r), positiveText: '确认', negativeText: '取消' },
           {
-            text: true,
-            type: r.status === 'PAUSED' ? 'success' : 'warning',
-            size: 'tiny',
-            onClick: () => togglePause(r)
-          },
-          () => (r.status === 'PAUSED' ? '启用' : '暂停')
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: r.status === 'PAUSED' ? 'success' : 'warning',
+                  size: 'tiny',
+                  loading: busyId.value === r.id
+                },
+                () => (r.status === 'PAUSED' ? '启用' : '暂停')
+              ),
+            default: () =>
+              r.status === 'PAUSED'
+                ? `确认恢复任务「${r.name}」的调度？`
+                : `确认暂停任务「${r.name}」的调度？暂停后不再按计划执行。`
+          }
         )
       ])
   }
@@ -302,7 +360,7 @@ const columns = [
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-    <PanelCard title="任务清单" extra="立即运行与重试为内存模拟执行，执行日志实时追加">
+    <PanelCard title="任务清单" extra="演示态内存执行，运行/重试/暂停均实时更新状态并追加日志">
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -348,8 +406,11 @@ const columns = [
             <NSelect v-model:value="modal.form.sourceId" size="small" :options="sourceOptions" />
           </div>
           <div class="f-row span2">
-            <label>采集对象表</label>
-            <NInput v-model:value="modal.form.targetTable" size="small" placeholder="如 gl_voucher" />
+            <label>
+              采集对象表
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.targetTable" size="small" placeholder="如 ods_audit_voucher" />
           </div>
           <div class="f-row span2">
             <label>调度方式</label>

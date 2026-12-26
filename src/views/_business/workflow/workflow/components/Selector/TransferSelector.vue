@@ -4,21 +4,26 @@
  * @description 从tr完整迁移100%功能
  * @author 2026-06-08
  */
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSpace, NText, useDialog, useMessage } from 'naive-ui';
 import { fetchAddTempSignUser } from '@/service/api/workflow';
 import { $t } from '@/locales';
 // 2026-06-08 从tr迁移：引入API
 
-const props = defineProps<{ visible: boolean }>();
+// visible 可选：支持父组件 v-model:visible 受控，也支持通过 defineExpose 的 show() 命令式打开
+const props = withDefaults(defineProps<{ visible?: boolean }>(), { visible: false });
 
 const emit = defineEmits<{
   'update:visible': [val: boolean];
   'select-user': [];
   'select-participants': [];
-  confirm: [data: typeof formData];
+  confirm: [data: TransferFormData];
   cancel: [];
 }>();
+
+/** 命令式 show() 打开时的内部显隐；与受控 visible 取或 */
+const innerVisible = ref(false);
+const modalShow = computed(() => props.visible || innerVisible.value);
 
 defineOptions({ name: 'TransferSelector' });
 
@@ -36,6 +41,7 @@ const formData = reactive({
   participantNames: '',
   message: ''
 });
+type TransferFormData = typeof formData;
 
 const tempSponsor = ref<{ id: string; name: string } | null>(null);
 const tempParticipants = ref<{ id: string; name: string }[]>([]);
@@ -51,6 +57,7 @@ function show(instId: string, taskId: string, stepId: string, busName: string) {
   formData.participantNames = '';
   tempSponsor.value = null;
   tempParticipants.value = [];
+  innerVisible.value = true;
 }
 
 // 2026-06-08 从tr迁移：选择主办人（通过emit让父组件处理）
@@ -133,6 +140,7 @@ async function handleConfirm() {
         });
         message.success($t('workflow.transferSelector.transferSuccess') || '转交成功');
         emit('confirm', { ...formData });
+        innerVisible.value = false;
         emit('update:visible', false);
       } catch (error) {
         console.error('转交失败:', error);
@@ -146,10 +154,12 @@ async function handleConfirm() {
 
 function handleCancel() {
   emit('cancel');
+  innerVisible.value = false;
   emit('update:visible', false);
 }
 
 function handleClose(val: boolean) {
+  innerVisible.value = val;
   emit('update:visible', val);
 }
 
@@ -163,14 +173,14 @@ defineExpose({
 
 <template>
   <NModal
-    :show="visible"
+    :show="modalShow"
     preset="card"
     class="transfer-selector-modal"
     style="width: 600px"
     :title="$t('workflow.transferSelector.title') || '转交流程'"
     @update:show="handleClose"
   >
-    <NForm label-placement="vertical">
+    <NForm label-placement="top">
       <!-- 主办人选择 -->
       <NFormItem :label="$t('workflow.transferSelector.sponsor') || '主办人'">
         <div class="user-section">

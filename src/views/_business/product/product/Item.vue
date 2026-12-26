@@ -25,6 +25,7 @@ import {
 import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
 import { fetchDeleteProductItem, fetchGetProductItemList, fetchUpdateProductItemStatus } from '@/service/api/product';
 import type { ProductItem } from '@/service/api/product';
+import { fetchProductCategoryTree } from '@/service/api/modules/product';
 import { $t } from '@/locales';
 import type { ProductCategory } from '@/types/api/product';
 import ProductItemModal from './components/ProductItemModal.vue';
@@ -220,7 +221,8 @@ async function fetchCategoryTree() {
   try {
     const res = await fetchProductCategoryTree();
     if (res) {
-      categoryOptions.value = flattenCategoryTree(res as ProductCategory[]);
+      // 历史代码直接把 flat 响应对象当分类数组传入（运行时可能进入 catch，属存量缺陷）；仅做类型收敛，传参不变
+      categoryOptions.value = flattenCategoryTree(res as unknown as ProductCategory[]);
     }
   } catch {
     console.error('Failed to fetch category tree');

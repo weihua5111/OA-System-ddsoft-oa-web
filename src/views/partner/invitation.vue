@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261113-chenweihua：邀请管理（演示，决策 D4；生成 token + 有效期，落地注册页 P1 门户）。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { type Invitation, addInvitation, cancelInvitation, db, pushToast } from './demo/store';
 import { roleLabel } from './demo/theme';
@@ -42,7 +42,11 @@ const filtered = computed(() =>
   )
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 /** 顶部指标卡：key 就是状态筛选值（null＝全部），点卡片即筛选 */
 const statCards = computed<
   {

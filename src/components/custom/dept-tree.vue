@@ -20,12 +20,12 @@ const { bool: checkAll } = useBoolean();
 const expandedKeys = ref<CommonType.IdType[]>([100]);
 
 const deptTreeRef = ref<TreeSelectInst | null>(null);
-const value = defineModel<CommonType.IdType[]>('value', { required: false, default: [] });
-const options = defineModel<any[]>('options', { required: false, default: [] });
+const value = defineModel<CommonType.IdType[]>('value', { required: false, default: () => [] });
+const options = defineModel<any[]>('options', { required: false, default: () => [] });
 const cascade = defineModel<boolean>('cascade', { required: false, default: true });
 const loading = defineModel<boolean>('loading', { required: false, default: false });
 
-const attrs: TreeSelectProps = useAttrs();
+const attrs = useAttrs() as TreeSelectProps;
 
 async function getDeptList() {
   loading.value = true;

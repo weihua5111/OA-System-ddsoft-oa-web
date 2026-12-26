@@ -46,7 +46,8 @@ const statusOptions = Object.keys(invoiceStatusLabel).map(k => ({
 const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName, value: p.id })));
 const searchFilters = computed(() => [
   { key: 'status', label: '发票状态', options: statusOptions },
-  { key: 'partner', label: '供应商', options: partnerOptions }
+  // 脚本 computed 内不会自动解包 ref，必须取 .value（模板 :options 才会自动解包）
+  { key: 'partner', label: '供应商', options: partnerOptions.value }
 ]);
 const searchValues = computed(() => ({ status: statusFilter.value, partner: partnerFilter.value }));
 

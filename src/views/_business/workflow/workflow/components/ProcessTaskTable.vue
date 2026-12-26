@@ -18,6 +18,7 @@
  * @author 2026-07-16
  */
 import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue';
+import type { VNodeChild } from 'vue';
 import {
   NButton,
   NDataTable,
@@ -106,6 +107,17 @@ interface TaskRecord {
   appConventionButton?: AppConventionButton[];
   /** 自定义按钮 */
   appConfigurationButton?: AppConfigurationButton[];
+}
+
+/** 联动按钮返回的流程定位信息（对齐 fetchGetLinkButton 内层 data） */
+interface LinkButtonDetail {
+  procId?: string;
+  stepId?: string;
+  formId?: string;
+  formVersion?: string;
+  instId?: string;
+  taskId?: string;
+  stepName?: string;
 }
 
 // Props 定义
@@ -275,7 +287,7 @@ const columns = computed<DataTableColumns<TaskRecord>>(() => [
     width: 180,
     ellipsis: { tooltip: true },
     render: row => {
-      const children = [row.curstep || '-'];
+      const children: VNodeChild[] = [row.curstep || '-'];
       if (row.deleteStatus === '1') {
         children.push(h('br'), h('span', { style: { color: 'red', fontSize: '12px' } }, '已删除'));
       }
@@ -824,19 +836,26 @@ async function handleLinkageButton(item: LinkageButton, row: TaskRecord) {
           procid: row.procid,
           stepid: row.stepid
         });
-        if (res?.code === 0 && res.data) {
-          const data = res.data;
-          window.open(
-            buildFlowDetailUrl({
-              instId: data.instId,
-              procId: data.procId,
-              stepId: data.stepId,
-              taskId: data.taskId,
-              formId: data.formId,
-              frmVer: data.formVersion
-            }),
-            '_blank'
-          );
+        // flat 请求失败看 res.error；服务层泛型把整个 R 声明为 T，而 transform 可能已解包内层 data，两种形态兼容
+        if (!res.error && res.data) {
+          const payload = res.data as unknown as
+            | { code?: number; data?: LinkButtonDetail }
+            | LinkButtonDetail;
+          const data: LinkButtonDetail | undefined =
+            payload && 'data' in payload && payload.data ? payload.data : (payload as LinkButtonDetail);
+          if (data?.instId) {
+            window.open(
+              buildFlowDetailUrl({
+                instId: data.instId,
+                procId: data.procId,
+                stepId: data.stepId,
+                taskId: data.taskId,
+                formId: data.formId,
+                frmVer: data.formVersion
+              }),
+              '_blank'
+            );
+          }
         }
       } catch (error) {
         console.error('联动按钮执行失败:', error);
@@ -862,8 +881,13 @@ async function handleCustomButton(item: AppConfigurationButton, row: TaskRecord)
     try {
       loading.value = true;
       const res = await fetchAppFindOne({ id: item.appId });
-      if (res?.code === 0 && res.data) {
-        openApp(res.data, row);
+      if (!res.error && res.data) {
+        // 兼容 R 包装与 transform 解包后的应用对象
+        const payload = res.data as unknown as
+          | { code?: number; data?: Parameters<typeof openApp>[0] }
+          | Parameters<typeof openApp>[0];
+        const appData = payload && 'data' in payload && payload.data ? payload.data : payload;
+        if (appData) openApp(appData, row);
       }
     } catch (error) {
       console.error('获取应用信息失败:', error);
@@ -1063,7 +1087,7 @@ defineExpose({
       :columns="columns"
       :data="tableData"
       :pagination="pagination"
-      :row-key="(row: TaskRecord) => row.instid || row.id"
+      :row-key="(row: TaskRecord) => row.instid || ''"
       scroll-x="1200"
       :scroll-y="400"
     />

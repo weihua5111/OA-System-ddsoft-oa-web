@@ -4,13 +4,49 @@
 // 预警线/红线、监测状态与责任单位；支持刷新占用、确认超限处置，联动限额管理与传导模块。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmLimit, LimitStatus, LimitType } from '../demo/ext/erm';
 
 defineOptions({ name: 'ErmLimitMonitor' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const router = useRouter();
 
@@ -185,6 +221,91 @@ function reset(): void {
   load();
 }
 
+/** 导出限额监测台账 CSV（当前筛选全量） */
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await ermApi.limit.page({
+      keyword: query.keyword.trim() || undefined,
+      type: query.type || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无限额记录可导出');
+      return;
+    }
+    const header = [
+      '编号',
+      '限额名称',
+      '类型',
+      '限额值',
+      '已用值',
+      '占用率(%)',
+      '预警线(%)',
+      '红线(%)',
+      '状态',
+      '责任部门',
+      '责任人',
+      '处置意见',
+      '更新时间'
+    ];
+    const lines = list.map(l =>
+      [
+        l.code,
+        l.name,
+        TYPE_MAP[l.type],
+        l.limitValue,
+        l.usedValue,
+        occupancyOf(l),
+        l.warnLine,
+        l.redLine,
+        STATUS_MAP[l.status],
+        l.ownerDept,
+        l.ownerName,
+        l.disposeOpinion || '',
+        l.updatedAt
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `限额监测台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 条限额记录（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出超限处置单 Word */
+function exportDisposeWord(l: ErmLimit): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>超限处置单 ${escapeHtml(l.code)}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>限额超限处置单</h1>
+<table>
+<tr><th>限额编号</th><td>${escapeHtml(l.code)}</td><th>状态</th><td>${escapeHtml(STATUS_MAP[l.status])}</td></tr>
+<tr><th>限额名称</th><td colspan="3">${escapeHtml(l.name)}</td></tr>
+<tr><th>限额类型</th><td>${escapeHtml(TYPE_MAP[l.type])}</td><th>责任单位</th><td>${escapeHtml(l.ownerDept)} / ${escapeHtml(l.ownerName)}</td></tr>
+<tr><th>限额值 / 已用</th><td>${l.limitValue} / ${l.usedValue}</td><th>占用率</th><td>${occupancyOf(l)}%</td></tr>
+<tr><th>预警线 / 红线</th><td>${l.warnLine}% / ${l.redLine}%</td><th>更新时间</th><td>${escapeHtml(l.updatedAt)}</td></tr>
+<tr><th>处置意见</th><td colspan="3">${escapeHtml(l.disposeOpinion || '暂无').replace(/\n/g, '<br/>')}</td></tr>
+</table>
+<p style="margin-top:24px;">责任单位负责人：____________&emsp;风险管理部：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `限额超限处置单-${l.code}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('超限处置单 Word 已开始下载');
+}
+
 async function refreshUsage(l: ErmLimit): Promise<void> {
   try {
     await ermApi.limit.refreshUsage(l.id);
@@ -220,8 +341,12 @@ function openDispose(l: ErmLimit): void {
 }
 
 async function submitDispose(): Promise<void> {
+  if (!disposeModal.opinion.trim()) {
+    toastError('请填写处置意见（压降措施、责任安排与预计回控时间）');
+    return;
+  }
   try {
-    await ermApi.limit.dispose(disposeModal.id, disposeModal.opinion);
+    await ermApi.limit.dispose(disposeModal.id, disposeModal.opinion.trim());
     toastOk('处置意见已确认');
     disposeModal.show = false;
     await load();
@@ -271,6 +396,7 @@ function jumpTo(path: string): void {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">监测台账（CSV）</NButton>
     </template>
 
     <div class="stats">
@@ -390,6 +516,13 @@ function jumpTo(path: string): void {
           <NButton text type="primary" size="small" @click="jumpTo('/audit/quant/limit')">限额管理</NButton>
           <NButton text type="primary" size="small" @click="jumpTo('/audit/quant/conduction')">限额传导</NButton>
         </div>
+
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportDisposeWord(detail.item)">导出处置单（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -413,7 +546,12 @@ function jumpTo(path: string): void {
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="disposeModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitDispose">确认处置</NButton>
+            <NPopconfirm @positive-click="submitDispose">
+              <template #trigger>
+                <NButton size="small" type="primary">确认处置</NButton>
+              </template>
+              确认提交超限处置意见？提交后将记录处置轨迹并同步监测台账。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>

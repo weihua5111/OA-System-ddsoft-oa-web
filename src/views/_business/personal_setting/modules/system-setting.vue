@@ -96,7 +96,7 @@ const smsConfig = reactive({
   smsAccount: '',
   smsPassword: '',
   smsSignature: '',
-  smsMemberList: [] as Array<{ userId: string | number; userName: string; photo?: string; name?: string }>
+  smsMemberList: [] as Array<{ userId: string | number; userName: string; photo?: string; name?: string; id?: string | number }>
 });
 
 // 引导页配置列表
@@ -108,7 +108,7 @@ const bootPageList = ref<
     useTerminal: string; // 0-pc, 1-手机
     strategy: string; // 0-每人一次, 1-每人二次
     skip: string; // 0-能, 1-不能
-    useMemberList: Array<{ userId: string | number; userName: string; photo?: string; name?: string }>;
+    useMemberList: Array<{ userId: string | number; userName: string; photo?: string; name?: string; id?: string | number }>;
   }>
 >([
   {
@@ -501,7 +501,9 @@ function openSmsUserSelector() {
     userName: u.userName || u.name || '',
     photo: u.photo
   }));
-  userSelectorRef.value?.show(userSelectorData.value);
+  userSelectorRef.value?.show(
+    userSelectorData.value.map(u => ({ id: u.userId, name: u.userName, photo: u.photo }))
+  );
 }
 
 // 删除短信用户
@@ -566,7 +568,9 @@ function openBootUserSelector(index: number) {
     userName: u.userName || u.name || '',
     photo: u.photo
   }));
-  userSelectorRef.value?.show(userSelectorData.value);
+  userSelectorRef.value?.show(
+    userSelectorData.value.map(u => ({ id: u.userId, name: u.userName, photo: u.photo }))
+  );
 }
 
 // 删除引导页用户
@@ -709,7 +713,15 @@ async function onSaveBrowserTitle() {
 }
 
 // 用户选择确认（通用）
-function handleUserSelected(users: Array<{ userId: string | number; userName: string; photo?: string }>) {
+function handleUserSelected(
+  selectedUsers: Array<{ id?: string | number; userId?: string | number; name?: string; userName?: string; photo?: string }>
+) {
+  // UserSelector 回传 {id,name}，归一化为本地成员形状
+  const users = selectedUsers.map(u => ({
+    userId: u.userId ?? u.id ?? '',
+    userName: u.userName ?? u.name ?? '',
+    photo: u.photo
+  }));
   if (currentUserType.value === 'sms') {
     smsConfig.smsMemberList = users;
   } else if (currentUserType.value === 'boot') {

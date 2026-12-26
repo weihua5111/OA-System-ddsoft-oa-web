@@ -85,7 +85,15 @@ async function handleMenuBgUpload({ file }: { file: UploadFileInfo }) {
     <!-- 渐变背景 -->
     <template v-if="themeStore.menuBackground.type === 'gradient'">
       <!-- 渐变可视化编辑：取色器 + 方向 + 角度，结果回写 gradient 字段 -->
-      <GradientEditor v-model:value="themeStore.menuBackground.gradient" :presets="gradientPresets" />
+      <!--
+ gradient 在设置类型中为可选字段，而 GradientEditor 的 value 为必填 string；
+           用显式 :value/@update 保持运行时原样透传（undefined 仍传 undefined），仅做类型收窄 
+-->
+      <GradientEditor
+        :value="themeStore.menuBackground.gradient as string"
+        :presets="gradientPresets"
+        @update:value="themeStore.menuBackground.gradient = $event"
+      />
     </template>
 
     <!-- 背景图 -->

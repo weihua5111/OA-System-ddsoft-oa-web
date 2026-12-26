@@ -38,7 +38,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
+import type { DataTableColumns, FormRules } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import {
@@ -69,9 +69,19 @@ const emit = defineEmits<{
   (e: 'generateReport'): void;
   (e: 'submitSettlement', data: FinalSettlement): void;
   (e: 'audit', settlementId: string, status: AuditStatus, comment: string): void;
-  (e: 'evaluate', data: Omit<SatisfactionEvaluation, 'id' | 'contractId' | 'createTime'>): void;
+  // 组件实际只提交表单内的评分/评语字段，evaluator 等审计字段由父层/后端补全，
+  // 故事件载荷按表单真实形状声明（仅类型收敛，运行时事件参数不变）。
+  (
+    e: 'evaluate',
+    data: Pick<SatisfactionEvaluation, 'overallScore' | 'qualityScore' | 'deliveryScore' | 'serviceScore'> & {
+      comment?: string;
+    }
+  ): void;
   (e: 'exportLedger', format: 'excel' | 'pdf' | 'csv'): void;
-  (e: 'addExperience', data: Omit<ExperienceRecord, 'id' | 'contractId' | 'createTime'>): void;
+  (
+    e: 'addExperience',
+    data: Pick<ExperienceRecord, 'type' | 'title' | 'content' | 'impact'>
+  ): void;
   (e: 'deleteExperience', id: string): void;
   (e: 'toggleReminder', enabled: boolean): void;
   (e: 'renew', contractId: string): void;
@@ -259,7 +269,7 @@ const experienceForm = reactive({
 });
 
 /** Evaluation Rules */
-const evaluationRules = {
+const evaluationRules: FormRules = {
   overallScore: [{ required: true, type: 'number', min: 1, message: '请为整体满意度评分', trigger: 'blur' }]
 };
 
@@ -674,7 +684,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
             <template #default>
               <NSpace align="center" :size="8">
                 <NRate :value="summaryStats.avgScore" readonly size="small" />
-                <NText>({{ summaryStats.evaluations?.length || 0 }})</NText>
+                <NText>({{ evaluations.length }})</NText>
               </NSpace>
             </template>
           </NStatistic>

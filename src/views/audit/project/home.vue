@@ -173,7 +173,11 @@ function tagType(level: string): 'error' | 'warning' | 'info' {
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -278,6 +282,17 @@ function tagType(level: string): 'error' | 'warning' | 'info' {
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .overview {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);

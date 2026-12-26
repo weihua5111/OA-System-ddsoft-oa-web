@@ -168,7 +168,8 @@ interface UserItem {
   organize?: string;
   organizeId?: string;
   headIcon?: string;
-  gender?: number;
+  // 与 UserSelector 回传契约对齐：不同后端性别字段可能为字符串或数字
+  gender?: string | number;
   enabledMark?: number;
 }
 
@@ -754,7 +755,9 @@ const stepOptions = computed(() => {
   return list
     .map((s, idx) => {
       const sid = String(s.key || '');
-      const labelText = s.label || s.stepName || s.name || (sid ? `步骤${idx + 1}` : `步骤${idx + 1}`);
+      // 历史步骤对象可能携带 stepName/name 别名，StepInfo 类型未声明，按真实运行时结构局部扩展读取
+      const aliasStep = s as typeof s & { stepName?: string; name?: string };
+      const labelText = aliasStep.label || aliasStep.stepName || aliasStep.name || (sid ? `步骤${idx + 1}` : `步骤${idx + 1}`);
       return {
         label: labelText,
         value: sid
@@ -938,8 +941,9 @@ function setReminderInterval(value: number | null) {
 }
 
 // 周排除日期
-function setWeekDayExclude(values: number[]) {
-  emit('update:weekDayExclude', values);
+function setWeekDayExclude(values: Array<string | number>) {
+  // NCheckboxGroup 回调值类型为 (string|number)[]，此处选项均为数字，统一归一化为 number[]
+  emit('update:weekDayExclude', values.map(v => Number(v)));
 }
 
 // 用户选择器 - 【对接选择器组件】

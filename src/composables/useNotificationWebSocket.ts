@@ -8,7 +8,13 @@
  */
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useWebSocket } from '@vueuse/core';
-import { type MessageNotice, fetchFindUnreadCountList, fetchReadNotice } from '@/service/api/notification';
+// 20261226：通知 API 层重构后，历史命名对齐为 SysMessage / fetchUnreadCountList /
+// markMessageAsRead（与 MessageMini.vue、NotificationPopup.vue 的别名接入保持一致）
+import {
+  type SysMessage as MessageNotice,
+  fetchUnreadCountList as fetchFindUnreadCountList,
+  markMessageAsRead as fetchReadNotice
+} from '@/service/api/notification';
 import { useAuthStore } from '@/store/modules/auth';
 import { useNoticeStore } from '@/store/modules/notice';
 import { resolveWsScheme } from '@/utils/wsScheme';
@@ -146,7 +152,8 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
           title: newMessage.moduleName,
           read: false,
           message: newMessage.content,
-          time: newMessage.createDate
+          // createDate 为可选字段，addNotice.time 要求 string；断言保留运行时原值（含 undefined）
+          time: newMessage.createDate as string
         });
         break;
 
@@ -228,7 +235,9 @@ export function useNotificationWebSocket(options: UseNotificationWebSocketOption
 
   /** 标记消息已读 */
   async function markAsRead(messageId: string | number) {
-    const { error } = await fetchReadNotice(messageId);
+    // 后端接口按 number 接收（内部 String(id) 拼参），WS 推送的 id 可能为字符串，
+    // 这里仅做类型收窄，运行时仍把原始值透传给 API 层。
+    const { error } = await fetchReadNotice(messageId as number);
     if (!error) {
       messageList.value.forEach(msg => {
         if (msg.id === messageId) {

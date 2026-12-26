@@ -3718,7 +3718,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       () => {
         const page = currentPage.value;
         const pin = page?.comments?.find(item => item.id === id);
-        if (!pin || pin.content === content) return false;
+        if (!page || !pin || pin.content === content) return false;
         pin.content = content;
         markStruct();
         emitCollab('comment.upsert', page.id, { pin });

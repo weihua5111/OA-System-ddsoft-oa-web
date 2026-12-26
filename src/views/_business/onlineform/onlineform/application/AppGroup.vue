@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
-import type { FormInstance } from 'naive-ui';
+import type { FormInst, TreeOption } from 'naive-ui';
 import {
   createApplicationGroup,
   deleteApplicationGroup,
@@ -19,8 +19,8 @@ const submitLoading = ref(false);
 const showModal = ref(false);
 const isEdit = ref(false);
 const selectedKeys = ref<string[]>([]);
-const searchFormRef = ref<FormInstance>();
-const formRef = ref<FormInstance>();
+const searchFormRef = ref<FormInst>();
+const formRef = ref<FormInst>();
 
 const searchParams = reactive({
   groupName: '',
@@ -49,9 +49,11 @@ const sourceOptions = [
 
 const modalTitle = computed(() => (isEdit.value ? '编辑分组' : '新建分组'));
 
-function renderLabel({ option }: { option: FormApplicationGroupTreeNode }) {
+function renderLabel({ option }: { option: TreeOption }) {
+  // NTree 回调的 option 是通用 TreeOption，本树数据为分组节点，边界处收窄
+  const node = option as unknown as FormApplicationGroupTreeNode;
   return h('div', { class: 'tree-node-label' }, [
-    h('span', { class: 'node-text' }, option.groupName),
+    h('span', { class: 'node-text' }, node.groupName),
     h('span', { class: 'node-actions' }, [
       h(
         'n-button',
@@ -60,7 +62,7 @@ function renderLabel({ option }: { option: FormApplicationGroupTreeNode }) {
           quaternary: true,
           onClick: (e: Event) => {
             e.stopPropagation();
-            handleAdd(option);
+            handleAdd(node);
           }
         },
         { default: () => '添加子级' }
@@ -73,7 +75,7 @@ function renderLabel({ option }: { option: FormApplicationGroupTreeNode }) {
           type: 'primary',
           onClick: (e: Event) => {
             e.stopPropagation();
-            handleEdit(option);
+            handleEdit(node);
           }
         },
         { default: () => '编辑' }
@@ -86,7 +88,7 @@ function renderLabel({ option }: { option: FormApplicationGroupTreeNode }) {
           type: 'error',
           onClick: (e: Event) => {
             e.stopPropagation();
-            handleDelete(option);
+            handleDelete(node);
           }
         },
         { default: () => '删除' }
@@ -98,12 +100,17 @@ function renderLabel({ option }: { option: FormApplicationGroupTreeNode }) {
 async function loadGroupTree() {
   loading.value = true;
   try {
-    const res = await fetchApplicationGroupTree({
+    const { data, error } = await fetchApplicationGroupTree({
       groupName: searchParams.groupName || undefined,
       source: searchParams.source || undefined
     });
-    treeData.value = res || [];
-    groupOptions.value = buildSelectOptions(res || []);
+    if (error) {
+      message.error('加载分组失败');
+      return;
+    }
+    const tree = data ?? [];
+    treeData.value = tree;
+    groupOptions.value = buildSelectOptions(tree);
   } catch {
     message.error('加载分组失败');
   } finally {
@@ -154,8 +161,12 @@ function handleAdd(parent?: FormApplicationGroupTreeNode) {
 async function handleEdit(node: FormApplicationGroupTreeNode) {
   isEdit.value = true;
   try {
-    const res = await fetchApplicationGroupDetail(node.id);
-    Object.assign(formData, res);
+    const { data, error } = await fetchApplicationGroupDetail(node.id);
+    if (error || !data) {
+      message.error('加载分组详情失败');
+      return;
+    }
+    Object.assign(formData, data);
     showModal.value = true;
   } catch {
     message.error('加载分组详情失败');
@@ -245,7 +256,7 @@ onMounted(() => {
         <NSpace justify="space-between">
           <NText strong>应用分组列表</NText>
           <NSpace>
-            <NButton type="primary" size="small" @click="handleAdd(null)">
+            <NButton type="primary" size="small" @click="handleAdd()">
               <template #icon>
                 <NIcon aria-hidden="true"><Add /></NIcon>
               </template>

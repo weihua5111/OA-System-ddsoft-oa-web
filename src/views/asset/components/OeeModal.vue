@@ -113,7 +113,6 @@ async function save(): Promise<void> {
   } else {
     db.oeeRecords.unshift({
       id: `OE${Date.now()}`,
-      assetId: payload.assetId,
       assetName: payload.assetId,
       ...payload,
       ...values

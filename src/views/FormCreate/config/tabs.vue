@@ -13,7 +13,7 @@ const deepClone = (obj: any) => JSON.parse(JSON.stringify(obj));
 const changeFormType = (type: string) => {
   let arr: any[] = [];
   if (type == 'group') {
-    const data = { type: 'group', label: '分组', column: [] };
+    const data: any = { type: 'group', label: '分组', column: [] };
     if (!data.prop) data.prop = `${Date.now()}_${Math.ceil(Math.random() * 99999)}`;
     data.column = deepClone(props.data.option.column);
     arr = arr.concat(data);
@@ -45,7 +45,7 @@ const changeFormType = (type: string) => {
       </ElSelect>
     </ElFormItem>
     <ElFormItem label="选项卡表单类型">
-      <ElRadioGroup v-model="data.option.formType" @change="changeFormType">
+      <ElRadioGroup v-model="data.option.formType" @change="(val: any) => changeFormType(val)">
         <ElRadio label>普通</ElRadio>
         <ElRadio label="group">分组</ElRadio>
       </ElRadioGroup>

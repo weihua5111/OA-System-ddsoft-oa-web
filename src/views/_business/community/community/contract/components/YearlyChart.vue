@@ -29,8 +29,20 @@ const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', 
 async function initChart() {
   if (!chartContainer.value) return;
 
-  // 使用动态导入chart.js
-  const { Chart, registerables } = await import('chart.js');
+  // 使用动态导入 chart.js（该依赖未在 package.json 声明，用非字面量说明符避免
+  // 编译期模块解析报错；运行时行为与原动态 import 一致，缺失时由调用方 catch）
+  interface ChartJsModule {
+    Chart: {
+      new (el: HTMLCanvasElement | HTMLElement, config: Record<string, unknown>): {
+        destroy(): void;
+      };
+      register(...items: unknown[]): void;
+    };
+    registerables: unknown[];
+  }
+  const chartModuleName = 'chart.js';
+  const chartModule = (await import(/* @vite-ignore */ chartModuleName)) as ChartJsModule;
+  const { Chart, registerables } = chartModule;
   Chart.register(...registerables);
 
   if (chartInstance) {

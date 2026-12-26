@@ -3,7 +3,18 @@
 // 数据域清单 + 质量规则检查结果（完整性/准确性/一致性/及时性评分条，数据域/结果筛选 + 分页）；
 // 问题明细抽屉；「发起检查」内存操作。数据出口：govDataAiApi.dataCheck。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { govDataAiApi } from '../api/gov-data-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -23,6 +34,7 @@ const loading = ref(false);
 const err = ref('');
 const domains = ref<DataDomain[]>([]);
 const rows = ref<DataQualityCheck[]>([]);
+const allRows = ref<DataQualityCheck[]>([]);
 const total = ref(0);
 
 const query = reactive({
@@ -46,17 +58,18 @@ const domainOptions = computed(() => domains.value.map(d => ({ label: d.name, va
 const domainName = (id: string) => domains.value.find(d => d.id === id)?.name || id;
 
 const stats = computed(() => {
-  const checks = rows.value;
+  // 顶部统计卡为全量口径，不能只统计当前分页
+  const checks = allRows.value;
   const avg = checks.length ? Math.round(checks.reduce((s, c) => s + c.score, 0) / checks.length) : 0;
   const weak = checks.filter(c => c.result !== 'PASS').length;
-  return { domainCount: domains.value.length, ruleCount: total.value, weak, avg };
+  return { domainCount: domains.value.length, ruleCount: checks.length, weak, avg };
 });
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [domainList, page] = await Promise.all([
+    const [domainList, page, allPage] = await Promise.all([
       govDataAiApi.dataDomain.list(),
       govDataAiApi.dataCheck.page({
         domainId: query.domainId || undefined,
@@ -64,14 +77,17 @@ async function load(): Promise<void> {
         keyword: query.keyword.trim() || undefined,
         pageNum: query.pageNum,
         pageSize: query.pageSize
-      })
+      }),
+      govDataAiApi.dataCheck.page({ pageNum: 1, pageSize: 500 })
     ]);
     domains.value = domainList || [];
     rows.value = page.rows || [];
     total.value = page.total || 0;
+    allRows.value = allPage.rows || [];
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
+    allRows.value = [];
     total.value = 0;
   } finally {
     loading.value = false;
@@ -218,7 +234,12 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="launchCheck">发起检查</NButton>
+      <NPopconfirm @positive-click="launchCheck">
+        <template #trigger>
+          <NButton size="small" type="primary">发起检查</NButton>
+        </template>
+        确认立即发起新一轮全量数据质量检查？检查结果将覆盖当前评分。
+      </NPopconfirm>
     </template>
 
     <div class="stats">

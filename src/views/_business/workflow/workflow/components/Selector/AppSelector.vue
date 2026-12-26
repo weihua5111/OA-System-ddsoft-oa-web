@@ -117,15 +117,20 @@ async function fetchAppList() {
     const res = await fetchApplicationList(params);
 
     // 2026-06-08 从j前端旧tr迁移：处理不同的返回格式
-    if (res.data && res.data.records) {
-      appList.value = res.data.records;
-      pagination.total = res.data.total || 0;
-    } else if (res.data && res.data.list) {
-      appList.value = res.data.list;
-      pagination.total = res.data.total || 0;
-    } else if (Array.isArray(res.data)) {
-      appList.value = res.data;
-      pagination.total = res.data.length;
+    // 服务层声明 data 为 Application[]，但旧后端可能返回 { records/list,total } 分页对象，统一归一化
+    const payload = res.data as unknown as
+      | AppItem[]
+      | { records?: AppItem[]; list?: AppItem[]; total?: number }
+      | null;
+    if (Array.isArray(payload)) {
+      appList.value = payload;
+      pagination.total = payload.length;
+    } else if (payload && Array.isArray(payload.records)) {
+      appList.value = payload.records;
+      pagination.total = payload.total || 0;
+    } else if (payload && Array.isArray(payload.list)) {
+      appList.value = payload.list;
+      pagination.total = payload.total || 0;
     } else {
       appList.value = [];
       pagination.total = 0;
@@ -248,7 +253,8 @@ function getColumns() {
 }
 
 // 2026-06-08 从j前端旧tr迁移：渲染分类树标签（带数量标签）
-function renderLabel(option: TreeOption) {
+function renderLabel(info: { option: TreeOption }) {
+  const option = info.option;
   const cat = option as AppCategory;
   const children: ReturnType<typeof h>[] = [h('span', {}, option.label as string)];
   if (cat.num) {
@@ -316,7 +322,7 @@ defineExpose({ show });
               :page-sizes="[5, 7, 10, 20]"
               show-size-picker
               show-quick-jumper
-              :prefix="({ itemCount }: { itemCount: number }) => `共 ${itemCount} 条`"
+              :prefix="({ itemCount }: { itemCount?: number }) => h('span', `共 ${itemCount ?? 0} 条`)"
               @update:page="handlePageChange"
               @update:page-size="handlePageSizeChange"
             />

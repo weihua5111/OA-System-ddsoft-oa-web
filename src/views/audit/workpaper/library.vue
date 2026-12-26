@@ -56,9 +56,11 @@ const rangeText = computed(() => {
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
 
+const allRows = ref<Workpaper[]>([]);
+
 const projectOptions = computed(() => {
   const map = new Map<string, string>();
-  rows.value.forEach(w => map.set(w.projectId, w.projectName));
+  allRows.value.forEach(w => map.set(w.projectId, w.projectName));
   return [...map.entries()].map(([value, label]) => ({ label, value }));
 });
 
@@ -68,10 +70,11 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await workpaperApi.workpaper.page({ ...query });
+    const page = await workpaperApi.workpaper.page({ ...query, projectId: query.projectId ?? undefined });
     rows.value = page.rows;
     total.value = page.total;
     const all = await workpaperApi.workpaper.page({ pageNum: 1, pageSize: 500 });
+    allRows.value = all.rows;
     stats.total = all.total;
     stats.inProgress = all.rows.filter(w => w.status === 'IN_PROGRESS').length;
     stats.completed = all.rows.filter(w => w.status === 'COMPLETED').length;
@@ -101,6 +104,67 @@ function reset(): void {
   load();
 }
 
+// ---------------- 导出当前筛选结果 CSV ----------------
+
+const exporting = ref(false);
+
+function csvCell(v: unknown): string {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await workpaperApi.workpaper.page({
+      ...query,
+      projectId: query.projectId ?? undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的底稿');
+      return;
+    }
+    const header = ['底稿编号', '名称', '所属项目', '业务循环', '审计程序', '索引号', '编制人', '编制日期', '复核状态', '结论', '底稿状态'];
+    const lines = [
+      header.join(','),
+      ...list.map(w =>
+        [
+          w.code,
+          w.name,
+          w.projectName,
+          w.cycle,
+          w.procedure,
+          w.indexNo,
+          w.preparer,
+          w.prepareDate,
+          REVIEW_STATUS_MAP[w.reviewStatus],
+          WP_CONCLUSION_MAP[w.conclusion],
+          WP_STATUS_MAP[w.status]
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `审计底稿清单-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 份底稿（CSV）`);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    exporting.value = false;
+  }
+}
+
 // ---------------- 新建底稿 ----------------
 
 const modal = reactive({
@@ -110,13 +174,31 @@ const modal = reactive({
 });
 
 function openCreate(): void {
-  modal.form = { name: '', projectId: 'PRJ-2026-01', cycle: CYCLE_OPTIONS[0], procedure: '', indexNo: '' };
+  modal.form = {
+    name: '',
+    projectId: projectOptions.value[0]?.value || '',
+    cycle: CYCLE_OPTIONS[0],
+    procedure: '',
+    indexNo: ''
+  };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写底稿名称');
+    return;
+  }
+  if (!modal.form.projectId) {
+    toastError('请选择所属项目');
+    return;
+  }
+  if (!modal.form.procedure.trim()) {
+    toastError('请填写审计程序');
+    return;
+  }
+  if (!modal.form.indexNo.trim()) {
+    toastError('请填写索引号');
     return;
   }
   modal.saving = true;
@@ -297,6 +379,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建底稿</NButton>
     </template>
 
@@ -360,8 +443,8 @@ const columns = [
             <NInput v-model:value="modal.form.name" size="small" placeholder="如：货币资金实质性程序底稿" />
           </div>
           <div class="f-row">
-            <label>所属项目</label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" />
+            <label>所属项目<i>*</i></label>
+            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
           </div>
           <div class="f-row">
             <label>业务循环</label>
@@ -372,11 +455,11 @@ const columns = [
             />
           </div>
           <div class="f-row">
-            <label>审计程序</label>
+            <label>审计程序<i>*</i></label>
             <NInput v-model:value="modal.form.procedure" size="small" placeholder="如：货币资金实质性程序" />
           </div>
           <div class="f-row">
-            <label>索引号</label>
+            <label>索引号<i>*</i></label>
             <NInput v-model:value="modal.form.indexNo" size="small" placeholder="如：C1-01" />
           </div>
         </div>

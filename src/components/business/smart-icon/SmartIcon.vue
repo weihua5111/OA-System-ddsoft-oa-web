@@ -12,7 +12,7 @@
  *  - size: number (默认 48)。当不传 size 时，图标占满父容器（width/height:100%）
  *  - fallback: string  无图标时的占位文字
  */
-import { computed } from 'vue';
+import { type CSSProperties, computed } from 'vue';
 import { Icon } from '@iconify/vue';
 import type { MenuIconConfig } from '@/components/business/menu-icon-uploader/MenuIconUploader.vue';
 
@@ -103,7 +103,7 @@ function normalizeUrl(path?: string): string {
 }
 
 /** 尺寸样式 */
-const imgStyle = computed(() => {
+const imgStyle = computed<CSSProperties>(() => {
   if (props.size) {
     return { width: `${props.size}px`, height: `${props.size}px`, objectFit: 'contain' };
   }

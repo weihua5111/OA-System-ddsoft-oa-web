@@ -16,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -23,6 +24,8 @@ import { PENALTY_TYPE_MAP } from '../demo/ext/reg-core';
 import type { PenaltyType, RegPenalty } from '../demo/ext/reg-core';
 
 defineOptions({ name: 'AuditRegPenalty' });
+
+const currentYear = dayjs().year();
 
 const AGENCY_OPTIONS = [
   { label: '国务院国资委', value: '国务院国资委' },
@@ -137,6 +140,76 @@ function reset(): void {
   load();
 }
 
+// ---------------- 导出案例台账 CSV ----------------
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await regCoreApi.penalty.page({
+      agency: query.agency,
+      penaltyType: query.penaltyType,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无处罚案例可导出');
+      return;
+    }
+    const header = [
+      '案例名称',
+      '监管机构',
+      '被处罚对象',
+      '处罚类型',
+      '罚款(万元)',
+      '年份',
+      '违规事实',
+      '处罚依据',
+      '处罚结果',
+      '合规启示'
+    ];
+    const lines = p.rows.map(r =>
+      [
+        r.caseName,
+        r.agency,
+        r.target,
+        PENALTY_TYPE_MAP[r.penaltyType],
+        r.fineWan,
+        r.year,
+        r.violation,
+        r.basis,
+        r.result,
+        r.lesson
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `监管处罚案例台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条处罚案例`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as RegPenalty | null });
@@ -161,7 +234,7 @@ const modal = reactive({
     target: '',
     penaltyType: 'FINE' as PenaltyType,
     fineWan: 0,
-    year: 2026,
+    year: currentYear,
     violation: '',
     basis: '',
     result: '',
@@ -176,7 +249,7 @@ function openCreate(): void {
     target: '',
     penaltyType: 'FINE',
     fineWan: 0,
-    year: 2026,
+    year: currentYear,
     violation: '',
     basis: '',
     result: '',
@@ -188,6 +261,26 @@ function openCreate(): void {
 async function submit(): Promise<void> {
   if (!modal.form.caseName.trim()) {
     toastError('请填写案例名称');
+    return;
+  }
+  if (!modal.form.target.trim()) {
+    toastError('请填写被处罚对象');
+    return;
+  }
+  if (!modal.form.violation.trim()) {
+    toastError('请填写违规事实');
+    return;
+  }
+  if (!modal.form.basis.trim()) {
+    toastError('请填写处罚依据');
+    return;
+  }
+  if (!modal.form.result.trim()) {
+    toastError('请填写处罚结果');
+    return;
+  }
+  if (!modal.form.year || modal.form.year < currentYear - 10 || modal.form.year > currentYear + 1) {
+    toastError('请填写合理的处罚年份');
     return;
   }
   modal.saving = true;
@@ -242,6 +335,7 @@ async function submit(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出案例台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增案例</NButton>
     </template>
 
@@ -356,7 +450,7 @@ async function submit(): Promise<void> {
         </div>
         <div class="f-row">
           <label>年份</label>
-          <NInputNumber v-model:value="modal.form.year" :min="2020" :max="2027" size="small" />
+          <NInputNumber v-model:value="modal.form.year" :min="currentYear - 10" :max="currentYear + 1" size="small" />
         </div>
         <div class="f-row span2">
           <label>违规事实</label>

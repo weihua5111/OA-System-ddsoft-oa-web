@@ -198,11 +198,12 @@ async function loadData() {
     // 响应拦截器已解包 R.data，返回数组
     const quicklyRes = await request<MarketQuicklyRow[]>({ url: '/fe/business/market-app/quick/list', method: 'get' });
 
-    if (Array.isArray(quicklyRes)) {
-      quicklyAppList.value = quicklyRes.map((item: MarketQuicklyRow) => ({
+    // flat 请求成功分支载荷在 data；旧代码对 flat 响应做 Array.isArray 恒为 false，列表无法加载
+    if (!quicklyRes.error && Array.isArray(quicklyRes.data)) {
+      quicklyAppList.value = quicklyRes.data.map((item): QuicklyApp => ({
         id: item.id,
         name: item.name,
-        type: item.type || 'left_right',
+        type: (item.type || 'left_right') as QuicklyApp['type'],
         icon: item.img,
         iconPreview: item.img ? `/api/file/download?filePath=${item.img}` : undefined,
         sort: item.sort,
@@ -326,7 +327,9 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
     uploadFile(file.file as File, 'home')
       .then((res: unknown) => {
         // 兼容数组或 {data:[...]} 两种返回形态，取出第一条上传结果
-        const uploaded = (Array.isArray(res) ? res[0] : ((res as { data?: unknown })?.data?.[0] ?? res)) as
+        const uploaded = (Array.isArray(res)
+          ? res[0]
+          : ((res as { data?: unknown[] }).data?.[0] ?? res)) as
           { fileHref?: string; filePath?: string; url?: string } | undefined;
         const href = uploaded?.fileHref || uploaded?.filePath || uploaded?.url || '';
         if (href) {
@@ -348,7 +351,7 @@ function openUserSelector(type: 'user' | 'dept' | 'role') {
   if (type === 'user') {
     userSelectorType.value = type;
     const preselected = (currentEditItem.permissionUserList || []).map((u: PermissionUser) => ({
-      id: u.userId,
+      id: u.userId ?? '',
       name: u.nickName || u.userName || '',
       photo: undefined
     }));
@@ -357,10 +360,24 @@ function openUserSelector(type: 'user' | 'dept' | 'role') {
   // Note: 'dept' and 'role' types are not supported by UserSelector, skip for now
 }
 
-function handleUserSelect(users: PermissionUser[] | PermissionDept[] | PermissionRole[]) {
+interface SelectedUserLike {
+  id?: string | number;
+  userId?: string | number;
+  name?: string;
+  userName?: string;
+  nickName?: string;
+}
+
+function handleUserSelect(users: SelectedUserLike[]) {
   if (userSelectorType.value === 'user') {
-    currentEditItem.permissionUserList = users as PermissionUser[];
-    currentEditItem.permissionUserNames = (users as PermissionUser[]).map(u => u.nickName || u.userName).join(',');
+    // UserSelector 回传 {id,name}，归一化为本地 PermissionUser 形状
+    const normalized: PermissionUser[] = users.map(u => ({
+      userId: u.id ?? u.userId,
+      nickName: u.nickName ?? u.name ?? '',
+      userName: u.userName ?? u.name ?? ''
+    }));
+    currentEditItem.permissionUserList = normalized;
+    currentEditItem.permissionUserNames = normalized.map(u => u.nickName || u.userName).join(',');
   }
   // Note: 'dept' and 'role' types are handled by other selectors
 }

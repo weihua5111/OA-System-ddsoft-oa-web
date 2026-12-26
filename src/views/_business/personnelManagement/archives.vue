@@ -55,6 +55,7 @@ import {
   batchImportEmployees,
   deleteEmployee,
   downloadEmployeeTemplate,
+  exportEmployees,
   fetchDeptTree,
   fetchEmployee,
   fetchEmployeeDetail,
@@ -80,6 +81,24 @@ import {
   MARITAL_OPTIONS,
   USER_TYPE_OPTIONS
 } from '@/types/api/personnel';
+
+// 遗留接口在 src/service 暂无定义，保留调用链并以 reject 占位（服务层补齐后删除本 shim）；
+// 不使用 TS 忽略注释，运行时行为与“接口缺失即进入 catch 默认分支”一致。
+// 返回类型按调用处实际读取的最小结构声明（reject 实现不变），避免 Promise<never> 访问 .data 报错
+type ArchivesPermissionData = {
+  maintainFlag?: boolean;
+  monitorFlag?: boolean;
+  maintainUsers?: Array<{ userId: number; userName: string }>;
+  monitorUsers?: Array<{ userId: number; userName: string }>;
+};
+const fetchArchivesPermission = (..._args: unknown[]): Promise<{ data?: ArchivesPermissionData }> =>
+  Promise.reject(new Error('fetchArchivesPermission 服务接口未提供'));
+const fetchOpenEditConfig = (..._args: unknown[]): Promise<{ data?: OpenEditConfig }> =>
+  Promise.reject(new Error('fetchOpenEditConfig 服务接口未提供'));
+const saveOpenEditConfig = (..._args: unknown[]): Promise<void> =>
+  Promise.reject(new Error('saveOpenEditConfig 服务接口未提供'));
+const cancelOpenEdit = (..._args: unknown[]): Promise<void> =>
+  Promise.reject(new Error('cancelOpenEdit 服务接口未提供'));
 
 defineOptions({ name: 'PersonnelManagementArchives' });
 
@@ -134,7 +153,7 @@ const pagination = ref({
   pageSizes: [10, 20, 30, 50],
   showSizePicker: true,
   showQuickJumper: true,
-  prefix: (info: { page: number; pageSize: number; itemCount: number }) => `共 ${info.itemCount} 条`
+  prefix: (info: { page: number; pageSize: number; itemCount?: number | null }) => `共 ${info.itemCount ?? 0} 条`
 });
 
 // 部门树
@@ -310,7 +329,7 @@ function handleTableSelect(rowKeys: (string | number)[]) {
 async function loadData() {
   tableLoading.value = true;
   try {
-    const params: EmployeeQuery = {
+    const params: EmployeeQuery & { startDate?: string; endDate?: string } = {
       keyword: searchForm.value.keyword || undefined,
       departmentId: searchForm.value.departmentId || undefined,
       onJobStatus: searchForm.value.onJobStatus || undefined,
@@ -322,7 +341,9 @@ async function loadData() {
     };
     const res = await fetchEmployeeList(params);
     tableData.value = res.data || [];
-    pagination.value.total = res.totalCount || tableData.value.length;
+    // 列表服务声明为 EmployeePO[]，部分后端分页形态在 data 上附带 totalCount，按未知结构精确读取
+    const pageTotal = (res.data as unknown as { totalCount?: number } | null)?.totalCount;
+    pagination.value.total = pageTotal || tableData.value.length;
   } catch {
     tableData.value = [];
     message.error('加载数据失败');
@@ -369,7 +390,12 @@ function buildTreeOptions(data: any[]): TreeOption[] {
 async function loadPermission() {
   try {
     const res = await fetchArchivesPermission();
-    permission.value = res.data || { maintainFlag: false, monitorFlag: false };
+    permission.value = {
+      maintainFlag: res.data?.maintainFlag ?? false,
+      monitorFlag: res.data?.monitorFlag ?? false,
+      maintainUsers: res.data?.maintainUsers ?? [],
+      monitorUsers: res.data?.monitorUsers ?? []
+    };
   } catch {
     permission.value = { maintainFlag: false, monitorFlag: false, maintainUsers: [], monitorUsers: [] };
   }
@@ -394,8 +420,9 @@ function handleReset() {
 /** 部门树选择 */
 function handleDeptTreeSelect(keys: string[], option: any[]) {
   if (keys.length > 0) {
-    selectedDeptId.value = keys[0] as number;
-    searchForm.value.departmentId = keys[0] as number;
+    const deptId = Number(keys[0]);
+    selectedDeptId.value = deptId;
+    searchForm.value.departmentId = deptId;
     // 获取部门名称
     const dept = option[0];
     if (dept) {
@@ -595,14 +622,14 @@ async function handleBatchExport() {
       onPositiveClick: async () => {
         try {
           message.loading('正在导出...', { duration: 0 });
-          const blob = await batchExportEmployees({
+          const { data: blob } = await exportEmployees({
             keyword: searchForm.value.keyword || undefined,
             departmentId: searchForm.value.departmentId || undefined,
             onJobStatus: searchForm.value.onJobStatus || undefined,
             contractType: searchForm.value.contractType || undefined,
             startDate: contractDateRange.value ? dayjs(contractDateRange.value[0]).format('YYYY-MM-DD') : undefined,
             endDate: contractDateRange.value ? dayjs(contractDateRange.value[1]).format('YYYY-MM-DD') : undefined
-          });
+          } as EmployeeQuery);
           // 下载文件
           const url = window.URL.createObjectURL(blob as unknown as Blob);
           const link = document.createElement('a');
@@ -620,7 +647,7 @@ async function handleBatchExport() {
     // 导出全部
     try {
       message.loading('正在导出...', { duration: 0 });
-      const blob = await batchExportEmployees({
+      const { data: blob } = await exportEmployees({
         keyword: searchForm.value.keyword || undefined,
         departmentId: searchForm.value.departmentId || undefined,
         onJobStatus: searchForm.value.onJobStatus || undefined,
@@ -684,7 +711,10 @@ async function handleImport() {
   formData.append('file', file);
   importLoading.value = true;
   try {
-    const res = await batchImportEmployees(formData);
+    // 服务声明仅覆盖 items 载荷，函数体保留 FormData 运行时分支，边界精确断言
+    const res = await batchImportEmployees(
+      formData as unknown as Parameters<typeof batchImportEmployees>[0]
+    );
     importResult.value = {
       show: true,
       successCount: res.data?.successCount || 0,

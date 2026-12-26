@@ -40,14 +40,17 @@ const emit = defineEmits<{
 /** 节点项 */
 defineOptions({ name: 'SelectStepModal' });
 
-/** 节点项 */
-export interface StepNode {
+/** 节点项（script setup 内不允许 export，仅本组件使用） */
+interface StepNode {
   key: string;
   label: string;
   type?: 'start' | 'end' | 'task' | 'gateway' | 'condition';
   children?: StepNode[];
   disabled?: boolean;
 }
+
+/** NTree 数据：StepNode 与 TreeOption 结构兼容，统一在边界断言 */
+const treeData = computed<TreeOption[]>(() => (props.stepList ?? []) as unknown as TreeOption[]);
 
 const message = useMessage();
 
@@ -74,38 +77,15 @@ watch(
   }
 );
 
-// 获取节点类型标签
-function getNodeTypeLabel(type?: string): string {
-  const typeMap: Record<string, string> = {
-    start: '开始',
-    end: '结束',
-    task: '任务',
-    gateway: '网关',
-    condition: '条件'
-  };
-  return typeMap[type || 'task'] || '节点';
-}
-
-// 获取节点类型颜色
-function getNodeTypeColor(type?: string): 'success' | 'error' | 'info' | 'warning' | 'default' {
-  const colorMap: Record<string, 'success' | 'error' | 'info' | 'warning' | 'default'> = {
-    start: 'success',
-    end: 'error',
-    task: 'info',
-    gateway: 'warning',
-    condition: 'default'
-  };
-  return colorMap[type || 'task'] || 'info';
-}
-
 // 处理选择变化
-function handleSelectionChange(keys: string[], option: TreeOption[]) {
-  if (!props.multiple && keys.length > 1) {
+function handleSelectionChange(keys: Array<string | number>) {
+  const stringKeys = keys.map(key => String(key));
+  if (!props.multiple && stringKeys.length > 1) {
     // 单选模式，只保留最后一个
-    const lastKey = keys[keys.length - 1];
+    const lastKey = stringKeys[stringKeys.length - 1];
     selectedKeys.value = [lastKey];
   } else {
-    selectedKeys.value = keys;
+    selectedKeys.value = stringKeys;
   }
 }
 
@@ -216,7 +196,7 @@ function getNodeNameByKey(key: string): string {
         <NTree
           v-else
           v-model:selected-keys="selectedKeys"
-          :data="stepList"
+          :data="treeData"
           checkable
           :multiple="multiple"
           expand-on-click
@@ -225,18 +205,10 @@ function getNodeNameByKey(key: string): string {
           :default-expand-all="true"
           @update:selected-keys="handleSelectionChange"
         >
-          <template #label="{ label, option }">
-            <div class="node-label">
-              <span class="node-name">{{ label }}</span>
-              <NTag
-                v-if="(option as unknown as StepNode).type"
-                size="tiny"
-                :type="getNodeTypeColor((option as unknown as StepNode).type)"
-              >
-                {{ getNodeTypeLabel((option as unknown as StepNode).type) }}
-              </NTag>
-            </div>
-          </template>
+          <!--
+            当前 naive-ui 版本 NTree 仅支持 default/empty 插槽与 render-label 属性；
+            原 #label 模板不会被渲染，已移除该死插槽，节点标签按默认方式渲染
+          -->
         </NTree>
       </div>
 

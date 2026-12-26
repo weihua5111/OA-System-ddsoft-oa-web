@@ -12,12 +12,17 @@ defineOptions({
   name: 'DeptFilters'
 });
 
+// 与 dept/index.vue 搜索模型一致：补充 RuoYi 基类 params
+type DeptSearchModel = Api.System.DeptSearchParams & {
+  params?: Record<string, unknown>;
+};
+
 interface Props {
-  modelValue: Api.System.DeptSearchParams;
+  modelValue: DeptSearchModel;
 }
 
 interface Emits {
-  (e: 'update:modelValue', value: Api.System.DeptSearchParams): void;
+  (e: 'update:modelValue', value: DeptSearchModel): void;
   (e: 'search'): void;
   (e: 'reset'): void;
 }
@@ -26,12 +31,12 @@ interface Emits {
 const { options: statusOptions } = useDict('sys_normal_disable', false);
 
 // 默认条件（用于重置）：与 index.vue 中 searchParams 初值保持一致
-function createDefault(): Api.System.DeptSearchParams {
+function createDefault(): DeptSearchModel {
   return { deptName: null, status: null, params: {} };
 }
 
 // 本地副本：仅点击「搜索」时才把条件同步回父级，避免边输入边请求
-const formData = ref<Api.System.DeptSearchParams>(createDefault());
+const formData = ref<DeptSearchModel>(createDefault());
 
 watch(
   () => props.modelValue,

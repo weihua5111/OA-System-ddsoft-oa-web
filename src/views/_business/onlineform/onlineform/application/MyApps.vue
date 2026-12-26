@@ -14,7 +14,12 @@ const loading = ref(false);
 async function loadMyApps() {
   loading.value = true;
   try {
-    myApps.value = await fetchMyAppList();
+    const { data, error } = await fetchMyAppList();
+    if (error) {
+      message.error('加载我的应用失败');
+      return;
+    }
+    myApps.value = data ?? [];
   } catch {
     message.error('加载我的应用失败');
   } finally {
@@ -25,7 +30,12 @@ async function loadMyApps() {
 async function loadRecentApps() {
   loading.value = true;
   try {
-    recentApps.value = await fetchUsedApplication();
+    const { data, error } = await fetchUsedApplication();
+    if (error) {
+      message.error('加载最近使用应用失败');
+      return;
+    }
+    recentApps.value = data ?? [];
   } catch {
     message.error('加载最近使用应用失败');
   } finally {

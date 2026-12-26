@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue';
 import { NIcon, useDialog, useMessage } from 'naive-ui';
-import type { DataTableColumns, FormInstance } from 'naive-ui';
+import type { DataTableColumns, FormInst } from 'naive-ui';
 import {
   createPageConfig,
   deletePageConfig,
@@ -21,8 +21,8 @@ const showModal = ref(false);
 const showEditor = ref(false);
 const isEdit = ref(false);
 const checkedRows = ref<string[]>([]);
-const searchFormRef = ref<FormInstance>();
-const formRef = ref<FormInstance>();
+const searchFormRef = ref<FormInst>();
+const formRef = ref<FormInst>();
 const pageEditorRef = ref();
 
 const currentPageCode = ref('');
@@ -141,8 +141,12 @@ const columns: DataTableColumns<PageConfig> = [
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchPageConfigPage(searchParams);
-    tableData.value = res.records || [];
+    const { data, error } = await fetchPageConfigPage(searchParams);
+    if (error) {
+      message.error('加载数据失败');
+      return;
+    }
+    tableData.value = data?.records ?? [];
     pagination.page = searchParams.pageNum;
     pagination.pageSize = searchParams.pageSize;
   } catch {
@@ -316,7 +320,7 @@ onMounted(() => {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: PageConfig) => row.id"
+        :row-key="(row: PageConfig) => row.id || ''"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
       />

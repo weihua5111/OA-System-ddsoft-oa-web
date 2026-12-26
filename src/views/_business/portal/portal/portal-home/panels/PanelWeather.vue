@@ -31,8 +31,21 @@ import {
   WaterOutline
 } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/** 天气信息视图模型（共享类型缺失，视图内补齐） */
+interface WeatherInfo {
+  city?: string;
+  wea?: string;
+  tem?: number | string;
+  win?: string;
+  winSpeed?: string;
+  humidity?: number | string;
+  air?: number | string;
+  airLevel?: string;
+  updateTime?: string;
+  [key: string]: any;
+}
 
 // Props & Emits
 
@@ -49,6 +62,9 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
+
+/** 旧版天气查询接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+declare const fetchWeatherByCity: (city: string) => Promise<{ code?: number | string; data?: WeatherInfo | null }>;
 
 // 状态定义
 
@@ -191,18 +207,19 @@ async function loadWeather(city?: string) {
     const res = await fetchWeatherByCity(queryCity);
 
     if (res.code === 0 || res.code === '0') {
+      const data = res.data ?? {};
       weatherData.value = {
-        ...res.data,
+        ...data,
         // 确保必要字段有默认值
-        city: res.data.city || queryCity,
-        wea: res.data.wea || '未知',
-        tem: res.data.tem || 0,
-        win: res.data.win || '无持续风向',
-        winSpeed: res.data.winSpeed || '0级',
-        humidity: res.data.humidity || 0,
-        air: res.data.air || 0,
-        airLevel: res.data.airLevel || '未知',
-        updateTime: res.data.updateTime || new Date().toLocaleTimeString(getLocale())
+        city: data.city || queryCity,
+        wea: data.wea || '未知',
+        tem: data.tem || 0,
+        win: data.win || '无持续风向',
+        winSpeed: data.winSpeed || '0级',
+        humidity: data.humidity || 0,
+        air: data.air || 0,
+        airLevel: data.airLevel || '未知',
+        updateTime: data.updateTime || new Date().toLocaleTimeString(getLocale())
       };
 
       // 更新当前城市
@@ -212,7 +229,7 @@ async function loadWeather(city?: string) {
         localStorage.setItem('weather_city', city);
       }
     } else {
-      error.value = res.message || '获取天气失败';
+      error.value = (res as { message?: string }).message || '获取天气失败';
     }
   } catch (e: any) {
     console.error('加载天气失败:', e);
@@ -283,7 +300,7 @@ onMounted(() => {
     </NEmpty>
 
     <!-- 天气内容 -->
-    <div v-else-if="weatherData" class="weather-panel" :style="{ background: getWeatherBg(weatherData.wea) }">
+    <div v-else-if="weatherData" class="weather-panel" :style="{ background: getWeatherBg(weatherData.wea ?? '') }">
       <!-- 主天气信息 -->
       <div class="weather-main">
         <!-- 城市切换按钮 -->
@@ -294,7 +311,7 @@ onMounted(() => {
         <!-- 天气图标 -->
         <div class="weather-icon">
           <NIcon :size="56" color="#fff" aria-hidden="true">
-            <component :is="getWeatherIcon(weatherData.wea)" />
+            <component :is="getWeatherIcon(weatherData.wea ?? '')" />
           </NIcon>
         </div>
 
@@ -348,8 +365,8 @@ onMounted(() => {
           <NIcon aria-hidden="true"><EyeOutline /></NIcon>
           <div class="detail-content">
             <span class="detail-label">空气</span>
-            <span class="detail-value" :style="{ color: getAqiColor(weatherData.air) }">
-              {{ getAqiLevel(weatherData.air) }} ({{ weatherData.air || 0 }})
+            <span class="detail-value" :style="{ color: getAqiColor(Number(weatherData.air)) }">
+              {{ getAqiLevel(Number(weatherData.air)) }} ({{ weatherData.air || 0 }})
             </span>
           </div>
         </div>

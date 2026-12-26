@@ -2,7 +2,7 @@
 // 20261225-chenweihua：W11 租户与国际化。租户列表（编码/名称/套餐/状态/到期日，筛选 + 分页），新增租户弹窗；
 // 国际化设置（默认语言 / 时区 / 日期格式 / 货币 / 周起始）保存走内存 API。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDatePicker, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { cfgPlatformApi } from '../api/cfg-platform-ext-api';
@@ -24,10 +24,13 @@ const i18n = reactive<I18nSetting>({
 });
 
 const query = reactive({ status: null as string | null, keyword: '', pageNum: 1, pageSize: 8 });
+const currentYear = new Date().getFullYear();
+const defaultExpireAt = `${currentYear + 1}-12-31`;
+const i18nSaving = ref(false);
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { name: '', code: '', package: '专业版', expireAt: '2027-12-31', ownerName: '' }
+  form: { name: '', code: '', package: '专业版', expireAt: defaultExpireAt as string | null, ownerName: '' }
 });
 
 const STATUS_MAP: Record<string, { label: string; type: 'success' | 'default' | 'warning' }> = {
@@ -75,11 +78,17 @@ function search(): void {
 }
 
 function openCreate(): void {
-  createModal.form = { name: '', code: '', package: '专业版', expireAt: '2027-12-31', ownerName: '' };
+  createModal.form = {
+    name: '',
+    code: '',
+    package: '专业版',
+    expireAt: defaultExpireAt,
+    ownerName: ''
+  };
   createModal.show = true;
 }
 
-async function submitCreate(): void {
+async function submitCreate(): Promise<void> {
   if (!createModal.form.name.trim()) {
     toastError('请填写租户名称');
     return;
@@ -88,9 +97,23 @@ async function submitCreate(): void {
     toastError('请填写租户编码');
     return;
   }
+  if (!/^[A-Za-z0-9_-]{2,32}$/.test(createModal.form.code.trim())) {
+    toastError('租户编码需为 2-32 位字母、数字、中划线或下划线');
+    return;
+  }
+  if (!createModal.form.expireAt) {
+    toastError('请选择租户到期日');
+    return;
+  }
   createModal.saving = true;
   try {
-    await cfgPlatformApi.tenant.create(createModal.form);
+    await cfgPlatformApi.tenant.create({
+      ...createModal.form,
+      name: createModal.form.name.trim(),
+      code: createModal.form.code.trim(),
+      ownerName: createModal.form.ownerName.trim(),
+      expireAt: createModal.form.expireAt
+    });
     toastOk('租户已创建');
     createModal.show = false;
     await load();
@@ -112,11 +135,14 @@ async function toggle(t: Tenant): Promise<void> {
 }
 
 async function saveI18n(): Promise<void> {
+  i18nSaving.value = true;
   try {
     await cfgPlatformApi.tenant.i18nSave({ ...i18n });
     toastOk('国际化设置已保存');
   } catch (e) {
     toastError(e);
+  } finally {
+    i18nSaving.value = false;
   }
 }
 
@@ -279,7 +305,7 @@ const columns = [
           </div>
         </div>
         <div class="row-actions">
-          <NButton size="small" type="primary" @click="saveI18n">保存设置</NButton>
+          <NButton size="small" type="primary" :loading="i18nSaving" @click="saveI18n">保存设置</NButton>
         </div>
       </PanelCard>
     </NSpin>
@@ -313,8 +339,18 @@ const columns = [
           />
         </div>
         <div class="f-row">
-          <label>到期日</label>
-          <NInput v-model:value="createModal.form.expireAt" size="small" placeholder="YYYY-MM-DD" />
+          <label>
+            到期日
+            <i>*</i>
+          </label>
+          <NDatePicker
+            v-model:formatted-value="createModal.form.expireAt"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            placeholder="选择到期日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>负责人</label>

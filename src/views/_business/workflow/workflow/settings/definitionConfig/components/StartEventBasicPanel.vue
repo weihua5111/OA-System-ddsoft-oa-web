@@ -22,9 +22,8 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import {
-  type StepDefault,
-  type TimingRule,
   type TimingSubmitRuleRequest,
   fetchTimingSubmitRule,
   saveTimingSubmitRule
@@ -73,6 +72,9 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'StartEventBasicPanel' });
+
+// 模板沿用 $t 写法，显式取全局 i18n 的 t 暴露给模板（与全局 $t 同一实例）
+const { t: $t } = useI18n();
 
 // 全局状态
 const message = useMessage();

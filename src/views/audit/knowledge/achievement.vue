@@ -40,7 +40,10 @@ const query = reactive({
 
 const typeOptions = (Object.keys(ACH_TYPE_MAP) as AchType[]).map(t => ({ label: ACH_TYPE_MAP[t], value: t }));
 const statusOptions = (Object.keys(ACH_STATUS_MAP) as AchStatus[]).map(s => ({ label: ACH_STATUS_MAP[s], value: s }));
-const yearOptions = [2026, 2025].map(y => ({ label: `${y} 年度`, value: y }));
+const yearOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [y, y - 1, y - 2].map(v => ({ label: `${v} 年度`, value: v }));
+});
 
 const statusTagType: Record<AchStatus, 'default' | 'success' | 'primary' | 'warning'> = {
   IN_PROGRESS: 'warning',
@@ -90,7 +93,7 @@ async function openDetail(a: Achievement): Promise<void> {
 
 // ---------------- 采纳 ----------------
 
-const adoptModal = reactive({ show: false, item: null as Achievement | null, adoptionRate: 60, saving: false });
+const adoptModal = reactive({ show: false, item: null as Achievement | null, adoptionRate: 60 as number | null, saving: false });
 
 function openAdopt(a: Achievement): void {
   adoptModal.item = a;
@@ -100,6 +103,11 @@ function openAdopt(a: Achievement): void {
 
 async function submitAdopt(): Promise<void> {
   if (!adoptModal.item) return;
+  const rate = Number(adoptModal.adoptionRate);
+  if (adoptModal.adoptionRate === null || adoptModal.adoptionRate === undefined || Number.isNaN(rate) || rate < 0 || rate > 100) {
+    toastError('采纳率必须为 0-100 的数字');
+    return;
+  }
   adoptModal.saving = true;
   try {
     await resKnowledgeApi.achAdopt(adoptModal.item.id, Number(adoptModal.adoptionRate));
@@ -138,14 +146,14 @@ async function reject(a: Achievement): Promise<void> {
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { type: 'SUGGESTION' as AchType, title: '', year: 2026, owner: '', dept: '', valueText: '', summary: '' }
+  form: { type: 'SUGGESTION' as AchType, title: '', year: new Date().getFullYear(), owner: '', dept: '', valueText: '', summary: '' }
 });
 
 function openCreate(): void {
   createModal.form = {
     type: 'SUGGESTION',
     title: '',
-    year: 2026,
+    year: new Date().getFullYear(),
     owner: '当前用户',
     dept: '审计一部',
     valueText: '',
@@ -229,7 +237,16 @@ const columns = [
         );
       }
       if (r.status === 'ADOPTED') {
-        btns.push(h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => promote(r) }, () => '推广'));
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => promote(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '推广'),
+              default: () => `确认将已采纳成果「${r.title}」在全系统推广？推广动作将记录留痕。`
+            }
+          )
+        );
       }
       return h('div', { class: 'ops' }, btns);
     }

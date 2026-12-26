@@ -38,6 +38,8 @@ const err = ref('');
 const rows = ref<WarnIndicator[]>([]);
 const all = ref<WarnIndicator[]>([]);
 const total = ref(0);
+const togglingId = ref('');
+const detailLoading = ref(false);
 
 const query = reactive({
   category: null as WarnCategory | null,
@@ -99,7 +101,11 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(loadAll);
+onMounted(() => {
+  loadAll().catch(e => {
+    err.value = errText(e);
+  });
+});
 
 function search(): void {
   query.pageNum = 1;
@@ -124,9 +130,89 @@ function switchTab(cat: WarnCategory | null): void {
 const detail = reactive({ show: false, item: null as WarnIndicator | null });
 
 async function openDetail(item: WarnIndicator): Promise<void> {
+  detailLoading.value = true;
   try {
     detail.item = await warnCoreApi.indicator.detail(item.id);
     detail.show = true;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 按当前筛选导出指标字典 CSV（最多 500 条） */
+async function exportIndicators(): Promise<void> {
+  try {
+    const page = await warnCoreApi.indicator.page({
+      category: query.category,
+      keyword: query.keyword.trim() || undefined,
+      status: query.status,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的指标');
+      return;
+    }
+    const lines = [
+      [
+        '指标编号',
+        '指标名称',
+        '类型',
+        '分类',
+        '单位',
+        '当前值',
+        '预警值',
+        '阈值下限',
+        '阈值上限',
+        '状态',
+        '频率',
+        '数据来源',
+        '责任人',
+        '口径'
+      ]
+        .map(csvCell)
+        .join(','),
+      ...list.map(i =>
+        [
+          i.code,
+          i.name,
+          i.kind,
+          WARN_CATEGORY_MAP[i.category],
+          i.unit,
+          i.currentValue,
+          i.warnValue,
+          i.thresholdMin ?? '',
+          i.thresholdMax ?? '',
+          INDICATOR_STATUS_MAP[i.status],
+          i.freq,
+          i.dataSource,
+          i.ownerName,
+          i.caliber
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `预警指标字典-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 项预警指标`);
   } catch (e) {
     toastError(e);
   }
@@ -220,6 +306,22 @@ async function submit(): Promise<void> {
     toastError('请填写指标名称');
     return;
   }
+  if (!f.unit.trim()) {
+    toastError('请填写计量单位（如 % / 倍 / 天）');
+    return;
+  }
+  if (!f.caliber.trim()) {
+    toastError('请填写指标口径');
+    return;
+  }
+  if (!f.dataSource.trim()) {
+    toastError('请填写数据来源');
+    return;
+  }
+  if (f.thresholdMin !== null && f.thresholdMax !== null && f.thresholdMin > f.thresholdMax) {
+    toastError('阈值下限不能大于上限');
+    return;
+  }
   modal.saving = true;
   try {
     const cmd = { ...f };
@@ -243,12 +345,15 @@ async function submit(): Promise<void> {
 
 async function toggleStatus(item: WarnIndicator): Promise<void> {
   const next: IndicatorStatus = item.status === 'ENABLE' ? 'DISABLE' : 'ENABLE';
+  togglingId.value = item.id;
   try {
     await warnCoreApi.indicator.status(item.id, next);
     toastOk(next === 'ENABLE' ? '指标已启用' : '指标已停用');
     await loadAll();
   } catch (e) {
     toastError(e);
+  } finally {
+    togglingId.value = '';
   }
 }
 
@@ -328,8 +433,15 @@ const indicatorColumns = [
           { onPositiveClick: () => toggleStatus(r) },
           {
             trigger: () =>
-              h(NButton, { text: true, type: r.status === 'ENABLE' ? 'warning' : 'success', size: 'tiny' }, () =>
-                toggleActionText(r)
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: r.status === 'ENABLE' ? 'warning' : 'success',
+                  size: 'tiny',
+                  loading: togglingId.value === r.id
+                },
+                () => toggleActionText(r)
               ),
             default: () => `确认${toggleActionText(r)}指标「${r.name}」？`
           }
@@ -352,7 +464,7 @@ const indicatorColumns = [
           size="small"
           placeholder="编号 / 名称 / 口径 / 责任人"
           clearable
-          style="width: 230px"
+          class="f-keyword"
           @keyup.enter="search"
         />
         <NSelect
@@ -360,15 +472,16 @@ const indicatorColumns = [
           size="small"
           placeholder="状态"
           clearable
+          class="f-status"
           :options="[
             { label: '启用', value: 'ENABLE' },
             { label: '停用', value: 'DISABLE' }
           ]"
-          style="width: 110px"
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportIndicators">导出 CSV</NButton>
         <NButton size="small" @click="goLinkage">指标×风险联动</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
@@ -438,97 +551,100 @@ const indicatorColumns = [
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="600" placement="right">
       <NDrawerContent v-if="detail.item" closable>
-        <div class="d-head">
-          <div class="d-name">{{ detail.item.name }}</div>
-          <div class="d-meta">
-            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
-              {{ INDICATOR_STATUS_MAP[detail.item.status] }}
-            </NTag>
-            <NTag size="small" :bordered="false" type="info">{{ detail.item.kind }}</NTag>
-            <span>编号 {{ detail.item.code }}</span>
-            <span>{{ WARN_CATEGORY_MAP[detail.item.category] }}</span>
-          </div>
-        </div>
-
-        <div class="d-grid">
-          <div>
-            <label>单位</label>
-            {{ detail.item.unit || '-' }}
-          </div>
-          <div>
-            <label>监测频率</label>
-            {{ detail.item.freq }}
-          </div>
-          <div>
-            <label>责任人</label>
-            {{ detail.item.ownerName || '-' }}
-          </div>
-          <div>
-            <label>版本</label>
-            {{ detail.item.version }}
-          </div>
-          <div>
-            <label>更新时间</label>
-            {{ detail.item.updatedAt }}
-          </div>
-          <div>
-            <label>阈值区间</label>
-            {{ thresholdText(detail.item) }}
-          </div>
-        </div>
-
-        <div class="d-block">
-          <label>指标口径</label>
-          <p>{{ detail.item.caliber || '-' }}</p>
-        </div>
-
-        <div class="d-block">
-          <label>当前值 / 预警值</label>
-          <p class="num">
-            当前 {{ detail.item.currentValue }}{{ detail.item.unit }} · 预警参考 {{ detail.item.warnValue
-            }}{{ detail.item.unit }}
-          </p>
-        </div>
-
-        <div class="d-block">
-          <label>近 12 期趋势</label>
-          <svg :viewBox="`0 0 ${SVG_W} ${SVG_H}`" class="trend-svg">
-            <polyline :points="trendPoints(detail.item.trend)" class="trend-line" />
-            <circle
-              v-for="(v, i) in detail.item.trend"
-              :key="i"
-              :cx="PAD + (i / (detail.item.trend.length - 1)) * (SVG_W - PAD * 2)"
-              :cy="
-                SVG_H -
-                PAD -
-                ((v - Math.min(...detail.item.trend)) /
-                  (Math.max(...detail.item.trend) - Math.min(...detail.item.trend) || 1)) *
-                  (SVG_H - PAD * 2)
-              "
-              r="2.5"
-              class="trend-dot"
-            />
-          </svg>
-        </div>
-
-        <div class="d-block">
-          <label>数据来源</label>
-          <p>{{ detail.item.dataSource || '-' }}</p>
-        </div>
-
-        <div class="d-block">
-          <label>版本历史</label>
-          <div v-for="hist in detail.item.history" :key="hist.version" class="history-row">
-            <div class="history-head">
-              <NTag size="tiny" :bordered="false" type="info">{{ hist.version }}</NTag>
-              <span class="history-time">{{ hist.changedAt }}</span>
-              <span class="history-by">{{ hist.changedBy }}</span>
+        <NSpin :show="detailLoading">
+          <div class="d-head">
+            <div class="d-name">{{ detail.item.name }}</div>
+            <div class="d-meta">
+              <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+                {{ INDICATOR_STATUS_MAP[detail.item.status] }}
+              </NTag>
+              <NTag size="small" :bordered="false" type="info">{{ detail.item.kind }}</NTag>
+              <span>编号 {{ detail.item.code }}</span>
+              <span>{{ WARN_CATEGORY_MAP[detail.item.category] }}</span>
             </div>
-            <p class="history-note">{{ hist.note }}</p>
           </div>
-          <NEmpty v-if="!detail.item.history.length" description="暂无版本历史" size="small" />
-        </div>
 
+          <div class="d-grid">
+            <div>
+              <label>单位</label>
+              {{ detail.item.unit || '-' }}
+            </div>
+            <div>
+              <label>监测频率</label>
+              {{ detail.item.freq }}
+            </div>
+            <div>
+              <label>责任人</label>
+              {{ detail.item.ownerName || '-' }}
+            </div>
+            <div>
+              <label>版本</label>
+              {{ detail.item.version }}
+            </div>
+            <div>
+              <label>更新时间</label>
+              {{ detail.item.updatedAt }}
+            </div>
+            <div>
+              <label>阈值区间</label>
+              {{ thresholdText(detail.item) }}
+            </div>
+          </div>
+
+          <div class="d-block">
+            <label>指标口径</label>
+            <p>{{ detail.item.caliber || '-' }}</p>
+          </div>
+
+          <div class="d-block">
+            <label>当前值 / 预警值</label>
+            <p class="num">
+              当前 {{ detail.item.currentValue }}{{ detail.item.unit }} · 预警参考 {{ detail.item.warnValue
+              }}{{ detail.item.unit }}
+            </p>
+          </div>
+
+          <div class="d-block">
+            <label>近 12 期趋势</label>
+            <svg v-if="detail.item.trend.length" :viewBox="`0 0 ${SVG_W} ${SVG_H}`" class="trend-svg">
+              <polyline :points="trendPoints(detail.item.trend)" class="trend-line" />
+              <circle
+                v-for="(v, i) in detail.item.trend"
+                :key="i"
+                :cx="PAD + (i / (detail.item.trend.length - 1)) * (SVG_W - PAD * 2)"
+                :cy="
+                  SVG_H -
+                  PAD -
+                  ((v - Math.min(...detail.item.trend)) /
+                    (Math.max(...detail.item.trend) - Math.min(...detail.item.trend) || 1)) *
+                    (SVG_H - PAD * 2)
+                "
+                r="2.5"
+                class="trend-dot"
+              />
+            </svg>
+            <NEmpty v-else description="暂无趋势数据" size="small" />
+          </div>
+
+          <div class="d-block">
+            <label>数据来源</label>
+            <p>{{ detail.item.dataSource || '-' }}</p>
+          </div>
+
+          <div class="d-block">
+            <label>版本历史</label>
+            <div v-for="hist in detail.item.history" :key="hist.version" class="history-row">
+              <div class="history-head">
+                <NTag size="tiny" :bordered="false" type="info">{{ hist.version }}</NTag>
+                <span class="history-time">{{ hist.changedAt }}</span>
+                <span class="history-by">{{ hist.changedBy }}</span>
+              </div>
+              <p class="history-note">{{ hist.note }}</p>
+            </div>
+            <NEmpty v-if="!detail.item.history.length" description="暂无版本历史" size="small" />
+          </div>
+
+          </NSpin>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="goLinkage">查看指标×风险联动</NButton>
@@ -542,8 +658,8 @@ const indicatorColumns = [
     <NModal
       v-model:show="modal.show"
       preset="card"
+      class="indicator-modal"
       :title="modal.mode === 'create' ? '新增预警指标' : '编辑预警指标'"
-      style="width: 640px"
     >
       <div class="form-grid">
         <div class="f-row span2">
@@ -570,7 +686,10 @@ const indicatorColumns = [
           />
         </div>
         <div class="f-row">
-          <label>单位</label>
+          <label>
+            单位
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.unit" size="small" placeholder="如：% / 倍 / 天" />
         </div>
         <div class="f-row">
@@ -603,11 +722,17 @@ const indicatorColumns = [
           <NInput v-model:value="modal.form.ownerName" size="small" placeholder="部门-姓名" />
         </div>
         <div class="f-row span2">
-          <label>数据来源</label>
+          <label>
+            数据来源
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.dataSource" size="small" placeholder="系统 / 报表 / 台账" />
         </div>
         <div class="f-row span2">
-          <label>指标口径</label>
+          <label>
+            指标口径
+            <i>*</i>
+          </label>
           <NInput
             v-model:value="modal.form.caliber"
             type="textarea"
@@ -685,6 +810,16 @@ const indicatorColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.f-keyword {
+  width: 230px;
+}
+.f-status {
+  width: 110px;
+}
+.indicator-modal {
+  width: 640px;
+  max-width: calc(100vw - 32px);
 }
 .card {
   background: var(--pv-surface);

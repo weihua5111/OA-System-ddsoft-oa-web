@@ -3,7 +3,22 @@
 // 监控规则列表（规则 / 流程 / 阈值 / 频率 / 状态 / 影响案例）；告警记录（时间 / 规则 / 案例数 / 处置状态）；
 // 启停开关、立即检测内存操作；规则与告警详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
@@ -121,6 +136,13 @@ async function toggleRule(rule: CcmRule, enabled: boolean): Promise<void> {
   }
 }
 
+const detail = reactive({
+  show: false,
+  kind: 'rule' as 'rule' | 'alert',
+  rule: null as CcmRule | null,
+  alert: null as CcmAlert | null
+});
+
 async function runCheck(): Promise<void> {
   try {
     const res = await procCoreApi.ccm.runCheck();
@@ -131,14 +153,85 @@ async function runCheck(): Promise<void> {
   }
 }
 
-// ---------------- 详情抽屉 ----------------
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
 
-const detail = reactive({
+// 演示态告警处置轨迹（模块级响应式；proc-core API 暂无处置接口，状态在内存行对象上更新）
+type AlertTrail = { at: string; action: string; operator: string; note?: string };
+const alertTrailMap = reactive<Record<string, AlertTrail[]>>({});
+function ensureAlertTrail(a: CcmAlert): AlertTrail[] {
+  if (!alertTrailMap[a.id]) {
+    alertTrailMap[a.id] = [
+      { at: a.time, action: '告警产生', operator: 'CCM 监控引擎', note: a.summary },
+      ...(a.status !== 'OPEN'
+        ? [
+            {
+              at: a.time,
+              action: `当前状态：${ALERT_STATUS_MAP[a.status]}（演示初始状态）`,
+              operator: a.handler || '监控值班人'
+            }
+          ]
+        : [])
+    ];
+  }
+  return alertTrailMap[a.id];
+}
+
+const disposeModal = reactive({
   show: false,
-  kind: 'rule' as 'rule' | 'alert',
-  rule: null as CcmRule | null,
-  alert: null as CcmAlert | null
+  saving: false,
+  id: '',
+  status: 'PROCESSING' as 'PROCESSING' | 'CLOSED',
+  note: ''
 });
+
+function openDispose(a: CcmAlert): void {
+  ensureAlertTrail(a);
+  disposeModal.id = a.id;
+  disposeModal.status = a.status === 'OPEN' ? 'PROCESSING' : 'CLOSED';
+  disposeModal.note = '';
+  disposeModal.show = true;
+}
+
+async function submitDispose(): Promise<void> {
+  const alert = alerts.value.find(a => a.id === disposeModal.id) || detail.alert;
+  if (!alert) {
+    toastError('告警记录不存在，请刷新后重试');
+    return;
+  }
+  if (disposeModal.status === 'CLOSED' && !disposeModal.note.trim()) {
+    toastError('闭环时必须填写处置说明');
+    return;
+  }
+  disposeModal.saving = true;
+  try {
+    const prev = ALERT_STATUS_MAP[alert.status];
+    alert.status = disposeModal.status;
+    if (!alert.handler || alert.handler === '未分配') alert.handler = '审计监察部值班人（演示）';
+    alertTrailMap[alert.id] ||= [];
+    alertTrailMap[alert.id].unshift({
+      at: nowText(),
+      action: `处置流转：${prev} → ${ALERT_STATUS_MAP[alert.status]}`,
+      operator: alert.handler,
+      note: disposeModal.note.trim() || (disposeModal.status === 'PROCESSING' ? '已受理，正在核查' : '处置完成并闭环')
+    });
+    toastOk(disposeModal.status === 'CLOSED' ? '告警已闭环，轨迹已记录' : '告警已受理，状态更新为处理中');
+    disposeModal.show = false;
+    if (detail.alert && detail.alert.id === alert.id) {
+      detail.alert = alert;
+    }
+    await load();
+  } finally {
+    disposeModal.saving = false;
+  }
+}
+
+// ---------------- 详情抽屉 ----------------
 
 function openRule(r: CcmRule): void {
   detail.kind = 'rule';
@@ -170,15 +263,37 @@ const ruleColumns = [
     key: 'status',
     width: 100,
     render: (r: CcmRule) =>
-      h(NSwitch, { value: r.status === 'ENABLED', size: 'small', 'onUpdate:value': (v: boolean) => toggleRule(r, v) })
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => toggleRule(r, r.status !== 'ENABLED') },
+        {
+          trigger: () =>
+            h(NSwitch, { value: r.status === 'ENABLED', size: 'small', 'onUpdate:value': () => undefined }),
+          default: () =>
+            r.status === 'ENABLED'
+              ? `确认停用监控规则「${r.ruleName}」？停用后不再产生新告警。`
+              : `确认启用监控规则「${r.ruleName}」？启用后按频率持续检测。`
+        }
+      )
   },
-  { title: '影响案例', key: 'impactedCases', width: 90, render: (r: CcmRule) => h('span', { class: 'num' }, r.impactedCases) },
-  { title: '最近触发', key: 'lastTriggered', width: 150, render: (r: CcmRule) => h('span', { class: 'sub-text' }, r.lastTriggered) },
+  {
+    title: '影响案例',
+    key: 'impactedCases',
+    width: 90,
+    render: (r: CcmRule) => h('span', { class: 'num' }, r.impactedCases)
+  },
+  {
+    title: '最近触发',
+    key: 'lastTriggered',
+    width: 150,
+    render: (r: CcmRule) => h('span', { class: 'sub-text' }, r.lastTriggered)
+  },
   {
     title: '操作',
     key: 'ops',
     width: 80,
-    render: (r: CcmRule) => h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRule(r) }, () => '详情')
+    render: (r: CcmRule) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRule(r) }, () => '详情')
   }
 ];
 
@@ -188,10 +303,16 @@ const alertColumns = [
     title: '规则名称',
     key: 'ruleName',
     minWidth: 160,
-    render: (a: CcmAlert) => h('button', { class: 'link', type: 'button', onClick: () => openAlert(a) }, () => a.ruleName)
+    render: (a: CcmAlert) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openAlert(a) }, () => a.ruleName)
   },
   { title: '对应流程', key: 'flowCode', width: 130, render: (a: CcmAlert) => flowName(a.flowCode) },
-  { title: '影响案例', key: 'impactCases', width: 90, render: (a: CcmAlert) => h('span', { class: 'num' }, a.impactCases) },
+  {
+    title: '影响案例',
+    key: 'impactCases',
+    width: 90,
+    render: (a: CcmAlert) => h('span', { class: 'num' }, a.impactCases)
+  },
   {
     title: '处置状态',
     key: 'status',
@@ -205,7 +326,8 @@ const alertColumns = [
     title: '操作',
     key: 'ops',
     width: 80,
-    render: (a: CcmAlert) => h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAlert(a) }, () => '详情')
+    render: (a: CcmAlert) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAlert(a) }, () => '详情')
   }
 ];
 </script>
@@ -286,7 +408,12 @@ const alertColumns = [
         />
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" :loading="loading" @click="runCheck">立即检测</NButton>
+      <NPopconfirm @positive-click="runCheck">
+        <template #trigger>
+          <NButton size="small" type="primary" :loading="loading">立即检测</NButton>
+        </template>
+        确认立即对全部启用规则执行一次检测？检测结果将刷新告警时间。
+      </NPopconfirm>
     </template>
 
     <div class="kpi-row">
@@ -431,8 +558,75 @@ const alertColumns = [
           <label>告警摘要</label>
           <p>{{ detail.alert.summary }}</p>
         </div>
+        <div class="d-block">
+          <label>处置操作</label>
+          <div class="drawer-ops">
+            <NButton
+              v-if="detail.alert.status !== 'CLOSED'"
+              size="small"
+              type="primary"
+              @click="openDispose(detail.alert)"
+            >
+              {{ detail.alert.status === 'OPEN' ? '受理并处置' : '闭环处置' }}
+            </NButton>
+            <NTag v-else size="small" :bordered="false" type="success">该告警已闭环</NTag>
+          </div>
+        </div>
+        <div class="d-block">
+          <label>处置轨迹（{{ alertTrailMap[detail.alert.id]?.length || 0 }}）</label>
+          <ul v-if="alertTrailMap[detail.alert.id]?.length" class="trail-list">
+            <li v-for="(t, i) in alertTrailMap[detail.alert.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无处置轨迹" size="small" />
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 告警处置弹窗 -->
+    <NModal v-model:show="disposeModal.show" preset="card" title="告警处置" style="width: 480px">
+      <div class="dispose-form">
+        <div class="f-row">
+          <label>处置结果</label>
+          <NRadioGroup v-model:value="disposeModal.status">
+            <NRadio value="PROCESSING">受理 / 处理中</NRadio>
+            <NRadio value="CLOSED">闭环</NRadio>
+          </NRadioGroup>
+        </div>
+        <div class="f-row align-start">
+          <label>
+            处置说明
+            <i v-if="disposeModal.status === 'CLOSED'">*</i>
+          </label>
+          <NInput
+            v-model:value="disposeModal.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="200"
+            show-count
+            :placeholder="disposeModal.status === 'CLOSED' ? '闭环时必须填写核查与处置说明' : '可填写受理说明（选填）'"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="disposeModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="disposeModal.saving" @click="submitDispose">提交处置</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -572,5 +766,83 @@ const alertColumns = [
   margin: 0;
   color: var(--pv-text);
   line-height: 1.55;
+}
+.drawer-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dispose-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.f-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.f-row label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
+.f-row.align-start {
+  align-items: stretch;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 </style>

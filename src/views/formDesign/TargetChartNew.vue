@@ -39,7 +39,7 @@ import { Heart, HeartOutline } from '@vicons/ionicons5';
 import {
   addFromFollow,
   deleteByFollow,
-  getFormDataAuthority,
+  getFormDataAuthority as fetchFormDataAuthority,
   getFormDataCompositionAnalysis,
   getFormDataReport,
   getFormDataTrendAnalysis,
@@ -122,9 +122,9 @@ const columns: DataTableColumns<any> = [
   }
 ];
 
-// 获取权限
+// 获取权限（局部函数与 API 同名，API 以别名导入；返回 Promise 供调用方链式处理）
 function getFormDataAuthority() {
-  getFormDataAuthority({ formId: searchForm.formId }).then((res: any) => {
+  return fetchFormDataAuthority({ formId: searchForm.formId }).then((res: any) => {
     if (res.code === 200 || res.code === 0) {
       if (res.data) {
         getChatData();

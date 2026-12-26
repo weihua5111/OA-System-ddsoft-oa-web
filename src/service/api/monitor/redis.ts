@@ -1,8 +1,48 @@
 import { request } from '@/service/request';
 
+/** Redis 服务器信息（/monitor/redis/info） */
+export interface RedisServerInfo {
+  redisVersion?: string;
+  os?: string;
+  uptimeInSeconds?: number;
+  connectedClients?: number;
+  usedMemory?: number;
+  usedMemoryHuman?: string;
+  maxMemory?: number;
+  dbSize?: number;
+  [key: string]: unknown;
+}
+
+/** Redis 键列表响应 */
+export interface RedisKeyListResponse {
+  keys?: string[];
+  total?: number;
+  page?: number;
+  size?: number;
+  [key: string]: unknown;
+}
+
+/** Redis 键详细信息 */
+export interface RedisKeyInfo {
+  key?: string;
+  type?: string;
+  ttl?: number;
+  size?: number;
+  encoding?: string;
+  [key: string]: unknown;
+}
+
+/** Redis 键值响应 */
+export interface RedisValueResponse {
+  key?: string;
+  type?: string;
+  value?: unknown;
+  [key: string]: unknown;
+}
+
 /** 获取 Redis 服务器信息 */
 export function fetchRedisInfo() {
-  return request<Api.Redis.ServerInfo>({
+  return request<RedisServerInfo>({
     url: '/monitor/redis/info',
     method: 'get'
   });
@@ -10,7 +50,7 @@ export function fetchRedisInfo() {
 
 /** 搜索 Redis 键列表 */
 export function fetchRedisKeys(params: { pattern?: string; page?: number; size?: number }) {
-  return request<Api.Redis.KeyListResponse>({
+  return request<RedisKeyListResponse>({
     url: '/monitor/redis/keys',
     method: 'get',
     params
@@ -19,7 +59,7 @@ export function fetchRedisKeys(params: { pattern?: string; page?: number; size?:
 
 /** 获取键详细信息 */
 export function fetchRedisKeyInfo(key: string) {
-  return request<Api.Redis.KeyInfo>({
+  return request<RedisKeyInfo>({
     url: `/monitor/redis/key/${encodeURIComponent(key)}`,
     method: 'get'
   });
@@ -27,7 +67,7 @@ export function fetchRedisKeyInfo(key: string) {
 
 /** 获取键的值 */
 export function fetchRedisValue(key: string) {
-  return request<Api.Redis.ValueResponse>({
+  return request<RedisValueResponse>({
     url: `/monitor/redis/value/${encodeURIComponent(key)}`,
     method: 'get'
   });
@@ -165,9 +205,9 @@ export function fetchRedisScript(script: string) {
   });
 }
 
-/** 导出 Redis 键值（JSON） */
+/** 导出 Redis 键值（JSON 文件流） */
 export function fetchRedisExport(params: { pattern?: string; limit?: number }) {
-  return request<string>({
+  return request<Blob, 'blob'>({
     url: '/monitor/redis/export',
     method: 'get',
     params,

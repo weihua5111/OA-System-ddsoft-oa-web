@@ -7,6 +7,14 @@
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+import {
+  independenceMissing,
+  milestoneAlertOf,
+  programMissingRisk,
+  sampleParamIssues,
+  schemeMissing,
+  todayStr
+} from './rules-engine';
 
 // ---------------- 类型与枚举 ----------------
 
@@ -1531,6 +1539,25 @@ export function declarationReview(id: string, action: 'PASSED' | 'AVOID_NEEDED' 
   d.note = opinion.trim();
 }
 
+/**
+ * R-PRJ-001：返回尚未完成独立性 / 回避声明复核（通过或已回避）的在册成员姓名。
+ * 规则扫描与进场校验（方案批准前）共用。
+ */
+export function fieldworkGateMissing(projectId: string): string[] {
+  const members = projectState.members.filter(m => m.projectId === projectId);
+  const declarations = projectState.declarations.filter(d => d.projectId === projectId);
+  return independenceMissing(members, declarations);
+}
+
+/** R-PRJ-001：独立性声明未签（或未完成复核）不得进场 */
+export function assertFieldworkGate(projectId: string): void {
+  requireProject(projectId);
+  const missing = fieldworkGateMissing(projectId);
+  if (missing.length) {
+    throw new Error(`R-PRJ-001 独立性 / 回避声明未完成签署复核，不得进场实施：${missing.join('、')}`);
+  }
+}
+
 // ---------------- 审前调查 ----------------
 
 export function preItemList(projectId: string): PreItem[] {
@@ -1643,6 +1670,15 @@ export function schemeSubmit(id: string): void {
   if (!s) throw new Error('AUD-PRJ-404 方案版本不存在');
   if (s.approveStatus !== 'DRAFT' && s.approveStatus !== 'RETURNED')
     throw new Error('AUD-PRJ-409 仅草稿或退回版本可提交审批');
+  // R-SCH-001：目标 / 范围 / 重点 / 时间安排 / 人员分工缺一不可提交审批
+  const missing = schemeMissing({
+    objective: s.objective,
+    scope: s.scope,
+    focus: s.focus,
+    schedule: s.schedule,
+    staffing: s.staffing
+  });
+  if (missing.length) throw new Error(`R-SCH-001 审计方案必填要素缺失：${missing.join('、')}`);
   s.approveStatus = 'REVIEWING';
 }
 
@@ -1651,6 +1687,8 @@ export function schemeApprove(id: string, opinion: string): void {
   if (!s) throw new Error('AUD-PRJ-404 方案版本不存在');
   if (s.approveStatus !== 'REVIEWING') throw new Error('AUD-PRJ-409 仅审核中方案可批准');
   if (!opinion.trim()) throw new Error('AUD-PRJ-400 审批意见不能为空');
+  // R-PRJ-001：方案批准即进入进场准备，在册成员须先完成独立性 / 回避声明签署复核
+  assertFieldworkGate(s.projectId);
   s.approveStatus = 'APPROVED';
   s.approver = '审计部分管领导';
   s.note = opinion.trim();
@@ -1688,6 +1726,8 @@ export function programCreate(cmd: {
 }): string {
   requireProject(cmd.projectId);
   if (!cmd.name.trim()) throw new Error('AUD-PRJ-400 程序名称不能为空');
+  // R-SCH-001：新增审计程序必须关联风险
+  if (programMissingRisk(cmd.risk)) throw new Error('R-SCH-001 审计程序必须关联风险，请填写对应风险或风险点');
   const seqNo = String(projectState.programs.filter(p => p.projectId === cmd.projectId).length + 1).padStart(2, '0');
   const id = uid('PG');
   projectState.programs.push({
@@ -1810,7 +1850,8 @@ export function milestoneAdvance(
   if (!m) throw new Error('AUD-PRJ-404 里程碑不存在');
   m.actualDate = cmd.actualDate || '';
   m.status = cmd.status;
-  m.alert = cmd.alert;
+  // R-PRJ-002：告警级别由系统按计划日期 / 实际日期 / 当前日期自动判定（≥7 提示、≥15 警告、≥30 严重），不信任前端传值
+  m.alert = milestoneAlertOf(m.planDate, m.actualDate || null, todayStr()).alert;
 }
 
 // ---------------- 抽样 ----------------
@@ -1834,10 +1875,15 @@ export function sampleCreate(cmd: {
 }): string {
   requireProject(cmd.projectId);
   if (!cmd.population.trim()) throw new Error('AUD-PRJ-400 抽样总体不能为空');
-  if (Number(cmd.popSize) <= 0) throw new Error('AUD-PRJ-400 总体规模必须大于 0');
-  if (Number(cmd.sampleSize) <= 0 || Number(cmd.sampleSize) > Number(cmd.popSize)) {
-    throw new Error('AUD-PRJ-409 样本量必须大于 0 且不超过总体规模');
-  }
+  // R-SMP-001：总体规模 / 样本量 / 置信水平 / 重要性水平 / 可容忍误差参数合法性
+  const paramIssues = sampleParamIssues({
+    popSize: Number(cmd.popSize),
+    sampleSize: Number(cmd.sampleSize),
+    confidence: Number(cmd.confidence),
+    materiality: Number(cmd.materiality),
+    tolerable: Number(cmd.tolerable)
+  });
+  if (paramIssues.length) throw new Error(`R-SMP-001 抽样参数不合法：${paramIssues.join('；')}`);
   const seqNo = String(projectState.samples.filter(s => s.projectId === cmd.projectId).length + 1).padStart(2, '0');
   const id = uid('SM');
   projectState.samples.push({

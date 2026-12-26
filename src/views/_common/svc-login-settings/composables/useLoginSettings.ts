@@ -337,7 +337,8 @@ function syncCustomLoginEntryCache(s: LoginSettings): void {
  * 避免先渲染默认模板再切换为选中模板的视觉闪烁问题。
  */
 const getInitialSettings = (): LoginSettings => {
-  const stored = localStorage.get<LoginSettings>(STORAGE_KEY);
+  // design 版 storage.get 无泛型且返回 any，在调用边界断言为 LoginSettings | null
+  const stored = localStorage.get(STORAGE_KEY) as LoginSettings | null;
   return stored && stored.templates ? mergeWithDefaults(stored) : getDefaultSettings();
 };
 
@@ -349,7 +350,7 @@ export function useLoginSettings() {
    */
   async function load(): Promise<void> {
     // 1. 先同步读取 localStorage，立即返回（避免登录页白屏）
-    const stored = localStorage.get<LoginSettings>(STORAGE_KEY);
+    const stored = localStorage.get(STORAGE_KEY) as LoginSettings | null;
     if (stored && stored.templates) {
       settings.value = mergeWithDefaults(stored);
     } else {

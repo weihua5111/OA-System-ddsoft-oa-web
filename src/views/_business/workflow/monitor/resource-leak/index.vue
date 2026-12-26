@@ -101,9 +101,13 @@ const leakColumns: DataTableColumns<LeakItem> = [
     key: 'severity',
     width: 100,
     render: row => {
-      const typeMap = { high: 'error', medium: 'warning', low: 'info' };
-      const labelMap = { high: '高', medium: '中', low: '低' };
-      return h(NTag, { type: typeMap[row.severity], size: 'small' }, () => labelMap[row.severity]);
+      const typeMap: Record<string, 'error' | 'warning' | 'info'> = {
+        high: 'error',
+        medium: 'warning',
+        low: 'info'
+      };
+      const labelMap: Record<string, string> = { high: '高', medium: '中', low: '低' };
+      return h(NTag, { type: typeMap[row.severity] ?? 'default', size: 'small' }, () => labelMap[row.severity]);
     }
   },
   { title: '检测时间', key: 'detectedAt', width: 180 },

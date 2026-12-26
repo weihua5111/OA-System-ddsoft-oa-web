@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-I07 问责管理台账。
 // 统计卡 + 状态 / 问责方式 / 关键词筛选；分页台账；发起问责、审批、执行、申诉标记；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -118,6 +118,10 @@ async function submitCreate(): Promise<void> {
     toastError('请填写问责事由');
     return;
   }
+  if (Number.isNaN(Number(createModal.form.amount))) {
+    toastError('涉及金额必须为不小于 0 的数字（万元）');
+    return;
+  }
   createModal.saving = true;
   try {
     await remediationApi.accountability.create(createModal.form);
@@ -218,7 +222,14 @@ const columns = [
           ? h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openApprove(item) }, () => '审批')
           : null,
         item.status === 'APPROVED'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => execute(item) }, () => '执行')
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => execute(item) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '执行'),
+                default: () => `确认执行「${item.id}」问责决定？执行后状态更新为已执行并留痕。`
+              }
+            )
           : null,
         item.status !== 'CLOSED' && item.status !== 'APPEALED'
           ? h(
@@ -368,7 +379,14 @@ const columns = [
         </div>
         <div class="f-row">
           <label>涉及金额(万元)</label>
-          <NInput v-model:value="createModal.form.amount" size="small" type="number" :min="0" />
+          <NInputNumber
+            v-model:value="createModal.form.amount"
+            size="small"
+            :min="0"
+            :precision="2"
+            placeholder="0.00"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>
@@ -440,6 +458,26 @@ const columns = [
         <div class="d-block">
           <label>问责依据</label>
           <p>{{ detail.item.basis }}</p>
+        </div>
+        <div v-if="detail.item.approveOpinion" class="d-block">
+          <label>审批意见</label>
+          <p>{{ detail.item.approveOpinion }}</p>
+        </div>
+        <div class="d-block">
+          <label>处理轨迹（{{ detail.item.logs?.length || 0 }}）</label>
+          <ol v-if="detail.item.logs && detail.item.logs.length" class="trail">
+            <li v-for="(t, idx) in detail.item.logs" :key="`${t.date}-${idx}`" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-action">{{ t.action }}</div>
+                <div class="trail-meta">
+                  <span class="mono">{{ t.date }}</span>
+                  <span>{{ t.operator }}</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -626,5 +664,47 @@ const columns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.trail {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 4px 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 14px 16px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+.trail-dot {
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(var(--primary-color));
+  box-shadow: 0 0 0 3px var(--pv-surface);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-action {
+  font-size: 12px;
+  color: var(--pv-text);
+  line-height: 1.55;
+}
+.trail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 </style>

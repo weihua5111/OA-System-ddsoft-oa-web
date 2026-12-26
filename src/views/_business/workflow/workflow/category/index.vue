@@ -62,7 +62,7 @@ function transformTreeData(data: FlowCategory[]): any[] {
         key: String(item.id),
         label: item.name || (item as any).categoryName || '未命名',
         isLeaf: !hasChildren,
-        ...(hasChildren && { children: transformTreeData(item.children) })
+        ...(hasChildren && item.children ? { children: transformTreeData(item.children) } : {})
       };
     });
 }
@@ -193,8 +193,8 @@ async function loadData() {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, _option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] === undefined || keys[0] === null ? null : String(keys[0]);
   pagination.page = 1;
   loadData();
 }
@@ -220,7 +220,7 @@ function handleAdd() {
 /** 编辑 */
 function handleEdit(row: FlowCategory) {
   formType.value = 'edit';
-  categoryForm.id = row.id;
+  categoryForm.id = String(row.id);
   categoryForm.categoryId = (row as any).categoryId || '';
   categoryForm.name = row.name;
   categoryForm.parentId = row.parentId ? String(row.parentId) : '0';
@@ -261,7 +261,9 @@ async function handleSave() {
     const rawParent = categoryForm.parentId;
     const parentId = rawParent == null || rawParent === '' ? '0' : String(rawParent);
     const rawId = categoryForm.id;
-    await fetchSaveCategory({
+    // 服务层 fetchSaveCategory 形参为 Partial<FlowCategory>（无 categoryName），
+    // 但后端保存接口按 categoryName 收参（见下方注释），在视图边界做精确断言保留该字段。
+    const savePayload = {
       id: rawId || undefined,
       // 业务分类ID（UUID）：后端用此回查分类，避免雪花ID与DB序列主键不一致问题
       categoryId: categoryForm.categoryId || undefined,
@@ -269,7 +271,8 @@ async function handleSave() {
       parentId,
       sort: Number.parseInt(categoryForm.sort) || 0,
       remark: categoryForm.remark
-    });
+    } as Parameters<typeof fetchSaveCategory>[0] & { categoryName: string };
+    await fetchSaveCategory(savePayload);
 
     message.success($t('common.saveSuccess'));
     formVisible.value = false;
@@ -285,7 +288,7 @@ async function handleSave() {
 /** 删除 */
 async function handleDelete(row: FlowCategory) {
   try {
-    await fetchDeleteCategory(row.id);
+    await fetchDeleteCategory(String(row.id));
     message.success($t('common.deleteSuccess'));
     loadCategoryTree();
     loadData();
@@ -414,7 +417,7 @@ watch(formVisible, val => {
           />
         </NFormItem>
         <NFormItem :label="$t('workflow.sortOrder')">
-          <NInput v-model:value="categoryForm.sort" type="number" :placeholder="$t('workflow.sortOrder')" />
+          <NInput v-model:value="categoryForm.sort" type="text" inputmode="numeric" :placeholder="$t('workflow.sortOrder')" />
         </NFormItem>
         <NFormItem :label="$t('workflow.description')">
           <NInput v-model:value="categoryForm.remark" type="textarea" :placeholder="$t('workflow.description')" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261114-chenweihua：sell-out 终端订单面板——发货/签收/退货流转 + 越铺货异常留痕 + 新建订单实时预检。
 // 校验单一口径 checkSellout；历史异常订单保留作整改对象，新单入口一律拦截。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -54,7 +54,11 @@ const filteredOrders = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredOrders.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => filteredOrders.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function tinyBtn(label: string, onClick: () => void, primary = false) {
   return h(

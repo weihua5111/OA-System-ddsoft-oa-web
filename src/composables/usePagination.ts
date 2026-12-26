@@ -3,7 +3,7 @@
  *
  * 提供列表分页的完整状态管理，支持页码切换、每页大小调整、数据重置等功能
  */
-import { computed, ref } from 'vue';
+import { type Ref, computed, ref } from 'vue';
 
 export interface PaginationOptions<T = unknown> {
   /** 默认每页大小 */
@@ -20,7 +20,7 @@ export interface PaginationOptions<T = unknown> {
 
 export interface UsePaginationReturn<T = unknown> {
   /** 列表数据 */
-  list: ReturnType<typeof ref<T[]>>;
+  list: Ref<T[]>;
   /** 总记录数 */
   total: ReturnType<typeof ref<number>>;
   /** 加载状态 */
@@ -171,7 +171,9 @@ export function usePagination<T = unknown>(options: PaginationOptions<T> = {}): 
   }
 
   return {
-    list,
+    // ref<T[]>([]) 的推导类型带 UnwrapRef 包装，与接口声明的 Ref<T[]> 存在不变性差异；
+    // 仅在返回边界断言，运行时仍是同一个 ref。
+    list: list as unknown as Ref<T[]>,
     total,
     loading,
     page,

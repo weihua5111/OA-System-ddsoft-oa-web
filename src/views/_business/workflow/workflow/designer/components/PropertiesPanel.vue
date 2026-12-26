@@ -52,10 +52,13 @@ import {
   useMessage
 } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
-import type { Element as BpmnElement, BpmnModeler as BpmnModelerType, Modeling } from 'bpmn-js';
+import { FieldTimeOutlined, SettingOutlined, UserOutlined } from '@vicons/antd';
+import type { Element as BpmnElement } from 'bpmn-js';
+import type { BpmnModeler as BpmnModelerType } from 'bpmn-js/lib/Modeler';
+import type Modeling from 'diagram-js/lib/features/modeling/Modeling';
 import { getFormList } from '@/service/api/workflow/form';
 import { fetchGetRoleSelect } from '@/service/api/system/role';
-import { fetchProcessDefinitionList } from '@/service/api/workflow/processDefinition';
+import { fetchProcessDefinitionList } from '@/service/api/processStart';
 
 const props = defineProps<Props>();
 
@@ -456,8 +459,8 @@ watch(
  */
 async function loadFormOptions() {
   try {
-    const res = await getFormList({ status: 1, pageSize: 100 });
-    const list = res.data?.list || res.data?.rows || res.list || [];
+    const res = await getFormList({ status: 1, page: 1, size: 100 });
+    const list = res.data?.list ?? [];
     formOptions.value = list.map((item: any) => ({
       label: item.name || item.formName || `表单-${item.id}`,
       value: item.id
@@ -473,7 +476,7 @@ async function loadFormOptions() {
 async function loadRoleOptions() {
   try {
     const res = await fetchGetRoleSelect();
-    roleOptions.value = (res || []).map((role: any) => ({
+    roleOptions.value = (res.data ?? []).map((role: any) => ({
       label: role.roleName || role.name || `角色-${role.roleId}`,
       value: String(role.roleId || role.id)
     }));
@@ -487,8 +490,8 @@ async function loadRoleOptions() {
  */
 async function loadCalledProcessOptions() {
   try {
-    const res = await fetchProcessDefinitionList({ status: 1, pageSize: 100 });
-    const list = res.data?.list || res.data?.rows || res.list || [];
+    const res = await fetchProcessDefinitionList({ status: 1, pageSize: 100 } as Parameters<typeof fetchProcessDefinitionList>[0]);
+    const list = res.data ?? [];
     calledProcessOptions.value = list.map((item: any) => ({
       label: item.name || item.processDefinitionName || `流程-${item.id}`,
       value: item.key || item.processDefinitionKey || String(item.id)
@@ -586,15 +589,26 @@ function loadElementProperties() {
 
   const element = selectedElement.value;
   const businessObject = element.businessObject;
+  if (!businessObject) {
+    elementType.value = '';
+    elementId.value = '';
+    elementName.value = '';
+    documentation.value = '';
+    return;
+  }
+  // 垫片类型未声明 documentation，按 bpmn-js 运行时结构做局部扩展
+  const bo = businessObject as typeof businessObject & {
+    documentation?: Array<{ text?: string }>;
+  };
 
   // 基本属性
-  elementType.value = businessObject.$type || '';
-  elementId.value = businessObject.id || '';
-  elementName.value = businessObject.name || '';
+  elementType.value = bo.$type || '';
+  elementId.value = bo.id || '';
+  elementName.value = bo.name || '';
 
   // 获取文档说明
-  if (businessObject.documentation && businessObject.documentation.length > 0) {
-    documentation.value = businessObject.documentation[0].text || '';
+  if (bo.documentation && bo.documentation.length > 0) {
+    documentation.value = bo.documentation[0].text || '';
   } else {
     documentation.value = '';
   }
@@ -1039,6 +1053,10 @@ function updateFlowableExtensionProperties() {
     const modeling: Modeling = props.modeler.get('modeling');
     const element = selectedElement.value;
     const businessObject = element.businessObject;
+    if (!businessObject) return;
+    const bo = businessObject as typeof businessObject & {
+      extensionElements?: { values?: unknown[] };
+    };
 
     // 构建扩展属性对象
     const flowableProps: Record<string, any> = {
@@ -1061,7 +1079,7 @@ function updateFlowableExtensionProperties() {
     };
 
     // 查找或创建扩展元素容器
-    const extensionElements = businessObject.extensionElements;
+    const extensionElements = bo.extensionElements;
     if (!extensionElements) {
       modeling.updateProperties(element, {
         extensionElements: {
@@ -1736,8 +1754,9 @@ defineExpose({
 
                   <NFormItem v-if="loopCharacteristicsType === 'expression'" label="实例表达式">
                     <NInput
-                      v-model:value="loopCharacteristicsValue"
+                      :value="loopCharacteristicsValue == null ? '' : String(loopCharacteristicsValue)"
                       placeholder="${nrOfInstances}"
+                      @update:value="(v: string) => (loopCharacteristicsValue = v as unknown as number)"
                       @blur="updateFlowableExtensionProperties"
                     />
                     <NText depth="3" style="font-size: 12px; display: block; margin-top: 4px">

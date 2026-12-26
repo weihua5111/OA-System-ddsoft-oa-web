@@ -1854,7 +1854,11 @@ async function fetchPreviewObjectUrl(file: any): Promise<string> {
  * 格式由编辑器决定：.xmind 重新打包成 zip，其余写 simple-mind-map JSON，保证下次能用同一解析器打开。
  */
 async function saveMindMapInPlace(fileId: string | number, blob: Blob) {
-  const { data, error } = await fetchMiniSaveDocument(fileId, blob, '在线编辑脑图');
+  // fetchMiniSaveDocument 已把 flat error 归一为 { data: null }（类型中无 error 字段）；
+  // 历史视图仍按 error 分支处理，这里仅做边界断言保留原运行时访问。
+  const result = await fetchMiniSaveDocument(fileId, blob, '在线编辑脑图');
+  const { data } = result;
+  const error = (result as { error?: { message?: string } }).error;
   if (error) {
     // 抛出交给 FilePreviewHost 统一提示；不静默吞掉，否则用户以为已保存
     throw new Error(error.message || '保存失败');

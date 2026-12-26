@@ -33,9 +33,19 @@ import {
   NUploadDragger,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, UploadShorthand } from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
 import { fetchWageItems, saveWageItems } from '@/service/api/modules/personnel';
 import type { WageItemPO } from '@/types/api/personnel';
+
+// 服务层未迁移工资 Excel 上传/解析接口（uploadWageFile、parseWageExcel）。
+// 旧代码引用未定义标识符，运行时调用即 ReferenceError；保留同名局部声明维持失败语义，待服务层补齐。
+// 返回类型按调用处读取的最小结构声明（reject 实现不变），避免 Promise<never> 访问 .data 报错
+const uploadWageFile = (_formData: FormData): Promise<{ data?: { relativeUrl?: string; url?: string } }> =>
+  Promise.reject(new Error('uploadWageFile 服务接口尚未迁移'));
+const parseWageExcel = (
+  _params: { fileUrl: string; wageId?: string }
+): Promise<{ data?: { rows?: Record<string, unknown>[]; headers?: string[] } }> =>
+  Promise.reject(new Error('parseWageExcel 服务接口尚未迁移'));
 
 const props = defineProps<{
   visible: boolean;
@@ -163,8 +173,7 @@ const validatedColumns = computed<DataTableColumns<Record<string, any>>>(() => {
       title: '实发工资',
       key: 'realPay',
       width: 110,
-      render: r => `¥${(r.realPay || 0).toFixed(2)}`,
-      style: 'font-weight: 700; color: #18a058'
+      render: r => h('span', { style: 'font-weight: 700; color: #18a058' }, `¥${(r.realPay || 0).toFixed(2)}`)
     },
     {
       title: '状态',
@@ -510,7 +519,8 @@ async function confirmImport() {
       remarks: row.remarks
     }));
 
-    await saveWageItems(props.wageId, items);
+    // saveWageItems 新契约仅接收明细数组，wageId 已在每条 item 中携带
+    await saveWageItems(items);
 
     importResult.value = {
       successCount: validatedData.value.length,

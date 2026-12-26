@@ -8,11 +8,26 @@ import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NEmpty, NInput, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { fetchFreeFlowApplyList } from '@/service/api/workflow';
+import * as workflowApi from '@/service/api/workflow';
 import type { FlowInstance } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowFreeFlowApplicationTable' });
+
+/**
+ * 兼容桥接：fetchFreeFlowApplyList 尚未在 src/service 层实现（全仓无导出、无后端端点）。
+ * service 补齐同名导出后自动启用；缺失时调用抛出明确错误。待 service 补接口后删除桥接。
+ */
+type FreeFlowApplyListParams = { pageNum: number; pageSize: number; keyword?: string };
+type FreeFlowApplyListResult = { list?: FlowInstance[]; total?: number };
+type FreeFlowApplyListApi = (
+  params: FreeFlowApplyListParams
+) => Promise<{ data: FreeFlowApplyListResult | null; error: unknown }>;
+const fetchFreeFlowApplyList: FreeFlowApplyListApi =
+  (workflowApi as unknown as { fetchFreeFlowApplyList?: FreeFlowApplyListApi }).fetchFreeFlowApplyList ??
+  (async () => {
+    throw new Error('fetchFreeFlowApplyList 服务接口尚未实现');
+  });
 
 const router = useRouter();
 const message = useMessage();

@@ -71,7 +71,9 @@ describe('Common 通用工具函数测试', () => {
       children?: TreeNode[];
     }
 
-    const handleTree = <T extends { id?: number | string; parentId?: number | string; children?: T[] }>(
+    // 测试辅助函数：字段名可通过 config 自定义（如 nodeId/parentNodeId/childNodes），
+    // 约束放宽为字符串键记录类型，避免循环 F-bound 约束导致自定义节点类型推断回退。
+    const handleTree = <T extends Record<string, any>>(
       data: T[],
       config: {
         idField?: keyof T;
@@ -122,7 +124,7 @@ describe('Common 通用工具函数测试', () => {
             buildTree(child);
           }
         } else {
-          (node as T & { children?: T[] })[childrenField as keyof T] = undefined as T[keyof T] & {} as T[keyof T];
+          (node as T & { children?: T[] })[childrenField as keyof T] = undefined as unknown as T[keyof T];
         }
       };
 

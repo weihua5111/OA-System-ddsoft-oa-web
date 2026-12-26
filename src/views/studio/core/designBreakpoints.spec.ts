@@ -27,8 +27,7 @@ function frame(
     name: '画板',
     left: patch.left ?? 0,
     top: patch.top ?? 0,
-    width: patch.width,
-    height: patch.height,
+    // width/height 由末尾 ...patch 提供（patch 必含），显式写会触发 TS2783 且必被覆盖
     rotate: 0,
     zIndex: 1,
     locked: false,

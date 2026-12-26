@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-I08 问题线索管理。
 // 线索登记、研判受理、转办 / 了结、转立案；状态 / 来源 / 重要程度 / 关键词筛选；分页与详情抽屉（含流转时间线）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -114,6 +114,10 @@ function openCreate(): void {
 async function submitCreate(): Promise<void> {
   if (!createModal.form.title.trim()) {
     toastError('请填写线索标题');
+    return;
+  }
+  if (createModal.form.amount === null || createModal.form.amount === undefined || Number.isNaN(Number(createModal.form.amount))) {
+    toastError('涉及金额必须为不小于 0 的数字（万元）');
     return;
   }
   createModal.saving = true;
@@ -260,7 +264,14 @@ const columns = [
             )
           : null,
         item.status === 'ACCEPTED' || item.status === 'VERIFYING'
-          ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => toCase(item) }, () => '转立案')
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => toCase(item) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '转立案'),
+                default: () => '确认将该线索转为正式立案？转立案后线索进入案件办理流程，不可撤回。'
+              }
+            )
           : null,
         item.status !== 'CLOSED' && item.status !== 'FILED'
           ? h(
@@ -382,7 +393,14 @@ const columns = [
         </div>
         <div class="f-row">
           <label>涉及金额(万元)</label>
-          <NInput v-model:value="createModal.form.amount" size="small" type="number" :min="0" />
+          <NInputNumber
+            v-model:value="createModal.form.amount"
+            size="small"
+            :min="0"
+            :precision="2"
+            placeholder="0.00"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>

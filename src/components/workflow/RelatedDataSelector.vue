@@ -138,7 +138,7 @@ async function loadData() {
     // 过滤搜索结果
     if (searchKeyword.value) {
       dataList.value = mockData.filter(
-        item => item.title.includes(searchKeyword.value) || item.no.includes(searchKeyword.value)
+        item => item.title.includes(searchKeyword.value) || (item.no ?? '').includes(searchKeyword.value)
       );
     } else {
       dataList.value = mockData;
@@ -159,9 +159,10 @@ function handleRadioSelect(id: string) {
 }
 
 /** 多选复选框变化 */
-function handleCheckboxChange(values: string[]) {
+function handleCheckboxChange(values: Array<string | number>) {
   if (props.readonly) return;
-  selectedIds.value = values;
+  // naive 回传 (string|number)[]，本组件 id 实际为 string；运行时原样赋值，边界断言
+  selectedIds.value = values as string[];
   emit('update:modelValue', selectedIds.value);
 }
 

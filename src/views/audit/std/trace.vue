@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W26-14 六维贯通关联视图。
 // 选择主对象（手册条目 / 风险 / 控制 / 制度 / 合规义务）；纯 SVG 绘制制度 → 义务 → 条目 → 风险 → 控制 → RCM 六列链路，
-// 标注已关联 / 未关联；下方关联清单支持仅看未关联、节点下钻对应列表页、导出关联清单（模拟）。
+// 标注已关联 / 未关联；下方关联清单支持仅看未关联、节点下钻对应列表页、导出当前筛选关联清单 CSV。
 import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCheckbox, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { stdExtraApi } from '../api/std-extra-ext-api';
-import { errText, toastOk } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import { DIMENSION_MAP, MAIN_TYPE_MAP } from '../demo/ext/std-extra';
 import type { DimKey, MainType, TraceGroup, TraceNode, TraceOption, TraceRelation } from '../demo/ext/std-extra';
 
@@ -62,7 +62,12 @@ async function loadTrace(code: string): Promise<void> {
 }
 
 async function loadAll(): Promise<void> {
-  await loadOptions();
+  try {
+    await loadOptions();
+  } catch (e) {
+    err.value = errText(e);
+    toastError(e);
+  }
   await loadTrace(mainCode.value);
 }
 
@@ -139,8 +144,51 @@ function drill(dim: DimKey): void {
   router.push(ROUTE_MAP[dim]);
 }
 
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function timestamp(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+/** 导出当前筛选结果为带 BOM 的 CSV（Excel 可直接打开），真实触发浏览器下载 */
 function exportList(): void {
-  toastOk('关联清单已导出（模拟）');
+  if (!group.value) {
+    toastError('请先选择主对象');
+    return;
+  }
+  const list = relations.value;
+  if (!list.length) {
+    toastError('当前筛选条件下没有可导出的关联记录');
+    return;
+  }
+  try {
+    const header = ['维度', '对象编号', '对象名称', '关联关系', '说明', '关联状态'];
+    const lines = [header.join(',')];
+    list.forEach(r => {
+      lines.push(
+        [DIMENSION_MAP[r.dimension], r.objectCode, r.objectName, r.relation, r.note, r.linked ? '已关联' : '未关联']
+          .map(csvCell)
+          .join(',')
+      );
+    });
+    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `六维关联清单_${group.value.mainCode}_${timestamp()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 条关联记录（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 const relationColumns = [

@@ -11,6 +11,7 @@ import {
 import { request } from '@/service/request';
 import { dedupeInFlight } from '@/utils/request-dedupe';
 import { assertUploadableFile } from '@/utils/upload-guard';
+import type { PageResp } from '../types';
 
 /** 获取系统设置数据 */
 export function fetchGetSystemConfig() {
@@ -2661,6 +2662,7 @@ function isFileInfo(value: unknown): value is FileInfo {
   return (
     Boolean(value) &&
     typeof value === 'object' &&
+    value !== null &&
     'fileHref' in value &&
     typeof (value as FileInfo).fileHref === 'string'
   );

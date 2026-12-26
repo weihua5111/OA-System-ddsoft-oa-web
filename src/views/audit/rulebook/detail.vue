@@ -206,7 +206,7 @@ const checklistColumns = [
       </div>
 
       <template v-if="domain">
-        <PanelCard>
+        <PanelCard title="">
           <div class="overview">
             <div class="ov-item">
               <label>领域编号</label>
@@ -259,7 +259,7 @@ const checklistColumns = [
           />
         </PanelCard>
 
-        <PanelCard>
+        <PanelCard title="">
           <NTabs v-model:value="activeTab" type="line" size="small">
             <NTabPane name="goals" tab="业务与财务目标">
               <NDataTable

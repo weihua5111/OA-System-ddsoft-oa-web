@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import { onMounted, ref, shallowRef } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { jsonClone } from '@sa/utils';
 import { fetchBatchDeleteDept, fetchGetDeptList } from '@/service/api/system/dept';
 import { useAppStore } from '@/store/modules/app';
@@ -25,7 +26,12 @@ useDict('sys_normal_disable');
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
 
-const searchParams = ref<Api.System.DeptSearchParams>({
+// 部门搜索沿用 RuoYi 基类 params（时间范围等），全局 DeptSearchParams 暂未声明，视图内补充
+type DeptSearchModel = Api.System.DeptSearchParams & {
+  params?: Record<string, unknown>;
+};
+
+const searchParams = ref<DeptSearchModel>({
   deptName: null,
   status: null,
   params: {}
@@ -279,7 +285,7 @@ function addInRow(row: Api.System.Dept) {
         ref="deptTableRef"
         v-model:expanded-row-keys="expandedRowKeys"
         :rg="rgModule"
-        :columns="columns"
+        :columns="columns as unknown as NaiveUI.TableColumn<Api.System.Dept>[]"
         :data="data"
         :loading="loading"
       />
@@ -287,7 +293,7 @@ function addInRow(row: Api.System.Dept) {
       <NDataTable
         v-else
         v-model:expanded-row-keys="expandedRowKeys"
-        :columns="columns"
+        :columns="columns as DataTableColumns<any>"
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"

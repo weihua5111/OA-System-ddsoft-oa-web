@@ -119,7 +119,7 @@ export function fetchLogout() {
 export function establishRefreshCredential(): void {
   const authorization = getAuthorization();
   if (!authorization) return;
-  fetch(`${getServiceBaseURL(import.meta.env).baseURL}/auth/refresh/establish`, {
+  fetch(`${getServiceBaseURL(import.meta.env as Env.ImportMeta).baseURL}/auth/refresh/establish`, {
     method: 'POST',
     // 与 axios 拦截器实际发送的头保持一致：后端一旦启用 clientid 绑定校验
     // （flowengine.auth.enforce-clientid），缺这个头会直接 403，补发静默失败

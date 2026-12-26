@@ -4,7 +4,7 @@
  * @description 指标管理图表相关接口
  */
 import { request } from '@/service/request';
-import type { FormDesign } from './onlineform/types';
+import type { FormDesign } from './types';
 
 /** 指标项 */
 export interface IndicatorItem {

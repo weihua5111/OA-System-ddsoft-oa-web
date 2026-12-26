@@ -23,6 +23,29 @@ declare global {
       startLoading: (description?: string) => void;
       endLoading: () => void;
     };
+    /**
+     * DEV 环境 IM 调试钩子（src/main.ts 中挂载，仅 import.meta.env.DEV 时存在）。
+     * 类型按 main.ts 实际调用的 store 方法最小声明，避免为调试对象引入 any。
+     */
+    __IM_DEBUG__?: {
+      getStore: () => ImDebugSystemDesignStore | undefined;
+      getStorage: () => unknown;
+      clearStorage: () => void;
+      getConfig: () => unknown;
+      setConfig: (config: unknown) => void;
+      saveNow: () => void;
+    };
+    /** Vue DevTools 注入的 pinia 实例获取函数（main.ts 调试钩子使用） */
+    __pinia__?: (app?: unknown) => { systemDesignStore?: ImDebugSystemDesignStore } | undefined;
+    /** Vue DevTools 全局钩子（main.ts 调试钩子读取 apps[0]） */
+    __VUE_DEVTOOLS_GLOBAL_HOOK__?: { apps?: unknown[] };
+  }
+
+  /** __IM_DEBUG__ 实际访问到的 systemDesign store 方法（仅声明调试钩子用到的成员） */
+  interface ImDebugSystemDesignStore {
+    getPersistConfig: () => unknown;
+    updatePersistConfig: (config: unknown) => void;
+    saveStateToStorage: () => void;
   }
 
   /** Build time of the project */

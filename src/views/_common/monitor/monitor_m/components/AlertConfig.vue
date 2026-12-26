@@ -27,7 +27,7 @@ import {
 } from 'naive-ui';
 import { AlertCircleOutline, CheckmarkCircleOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-import type { AlertConfig } from '@/service/api/monitor/alert';
+import type { AlertConfig, AlertProjectKey } from '@/service/api/monitor/alert';
 import { fetchAlertConfig } from '@/service/api/monitor/alert';
 
 const props = defineProps<AlertConfigProps>();
@@ -37,6 +37,10 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'AlertConfig' });
+
+/** alert.ts 仅支持 srjeeping/flowsvc；父级可能传入 monitor 项目键，未知值按 service 默认 srjeeping 归一 */
+const asMonitorProject = (project: string | undefined): AlertProjectKey =>
+  project === 'flowsvc' ? 'flowsvc' : 'srjeeping';
 
 export interface AlertConfigProps {
   currentProject?: ProjectType;
@@ -63,7 +67,7 @@ const alertConfig = ref<AlertConfig>({
 async function loadAlertConfig() {
   loading.value = true;
   try {
-    const res = await fetchAlertConfig(props.currentProject || 'srjeeping');
+    const res = await fetchAlertConfig(asMonitorProject(props.currentProject));
     if (res) {
       const data = (res as any).config || res;
       alertConfig.value = {

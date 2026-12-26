@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, onMounted, reactive, ref, watch } from 'vue';
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import {
   NCard,
   NCheckbox,
@@ -17,11 +17,12 @@ import {
   useMessage
 } from 'naive-ui';
 import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
-import DatabaseConnectionConfig from '@/components/DataSelectorModal/components/DatabaseConfigItem/DatabaseConnectionConfig';
-import UploadControl from '@/components/tools/UploadControl';
-import AuthoritySet from '@/views/businessPortfolio/AuthoritySet';
+// 旧路径组件在当前仓库已迁移至 definitionConfig/components（与 legacyConfig/dataOperation 保持一致）
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
+import DatabaseConnectionConfig from '../../definitionConfig/components/DatabaseConnectionConfig.vue';
+import UploadControl from '../../definitionConfig/components/UploadControl.vue';
+import AuthoritySet from '../../definitionConfig/components/AuthoritySet.vue';
 import lightUp from '../../definitionConfig/operationConfig/lightUp.vue';
 import RoleSelector from '../roleSelector.vue';
 
@@ -40,6 +41,9 @@ defineOptions({
 const stepList = ref<any[]>([]);
 const allFlowNodeData = ref<Record<string, any>>({});
 const flowkbSet = ref<Record<string, any>>({});
+
+/** 统计卡片列表：flowkbSet 为动态对象，这里收窄为数组，保证模板 v-for 下标为 number */
+const statisticsList = computed<any[]>(() => (flowkbSet.value.statistics ?? []) as any[]);
 
 watch(
   () => props.flowkbSet,
@@ -310,7 +314,7 @@ function filterOption(input: string, option: any) {
   return (option.label as string).toLowerCase().includes(input.toLowerCase());
 }
 
-function copyKanban() {
+function copyKanban(_index?: number) {
   const obj = {
     dataSource: 'form',
     stepId: undefined,
@@ -442,7 +446,7 @@ function changeUserStep(stepId: string, index: number) {
     for (const i in formArr) {
       if (formArr[i].defaultForm) {
         const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
-        if (i == 0) {
+        if (Number(i) === 0) {
           flowkbSet.value.statistics[index].formId = key;
 
           const fields = formArr[i].fields;
@@ -593,16 +597,17 @@ function setFunConfig(index: number, type: string) {
 }
 
 function updateStepFunConfig(obj: any, type: string) {
+  let funArr: any[] = [];
   if (type == 'tab') {
-    var funArr = tabStepIdList.value;
+    funArr = tabStepIdList.value;
   } else if (type == 'list') {
-    var funArr = listStepIdList.value;
+    funArr = listStepIdList.value;
   }
 
   for (const i in funArr) {
     const children = funArr[i];
     if (children.key == obj.key) {
-      funArr.splice(i, 1);
+      funArr.splice(Number(i), 1);
     }
   }
   if (obj.value) {
@@ -793,7 +798,7 @@ function hideEdittable(index: number, label: string, type: string) {
             是否启用
           </NCheckbox>
         </div>
-        <template v-for="(item, index) in flowkbSet.statistics" :key="index">
+        <template v-for="(item, index) in statisticsList" :key="index">
           <div class="stsatis">
             <NSelect
               v-model:value="item.dataSource"
@@ -917,12 +922,7 @@ function hideEdittable(index: number, label: string, type: string) {
                 @click="showConfigModal(index)"
               />
               <NInput v-model:value="item.sql" placeholder="输入sql语句" style="width: 500px" class="mgr10" />
-              <DatabaseConnectionConfig
-                ref="connectConfig"
-                :visible="item.showConnectConfigModal"
-                :data="item.databaseConnectionConfig"
-                @confirm="confirm"
-              />
+              <DatabaseConnectionConfig ref="connectConfig" :visible="item.showConnectConfigModal" @confirm="confirm" />
             </template>
             <template v-if="item.dataSource == 'Interface'">
               <NInput v-model:value="item.Interface" placeholder="输入接口" style="width: 500px" class="mgr10" />
@@ -1089,12 +1089,7 @@ function hideEdittable(index: number, label: string, type: string) {
         </template>
       </NFormItemGi>
     </NForm>
-    <AuthoritySet
-      ref="AuthoritySet"
-      :authority-show-flag="authorityShowFlag"
-      :authority-obj="formData"
-      @close="close(arguments)"
-    />
+    <AuthoritySet ref="AuthoritySet" v-model:visible="authorityShowFlag" :authority-obj="formData" @close="close" />
     <LightUp ref="lightUp" :show-visible="showVisible" :light-up-list="lightUpList" @close="closeLight" />
     <UserSelector ref="userSelectorModelRef" :limit="userLimitNum" @confirm="userSelectorFun" />
     <DepartmentSelector ref="deptSelectorRef" @confirm="setSelectDept" />

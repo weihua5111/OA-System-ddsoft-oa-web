@@ -2,7 +2,7 @@
 // 20261115-mavis：招标项目管理列表（内部作业台）。
 // 依赖：demo/procurement（项目/标段/字典）、PvPage/PvSearchBar。被依赖：路由 /partner/procurement/projects。
 // 约束：状态与枚举一律经字典映射中文；页面只读演示数据，不新增项目实体。
-import { computed, h, reactive, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { type DataTableColumns, NButton, NSpace, NTag } from 'naive-ui';
 import PvPage from '../../components/PvPage.vue';
@@ -87,7 +87,11 @@ watch([keyword, categoryFilter, methodFilter, statusFilter], () => {
   pagination.page = 1;
 });
 // 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
-const { setTable } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 /** 报名截止取本项目最早的一个标段 */
 function registerDeadline(project: TenderProject): string {

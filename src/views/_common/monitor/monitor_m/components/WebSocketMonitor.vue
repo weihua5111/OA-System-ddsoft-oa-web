@@ -26,12 +26,12 @@ import {
   useNotification
 } from 'naive-ui';
 import { ChatbubblesOutline, LinkOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
-import type { ProjectType } from '@/service/api/monitor';
 import type { WebSocketCleanupResult, WebSocketStats } from '@/service/api/monitor/alert';
 import { cleanupWebSocketConnections, fetchWebSocketStats } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
-  currentProject?: ProjectType;
+  // 视图层项目联合（srjeeping/flowsvc/flowengine）宽于 service 的 ProjectType，组件内不直接调用带项目参数的接口，故用 string 承接
+  currentProject?: string;
   autoRefresh?: boolean;
 }>();
 
@@ -118,7 +118,8 @@ const connectionStatusType = computed((): 'success' | 'warning' | 'error' | 'def
 async function loadWebSocketStats() {
   loading.value = true;
   try {
-    const res = await fetchWebSocketStats(props.currentProject || 'srjeeping');
+    // fetchWebSocketStats 对应固定 /monitor/websocket/stats，service 签名不接收 project
+    const res = await fetchWebSocketStats();
     if (res) {
       const data = (res as any).stats || res;
       wsStats.value = {
@@ -187,7 +188,8 @@ function handleCleanup() {
     onPositiveClick: async () => {
       cleanupLoading.value = true;
       try {
-        const res = await cleanupWebSocketConnections(props.currentProject || 'srjeeping');
+        // cleanupWebSocketConnections 对应固定 /monitor/websocket/cleanup，service 签名不接收 project
+        const res = await cleanupWebSocketConnections();
         if (res) {
           const result = (res as any).result as WebSocketCleanupResult | undefined;
           notification.success({

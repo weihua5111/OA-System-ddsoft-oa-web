@@ -52,7 +52,7 @@ global.IntersectionObserver = vi.fn().mockImplementation(() => ({
   disconnect: vi.fn()
 }));
 
-// Mock HTMLCanvasElement
+// Mock HTMLCanvasElement（仅提供测试用到的 2D 上下文方法，整体经 unknown 收窄到真实重载签名）
 HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   fillRect: vi.fn(),
   clearRect: vi.fn(),
@@ -74,7 +74,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   rotate: vi.fn(),
   arc: vi.fn(),
   measureText: vi.fn(() => ({ width: 0 }))
-}));
+})) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 // Mock nextTick for Vue 3
 vi.mock('vue', async () => {
@@ -217,5 +217,5 @@ vi.stubGlobal('sessionStorage', sessionStorageMock);
 
 // Mock document
 HTMLDocument.prototype.querySelector = vi.fn();
-HTMLDocument.prototype.querySelectorAll = vi.fn(() => []);
+HTMLDocument.prototype.querySelectorAll = vi.fn(() => []) as unknown as typeof HTMLDocument.prototype.querySelectorAll;
 HTMLDocument.prototype.getElementById = vi.fn();

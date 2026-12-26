@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W14-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W29-04 蒙特卡洛模拟。
 // 参数表单（正态 / 三角 / 均匀；均值 / 标准差 / 最小 / 最大；迭代次数；置信水平）；
 // 可编辑相关性矩阵与参数校验；内存抽样计算（1000 次以内）→ 分布直方图 SVG + VaR / CVaR / 均值 / P5 / P95 指标卡；导出提示。
@@ -10,6 +11,14 @@ import PanelCard from '../components/PanelCard.vue';
 import { quantCoreApi } from '../api/quant-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { DistType, SimPreset, SimResult } from '../demo/ext/quant-core';
+
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
 
 defineOptions({ name: 'QuantSim' });
 
@@ -135,12 +144,61 @@ async function run(): Promise<void> {
   }
 }
 
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 真实导出模拟结果 CSV：参数 + 风险指标 + 直方图分桶 */
 function exportResult(): void {
-  if (!result.value) {
+  const r = result.value;
+  if (!r) {
     toastError('请先运行模拟');
     return;
   }
-  toastOk('蒙特卡洛模拟结果已导出（CSV 演示口径）');
+  const f = form;
+  const lines: string[] = [];
+  lines.push(['蒙特卡洛模拟结果'].map(csvCell).join(','));
+  lines.push(
+    ['分布类型', '置信水平(%)', '均值', '标准差', '最小值', '最大值', '迭代次数', '耗时(ms)'].map(csvCell).join(',')
+  );
+  lines.push(
+    [
+      DIST_OPTIONS.find(d => d.value === f.distribution)?.label || f.distribution,
+      f.confidence,
+      f.mean,
+      f.stdDev,
+      f.min,
+      f.max,
+      f.iterations,
+      r.elapsedMs
+    ]
+      .map(csvCell)
+      .join(',')
+  );
+  lines.push('');
+  lines.push(['风险指标', '数值'].map(csvCell).join(','));
+  lines.push(['VaR', r.varValue].map(csvCell).join(','));
+  lines.push(['CVaR', r.cvarValue].map(csvCell).join(','));
+  lines.push(['均值', r.mean].map(csvCell).join(','));
+  lines.push(['P5', r.p5].map(csvCell).join(','));
+  lines.push(['P50', r.p50].map(csvCell).join(','));
+  lines.push(['P95', r.p95].map(csvCell).join(','));
+  lines.push('');
+  lines.push(['直方图分桶', '样本数'].map(csvCell).join(','));
+  r.histogram.forEach(b => lines.push([b.bucket, b.count].map(csvCell).join(',')));
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `蒙特卡洛模拟结果-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`模拟结果已导出 CSV（${r.histogram.length} 个分桶）`);
 }
 
 const histogram = computed(() => {
@@ -224,23 +282,49 @@ const corrColumns = [
             </div>
             <div class="f-row">
               <label>均值</label>
-              <NInput v-model:value="form.mean" size="small" type="number" />
+              <NInput
+                :value="inputText(form.mean)"
+                size="small"
+                :type="numberInputType"
+                @update:value="(v: string) => setInputValue(form, 'mean', v)"
+              />
             </div>
             <div class="f-row">
               <label>标准差</label>
-              <NInput v-model:value="form.stdDev" size="small" type="number" />
+              <NInput
+                :value="inputText(form.stdDev)"
+                size="small"
+                :type="numberInputType"
+                @update:value="(v: string) => setInputValue(form, 'stdDev', v)"
+              />
             </div>
             <div class="f-row">
               <label>最小值</label>
-              <NInput v-model:value="form.min" size="small" type="number" />
+              <NInput
+                :value="inputText(form.min)"
+                size="small"
+                :type="numberInputType"
+                @update:value="(v: string) => setInputValue(form, 'min', v)"
+              />
             </div>
             <div class="f-row">
               <label>最大值</label>
-              <NInput v-model:value="form.max" size="small" type="number" />
+              <NInput
+                :value="inputText(form.max)"
+                size="small"
+                :type="numberInputType"
+                @update:value="(v: string) => setInputValue(form, 'max', v)"
+              />
             </div>
             <div class="f-row span2">
               <label>迭代次数</label>
-              <NInput v-model:value="form.iterations" size="small" type="number" placeholder="100–1000" />
+              <NInput
+                :value="inputText(form.iterations)"
+                size="small"
+                :type="numberInputType"
+                placeholder="100–1000"
+                @update:value="(v: string) => setInputValue(form, 'iterations', v)"
+              />
             </div>
           </div>
 
@@ -278,7 +362,7 @@ const corrColumns = [
           <div v-if="result" class="kpi-grid">
             <div class="kpi-card">
               <span class="kpi-num danger">{{ result.varValue }}</span>
-              <span class="kpi-label">VaR（${result.confidence}%）</span>
+              <span class="kpi-label">VaR（{{ result.confidence }}%）</span>
             </div>
             <div class="kpi-card">
               <span class="kpi-num danger">{{ result.cvarValue }}</span>
@@ -301,11 +385,14 @@ const corrColumns = [
           <div v-if="histogram" class="chart-wrap">
             <svg :viewBox="`0 0 ${histogram.width} ${histogram.height}`" class="chart" role="img">
               <g v-for="b in histogram.bars" :key="b.label">
-                <rect :x="b.x" :y="b.y" :width="histogram.barW" :height="b.h" class="hist-bar" />
-                <text :x="b.x + histogram.barW / 2" y="190" class="hist-label">{{ b.count }}</text>
+                <rect :x="b.x" :y="b.y" :width="histogram.barW" :height="b.h" class="hist-bar">
+                  <title>{{ b.label }}：{{ b.count }} 次</title>
+                </rect>
+                <text :x="b.x + histogram.barW / 2" y="188" class="hist-label">{{ b.count }}</text>
+                <text :x="b.x + histogram.barW / 2" y="204" class="hist-x-label">{{ b.label }}</text>
               </g>
             </svg>
-            <div class="hist-x">分布区间（分桶），共 {{ result.histogram.length }} 桶</div>
+            <div class="hist-x">分布区间（分桶），共 {{ result?.histogram.length ?? 0 }} 桶</div>
           </div>
           <NEmpty v-else description="设定参数后点击「运行模拟」，分布直方图与风险指标在此展示" size="small" />
         </PanelCard>
@@ -436,6 +523,11 @@ const corrColumns = [
 }
 .hist-label {
   font-size: 11px;
+  fill: var(--pv-muted);
+  text-anchor: middle;
+}
+.hist-x-label {
+  font-size: 9px;
   fill: var(--pv-muted);
   text-anchor: middle;
 }

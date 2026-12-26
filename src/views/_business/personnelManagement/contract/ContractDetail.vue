@@ -151,9 +151,10 @@ async function loadContractDetail() {
 
   loading.value = true;
   try {
-    const res = await fetchContractDetail(id);
-    if (res) {
-      contract.value = res;
+    const { data, error } = await fetchContractDetail(id);
+    if (!error && data) {
+      // 详情接口返回 { baseInfo, countdown, employeeInfo } 聚合对象，合同主信息在 baseInfo
+      contract.value = (data.baseInfo ?? data) as ContractPO;
       startCountdown();
     }
   } catch (e) {

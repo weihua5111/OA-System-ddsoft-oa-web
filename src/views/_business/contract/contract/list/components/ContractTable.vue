@@ -7,9 +7,12 @@
 import { h, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAvatar, NButton, NDataTable, NIcon, NPopconfirm, NPopover, NSpace, NTag } from 'naive-ui';
-import type { DataTableColumns, RowKey } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import type { ContractDetail, ContractType, PaymentType } from '../../types';
+
+/** 当前 naive-ui 版本未从包入口导出 RowKey，按其内部定义在视图侧补齐 */
+type RowKey = string | number;
 
 interface Props {
   /** 合同列表数据 */
@@ -37,7 +40,7 @@ const props = withDefaults(defineProps<Props>(), {
   selectedRowKeys: () => [],
   // 函数类型的 prop，Vue 的 withDefaults 会把默认值原样传入（不会当工厂函数调用）；
   // 这里必须显式标注参数类型，withDefaults 的默认值对象不做上下文推断，否则 TS7006 隐式 any。
-  rowKey: (row: ContractDetail) => row.id
+  rowKey: (row: ContractDetail) => row.id || ''
 });
 
 const emit = defineEmits<{

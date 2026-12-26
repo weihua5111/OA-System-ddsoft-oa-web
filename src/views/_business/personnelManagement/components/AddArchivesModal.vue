@@ -24,7 +24,11 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-import { createArchive } from '@/service/api/modules/personnel';
+
+// 服务层尚未迁移旧档案新增接口 createArchive（src/service/api/modules/personnel.ts 无导出）。
+// 旧代码导入不存在的成员，运行时调用即 TypeError；此处保留同名局部兼容声明，维持“提交失败走 catch”的既有语义，待服务层补齐后删除。
+const createArchive = (_data: Record<string, unknown>): Promise<never> =>
+  Promise.reject(new Error('createArchive 服务接口尚未迁移'));
 
 const props = defineProps<{
   visible: boolean;

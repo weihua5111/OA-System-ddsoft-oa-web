@@ -177,14 +177,15 @@ const loadOption = computed<ECOption>(() => ({
   visualMap: {
     min: 0,
     max: 3,
-    orient: 'horizontal',
+    orient: 'horizontal' as const,
     left: 'center',
     bottom: 0,
     inRange: { color: ['#e8f3ff', '#2080f0', '#d03050'] }
   },
   series: [
     {
-      type: 'heatmap',
+      // 项目 ECOption 联合未纳入 heatmap 系列（按需注册），运行时 echarts 已支持；仅编译期断言
+      type: 'heatmap' as any,
       data: teamStats.value.memberLoad.map((m, i) => [i, 0, m.workload]),
       label: { show: true, formatter: (p: any) => `${teamStats.value.memberLoad[p.data[0]].total} 项` }
     }

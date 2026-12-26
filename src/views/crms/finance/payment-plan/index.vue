@@ -33,7 +33,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import type { DataTableColumns, DataTableRowData, PaginationProps } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import {
   confirmReceive,
@@ -420,8 +420,8 @@ function handleDelete(row: CrmReceive) {
 /** 批量删除 */
 const selectedRows = ref<CrmReceive[]>([]);
 
-function handleSelectionChange(keys: any, rows: CrmReceive[]) {
-  selectedRows.value = rows;
+function handleSelectionChange(_keys: Array<string | number>, rows: DataTableRowData[]) {
+  selectedRows.value = rows as CrmReceive[];
 }
 
 function handleBatchDelete() {
@@ -752,7 +752,8 @@ onMounted(() => {
           <NGridItem>
             <NFormItem label="收款日期" path="receiveDate" required>
               <NDatePicker
-                v-model:value="formData.receiveDate"
+                v-model:formatted-value="formData.receiveDate"
+                value-format="yyyy-MM-dd"
                 type="date"
                 style="width: 100%"
                 placeholder="选择日期"

@@ -16,6 +16,7 @@ import {
   NGridItem,
   NIcon,
   NInput,
+  NInputNumber,
   NModal,
   NRadio,
   NRadioGroup,
@@ -27,7 +28,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
 import { AddOutline, CloudUploadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5';
 import { type TaskFile, type TaskReport, type TaskReportDTO, fetchTaskAddReport, fetchTaskReportList } from '../api';
 
@@ -80,6 +81,13 @@ const reportForm = reactive({
 
 const fileList = ref<UploadFileInfo[]>([]);
 
+// 汇报类型文案（模板与表格共用，键为后端字典值）
+const REPORT_TYPE_TEXT: Record<string, string> = {
+  daily: '日报',
+  weekly: '周报',
+  monthly: '月报'
+};
+
 // 表格列定义
 const columns: DataTableColumns<TaskReport> = [
   {
@@ -87,12 +95,7 @@ const columns: DataTableColumns<TaskReport> = [
     key: 'reportType',
     width: 100,
     render: row => {
-      const map: Record<string, string> = {
-        daily: '日报',
-        weekly: '周报',
-        monthly: '月报'
-      };
-      return map[row.reportType || 'daily'] || row.reportType || '-';
+      return REPORT_TYPE_TEXT[row.reportType || 'daily'] || row.reportType || '-';
     }
   },
   {
@@ -170,11 +173,11 @@ async function loadReports() {
   loading.value = true;
   reportList.value = []; // 重置数据，防止残留
   try {
-    const res = await fetchTaskReportList({
+    const { data, error } = await fetchTaskReportList({
       orderId: props.taskId,
       type: 1
     });
-    reportList.value = Array.isArray(res) ? res : [];
+    reportList.value = !error && Array.isArray(data) ? data : [];
   } catch (error) {
     reportList.value = []; // 确保失败时清空数据
     message.error('加载汇报列表失败');
@@ -304,7 +307,12 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="24">
           <NGridItem>
             <NFormItem label="工时（小时）">
-              <NInput v-model:value="reportForm.workHour" type="number" :min="0" placeholder="请输入工时" />
+              <NInputNumber
+                v-model:value="reportForm.workHour"
+                :min="0"
+                placeholder="请输入工时"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -367,7 +375,7 @@ onMounted(() => {
         <div class="detail-item">
           <span class="detail-label">汇报类型：</span>
           <span class="detail-value">
-            {{ { daily: '日报', weekly: '周报', monthly: '月报' }[detailReport.reportType || 'daily'] }}
+            {{ REPORT_TYPE_TEXT[detailReport.reportType || 'daily'] }}
           </span>
         </div>
         <div class="detail-item">

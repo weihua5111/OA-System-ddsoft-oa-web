@@ -5,9 +5,27 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import type { FlatResponseData } from '@sa/axios';
 import { fetchVoteDetail } from '@/service/api/community';
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
+import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出 fetchVoteSubmit（见分区汇报），按 /community/vote/submit
+// 约定在视图内补类型化适配。
+async function fetchVoteSubmit(data: { voteId: string | number; voteListIds: Array<string | number> }) {
+  const { error } = await request({ url: '/community/vote/submit', method: 'post', data });
+  if (error) throw error;
+}
+
+// vote service 在 VOTE_BACKEND_READY=false 时返回 mock 裸数据，开启后返回 flat 响应
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
 
 defineOptions({ name: 'CommunityVoteDetail' });
 
@@ -19,13 +37,17 @@ const submitting = ref(false);
 const vote = ref<CommunityVote>({
   id: '',
   title: '',
-  state: 'draft',
+  // VoteStatus：1未发布 2已发布 3已开始 4已结束；初始按未发布占位（与原 'draft' 兜底展示一致）
+  state: 1,
   createUser: '',
   voteCount: 0
 });
 const selectedItems = ref<Array<string | number>>([]);
 
 const voteId = computed(() => route.params.id as string);
+
+// 2/3 视为进行中（原视图字符串 'published' 语义），其余状态按已结束/不可投展示
+const isPublished = computed(() => vote.value.state === 2 || vote.value.state === 3);
 
 const isExpired = computed(() => {
   if (!vote.value.endTime) return false;
@@ -38,13 +60,13 @@ const isNotStarted = computed(() => {
 });
 
 const canVote = computed(() => {
-  return vote.value.state === 'published' && !isExpired.value && !isNotStarted.value && !vote.value.hasVoted;
+  return isPublished.value && !isExpired.value && !isNotStarted.value && !vote.value.hasVoted;
 });
 
 async function loadDetail() {
   loading.value = true;
   try {
-    vote.value = await fetchVoteDetail(voteId.value);
+    vote.value = unwrapVoteDetail(await fetchVoteDetail(voteId.value));
   } finally {
     loading.value = false;
   }
@@ -107,8 +129,8 @@ onMounted(() => {
         <template #header>
           <div class="vote-header">
             <h1 class="vote-title">{{ vote.title }}</h1>
-            <NTag :type="vote.state === 'published' ? 'success' : 'default'">
-              {{ vote.state === 'published' ? '进行中' : '已结束' }}
+            <NTag :type="isPublished ? 'success' : 'default'">
+              {{ isPublished ? '进行中' : '已结束' }}
             </NTag>
           </div>
         </template>

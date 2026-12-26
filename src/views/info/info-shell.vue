@@ -12,6 +12,11 @@ import InfoSidebar from './components/InfoSidebar.vue';
 import InfoTopbar from './components/InfoTopbar.vue';
 
 const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-drawer/index.vue'));
+// 20261227-chenweihua：/info/* 走独立外壳（不经过 base-layout），AI 原生入口需在外壳内挂载；
+// 组件内部按路由前缀匹配，只有 /info/portal 会渲染入口，其他 /info 页面不受影响。
+const ModuleAiNativeEntry = defineAsyncComponent(
+  () => import('@/views/_business/ai-native-shell/ModuleAiNativeEntry.vue')
+);
 
 const route = useRoute();
 const appStore = useAppStore();
@@ -63,6 +68,8 @@ function openTheme(): void {
     </div>
 
     <ThemeDrawer />
+    <!-- 20261227-chenweihua：信息门户 AI 原生入口（仅 /info/portal 命中） -->
+    <ModuleAiNativeEntry />
   </div>
 </template>
 

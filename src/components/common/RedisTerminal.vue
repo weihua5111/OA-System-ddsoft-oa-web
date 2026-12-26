@@ -147,7 +147,7 @@ function initTerminal() {
   });
 
   nextTick(() => {
-    if (terminalRef.value) {
+    if (terminal && terminalRef.value) {
       terminal.open(terminalRef.value);
       fitAddon?.fit();
       connectWebSocket();

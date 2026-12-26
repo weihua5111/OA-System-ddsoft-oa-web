@@ -27,11 +27,20 @@ import {
   TASK_PRIORITY_MAP,
   TASK_STATUS_MAP,
   type Task,
-  type TaskStatus,
   fetchTaskDelete,
   fetchTaskDetail
 } from '../api';
 import ImagePreview from './ImagePreview.vue';
+
+/** 快速预览弹窗实际消费的后端扁平字段（服务层 Task 类型偏薄，待主控协调补全） */
+type TaskShowRow = Task & {
+  emergencyLevel?: number | string;
+  projectName?: string;
+  stageName?: string;
+  creatorName?: string;
+  planStartTime?: string;
+  planEndTime?: string;
+};
 
 const props = defineProps<{
   show: boolean;
@@ -49,15 +58,20 @@ const message = useMessage();
 
 // 状态
 const loading = ref(false);
-const taskDetail = ref<Task | null>(null);
+const taskDetail = ref<TaskShowRow | null>(null);
 const showImagePreview = ref(false);
 const previewImages = ref<string[]>([]);
 const previewIndex = ref(0);
 
+// 办理人员（TaskWorker 结构：teamWorker 为人员信息）
+const handleUserList = computed(
+  () => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []
+);
+
 // 计算状态样式
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_STATUS_MAP.value[taskDetail.value.status as TaskStatus];
+  return TASK_STATUS_MAP.value[taskDetail.value.status as keyof typeof TASK_STATUS_MAP.value];
 });
 
 const priorityInfo = computed(() => {
@@ -67,7 +81,9 @@ const priorityInfo = computed(() => {
 
 const emergencyInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_EMERGENCY_MAP.value[taskDetail.value.emergencyLevel as keyof typeof TASK_EMERGENCY_MAP.value];
+  const level = taskDetail.value.emergencyLevel ?? taskDetail.value.emergenry;
+  if (!level) return null;
+  return TASK_EMERGENCY_MAP.value[level as keyof typeof TASK_EMERGENCY_MAP.value];
 });
 
 // 加载详情
@@ -76,7 +92,12 @@ async function loadDetail() {
 
   loading.value = true;
   try {
-    taskDetail.value = await fetchTaskDetail(props.taskId);
+    const { data, error } = await fetchTaskDetail(props.taskId);
+    if (error || !data) {
+      message.error($t('oa.task.loadDetailFailed'));
+      return;
+    }
+    taskDetail.value = data as TaskShowRow;
   } catch (error) {
     message.error($t('oa.task.loadDetailFailed'));
   } finally {
@@ -168,7 +189,11 @@ watch(
             <NTag v-if="priorityInfo" :type="priorityInfo.type" size="small">
               {{ priorityInfo.label }}
             </NTag>
-            <NTag v-if="emergencyInfo" :type="emergencyInfo.type" size="small">
+            <NTag
+              v-if="emergencyInfo"
+              :color="{ color: emergencyInfo.color, textColor: '#fff', borderColor: emergencyInfo.color }"
+              size="small"
+            >
               {{ emergencyInfo.label }}
             </NTag>
           </NSpace>
@@ -213,16 +238,12 @@ watch(
         </div>
 
         <!-- 办理人员 -->
-        <div v-if="taskDetail.oaTaskTeamWorkerList?.length" class="task-section">
+        <div v-if="handleUserList.length" class="task-section">
           <h4 class="section-title">{{ $t('oa.task.tab.handlers') }}</h4>
           <div class="member-list">
-            <div
-              v-for="worker in taskDetail.oaTaskTeamWorkerList.filter(w => w.type === 1)"
-              :key="worker.id"
-              class="member-item"
-            >
-              <NAvatar :src="worker.user?.photo" :size="32" round />
-              <span class="member-name">{{ worker.user?.name }}</span>
+            <div v-for="worker in handleUserList" :key="worker.id" class="member-item">
+              <NAvatar :src="worker.teamWorker.photo" :size="32" round />
+              <span class="member-name">{{ worker.teamWorker.name }}</span>
               <NTag v-if="worker.isLeader" type="warning" size="small">{{ $t('oa.task.leader') }}</NTag>
             </div>
           </div>

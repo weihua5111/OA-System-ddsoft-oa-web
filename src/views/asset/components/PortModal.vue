@@ -63,7 +63,7 @@ async function save(): Promise<void> {
     const row = db.ports.find(p => p.id === form.id);
     if (row) Object.assign(row, payload);
   } else {
-    db.ports.unshift({ id: `PT${Date.now()}`, ...payload, status: '空闲' });
+    db.ports.unshift({ id: `PT${Date.now()}`, ...payload, status: '空闲' } as unknown as (typeof db.ports)[number]);
   }
   emit('saved');
   showProxy.value = false;

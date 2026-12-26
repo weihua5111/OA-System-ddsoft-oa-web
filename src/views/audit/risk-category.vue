@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W01-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：风险分类框架（W0）。左树右详情，最多 3 级，风险只能挂叶子分类。
 // 接口：GET /audit/v1/risk/category/tree，以及 create / update / status / delete。
 import { computed, onMounted, reactive, ref } from 'vue';

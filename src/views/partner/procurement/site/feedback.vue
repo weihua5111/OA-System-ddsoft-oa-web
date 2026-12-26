@@ -4,6 +4,7 @@
 // 被依赖：路由 /procurement/feedback。
 // 约束：状态推进只走 submitFeedback；校验失败提示恰好一条（动作内 pushToast），页面不重复提示；配色走 --pv-*。
 import { computed, reactive } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   FEEDBACK_KIND_LABEL,
   FEEDBACK_STATUS_LABEL,
@@ -17,6 +18,8 @@ import PqSiteShell from '../components/PqSiteShell.vue';
 import PvHelpTip from '../../components/PvHelpTip.vue';
 
 defineOptions({ name: 'PqSiteFeedback' });
+
+const router = useRouter();
 
 const KIND_OPTIONS = (Object.keys(FEEDBACK_KIND_LABEL) as FeedbackKind[]).map(k => ({
   label: FEEDBACK_KIND_LABEL[k],
@@ -172,7 +175,7 @@ function formatAt(at: string): string {
               <li>举报：围标串标、弄虚作假等违纪线索</li>
               <li>咨询：注册、报名、投标与公示相关疑问</li>
             </ul>
-            <NButton size="small" block @click="$router.push('/procurement/results')">前往结果公示</NButton>
+            <NButton size="small" block @click="router.push('/procurement/results')">前往结果公示</NButton>
           </section>
 
           <section class="panel">

@@ -143,7 +143,7 @@ const isEdit = computed(() => Boolean(props.editData?.id));
  */
 async function loadGroupTree() {
   try {
-    const res = await fetchAppGroupTree({ typeStatus: 1 });
+    const res = await fetchAppGroupTree({ typeStatus: 1 } as Parameters<typeof fetchAppGroupTree>[0] & { typeStatus?: number });
     const data = res.data || [];
     groupOptions.value = data.map((item: AppGroup) => ({
       label: item.title || item.key || '',
@@ -194,7 +194,7 @@ async function loadFlowList() {
 async function loadDataOptionList() {
   try {
     const res = await fetchDataOptionList();
-    dataOptionList.value = (res.data || []).map((item: { module: string }) => ({
+    dataOptionList.value = ((res.data || []) as Array<{ module: string }>).map(item => ({
       label: item.module,
       value: item.module
     }));

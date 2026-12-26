@@ -43,7 +43,8 @@ async function loadFresh(): Promise<void> {
   // clearAllMocks 只清记录不清实现，故下面重设返回值仍有必要
   vi.clearAllMocks();
   vi.mocked(kk.isKkLikelyAvailable).mockReturnValue(false);
-  vi.mocked(kk.syncKkStatusFromBackend).mockResolvedValue(undefined);
+  // 用例刻意让该方法 resolve undefined（调用方不消费返回值），断言处保留运行时原值
+  vi.mocked(kk.syncKkStatusFromBackend).mockResolvedValue(undefined as unknown as boolean);
 }
 
 /** jsdom 的 location 不可整体赋值，只替换 pathname 一项 */

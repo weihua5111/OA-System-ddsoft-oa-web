@@ -59,7 +59,7 @@ const columns: DataTableColumns<defs.flowengine.DemoUser> = [
           {
             size: 'small',
             type: 'error',
-            onClick: () => handleDeleteDemoUser(row.id!)
+            onClick: () => handleDeleteDemoUser(row.id as string | number)
           },
           { default: () => $t('common.delete') }
         )

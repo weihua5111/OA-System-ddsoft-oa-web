@@ -22,9 +22,10 @@ const allFields = computed(() =>
 const mainFields = computed(() => allFields.value.filter(field => !isCommonField(field)));
 const commonFields = computed(() => allFields.value.filter(isCommonField));
 
-function updateConfig(key: keyof EditorNodeConfig, value: unknown): void {
+function updateConfig(key: SchemaField['key'], value: unknown): void {
+  const configKey = key as keyof EditorNodeConfig;
   if (!props.canEdit) return;
-  const nextConfig = { ...props.node.config, [key]: value } as EditorNodeConfig;
+  const nextConfig = { ...props.node.config, [configKey]: value } as EditorNodeConfig;
   emit('update:node', { ...props.node, config: nextConfig });
 }
 
@@ -39,7 +40,7 @@ function fieldOptions(field: SchemaField): SchemaOption[] {
       v-for="field in mainFields"
       :key="field.key"
       :field="field"
-      :value="node.config[field.key]"
+      :value="node.config[field.key as keyof EditorNodeConfig]"
       :disabled="!canEdit"
       :options="fieldOptions(field)"
       @update:value="updateConfig(field.key, $event)"
@@ -56,7 +57,7 @@ function fieldOptions(field: SchemaField): SchemaOption[] {
           v-for="field in commonFields"
           :key="field.key"
           :field="field"
-          :value="node.config[field.key]"
+          :value="node.config[field.key as keyof EditorNodeConfig]"
           :disabled="!canEdit"
           :options="fieldOptions(field)"
           @update:value="updateConfig(field.key, $event)"

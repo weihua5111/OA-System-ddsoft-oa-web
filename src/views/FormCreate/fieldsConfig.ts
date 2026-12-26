@@ -78,6 +78,8 @@ export interface FieldItem {
     delBtn?: boolean;
     column?: FieldItem[];
   };
+  /** group/table 等容器型字段的顶层子列配置（旧版 fieldsConfig 结构） */
+  column?: FieldItem[];
 }
 
 export interface FieldGroup {
@@ -675,3 +677,37 @@ export const findTinymceComponent = (parent: any) => {
   };
   return find(parent);
 };
+
+/*
+ * p10b 分区类型适配（仅类型声明，不产生任何运行时代码）：
+ * 下列历史遗留模块在当前代码库中缺少对应导出/类型声明，按调用方既有契约做模块增强，
+ * 避免在业务文件中使用 @ts-ignore / @ts-expect-error。
+ */
+
+/** 旧版 R 信封：历史 FormCreate 代码按 { code, msg/message, data, rows } 读取 */
+export interface LegacyApiEnvelope<T = any> {
+  code?: string | number;
+  msg?: string;
+  message?: string;
+  data?: T;
+  rows?: any[];
+  total?: number;
+  [key: string]: any;
+}
+
+declare module '@/service/api/flow' {
+  export function getAllProcess(params?: Record<string, unknown>): Promise<LegacyApiEnvelope<any[]>>;
+  export function getProcStepList(params?: Record<string, unknown>): Promise<LegacyApiEnvelope<any[]>>;
+  export function getStepForms(params?: Record<string, unknown>): Promise<LegacyApiEnvelope<any[]>>;
+}
+
+declare module '@/service/api/system/user' {
+  export const userApi: {
+    saveUserCommonWords(data: { userId?: string | number; str: string }): Promise<LegacyApiEnvelope>;
+    delUserCommonWords(data: { id: string | number }): Promise<LegacyApiEnvelope>;
+    getUserCommonWords(data: { userId?: string | number }): Promise<LegacyApiEnvelope>;
+  };
+}
+
+// 注：@umoteam/editor 无类型声明，已由 src/typings/third-party.d.ts 全局 ambient 声明覆盖，
+// 此处不再重复 declare module（重复声明会触发 TS2451/TS2666）。

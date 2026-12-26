@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { table } = useThemeStore();
-const attrs: DataTableProps = useAttrs();
+const attrs = useAttrs() as DataTableProps;
 </script>
 
 <template>

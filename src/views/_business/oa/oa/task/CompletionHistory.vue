@@ -23,7 +23,27 @@ import type { DataTableColumns } from 'naive-ui';
 import { AlertCircleOutline, CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
-import { type TaskFile, type TaskFinishRecord, fetchTaskFinishList } from './api';
+import { type TaskFile, type TaskFinishRecord, type TaskMember, fetchTaskFinishList } from './api';
+
+/**
+ * 完工历史页面实际消费的后端行结构。
+ * 服务层 TaskFinishRecord（= CompletionHistory）类型偏薄，缺少申请人/审核/评分/附件等字段，
+ * 这里在页面边界做本地扩展，待主控协调补齐 service 类型。
+ */
+interface FinishHistoryRow extends TaskFinishRecord {
+  userName?: string;
+  photo?: string;
+  createDate?: string;
+  content?: string;
+  isFinish?: string;
+  auditUser?: TaskMember;
+  auditDate?: string;
+  auditContent?: string;
+  totalPoint?: number;
+  effPoint?: number;
+  qltyPoint?: number;
+  dataFileList?: TaskFile[];
+}
 
 const props = withDefaults(
   defineProps<{
@@ -43,10 +63,10 @@ const dialog = useDialog();
 
 // 状态
 const loading = ref(false);
-const finishList = ref<TaskFinishRecord[]>([]);
+const finishList = ref<FinishHistoryRow[]>([]);
 
 // 表格列定义
-const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
+const columns = computed<DataTableColumns<FinishHistoryRow>>(() => [
   {
     title: $t('oa.task.completion.applicant'),
     key: 'userName',
@@ -115,7 +135,7 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
         '20': { type: 'success', label: $t('oa.task.approval.approved') },
         '30': { type: 'error', label: $t('oa.task.approval.rejected') }
       };
-      const info = statusMap[row.status] || { type: 'default', label: row.status };
+      const info = (row.status ? statusMap[row.status] : undefined) || { type: 'default' as const, label: row.status || '-' };
       return h(NTag, { type: info.type, size: 'small' }, { default: () => info.label });
     }
   },
@@ -172,11 +192,12 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     key: 'dataFileList',
     width: 80,
     render: row => {
-      if (!row.dataFileList?.length) return '-';
+      const files = row.dataFileList;
+      if (!files?.length) return '-';
       return h(
         NTag,
         { type: 'info', size: 'small' },
-        { default: () => $t('oa.task.completion.fileCount', { n: row.dataFileList.length }) }
+        { default: () => $t('oa.task.completion.fileCount', { n: files.length }) }
       );
     }
   }
@@ -200,8 +221,8 @@ async function loadFinishList() {
   }
   loading.value = true;
   try {
-    const result = await fetchTaskFinishList(props.taskId);
-    finishList.value = Array.isArray(result) ? result : [];
+    const { data, error } = await fetchTaskFinishList(props.taskId);
+    finishList.value = !error && Array.isArray(data) ? (data as FinishHistoryRow[]) : [];
   } catch (error) {
     console.error('加载完成历史失败:', error);
     finishList.value = [];
@@ -211,7 +232,7 @@ async function loadFinishList() {
 }
 
 // 查看详情
-function handleViewDetail(record: TaskFinishRecord) {
+function handleViewDetail(record: FinishHistoryRow) {
   dialog.info({
     title: $t('oa.task.completion.applyDetailTitle'),
     content: () => {
@@ -323,11 +344,15 @@ onMounted(() => {
         :columns="columns"
         :data="finishList"
         :loading="loading"
-        :row-key="(row: TaskFinishRecord) => row.id"
+        :row-key="(row: FinishHistoryRow) => row.id"
         :scroll-x="1200"
         striped
         :expanded-row-keys="expandedRowKeys"
-        @update:expanded-row-keys="(keys: string[]) => (expandedRowKeys = keys)"
+        @update:expanded-row-keys="
+          (keys: Array<string | number>) => {
+            expandedRowKeys = keys as string[];
+          }
+        "
       >
         <template #empty>
           <NEmpty :description="$t('oa.task.completion.emptyApplyRecords')" />

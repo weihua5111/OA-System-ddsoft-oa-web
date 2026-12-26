@@ -48,7 +48,8 @@ export interface CompliancePlan {
   ownerName: string;
   startDate: string;
   endDate: string;
-  status: 'PLANNING' | 'IN_PROGRESS' | 'DONE' | 'OVERDUE';
+  // 20261226：gov.vue 的 PLAN_STATUS_MAP 已支持 PENDING（待启动），状态联合类型补齐
+  status: 'PLANNING' | 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'OVERDUE';
   progress: number;
   milestones: CompliancePlanMilestone[];
   remark: string;
@@ -991,7 +992,8 @@ const seedRisks = (): ComplianceRiskPoint[] => [
 ];
 
 const seedLaws = (): LawChange[] => {
-  const laws: Array<Partial<LawChange> & { effectiveDate: string; issueDate: string }> = [
+  // 20261226：issueDate 由下方 map 统一生成（subtract(60,'day')），种子对象不需要该字段
+  const laws: Array<Partial<LawChange> & { effectiveDate: string }> = [
     {
       code: 'LCH-2026-001',
       lawName: '企业合规管理办法（征求意见稿修订条款）',

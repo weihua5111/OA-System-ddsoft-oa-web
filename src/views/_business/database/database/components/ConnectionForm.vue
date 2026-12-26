@@ -18,6 +18,7 @@ import {
   NSpace,
   NSwitch
 } from 'naive-ui';
+import type { FormRules } from 'naive-ui';
 import { fetchTestNewConnection } from '@/service/api/database';
 import { DATABASE_PORTS, DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType } from '../types';
 
@@ -52,9 +53,9 @@ const typeOptions = computed(() => {
   }));
 });
 
-/** 各数据库类型默认值配置 */
+/** 各数据库类型默认值配置（redis 尚未纳入共享 DatabaseType，先在本组件键类型中兼容保留） */
 const DB_DEFAULTS: Record<
-  DatabaseType,
+  DatabaseType | 'redis',
   { host: string; port: number; username: string; charset: string; database?: string }
 > = {
   mysql: { host: '127.0.0.1', port: 3306, username: 'root', charset: 'utf8mb4', database: 'mysql' },
@@ -202,7 +203,7 @@ watch(
 );
 
 /** 验证规则 */
-const rules = {
+const rules: FormRules = {
   name: { required: true, message: '请输入连接名称', trigger: 'blur' },
   type: { required: true, message: '请选择数据库类型', trigger: 'change' },
   host: { required: true, message: '请输入主机地址', trigger: 'blur' },
@@ -275,7 +276,7 @@ defineExpose({
           @update:value="
             v => {
               markTouched('port');
-              updateModel({ port: v });
+              updateModel({ port: v ?? undefined });
             }
           "
         />
@@ -351,7 +352,7 @@ defineExpose({
           :max="300"
           placeholder="连接超时时间（秒）"
           class="w-full"
-          @update:value="v => updateModel({ connectTimeout: v })"
+          @update:value="v => updateModel({ connectTimeout: v ?? undefined })"
         >
           <template #suffix>秒</template>
         </NInputNumber>

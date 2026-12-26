@@ -3,7 +3,8 @@
 // 场景卡片（重大合同违规提前履约 / 未按规定披露等）→ 情景描述 → 选项决策 → 评分与合规提示（内存交互）；
 // 模拟记录列表（参与人/场景/得分/时间，关键词 + 场景筛选 + 分页）。数据出口：regCoreApi.simulation。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSelect, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -12,10 +13,20 @@ import type { SimulationRecord, SimulationScenario } from '../demo/ext/reg-core'
 defineOptions({ name: 'AuditRegSimulation' });
 
 const loading = ref(false);
+const scenarioLoading = ref(false);
 const err = ref('');
 const scenarios = ref<SimulationScenario[]>([]);
 const records = ref<SimulationRecord[]>([]);
 const total = ref(0);
+
+// 参训人姓名持久化到本地，作为模拟记录的真实参与人（演示态留痕）
+const participant = ref(localStorage.getItem('audit-reg-sim-participant') || '');
+const submitting = ref(false);
+
+function persistParticipant(): void {
+  const name = participant.value.trim();
+  if (name) localStorage.setItem('audit-reg-sim-participant', name);
+}
 
 const selected = ref<SimulationScenario | null>(null);
 const chosenKey = ref<string | null>(null);
@@ -59,10 +70,13 @@ const columns = [
 ];
 
 async function loadScenarios(): Promise<void> {
+  scenarioLoading.value = true;
   try {
     scenarios.value = await regCoreApi.simulation.scenarios();
   } catch (e) {
     toastError(e);
+  } finally {
+    scenarioLoading.value = false;
   }
 }
 
@@ -108,6 +122,48 @@ function reset(): void {
   loadRecords();
 }
 
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+/** 导出模拟训练记录 CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await regCoreApi.simulation.records({
+      scenarioId: query.scenarioId,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无模拟记录可导出');
+      return;
+    }
+    const header = ['参与人', '模拟场景', '得分', '结果', '完成时间'];
+    const lines = p.rows.map(r => [r.participant, r.scenarioTitle, r.score, r.result, r.time].map(csvCell).join(','));
+    downloadBlob(
+      `合规沙盘模拟记录-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条模拟记录`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 async function chooseScenario(scenario: SimulationScenario): Promise<void> {
   try {
     selected.value = await regCoreApi.simulation.detail(scenario.id);
@@ -119,19 +175,28 @@ async function chooseScenario(scenario: SimulationScenario): Promise<void> {
 }
 
 async function chooseOption(optionKey: string): Promise<void> {
-  if (!selected.value) return;
+  if (!selected.value || submitting.value) return;
+  const name = participant.value.trim();
+  if (!name) {
+    toastError('请先在上方填写参训人姓名');
+    return;
+  }
+  persistParticipant();
   chosenKey.value = optionKey;
+  submitting.value = true;
   try {
     const record = await regCoreApi.simulation.submitDecision({
       scenarioId: selected.value.id,
       optionKey,
-      participant: '当前参训人'
+      participant: name
     });
     result.value = record;
-    toastOk(`沙盘评分 ${record.score} 分`);
+    toastOk(`沙盘评分 ${record.score} 分，记录已留痕`);
     await loadRecords();
   } catch (e) {
     toastError(e);
+  } finally {
+    submitting.value = false;
   }
 }
 
@@ -171,24 +236,42 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="loadRecords">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出模拟记录（CSV）</NButton>
     </template>
 
+    <div class="participant-bar">
+      <label>参训人</label>
+      <NInput
+        v-model:value="participant"
+        size="small"
+        placeholder="请输入姓名，将写入模拟记录"
+        maxlength="20"
+        style="width: 240px"
+        @blur="persistParticipant"
+        @keyup.enter="persistParticipant"
+      />
+      <span class="bar-hint">姓名仅保存在本浏览器，用于演示记录留痕</span>
+    </div>
+
     <div class="card">
-      <div class="scenario-grid">
-        <button
-          v-for="s in scenarios"
-          :key="s.id"
-          class="scenario-card"
-          :class="{ active: selected?.id === s.id }"
-          @click="chooseScenario(s)"
-        >
-          <div class="scenario-title">{{ s.title }}</div>
-          <div class="scenario-desc">{{ s.description }}</div>
-          <div class="chips">
-            <NTag v-for="t in s.riskTags" :key="t" size="tiny" type="info" :bordered="false">{{ t }}</NTag>
-          </div>
-        </button>
-      </div>
+      <NSpin :show="scenarioLoading">
+        <NEmpty v-if="!scenarioLoading && !scenarios.length" description="暂无模拟场景" size="small" />
+        <div v-else class="scenario-grid">
+          <button
+            v-for="s in scenarios"
+            :key="s.id"
+            class="scenario-card"
+            :class="{ active: selected?.id === s.id }"
+            @click="chooseScenario(s)"
+          >
+            <div class="scenario-title">{{ s.title }}</div>
+            <div class="scenario-desc">{{ s.description }}</div>
+            <div class="chips">
+              <NTag v-for="t in s.riskTags" :key="t" size="tiny" type="info" :bordered="false">{{ t }}</NTag>
+            </div>
+          </button>
+        </div>
+      </NSpin>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -208,6 +291,7 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
           :key="opt.key"
           class="option"
           :class="{ chosen: chosenKey === opt.key }"
+          :disabled="submitting"
           @click="chooseOption(opt.key)"
         >
           <span class="option-key">{{ opt.key }}</span>
@@ -227,19 +311,21 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
     </div>
 
     <div class="card">
-      <NDataTable
-        class="dt"
-        :columns="columns"
-        :data="records"
-        :bordered="false"
-        size="small"
-        :pagination="false"
-        :row-key="(r: SimulationRecord) => r.id"
-      >
-        <template #empty>
-          <NEmpty description="暂无模拟记录" size="small" />
-        </template>
-      </NDataTable>
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="records"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: SimulationRecord) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无模拟记录" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
 
       <div class="pager">
         <span class="pager-text">{{ rangeText }}</span>
@@ -261,6 +347,22 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.participant-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.bar-hint {
+  color: var(--pv-muted);
+  font-size: 11px;
+}
+.option:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .card {
   background: var(--pv-surface);

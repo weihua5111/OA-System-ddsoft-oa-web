@@ -5,9 +5,38 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import type { FlatResponseData } from '@sa/axios';
 import { fetchVoteDetail } from '@/service/api/community';
-import type { CommunityVote, CommunityVoteParticipant } from '@/service/api/community/types';
+import type {
+  CommunityVote,
+  CommunityVoteParticipant,
+  CommunityVoteParticipantsResp
+} from '@/service/api/community/types';
+import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出 fetchVoteParticipants（见分区汇报），按
+// /community/vote/{id}/participants 约定在视图内补类型化适配。
+async function fetchVoteParticipants(
+  voteId: string | number,
+  params: { pageNo: number; pageSize: number }
+): Promise<CommunityVoteParticipantsResp> {
+  const { data, error } = await request<CommunityVoteParticipantsResp>({
+    url: `/community/vote/${voteId}/participants`,
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('参与名单加载失败');
+  return data;
+}
+
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
 
 defineOptions({ name: 'CommunityVoteParticipation' });
 
@@ -25,7 +54,7 @@ const pageSize = ref(20);
 // 加载投票信息
 async function loadVoteInfo() {
   try {
-    vote.value = await fetchVoteDetail(voteId.value);
+    vote.value = unwrapVoteDetail(await fetchVoteDetail(voteId.value));
   } catch {
     window.$message.error('加载投票信息失败');
   }

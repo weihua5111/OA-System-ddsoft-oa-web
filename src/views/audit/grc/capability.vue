@@ -36,7 +36,7 @@ const rangeText = computed(() => {
 
 const domainOptions = computed(() => domains.value.map(d => ({ label: d.name, value: d.id })));
 
-const levelTag: Record<CapLevel, 'default' | 'info' | 'success'> = {
+const levelTag: Record<CapLevel, 'default' | 'info' | 'success' | 'warning'> = {
   L1: 'default',
   L2: 'warning',
   L3: 'info',

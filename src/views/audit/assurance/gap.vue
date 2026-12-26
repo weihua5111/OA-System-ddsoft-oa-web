@@ -4,7 +4,7 @@
 // 纯 CSS 缺口热力小矩阵；生成补充计划操作；详情抽屉关联问题互链。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -97,7 +97,7 @@ function heatCount(domain: string, level: GapLevel): number {
 async function planGap(g: GapItem): Promise<void> {
   try {
     await assuranceCoreApi.gap.plan(g.id);
-    toastOk('已生成补充计划');
+    toastOk('已生成补充计划，缺口状态更新为已纳入计划');
     await load();
   } catch (e) {
     toastError(e);
@@ -155,7 +155,14 @@ const gapColumns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         r.status === 'OPEN'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => planGap(r) }, () => '生成补充计划')
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => planGap(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '生成补充计划'),
+                default: () => '确认基于该缺口生成审计补充计划？生成后缺口状态更新为「已纳入计划」。'
+              }
+            )
           : null
       ])
   }

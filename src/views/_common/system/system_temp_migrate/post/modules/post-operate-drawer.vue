@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { useLoading } from '@sa/hooks';
 import { fetchCreatePost, fetchUpdatePost } from '@/service/api/system/post';
+import type { Post, PostOperateParams } from '@/service/api/system/types';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
@@ -18,7 +19,7 @@ interface Props {
   /** the type of operation */
   operateType: NaiveUI.TableOperateType;
   /** the edit row data */
-  rowData?: Api.System.Post | null;
+  rowData?: Post | null;
   /** the dept tree data */
   deptData?: Api.Common.CommonTreeRecord;
 }
@@ -37,12 +38,29 @@ const { loading: deptLoading, startLoading: startDeptLoading, endLoading: endDep
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: '新增岗位信息',
-    edit: '编辑岗位信息'
+    edit: '编辑岗位信息',
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });
 
-type Model = Api.System.PostOperateParams;
+/**
+ * 抽屉表单模型：控件清空时使用 null（与原运行时一致），
+ * 比服务层 PostOperateParams 的可选 string/number 更宽，提交时在边界断言。
+ */
+interface PostFormModel {
+  postId?: number | string;
+  deptId?: number | string | null;
+  postCode?: string | null;
+  postCategory?: string | null;
+  postName?: string | null;
+  postSort?: number | null;
+  status?: string | null;
+  remark?: string | null;
+  [key: string]: unknown;
+}
+
+type Model = PostFormModel;
 
 const model = ref<Model>(createDefaultModel());
 
@@ -90,7 +108,15 @@ async function handleSubmit() {
 
   // request
   if (props.operateType === 'add') {
-    const { error } = await fetchCreatePost({ deptId, postCode, postCategory, postName, postSort, status, remark });
+    const { error } = await fetchCreatePost({
+      deptId,
+      postCode,
+      postCategory,
+      postName,
+      postSort,
+      status,
+      remark
+    } as unknown as PostOperateParams);
     if (error) return;
   }
 
@@ -104,7 +130,7 @@ async function handleSubmit() {
       postSort,
       status,
       remark
-    });
+    } as unknown as PostOperateParams);
     if (error) return;
   }
 

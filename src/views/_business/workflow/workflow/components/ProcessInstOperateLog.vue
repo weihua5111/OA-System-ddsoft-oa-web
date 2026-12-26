@@ -32,6 +32,8 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const message = useMessage();
+
 defineOptions({
   name: 'ProcessInstOperateLog'
 });
@@ -56,7 +58,25 @@ interface Props {
 // 20260723-修复：template 里用 :show="drawerVisible"（computed）替代不存在的局部变量 visible
 const drawerVisible = computed(() => props.visible);
 const drawerLoading = ref(false);
-const drawerLogList = ref<OperateLogItem[]>([]);
+/** 模板消费的视图模型：由 OperateLogItem 映射出 content/userName/date 等展示字段 */
+interface OperateLogViewItem {
+  id?: string | number;
+  instId?: string;
+  stepId?: string;
+  taskId?: string;
+  content: string;
+  userName: string;
+  createBy: string;
+  date: string;
+  status: string;
+  bold: boolean;
+  extraData?: string;
+  extraHtml: string;
+  operateType: string;
+  saveSource?: string;
+  [key: string]: unknown;
+}
+const drawerLogList = ref<OperateLogViewItem[]>([]);
 
 /**
  * 20261127-chenweihua：日志分页。

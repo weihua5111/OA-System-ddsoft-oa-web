@@ -36,7 +36,8 @@ async function refreshDevices() {
   loading.value = true;
   try {
     const res = await listImDevices();
-    if (isOk(res) || res?.success) {
+    const legacySuccess = (res as { success?: boolean } | null)?.success;
+    if (isOk(res) || legacySuccess) {
       const data = res?.data || res;
       devices.value = Array.isArray(data?.devices) ? data.devices : Array.isArray(data) ? data : [];
     }
@@ -55,11 +56,12 @@ async function onKick(deviceId: string) {
   kickingId.value = deviceId;
   try {
     const res = await kickImDevice(deviceId, currentDeviceId);
-    if (isOk(res) || res?.success) {
+    const legacySuccess = (res as { success?: boolean } | null)?.success;
+    if (isOk(res) || legacySuccess) {
       message.success('已踢出该设备');
       await refreshDevices();
     } else {
-      message.error(res?.error || '踢出失败');
+      message.error(res.error?.message || '踢出失败');
     }
   } catch (e: any) {
     message.error(e?.message || '踢出失败');

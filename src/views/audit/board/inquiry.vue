@@ -4,6 +4,7 @@
 // 答复抽屉；发起问询弹窗、提交答复与催办操作。数据出口：boardCoreApi.inquiry。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +12,97 @@ import { INQUIRY_STATUS_MAP } from '../demo/ext/board-core';
 import type { BoardInquiry, InquiryStatus } from '../demo/ext/board-core';
 
 defineOptions({ name: 'AuditBoardInquiry' });
+
+const query = reactive({
+  status: null as InquiryStatus | null,
+  targetDept: null as string | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+/** 导出问询台账 CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await boardCoreApi.inquiry.page({
+      status: query.status,
+      targetDept: query.targetDept,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无问询记录可导出');
+      return;
+    }
+    const header = ['问询编号', '提问董事', '对象部门', '问题', '提交时间', '答复期限', '状态', '答复内容', '答复时间'];
+    const lines = p.rows.map(i =>
+      [
+        i.no,
+        i.asker,
+        i.targetDept,
+        i.question,
+        i.submittedAt,
+        i.replyDeadline,
+        INQUIRY_STATUS_MAP[i.status],
+        i.reply,
+        i.repliedAt || ''
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `董事会问询台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条问询记录`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出问询单（Word） */
+function exportInquiryWord(i: BoardInquiry): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(i.no)} 问询单</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;}h1{font-size:18pt;text-align:center;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:6px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>董事会问询单</h1>
+<p>编号：${escapeHtml(i.no)}&emsp;状态：${escapeHtml(INQUIRY_STATUS_MAP[i.status])}&emsp;关联会议：${escapeHtml(i.meetingNo)}</p>
+<p>提问董事：${escapeHtml(i.asker)}&emsp;对象部门：${escapeHtml(i.targetDept)}</p>
+<p>提交时间：${escapeHtml(i.submittedAt)}&emsp;答复期限：${escapeHtml(i.replyDeadline)}</p>
+<h3>一、问询问题</h3><p>${escapeHtml(i.question)}</p>
+<h3>二、部门答复</h3><p>${escapeHtml(i.reply || '尚未答复')}</p>
+<p>答复时间：${escapeHtml(i.repliedAt || '-')}</p>
+<p style="margin-top:24px;">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+</body></html>`;
+  downloadBlob(`${i.no}-问询单.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('问询单 Word 文档已开始下载');
+}
 
 const DEPT_OPTIONS = [
   { label: '采购中心', value: '采购中心' },
@@ -33,14 +125,6 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<BoardInquiry[]>([]);
 const total = ref(0);
-
-const query = reactive({
-  status: null as InquiryStatus | null,
-  targetDept: null as string | null,
-  keyword: '',
-  pageNum: 1,
-  pageSize: 8
-});
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -96,7 +180,7 @@ const columns = [
       ];
       if (r.status !== 'REPLIED') {
         btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openReply(r) }, () => '答复'));
-        btns.push(h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => urge(r) }, () => '催办'));
+        btns.push(h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => askUrge(r) }, () => '催办'));
       }
       return h('div', { class: 'ops' }, btns);
     }
@@ -162,17 +246,47 @@ async function openDetail(item: BoardInquiry): Promise<void> {
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { asker: '', targetDept: '采购中心', question: '', replyDeadline: '2027-01-10' }
+  form: {
+    asker: '',
+    targetDept: '采购中心',
+    question: '',
+    replyDeadline: dayjs().add(15, 'day').format('YYYY-MM-DD')
+  }
 });
 
 function openCreate(): void {
-  createModal.form = { asker: '', targetDept: '采购中心', question: '', replyDeadline: '2027-01-10' };
+  createModal.form = {
+    asker: '',
+    targetDept: '采购中心',
+    question: '',
+    replyDeadline: dayjs().add(15, 'day').format('YYYY-MM-DD')
+  };
   createModal.show = true;
 }
 
+function isValidDate(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && dayjs(s, 'YYYY-MM-DD', true).isValid();
+}
+
 async function submitCreate(): Promise<void> {
+  if (!createModal.form.asker.trim()) {
+    toastError('请填写提问董事');
+    return;
+  }
+  if (!createModal.form.targetDept) {
+    toastError('请选择对象部门');
+    return;
+  }
   if (!createModal.form.question.trim()) {
     toastError('请填写问询问题');
+    return;
+  }
+  if (!isValidDate(createModal.form.replyDeadline.trim())) {
+    toastError('请填写正确的答复期限（YYYY-MM-DD）');
+    return;
+  }
+  if (dayjs(createModal.form.replyDeadline).isBefore(dayjs().startOf('day'))) {
+    toastError('答复期限不能早于今天');
     return;
   }
   createModal.saving = true;
@@ -211,8 +325,9 @@ async function submitReply(): Promise<void> {
   replyModal.saving = true;
   try {
     await boardCoreApi.inquiry.reply(replyModal.id, replyModal.form);
-    toastOk('答复已提交');
+    toastOk('答复已提交并记录答复时间');
     replyModal.show = false;
+    if (detail.item?.id === replyModal.id) await openDetail(detail.item);
     await load();
   } catch (e) {
     toastError(e);
@@ -221,13 +336,29 @@ async function submitReply(): Promise<void> {
   }
 }
 
-async function urge(item: BoardInquiry): Promise<void> {
+// ---------------- 催办二次确认 ----------------
+
+const urgeConfirm = reactive({ show: false, saving: false, item: null as BoardInquiry | null });
+
+function askUrge(item: BoardInquiry): void {
+  urgeConfirm.item = item;
+  urgeConfirm.show = true;
+}
+
+async function confirmUrge(): Promise<void> {
+  const item = urgeConfirm.item;
+  if (!item) return;
+  urgeConfirm.saving = true;
   try {
     await boardCoreApi.inquiry.urge(item.id);
-    toastOk('已发出催办提醒');
+    toastOk('催办提醒已发出，状态更新为已催办');
+    urgeConfirm.show = false;
+    if (detail.item?.id === item.id) await openDetail(item);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    urgeConfirm.saving = false;
   }
 }
 </script>
@@ -267,6 +398,7 @@ async function urge(item: BoardInquiry): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起问询</NButton>
     </template>
 
@@ -328,6 +460,10 @@ async function urge(item: BoardInquiry): Promise<void> {
           </div>
         </div>
 
+        <div class="d-actions">
+          <NButton size="tiny" @click="exportInquiryWord(detail.item)">导出问询单（Word）</NButton>
+        </div>
+
         <div class="d-block">
           <label>问询问题</label>
           <p>{{ detail.item.question }}</p>
@@ -362,7 +498,7 @@ async function urge(item: BoardInquiry): Promise<void> {
         </div>
         <div class="f-row">
           <label>答复期限</label>
-          <NInput v-model:value="createModal.form.replyDeadline" size="small" placeholder="2027-01-10" />
+          <NInput v-model:value="createModal.form.replyDeadline" size="small" placeholder="YYYY-MM-DD，须晚于今天" />
         </div>
       </div>
       <template #footer>
@@ -388,6 +524,27 @@ async function urge(item: BoardInquiry): Promise<void> {
         <div class="m-foot">
           <NButton size="small" @click="replyModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="replyModal.saving" @click="submitReply">提交答复</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 催办二次确认 -->
+    <NModal
+      :show="urgeConfirm.show"
+      preset="card"
+      title="确认催办"
+      :style="{ width: '420px' }"
+      @update:show="(v: boolean) => !v && (urgeConfirm.show = false)"
+    >
+      <div class="c-body">
+        确认向「{{ urgeConfirm.item?.targetDept }}」发出问询「{{
+          urgeConfirm.item?.no
+        }}」的催办提醒？催办后状态变更为“已催办”并留痕。
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="urgeConfirm.show = false">取消</NButton>
+          <NButton size="small" type="warning" :loading="urgeConfirm.saving" @click="confirmUrge">确认催办</NButton>
         </div>
       </template>
     </NModal>
@@ -526,6 +683,14 @@ async function urge(item: BoardInquiry): Promise<void> {
   margin-top: 8px;
   font-size: 12px;
   color: var(--pv-muted);
+}
+.d-actions {
+  margin: 10px 0 0;
+}
+.c-body {
+  font-size: 13px;
+  color: var(--pv-text);
+  line-height: 1.6;
 }
 .d-grid {
   display: grid;

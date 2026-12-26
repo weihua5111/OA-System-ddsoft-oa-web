@@ -3,7 +3,20 @@
 // 风险报告列表（编号 / 报告名 / 期次 / 类别 / 等级 / 状态；类别 + 等级 + 关键词筛选 + 分页）+
 // 风险矩阵缩略（5×5 纯 CSS）+ 详情抽屉（重大风险 TOP5 / 应对措施）+ 新建报告弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
@@ -154,8 +167,13 @@ const modal = reactive({
   form: { name: '', period: '', category: '', level: 'MEDIUM' as RiskReportLevel, summary: '' }
 });
 
+function currentPeriod(): string {
+  const d = dayjs();
+  return `${d.year()} 年第 ${Math.floor(d.month() / 3) + 1} 季度`;
+}
+
 function openCreate(): void {
-  modal.form = { name: '', period: '', category: '', level: 'MEDIUM', summary: '' };
+  modal.form = { name: '', period: currentPeriod(), category: '', level: 'MEDIUM', summary: '' };
   modal.show = true;
 }
 
@@ -163,6 +181,10 @@ async function submitCreate(): Promise<void> {
   const f = modal.form;
   if (!f.name.trim()) {
     toastError('请填写报告名称');
+    return;
+  }
+  if (!f.period.trim()) {
+    toastError('请填写报告期次');
     return;
   }
   modal.saving = true;
@@ -233,14 +255,22 @@ const columns = [
       h('div', { class: 'ops', onClick: (e: Event) => e.stopPropagation() }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(
-          NButton,
-          { text: true, type: 'primary', size: 'tiny', disabled: r.status !== 'DRAFT', onClick: () => review(r) },
-          () => '复核'
+          NPopconfirm,
+          { onPositiveClick: () => review(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'primary', size: 'tiny', disabled: r.status !== 'DRAFT' }, () => '复核'),
+            default: () => `确认复核通过风险报告「${r.name}」？`
+          }
         ),
         h(
-          NButton,
-          { text: true, type: 'success', size: 'tiny', disabled: r.status !== 'REVIEWED', onClick: () => issue(r) },
-          () => '印发'
+          NPopconfirm,
+          { onPositiveClick: () => issue(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'success', size: 'tiny', disabled: r.status !== 'REVIEWED' }, () => '印发'),
+            default: () => `确认印发风险报告「${r.name}」？印发后将对全集团发布。`
+          }
         )
       ])
   }
@@ -289,7 +319,7 @@ const columns = [
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <div class="two-col">
-        <PanelCard :extra="rangeText">
+        <PanelCard title="" :extra="rangeText">
           <NDataTable
             class="dt"
             :columns="columns"
@@ -409,8 +439,11 @@ const columns = [
           <NInput v-model:value="modal.form.name" size="small" maxlength="120" />
         </div>
         <div class="f-row">
-          <label>期次</label>
-          <NInput v-model:value="modal.form.period" size="small" placeholder="2026 年第四季度" />
+          <label>
+            期次
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.period" size="small" placeholder="如：2026 年第四季度" />
         </div>
         <div class="f-row">
           <label>风险类别</label>

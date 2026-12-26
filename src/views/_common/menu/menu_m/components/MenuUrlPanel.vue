@@ -27,7 +27,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
-import { GlobeOutline, LinkOutline } from '@vicons/ionicons5';
+import { AppsOutline, CubeOutline, GlobeOutline, LinkOutline } from '@vicons/ionicons5';
 
 export interface MenuUrlConfig {
   linkType: 'internal' | 'external' | 'popup';
@@ -74,9 +74,9 @@ const localConfig = ref<MenuUrlConfig>({ ...defaultConfig });
 
 // 选项
 const linkTypeOptions = [
-  { label: '内部页面', value: 'internal', icon: AppstoreOutline },
+  { label: '内部页面', value: 'internal', icon: AppsOutline },
   { label: '外部链接', value: 'external', icon: GlobeOutline },
-  { label: '弹窗', value: 'popup', icon: AppstoreOutline }
+  { label: '弹窗', value: 'popup', icon: CubeOutline }
 ];
 
 const urlTypeOptions = [

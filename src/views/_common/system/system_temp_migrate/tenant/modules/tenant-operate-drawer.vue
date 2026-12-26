@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import { fetchCreateTenant, fetchUpdateTenant } from '@/service/api/system/tenant';
+import type { Tenant, TenantOperateParams } from '@/service/api/system/types';
 import { fetchGetTenantPackageSelectList } from '@/service/api/system/tenant-package';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
@@ -19,7 +20,7 @@ interface Props {
   /** the type of operation */
   operateType: NaiveUI.TableOperateType;
   /** the edit row data */
-  rowData?: Api.System.Tenant | null;
+  rowData?: Tenant | null;
 }
 
 interface Emits {
@@ -36,12 +37,37 @@ const { loading: packageLoading, startLoading: startPackageLoading, endLoading: 
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: '新增租户',
-    edit: '编辑租户'
+    edit: '编辑租户',
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });
 
-type Model = Api.System.TenantOperateParams;
+/**
+ * 抽屉表单模型：包含新增租户所需的管理员账号等扩展字段，
+ * 控件清空时使用 null（与原运行时一致），提交时在边界断言为服务层参数。
+ */
+interface TenantFormModel {
+  id?: number | string;
+  tenantId?: string | null;
+  contactUserName?: string | null;
+  contactPhone?: string | null;
+  companyName?: string | null;
+  licenseNumber?: string | null;
+  address?: string | null;
+  intro?: string | null;
+  domain?: string | null;
+  remark?: string | null;
+  packageId?: number | string | null;
+  expireTime?: string | null;
+  accountCount?: number | null;
+  status?: string | null;
+  username?: string | null;
+  password?: string | null;
+  [key: string]: unknown;
+}
+
+type Model = TenantFormModel;
 
 const model = ref<Model>(createDefaultModel());
 
@@ -163,7 +189,7 @@ async function handleSubmit() {
       expireTime,
       accountCount,
       status
-    });
+    } as unknown as TenantOperateParams);
     if (error) return;
   }
 
@@ -183,7 +209,7 @@ async function handleSubmit() {
       expireTime,
       accountCount,
       status
-    });
+    } as unknown as TenantOperateParams);
     if (error) return;
   }
 

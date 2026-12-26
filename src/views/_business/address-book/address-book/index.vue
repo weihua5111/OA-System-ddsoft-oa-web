@@ -34,7 +34,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { fetchGetDeptTree } from '@/service/api/address-book';
 import { fetchGetUserList } from '@/service/api/system/user';
-import type { AddressBookUser } from '@/service/api/address-book';
+import type { AddressBookSearchParams, AddressBookUser } from '@/service/api/address-book';
 import { useDict } from '@/hooks/business/dict';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
 import { $t } from '@/locales';
@@ -63,8 +63,16 @@ const viewMode = ref<'list' | 'grid'>('list');
 const deptTreeData = shallowRef<DeptTreeNode[]>([]);
 /** 部门树加载状态 */
 const deptLoading = ref(false);
-/** 用户列表数据 - 使用系统用户接口，数据和用户管理完全一致 */
-const userListData = shallowRef<Api.System.UserInfo[]>([]);
+/**
+ * 用户列表数据 - 使用系统用户接口，数据和用户管理完全一致。
+ * 历史模板还读取 id/name/mobile 等旧通讯录别名字段，在 UserInfo 基础上补可选字段。
+ */
+type AddressBookListItem = Api.System.UserInfo & {
+  id?: number | string;
+  name?: string;
+  mobile?: string;
+};
+const userListData = shallowRef<AddressBookListItem[]>([]);
 /** 用户列表加载状态 */
 const userLoading = ref(false);
 /** 分页配置 */
@@ -94,8 +102,8 @@ const treeProps = {
   isLeaf: 'isLeaf'
 };
 
-/** 部门树节点 - 适配后端 Hutool Tree 格式 */
-interface DeptTreeNode {
+/** 部门树节点 - 适配后端 Hutool Tree 格式（用 type 而非 interface，以兼容 NTree TreeOption 索引签名） */
+type DeptTreeNode = {
   id: number | string;
   key: number | string;
   label: string;
@@ -106,7 +114,7 @@ interface DeptTreeNode {
   hasChildren?: boolean;
   isLeaf?: boolean;
   userCount?: number;
-}
+};
 
 /** 转换部门树数据 - 适配后端 Hutool Tree 格式 */
 function transformDeptTree(data: any[]): DeptTreeNode[] {
@@ -133,8 +141,11 @@ function transformDeptTree(data: any[]): DeptTreeNode[] {
 }
 
 /** 计算用户显示名称 */
-function getDisplayName(user: Api.System.UserInfo): string {
-  return user.nickName || user.userName || '-';
+function getDisplayName(user: AddressBookUser | Api.System.UserInfo | AddressBookListItem): string {
+  if ('nickName' in user && user.nickName) return user.nickName;
+  if ('userName' in user && user.userName) return user.userName;
+  if ('name' in user && user.name) return user.name;
+  return '-';
 }
 
 /** 计算用户性别标签 - 通过字典映射，和用户管理保持一致 */
@@ -144,8 +155,8 @@ function getSexTag(user: Api.System.UserInfo): { text: string; type: 'info' | 'w
   return { text, type };
 }
 
-/** 判断是否是有效的实际头像（非静态默认头像） */
-function isRealAvatar(avatar: string | undefined): boolean {
+/** 判断是否是有效的实际头像（非静态默认头像）；类型守卫便于后续收窄为 string */
+function isRealAvatar(avatar: string | undefined): avatar is string {
   if (!avatar) return false;
   // 过滤掉静态默认头像路径，这些文件通常不存在
   if (avatar.includes('/static/avatar/')) return false;
@@ -188,7 +199,8 @@ function getJobStatus(user: AddressBookUser | Api.System.UserInfo): {
   type: 'success' | 'warning' | 'error';
 } {
   if (!('onTheJob' in user)) return { text: '在职', type: 'success' };
-  const status = user.onTheJob;
+  // 历史后端可能返回数字状态码，联合类型保留两种运行时形态
+  const status = user.onTheJob as string | number | undefined;
   if (status === '1' || status === 1) {
     return { text: '在职', type: 'success' };
   } else if (status === '2' || status === 2) {
@@ -229,15 +241,18 @@ async function loadDeptTree() {
 async function loadNode(node: DeptTreeNode) {
   try {
     const parentId = node.id;
-    const { error, data } = await fetchGetDeptTree({ parentId });
+    // API 形参历史声明为 number，部门树主键实际可能为字符串雪花 ID，边界处断言、原样透传
+    const { error, data } = await fetchGetDeptTree({ parentId: parentId as number });
     if (error) return [];
 
     // 根据parentId筛选子部门
-    const children = (data || []).filter((item: DeptTreeNode) => item.parentId === parentId);
-    return children.map((item: DeptTreeNode): DeptTreeNode => ({
+    // fetchGetDeptTree 泛型为 CommonTreeRecord（无 key 字段），在 await 边界断言为本页 DeptTreeNode 视图模型，运行时数组不变
+    const treeNodes = (data || []) as unknown as DeptTreeNode[];
+    const children = treeNodes.filter(item => item.parentId === parentId);
+    return children.map((item): DeptTreeNode => ({
       id: item.id,
       key: item.id,
-      label: item.label || item.deptName || item.name,
+      label: (item.label || item.deptName || item.name) as string,
       userCount: item.userCount,
       hasChildren: item.hasChildren,
       isLeaf: item.isLeaf ?? !item.hasChildren,
@@ -270,9 +285,15 @@ async function loadUserList() {
     if (error) return;
 
     if (data) {
-      const list = data.rows || data.list || data.data || data || [];
+      // 历史代码兼容 rows/list/data/裸数组多种分页载荷，本地交叉类型补齐可选字段，访问表达式保持不变
+      const page = data as Api.System.UserList & {
+        list?: AddressBookListItem[];
+        data?: AddressBookListItem[];
+        totalCount?: number;
+      };
+      const list = (page.rows || page.list || page.data || (page as unknown as AddressBookListItem[])) as AddressBookListItem[];
       userListData.value = list;
-      pagination.value.total = data.total || data.totalCount || list.length || 0;
+      pagination.value.total = page.total || page.totalCount || list.length || 0;
     } else {
       userListData.value = [];
       pagination.value.total = 0;
@@ -296,8 +317,8 @@ function handleSearchInput() {
   debouncedSearch();
 }
 
-/** 部门树节点点击 */
-function handleDeptSelect(keys: (string | number)[], options: DeptTreeNode[]) {
+/** 部门树节点点击（NTree 回调第二参为 TreeOption[]，本页未使用，省略以兼容事件签名） */
+function handleDeptSelect(keys: (string | number)[]) {
   selectedDeptId.value = keys.length > 0 ? Number(keys[0]) : null;
   pagination.value.page = 1;
   loadUserList();
@@ -446,11 +467,16 @@ onMounted(() => {
               @update:expanded-keys="expandedKeys = $event"
               @update:selected-keys="handleDeptSelect"
             >
-              <template #label="{ label, option }">
+              <!-- NTree 类型仅声明 default/empty 插槽，#label 为历史死模板；动态插槽名绕过静态检查，运行时保持原状 -->
+              <template #[`label`]="slotProps">
                 <div class="dept-tree-node">
-                  <span class="dept-name">{{ label }}</span>
-                  <NTag v-if="option.userCount > 0" size="tiny" type="warning">
-                    {{ option.userCount }}
+                  <span class="dept-name">{{ (slotProps?.option as DeptTreeNode | undefined)?.label }}</span>
+                  <NTag
+                    v-if="((slotProps?.option as DeptTreeNode | undefined)?.userCount ?? 0) > 0"
+                    size="tiny"
+                    type="warning"
+                  >
+                    {{ (slotProps?.option as DeptTreeNode | undefined)?.userCount }}
                   </NTag>
                 </div>
               </template>

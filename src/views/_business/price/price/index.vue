@@ -81,7 +81,8 @@ const loadProductList = async () => {
   try {
     const res = await fetchProductList({ pageNum: 1, pageSize: 999 });
     if (res) {
-      productList.value = res.data || [];
+      // 接口泛型为 { data; totalCount } 形态，运行时 flat 解包后为数组；边界断言保持原赋值路径
+      productList.value = (res.data || []) as unknown as ProductItem[];
     }
   } catch {
     /* ignore */
@@ -108,9 +109,11 @@ const loadData = async () => {
 
     const res = await fetchPriceList(params);
     if (res) {
-      tableData.value = res.data || [];
-      totalCount.value = res.totalCount || 0;
-      stats.total = res.totalCount || 0;
+      // 同上，data 联合形态边界收敛为 PriceItem[]；totalCount 历史从响应顶层读取（flat 信封下可能为 undefined，属存量缺陷，保持原访问路径）
+      tableData.value = (res.data || []) as unknown as PriceItem[];
+      const legacyPage = res as unknown as { totalCount?: number };
+      totalCount.value = legacyPage.totalCount || 0;
+      stats.total = legacyPage.totalCount || 0;
       stats.online = tableData.value.filter(t => t.state === 0).length;
       stats.offline = tableData.value.filter(t => t.state === 1).length;
     }
@@ -168,8 +171,8 @@ const handleClearSelection = () => {
 // 获取产品名称
 const getProductName = (productId: string | undefined) => {
   if (!productId) return '-';
-  const p = productList.value.find(p => p.id === productId);
-  return p?.productName || '-';
+  const product = productList.value.find(item => item.id === productId);
+  return product?.productName || '-';
 };
 
 // 打开弹窗

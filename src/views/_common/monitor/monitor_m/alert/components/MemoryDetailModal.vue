@@ -24,7 +24,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { ProjectType } from '@/service/api/monitor';
-import type { MemoryDetail } from '@/service/api/monitor/alert';
+import type { AlertProjectKey, MemoryDetail } from '@/service/api/monitor/alert';
 import { fetchMemoryDetails } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
@@ -116,7 +116,7 @@ async function loadMemoryDetails() {
 
   detailLoading.value = true;
   try {
-    const res = await fetchMemoryDetails(props.currentProject);
+    const res = await fetchMemoryDetails(props.currentProject as AlertProjectKey);
     if (res) {
       // 使用API返回的数据
     }

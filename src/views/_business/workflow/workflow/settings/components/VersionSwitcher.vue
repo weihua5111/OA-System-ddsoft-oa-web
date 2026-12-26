@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import {
   NButton,
@@ -49,6 +49,9 @@ const emit = defineEmits<{
 
 const store = useStepSettingV3Store();
 const { status, isLatest, hasUnsaved, saving, dirtyStepIds } = storeToRefs(store);
+
+/** 复制到新草稿进行中标记：模板保留 forking 绑定，当前流程由父级 fork 事件驱动，默认不禁用 */
+const forking = ref(false);
 
 const dialog = useDialog();
 const message = useMessage();

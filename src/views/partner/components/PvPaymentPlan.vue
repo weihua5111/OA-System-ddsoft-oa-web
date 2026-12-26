@@ -2,7 +2,7 @@
 // 20261114-chenweihua：付款计划（账期到期日、抵扣项、净额、付款状态）。
 // 依赖：demo/settlement(付款计划口径与抵扣动作)、demo/store(伙伴主档)、naive-ui。被依赖：reconciliation 演示页。
 // 约束：到期日、抵扣合计、净额一律取数据层 paymentPlanOf，组件不重算账期；抵扣调整只走 updateDeductions。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NInputNumber, NModal, NSpace } from 'naive-ui';
 import { deductionTypeLabel, partnerName, paymentPlanOf, planStatusLabel, updateDeductions } from '../demo/settlement';
@@ -20,7 +20,11 @@ const editForm = ref<Record<Deduction['type'], number>>({ rebate: 0, warranty: 0
 /** 付款计划行：口径取自数据层，页面只做呈现 */
 const rows = computed(() => props.invoices.filter(i => paymentPlanOf(i).status !== 'none'));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const deductionTypes = Object.keys(deductionTypeLabel) as Deduction['type'][];
 

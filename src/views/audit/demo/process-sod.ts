@@ -32,6 +32,7 @@ import type {
   ProcessNarrative,
   ProcessPage,
   ProcessQuery,
+  ProcessStatus,
   ScanLogPage,
   ScanResult,
   SodConflict,
@@ -262,7 +263,7 @@ export function createProcess(cmd: ProcessCmd): OrgProcess {
     ownerId: cmd.ownerId ?? null,
     ownerName: cmd.ownerName ?? null,
     versionNo: 1,
-    status: cmd.status,
+    status: cmd.status as ProcessStatus,
     remark: cmd.remark ?? null,
     createdAt: now(),
     updatedAt: now(),
@@ -288,7 +289,7 @@ export function updateProcess(id: string, cmd: ProcessCmd): void {
     involvedSystems: cmd.involvedSystems ?? null,
     ownerId: cmd.ownerId ?? null,
     ownerName: cmd.ownerName ?? null,
-    status: cmd.status,
+    status: cmd.status as ProcessStatus,
     remark: cmd.remark ?? null,
     updatedAt: now()
   };
@@ -299,7 +300,7 @@ export function changeProcessStatus(id: string, status: string, reason?: string)
   if (idx < 0) throw new Error('流程不存在');
   state.processes[idx] = {
     ...state.processes[idx],
-    status,
+    status: status as ProcessStatus,
     remark: reason || state.processes[idx].remark,
     updatedAt: now()
   };
@@ -501,7 +502,7 @@ export function saveItem(matrixId: string, cmd: AuthorityItemCmd): AuthorityItem
   if (cmd.id) {
     const idx = state.items.findIndex(i => i.id === cmd.id);
     if (idx >= 0) {
-      state.items[idx] = { ...state.items[idx], ...cmd, matrixId };
+      state.items[idx] = { ...state.items[idx], ...cmd, id: state.items[idx].id, matrixId };
       return state.items[idx];
     }
   }

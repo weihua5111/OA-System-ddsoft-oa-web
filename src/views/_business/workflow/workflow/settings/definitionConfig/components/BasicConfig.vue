@@ -19,6 +19,7 @@ import type {
   BasicOptions,
   ButtonFunctionConfig,
   EfficiencyConfig,
+  FullButtonFunctionConfig,
   OpinionConfig,
   PublicAttAuthority,
   StepIconConfig,
@@ -209,9 +210,9 @@ watch(opinionStyle, val => {
       <!-- 意见框配置 -->
       <NTabPane name="opinion" tab="意见框配置">
         <OpinionConfigPanel
-          :opinion-config="opinionConfig"
-          :basic-options="basicOptions"
-          :steps="steps"
+          :opinion-config="opinionConfig as OpinionConfig"
+          :basic-options="basicOptions as BasicOptions"
+          :steps="steps as StepInfo[]"
           :menu-list="menuList"
           :current-step-key="currentStepKey"
           @update:opinion-config="val => emit('update:opinionConfig', val)"
@@ -224,7 +225,7 @@ watch(opinionStyle, val => {
         <NSpace vertical :size="16">
           <!-- 步骤图标 -->
           <StepIconConfigPanel
-            :step-icon-config="stepIconConfig"
+            :step-icon-config="stepIconConfig as StepIconConfig"
             @update:step-icon-config="val => emit('update:stepIconConfig', val)"
           />
 
@@ -265,7 +266,7 @@ watch(opinionStyle, val => {
 
           <!-- 效率评价设置 -->
           <EfficiencyConfigPanel
-            :efficiency-config="efficiencyConfig"
+            :efficiency-config="efficiencyConfig as EfficiencyConfig"
             @update:efficiency-config="val => emit('update:efficiencyConfig', val)"
           />
         </NSpace>
@@ -421,8 +422,8 @@ watch(opinionStyle, val => {
       <!-- 可见性配置 -->
       <NTabPane name="visibility" tab="可见性配置">
         <VisibilityConfigPanel
-          :visibility-config="visibilityConfig"
-          :steps="steps"
+          :visibility-config="visibilityConfig as VisibilityConfig"
+          :steps="steps as StepInfo[]"
           :current-step-key="currentStepKey"
           @update:visibility-config="val => emit('update:visibilityConfig', val)"
         />
@@ -431,8 +432,8 @@ watch(opinionStyle, val => {
       <!-- 限时配置 -->
       <NTabPane name="timeLimit" tab="限时配置">
         <TimeLimitConfigPanel
-          :time-limit-config="timeLimitConfig"
-          :steps="steps"
+          :time-limit-config="timeLimitConfig as TimeLimitConfig"
+          :steps="steps as StepInfo[]"
           @update:time-limit-config="val => emit('update:timeLimitConfig', val)"
         />
       </NTabPane>
@@ -440,8 +441,8 @@ watch(opinionStyle, val => {
       <!-- 公共附件权限 -->
       <NTabPane name="publicAtt" tab="公共附件权限">
         <PublicAttAuthorityPanel
-          :public-att-authority="publicAttAuthority"
-          :steps="steps"
+          :public-att-authority="publicAttAuthority as PublicAttAuthority"
+          :steps="steps as StepInfo[]"
           @update:public-att-authority="val => emit('update:publicAttAuthority', val)"
         />
       </NTabPane>
@@ -449,9 +450,11 @@ watch(opinionStyle, val => {
       <!-- 按钮配置 -->
       <NTabPane name="buttonConfig" tab="按钮配置">
         <ButtonConfigPanel
-          :button-function-config="buttonFunctionConfig"
-          :step-list="steps"
-          @update:button-function-config="val => emit('update:buttonFunctionConfig', val)"
+          :button-function-config="buttonFunctionConfig as unknown as FullButtonFunctionConfig"
+          :step-list="steps as StepInfo[]"
+          @update:button-function-config="
+            val => emit('update:buttonFunctionConfig', val as unknown as ButtonFunctionConfig)
+          "
         />
       </NTabPane>
     </NTabs>

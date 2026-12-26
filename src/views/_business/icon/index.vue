@@ -67,18 +67,18 @@ const currentTab = ref('system');
 
 // 筛选状态
 const searchKeyword = ref('');
-const selectedType = ref<string | null>(null);
-const selectedCategory = ref<string | null>(null);
+const selectedType = ref<string>('');
+const selectedCategory = ref<string>('');
 
-// 分类选项
+// 分类选项（naive-ui SelectOption.value 不接受 null，「全部」用空串哨兵，筛选处按 falsy 处理）
 const typeOptions: SelectOption[] = [
-  { label: '全部类型', value: null },
+  { label: '全部类型', value: '' },
   { label: '系统图标', value: 'system' },
   { label: '用户图标', value: 'user' }
 ];
 
 const categoryOptions: SelectOption[] = [
-  { label: '全部分类', value: null },
+  { label: '全部分类', value: '' },
   { label: '基础图标', value: 'basic' },
   { label: '业务图标', value: 'business' },
   { label: '文件图标', value: 'file' },

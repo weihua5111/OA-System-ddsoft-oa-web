@@ -6,25 +6,9 @@
  */
 import { ref } from 'vue';
 import { NAvatar, NButton, NDivider, NImage, NSpace, NTag, useMessage } from 'naive-ui';
+import type { UserInfo as AddressUser } from '../types';
 import { resolveImAvatarUrl } from '../../utils/media-url';
 import UserQRCode from './UserQRCode.vue';
-
-interface AddressUser {
-  id: string;
-  name: string;
-  photo?: string;
-  mobile?: string;
-  phone?: string;
-  email?: string;
-  wechatId?: string;
-  officeName?: string;
-  viceOfficeName?: string;
-  companyName?: string;
-  roleName?: string;
-  position?: { name?: string };
-  address?: string;
-  post?: { name?: string };
-}
 
 interface Props {
   user: AddressUser;
@@ -70,7 +54,7 @@ function copyToClipboard(text: string, label: string) {
       <div class="avatar-wrapper">
         <NImage
           :src="user.photo ? resolveImAvatarUrl(user.photo) : defaultAvatar"
-          :img-props="{ onerror: handleAvatarError }"
+          :img-props="{ onError: handleAvatarError }"
           width="80"
           height="80"
           round

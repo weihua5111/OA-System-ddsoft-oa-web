@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261225-chenweihua：G2-PBC 被审计单位填报门户。
-// 顶部单位切换（≥3 个单位）+ 提交进度概览；卡片 / 列表双视图；在线填写说明、模拟上传附件、提交 / 撤回、查看退回原因重提。
+// 顶部单位切换（≥3 个单位）+ 提交进度概览；卡片 / 列表双视图；在线填写说明、本地选择附件（校验类型/大小）、提交 / 撤回、查看退回原因重提。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
@@ -20,7 +20,40 @@ const rows = ref<PbcRequest[]>([]);
 const activeUnit = ref('');
 const view = ref<'card' | 'list'>('card');
 
-const modal = reactive({ show: false, id: '', fillNote: '', attachCount: 0 });
+interface PickedFile {
+  name: string;
+  size: number;
+}
+
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const ACCEPT_EXT = [
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'zip',
+  'rar',
+  '7z',
+  'jpg',
+  'jpeg',
+  'png',
+  'txt'
+];
+
+const modal = reactive({
+  show: false,
+  id: '',
+  fillNote: '',
+  /** 历史已提交附件数（演示库口径） */
+  existingCount: 0,
+  /** 本次弹窗新选择的本地文件（仅记录元数据，演示态不上传二进制） */
+  files: [] as PickedFile[],
+  saving: false
+});
+const fileInput = ref<HTMLInputElement | null>(null);
 
 const stats = computed(() => {
   const total = rows.value.length;
@@ -63,23 +96,56 @@ function switchUnit(): void {
 function openSubmit(row: PbcRequest): void {
   modal.id = row.id;
   modal.fillNote = row.fillNote;
-  modal.attachCount = row.attachCount;
+  modal.existingCount = row.attachCount;
+  modal.files = [];
+  modal.saving = false;
   modal.show = true;
 }
 
-function mockUpload(): void {
-  modal.attachCount += 1;
-  toastOk('已模拟上传 1 份附件（内存）');
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function onPickFiles(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const picked = Array.from(input.files || []);
+  input.value = '';
+  picked.forEach(file => {
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!ACCEPT_EXT.includes(ext)) {
+      toastError(`不支持的文件类型：${file.name}`);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      toastError(`文件超过 20MB 限制：${file.name}`);
+      return;
+    }
+    if (modal.files.some(f => f.name === file.name && f.size === file.size)) return;
+    modal.files.push({ name: file.name, size: file.size });
+  });
+}
+
+function removeFile(index: number): void {
+  modal.files.splice(index, 1);
 }
 
 async function submit(): Promise<void> {
+  if (!modal.fillNote.trim()) {
+    toastError('请填写填报说明后再提交');
+    return;
+  }
+  modal.saving = true;
   try {
-    await findingReportApi.portal.submit(modal.id, modal.fillNote, modal.attachCount);
+    await findingReportApi.portal.submit(modal.id, modal.fillNote.trim(), modal.existingCount + modal.files.length);
     toastOk('资料已提交');
     modal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    modal.saving = false;
   }
 }
 
@@ -105,7 +171,12 @@ const columns = [
   { title: '需求编号', key: 'id', width: 150, render: (row: PbcRequest) => h('span', { class: 'mono' }, row.id) },
   { title: '资料名称', key: 'name', minWidth: 200 },
   { title: '要求提交日', key: 'requiredDate', width: 110 },
-  { title: '附件', key: 'attachCount', width: 80, render: (row: PbcRequest) => h('span', { class: 'num' }, row.attachCount) },
+  {
+    title: '附件',
+    key: 'attachCount',
+    width: 80,
+    render: (row: PbcRequest) => h('span', { class: 'num' }, row.attachCount)
+  },
   {
     title: '状态',
     key: 'status',
@@ -243,14 +314,36 @@ const columns = [
         <div class="f-row span2">
           <label>附件清单</label>
           <div class="upload-box">
-            <div class="upload-line">当前附件：{{ modal.attachCount }} 份（内存模拟）</div>
-            <NButton size="small" @click="mockUpload">模拟上传附件</NButton>
+            <div class="upload-line">
+              历史附件 {{ modal.existingCount }} 份；本次新选 {{ modal.files.length }} 份，提交后共
+              {{ modal.existingCount + modal.files.length }} 份
+            </div>
+            <input
+              ref="fileInput"
+              type="file"
+              multiple
+              class="hidden-file"
+              :accept="ACCEPT_EXT.map(e => `.${e}`).join(',')"
+              @change="onPickFiles"
+            />
+            <div class="upload-actions">
+              <NButton size="small" @click="fileInput?.click()">选择附件</NButton>
+              <span class="upload-hint">支持 PDF / Office / 压缩包 / 图片，单个不超过 20MB</span>
+            </div>
+            <ul v-if="modal.files.length" class="file-list">
+              <li v-for="(f, idx) in modal.files" :key="`${f.name}-${f.size}-${idx}`" class="file-item">
+                <span class="file-name" :title="f.name">{{ f.name }}</span>
+                <span class="file-size">{{ formatFileSize(f.size) }}</span>
+                <NButton size="tiny" text type="error" @click="removeFile(idx)">移除</NButton>
+              </li>
+            </ul>
+            <div v-else class="upload-empty">暂未选择新附件（历史附件以审计方台账为准）</div>
           </div>
         </div>
         <template #footer>
           <div class="m-foot">
-            <NButton size="small" @click="modal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submit">提交资料</NButton>
+            <NButton size="small" :disabled="modal.saving" @click="modal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="modal.saving" @click="submit">提交资料</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -423,9 +516,59 @@ const columns = [
   flex-direction: column;
   gap: 8px;
 }
+.hidden-file {
+  display: none;
+}
 .upload-line {
   font-size: 12px;
   color: var(--pv-text-2);
+}
+.upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.upload-hint {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.upload-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+  padding: 8px 10px;
+  border: 1px dashed var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+}
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  font-size: 12px;
+}
+.file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pv-text);
+}
+.file-size {
+  flex: 0 0 auto;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
 }
 .m-foot {
   display: flex;

@@ -387,7 +387,8 @@ async function createQuickKeyResults(objectiveId: string): Promise<void> {
         // 快速录入的语义是「先把指标框架敲下来」，没有逐条填计划的交互，因此这里按
         // 「一条 KR → 一项同名计划 → 一项同名任务」补最小可用的一层，名称与负责人随 KR 继承，
         // 用户随后在 KR 详情即可改标题、拆窗口、加任务；不写这层，四级列表里这些 KR 会整行缺失。
-        plans: [{ title: draft.title, tasks: [{ title: draft.title }] }]
+        // 快速录入的同名计划/任务不带 krId，由后端 createWithPlans 回填；提交边界按后端载荷放宽
+        plans: [{ title: draft.title, tasks: [{ title: draft.title }] }] as any
       });
     } catch (error) {
       notifyError(error);

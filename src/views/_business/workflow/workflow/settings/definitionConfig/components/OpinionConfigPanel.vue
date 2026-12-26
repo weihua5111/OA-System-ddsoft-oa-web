@@ -59,7 +59,8 @@ interface UserItem {
   organize?: string;
   organizeId?: string;
   headIcon?: string;
-  gender?: number;
+  // 与 UserSelector 回传契约对齐：不同后端性别字段可能为字符串或数字
+  gender?: string | number;
   enabledMark?: number;
 }
 
@@ -98,6 +99,9 @@ const expressionEditorField = ref<string>('');
 
 /** 表达式编辑器当前值 */
 const currentExpression = ref('');
+
+/** 周排除日期（该面板暂无绑定 UI，保留历史处理函数的本地状态） */
+const weekDayExclude = ref<number[]>([]);
 
 // 计算属性
 

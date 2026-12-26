@@ -25,7 +25,7 @@ const { userInfo } = useAuthStore();
 const { clearTabs } = useTabStore();
 const { toHome } = useRouterPush();
 
-const tenantId = defineModel<CommonType.IdType>('tenantId', { required: false, default: undefined });
+const tenantId = defineModel<CommonType.IdType>('tenantId', { required: false });
 const enabled = defineModel<boolean>('enabled', { required: false, default: false });
 
 const lastSelected = ref<CommonType.IdType>();

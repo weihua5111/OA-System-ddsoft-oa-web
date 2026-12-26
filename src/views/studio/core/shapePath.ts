@@ -195,8 +195,8 @@ export function shapePathD(
       // 参考 miro 形状库的观感比例：叶顶在 0.22h、两叶凹口在 0.38h、底尖在 0.92h。
       // 纯 path 渲染，不依赖字体图标，缩放拉伸不变形。
       const cx = round(w / 2);
-      const s = x => round(w * x);
-      const t = y => round(h * y);
+      const s = (x: number) => round(w * x);
+      const t = (y: number) => round(h * y);
       return (
         `M${cx} ${t(0.92)}` +
         ` C${s(0.08)} ${t(0.7)} ${s(0.15)} ${t(0.22)} ${cx} ${t(0.38)}` +

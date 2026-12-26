@@ -135,12 +135,18 @@ const modalStyle = computed(() => {
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: $t('page.system.dept.addDept'),
-    edit: $t('page.system.dept.editDept')
+    edit: $t('page.system.dept.editDept'),
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });
 
-type Model = Api.System.DeptOperateParams;
+// parentId 全程按字符串处理（snowflake id 防精度丢失），全局类型为 number，视图内放宽
+type DeptFormModel = Omit<Api.System.DeptOperateParams, 'parentId'> & {
+  parentId?: number | string | null;
+};
+
+type Model = DeptFormModel;
 
 const model = ref<Model>(createDefaultModel());
 
@@ -464,7 +470,8 @@ function handleUserConfirm(users: UserSelectorItem[]) {
   }
   const user = users[0];
   selectedLeader.value = user;
-  model.value.leader = user.id as CommonType.IdType;
+  // leader 为字符串字段，运行时保持原赋值（id 可能为 number），仅在类型边界断言
+  model.value.leader = user.id as unknown as string;
 }
 function clearLeader() {
   selectedLeader.value = null;
@@ -603,12 +610,16 @@ async function handleSubmit() {
   // 【2026-08-09 调试日志】打印提交到后端的完整数据，方便诊断 parentId 类型/值问题
 
   if (props.operateType === 'add') {
-    const { data, error } = await fetchCreateDept(submitData);
+    const { data, error } = await fetchCreateDept(
+      submitData as unknown as Api.System.DeptOperateParams
+    );
     if (error) return;
   }
 
   if (props.operateType === 'edit') {
-    const { data, error } = await fetchUpdateDept(submitData);
+    const { data, error } = await fetchUpdateDept(
+      submitData as unknown as Api.System.DeptOperateParams
+    );
     if (error) return;
   }
 
@@ -945,10 +956,22 @@ function handleAfterLeave() {
     </template>
   </NModal>
 
-  <!-- UserSelector 渲染（保持组件本身不变） -->
-  <UserSelector ref="userSelectorRef" :limit="1" @confirm="handleUserConfirm" />
-  <UserSelector ref="deputyLeaderSelectorRef" :limit="0" @confirm="handleDeputyLeaderConfirm" />
-  <UserSelector ref="clerkSelectorRef" :limit="0" @confirm="handleClerkConfirm" />
+  <!-- UserSelector 渲染（保持组件本身不变）；组件 emit 的 UserItem 与本地 UserSelectorItem 在 gender 等字段上类型不同，事件边界精确断言 -->
+  <UserSelector
+    ref="userSelectorRef"
+    :limit="1"
+    @confirm="users => handleUserConfirm(users as unknown as UserSelectorItem[])"
+  />
+  <UserSelector
+    ref="deputyLeaderSelectorRef"
+    :limit="0"
+    @confirm="users => handleDeputyLeaderConfirm(users as unknown as UserSelectorItem[])"
+  />
+  <UserSelector
+    ref="clerkSelectorRef"
+    :limit="0"
+    @confirm="users => handleClerkConfirm(users as unknown as UserSelectorItem[])"
+  />
 </template>
 
 <style scoped>

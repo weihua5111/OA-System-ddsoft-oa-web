@@ -109,70 +109,99 @@ function resetQuery(): void {
 
 // ---------------- 派单 / 反馈 ----------------
 
-const dispatchModal = reactive({ show: false, id: '', assignee: '' });
-const feedbackModal = reactive({ show: false, id: '', note: '' });
+const dispatchModal = reactive({ show: false, id: '', assignee: '', saving: false });
+const feedbackModal = reactive({ show: false, id: '', note: '', saving: false });
+/** 行级流转动作 loading */
+const actingId = ref('');
+
+function isClosed(r: AuditDoubt): boolean {
+  return r.status === 'CLOSED';
+}
 
 function openDispatch(item: AuditDoubt): void {
   dispatchModal.id = item.id;
-  dispatchModal.assignee = '';
+  dispatchModal.assignee = item.assignee || '';
   dispatchModal.show = true;
 }
 
 async function submitDispatch(): Promise<void> {
+  if (!dispatchModal.assignee) {
+    toastError('请选择承办人');
+    return;
+  }
+  dispatchModal.saving = true;
   try {
     await analyticsCoreApi.doubt.dispatch(dispatchModal.id, dispatchModal.assignee);
-    toastOk('疑点已派单');
+    toastOk('疑点已派单，派单时间与承办人已留痕');
     dispatchModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    dispatchModal.saving = false;
   }
 }
 
 function openFeedback(item: AuditDoubt): void {
   feedbackModal.id = item.id;
-  feedbackModal.note = '';
+  feedbackModal.note = item.feedbackNote || '';
   feedbackModal.show = true;
 }
 
 async function submitFeedback(): Promise<void> {
+  if (!feedbackModal.note.trim()) {
+    toastError('请填写反馈说明');
+    return;
+  }
+  feedbackModal.saving = true;
   try {
-    await analyticsCoreApi.doubt.feedback(feedbackModal.id, feedbackModal.note);
-    toastOk('反馈已提交');
+    await analyticsCoreApi.doubt.feedback(feedbackModal.id, feedbackModal.note.trim());
+    toastOk('反馈已提交，反馈内容与时间已留痕');
     feedbackModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    feedbackModal.saving = false;
   }
 }
 
 async function toIssue(item: AuditDoubt): Promise<void> {
+  actingId.value = item.id;
   try {
     const code = await analyticsCoreApi.doubt.toIssue(item.id);
     toastOk(`已转问题库，生成问题编号 ${code}`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    actingId.value = '';
   }
 }
 
 async function toClue(item: AuditDoubt): Promise<void> {
+  actingId.value = item.id;
   try {
     const code = await analyticsCoreApi.doubt.toClue(item.id);
     toastOk(`已转线索库，生成线索编号 ${code}`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    actingId.value = '';
   }
 }
 
 async function close(item: AuditDoubt): Promise<void> {
+  actingId.value = item.id;
   try {
     await analyticsCoreApi.doubt.close(item.id);
-    toastOk('疑点已关闭');
+    toastOk('疑点已关闭归档');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    actingId.value = '';
   }
 }
 
@@ -249,30 +278,65 @@ const columns = [
     render: (r: AuditDoubt) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openDispatch(r) }, () => '派单'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openFeedback(r) }, () => '反馈'),
+        h(
+          NButton,
+          { text: true, type: 'info', size: 'tiny', disabled: isClosed(r), onClick: () => openDispatch(r) },
+          () => '派单'
+        ),
+        h(
+          NButton,
+          { text: true, type: 'info', size: 'tiny', disabled: isClosed(r), onClick: () => openFeedback(r) },
+          () => '反馈'
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => toIssue(r) },
           {
-            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '转问题'),
-            default: () => '确认将该疑点转入问题库？'
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: 'warning',
+                  size: 'tiny',
+                  loading: actingId.value === r.id,
+                  disabled: r.status === 'TO_ISSUE' || isClosed(r)
+                },
+                () => (r.status === 'TO_ISSUE' ? '已转问题' : '转问题')
+              ),
+            default: () => '确认将该疑点转入问题库？转换后可在问题库跟踪整改闭环。'
           }
         ),
         h(
           NPopconfirm,
           { onPositiveClick: () => toClue(r) },
           {
-            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '转线索'),
-            default: () => '确认将该疑点转入线索库？'
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: 'warning',
+                  size: 'tiny',
+                  loading: actingId.value === r.id,
+                  disabled: r.status === 'TO_CLUE' || isClosed(r)
+                },
+                () => (r.status === 'TO_CLUE' ? '已转线索' : '转线索')
+              ),
+            default: () => '确认将该疑点转入线索库？转换后可在线索库跟踪核查。'
           }
         ),
         h(
           NPopconfirm,
           { onPositiveClick: () => close(r) },
           {
-            trigger: () => h(NButton, { text: true, type: 'default', size: 'tiny' }, () => '关闭'),
-            default: () => '确认关闭该疑点？'
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'default', size: 'tiny', loading: actingId.value === r.id, disabled: isClosed(r) },
+                () => (isClosed(r) ? '已关闭' : '关闭')
+              ),
+            default: () => '确认关闭该疑点？关闭后将不再参与派单与流转。'
           }
         )
       ])
@@ -363,7 +427,9 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="dispatchModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitDispatch">确认派单</NButton>
+            <NButton size="small" type="primary" :loading="dispatchModal.saving" @click="submitDispatch">
+              确认派单
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -382,7 +448,9 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="feedbackModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitFeedback">提交反馈</NButton>
+            <NButton size="small" type="primary" :loading="feedbackModal.saving" @click="submitFeedback">
+              提交反馈
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -434,6 +502,17 @@ const columns = [
               </NTag>
               <NEmpty v-if="!detail.item.hitDetails.length" description="暂无命中明细" size="small" />
             </div>
+          </div>
+          <div v-if="detail.item.dispatchedAt || detail.item.assignee" class="d-block">
+            <label>派单留痕</label>
+            <p>
+              承办人：{{ detail.item.assignee || '未派单' }}
+              <span v-if="detail.item.dispatchedAt">（派单时间 {{ detail.item.dispatchedAt }}）</span>
+            </p>
+          </div>
+          <div v-if="detail.item.feedbackNote" class="d-block">
+            <label>反馈说明{{ detail.item.feedbackAt ? `（${detail.item.feedbackAt}）` : '' }}</label>
+            <p>{{ detail.item.feedbackNote }}</p>
           </div>
           <div v-if="detail.item.issueCode || detail.item.clueCode" class="d-block">
             <label>关联编号</label>

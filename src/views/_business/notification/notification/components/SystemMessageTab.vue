@@ -5,6 +5,7 @@
  * 重构要点：复用 useMessageList + MessageListPanel。
  */
 import { onMounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { SysMessage } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
 import MessageListPanel from './MessageListPanel.vue';
@@ -18,6 +19,9 @@ const emit = defineEmits<{
   (e: 'unreadCountChange', count: number): void;
   (e: 'viewDetails', message: SysMessage): void;
 }>();
+
+const { t } = useI18n();
+const win = window;
 
 defineOptions({ name: 'SystemMessageTab' });
 
@@ -84,15 +88,15 @@ watch(
     :is-indeterminate="isIndeterminate"
     :show-read-filter="true"
     :show-checkbox="true"
-    :empty-text="$t('page.notification.noSystemMessage')"
+    :empty-text="t('page.notification.noSystemMessage')"
     @update:page="handlePageChange"
     @update:page-size="handlePageSizeChange"
     @check="handleCheck"
     @select-all="handleSelectAll"
     @mark-selected-read="handleMarkSelectedRead"
     @mark-all-read="handleMarkAllRead"
-    @delete-selected="$message?.warning($t('page.notification.deleteNotSupported'))"
-    @delete-one="$message?.warning($t('page.notification.deleteNotSupported'))"
+    @delete-selected="win.$message?.warning(t('page.notification.deleteNotSupported'))"
+    @delete-one="win.$message?.warning(t('page.notification.deleteNotSupported'))"
     @mark-one="handleMarkOne"
     @view-details="handleViewDetails"
     @refresh="fetch"

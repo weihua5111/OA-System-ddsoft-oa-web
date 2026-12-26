@@ -6,6 +6,18 @@
  */
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
+import { request } from '@/service/request';
+
+// 20261226 p04：service 层未导出 fetchWeiboComment（见分区汇报），按 /community/weibo
+// 约定在视图内补类型化适配，保持评论提交交互不变。
+async function fetchWeiboComment(weiboId: string | number, content: string) {
+  const { error } = await request<void>({
+    url: '/community/weibo/comment',
+    method: 'post',
+    data: { weiboId, content }
+  });
+  if (error) throw error;
+}
 
 const props = defineProps<{
   /** 微博ID */

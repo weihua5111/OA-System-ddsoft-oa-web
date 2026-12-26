@@ -121,7 +121,9 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
     }
     loading.value = true;
     try {
-      const tree: ConfigTreeVO = await fetchConfigTree(modelId.value, procVersion.value, ifNoneMatchEtag);
+      const { data, error } = await fetchConfigTree(modelId.value, procVersion.value, ifNoneMatchEtag);
+      if (error || !data) throw new Error(error?.message || '加载流程配置失败');
+      const tree: ConfigTreeVO = data;
       modelKey.value = tree.modelKey;
       status.value = tree.status as any;
       isLatest.value = Boolean(tree.isLatest);
@@ -194,7 +196,9 @@ export const useStepSettingV3Store = defineStore('step-setting-v3', () => {
         authorName
       };
 
-      const result: ConfigPatchResultVO = await fetchPatchConfig(dto, etag.value);
+      const { data, error } = await fetchPatchConfig(dto, etag.value);
+      if (error || !data) throw new Error(error?.message || '保存流程配置失败');
+      const result: ConfigPatchResultVO = data;
       // 更新本地状态
       st.dirtyPatch = [];
       st.lastSyncedRevision = result.revision;

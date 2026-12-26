@@ -51,11 +51,13 @@ export async function fetchArticleList(params?: CommunityArticleQuery): Promise<
     pageSize: params?.pageSize ?? 20,
     queryType: 'manage'
   });
+  // request 为 flat 信封，分页载荷在 res.data（InfoPageResult）上
+  const page = res.data;
   return {
-    list: (res.list || []) as any,
-    total: res.total || 0,
-    pageNo: res.pageNo ?? params?.pageNo ?? 1,
-    pageSize: res.pageSize ?? params?.pageSize ?? 20
+    list: (page?.list || []) as unknown as CommunityArticleListResp['list'],
+    total: page?.total || 0,
+    pageNo: page?.pageNo ?? params?.pageNo ?? 1,
+    pageSize: page?.pageSize ?? params?.pageSize ?? 20
   };
 }
 

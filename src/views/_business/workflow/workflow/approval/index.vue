@@ -14,6 +14,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import type { VNode } from 'vue';
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import {
   NButton,
@@ -55,6 +56,32 @@ import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import TableColumnSetting from '@/components/advanced/table-column-setting.vue';
 // 20261127-chenweihua：操作列宽自适应（与我的流程/流程定义/业务监控共用同一套算法）
 
+/** 视图行类型：服务层 FlowApprovalData 未声明、但后端 TaskVO/旧页面仍会返回的标题与业务类型别名字段 */
+type ApprovalRow = FlowApprovalData & {
+  instName?: string;
+  processName?: string;
+  name?: string;
+  businessType?: string;
+  business_type?: string;
+};
+
+/** 角标统计返回（/workflow/task/counts 与 /counts/formId 同构，服务层未导出该形状） */
+interface TaskCountResult {
+  todoCount?: number;
+  doneCount?: number;
+  myApplyCount?: number;
+  myApplyRunningCount?: number;
+  doneRunningCount?: number;
+  ccCount?: number;
+  myCcCount?: number;
+  ccUnreadCount?: number;
+  myCcUnreadCount?: number;
+  ccRunningCount?: number;
+  myCcRunningCount?: number;
+  allRunningCount?: number;
+  allCount?: number;
+}
+
 defineOptions({ name: 'WorkflowApprovalIndex' });
 
 const router = useRouter();
@@ -73,7 +100,7 @@ const isMounted = ref(false);
 const activeTab = ref<string>('todo');
 const loading = ref(false);
 const treeLoading = ref(false);
-const tableData = ref<FlowApprovalData[]>([]);
+const tableData = ref<ApprovalRow[]>([]);
 /**
  * 20261127-chenweihua：操作列的实测宽度（px）。
  * 表格渲染完成后测量本页所有操作单元格一行按钮的真实宽度，取最大值回填，
@@ -282,7 +309,7 @@ function isCurrentUserHandler(row: FlowApprovalData): boolean {
 }
 
 // 表格列定义（全量）：列设置只在这份全量列上做「显示/隐藏 + 排序」，操作列固定显示
-const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
+const allColumns = computed<DataTableColumns<ApprovalRow>>(() => [
   {
     title: '序号',
     key: 'index',
@@ -501,7 +528,7 @@ const allColumns = computed<DataTableColumns<FlowApprovalData>>(() => [
     width: actionColWidth.value,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
       // 是否当前用户是该流程的待办人（用于控制"办理/加签/委托"按钮显示）
       const isHandler = isCurrentUserHandler(row);
       /**
@@ -699,16 +726,16 @@ const columnChecks = ref<NaiveUI.TableColumnCheck[]>(loadColumnChecks());
 watch(columnChecks, saveColumnChecks, { deep: true });
 
 /** 表格实际列：按列设置过滤 + 排序，固定列（操作）始终排在最后 */
-const columns = computed<DataTableColumns<FlowApprovalData>>(() => {
+const columns = computed<DataTableColumns<ApprovalRow>>(() => {
   const all = allColumns.value;
   const fixed = all.filter(column => 'key' in column && FIXED_COLUMN_KEYS.includes(String(column.key)));
-  const byKey = new Map<string, DataTableColumns<FlowApprovalData>[number]>();
+  const byKey = new Map<string, DataTableColumns<ApprovalRow>[number]>();
   all.forEach(column => {
     if ('key' in column && !FIXED_COLUMN_KEYS.includes(String(column.key))) {
       byKey.set(String(column.key), column);
     }
   });
-  const ordered: DataTableColumns<FlowApprovalData> = [];
+  const ordered: DataTableColumns<ApprovalRow> = [];
   columnChecks.value.forEach(check => {
     const column = byKey.get(check.key);
     if (column && check.checked) ordered.push(column);
@@ -735,7 +762,7 @@ function measureActionColumn() {
 const scrollX = computed(() => columns.value.reduce((sum, column) => sum + columnWidth(column), 0));
 
 /** 取一列的宽度（px）：优先 width，其次 minWidth，都没有按 0 交回浏览器自适应 */
-function columnWidth(column: DataTableColumns<FlowApprovalData>[number]): number {
+function columnWidth(column: DataTableColumns<ApprovalRow>[number]): number {
   const width = 'width' in column ? Number.parseFloat(String(column.width ?? '')) : Number.NaN;
   if (Number.isFinite(width)) return width;
   const minWidth = 'minWidth' in column ? Number.parseFloat(String(column.minWidth ?? '')) : Number.NaN;
@@ -787,8 +814,8 @@ async function loadCategoryTree() {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, _option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] === undefined || keys[0] === null ? null : String(keys[0]);
   pagination.page = 1;
   loadData();
 }
@@ -904,7 +931,7 @@ async function updateCounts() {
       //                   由后端保证 6 个字段口径一致，前端只负责显示，避免闪烁。
       const currentUserId = String(authStore.userInfo?.user?.userId ?? '');
       const wrapper = await fetchApprovalCounts(currentUserId || undefined);
-      const result = wrapper?.data || {};
+      const result = (wrapper?.data ?? {}) as TaskCountResult;
       taskCounts.value = {
         todoCount: result.todoCount || 0,
         doneCount: result.doneCount || 0,
@@ -924,7 +951,7 @@ async function updateCounts() {
     } else {
       // 20260804-改为调 /workflow/task/counts/formId（新接口），返回 6 路运行中实例数
       const wrapper = await fetchGetUserTaskNum(searchForm.formId, 1);
-      const result = wrapper?.data || {};
+      const result = (wrapper?.data ?? {}) as TaskCountResult;
       taskCounts.value = {
         todoCount: result.todoCount || 0,
         doneCount: result.doneCount || 0,
@@ -953,7 +980,7 @@ async function updateCounts() {
     );
     console.error({
       url,
-      params: { userId: authStore.userInfo.userId, formId: searchForm.formId },
+      params: { userId: authStore.userInfo?.user?.userId, formId: searchForm.formId },
       status,
       respBody,
       message: error?.message
@@ -1037,7 +1064,7 @@ function handleView(row: FlowApprovalData) {
 /** 催办 */
 async function handleUrge(row: FlowApprovalData) {
   try {
-    await fetchUrgent(row.dataId, row.formId);
+    await fetchUrgent({ instId: row.instanceId || row.instId || row.dataId, stepId: row.stepId });
     message.success('催办成功');
   } catch {
     message.error('催办失败');

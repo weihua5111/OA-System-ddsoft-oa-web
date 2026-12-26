@@ -752,7 +752,13 @@ export function fetchMySentCcList(params?: {
     method: 'get',
     params: { ...params, type: 'sent' }
   }).then(res => {
-    const data = res.data || {};
+    // flat 信封的 data 可能为 null；这里按分页载荷做局部收窄，保持原有 || 兜底运行时行为
+    const data = (res.data || {}) as {
+      list?: any[];
+      total?: number;
+      pageNum?: number;
+      pageSize?: number;
+    };
     return {
       list: data.list || [],
       total: data.total || 0,

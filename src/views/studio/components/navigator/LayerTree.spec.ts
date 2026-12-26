@@ -102,7 +102,7 @@ describe('LayerTree L6 虚拟化阈值', () => {
     // 搜索无结果 → 空列表 → 虚拟化关闭
     const input = wrapper.find('.studio-nav__search-input');
     if (input.exists()) {
-      wrapper.vm.search = '###无此图层###';
+      await input.setValue('###无此图层###');
       await nextTick();
       expect(wrapper.find('.studio-layer-tree__list').classes()).not.toContain('is-virtualized');
     }

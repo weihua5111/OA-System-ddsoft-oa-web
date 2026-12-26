@@ -133,8 +133,8 @@ watch(
             ></ElInputNumber>
           </template>
         </span>
-        <ElButton type="primary" icon="el-icon-plus" size="mini" circle @click="addFormula"></ElButton>
-        <ElButton type="danger" icon="el-icon-delete" size="mini" circle @click="delFormulas"></ElButton>
+        <ElButton type="primary" icon="el-icon-plus" :size="'mini' as any" circle @click="addFormula"></ElButton>
+        <ElButton type="danger" icon="el-icon-delete" :size="'mini' as any" circle @click="delFormulas"></ElButton>
       </template>
     </div>
   </div>

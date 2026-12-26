@@ -14,6 +14,20 @@ import type { ContractDetail, ContractFile, ContractFormData, ContractMember } f
 import { fetchContractDetail, fetchContractNo, fetchProjectList, fetchSimpleContractList, saveContract } from '../api';
 import { AttachmentUpload, BasicInfoForm, ParticipantForm, PaymentPlanForm } from './components';
 
+/**
+ * 合同详情接口在 ContractDetail 之外实际下发的表单回显字段（共享类型未声明，视图侧补全）。
+ * subclassList 后端可能返回合同 ID 字符串数组，也可能返回 { contractId } 对象数组。
+ */
+type ContractDetailForm = ContractDetail & {
+  principalName?: string;
+  principal?: string | number;
+  principalImage?: string;
+  contractMember?: ContractMember[];
+  cCpersonnel?: ContractMember[];
+  subclassList?: string[] | Array<{ contractId: string; contractName?: string }>;
+  related?: string;
+};
+
 const props = withDefaults(defineProps<Props>(), {
   contractId: '',
   embedded: false
@@ -142,7 +156,7 @@ async function initForm() {
         formData.value.principalList = [
           {
             id: userInfo.userId,
-            name: userInfo.nickName || userInfo.username,
+            name: userInfo.nickName || userInfo.userName,
             photo: userInfo.avatar
           }
         ];
@@ -163,11 +177,15 @@ async function loadContractDetail() {
   try {
     const res = await fetchContractDetail(contractId.value);
     if (res?.code === '0' || res?.code === 0) {
-      const data = res.data?.[0] || res.data;
+      // 后端详情可能返回对象或单元素数组，运行时两种形态都兼容；这里仅补联合类型，不改取值逻辑
+      const detailPayload = res.data as ContractDetailForm | ContractDetailForm[] | undefined;
+      const data: ContractDetailForm | undefined = Array.isArray(detailPayload) ? detailPayload[0] : detailPayload;
       if (data) {
         formData.value = {
           ...formData.value,
           ...data,
+          // 表单模型声明 subclassList 为 string[]；运行时保持后端原值透传（对象数组也原样保留），仅在类型边界收窄
+          subclassList: data.subclassList as string[] | undefined,
           principalList: data.principalName
             ? [
                 {
@@ -191,9 +209,9 @@ async function loadContractDetail() {
             })) || []
         };
 
-        // 子合同
+        // 子合同（兼容 string[] 与 { contractId }[] 两种下发形态）
         if (data.subclassList && data.subclassList.length > 0) {
-          selectedSubContracts.value = data.subclassList.map((s: any) => s.contractId);
+          selectedSubContracts.value = data.subclassList.map(s => (typeof s === 'string' ? s : s.contractId));
         }
 
         // 相关数据

@@ -36,9 +36,10 @@ const readingMode = ref(false); // 阅读模式
 async function loadWork() {
   loading.value = true;
   try {
-    const res = await fetchWorkDetail(workId.value);
-    work.value = res;
-    favorited.value = res.favorited || false;
+    const { data, error } = await fetchWorkDetail(workId.value);
+    if (error || !data) throw error ?? new Error('作品详情加载失败');
+    work.value = data;
+    favorited.value = data.favorited || false;
   } finally {
     loading.value = false;
   }

@@ -3,11 +3,12 @@
 // 柱状/条形/折线/饼/环形纯 SVG 图表切换，下钻筛选，保存图表/仪表盘进入已保存列表，分享模拟 toast。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { AnalysisDataset, SavedChart } from '../demo/ext/analytics-core';
+import type { AnalysisDataset, AnalysisRecord, SavedChart } from '../demo/ext/analytics-core';
 
 defineOptions({ name: 'AuditAnalyticsAnalysis' });
 
@@ -32,31 +33,51 @@ const chartTypeOptions = [
   { label: '环形图', value: 'ring' }
 ];
 
-function hashText(text: string): number {
-  let hash = 0;
-  for (let i = 0; i < text.length; i += 1) {
-    hash = (hash * 31 + text.charCodeAt(i)) % 997;
-  }
-  return hash;
-}
-
 interface PivotRow {
   label: string;
   value: number;
 }
 
+const activeDim = computed(() => selectedDims.value[0] || dataset.value?.dimensions[0] || '分组');
+const activeMeasure = computed(() => selectedMeasures.value[0] || dataset.value?.measures[0] || '数值');
+
+/** 下钻筛选实时作用于数据集内存明细（单位 / 年度） */
+const filteredRecords = computed<AnalysisRecord[]>(() => {
+  const ds = dataset.value;
+  if (!ds?.records?.length) return [];
+  const unit = drill.unit.trim();
+  const year = drill.year.trim();
+  return ds.records.filter(r => {
+    if (unit && !String(r.unit ?? '').includes(unit)) return false;
+    if (year && !String(r.year ?? '').includes(year)) return false;
+    return true;
+  });
+});
+
+/** 透视结果由演示明细按所选维度分组、度量求和派生，禁止写死 */
 const groups = computed<PivotRow[]>(() => {
   if (!dataset.value) return [];
-  const dim = selectedDims.value[0] || dataset.value.dimensions[0] || '分组';
-  const measure = selectedMeasures.value[0] || dataset.value.measures[0] || '数值';
-  const labels = ['一组', '二组', '三组', '四组', '五组', '六组'];
-  return labels.map(label => ({
-    label: `${dim} · ${label}`,
-    value: 20 + (hashText(`${dataset.value!.id}-${dim}-${measure}-${label}`) % 80)
-  }));
+  const dim = activeDim.value;
+  const measure = activeMeasure.value;
+  const map = new Map<string, number>();
+  for (const r of filteredRecords.value) {
+    const key = String(r[dim] ?? '未分类');
+    const raw = Number(r[measure]);
+    const v = Number.isFinite(raw) ? raw : 0;
+    map.set(key, (map.get(key) || 0) + v);
+  }
+  return [...map.entries()]
+    .map(([label, value]) => ({ label, value: Math.round(value * 100) / 100 }))
+    .sort((a, b) => b.value - a.value);
 });
 
 const maxValue = computed(() => Math.max(...groups.value.map(g => g.value), 1));
+
+// 图表几何随分组数量自适应，避免横向溢出
+const barWidth = computed(() => Math.max(560, groups.value.length * 88 + 40));
+const hbarHeight = computed(() => Math.max(200, groups.value.length * 30 + 20));
+const lineWidth = computed(() => Math.max(560, groups.value.length * 80 + 60));
+const lineStep = computed(() => (groups.value.length > 1 ? (lineWidth.value - 60) / (groups.value.length - 1) : 0));
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -94,11 +115,15 @@ function toggleMeasure(measure: string): void {
     : [measure];
 }
 
-const saveModal = reactive({ show: false, name: '', mode: 'chart' as 'chart' | 'dashboard' });
+const saveModal = reactive({ show: false, name: '', mode: 'chart' as 'chart' | 'dashboard', saving: false });
 
 function openSave(mode: 'chart' | 'dashboard'): void {
+  if (!dataset.value) {
+    toastError('请先选择数据集');
+    return;
+  }
   saveModal.mode = mode;
-  saveModal.name = mode === 'dashboard' ? `仪表盘 · ${dataset.value?.name || ''}` : '';
+  saveModal.name = mode === 'dashboard' ? `仪表盘 · ${dataset.value.name}` : '';
   saveModal.show = true;
 }
 
@@ -108,24 +133,86 @@ async function submitSave(): Promise<void> {
     toastError('请填写名称');
     return;
   }
+  if (!dataset.value) {
+    toastError('请先选择数据集');
+    return;
+  }
+  saveModal.saving = true;
   try {
     await analyticsCoreApi.analysis.saveChart({
       name,
-      dataset: dataset.value?.name || '',
+      dataset: dataset.value.name,
       chartType: chartType.value,
-      dim: selectedDims.value[0] || dataset.value?.dimensions[0] || '',
-      measure: selectedMeasures.value[0] || dataset.value?.measures[0] || ''
+      dim: activeDim.value,
+      measure: activeMeasure.value
     });
     toastOk(saveModal.mode === 'dashboard' ? '仪表盘已保存到已保存列表' : '图表已保存到已保存列表');
     saveModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    saveModal.saving = false;
   }
 }
 
-function share(): void {
-  toastOk('分享链接已复制（演示模拟）');
+/** 真实复制当前分析口径与地址到剪贴板（含旧浏览器降级方案） */
+async function share(): Promise<void> {
+  const ds = dataset.value;
+  const payload = [
+    `DDSOFT-OA 审计自助分析｜${ds?.name || '未选择数据集'}`,
+    `维度：${activeDim.value}｜度量：${activeMeasure.value}｜图表：${chartType.value}｜透视分组：${groups.value.length} 组`,
+    `下钻：单位=${drill.unit.trim() || '全部'}，年度=${drill.year.trim() || '全部'}`,
+    window.location.href
+  ].join('\n');
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(payload);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = payload;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toastOk('分析口径与链接已复制到剪贴板');
+  } catch (e) {
+    toastError(e, '复制失败，请手动复制浏览器地址栏链接');
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 透视结果真实导出 CSV（带 BOM，Excel 可直接打开） */
+function exportPivot(): void {
+  if (!dataset.value) {
+    toastError('请先选择数据集');
+    return;
+  }
+  if (!groups.value.length) {
+    toastError('当前筛选条件下透视结果为空，无可导出数据');
+    return;
+  }
+  const header = [activeDim.value, activeMeasure.value];
+  const lines = [header, ...groups.value.map(g => [g.label, g.value])].map(row => row.map(csvCell).join(','));
+  // 开头 BOM 保证 Excel 正确识别 UTF-8 中文
+  const csv = `${String.fromCharCode(0xfeff)}${lines.join('\n')}`;
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `自助分析透视-${dataset.value.name}-${dayjs().format('YYYYMMDD-HHmm')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${groups.value.length} 个分组的透视结果`);
 }
 
 // 饼图 / 环形图扇区路径
@@ -153,25 +240,25 @@ function pieSlices(): Array<{ path: string; color: string; label: string; value:
 }
 
 function linePoints(): string {
-  const w = 560;
   const chartH = 180;
-  const step = groups.value.length > 1 ? w / (groups.value.length - 1) : w;
+  const padX = 30;
+  const step = lineStep.value;
   return groups.value
-    .map((g, i) => `${Math.round(i * step)},${chartH - (g.value / maxValue.value) * (chartH - 20)}`)
+    .map((g, i) => `${Math.round(padX + i * step)},${chartH - (g.value / maxValue.value) * (chartH - 20)}`)
     .join(' ');
 }
 
 const pivotColumns = computed(() => [
   {
-    title: selectedDims.value[0] || dataset.value?.dimensions[0] || '分组',
+    title: activeDim.value,
     key: 'label',
     minWidth: 160
   },
   {
-    title: selectedMeasures.value[0] || dataset.value?.measures[0] || '数值',
+    title: activeMeasure.value,
     key: 'value',
     width: 140,
-    render: (r: PivotRow) => h('span', { class: 'num' }, String(r.value))
+    render: (r: PivotRow) => h('span', { class: 'num' }, r.value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }))
   }
 ]);
 
@@ -193,9 +280,25 @@ const savedColumns = [
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
-        <NInput v-model:value="drill.unit" size="small" placeholder="下钻：单位" class="f-filter" />
-        <NInput v-model:value="drill.year" size="small" placeholder="下钻：年度" class="f-filter" />
+        <NInput
+          v-model:value="drill.unit"
+          size="small"
+          placeholder="下钻：单位（如 华南）"
+          clearable
+          class="f-filter"
+        />
+        <NInput
+          v-model:value="drill.year"
+          size="small"
+          placeholder="下钻：年度（如 2026）"
+          clearable
+          class="f-filter"
+        />
         <NSelect v-model:value="chartType" size="small" :options="chartTypeOptions" class="f-select" />
+        <NButton size="small" :disabled="!drill.unit && !drill.year" @click="((drill.unit = ''), (drill.year = ''))">
+          清除下钻
+        </NButton>
+        <span class="filter-hint">下钻条件实时作用于透视表与图表</span>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openSave('dashboard')">保存仪表盘</NButton>
@@ -261,7 +364,13 @@ const savedColumns = [
             </div>
           </PanelCard>
 
-          <PanelCard title="透视结果" extra="内存汇总，维度取首个勾选项">
+          <PanelCard title="透视结果">
+            <template #extra>
+              <span class="extra-text">按「{{ activeDim }}」分组 · 「{{ activeMeasure }}」求和</span>
+              <NButton size="tiny" type="primary" ghost :disabled="!groups.length" @click="exportPivot">
+                导出 CSV
+              </NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="pivotColumns"
@@ -272,62 +381,71 @@ const savedColumns = [
               :row-key="(r: PivotRow) => r.label"
             >
               <template #empty>
-                <NEmpty description="暂无数据" size="small" />
+                <NEmpty :description="dataset ? '当前下钻条件下暂无透视数据' : '请先选择数据集'" size="small" />
               </template>
             </NDataTable>
           </PanelCard>
 
           <PanelCard title="图表" :extra="chartTypeOptions.find(o => o.value === chartType)?.label">
-            <svg v-if="chartType === 'bar'" viewBox="0 0 560 200" class="chart-svg">
+            <svg v-if="chartType === 'bar'" :viewBox="`0 0 ${barWidth} 200`" class="chart-svg">
               <g v-for="(g, i) in groups" :key="g.label">
                 <rect
                   :x="30 + i * 88"
                   :y="180 - (g.value / maxValue) * 150"
                   width="48"
-                  :height="(g.value / maxValue) * 150"
+                  :height="Math.max(2, (g.value / maxValue) * 150)"
                   class="chart-bar"
                   rx="4"
-                />
+                >
+                  <title>{{ g.label }}：{{ g.value }}</title>
+                </rect>
                 <text :x="54 + i * 88" y="196" class="chart-label" text-anchor="middle">{{ i + 1 }}</text>
               </g>
             </svg>
-            <svg v-else-if="chartType === 'hbar'" viewBox="0 0 560 200" class="chart-svg">
+            <svg v-else-if="chartType === 'hbar'" :viewBox="`0 0 560 ${hbarHeight}`" class="chart-svg">
               <g v-for="(g, i) in groups" :key="g.label">
                 <rect
                   :x="90"
                   :y="12 + i * 30"
-                  :width="(g.value / maxValue) * 420"
+                  :width="Math.max(2, (g.value / maxValue) * 420)"
                   height="18"
                   class="chart-bar"
                   rx="4"
-                />
+                >
+                  <title>{{ g.label }}：{{ g.value }}</title>
+                </rect>
                 <text :x="84" :y="25 + i * 30" class="chart-label" text-anchor="end">{{ i + 1 }}</text>
               </g>
             </svg>
-            <svg v-else-if="chartType === 'line'" viewBox="0 0 560 200" class="chart-svg">
+            <svg v-else-if="chartType === 'line'" :viewBox="`0 0 ${lineWidth} 200`" class="chart-svg">
               <polyline :points="linePoints()" class="chart-line" />
               <circle
                 v-for="(g, i) in groups"
                 :key="g.label"
-                :cx="i * (560 / Math.max(1, groups.length - 1))"
+                :cx="30 + i * lineStep"
                 :cy="180 - (g.value / maxValue) * 150"
                 r="4"
                 class="chart-dot"
-              />
+              >
+                <title>{{ g.label }}：{{ g.value }}</title>
+              </circle>
             </svg>
             <svg v-else viewBox="0 0 180 180" class="chart-svg pie">
-              <path v-for="slice in pieSlices()" :key="slice.label" :d="slice.path" :fill="slice.color" />
+              <path v-for="slice in pieSlices()" :key="slice.label" :d="slice.path" :fill="slice.color">
+                <title>{{ slice.label }}：{{ slice.value }}</title>
+              </path>
               <circle v-if="chartType === 'ring'" cx="90" cy="90" r="38" class="pie-hole" />
             </svg>
             <div class="legend">
-              <span v-for="(g, i) in groups" :key="g.label" class="legend-item">
+              <span v-for="(g, i) in groups" :key="g.label" class="legend-item" :title="`${g.label}：${g.value}`">
                 <i
                   class="legend-dot"
                   :style="{ background: ['#5b7bb5', '#2b8fa8', '#2f9e6e', '#d99a1c', '#d9622b', '#6a5acd'][i % 6] }"
                 />
-                {{ i + 1 }} · {{ g.value }}
+                <span class="legend-label">{{ g.label }}</span>
+                <b class="legend-value">{{ g.value }}</b>
               </span>
-              <NEmpty v-if="!groups.length" description="暂无图表数据" size="small" />
+              <NEmpty v-if="!groups.length" description="暂无图表数据，请调整维度、度量或下钻条件" size="small" />
             </div>
           </PanelCard>
 
@@ -351,7 +469,7 @@ const savedColumns = [
     </NSpin>
 
     <!-- 保存弹窗 -->
-    <NModal v-model:show="saveModal.show" preset="card" title="保存" :style="{ width: '460px' }">
+    <NModal v-model:show="saveModal.show" preset="card" title="保存" class="save-modal">
       <div class="f-row">
         <label>
           名称
@@ -361,7 +479,7 @@ const savedColumns = [
       </div>
       <div class="m-foot">
         <NButton size="small" @click="saveModal.show = false">取消</NButton>
-        <NButton size="small" type="primary" @click="submitSave">保存</NButton>
+        <NButton size="small" type="primary" :loading="saveModal.saving" @click="submitSave">保存</NButton>
       </div>
     </NModal>
   </AuditPage>
@@ -445,6 +563,22 @@ const savedColumns = [
 .f-select {
   width: 130px;
 }
+.filter-hint {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.save-modal {
+  width: 460px;
+  max-width: calc(100vw - 32px);
+}
+.extra-text {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;
   font-size: 12px;
@@ -507,6 +641,17 @@ const savedColumns = [
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 260px;
+}
+.legend-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.legend-value {
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 .legend-dot {
   display: inline-block;

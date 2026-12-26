@@ -14,6 +14,14 @@ import {
 } from '../demo/ext/qms-review';
 import type { QmsEqa } from '../demo/ext/qms-review';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditQmsEqa' });
 
 const loading = ref(false);
@@ -346,7 +354,14 @@ onMounted(load);
       <div class="form-grid">
         <div class="f-row">
           <label>得分</label>
-          <NInput v-model:value="resultModal.score" type="number" size="small" :min="0" :max="100" />
+          <NInput
+            :value="inputText(resultModal.score)"
+            :type="numberInputType"
+            size="small"
+            :min="0"
+            :max="100"
+            @update:value="(v: string) => setInputValue(resultModal, 'score', v)"
+          />
         </div>
         <div class="f-row">
           <label>等级</label>

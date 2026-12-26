@@ -1515,7 +1515,7 @@ export function inspectTaskCreate(cmd: InspectTaskCmd): string {
   const id = uid('INS');
   grcCoreOpsState.inspectTasks.unshift({
     id,
-    code: `INS-2026-${String(grcCoreOpsState.inspectTasks.length + 1).padStart(2, '0')}`,
+    code: `INS-${dayjs().year()}-${String(grcCoreOpsState.inspectTasks.length + 1).padStart(2, '0')}`,
     name: cmd.name.trim(),
     target: cmd.target.trim() || '未明确检查对象',
     team: cmd.team.trim() || '内控合规部检查一组',

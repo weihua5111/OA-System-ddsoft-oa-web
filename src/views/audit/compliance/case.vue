@@ -31,7 +31,7 @@ const rows = ref<ComplianceCase[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, open: 0, closed: 0, transferred: 0 });
 
-const query = reactive<CaseQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<CaseQuery & { keyword: string; pageNum: number; pageSize: number }>({
   source: undefined,
   stage: undefined,
   keyword: '',
@@ -333,6 +333,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="案件清单">
         <NDataTable
@@ -493,6 +494,13 @@ const columns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

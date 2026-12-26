@@ -15,7 +15,6 @@ import type {
   ContractPO,
   ContractQuery,
   ContractStatsVO,
-  EmployeeEducationPO,
   EmployeeFamilyPO,
   EmployeePO,
   EmployeeQuery,
@@ -28,6 +27,40 @@ import type {
   WagePO,
   WageQuery
 } from '@/types/api/personnel';
+
+/**
+ * 员工教育经历 PO。
+ * 全局 `@/types/api/personnel` 尚未导出该类型（该文件在本分区禁改），
+ * 按同文件 EmployeeWorkPO / EmployeeFamilyPO 的契约在 service 层补齐。
+ */
+export interface EmployeeEducationPO {
+  id?: string;
+  employeeId?: string;
+  /** 学校名称 */
+  schoolName?: string;
+  /** 专业 */
+  major?: string;
+  /** 学历 */
+  education?: string;
+  /** 学位 */
+  degree?: string;
+  /** 开始日期 */
+  startDate?: string;
+  /** 结束日期 */
+  endDate?: string;
+  /** 学习形式 */
+  studyType?: string;
+  /** 描述 */
+  description?: string;
+  sortOrder?: number;
+  createBy?: string;
+  createTime?: string;
+  updateBy?: string;
+  updateTime?: string;
+  delFlag?: string;
+  tenantCode?: string;
+  [key: string]: unknown;
+}
 
 /**
  * 员工档案 API
@@ -462,7 +495,7 @@ export function signContractRestful(id: string, data?: { signature?: string }) {
 
 /** 导出合同Excel */
 export function exportContractExcel(params?: ContractQuery) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/system/contract/export',
     method: 'post',
     data: params,
@@ -623,7 +656,7 @@ export function batchImportEmployees(data: {
 
 /** 导出员工Excel */
 export function exportEmployees(data: EmployeeQuery) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/personnel/employee/export',
     method: 'post',
     data,
@@ -633,7 +666,7 @@ export function exportEmployees(data: EmployeeQuery) {
 
 /** 下载员工导入模板 */
 export function downloadEmployeeTemplate() {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/personnel/employee/template',
     method: 'get',
     responseType: 'blob'
@@ -642,7 +675,7 @@ export function downloadEmployeeTemplate() {
 
 /** 导出工资单Excel */
 export function exportWage(id: string) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: `/fe/personnel/wage/${id}/export`,
     method: 'get',
     responseType: 'blob'
@@ -651,7 +684,7 @@ export function exportWage(id: string) {
 
 /** 获取工资导入模板 */
 export function getWageImportTemplate() {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/personnel/wage/template',
     method: 'get',
     responseType: 'blob'

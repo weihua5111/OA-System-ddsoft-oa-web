@@ -1,5 +1,6 @@
 import { request } from '@/service/request';
 import { clearDictCache } from '@/utils/dict-cache';
+import type { DictType, DictTypeList, DictTypeOperateParams, DictTypeSearchParams } from './types';
 
 /** 根据字典类型查询字典数据信息 */
 export function fetchGetDictDataByType(dictType: string) {
@@ -11,15 +12,15 @@ export function fetchGetDictDataByType(dictType: string) {
 
 /** 获取字典选择框列表 */
 export function fetchGetDictTypeOption() {
-  return request<Api.System.DictType[]>({
+  return request<DictType[]>({
     url: '/system/dict/type/optionselect',
     method: 'get'
   });
 }
 
 /** 获取字典类型列表 */
-export function fetchGetDictTypeList(params?: Api.System.DictTypeSearchParams) {
-  return request<Api.System.DictTypeList>({
+export function fetchGetDictTypeList(params?: DictTypeSearchParams) {
+  return request<DictTypeList>({
     url: '/system/dict/type/list',
     method: 'get',
     params
@@ -27,7 +28,7 @@ export function fetchGetDictTypeList(params?: Api.System.DictTypeSearchParams) {
 }
 
 /** 新增字典类型 */
-export function fetchCreateDictType(data: Api.System.DictTypeOperateParams) {
+export function fetchCreateDictType(data: DictTypeOperateParams) {
   return request<boolean>({
     url: '/system/dict/type',
     method: 'post',
@@ -39,7 +40,7 @@ export function fetchCreateDictType(data: Api.System.DictTypeOperateParams) {
 }
 
 /** 修改字典类型 */
-export function fetchUpdateDictType(data: Api.System.DictTypeOperateParams) {
+export function fetchUpdateDictType(data: DictTypeOperateParams) {
   return request<boolean>({
     url: '/system/dict/type',
     method: 'put',

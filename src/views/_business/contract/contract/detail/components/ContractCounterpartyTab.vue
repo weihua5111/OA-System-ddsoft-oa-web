@@ -33,7 +33,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, SelectBaseOption } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import {
@@ -1002,7 +1002,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
     >
       <NDrawerContent title="合作记录详情" closable>
         <template v-if="currentCooperation">
-          <NDescriptions label-placement="left" column="1" bordered size="small">
+          <NDescriptions label-placement="left" :column="1" bordered size="small">
             <NDescriptionsItem label="合同编号">{{ currentCooperation.contractNo }}</NDescriptionsItem>
             <NDescriptionsItem label="合同名称">{{ currentCooperation.contractName }}</NDescriptionsItem>
             <NDescriptionsItem label="合同金额">{{ formatAmount(currentCooperation.amount) }}</NDescriptionsItem>
@@ -1065,7 +1065,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
               </NTag>
             </div>
           </div>
-          <NDescriptions label-placement="left" column="1" bordered size="small">
+          <NDescriptions label-placement="left" :column="1" bordered size="small">
             <NDescriptionsItem label="发生日期">{{ formatDate(currentRisk.date) }}</NDescriptionsItem>
             <NDescriptionsItem label="风险描述">{{ currentRisk.description }}</NDescriptionsItem>
             <NDescriptionsItem label="处理结果">{{ currentRisk.handlingResult || '-' }}</NDescriptionsItem>

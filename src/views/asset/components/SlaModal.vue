@@ -94,7 +94,11 @@ async function save(): Promise<void> {
     const row = db.slaPolicies.find(s => s.id === form.id);
     if (row) Object.assign(row, payload);
   } else {
-    db.slaPolicies.unshift({ id: `SP${Date.now()}`, ...payload, status: '启用' });
+    db.slaPolicies.unshift({
+      id: `SP${Date.now()}`,
+      ...payload,
+      status: '启用'
+    } as unknown as (typeof db.slaPolicies)[number]);
   }
   emit('saved');
   showProxy.value = false;

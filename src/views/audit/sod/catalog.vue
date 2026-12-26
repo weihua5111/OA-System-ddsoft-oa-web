@@ -2,25 +2,51 @@
 // 20261225-chenweihua：FE-W38-01 不相容岗位清单库。
 // 年度版本 + 状态标签 + 发布 / 导出；左侧 13 个一级业务分组（条数徽标）；条目表（筛选 + 分页）；查看 / 编辑抽屉 + 变更申请。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { sodxApi } from '../api/sodx-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { catalogPublish, catalogVersion } from '../demo/ext/sodx-core';
 import type { CatalogEntry, CatalogStatus, RiskLevel, SodGroup } from '../demo/ext/sodx-core';
 
 defineOptions({ name: 'SodCatalog' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 
 const loading = ref(false);
 const err = ref('');
 const rows = ref<CatalogEntry[]>([]);
 const total = ref(0);
 const groups = ref<Array<SodGroup & { count: number }>>([]);
-const version = reactive({
-  year: 2026,
-  versionNo: 'V3.1',
-  status: 'PUBLISHED' as CatalogStatus,
-  updatedAt: '2026-11-30'
-});
+// 版本条与演示内存库共用同一数据源（api 层不含版本/发布接口，演示态页面直连 demo 写函数）
+const version = reactive(catalogVersion());
 
 const query = reactive({
   groupId: null as string | null,
@@ -155,15 +181,26 @@ async function submitEdit(): Promise<void> {
     toastError('请填写业务事项');
     return;
   }
+  if (!detail.form.requirement.trim()) {
+    toastError('请填写不相容职务要求');
+    return;
+  }
+  const duties = [detail.form.duty1, detail.form.duty2, detail.form.duty3, detail.form.duty4]
+    .map(d => d.trim())
+    .filter(Boolean);
+  if (duties.length < 2) {
+    toastError('不相容职务至少填写两个职务（成对分离）');
+    return;
+  }
   detail.saving = true;
   try {
     await sodxApi.catalog.update(detail.item.id, {
-      bizItem: detail.form.bizItem,
-      requirement: detail.form.requirement,
-      duties: [detail.form.duty1, detail.form.duty2, detail.form.duty3, detail.form.duty4].filter(Boolean),
-      clauseRef: detail.form.clauseRef,
+      bizItem: detail.form.bizItem.trim(),
+      requirement: detail.form.requirement.trim(),
+      duties,
+      clauseRef: detail.form.clauseRef.trim(),
       riskLevel: detail.form.riskLevel,
-      remark: detail.form.remark
+      remark: detail.form.remark.trim()
     });
     toastOk('条目已保存');
     detail.show = false;
@@ -203,11 +240,67 @@ async function submitChange(): Promise<void> {
   }
 }
 
-function publish(): void {
-  toastOk('清单版本 V3.1 已发布，条目快照已生成');
+/** 发布清单版本：演示态写入内存库（草稿条目生效、版本时间刷新），并重新加载列表 */
+async function publish(): Promise<void> {
+  try {
+    const v = catalogPublish();
+    Object.assign(version, v);
+    toastOk(`清单 ${v.versionNo} 已发布，条目快照已生成（${v.updatedAt}）`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
 }
-function exportList(): void {
-  toastOk('清单已导出为 Excel 文件（演示内存操作）');
+
+/** 导出当前筛选条件下的全量清单 CSV（不受分页限制） */
+async function exportList(): Promise<void> {
+  try {
+    const page = await sodxApi.catalog.page({ ...query, pageNum: 1, pageSize: 9999 });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无数据可导出');
+      return;
+    }
+    const groupName = (id: string): string => groups.value.find(g => g.id === id)?.name || '';
+    const header = [
+      '序号',
+      '业务事项',
+      '业务分组',
+      '不相容职务要求',
+      '不相容职务',
+      '条文索引',
+      '风险等级',
+      '状态',
+      '负责人',
+      '最近更新',
+      '备注'
+    ];
+    const lines = list.map(r =>
+      [
+        r.serial,
+        r.bizItem,
+        groupName(r.groupId),
+        r.requirement,
+        r.duties.join('；'),
+        r.clauseRef,
+        RISK_MAP[r.riskLevel],
+        STATUS_MAP[r.status],
+        r.owner,
+        r.updatedAt,
+        r.remark
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `不相容岗位清单-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 条清单（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 const columns = [
@@ -320,8 +413,13 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
-      <NButton size="small" @click="exportList">导出清单</NButton>
-      <NButton size="small" type="primary" @click="publish">发布版本</NButton>
+      <NButton size="small" :loading="loading" @click="exportList">导出清单（CSV）</NButton>
+      <NPopconfirm @positive-click="publish">
+        <template #trigger>
+          <NButton size="small" type="primary">发布版本</NButton>
+        </template>
+        确认发布当前清单版本？发布后草稿条目将一并生效并生成版本快照。
+      </NPopconfirm>
     </template>
 
     <div class="version-bar">
@@ -510,7 +608,12 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="changeModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" :loading="changeModal.saving" @click="submitChange">提交申请</NButton>
+            <NPopconfirm @positive-click="submitChange">
+              <template #trigger>
+                <NButton size="small" type="primary" :loading="changeModal.saving">提交申请</NButton>
+              </template>
+              确认提交变更申请？提交后该条目将退回草稿状态，需重新发布。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>

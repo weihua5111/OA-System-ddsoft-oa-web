@@ -3,7 +3,21 @@
 // 报告列表（编号 / 年度 / 报告名 / 编制单位 / 状态；年度 + 状态 + 关键词筛选 + 分页）+
 // 详情抽屉（章节树 + 内容摘要 + 缺陷统计）+ 生成报告弹窗 + 提交审核 / 印发操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
@@ -44,9 +58,18 @@ const rangeText = computed(() => {
   const end = Math.min(total.value, query.pageNum * query.pageSize);
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
-const yearOptions = computed(() =>
-  [...new Set(rows.value.map(r => r.year))].sort((a, b) => b - a).map(y => ({ label: `${y} 年`, value: y }))
-);
+const yearOptions = ref<Array<{ label: string; value: number }>>([]);
+
+async function loadYearOptions(): Promise<void> {
+  try {
+    const all = await grcOpsApi.evalReport.page({ pageNum: 1, pageSize: 500 });
+    yearOptions.value = [...new Set((all.rows || []).map(r => r.year))]
+      .sort((a, b) => b - a)
+      .map(y => ({ label: `${y} 年`, value: y }));
+  } catch {
+    yearOptions.value = [];
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -70,7 +93,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadYearOptions();
+});
 
 function search(): void {
   query.pageNum = 1;
@@ -124,14 +150,16 @@ async function issue(): Promise<void> {
 
 // ---------------- 生成报告 ----------------
 
+const currentYear = dayjs().year();
+
 const modal = reactive({
   show: false,
   saving: false,
-  form: { year: 2026, name: '', unit: '内控合规部', summary: '' }
+  form: { year: currentYear, name: '', unit: '内控合规部', summary: '' }
 });
 
 function openCreate(): void {
-  modal.form = { year: 2026, name: '', unit: '内控合规部', summary: '' };
+  modal.form = { year: dayjs().year(), name: '', unit: '内控合规部', summary: '' };
   modal.show = true;
 }
 
@@ -141,9 +169,13 @@ async function submitCreate(): Promise<void> {
     toastError('请填写报告名称');
     return;
   }
+  if (!Number.isInteger(f.year) || f.year < 2000 || f.year > 2100) {
+    toastError('请填写合法的报告年度（2000-2100）');
+    return;
+  }
   modal.saving = true;
   try {
-    await grcOpsApi.evalReport.create({ ...f, year: Number(f.year) || 2026 });
+    await grcOpsApi.evalReport.create({ ...f, year: f.year });
     toastOk('报告已生成（草稿）');
     modal.show = false;
     await load();
@@ -229,7 +261,7 @@ const columns = [
     <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard :extra="rangeText">
+      <PanelCard title="" :extra="rangeText">
         <NDataTable
           class="dt"
           :columns="columns"
@@ -298,10 +330,18 @@ const columns = [
           <NEmpty v-if="!detail.item.chapters.length" description="暂无章节内容" size="small" />
         </div>
         <div class="d-foot">
-          <NButton size="small" :disabled="detail.item.status !== 'DRAFT'" @click="submitReview">提交审核</NButton>
-          <NButton size="small" type="success" :disabled="detail.item.status !== 'REVIEWING'" @click="issue">
-            印发报告
-          </NButton>
+          <NPopconfirm @positive-click="submitReview">
+            <template #trigger>
+              <NButton size="small" :disabled="detail.item.status !== 'DRAFT'">提交审核</NButton>
+            </template>
+            确认提交该评价报告进入审核流程？
+          </NPopconfirm>
+          <NPopconfirm @positive-click="issue">
+            <template #trigger>
+              <NButton size="small" type="success" :disabled="detail.item.status !== 'REVIEWING'">印发报告</NButton>
+            </template>
+            确认印发该报告？印发后将对全集团发布。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -311,7 +351,15 @@ const columns = [
       <div class="form-grid">
         <div class="f-row">
           <label>年度</label>
-          <NInput v-model:value="modal.form.year" size="small" placeholder="2026" />
+          <NInputNumber
+            v-model:value="modal.form.year"
+            size="small"
+            :min="2000"
+            :max="2100"
+            :show-button="false"
+            placeholder="如 2026"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>编制单位</label>

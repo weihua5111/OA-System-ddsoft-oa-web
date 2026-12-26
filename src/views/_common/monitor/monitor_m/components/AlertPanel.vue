@@ -41,7 +41,7 @@ import {
   TrashOutline
 } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-import type { AlertConfig } from '@/service/api/monitor/alert';
+import type { AlertConfig, AlertProjectKey } from '@/service/api/monitor/alert';
 import { clearAlerts, fetchAlertConfig, ignoreAlert, resetBaseline, setAutoCleanup } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
@@ -54,6 +54,10 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'AlertPanel' });
+
+/** alert.ts 仅支持 srjeeping/flowsvc；父级可能传入 monitor 项目键，未知值按 service 默认 srjeeping 归一 */
+const asMonitorProject = (project: string | undefined): AlertProjectKey =>
+  project === 'flowsvc' ? 'flowsvc' : 'srjeeping';
 
 const message = useMessage();
 const dialog = useDialog();
@@ -132,7 +136,7 @@ const alertMenuOptions = computed<DropdownOption[]>(() => [
 async function loadAlertConfig() {
   configLoading.value = true;
   try {
-    const res = await fetchAlertConfig(props.currentProject || 'srjeeping');
+    const res = await fetchAlertConfig(asMonitorProject(props.currentProject));
     if (res) {
       const data = (res as any).config || res;
       alertConfig.value = {
@@ -179,7 +183,7 @@ function handleAlertMenuSelect(key: string) {
 async function handleToggleAutoCleanup() {
   const newState = !alertConfig.value.autoCleanupEnabled;
   try {
-    const res = await setAutoCleanup(props.currentProject || 'srjeeping', newState);
+    const res = await setAutoCleanup(asMonitorProject(props.currentProject), newState);
     if (res) {
       alertConfig.value.autoCleanupEnabled = newState;
       message.success(`自动清理已${newState ? '启用' : '禁用'}`);
@@ -199,7 +203,7 @@ function handleIgnoreAlert() {
 async function confirmIgnoreAlert() {
   try {
     const res = await ignoreAlert(
-      props.currentProject || 'srjeeping',
+      asMonitorProject(props.currentProject),
       ignoreAlertType.value,
       ignoreAlertDuration.value
     );
@@ -221,7 +225,7 @@ function handleResetBaseline() {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await resetBaseline(props.currentProject || 'srjeeping');
+        const res = await resetBaseline(asMonitorProject(props.currentProject));
         if (res) {
           message.success('基线重置成功');
           loadAlertConfig();
@@ -242,7 +246,7 @@ function handleClearAlerts() {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await clearAlerts(props.currentProject || 'srjeeping');
+        const res = await clearAlerts(asMonitorProject(props.currentProject));
         if (res) {
           message.success('告警清除成功');
           emit('refresh');
@@ -293,9 +297,7 @@ defineExpose({
               <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
             </template>
             告警操作
-            <template #arrow>
-              <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
-            </template>
+            <NIcon aria-hidden="true" class="ml-2px"><ChevronDownOutline /></NIcon>
           </NButton>
         </NDropdown>
       </NSpace>

@@ -5,11 +5,11 @@
  * - 对齐j前端 emit('ok', selected) 用法不变
  */
 import { computed, h, ref, watch } from 'vue';
-import { NButton, NDataTable, NEmpty, NImage, NInput, NModal, NSpin } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NImage, NInput, NModal, NSpin, type DataTableColumns } from 'naive-ui';
 import { fetchListCmsArticle } from '@/service/api/system/personal-setting';
 import { useAppStore } from '@/store/modules/app';
 import { $t } from '@/locales';
-import { localizeDeep } from '@/views/wecom/utils/localize';
+import type { LangPair } from '@/views/wecom/utils/localize';
 
 const emit = defineEmits<{
   (e: 'ok', selected: ArticleItem[]): void;
@@ -37,26 +37,40 @@ const selectedRowKeys = ref<(string | number)[]>([]);
 const visible = ref(false);
 const currentSelectedList = ref<ArticleItem[]>([]);
 
-const _columns = [
-  { title: { zh: '序号', en: 'No.' }, width: 60, render: (_row, index) => index + 1 },
+interface RawColumn {
+  title: LangPair;
+  key?: string;
+  width?: number;
+  ellipsis?: { tooltip: boolean };
+  render?: (row: ArticleItem, index: number) => unknown;
+}
+
+const _columns: RawColumn[] = [
+  { title: { zh: '序号', en: 'No.' }, width: 60, render: (_row: ArticleItem, index: number) => index + 1 },
   {
     title: { zh: '文章标题', en: 'Article Title' },
     key: 'name',
     ellipsis: { tooltip: true },
-    render: row => row.name || row.title || '-'
+    render: (row: ArticleItem) => row.name || row.title || '-'
   },
   {
     title: { zh: '封面图', en: 'Cover' },
     key: 'coverImage',
     width: 80,
-    render: row =>
+    render: (row: ArticleItem) =>
       row.coverImage ? h(NImage, { src: row.coverImage, width: 40, height: 40, previewDisabled: true }) : '-'
   },
   { title: { zh: '作者', en: 'Author' }, key: 'author', width: 100, ellipsis: { tooltip: true } },
   { title: { zh: '发布时间', en: 'Publish Time' }, key: 'createTime', width: 170 }
 ];
 
-const columns = computed(() => localizeDeep(_columns, lang.value));
+const columns = computed<DataTableColumns<ArticleItem>>(
+  () =>
+    _columns.map(col => ({
+      ...col,
+      title: col.title[lang.value]
+    })) as DataTableColumns<ArticleItem>
+);
 
 /** 打开文章选择器 */
 function show(selectedList: ArticleItem[] = []) {

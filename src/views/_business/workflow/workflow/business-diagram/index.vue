@@ -37,6 +37,7 @@ import { type FlowableEditorJson, fetchModelEditorJson, fetchSaveModelEditorJson
 import Icon from '@/components/common/Icon.vue';
 import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
 import { bpmnXmlToFlowableJson, flowableJsonToBpmnXml } from '@/components/workflow/utils';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'BusinessDiagram' });
 
@@ -93,7 +94,8 @@ async function loadProcessDetail() {
   }
 
   try {
-    const data = await fetchModelDetail(definitionId.value);
+    const detailRes = await fetchModelDetail(definitionId.value);
+    const data = detailRes.data;
     if (data) {
       processName.value = data.name || processName.value;
       processKey.value = data.key || '';
@@ -151,7 +153,7 @@ async function initializeData() {
       originalFlowableJson.value = editorJsonData;
 
       // 将Flowable JSON转换为BPMN XML
-      const xml = flowableJsonToBpmnXml(editorJsonData.model);
+      const xml = flowableJsonToBpmnXml(JSON.stringify(editorJsonData.model));
       bpmnXml.value = xml;
 
       // 如果有流程名称，使用编辑器JSON中的名称

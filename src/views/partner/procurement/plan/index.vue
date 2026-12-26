@@ -3,8 +3,8 @@
 // 依赖：demo/procurement（项目/标段/字典）、PvPage/PvSearchBar。被依赖：路由 /partner/procurement/plan。
 // 约束：演示数据不支持落库，保存只做权重与限价校验并提示；
 //       状态与枚举一律经字典映射中文；表单按规范用 NForm + label-placement=left + size=small。
-import { computed, h, reactive, ref, watch } from 'vue';
-import { type DataTableColumns, NButton, NSpace, NTag } from 'naive-ui';
+import { type ComponentPublicInstance, computed, h, reactive, ref, watch } from 'vue';
+import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
@@ -75,7 +75,11 @@ watch([keyword, categoryFilter, statusFilter], () => {
   pagination.page = 1;
 });
 // 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
-const { setTable } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const methodOptions = PROCURE_METHODS.map(k => ({ label: procureMethodLabel[k], value: k }));
 const evalMethodOptions = EVAL_METHODS.map(k => ({ label: evalMethodLabel[k], value: k }));
@@ -174,10 +178,14 @@ function savePlan(): void {
 }
 
 // 20261226-chenweihua：抽屉内标段表每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 10,
   count: () => draft.lots.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
 
 const draftLotColumns: DataTableColumns<DraftLot> = [
   { title: '标段号', key: 'lotNo', width: 100 },
@@ -267,11 +275,7 @@ watch(drawerShow, show => {
 
     <NDrawer :show="drawerShow" :width="600" placement="right" @update:show="onDrawerShow">
       <NDrawerContent :title="draft.name" closable>
-        <template #header-extra>
-          <NTag v-if="draftProject" size="small" :bordered="false">
-            {{ projectStatusLabel[draftProject.status] }}
-          </NTag>
-        </template>
+        <!-- NDrawerContent 仅支持 default/header/footer，无 header-extra 插槽（原内容运行时不渲染）；状态标签已在下方时间线展示，移除该死插槽。 -->
 
         <NForm label-placement="left" label-width="90" size="small">
           <NFormItem label="项目编号">

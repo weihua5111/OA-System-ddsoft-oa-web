@@ -14,6 +14,7 @@ import {
   NForm,
   NFormItem,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
@@ -559,7 +560,7 @@ async function saveTemplate(): Promise<void> {
         category: templateForm.value.category,
         description: templateForm.value.description.trim(),
         tags: templateForm.value.tags.trim(),
-        content: parsed.value
+        content: parsed.value ?? {}
       });
     } else {
       await createAiTemplate(selectedSpaceId.value, {
@@ -568,7 +569,7 @@ async function saveTemplate(): Promise<void> {
         category: templateForm.value.category,
         description: templateForm.value.description.trim(),
         tags: templateForm.value.tags.trim(),
-        content: parsed.value
+        content: parsed.value ?? {}
       });
     }
     message.success('模板已保存（更新会使既有分享失效）');
@@ -1014,7 +1015,7 @@ onMounted(async () => {
       <p class="form-hint">成员已存在时更新其角色；新建成员自动赋权，OWNER 角色不可通过此接口授予。</p>
       <NForm label-placement="left" label-width="96">
         <NFormItem label="用户 ID" required>
-          <NInput v-model:value="memberForm.userId" type="number" placeholder="系统用户 ID" />
+          <NInputNumber v-model:value="memberForm.userId" placeholder="系统用户 ID" class="w-full" />
         </NFormItem>
         <NFormItem label="空间角色" required>
           <NSelect v-model:value="memberForm.role" :options="ROLE_OPTIONS" />

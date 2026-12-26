@@ -1,9 +1,11 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W41-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W41 框架对标体检。
 // 框架选择（基本规范 5 要素 / COSO IC 2013 17 原则 / COSO ERM 2017 20 原则 / ISO 19600）+ 评估范围 + 填写进度；
 // 左侧要素树（得分徽标），中间原则列表（星级 1–5、证据状态、备注），右侧评分汇总；保存 / 生成体检报告为内存操作。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
-import { NButton, NDrawer, NDrawerContent, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDrawer, NDrawerContent, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { frmApi } from '../api/frm-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -101,7 +103,7 @@ async function submitEdit(): Promise<void> {
   if (!detail.item) return;
   detail.saving = true;
   try {
-    await frmApi.updatePrinciple(detail.item.id, { ...detail.form });
+    await frmApi.update(detail.item.id, { ...detail.form });
     toastOk('评分已保存');
     detail.show = false;
     await load();
@@ -112,15 +114,115 @@ async function submitEdit(): Promise<void> {
   }
 }
 
-function saveAll(): void {
-  toastOk('当前框架评分已保存（演示内存操作）');
+const batchSaving = ref(false);
+
+/** 批量保存：将当前框架全部原则评分逐条写回演示内存库（幂等），并刷新汇总 */
+async function saveAll(): Promise<void> {
+  if (!principles.value.length) {
+    toastError('当前框架暂无可保存的原则条目');
+    return;
+  }
+  batchSaving.value = true;
+  try {
+    await Promise.all(
+      principles.value.map(p =>
+        frmApi.update(p.id, { score: p.score, evidenceStatus: p.evidenceStatus, remark: p.remark || '' })
+      )
+    );
+    toastOk(`已批量保存 ${principles.value.length} 条原则评分并留痕`);
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    batchSaving.value = false;
+  }
 }
 
+function escapeHtml(text: unknown): string {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** 真实导出：生成可直接用浏览器/Word 打开的框架体检 HTML 报告并下载 */
 function generateReport(): void {
-  toastOk('体检报告已生成，可在报告中心查看（演示内存操作）');
+  const fw = currentFramework.value;
+  const componentRows = components.value
+    .map(
+      c =>
+        `<tr><td>${escapeHtml(c.name)}</td><td style="text-align:center">${c.count}</td><td style="text-align:right">${c.score.toFixed(
+          1
+        )}</td></tr>`
+    )
+    .join('');
+  const principleRows = principles.value
+    .map(
+      p => `<tr>
+        <td>${escapeHtml(p.nameZh)}<div class="en">${escapeHtml(p.nameEn)}</div></td>
+        <td style="text-align:center">${p.score} / 5</td>
+        <td style="text-align:center">${escapeHtml(EVIDENCE_MAP[p.evidenceStatus])}</td>
+        <td>${escapeHtml(p.remark || '—')}</td>
+      </tr>`
+    )
+    .join('');
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>框架对标体检报告 - ${escapeHtml(fw?.name || activeFw.value)}</title>
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #1f2937; margin: 32px; line-height: 1.7; }
+  h1 { font-size: 20px; text-align: center; margin-bottom: 4px; }
+  .sub { text-align: center; color: #6b7280; font-size: 12px; margin-bottom: 20px; }
+  .kpis { display: flex; gap: 12px; margin: 16px 0; }
+  .kpi { flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; text-align: center; }
+  .kpi .v { font-size: 22px; font-weight: 700; color: #1d4ed8; }
+  .kpi .l { font-size: 12px; color: #6b7280; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 12px; }
+  th, td { border: 1px solid #d1d5db; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  .en { color: #9ca3af; font-size: 11px; }
+  h2 { font-size: 15px; margin-top: 24px; }
+  .foot { margin-top: 28px; color: #9ca3af; font-size: 12px; text-align: right; }
+</style>
+</head>
+<body>
+  <h1>内控框架对标体检报告</h1>
+  <div class="sub">框架：${escapeHtml(fw?.name || activeFw.value)} | ${escapeHtml(
+    fw?.scope || ''
+  )} | 导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</div>
+  <div class="kpis">
+    <div class="kpi"><div class="v">${summary.filled}/${summary.total}</div><div class="l">已评原则</div></div>
+    <div class="kpi"><div class="v">${summary.avgScore.toFixed(1)}</div><div class="l">平均得分</div></div>
+    <div class="kpi"><div class="v">${summary.readyCount}</div><div class="l">证据齐备</div></div>
+    <div class="kpi"><div class="v">${summary.partialCount}</div><div class="l">部分齐备</div></div>
+    <div class="kpi"><div class="v">${summary.missingCount}</div><div class="l">证据缺失</div></div>
+  </div>
+  <h2>一、要素 / 组件得分</h2>
+  <table><thead><tr><th>组件</th><th style="text-align:center">原则数</th><th style="text-align:right">平均分</th></tr></thead>
+  <tbody>${componentRows}</tbody></table>
+  <h2>二、原则评分明细（${principles.value.length} 项）</h2>
+  <table><thead><tr><th>原则</th><th style="text-align:center">评分</th><th style="text-align:center">证据状态</th><th>备注</th></tr></thead>
+  <tbody>${principleRows}</tbody></table>
+  <div class="foot">DDSOFT-OA 内控审计 / GRC 演示态数据，仅用于产品演示</div>
+</body>
+</html>`;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `框架体检报告-${activeFw.value}-${dayjs().format('YYYYMMDDHHmm')}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('体检报告已导出为 HTML 文件');
 }
 
-function stars(): number[] {
+function stars(_score?: number): number[] {
   return [1, 2, 3, 4, 5];
 }
 </script>
@@ -132,8 +234,13 @@ function stars(): number[] {
   >
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="saveAll">保存</NButton>
-      <NButton size="small" type="primary" @click="generateReport">生成体检报告</NButton>
+      <NPopconfirm @positive-click="saveAll">
+        <template #trigger>
+          <NButton size="small" :loading="batchSaving">批量保存评分</NButton>
+        </template>
+        确认将当前框架全部原则评分批量写回并留痕？
+      </NPopconfirm>
+      <NButton size="small" type="primary" @click="generateReport">导出体检报告（HTML）</NButton>
     </template>
 
     <div class="topbar">

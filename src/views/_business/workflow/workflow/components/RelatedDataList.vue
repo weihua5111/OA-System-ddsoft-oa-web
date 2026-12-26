@@ -47,10 +47,12 @@ const pagination = ref({
   page: 1,
   pageSize: 10,
   pageSizes: [5, 10, 20, 50],
-  pageCount: computed(() => Math.ceil(props.data.length / pagination.value.pageSize)),
   showSizePicker: true,
   showQuickJumper: true
 });
+
+// 独立 computed，避免在 ref 初始化器内自引用导致 TS7022/7024
+const pageCount = computed(() => Math.ceil(props.data.length / pagination.value.pageSize));
 
 const columns: DataTableColumns<RelatedDataRecord> = [
   { title: '名称', key: 'name', ellipsis: { tooltip: true } },
@@ -112,7 +114,7 @@ function handleRowClick(row: RelatedDataRecord) {
           v-model:page="pagination.page"
           v-model:page-size="pagination.pageSize"
           :page-sizes="pagination.pageSizes"
-          :page-count="pagination.pageCount"
+          :page-count="pageCount"
           show-size-picker
           show-quick-jumper
           @update:page="handlePageChange"

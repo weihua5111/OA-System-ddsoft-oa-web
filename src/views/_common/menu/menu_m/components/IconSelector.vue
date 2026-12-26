@@ -173,12 +173,14 @@ const iconComponents: Record<string, any> = {
   ImageOutline: markRaw(vicons.ImageOutline),
   VideocamOutline: markRaw(vicons.VideocamOutline),
   CameraOutline: markRaw(vicons.CameraOutline),
-  MusicNoteOutline: markRaw(vicons.MusicNoteOutline),
+  // ionicons5@0.13 已更名为 MusicalNoteOutline，保留原选项键名以兼容已存菜单数据
+  MusicNoteOutline: markRaw(vicons.MusicalNoteOutline),
   FolderOutline: markRaw(vicons.FolderOutline),
   CloudUploadOutline: markRaw(vicons.CloudUploadOutline),
   CloudDownloadOutline: markRaw(vicons.CloudDownloadOutline),
   DownloadOutline: markRaw(vicons.DownloadOutline),
-  UploadOutline: markRaw(vicons.UploadOutline),
+  // ionicons5@0.13 无 UploadOutline，使用语义最接近的 CloudUploadOutline，保留原选项键名
+  UploadOutline: markRaw(vicons.CloudUploadOutline),
   RefreshOutline: markRaw(vicons.RefreshOutline),
   SyncOutline: markRaw(vicons.SyncOutline),
   LockClosedOutline: markRaw(vicons.LockClosedOutline),
@@ -232,7 +234,8 @@ const iconComponents: Record<string, any> = {
   FitnessOutline: markRaw(vicons.FitnessOutline),
   MedicalOutline: markRaw(vicons.MedicalOutline),
   BandageOutline: markRaw(vicons.BandageOutline),
-  VaccineOutline: markRaw(vicons.VaccineOutline),
+  // ionicons5@0.13 无 VaccineOutline，使用医疗类 MedkitOutline，保留原选项键名
+  VaccineOutline: markRaw(vicons.MedkitOutline),
   LeafOutline: markRaw(vicons.LeafOutline),
   FlowerOutline: markRaw(vicons.FlowerOutline),
   SunnyOutline: markRaw(vicons.SunnyOutline),
@@ -256,8 +259,9 @@ const iconComponents: Record<string, any> = {
   SquareOutline: markRaw(vicons.SquareOutline),
   PlayCircleOutline: markRaw(vicons.PlayCircleOutline),
   StopCircleOutline: markRaw(vicons.StopCircleOutline),
-  SkipForwardOutline: markRaw(vicons.SkipForwardOutline),
-  SkipBackOutline: markRaw(vicons.SkipBackOutline),
+  // ionicons5@0.13 更名为 PlaySkip*Outline，保留旧选项键名以兼容已存菜单数据
+  SkipForwardOutline: markRaw(vicons.PlaySkipForwardOutline),
+  SkipBackOutline: markRaw(vicons.PlaySkipBackOutline),
   PlaySkipForwardOutline: markRaw(vicons.PlaySkipForwardOutline),
   PlaySkipBackOutline: markRaw(vicons.PlaySkipBackOutline),
   RepeatOutline: markRaw(vicons.RepeatOutline),

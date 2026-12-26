@@ -3,7 +3,7 @@
 // 依赖：demo/governance（分层数据与 updateTier）、demo/store（伙伴主档）、components/Pv* 壳组件。
 // 被依赖：伙伴治理域菜单「分层治理」。约束：象限变更只走 updateTier（政策字段由数据层重算，页面只读展示）；
 //       分层 ≠ 绩效等级，等级在伙伴档案角色（roles[].grade）里独立维护，页面必须显式说明这一点。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NPopconfirm, NSelect } from 'naive-ui';
 import type { PartnerTier, Quadrant } from './demo/governance';
@@ -50,7 +50,11 @@ const filtered = computed(() =>
   )
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 /**
  * 顶部指标卡：key 即象限筛选值（null＝全部伙伴），点卡片即筛选。

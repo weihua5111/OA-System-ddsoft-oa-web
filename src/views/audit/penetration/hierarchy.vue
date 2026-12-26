@@ -23,6 +23,59 @@ const kpi = computed(() => {
   return { unitCount, covered, issues, rate };
 });
 
+/** 热力矩阵列数由演示数据 domains 决定，避免写死 8 列导致错位/溢出 */
+const matrixStyle = computed(() => ({
+  gridTemplateColumns: `160px repeat(${Math.max(1, matrix.domains.length)}, minmax(88px, 1fr))`,
+  minWidth: `${160 + matrix.domains.length * 96}px`
+}));
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出层级配置 + 热力矩阵 CSV（两段式） */
+function exportMatrix(): void {
+  if (!matrix.rows.length || !matrix.domains.length) return;
+  const lines: string[] = [];
+  lines.push(['穿透层级配置'].map(csvCell).join(','));
+  lines.push(['层级', '穿透范围', '负责人', '单位数', '已覆盖', '覆盖率(%)', '问题数'].map(csvCell).join(','));
+  levels.value.forEach(l =>
+    lines.push(
+      [
+        l.level,
+        l.scope,
+        l.ownerName,
+        l.unitCount,
+        l.coveredCount,
+        l.unitCount ? Math.round((l.coveredCount / l.unitCount) * 100) : 0,
+        l.issueCount
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  );
+  lines.push('');
+  lines.push(['穿透热力矩阵（行为层级，列为风险领域，值为穿透强度）'].map(csvCell).join(','));
+  lines.push(['层级', ...matrix.domains].map(csvCell).join(','));
+  matrix.rows.forEach(r => {
+    lines.push([r, ...matrix.domains.map(d => cellAt(r, d)?.value ?? 0)].map(csvCell).join(','));
+  });
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `层级穿透热力矩阵-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  // 仅前端演示态下载，不写后端
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function cellAt(row: string, col: string): PenHeatCell | undefined {
   return matrix.cells.find(c => c.row === row && c.col === col);
 }
@@ -155,7 +208,13 @@ onMounted(load);
         </NDataTable>
       </PanelCard>
 
-      <PanelCard title="穿透结果热力矩阵" extra="行：单位层级 · 列：风险领域 · 颜色越深问题越集中">
+      <PanelCard title="穿透结果热力矩阵">
+        <template #extra>
+          <span class="pc-note">行：单位层级 · 列：风险领域 · 颜色越深问题越集中</span>
+          <NButton size="tiny" ghost type="primary" :disabled="!matrix.rows.length" @click="exportMatrix">
+            导出矩阵 CSV
+          </NButton>
+        </template>
         <div class="legend">
           <span class="legend-item">
             <i class="dot lv-0" />
@@ -174,22 +233,25 @@ onMounted(load);
             高
           </span>
         </div>
-        <div v-if="matrix.rows.length" class="matrix">
-          <div class="matrix-head"></div>
-          <div v-for="d in matrix.domains" :key="d" class="matrix-head-cell">{{ d }}</div>
-          <template v-for="r in matrix.rows" :key="r">
-            <div class="matrix-row-label">{{ r }}</div>
-            <button
-              v-for="d in matrix.domains"
-              :key="d"
-              type="button"
-              class="matrix-cell"
-              :class="levelClass(cellAt(r, d)?.level ?? 0)"
-              @click="onCell(r, d)"
-            >
-              {{ cellAt(r, d)?.value ?? 0 }}
-            </button>
-          </template>
+        <div v-if="matrix.rows.length" class="matrix-scroll">
+          <div class="matrix" :style="matrixStyle">
+            <div class="matrix-head"></div>
+            <div v-for="d in matrix.domains" :key="d" class="matrix-head-cell">{{ d }}</div>
+            <template v-for="r in matrix.rows" :key="r">
+              <div class="matrix-row-label">{{ r }}</div>
+              <button
+                v-for="d in matrix.domains"
+                :key="d"
+                type="button"
+                class="matrix-cell"
+                :class="levelClass(cellAt(r, d)?.level ?? 0)"
+                :disabled="!cellAt(r, d)"
+                @click="onCell(r, d)"
+              >
+                {{ cellAt(r, d)?.value ?? 0 }}
+              </button>
+            </template>
+          </div>
         </div>
         <NEmpty v-else description="暂无热力矩阵数据" size="small" />
       </PanelCard>
@@ -349,11 +411,18 @@ onMounted(load);
   height: 12px;
   border-radius: var(--pv-radius-sm);
 }
+.matrix-scroll {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
 .matrix {
   display: grid;
-  grid-template-columns: 160px repeat(8, minmax(0, 1fr));
   gap: 6px;
-  min-width: 0;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .matrix-head {
   font-size: 12px;
@@ -403,6 +472,10 @@ onMounted(load);
   background: var(--pv-error);
   color: #fff;
 }
+.matrix-cell:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .d-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -429,10 +502,5 @@ onMounted(load);
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
-}
-@media (max-width: 1280px) {
-  .matrix {
-    grid-template-columns: 120px repeat(8, minmax(0, 1fr));
-  }
 }
 </style>

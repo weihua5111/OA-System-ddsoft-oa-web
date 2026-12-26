@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { commonApi } from '@/service/api/common';
+import { getDeptTreeData, getDeptUserTreeData } from '@/service/api/common';
 import { getAllProcess, getProcStepList, getStepForms } from '@/service/api/flow';
 import { getFormFields } from '@/service/api/formDesign';
 
@@ -70,13 +70,13 @@ function generateRule() {
 }
 
 function loadProcessData() {
-  const wfParams = new Object();
+  const wfParams: Record<string, unknown> = {};
   getAllProcess(wfParams)
     .then(response => {
       const resultCode = response.code;
       if (resultCode == '0') {
         const procArray: any[] = [];
-        const procData = response.data;
+        const procData: any = response.data;
         for (const i in procData) {
           const procObj: any = {};
           procObj.value = procData[i].id;
@@ -107,7 +107,7 @@ function selectProcess(value: any) {
       const resultCode = response.code;
       if (resultCode == '0') {
         const procStepArray: any[] = [];
-        const stepData = response.data;
+        const stepData: any = response.data;
         for (const i in stepData) {
           const stepObj: any = {};
           stepObj.value = `${processId}#${stepData[i].stepId}`;
@@ -141,7 +141,7 @@ function selectProcssStep(value: any) {
       const resultCode = response.code;
       if (resultCode == '0') {
         const formArray: any[] = [];
-        const formData = response.data;
+        const formData: any = response.data;
         for (const i in formData) {
           const formObj: any = {};
           formObj.value = `${formData[i].formId}#${formData[i].version}`;
@@ -170,11 +170,11 @@ function selectStepForm(value: any) {
     version: formIds[1]
   };
   getFormFields(params)
-    .then(response => {
+    .then((response: any) => {
       const resultCode = response.code;
-      if (resultCode == '0') {
+      if ((resultCode as any) == '0') {
         const fieldArray: any[] = [];
-        const fieldData = response.data;
+        const fieldData: any = response.data;
         for (const i in fieldData) {
           const fieldObj: any = {};
           fieldObj.value = fieldData[i].fieldId;
@@ -365,8 +365,7 @@ function selectDataRange(value: any) {
     showDataRageFlag.value = true;
     if (value.key == 'dept') {
       deptVisible.value = true;
-      return commonApi
-        .getDeptTreeData(null)
+      return (getDeptTreeData(null) as unknown as Promise<any>)
         .then(response => {
           const resultCode = response.code;
           if (resultCode == '0') {
@@ -378,8 +377,7 @@ function selectDataRange(value: any) {
         });
     } else if (value.key == 'deptUser') {
       deptUserVisible.value = true;
-      return commonApi
-        .getDeptUserTreeData(null)
+      return (getDeptUserTreeData(null) as unknown as Promise<any>)
         .then(response => {
           const resultCode = response.code;
           if (resultCode == '0') {
@@ -615,7 +613,7 @@ watch(checkedDeptUserKeys, val => {
           </AFormItem>
 
           <AFormItem label="" :label-col="labelCol" :wrapper-col="wrapperCol" style="padding-left: 85px">
-            <ElButton icon="el-icon-download" @click="addCalculateField">添加字段</ElButton>
+            <ElButton icon="el-icon-download" @click="addCalculateField($event as any)">添加字段</ElButton>
             <ElButton style="margin-left: 40px" icon="el-icon-download" @click="insertCalculateField">
               插入字段
             </ElButton>

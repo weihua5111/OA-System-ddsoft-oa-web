@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W26-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W26-13 内控手册版本管理。
 // 版本列表（草稿 / 审批中 / 已发布 / 已归档）；创建下一版、提交审批、审批发布、双栏版本 diff（字段级新增/修改/删除）；
 // 版本条目数统计 KPI；版本号 / 状态筛选 + 分页。
@@ -212,7 +213,14 @@ const versionColumns = [
       const btns = [];
       if (r.status === 'DRAFT') {
         btns.push(
-          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => submitVersion(r) }, () => '提交审批')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => submitVersion(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '提交审批'),
+              default: () => `确认提交版本「${r.name}」进入审批？提交后草稿将锁定。`
+            }
+          )
         );
       }
       if (r.status === 'REVIEWING') {
@@ -284,6 +292,7 @@ const versionColumns = [
     </div>
 
     <PanelCard title="版本列表">
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -381,6 +390,13 @@ const versionColumns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

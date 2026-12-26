@@ -17,7 +17,7 @@ interface Props {
 
 const value = defineModel<CommonType.IdType | null>('value', { required: false });
 
-const attrs: SelectProps = useAttrs();
+const attrs = useAttrs() as SelectProps;
 
 const { loading: userLoading, startLoading: startUserLoading, endLoading: endUserLoading } = useLoading();
 

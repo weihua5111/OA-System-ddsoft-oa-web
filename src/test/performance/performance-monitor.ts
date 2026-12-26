@@ -15,6 +15,16 @@
 import type { AxiosRequestConfig } from 'axios';
 import { getLocale } from '@/utils/format';
 
+/**
+ * Chrome 非标准 performance.memory 扩展（DOM 标准库未内置该接口）。
+ * 字段在浏览器实现中均为 number，显式声明后避免可选链导致的 possibly-undefined。
+ */
+interface PerformanceMemory {
+  usedJSHeapSize: number;
+  totalJSHeapSize: number;
+  jsHeapSizeLimit: number;
+}
+
 // 类型定义
 
 /** 性能指标基类 */
@@ -421,7 +431,7 @@ export class PerformanceMonitor {
   }
 
   /** 获取内存信息 */
-  private getMemoryInfo(): MemoryMetric['metadata'] | null {
+  private getMemoryInfo(): PerformanceMemory | null {
     if (
       typeof window !== 'undefined' &&
       'memory' in performance &&
@@ -764,16 +774,3 @@ export function useComponentPerformanceMonitor() {
     clearMetrics
   };
 }
-
-// 导出所有类型
-export type {
-  PerformanceMonitor,
-  PageLoadMetric,
-  ComponentRenderMetric,
-  ApiRequestMetric,
-  MemoryMetric,
-  FpsMetric,
-  PerformanceReport,
-  PerformanceThreshold,
-  MonitorConfig
-} from './types';

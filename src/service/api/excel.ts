@@ -27,7 +27,7 @@ export const excelApi = {
 export default excelApi;
 
 // 保存数据选择器
-export function saveExcelDataSelector(parameter) {
+export function saveExcelDataSelector(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/saveDataSelector',
     method: 'post',
@@ -36,7 +36,7 @@ export function saveExcelDataSelector(parameter) {
 }
 
 // 获取所有数据选择器
-export function getExcelDataSelectorList(parameter) {
+export function getExcelDataSelectorList(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/getDataSelectorList',
     method: 'get',
@@ -45,7 +45,7 @@ export function getExcelDataSelectorList(parameter) {
 }
 
 // 删除数据选择器
-export function delExcelDataSelector(parameter) {
+export function delExcelDataSelector(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/delDataSelector',
     method: 'get',
@@ -54,7 +54,7 @@ export function delExcelDataSelector(parameter) {
 }
 
 // 获取数据选择器对应的 excel 数据
-export function getExcelDataBySelector(parameter) {
+export function getExcelDataBySelector(parameter: unknown) {
   return axios({
     timeout: 500000,
     url: '/admin/file_manager/ExcelDataSelector/getExcelData',
@@ -64,7 +64,7 @@ export function getExcelDataBySelector(parameter) {
 }
 
 // 获取子表单表格相关数据
-export function getSubTableExcelData(parameter) {
+export function getSubTableExcelData(parameter: unknown) {
   return axios({
     timeout: 500000,
     url: '/admin/fileContentReading/getSubTableExcelData',
@@ -74,7 +74,7 @@ export function getSubTableExcelData(parameter) {
 }
 
 // 导出数据
-export function exportData(data) {
+export function exportData(data: unknown) {
   return axios({
     url: '/admin/file_manager/ExcelDataSelector/excelExport',
     method: 'post',
@@ -84,7 +84,7 @@ export function exportData(data) {
 }
 
 // 流程数据导出
-export function exportFlowData(data) {
+export function exportFlowData(data: unknown) {
   return axios({
     timeout: 500000,
     url: '/admin/workFlowInst/exportFlowData',
@@ -94,7 +94,7 @@ export function exportFlowData(data) {
 }
 
 // 流程数据个人导出
-export function exportFlowByData(data) {
+export function exportFlowByData(data: unknown) {
   return axios({
     timeout: 500000,
     url: '/admin/workFlowInst/exportFlowDataBy',
@@ -103,7 +103,7 @@ export function exportFlowByData(data) {
   });
 }
 
-export function getFileByFileName(data) {
+export function getFileByFileName(data: unknown) {
   return axios({
     url: '/admin/workFlowInst/getFileByFileName',
     method: 'post',
@@ -113,7 +113,7 @@ export function getFileByFileName(data) {
 }
 
 // 新增、修改 查询数据选择器配置
-export function addFileDataSelector(parameter) {
+export function addFileDataSelector(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorSettings/add',
     method: 'post',
@@ -122,7 +122,7 @@ export function addFileDataSelector(parameter) {
 }
 
 // 通过数据选择器ID 获取配置
-export function getFileDataByOrderId(parameter) {
+export function getFileDataByOrderId(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorSettings/getByOrderId',
     method: 'get',
@@ -131,7 +131,7 @@ export function getFileDataByOrderId(parameter) {
 }
 
 // 新增查询日志
-export function addFileDataSelectorLogs(parameter) {
+export function addFileDataSelectorLogs(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorLogs/add',
     method: 'post',
@@ -140,7 +140,7 @@ export function addFileDataSelectorLogs(parameter) {
 }
 
 // 根据数据选择器ID 查询个人日志
-export function getByUserLogs(parameter) {
+export function getByUserLogs(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorLogs/getByUser',
     method: 'get',
@@ -149,7 +149,7 @@ export function getByUserLogs(parameter) {
 }
 
 // 根据数据选择器ID 管理员查询日志
-export function getByAdminLogs(parameter) {
+export function getByAdminLogs(parameter: unknown) {
   return axios({
     url: '/admin/file_manager/haoFileDataSelectorLogs/getByAdmin',
     method: 'get',
@@ -158,7 +158,7 @@ export function getByAdminLogs(parameter) {
 }
 
 // 根据数据选择器ID 获取查询的条件
-export function getSeleteExcelTable(parameter) {
+export function getSeleteExcelTable(parameter: unknown) {
   return axios({
     timeout: 500000,
     url: '/admin/file_manager/ExcelDataSelector/getSeleteExcelTable',
@@ -168,7 +168,7 @@ export function getSeleteExcelTable(parameter) {
 }
 
 // 根据数据选择器ID 获取查询的条件
-export function getSeleteExcelData(parameter) {
+export function getSeleteExcelData(parameter: unknown) {
   return axios({
     timeout: 500000,
     url: '/admin/file_manager/ExcelDataSelector/getSeleteExcelData',

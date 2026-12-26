@@ -18,7 +18,7 @@ defineOptions({ name: 'TaskMiniLog' });
   <div class="taskmini-log">
     <NTimeline v-if="list.length > 0">
       <NTimelineItem v-for="(item, index) in list" :key="index" :content="item.memo" :time="item.createDate">
-        <template #avatar>
+        <template #icon>
           <NAvatar :size="24" :src="item.userId ? `/api/user/avatar/${item.userId}` : undefined" />
         </template>
         <div class="log-item">

@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ComponentType } from '../types/schema';
-import { ATTR_SECTIONS, resolveSections, sectionsForSelection } from './attributeRegistry';
+import { ATTR_SECTIONS, type AttrSectionMeta, resolveSections, sectionsForSelection } from './attributeRegistry';
 
 /** 按注册表 order 排序后的 id 序列（正确的默认展示顺序） */
 const ORDERED = ATTR_SECTIONS.slice()
@@ -76,7 +76,7 @@ describe('sectionsForSelection 能力驱动', () => {
 });
 
 describe('types 硬性限制（resolveSections 注入迷你注册表）', () => {
-  const mini = [
+  const mini: AttrSectionMeta[] = [
     { id: 'inspector', title: 'x', capabilities: [], order: 1, tier: 'common' },
     // 仅 polygon/star 命中 types 限制；能力要求为 parametric
     {
@@ -87,7 +87,7 @@ describe('types 硬性限制（resolveSections 注入迷你注册表）', () => 
       order: 2,
       tier: 'specific'
     }
-  ] as const;
+  ];
 
   it('能力命中且类型命中才出现', () => {
     expect(resolveSections(mini, ['polygon'])).toEqual(['inspector', 'specific']);

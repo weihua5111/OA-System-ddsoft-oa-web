@@ -22,8 +22,11 @@ const TABS: QueryTab[] = [
   { id: 'b', name: '查询 2', content: 'select 2' }
 ];
 
-function mountTabs(overrides: Partial<{ tabs: QueryTab[]; modelValue: string }> = {}) {
-  return mount(QueryTabs, { props: { tabs: TABS, modelValue: 'a', ...overrides } });
+function mountTabs(
+  overrides: Partial<{ tabs: QueryTab[]; modelValue: string }> & { attachTo?: HTMLElement } = {}
+) {
+  const { attachTo, ...props } = overrides;
+  return mount(QueryTabs, { props: { tabs: TABS, modelValue: 'a', ...props }, attachTo });
 }
 
 describe('QueryTabs —— 多标签查询窗口', () => {

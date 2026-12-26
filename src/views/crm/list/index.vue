@@ -128,7 +128,9 @@ const salesInfoExpanded = ref(false);
 
 // 表单弹窗
 const formVisible = ref(false);
-const formData = ref<Partial<CrmCustomer>>({});
+// 本页来源下拉使用中文历史演示值，source 在表单态放宽为 string，提交时再收敛为 CrmCustomer
+type CustomerFormData = Omit<Partial<CrmCustomer>, 'source'> & { source?: string };
+const formData = ref<CustomerFormData>({});
 const isEdit = ref(false);
 const formLoading = ref(false);
 
@@ -505,7 +507,7 @@ function handleFollowupSubmit(formData: FollowupRecordFormData) {
   const newFollowup = {
     id: `f_${Date.now()}`,
     customerId: currentCustomer.value?.id || '',
-    customerName: currentCustomer.value?.name || '',
+    customerName: currentCustomer.value?.customerName || '',
     followTime: formData.followTime
       ? new Date(formData.followTime).toLocaleString(getLocale(), {
           year: 'numeric',
@@ -1738,7 +1740,7 @@ function handleEdit(row: CrmCustomer) {
 async function handleSave() {
   formLoading.value = true;
   try {
-    await saveCustomer(formData.value);
+    await saveCustomer(formData.value as Partial<CrmCustomer>);
     message.success(isEdit.value ? '修改成功' : '新建成功');
     formVisible.value = false;
     loadData();
@@ -1918,7 +1920,7 @@ onMounted(() => {
           <div class="w-full flex items-center justify-between pr-8">
             <span>客户详情</span>
             <div class="flex items-center gap-2">
-              <NButton quaternary circle @click="handleEdit">
+              <NButton quaternary circle @click="currentCustomer && handleEdit(currentCustomer)">
                 <template #icon>
                   <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                 </template>
@@ -3031,7 +3033,11 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="16">
           <NGridItem>
             <NFormItem label="预计金额">
-              <NInput v-model:value="opportunityFormData.amount" placeholder="单位：元" />
+              <NInput
+                :value="opportunityFormData.amount as any"
+                @update:value="(v: string) => (opportunityFormData.amount = v as any)"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
@@ -3055,7 +3061,12 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计关闭日期">
-              <NDatePicker v-model:value="opportunityFormData.closeDate" type="date" style="width: 100%" />
+              <NDatePicker
+                v-model:formatted-value="opportunityFormData.closeDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3085,7 +3096,11 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="合同金额">
-              <NInput v-model:value="contractFormData.amount" placeholder="单位：元" />
+              <NInput
+                :value="contractFormData.amount as any"
+                @update:value="(v: string) => (contractFormData.amount = v as any)"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3095,12 +3110,22 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="16">
           <NGridItem>
             <NFormItem label="签订日期">
-              <NDatePicker v-model:value="contractFormData.signedDate" type="date" style="width: 100%" />
+              <NDatePicker
+                v-model:formatted-value="contractFormData.signedDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="到期日期">
-              <NDatePicker v-model:value="contractFormData.expireDate" type="date" style="width: 100%" />
+              <NDatePicker
+                v-model:formatted-value="contractFormData.expireDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3122,12 +3147,21 @@ onMounted(() => {
         <NGrid :cols="2" :x-gap="16">
           <NGridItem>
             <NFormItem label="订单金额">
-              <NInput v-model:value="orderFormData.amount" placeholder="单位：元" />
+              <NInput
+                :value="orderFormData.amount as any"
+                @update:value="(v: string) => (orderFormData.amount = v as any)"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计交付日期">
-              <NDatePicker v-model:value="orderFormData.deliveryDate" type="date" style="width: 100%" />
+              <NDatePicker
+                v-model:formatted-value="orderFormData.deliveryDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3162,7 +3196,12 @@ onMounted(() => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="截止日期">
-              <NDatePicker v-model:value="taskFormData.deadline" type="date" style="width: 100%" />
+              <NDatePicker
+                v-model:formatted-value="taskFormData.deadline"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3211,7 +3250,6 @@ onMounted(() => {
             action="/api/crm/service/upload"
             :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
             accept="*"
-            list-type="button"
           >
             <NButton size="small">
               <template #icon>
@@ -3254,7 +3292,11 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计金额">
-              <NInput v-model:value="leadFormData.estimatedAmount" placeholder="单位：元" />
+              <NInput
+                :value="leadFormData.estimatedAmount as any"
+                @update:value="(v: string) => (leadFormData.estimatedAmount = v as any)"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3311,7 +3353,11 @@ onMounted(() => {
           </NGridItem>
           <NGridItem class="col-span-2">
             <NFormItem label="单价">
-              <NInput v-model:value="productFormData.price" placeholder="单位：元" />
+              <NInput
+                :value="productFormData.price as any"
+                @update:value="(v: string) => (productFormData.price = v as any)"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3418,17 +3464,30 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计到货">
-              <NDatePicker v-model:value="purchaseFormData.expectedDate" type="date" style="width: 100%" />
+              <NDatePicker
+                v-model:formatted-value="purchaseFormData.expectedDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="数量">
-              <NInput v-model:value="purchaseFormData.quantity" placeholder="数量" />
+              <NInput
+                :value="purchaseFormData.quantity as any"
+                @update:value="(v: string) => (purchaseFormData.quantity = v as any)"
+                placeholder="数量"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="单价">
-              <NInput v-model:value="purchaseFormData.unitPrice" placeholder="单价" />
+              <NInput
+                :value="purchaseFormData.unitPrice as any"
+                @update:value="(v: string) => (purchaseFormData.unitPrice = v as any)"
+                placeholder="单价"
+              />
             </NFormItem>
           </NGridItem>
         </NGrid>
@@ -3446,7 +3505,7 @@ onMounted(() => {
       <NDrawerContent title="记录跟进" closable @close="followupFormVisible = false">
         <FollowupRecordForm
           :customer-id="currentCustomer?.id"
-          :customer-name="currentCustomer?.name"
+          :customer-name="currentCustomer?.customerName"
           @submit="handleFollowupSubmit"
           @cancel="followupFormVisible = false"
         />

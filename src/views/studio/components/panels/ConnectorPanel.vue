@@ -12,6 +12,7 @@ import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/rou
 import { readConnectorLabel } from '../../core/specific/read';
 import { PEN_STROKE_PRESETS, readSmoothing } from '../../core/whiteboard/attrs';
 import { setConnToolRoute } from '../../core/connector/toolRoute';
+import type { ComponentSchema } from '../../types/schema';
 
 defineOptions({ name: 'StudioConnectorPanel' });
 
@@ -25,9 +26,9 @@ const document = useDocumentStore();
 const selection = useSelectionStore();
 
 /** 用 componentById 按选中 id 取值，避免扫全表。20260923-chenweihua */
-function selectedOfType(type: 'connector' | 'pen') {
+function selectedOfType(type: 'connector' | 'pen'): ComponentSchema[] {
   const map = document.componentById;
-  const out = [];
+  const out: ComponentSchema[] = [];
   for (const id of selection.selectedIds) {
     const n = map.get(id);
     if (n?.type === type) out.push(n);
@@ -42,7 +43,7 @@ const firstPen = computed(() => pens.value[0] ?? null);
 const visible = computed(() => firstConnector.value !== null || firstPen.value !== null);
 const title = computed(() => (firstPen.value && !firstConnector.value ? '画笔' : '连线'));
 
-function sameProp(nodes, read, key) {
+function sameProp<T>(nodes: ComponentSchema[], read: (value: unknown) => T, key: string): boolean {
   if (nodes.length <= 1) return true;
   const first = read(nodes[0]?.props?.[key]);
   for (let i = 1; i < nodes.length; i += 1) {
@@ -51,7 +52,7 @@ function sameProp(nodes, read, key) {
   return true;
 }
 
-function sameStrokeWidth(nodes) {
+function sameStrokeWidth(nodes: ComponentSchema[]) {
   if (nodes.length <= 1) return true;
   const first = nodes[0]?.style?.stroke?.width ?? 2;
   for (let i = 1; i < nodes.length; i += 1) {
@@ -68,24 +69,25 @@ const labelMixed = computed(() => !sameProp(connectors.value, readConnectorLabel
 const strokeWidth = computed(() => firstPen.value?.style?.stroke?.width ?? 2);
 const strokeMixed = computed(() => !sameStrokeWidth(pens.value));
 const smoothing = computed(() => readSmoothing(firstPen.value?.props?.smoothing));
-const smoothingMixed = computed(() => !sameProp(pens.value, v => readSmoothing(v), 'smoothing'));
+const smoothingMixed = computed(() => !sameProp(pens.value, (v: unknown) => readSmoothing(v), 'smoothing'));
 
-function setRoute(next) {
+function setRoute(next: ConnectorRouteKind) {
   const ids = connectors.value.map(n => n.id);
   if (!ids.length || (!kindMixed.value && kind.value === next)) return;
   document.setNodeProps(ids, { route: next });
   setConnToolRoute(next);
 }
 
-function onLabel(event) {
+function onLabel(event: Event) {
   const ids = connectors.value.map(n => n.id);
   if (!ids.length) return;
-  const next = readConnectorLabel(event.target.value);
+  const target = event.target as HTMLInputElement | null;
+  const next = readConnectorLabel(target?.value ?? '');
   if (!labelMixed.value && next === label.value) return;
   document.setNodeProps(ids, { label: next });
 }
 
-function setStrokeWidth(width) {
+function setStrokeWidth(width: number) {
   const list = pens.value;
   if (!list.length) return;
   const w = Math.min(40, Math.max(1, width));
@@ -99,10 +101,11 @@ function setStrokeWidth(width) {
   // 真正的持久化一直是上面这行 setNodeStyle/setNodeProps，故一并移除。
 }
 
-function onSmoothing(event) {
+function onSmoothing(event: Event) {
   const ids = pens.value.map(n => n.id);
   if (!ids.length) return;
-  const next = readSmoothing(Number(event.target.value) / 100);
+  const target = event.target as HTMLInputElement | null;
+  const next = readSmoothing(Number(target?.value ?? 0) / 100);
   if (!smoothingMixed.value && next === smoothing.value) return;
   document.setNodeProps(ids, { smoothing: next });
 }
@@ -167,7 +170,7 @@ function onSmoothing(event) {
             max="40"
             :value="strokeMixed ? '' : strokeWidth"
             :placeholder="strokeMixed ? '混合' : ''"
-            @change="setStrokeWidth(Number($event.target.value) || 2)"
+            @change="setStrokeWidth(Number(($event.target as HTMLInputElement | null)?.value) || 2)"
           />
         </div>
       </div>

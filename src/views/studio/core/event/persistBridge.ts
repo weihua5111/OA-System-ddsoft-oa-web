@@ -85,6 +85,16 @@ export function recordToVariable(row: StudioVariableRecord): VariableDef {
   };
 }
 
+/**
+ * 兼容历史/外部导入的嵌套节点 JSON：规范模型为 parentId 扁平结构，
+ * children 仅可能出现在反序列化的旧内容里，故在本文件内做本地扩展。
+ */
+type ComponentSchemaTreeNode = ComponentSchema & { children?: ComponentSchemaTreeNode[] };
+
+function asTreeNode(node: ComponentSchema): ComponentSchemaTreeNode {
+  return node as ComponentSchemaTreeNode;
+}
+
 /** 收集页内全部事件（页面级 + 各节点） */
 export function collectPageEvents(page: StudioPage): {
   pageEvents: StudioEvent[];
@@ -97,7 +107,8 @@ export function collectPageEvents(page: StudioPage): {
       if (node.events?.length) {
         nodeEvents.push({ nodeId: node.id, events: [...node.events] });
       }
-      if (node.children?.length) walk(node.children);
+      const children = asTreeNode(node).children;
+      if (children?.length) walk(children);
     }
   };
   walk(page.components);
@@ -122,7 +133,8 @@ export function applyEventRecordsToPage(page: StudioPage, rows: StudioEventRecor
       const list = byNode.get(node.id);
       if (list?.length) node.events = list;
       else delete node.events;
-      if (node.children?.length) walk(node.children);
+      const children = asTreeNode(node).children;
+      if (children?.length) walk(children);
     }
   };
   walk(page.components);
@@ -142,7 +154,8 @@ export function remapEventIds(page: StudioPage, mapping: Map<string, string>): v
   const walk = (nodes: ComponentSchema[]) => {
     for (const node of nodes) {
       if (node.events) node.events = remapList(node.events)!;
-      if (node.children?.length) walk(node.children);
+      const children = asTreeNode(node).children;
+      if (children?.length) walk(children);
     }
   };
   walk(page.components);

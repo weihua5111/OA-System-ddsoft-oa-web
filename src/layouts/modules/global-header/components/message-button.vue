@@ -13,6 +13,7 @@ import { storeToRefs } from 'pinia';
 import { type NoticeItem, useNoticeStore } from '@/store/modules/notice';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { safeOpenUrl } from '@/utils/safeUrl';
+import { $t } from '@/locales';
 import { openImChatPage } from '@/views/_business/im/im/composables/useImWebSocket';
 
 defineOptions({

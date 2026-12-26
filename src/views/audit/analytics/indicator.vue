@@ -147,6 +147,18 @@ async function submit(): Promise<void> {
     toastError('请填写指标名称');
     return;
   }
+  if (!f.caliber.trim()) {
+    toastError('请填写指标口径说明');
+    return;
+  }
+  if (!f.formula.trim()) {
+    toastError('请填写计算公式');
+    return;
+  }
+  if (!f.source.trim()) {
+    toastError('请填写数据来源');
+    return;
+  }
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
@@ -165,11 +177,81 @@ async function submit(): Promise<void> {
   }
 }
 
+const toggleId = ref('');
+
 async function toggle(item: AuditIndicator): Promise<void> {
+  toggleId.value = item.id;
   try {
     await analyticsCoreApi.indicator.toggle(item.id);
-    toastOk(item.status === 'ENABLED' ? '已停用' : '已启用');
+    toastOk(item.status === 'ENABLED' ? `指标「${item.name}」已停用` : `指标「${item.name}」已启用`);
     await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    toggleId.value = '';
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前筛选条件下的全部指标（最多 500 条）为 CSV */
+async function exportIndicators(): Promise<void> {
+  try {
+    const page = await analyticsCoreApi.indicator.page({
+      keyword: query.keyword.trim() || undefined,
+      domain: query.domain || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的指标');
+      return;
+    }
+    const header = [
+      '指标编号',
+      '指标名称',
+      '业务域',
+      '口径说明',
+      '计算公式',
+      '数据来源',
+      '参考阈值',
+      '状态',
+      '关联模型数'
+    ];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...page.rows.map(r =>
+        [
+          r.code,
+          r.name,
+          INDICATOR_DOMAIN_MAP[r.domain],
+          r.caliber,
+          r.formula,
+          r.source,
+          r.threshold,
+          INDICATOR_STATUS_MAP[r.status],
+          r.modelCount
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `审计指标库-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${page.rows.length} 条指标`);
   } catch (e) {
     toastError(e);
   }
@@ -236,8 +318,15 @@ const columns = [
           { onPositiveClick: () => toggle(r) },
           {
             trigger: () =>
-              h(NButton, { text: true, type: r.status === 'ENABLED' ? 'warning' : 'success', size: 'tiny' }, () =>
-                r.status === 'ENABLED' ? '停用' : '启用'
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: r.status === 'ENABLED' ? 'warning' : 'success',
+                  size: 'tiny',
+                  loading: toggleId.value === r.id
+                },
+                () => (r.status === 'ENABLED' ? '停用' : '启用')
               ),
             default: () => `确认${r.status === 'ENABLED' ? '停用' : '启用'}指标「${r.name}」？`
           }
@@ -288,7 +377,11 @@ const columns = [
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-    <PanelCard title="指标清单" extra="指标口径与公式详情见抽屉，关联预警指标字典可跳转">
+    <PanelCard title="指标清单">
+      <template #extra>
+        <span class="pc-note">口径 / 公式详情见抽屉，可跳转预警指标字典</span>
+        <NButton size="tiny" type="primary" ghost :loading="loading" @click="exportIndicators">导出 CSV</NButton>
+      </template>
       <NSpin :show="loading">
         <NDataTable
           class="dt"
@@ -331,16 +424,31 @@ const columns = [
             <NSelect v-model:value="modal.form.domain" size="small" :options="INDICATOR_DOMAIN_OPTIONS" />
           </div>
           <div class="f-row">
-            <label>数据来源</label>
-            <NInput v-model:value="modal.form.source" size="small" />
+            <label>
+              数据来源
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.source" size="small" placeholder="如 总账凭证 / 合同台账" />
           </div>
           <div class="f-row span2">
-            <label>口径说明</label>
+            <label>
+              口径说明
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.caliber" type="textarea" size="small" :rows="3" />
           </div>
           <div class="f-row span2">
-            <label>计算公式</label>
-            <NInput v-model:value="modal.form.formula" type="textarea" size="small" :rows="2" />
+            <label>
+              计算公式
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="modal.form.formula"
+              type="textarea"
+              size="small"
+              :rows="2"
+              placeholder="如 应付账款余额 / 采购总额 × 100%"
+            />
           </div>
           <div class="f-row span2">
             <label>参考阈值</label>
@@ -411,6 +519,11 @@ const columns = [
 }
 .f-keyword {
   width: 240px;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .f-select {
   width: 140px;

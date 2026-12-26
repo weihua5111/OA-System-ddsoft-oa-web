@@ -24,6 +24,15 @@ const emit = defineEmits<{
   (e: 'download', message: Message): void;
 }>();
 
+/** 视频消息在标准 Message 之外可能携带的媒体扩展字段（后端/归一化层下发） */
+type VideoMessageData = Message & {
+  thumbnailUrl?: string;
+  thumbUrl?: string;
+  videoSize?: string | number;
+  duration?: number | string;
+};
+const videoMsg = computed(() => props.message as VideoMessageData);
+
 // 视频预览状态
 
 /** 视频预览弹窗显示状态 */
@@ -43,7 +52,7 @@ const loadError = ref(false);
 
 /** 缩略图 URL */
 const thumbnailUrl = computed(() => {
-  const thumb = props.message.thumbnailUrl || props.message.thumbUrl;
+  const thumb = videoMsg.value.thumbnailUrl || videoMsg.value.thumbUrl;
   return thumb ? resolveImStaticUrl(String(thumb)) : '';
 });
 
@@ -60,7 +69,7 @@ const videoUrl = computed(() => {
 
 /** 视频时长（格式化） */
 const durationFormatted = computed(() => {
-  const duration = props.message.duration || 0;
+  const duration = Number(videoMsg.value.duration) || 0;
   const seconds = Math.floor(duration);
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
@@ -69,7 +78,7 @@ const durationFormatted = computed(() => {
 
 /** 文件大小（格式化） */
 const fileSizeFormatted = computed(() => {
-  const size = props.message.fileSize || props.message.videoSize || 0;
+  const size = props.message.fileSize || videoMsg.value.videoSize || 0;
   const units = ['B', 'KB', 'MB', 'GB'];
   let unitIndex = 0;
   let fileSize = Number(size);

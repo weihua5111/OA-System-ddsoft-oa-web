@@ -143,12 +143,14 @@ function pct(v: number | null | undefined): string {
         placeholder="被审计单位"
         :options="orgOptions"
         style="width: 200px"
-        @update:value="load"
       />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading && !kpi">
       <div v-if="kpi" class="dash">
@@ -544,6 +546,10 @@ function pct(v: number | null | undefined): string {
   color: var(--pv-muted);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

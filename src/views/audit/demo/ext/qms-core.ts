@@ -908,7 +908,8 @@ function seedReviews(): QmsCqmReview[] {
 
 function seedIaq(): QmsIaqAssessment[] {
   const base: Array<
-    [string, string, string, number, IaqGrade, IaqStatus, [number, number, number, number], string, string]
+    // 20261226：元组类型漏了 score(number) 一列，导致数据列整体错位 4×N 条 TS2322；仅补类型声明，运行时不变
+    [string, string, string, number, number, IaqGrade, IaqStatus, [number, number, number, number], string]
   > = [
     [
       '本部综合审计',
@@ -1505,7 +1506,7 @@ export function iaqComplete(id: string, dimensions: IaqDimension, conclusion: st
   const avg = Math.round((dimensions.scheme + dimensions.workpaper + dimensions.report + dimensions.tracking) / 4);
   a.dimensions = { ...dimensions };
   a.score = avg;
-  let grade = 'C';
+  let grade: IaqGrade = 'C';
   if (avg >= 90) grade = 'A';
   else if (avg >= 80) grade = 'B';
   a.grade = grade;

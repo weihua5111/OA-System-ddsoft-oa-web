@@ -70,7 +70,7 @@ watch(
     <NCard size="small">
       <template #header>
         <NSpace justify="space-between" align="center">
-          <NText strong>会签规则 {{ index + 1 }}</NText>
+          <NText strong>会签规则 {{ (index ?? 0) + 1 }}</NText>
           <NButton size="small" type="error" ghost @click="emit('delete')">删除</NButton>
         </NSpace>
       </template>

@@ -87,7 +87,13 @@ const mockContractDetail = {
     status: 'executing',
     statusName: '执行中',
     content: '双方就软件开发事宜达成如下协议...',
-    files: [{ id: 'file-001', fileName: '合同扫描件.pdf', filePath: '/uploads/contract-001.pdf' }],
+    files: [
+      {
+        id: 'file-001',
+        fileName: '合同扫描件.pdf',
+        filePath: '/uploads/contract-001.pdf'
+      }
+    ],
     projectId: 'project-001',
     projectName: 'OA系统开发',
     parentContractId: null,
@@ -369,8 +375,18 @@ describe('Contract 合同管理 API 测试', () => {
           code: 200,
           data: [
             { status: 'draft', statusName: '草稿', count: 5, amount: 300000 },
-            { status: 'executing', statusName: '执行中', count: 30, amount: 3000000 },
-            { status: 'completed', statusName: '已完成', count: 15, amount: 1500000 }
+            {
+              status: 'executing',
+              statusName: '执行中',
+              count: 30,
+              amount: 3000000
+            },
+            {
+              status: 'completed',
+              statusName: '已完成',
+              count: 15,
+              amount: 1500000
+            }
           ]
         };
         mock.onGet('/api/oa/contract/statistics/status').reply(200, statusStats);
@@ -378,7 +394,9 @@ describe('Contract 合同管理 API 测试', () => {
         const response = await axios.get('/api/oa/contract/statistics/status');
 
         expect(response.data.data).toHaveLength(3);
-        expect(response.data.data.find(d => d.status === 'executing')?.count).toBe(30);
+        expect(response.data.data.find((d: { status: string; count: number }) => d.status === 'executing')?.count).toBe(
+          30
+        );
       });
     });
 
@@ -449,7 +467,13 @@ describe('Contract 合同管理 API 测试', () => {
                 planAmount: 200000,
                 planDate: '2024-06-01'
               },
-              { id: 'rem-002', contractNo: 'HT-2024-002', planName: '尾款', planAmount: 50000, planDate: '2024-08-31' }
+              {
+                id: 'rem-002',
+                contractNo: 'HT-2024-002',
+                planName: '尾款',
+                planAmount: 50000,
+                planDate: '2024-08-31'
+              }
             ],
             total: 2
           }

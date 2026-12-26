@@ -3,7 +3,7 @@
 // 专家列表（领域 / 可用状态 + 关键词筛选分页）；详情抽屉含履历、擅长方向与评价；邀请专家弹窗；可用 / 暂停切换。
 // 数据出口：talentCoreApi.expert。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { talentCoreApi } from '../api/talent-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -185,8 +185,19 @@ const columns = [
     render: (e: Expert) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(e) }, () => '详情'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => toggle(e) }, () =>
-          e.available === 'AVAILABLE' ? '暂停' : '恢复'
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => toggle(e) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                e.available === 'AVAILABLE' ? '暂停' : '恢复'
+              ),
+            default: () =>
+              e.available === 'AVAILABLE'
+                ? `确认暂停专家「${e.name}」的邀约？暂停后不出现在可邀约名单。`
+                : `确认恢复专家「${e.name}」的可邀约状态？`
+          }
         )
       ])
   }

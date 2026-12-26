@@ -628,7 +628,7 @@ loadCustomerDetail();
 
             <!-- 最近跟进 -->
             <NCard title="最近跟进" :bordered="false" style="margin-top: 16px">
-              <template #extra>
+              <template #header-extra>
                 <NButton text type="primary" size="tiny">查看全部</NButton>
               </template>
               <div class="recent-followups">

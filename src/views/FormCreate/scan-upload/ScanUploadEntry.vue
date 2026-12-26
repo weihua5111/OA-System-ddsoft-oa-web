@@ -57,10 +57,15 @@ const isLocalhost = computed(() => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(win
 
 const scanUrl = computed(() => (session.value ? buildScanUploadUrl(baseUrl.value, session.value.token) : ''));
 
+// 第三方包 beautify-qrcode 自带类型仅声明了 (data) 一个形参，
+// 运行时 rendererRect(qrcode, options = {}) 支持第二参数（见其 src/renderer/rendererBase），
+// 这里在调用边界补全可选参数类型，运行时传参保持不变。
+const renderQrRect = rendererRect as (data: unknown, options?: Record<string, unknown>) => string;
+
 const qrcodeUrl = computed(() => {
   if (!scanUrl.value) return '';
   try {
-    const svg = rendererRect(
+    const svg = renderQrRect(
       encodeData({ text: scanUrl.value, width: 220, height: 220, correctLevel: 1, isSpace: false }),
       { otherColor: '#000000', posColor: '#000000' }
     );

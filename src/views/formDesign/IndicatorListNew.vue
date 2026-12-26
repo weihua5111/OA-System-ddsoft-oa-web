@@ -34,7 +34,7 @@ import {
   NTreeSelect,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, Dropdown, PaginationProps } from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { getTargetTreeData } from '@/service/api/formDesign/formGroup';
 import {
   getFormDataReportList,
@@ -129,7 +129,7 @@ const showModalFlag = ref(false);
 const columnData = ref<DataTableColumns<any>>([]);
 
 // 树形数据转换
-const treeCascader = computed(() => {
+const treeCascader = computed<any[]>(() => {
   function getPair(p: any) {
     return {
       key: String(p.key),
@@ -220,16 +220,16 @@ function getTreeData() {
     });
 }
 
-// 展开事件
-function onExpand(expandedKeys: string[]) {
-  expandedKeys.value = expandedKeys;
+// 展开事件（参数名避开同名 ref，避免遮蔽）
+function onExpand(keys: string[]) {
+  expandedKeys.value = keys;
   autoExpandParent.value = false;
 }
 
 // 选中节点
-function onSelect(selectedKeys: string[]) {
-  queryParam.formGroupId = selectedKeys[0] || '';
-  selectedKeys.value = selectedKeys;
+function onSelect(keys: string[]) {
+  queryParam.formGroupId = keys[0] || '';
+  selectedKeys.value = keys;
   getTableList();
 }
 

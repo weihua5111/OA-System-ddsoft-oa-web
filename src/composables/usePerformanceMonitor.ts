@@ -72,6 +72,24 @@ interface PerformanceEntryData {
   [key: string]: unknown;
 }
 
+/**
+ * LCP 条目（当前 TS DOM lib 未内置 PerformanceLargestContentfulPaint，
+ * 这里仅声明本文件实际读取的字段）
+ */
+type LargestContentfulPaintEntry = PerformanceEntry & {
+  startTime: number;
+  renderTime?: number;
+  loadTime?: number;
+  size?: number;
+  element?: Element;
+};
+
+/** CLS layout-shift 条目（当前 TS DOM lib 未内置 PerformanceLayoutShift） */
+type LayoutShiftEntry = PerformanceEntry & {
+  hadRecentInput: boolean;
+  value: number;
+};
+
 /** usePerformanceMonitor 配置项 */
 export interface UsePerformanceMonitorOptions {
   /** 指标评级阈值 */
@@ -117,7 +135,8 @@ function getRating(
   thresholds: PerformanceThresholds
 ): PerformanceRating {
   const config = thresholds[name];
-  if (!config || name === 'longTask') {
+  // longTask 阈值结构为 { threshold }，其余指标为 { good, needsImprovement }
+  if (!config || !('good' in config)) {
     return value > thresholds.longTask.threshold ? 'poor' : 'good';
   }
 
@@ -134,12 +153,17 @@ function generateId(): string {
 
 /** 获取 PerformanceEntry 数据 */
 function getEntryData(entries: PerformanceEntry[]): PerformanceEntryData[] {
+  // 断言时剔除与显式字段同名的键，避免 TS2783（spread 覆盖显式属性）；
+  // 运行时对象字面量顺序与原先完全一致（spread 仍在最后）。
   return entries.map(entry => ({
     name: entry.name,
     entryType: entry.entryType,
     startTime: entry.startTime,
     duration: entry.duration,
-    ...(entry as PerformanceEntry & Record<string, unknown>)
+    ...(entry as unknown as Omit<
+      PerformanceEntry & Record<string, unknown>,
+      'name' | 'entryType' | 'startTime' | 'duration'
+    >)
   }));
 }
 
@@ -159,7 +183,9 @@ function getEntryData(entries: PerformanceEntry[]): PerformanceEntryData[] {
  * ```
  */
 export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}) {
-  const { thresholds = DEFAULT_THRESHOLDS, endpoint, enableLongTask = true, debug = false, onReport } = options;
+  const { endpoint, enableLongTask = true, debug = false, onReport } = options;
+  // 与原解构默认值等价：未传 thresholds 时使用默认配置；传入时按原样使用（不做深合并，保持运行时语义）。
+  const thresholds = (options.thresholds ?? DEFAULT_THRESHOLDS) as PerformanceThresholds;
 
   /** 已收集的指标 */
   const metrics = ref<ReportPayload[]>([]);
@@ -210,7 +236,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
     });
 
     try {
-      observer.observe({ type: type as PerformanceObserverObserveOptions['type'], buffered: true });
+      observer.observe({ type: type as PerformanceObserverInit['type'], buffered: true });
       observers.push(observer);
     } catch {
       console.warn(`[RUM] Failed to observe ${type}`);
@@ -263,7 +289,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
    */
   function monitorLCP(): void {
     observePerformanceEntry('largest-contentful-paint', entries => {
-      const lastEntry = entries[entries.length - 1] as PerformanceLargestContentfulPaint;
+      const lastEntry = entries[entries.length - 1] as LargestContentfulPaintEntry;
       if (lastEntry) {
         const rating = getRating('lcp', lastEntry.startTime, thresholds);
         sendToAnalytics({
@@ -287,7 +313,7 @@ export function usePerformanceMonitor(options: UsePerformanceMonitorOptions = {}
 
     observePerformanceEntry('layout-shift', entries => {
       entries.forEach(entry => {
-        const layoutShift = entry as PerformanceLayoutShift;
+        const layoutShift = entry as LayoutShiftEntry;
         if (!layoutShift.hadRecentInput) {
           cumulativeLayoutShift += layoutShift.value;
           lastEntry = entry;

@@ -1,7 +1,7 @@
 /** * 导出预览组件 * @description 预览导出的数据，支持多种格式预览 */
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { NButton, NCard, NCode, NDataTable, NIcon, NModal, NSpace, NTabPane, NTabs, NTag, NText } from 'naive-ui';
+import { NButton, NCode, NDataTable, NIcon, NModal, NSpace, NTabPane, NTabs, NTag, NText, codeDark } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
 interface Props {
@@ -141,7 +141,7 @@ function handleConfirm() {
       </NTabPane>
 
       <NTabPane name="json" tab="JSON预览">
-        <NCode :code="jsonPreview" language="json" :word-wrap="true" theme="one-dark" />
+        <NCode :code="jsonPreview" language="json" :word-wrap="true" :theme="codeDark" />
       </NTabPane>
 
       <NTabPane name="raw" tab="原始数据">

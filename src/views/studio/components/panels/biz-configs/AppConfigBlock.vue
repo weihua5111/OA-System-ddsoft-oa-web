@@ -137,6 +137,10 @@ const openModeOptions = [
   { label: '当前窗口', value: 'current' },
   { label: '新浏览器窗口', value: 'new' }
 ];
+
+// 模板静态属性里直接写含 “//” 的 URL 占位文案会触发 Volar 模板虚拟代码生成缺陷，
+// 导致同一 v-for 内后续节点丢失作用域（TS2304）；改为脚本常量绑定，渲染值不变。
+const LINK_PLACEHOLDER = 'https://...';
 </script>
 
 <template>
@@ -262,7 +266,7 @@ const openModeOptions = [
             <NInput
               :value="app.link ?? ''"
               size="small"
-              placeholder="https://..."
+              :placeholder="LINK_PLACEHOLDER"
               @update:value="val => updateApp(i, 'link', val)"
             />
           </div>

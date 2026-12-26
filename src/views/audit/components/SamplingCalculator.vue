@@ -84,7 +84,11 @@ const resultNos = computed(() => props.result?.sampleNos || []);
     <div class="sc-grid">
       <div class="sc-field">
         <label>抽样方法</label>
-        <NSelect v-model:value="method" size="small" :options="SAMPLING_METHOD_OPTIONS" />
+        <NSelect
+          v-model:value="method"
+          size="small"
+          :options="SAMPLING_METHOD_OPTIONS as { label: string; value: string }[]"
+        />
       </div>
       <div class="sc-field">
         <label>总体条数</label>

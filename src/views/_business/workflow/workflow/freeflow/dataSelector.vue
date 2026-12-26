@@ -88,7 +88,8 @@ const columns = computed<DataTableColumns<any>>(() => [
         jpg: 'info',
         png: 'info'
       };
-      return h(NTag, { type: colorMap[ext] || 'default', size: 'small' }, () => ext.toUpperCase());
+      const tagType = (colorMap[ext] || 'default') as 'success' | 'error' | 'warning' | 'info' | 'default';
+      return h(NTag, { type: tagType, size: 'small' }, () => ext.toUpperCase());
     }
   },
   {
@@ -236,7 +237,7 @@ watch(
                 :class="currentModule === module.module ? 'bg-primary text-white' : 'hover:bg-gray-100'"
                 role="button"
                 tabindex="0"
-                @click="handleModuleSelect(module.module)"
+                @click="handleModuleSelect(module.module ?? '')"
                 @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                 @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
@@ -265,7 +266,7 @@ watch(
                 onClick: () => handleRowClick(row)
               })
             "
-            :row-class-name="() => (selectedRowKeys.includes(row?.id) ? 'selected-row' : '')"
+            :row-class-name="(row: any) => (selectedRowKeys.includes(row?.id) ? 'selected-row' : '')"
             :scroll-x="500"
             striped
           />

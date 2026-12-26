@@ -3,6 +3,13 @@
  */
 import type { EditorNodeConfig } from './types';
 
+/**
+ * 字段键：已知 EditorNodeConfig 键保留字面量提示；`string & {}` 允许 schema 先行声明、
+ * 但 types.ts 尚未补齐的扩展字段（如 approverPosts），避免在本文件用 as any 掩盖。
+ * 待 types.ts 补齐后可收窄回 keyof EditorNodeConfig。
+ */
+type SchemaConfigKey = keyof EditorNodeConfig | (string & {});
+
 export type SchemaFieldKind = 'text' | 'textarea' | 'number' | 'select' | 'switch' | 'json' | 'stringList';
 
 export type DynamicOptions = 'models' | 'tools' | 'kb' | 'workflows' | 'nodes' | 'skills';
@@ -13,7 +20,7 @@ export interface SchemaOption {
 }
 
 export interface SchemaField {
-  key: keyof EditorNodeConfig;
+  key: SchemaConfigKey;
   label: string;
   kind: SchemaFieldKind;
   placeholder?: string;
@@ -26,55 +33,55 @@ export interface SchemaField {
   step?: number;
   rows?: number;
   required?: boolean;
-  showWhen?: { key: keyof EditorNodeConfig; values: Array<string | number | boolean> };
-  showWhenEmpty?: { key: keyof EditorNodeConfig; empty: boolean };
+  showWhen?: { key: SchemaConfigKey; values: Array<string | number | boolean> };
+  showWhenEmpty?: { key: SchemaConfigKey; empty: boolean };
 }
 
 const opts = (...items: string[]): SchemaOption[] => items.map(value => ({ label: value || '全部', value }));
 const pairOpts = (...items: Array<[string, string]>): SchemaOption[] =>
   items.map(([label, value]) => ({ label, value }));
 
-const text = (key: keyof EditorNodeConfig, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
+const text = (key: SchemaConfigKey, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
   key,
   label,
   kind: 'text',
   ...extra
 });
-const area = (key: keyof EditorNodeConfig, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
+const area = (key: SchemaConfigKey, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
   key,
   label,
   kind: 'textarea',
   rows: 3,
   ...extra
 });
-const num = (key: keyof EditorNodeConfig, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
+const num = (key: SchemaConfigKey, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
   key,
   label,
   kind: 'number',
   ...extra
 });
-const sw = (key: keyof EditorNodeConfig, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
+const sw = (key: SchemaConfigKey, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
   key,
   label,
   kind: 'switch',
   ...extra
 });
 function sel(
-  key: keyof EditorNodeConfig,
+  key: SchemaConfigKey,
   label: string,
   ...rest: [SchemaOption[], Partial<SchemaField>?]
 ): SchemaField {
   const [options, extra = {}] = rest;
   return { key, label, kind: 'select', options, ...extra };
 }
-const json = (key: keyof EditorNodeConfig, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
+const json = (key: SchemaConfigKey, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
   key,
   label,
   kind: 'json',
   rows: 3,
   ...extra
 });
-const lines = (key: keyof EditorNodeConfig, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
+const lines = (key: SchemaConfigKey, label: string, extra: Partial<SchemaField> = {}): SchemaField => ({
   key,
   label,
   kind: 'stringList',
@@ -664,12 +671,15 @@ export function isCommonField(field: SchemaField): boolean {
 }
 
 export function isFieldVisible(field: SchemaField, config: EditorNodeConfig): boolean {
+  // SchemaConfigKey 含 (string & {}) 宽松键，EditorNodeConfig 无索引签名；
+  // 运行时 config 即键值对象，局部按 Record 读取，保持判定逻辑不变。
+  const configMap = config as unknown as Record<string, unknown>;
   if (field.showWhen) {
-    const value = config[field.showWhen.key];
+    const value = configMap[field.showWhen.key];
     if (!field.showWhen.values.includes(value as string | number | boolean)) return false;
   }
   if (field.showWhenEmpty) {
-    const value = config[field.showWhenEmpty.key];
+    const value = configMap[field.showWhenEmpty.key];
     const isEmpty = value === '' || value === null || value === undefined;
     if (isEmpty !== field.showWhenEmpty.empty) return false;
   }

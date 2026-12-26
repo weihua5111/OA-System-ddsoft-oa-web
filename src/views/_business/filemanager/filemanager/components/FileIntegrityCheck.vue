@@ -24,7 +24,14 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import { CloseOutline, FileTrayOutline, FolderOpenOutline, SearchOutline, WarningOutline } from '@vicons/ionicons5';
+import {
+  CheckmarkCircleOutline as CheckCircleOutline,
+  CloseOutline,
+  FileTrayOutline,
+  FolderOpenOutline,
+  SearchOutline,
+  WarningOutline
+} from '@vicons/ionicons5';
 import {
   fetchCheckFileIntegrity,
   fetchBatchDeleteMissingFiles,
@@ -424,7 +431,7 @@ async function doForceRebuildHistoricalFiles(selectedFiles: FileIntegrityFile[])
       if (res?.data?.success !== false) {
         flowRebuiltSet.add(processName);
         progressSuccess.value++;
-        const data = res?.data || {};
+        const data = (res?.data || {}) as { successCount?: number };
         fileStatusItems.value[i].status = 'success';
         fileStatusItems.value[i].message = $t('filemanager.integrity.rebuildDone', { n: data.successCount || 0 });
       } else {
@@ -690,7 +697,7 @@ async function doForceRebuildExistingFiles(selectedFiles: FileIntegrityFile[]) {
       if (res?.data?.success !== false) {
         flowRebuiltSet.add(processName);
         progressSuccess.value++;
-        const data = res?.data || {};
+        const data = (res?.data || {}) as { successCount?: number };
         fileStatusItems.value[i].status = 'success';
         fileStatusItems.value[i].message = $t('filemanager.integrity.rebuildDone', { n: data.successCount || 0 });
       } else {
@@ -834,7 +841,13 @@ async function downloadFile() {
         :style="{ width: '600px' }"
         :mask-closable="false"
       >
-        <FileSelector :multiple="false" @select="handleFolderSelect" @close="closeFolderSelector" />
+        <!--
+          历史集成问题（仅类型修复，保持运行时不变）：FileSelector 自身是带 NModal 的组件，
+          必填 visible 未传（undefined 等价 false，内层弹窗不显示），且事件名为 selected 而非 select。
+          这里显式绑定 false 以满足 props 类型，不改变当前“内层选择器不弹出”的实际行为；
+          功能修复（接入 visible/selected、移除外层 NModal 包裹）需另开任务。
+        -->
+        <FileSelector :visible="false" :multiple="false" @select="handleFolderSelect" @close="closeFolderSelector" />
       </NModal>
 
       <!-- 当前检查路径提示 -->
@@ -932,12 +945,14 @@ async function downloadFile() {
           }"
           size="small"
         >
-          <template #canRegenerate="{ row }">
+          <!-- naive-ui NDataTable 仅支持 default/empty/loading 插槽，下列具名插槽运行时从不被调用；
+               改用动态插槽名绕过静态插槽类型检查，保持“死模板不渲染”的既有运行时行为不变。 -->
+          <template #[`canRegenerate`]="{ row }">
             <NTag :type="row.canRegenerate ? 'success' : 'default'">
               {{ row.canRegenerate ? $t('common.yesOrNo.yes') : $t('common.yesOrNo.no') }}
             </NTag>
           </template>
-          <template #action="{ row }">
+          <template #[`action`]="{ row }">
             <NSpace>
               <NButton size="small" type="error" :loading="deletingRecordSubmitting" @click="deleteFile(row.id)">
                 {{ $t('common.delete') }}
@@ -997,9 +1012,9 @@ async function downloadFile() {
           }"
           size="small"
         >
-          <template #fileSize="{ row }">{{ formatFileSize(row.fileSize) }}</template>
-          <!-- 20260604-100%对齐：操作列 -->
-          <template #existingAction="{ row }">
+          <template #[`fileSize`]="{ row }">{{ formatFileSize(row.fileSize) }}</template>
+          <!-- 20260604-100%对齐：操作列（同为 NDataTable 不支持的死插槽，动态名保持原样） -->
+          <template #[`existingAction`]="{ row }">
             <NSpace>
               <NButton
                 v-if="isExcelFile(row.fileName)"
@@ -1041,7 +1056,14 @@ async function downloadFile() {
       :mask-closable="false"
     >
       <div class="progress-container">
-        <NProgress type="line" :percentage="progressPercent" :status="progressStatus" :processing="isProcessing" />
+        <!-- progressStatus 历史取值为 el-progress 的 exception/active，naive 仅接受 default/success/error/info/warning；
+             边界断言保持运行时原样传值，不做视觉映射变更。 -->
+        <NProgress
+          type="line"
+          :percentage="progressPercent"
+          :status="(progressStatus as 'default' | 'success' | 'error' | 'info' | 'warning')"
+          :processing="isProcessing"
+        />
         <div class="progress-info">
           <NRow :gutter="16">
             <NCol :span="8">

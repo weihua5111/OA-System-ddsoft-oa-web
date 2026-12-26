@@ -21,7 +21,7 @@ import { parseSpreadsheetFile } from '../spreadsheetParser';
  * <p>Node 18+ 从 {@code node:buffer} 导出的 File 才有这些方法，
  * 且构造参数与浏览器一致，所以生产代码不用为测试做任何妥协。</p>
  */
-function makeFile(parts: BlobPart[], name: string, type: string): File {
+function makeFile(parts: ConstructorParameters<typeof NodeFile>[0], name: string, type: string): File {
   return new NodeFile(parts, name, { type }) as unknown as File;
 }
 

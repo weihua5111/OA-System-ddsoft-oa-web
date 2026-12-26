@@ -94,10 +94,33 @@ declare namespace Api {
       otherPostDeptIds?: string;
       /** 兼任岗位公司部门名称 */
       otherPostDeptNames?: string;
+      /**
+       * 历史遗留别名字段（旧 Vuex 用户对象使用 name/username/nickname）。
+       * 现网主字段为 userName/nickName，这三个可选字段仅用于兼容只读兜底，
+       * 后端通常不返回，类型上保持可选以维持旧调用点运行时行为不变。
+       */
+      name?: string;
+      username?: string;
+      nickname?: string;
     };
 
     /** 用户信息别名：store/auth、service/user、login、migrate user 等 17+ 处引用 Api.System.User */
     type User = UserInfo;
+
+    /** 菜单类型：M 目录 / C 菜单 / F 按钮 */
+    type MenuType = 'M' | 'C' | 'F';
+
+    /** 菜单是否外链：0 是 / 1 否 / 2 iframe */
+    type IsMenuFrame = '0' | '1' | '2';
+
+    /** 菜单图标类型：1 iconify / 2 本地图标 */
+    type IconType = '1' | '2';
+
+    /** 菜单布局：0 默认布局 / 1 空白布局 */
+    type MenuLayout = '0' | '1';
+
+    /** 数据权限范围：1 全部 / 2 自定义 / 3 本部门 / 4 本部门及以下 / 5 仅本人 / 6 部门及以下或无人员 */
+    type DataScope = '1' | '2' | '3' | '4' | '5' | '6';
 
     /** 用户查询参数 */
     type UserSearchParams = {

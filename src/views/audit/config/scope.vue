@@ -92,7 +92,7 @@ function openPolicyModal(p: ScopePolicy): void {
   policyModal.show = true;
 }
 
-async function submitPolicy(): void {
+async function submitPolicy(): Promise<void> {
   if (!policyModal.form.name.trim()) {
     toastError('请填写策略名称');
     return;
@@ -124,7 +124,7 @@ function openExtend(a: ExternalAccount): void {
   extendModal.show = true;
 }
 
-async function submitExtend(): void {
+async function submitExtend(): Promise<void> {
   try {
     await cfgAccessApi.ext.extend(extendModal.id, extendModal.months);
     toastOk('账号已延期并恢复启用');

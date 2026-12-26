@@ -1,8 +1,9 @@
 import { request } from '@/service/request';
+import type { TenantList, TenantOperateParams, TenantPackageSyncParams, TenantSearchParams } from './types';
 
 /** 获取租户列表 */
-export function fetchGetTenantList(params?: Api.System.TenantSearchParams) {
-  return request<Api.System.TenantList>({
+export function fetchGetTenantList(params?: TenantSearchParams) {
+  return request<TenantList>({
     url: '/system/tenant/list',
     method: 'get',
     params
@@ -10,7 +11,7 @@ export function fetchGetTenantList(params?: Api.System.TenantSearchParams) {
 }
 
 /** 新增租户 */
-export function fetchCreateTenant(data: Api.System.TenantOperateParams) {
+export function fetchCreateTenant(data: TenantOperateParams) {
   return request<boolean>({
     url: '/system/tenant',
     method: 'post',
@@ -23,7 +24,7 @@ export function fetchCreateTenant(data: Api.System.TenantOperateParams) {
 }
 
 /** 修改租户 */
-export function fetchUpdateTenant(data: Api.System.TenantOperateParams) {
+export function fetchUpdateTenant(data: TenantOperateParams) {
   return request<boolean>({
     url: '/system/tenant',
     method: 'put',
@@ -48,7 +49,7 @@ export function fetchSyncTenantDict() {
 }
 
 /** 同步租户套餐 */
-export function fetchSyncTenantPackage(params: Api.System.TenantPackageSyncParams) {
+export function fetchSyncTenantPackage(params: TenantPackageSyncParams) {
   return request<boolean>({
     url: '/system/tenant/syncTenantPackage',
     method: 'get',

@@ -2,7 +2,7 @@
 // 20261114-chenweihua：经销商授权管理页（区域/产品线/有效期/额度四要素 + 续期审批 + 额度占用 + 越权拦截）。
 // 依赖：demo/authorization（数据与派生口径）、Pv* 壳组件。被依赖：路由 /partner/authorization。
 // 约束：临期/占用/越权判定一律取数据层函数，页面不实现规则；写操作只走数据层动作函数。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -88,7 +88,11 @@ const filteredAuths = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredAuths.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => filteredAuths.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 /** 一致性面板「定位到清单」：清筛选并按授权号搜索，保证目标行落在第一页 */
 function locate(authId: string): void {

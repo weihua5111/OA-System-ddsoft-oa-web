@@ -6,7 +6,13 @@
  * 举报工单仅保留去标识编号 W-2027-xxxx，源码与数据中不出现举报人姓名/联系方式。
  */
 import { reactive } from 'vue';
+import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+
+/** 演示态新增/流转留痕统一取真实当前时间（种子数据保持不变） */
+function nowText(): string {
+  return dayjs().format('YYYY-MM-DD HH:mm');
+}
 
 // ---------------- 枚举与类型 ----------------
 
@@ -136,6 +142,9 @@ export interface UnsignedUnit {
   dept: string;
   headcount: number;
   signed: number;
+  /** 催办留痕（演示态可选扩展，保留既有字段与 ID） */
+  urgeCount?: number;
+  lastUrgedAt?: string;
 }
 
 export interface Declaration {
@@ -211,6 +220,10 @@ export interface Thirdparty {
   ddStatus: '已完成' | '进行中' | '缺尽调';
   promiseSigned: boolean;
   missing: string[];
+  /** 准入审批留痕（演示态可选扩展，保留既有字段与 ID） */
+  approved?: boolean;
+  approvedAt?: string;
+  approvedBy?: string;
 }
 
 export interface Appraise {
@@ -607,7 +620,8 @@ function seedObligations(): void {
     }
   ];
 
-  const riskSeed: Array<[string, string, string, string, number, number, string, string, string]> = [
+  // 20261226：元组漏了责任人 owner 一列（r[9]），补齐类型声明；数据与运行时不变
+  const riskSeed: Array<[string, string, string, string, number, number, string, string, string, string]> = [
     [
       '贸易对手方命中制裁名单未及时筛查',
       'OB-02',
@@ -1771,7 +1785,7 @@ export function obligationSave(cmd: Partial<Obligation>): string {
   else
     cm2State.obligations.unshift({
       id,
-      name: cmd.name,
+      name: cmd.name!,
       source: cmd.source || '内部制度',
       regulator: cmd.regulator || '合规管理部',
       country: cmd.country || '中国',
@@ -1945,8 +1959,29 @@ export function declarationSubmit(cmd: {
     description: cmd.description.trim(),
     amount: Number(cmd.amount) || 0,
     status: '审核中',
-    submitAt: '2027-01-22'
+    submitAt: nowText()
   });
+}
+
+/** 承诺签署催办（演示态更新催办次数与时间并留痕） */
+export function unsignedUrge(id: string): UnsignedUnit {
+  const u = cm2State.unsigned.find(x => x.id === id);
+  if (!u) throw new Error('签署单位不存在');
+  u.urgeCount = (u.urgeCount || 0) + 1;
+  u.lastUrgedAt = nowText();
+  return u;
+}
+
+/** 第三方准入审批：缺项未补齐时阻断，通过后写入审批留痕 */
+export function thirdpartyApprove(id: string, approver = '合规管理员'): Thirdparty {
+  const t = cm2State.thirdparties.find(x => x.id === id);
+  if (!t) throw new Error('第三方不存在');
+  if (t.missing.length) throw new Error(`准入阻断：${t.name} 缺少 ${t.missing.join('、')}`);
+  if (!t.promiseSigned) throw new Error(`准入阻断：${t.name} 尚未签署承诺函`);
+  t.approved = true;
+  t.approvedAt = nowText();
+  t.approvedBy = approver;
+  return t;
 }
 
 // ---------------- 运行 ----------------

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W15-05（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W16-05 合规手册与制度库（制度层级、归口部门、版本、生效状态、适用范围与章节目录）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
@@ -28,7 +29,7 @@ const rows = ref<ComplianceManual[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, effective: 0, revising: 0, repealed: 0 });
 
-const query = reactive<ManualQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<ManualQuery & { keyword: string; pageNum: number; pageSize: number }>({
   level: undefined,
   status: undefined,
   keyword: '',
@@ -133,7 +134,7 @@ async function submit(): Promise<void> {
   }
   modal.saving = true;
   try {
-    await complianceOpsApi.manual.create(modal.form);
+    await complianceOpsApi.manual.create({ ...modal.form, chapters: [] });
     toastOk('制度已新增');
     modal.show = false;
     await Promise.all([load(), loadStats()]);
@@ -218,7 +219,16 @@ const columns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
       ];
       if (r.status !== 'REPEALED') {
-        ops.push(h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => revise(r) }, () => '发起修订'));
+        ops.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => revise(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '发起修订'),
+              default: () => `确认对制度「${r.name}」发起修订？将生成新版本并保留原版本记录。`
+            }
+          )
+        );
         ops.push(
           h(
             NPopconfirm,
@@ -296,6 +306,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="制度清单">
         <NDataTable
@@ -417,6 +428,13 @@ const columns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

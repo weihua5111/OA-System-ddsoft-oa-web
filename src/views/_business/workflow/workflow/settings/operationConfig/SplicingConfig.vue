@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NButton, NCard, useMessage } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import SplicingItem from './components/SplicingItem.vue';
 
 const props = defineProps<{
@@ -170,10 +170,10 @@ watch(
         :total="splicingSet?.length || 0"
         :step-list="stepList"
         :all-flow-node-data="allFlowNodeData"
-        @update:item="newItem => updateSplicingItem(index, newItem)"
-        @delete="deleteSplicing"
+        @update:item="(newItem: SplicingItemConfig) => updateSplicingItem(index, newItem)"
+        @delete="deleteSplicing(index)"
         @add-field="addSplicingField(index)"
-        @delete-field="fieldIndex => deleteSplicingField(index, fieldIndex)"
+        @delete-field="(fieldIndex: number) => deleteSplicingField(index, fieldIndex)"
       />
 
       <!-- 添加按钮 -->

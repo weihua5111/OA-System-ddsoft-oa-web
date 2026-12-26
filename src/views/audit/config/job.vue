@@ -16,6 +16,7 @@ const rows = ref<ScheduledJob[]>([]);
 const total = ref(0);
 const logJob = ref<ScheduledJob | null>(null);
 const logs = ref<JobLog[]>([]);
+const logsLoading = ref(false);
 
 const query = reactive({ status: null as string | null, keyword: '', pageNum: 1, pageSize: 8 });
 
@@ -81,10 +82,14 @@ async function trigger(j: ScheduledJob): Promise<void> {
 
 async function openLogs(j: ScheduledJob): Promise<void> {
   logJob.value = j;
+  logs.value = [];
+  logsLoading.value = true;
   try {
     logs.value = await cfgOpsApi.job.logs(j.id);
   } catch (e) {
     toastError(e);
+  } finally {
+    logsLoading.value = false;
   }
 }
 
@@ -204,19 +209,21 @@ const columns = [
 
     <NDrawer :show="logJob !== null" :width="600" placement="right" @update:show="logJob = null">
       <NDrawerContent v-if="logJob" :title="`执行日志 · ${logJob.name}`" closable>
-        <div class="log-list">
-          <div v-for="l in logs" :key="l.id" class="log-row">
-            <div class="log-head">
-              <NTag size="tiny" :bordered="false" :type="l.result === '成功' ? 'success' : 'error'">
-                {{ l.result }}
-              </NTag>
-              <span class="mono">{{ l.startedAt }}</span>
-              <span class="log-dur">{{ l.duration }}</span>
+        <NSpin :show="logsLoading">
+          <div class="log-list">
+            <div v-for="l in logs" :key="l.id" class="log-row">
+              <div class="log-head">
+                <NTag size="tiny" :bordered="false" :type="l.result === '成功' ? 'success' : 'error'">
+                  {{ l.result }}
+                </NTag>
+                <span class="mono">{{ l.startedAt }}</span>
+                <span class="log-dur">{{ l.duration }}</span>
+              </div>
+              <p class="log-msg">{{ l.message }}</p>
             </div>
-            <p class="log-msg">{{ l.message }}</p>
+            <div v-if="!logs.length && !logsLoading"><NEmpty description="暂无执行日志" size="small" /></div>
           </div>
-          <div v-if="!logs.length"><NEmpty description="暂无执行日志" size="small" /></div>
-        </div>
+        </NSpin>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>

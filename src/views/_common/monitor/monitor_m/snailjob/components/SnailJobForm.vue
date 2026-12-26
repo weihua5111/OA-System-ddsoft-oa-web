@@ -94,8 +94,8 @@ async function loadDetail() {
   if (!props.jobId) return;
   loading.value = true;
   try {
-    const data = await fetchSnailJobDetail(props.jobId);
-    formData.value = { ...data };
+    const { data: detail } = await fetchSnailJobDetail(props.jobId);
+    if (detail) formData.value = { ...detail };
   } catch {
     message.error('加载任务详情失败');
   } finally {

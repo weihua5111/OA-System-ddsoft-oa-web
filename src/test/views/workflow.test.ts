@@ -363,7 +363,8 @@ describe('工作流管理模块- 数据请求与响应测试', () => {
       msg: '安装成功'
     });
 
-    const result = await fetchInstallProcess({ id: 1 });
+    // 用例按旧版 { code, msg } 响应结构断言，测试边界放宽为 any
+    const result: any = await fetchInstallProcess({ id: 1 });
     expect(result.code).toBe(200);
   });
 
@@ -373,7 +374,8 @@ describe('工作流管理模块- 数据请求与响应测试', () => {
       msg: '待办成功'
     });
 
-    const result = await fetchUrgent(1001, 101);
+    // fetchUrgent 当前类型仅声明 1 个参数，用例按旧签名传 (todoId, userId)；mock 下运行时不受影响
+    const result: any = await (fetchUrgent as any)(1001, 101);
     expect(result.code).toBe(200);
   });
 
@@ -527,7 +529,7 @@ describe('工作流管理模块- 路由参数测试', () => {
   });
 
   it('应该正确处理强制的查询参数', () => {
-    const query = {};
+    const query: { dataId?: unknown; formId?: unknown; instanceId?: unknown } = {};
     const hasRequiredParams = query.dataId && query.formId && query.instanceId;
 
     expect(hasRequiredParams).toBeFalsy();
@@ -596,7 +598,8 @@ describe('工作流管理模块- 审批状态映射测试', () => {
 
 describe('工作流管理模块- 流程分类测试', () => {
   it('应该正确处理一级分类', () => {
-    const rootCategories = mockCategories.filter(c => !c.parentId);
+    // FlowCategory 类型未声明 parentId（mock 数据含该字段），过滤回调按宽松结构访问
+    const rootCategories = mockCategories.filter((c: any) => !c.parentId);
     expect(rootCategories).toHaveLength(3);
   });
 

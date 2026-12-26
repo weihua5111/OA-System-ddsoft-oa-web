@@ -21,6 +21,7 @@ import {
   NTag,
   NText
 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import {
   BarChartOutline,
   CallOutline,

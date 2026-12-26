@@ -58,8 +58,15 @@ defineOptions({ name: 'BasicsSettings' });
 const homeLogoList = ref<HomeLogoItem[]>([]);
 // 导航配置项
 const navigationItemList = ref<NavigationItem[]>([]);
+/**
+ * 历史 watermarkShowContent 后端为 JSON 字符串，模板 NCheckboxGroup 却按数组双向绑定；
+ * 本地放宽该字段为 any 以通过模板类型检查，不改变运行时取值与提交序列化逻辑。
+ */
+type BasicsSystemConfig = Omit<SystemConfig, 'watermarkShowContent'> & {
+  watermarkShowContent?: any;
+};
 // 系统配置
-const systemConfig = ref<SystemConfig>({});
+const systemConfig = ref<BasicsSystemConfig>({});
 // 菜单类型列表
 const menuTypeList = ref<MenuType[]>([]);
 const selectedDefaultMenuId = ref<string | number>('');
@@ -194,17 +201,20 @@ async function loadAllData() {
     ]);
 
     if (configRes.status === 'fulfilled' && configRes.value.data) {
-      systemConfig.value = configRes.value.data;
-      if (configRes.value.data.homeLogoList) {
-        homeLogoList.value = configRes.value.data.homeLogoList;
+      // API 泛型为 defs.flowengine.SystemConfig（嵌套列表字段为宽松 {}），边界收敛到本页本地类型
+      const configData = configRes.value.data as unknown as SystemConfig;
+      systemConfig.value = configData;
+      if (configData.homeLogoList) {
+        homeLogoList.value = configData.homeLogoList;
       }
-      if (configRes.value.data.navigationItemList) {
-        navigationItemList.value = configRes.value.data.navigationItemList;
+      if (configData.navigationItemList) {
+        navigationItemList.value = configData.navigationItemList;
       }
     }
 
     if (menuTypeRes.status === 'fulfilled' && menuTypeRes.value.data) {
-      menuTypeList.value = menuTypeRes.value.data;
+      // 菜单类型接口声明为 Record<string, unknown>[]，按本页 MenuType 结构收敛
+      menuTypeList.value = menuTypeRes.value.data as unknown as MenuType[];
       const defaultMenu = menuTypeList.value.find(m => m.choose === '1');
       if (defaultMenu) {
         selectedDefaultMenuId.value = defaultMenu.id;

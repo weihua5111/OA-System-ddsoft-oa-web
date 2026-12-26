@@ -66,6 +66,8 @@ const importModal = reactive({
   show: false,
   result: null as { id: string; name: string; caseCount: number; eventCount: number; importedAt: string } | null
 });
+const importing = ref(false);
+const flaggingId = ref('');
 
 async function loadLogs(): Promise<void> {
   logs.value = await quantAnalyticsApi.mining.logs();
@@ -124,23 +126,30 @@ function resetQuery(): void {
 }
 
 async function importLog(): Promise<void> {
+  importing.value = true;
   try {
     const res = await quantAnalyticsApi.mining.importLog();
     importModal.result = res;
     importModal.show = true;
     await loadLogs();
+    toastOk(`事件日志「${res.name}」导入完成，已纳入流程发现`);
   } catch (e) {
     toastError(e);
+  } finally {
+    importing.value = false;
   }
 }
 
 async function flagToIssue(d: MiningDeviation): Promise<void> {
+  flaggingId.value = d.id;
   try {
     await quantAnalyticsApi.mining.flagToIssue(d.id);
-    toastOk('已转为疑点，进入疑点台账复核');
+    toastOk(`偏差 ${d.caseId} 已转为疑点，进入疑点台账复核`);
     await loadDeviations();
   } catch (e) {
     toastError(e);
+  } finally {
+    flaggingId.value = '';
   }
 }
 
@@ -164,19 +173,47 @@ const logColumns = [
     key: 'name',
     minWidth: 180,
     render: (l: MiningLog) =>
-      h('div', { class: 'cell-stack' }, [h('div', { class: 'cell-main' }, l.name), h('div', { class: 'cell-sub' }, l.id)])
+      h('div', { class: 'cell-stack' }, [
+        h('div', { class: 'cell-main' }, l.name),
+        h('div', { class: 'cell-sub' }, l.id)
+      ])
   },
   { title: '数据来源', key: 'source', minWidth: 140 },
-  { title: '案例数', key: 'caseCount', width: 90, render: (l: MiningLog) => h('span', { class: 'num' }, String(l.caseCount)) },
-  { title: '事件数', key: 'eventCount', width: 90, render: (l: MiningLog) => h('span', { class: 'num' }, String(l.eventCount)) },
+  {
+    title: '案例数',
+    key: 'caseCount',
+    width: 90,
+    render: (l: MiningLog) => h('span', { class: 'num' }, String(l.caseCount))
+  },
+  {
+    title: '事件数',
+    key: 'eventCount',
+    width: 90,
+    render: (l: MiningLog) => h('span', { class: 'num' }, String(l.eventCount))
+  },
   { title: '责任人', key: 'owner', width: 110 },
-  { title: '导入时间', key: 'importedAt', width: 150, render: (l: MiningLog) => h('span', { class: 'num' }, l.importedAt) }
+  {
+    title: '导入时间',
+    key: 'importedAt',
+    width: 150,
+    render: (l: MiningLog) => h('span', { class: 'num' }, l.importedAt)
+  }
 ];
 
 const bottleneckColumns = [
-  { title: '排名', key: 'rank', width: 60, render: (b: MiningBottleneck) => h('span', { class: 'num' }, String(b.rank)) },
+  {
+    title: '排名',
+    key: 'rank',
+    width: 60,
+    render: (b: MiningBottleneck) => h('span', { class: 'num' }, String(b.rank))
+  },
   { title: '节点活动', key: 'activity', minWidth: 160 },
-  { title: '频次', key: 'freq', width: 80, render: (b: MiningBottleneck) => h('span', { class: 'num' }, String(b.freq)) },
+  {
+    title: '频次',
+    key: 'freq',
+    width: 80,
+    render: (b: MiningBottleneck) => h('span', { class: 'num' }, String(b.freq))
+  },
   {
     title: '平均耗时',
     key: 'avgDurationMin',
@@ -192,7 +229,12 @@ const bottleneckColumns = [
 ];
 
 const deviationColumns = [
-  { title: '案例编号', key: 'caseId', width: 130, render: (d: MiningDeviation) => h('span', { class: 'mono' }, d.caseId) },
+  {
+    title: '案例编号',
+    key: 'caseId',
+    width: 130,
+    render: (d: MiningDeviation) => h('span', { class: 'mono' }, d.caseId)
+  },
   { title: '偏差类型', key: 'deviationType', width: 120 },
   { title: '环节活动', key: 'activity', minWidth: 130 },
   {
@@ -207,16 +249,19 @@ const deviationColumns = [
     minWidth: 180,
     render: (d: MiningDeviation) => h('div', { class: 'ellipsis', title: d.description }, d.description)
   },
-  { title: '耗时(分)', key: 'durationMin', width: 90, render: (d: MiningDeviation) => h('span', { class: 'num' }, String(d.durationMin)) },
+  {
+    title: '耗时(分)',
+    key: 'durationMin',
+    width: 90,
+    render: (d: MiningDeviation) => h('span', { class: 'num' }, String(d.durationMin))
+  },
   {
     title: '状态',
     key: 'status',
     width: 100,
     render: (d: MiningDeviation) =>
-      h(
-        NTag,
-        { size: 'small', bordered: false, type: d.status === 'FLAGGED' ? 'success' : 'default' },
-        () => (d.status === 'FLAGGED' ? '已转疑点' : '待处理')
+      h(NTag, { size: 'small', bordered: false, type: d.status === 'FLAGGED' ? 'success' : 'default' }, () =>
+        d.status === 'FLAGGED' ? '已转疑点' : '待处理'
       )
   },
   {
@@ -229,7 +274,12 @@ const deviationColumns = [
             NPopconfirm,
             { onPositiveClick: () => flagToIssue(d) },
             {
-              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '转疑点'),
+              trigger: () =>
+                h(
+                  NButton,
+                  { text: true, type: 'primary', size: 'tiny', loading: flaggingId.value === d.id },
+                  () => '转疑点'
+                ),
               default: () => '确认将该偏差转为疑点并进入复核台账？'
             }
           )
@@ -272,7 +322,7 @@ const deviationColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
-      <NButton size="small" @click="importLog">导入事件日志</NButton>
+      <NButton size="small" :loading="importing" @click="importLog">导入事件日志</NButton>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 
@@ -413,7 +463,7 @@ const deviationColumns = [
       </PanelCard>
     </NSpin>
 
-    <NModal v-model:show="importModal.show" preset="card" title="事件日志导入结果" :style="{ width: '480px' }">
+    <NModal v-model:show="importModal.show" preset="card" title="事件日志导入结果" class="import-modal">
       <div v-if="importModal.result" class="import-result">
         <div class="ir-row">
           <span>日志编号</span>
@@ -435,7 +485,7 @@ const deviationColumns = [
           <span>导入时间</span>
           <b>{{ importModal.result.importedAt }}</b>
         </div>
-        <p class="ir-note">演示模拟导入：日志已纳入流程发现与一致性检测范围，可在上方概览中查看。</p>
+        <p class="ir-note">演示态内存导入：日志已纳入流程发现与一致性检测范围，可在上方概览中查看。</p>
       </div>
     </NModal>
   </AuditPage>
@@ -589,6 +639,10 @@ const deviationColumns = [
 .flow-meta {
   font-size: 11px;
   fill: var(--pv-muted);
+}
+.import-modal {
+  width: 480px;
+  max-width: calc(100vw - 32px);
 }
 .import-result {
   display: flex;

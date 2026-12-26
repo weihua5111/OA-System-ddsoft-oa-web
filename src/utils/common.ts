@@ -37,10 +37,10 @@ export function transformRecordToNumberOption<T extends Record<string, string>>(
  *
  * @param options
  */
-export function translateOptions(options: CommonType.Option<string, App.I18n.I18nKey>[]) {
+export function translateOptions(options: CommonType.Option<string, string>[]): CommonType.Option<string, string>[] {
   return options.map(option => ({
     ...option,
-    label: $t(option.label)
+    label: $t(option.label as App.I18n.I18nKey)
   }));
 }
 

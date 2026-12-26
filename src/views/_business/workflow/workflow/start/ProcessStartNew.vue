@@ -76,7 +76,7 @@ async function loadCategoryTree() {
     const res = await fetchCategoryDeployTree();
     categoryTree.value = res.data || [];
     // 默认展开第一层
-    expandedKeys.value = (res.data || []).map((c: FlowCategory) => c.id);
+    expandedKeys.value = (res.data || []).map((c: FlowCategory) => String(c.id));
   } catch {
     message.error($t('workflow.fail'));
   } finally {
@@ -97,7 +97,8 @@ async function loadData() {
       params.cateId = selectedCategoryId.value;
     }
     const res = await fetchLoadProcs(params);
-    flowList.value = res.data || [];
+    const payload = res.data as FlowDefinition[] | { list?: FlowDefinition[] } | null | undefined;
+    flowList.value = Array.isArray(payload) ? payload : (payload?.list ?? []);
   } catch {
     message.error($t('workflow.fail'));
   } finally {
@@ -106,8 +107,8 @@ async function loadData() {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] != null ? String(keys[0]) : null;
   loadData();
 }
 

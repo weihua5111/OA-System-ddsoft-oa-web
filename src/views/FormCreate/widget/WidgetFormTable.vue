@@ -66,7 +66,7 @@ function handleWidgetCloneTable(index: number) {
 }
 
 function handleWidgetTableAdd(evt: any, column: Record<string, any>) {
-  const newIndex = evt.newIndex;
+  let newIndex = evt.newIndex;
   const item = evt.item;
 
   if (newIndex == 1 && newIndex > column.children.column.length - 1) newIndex = 0;
@@ -146,7 +146,7 @@ function deepClone(obj: any) {
                 circle
                 plain
                 size="small"
-                @click.stop="handleWidgetTableDelete(column, tableIndex)"
+                @click.stop="handleWidgetTableDelete(column, Number(tableIndex))"
                 type="danger"
               >
                 <i class="iconfont icon-delete"></i>

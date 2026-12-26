@@ -287,7 +287,7 @@ onMounted(() => {
             :loading="loading"
             :pagination="{ pageSize: 20 }"
             :scroll-x="1200"
-            :row-key="(row: SpecialDTO) => row.id"
+            :row-key="(row: SpecialDTO) => row.id ?? ''"
           />
         </NTabPane>
         <NTabPane name="work" tab="办事专题">
@@ -297,7 +297,7 @@ onMounted(() => {
             :loading="loading"
             :pagination="{ pageSize: 20 }"
             :scroll-x="1200"
-            :row-key="(row: SpecialDTO) => row.id"
+            :row-key="(row: SpecialDTO) => row.id ?? ''"
           />
         </NTabPane>
         <NTabPane name="app" tab="系统专题">
@@ -307,7 +307,7 @@ onMounted(() => {
             :loading="loading"
             :pagination="{ pageSize: 20 }"
             :scroll-x="1200"
-            :row-key="(row: SpecialDTO) => row.id"
+            :row-key="(row: SpecialDTO) => row.id ?? ''"
           />
         </NTabPane>
       </NTabs>

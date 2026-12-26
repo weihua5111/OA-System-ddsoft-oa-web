@@ -13,6 +13,18 @@ import { imCloudSync } from '@/utils/im-cloud-sync';
 import { localStg } from '@/utils/storage';
 import type { Message } from '@/views/_business/im/im/types/im';
 
+/**
+ * 解密入参：基础 Message 之外，部分消息（历史 E2EE 载荷/服务端扩展字段）
+ * 会在顶层携带加密字段，这些字段在公共 Message 类型中未声明，这里以可选交叉
+ * 类型在本 composable 内补齐，不修改公共类型文件，也不改变运行时读取逻辑。
+ */
+type DecryptableMessage = Message & {
+  encryptedData?: string;
+  encryptionType?: string;
+  iv?: string;
+  senderPublicKey?: string;
+};
+
 /** IM 安全服务状态 */
 export interface ImSecurityState {
   /** 加密是否启用 */
@@ -70,7 +82,7 @@ export function useImSecurity() {
    * 初始化设备ID
    */
   function initDeviceId(): string {
-    let device = localStg.get<string>('im_device_id');
+    let device = localStg.get('im_device_id');
     if (!device) {
       device = `device_${Date.now()}_${Math.random().toString(36).substring(7)}`;
       localStg.set('im_device_id', device);
@@ -214,7 +226,7 @@ export function useImSecurity() {
   /**
    * 解密消息
    */
-  async function decryptMessage(message: Message): Promise<string> {
+  async function decryptMessage(message: DecryptableMessage): Promise<string> {
     if (!message.encryptedData && message.encryptionType !== 'E2EE') {
       return message.content;
     }

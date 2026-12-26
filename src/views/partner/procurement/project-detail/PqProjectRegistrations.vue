@@ -2,7 +2,7 @@
 // 20261115-mavis：项目详情「报名」页签（各标段报名与资格审核情况）。
 // 依赖：demo/procurement（报名/保证金/字典）。被依赖：project-detail/index.vue。
 // 约束：只读演示数据；状态与枚举一律经字典映射中文；审核结论为空时显示占位符。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { type DataTableColumns, NTag } from 'naive-ui';
 import {
   depositOf,
@@ -20,7 +20,11 @@ const props = defineProps<{ projectId: string }>();
 
 const registrations = computed(() => pdb.registrations.filter(r => r.projectId === props.projectId));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => registrations.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => registrations.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function day(value: string): string {
   return new Date(value).toLocaleDateString('zh-CN');
@@ -66,7 +70,8 @@ const columns: DataTableColumns<Registration> = [
     key: 'deposit',
     width: 140,
     render: r => {
-      const deposit = r.depositId ? depositOf(r.registrationId) : undefined;
+      // depositOf 按 Deposit.registrationId 关联，报名记录主键即 r.id（原 r.registrationId 不存在，运行时恒为 undefined）
+      const deposit = r.depositId ? depositOf(r.id) : undefined;
       if (!deposit) return '—';
       return `${depositStatusLabel[deposit.status]} ${deposit.amount} 万元`;
     }

@@ -6,10 +6,18 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NCard, NEmpty, NInput, NModal, NPopconfirm, NScrollbar, NSpace, useMessage } from 'naive-ui';
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
 import { extractList, isOk } from '@/utils/response';
-import { getCurrentUserId } from '../../utils/user-cache';
+import { getCurrentUserId } from '../utils/user-cache';
+
+// flat 响应失败时后端消息位于 error.response.data，兼容旧代码直接读 msg/message 的形态
+function getFlatErrorMessage(res: unknown, fallback: string): string {
+  const flat = res as FlatResponseData<unknown, unknown> | null | undefined;
+  const respData = flat?.error?.response?.data as { msg?: string; message?: string } | undefined;
+  return respData?.msg || respData?.message || flat?.error?.message || fallback;
+}
 
 interface Announcement {
   id: string;
@@ -78,7 +86,7 @@ async function handlePublish() {
       showPublish.value = false;
       await fetchList();
     } else {
-      message.error(res?.msg || res?.message || '发布失败');
+      message.error(getFlatErrorMessage(res, '发布失败'));
     }
   } finally {
     publishing.value = false;
@@ -96,7 +104,7 @@ async function handleDelete(id: string) {
       message.success('删除成功');
       await fetchList();
     } else {
-      message.error(res?.msg || res?.message || '删除失败');
+      message.error(getFlatErrorMessage(res, '删除失败'));
     }
   } catch {
     message.error('删除失败');

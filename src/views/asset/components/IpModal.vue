@@ -86,7 +86,7 @@ async function save(): Promise<void> {
     const row = db.ips.find(i => i.id === form.id);
     if (row) Object.assign(row, payload);
   } else {
-    db.ips.unshift({ id: `IP${Date.now()}`, ...payload, status: '空闲' });
+    db.ips.unshift({ id: `IP${Date.now()}`, ...payload, status: '空闲' } as unknown as (typeof db.ips)[number]);
   }
   emit('saved');
   showProxy.value = false;

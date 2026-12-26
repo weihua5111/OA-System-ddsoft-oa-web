@@ -3,7 +3,7 @@
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）。被依赖：/partner/procurement/notices。
 // 约束：状态推进只走 publishNotice；状态必须映射中文；颜色只用 --pv-*；单文件 ≤ 500 行；
 //       动作失败提示由数据层 fail() 统一推送，页面 catch 只兜异常不重复提示。
-import { computed, h, reactive, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref, watch } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { noticeTypeLabel, pdb, projectOf, publishNotice } from '../../demo/procurement';
@@ -79,7 +79,11 @@ watch(
   { deep: true }
 );
 // 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
-const { setTable } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function fmtTime(value?: string): string {
   if (!value) return '—';

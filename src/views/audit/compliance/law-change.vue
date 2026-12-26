@@ -1,7 +1,18 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W15-02 法规变更跟踪（倒计时、影响评估矩阵 7 维勾选 → 生成整改任务、闭环状态流转）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NCheckbox, NDataTable, NDrawer, NDrawerContent, NEmpty, NModal, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NModal,
+  NPopconfirm,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
@@ -77,6 +88,19 @@ async function advance(law: LawChange, status: LawStatus): Promise<void> {
   } catch (e) {
     toastError(e);
   }
+}
+
+/** 状态流转按钮统一包裹二次确认，避免误操作且保留操作反馈 */
+function advanceButton(opts: { law: LawChange; status: LawStatus; label: string; type: 'success' | 'warning' }) {
+  const { law, status, label, type } = opts;
+  return h(
+    NPopconfirm,
+    { onPositiveClick: () => advance(law, status) },
+    {
+      trigger: () => h(NButton, { text: true, type, size: 'tiny' }, () => label),
+      default: () => `确认将法规变更「${law.code}」流转为「${STATUS_MAP[status].label}」？`
+    }
+  );
 }
 
 // ---------------- 影响评估矩阵 ----------------
@@ -214,27 +238,13 @@ const columns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openTasks(l) }, () => '整改任务')
       ];
       if (l.status === 'TRACKING') {
-        ops.push(
-          h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => advance(l, 'ASSESSED') },
-            () => '标记已评估'
-          )
-        );
+        ops.push(advanceButton({ law: l, status: 'ASSESSED', label: '标记已评估', type: 'success' }));
       }
       if (l.status === 'ASSESSED') {
-        ops.push(
-          h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => advance(l, 'IN_REMEDIATION') },
-            () => '转入整改'
-          )
-        );
+        ops.push(advanceButton({ law: l, status: 'IN_REMEDIATION', label: '转入整改', type: 'warning' }));
       }
       if (l.status === 'IN_REMEDIATION') {
-        ops.push(
-          h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => advance(l, 'CLOSED') }, () => '闭环')
-        );
+        ops.push(advanceButton({ law: l, status: 'CLOSED', label: '闭环', type: 'success' }));
       }
       return h('div', { class: 'ops' }, ops);
     }
@@ -249,6 +259,7 @@ onMounted(load);
     title="法规变更跟踪"
     desc="监测法规发布与生效节点，按制度 / 流程 / 控制 / 合同 / 系统 / 岗位 / 培训七维开展影响评估，生成整改任务并跟踪闭环"
   >
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -349,6 +360,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

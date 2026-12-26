@@ -10,6 +10,7 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NModal,
   NPopconfirm,
   NSpin,
   NTabPane,
@@ -43,7 +44,7 @@ const statusTone = (s: string): 'green' | 'yellow' | 'red' | 'neutral' => {
   if (s === '退回') return 'red';
   return 'neutral';
 };
-const gradeTone = (g: string): 'green' | 'yellow' | 'red' | 'neutral' => {
+const gradeTone = (g: string): 'green' | 'yellow' | 'red' | 'neutral' | 'info' => {
   if (g === 'A') return 'green';
   if (g === 'B') return 'info';
   if (g === 'C') return 'yellow';
@@ -86,6 +87,10 @@ function openApprove(e: EvalRow): void {
 
 async function submitApprove(): Promise<void> {
   if (!approveDrawer.item) return;
+  if (!approveDrawer.meetingNo.trim()) {
+    toastError('请填写决策机构会议号，批准记录需可追溯');
+    return;
+  }
   try {
     await icsCoreApi.eval.approve(approveDrawer.item.id, approveDrawer.meetingNo);
     toastOk('决策机构已批准');
@@ -106,6 +111,10 @@ function openFile(e: EvalRow): void {
 
 async function submitFile(): Promise<void> {
   if (!fileDrawer.item) return;
+  if (!fileDrawer.fileNo.trim()) {
+    toastError('请填写备案回执号');
+    return;
+  }
   try {
     await icsCoreApi.eval.file(fileDrawer.item.id, fileDrawer.fileNo);
     toastOk('备案回执已登记');
@@ -127,7 +136,11 @@ async function importDefects(e: EvalRow): Promise<void> {
 
 // ---------------- 全覆盖矩阵 ----------------
 
-const years = [2025, 2026, 2027];
+/** 覆盖矩阵年度：当前年前后各一年，避免写死 */
+const years = computed(() => {
+  const y = new Date().getFullYear();
+  return [y - 1, y, y + 1];
+});
 const overdueCount = computed(() => coverage.value.filter(c => c.overdue).length);
 
 // ---------------- 约谈 ----------------
@@ -159,6 +172,72 @@ const interviewStatusMap: Record<Interview['status'], string> = {
   CLOSED: '已闭环'
 };
 
+// ---------------- 退回补正（前端状态流转 + 留痕） ----------------
+
+interface ActionLog {
+  at: string;
+  note: string;
+}
+const resubmitLogs = reactive<Record<string, ActionLog[]>>({});
+const resubmitModal = reactive({ show: false, item: null as EvalRow | null, note: '', saving: false });
+
+function openResubmit(e: EvalRow): void {
+  resubmitModal.item = e;
+  resubmitModal.note = '';
+  resubmitModal.show = true;
+}
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function submitResubmit(): Promise<void> {
+  const item = resubmitModal.item;
+  if (!item) return;
+  if (!resubmitModal.note.trim()) {
+    toastError('请填写补正说明，说明补充材料与重新报送内容');
+    return;
+  }
+  resubmitModal.saving = true;
+  try {
+    // 演示态：本地完成“退回 → 待批准”流转并记录轨迹（后端接口未提供补正重报端点）
+    item.status = '待批准';
+    item.fileReturn = '';
+    const log: ActionLog = { at: nowText(), note: resubmitModal.note.trim() };
+    (resubmitLogs[item.id] ||= []).push(log);
+    toastOk('补正材料已重新报送，状态流转为“待批准”，记录已留痕');
+    resubmitModal.show = false;
+  } finally {
+    resubmitModal.saving = false;
+  }
+}
+
+// ---------------- 约谈催办（前端留痕） ----------------
+
+const urgeLogs = reactive<Record<string, ActionLog[]>>({});
+const urgeModal = reactive({ show: false, item: null as Interview | null, note: '', saving: false });
+
+function openUrge(it: Interview): void {
+  urgeModal.item = it;
+  urgeModal.note = '';
+  urgeModal.show = true;
+}
+
+function submitUrge(): void {
+  const item = urgeModal.item;
+  if (!item) return;
+  if (!urgeModal.note.trim()) {
+    toastError('请填写催办意见');
+    return;
+  }
+  const log: ActionLog = { at: nowText(), note: urgeModal.note.trim() };
+  (urgeLogs[item.id] ||= []).push(log);
+  toastOk(`已向 ${item.objUnit} 发送催办提醒并记录留痕`);
+  urgeModal.show = false;
+}
+
 const selfColumns = [
   { title: '编号', key: 'code', width: 120, render: (r: EvalRow) => h('span', { class: 'mono' }, r.code) },
   { title: '单位', key: 'org', minWidth: 140 },
@@ -188,6 +267,9 @@ const selfColumns = [
           : null,
         r.fileNo ? h('div', {}, `备案回执：${r.fileNo} · ${r.fileAt}`) : null,
         r.fileReturn ? h('div', { class: 'return-reason' }, `退回原因：${r.fileReturn}`) : null,
+        (resubmitLogs[r.id] || []).slice(-1).map(log =>
+          h('div', { class: 'resubmit-log' }, `补正重报 ${log.at}：${log.note}`)
+        ),
         !r.decisionMeetingNo && !r.fileNo && !r.fileReturn ? h('div', {}, '待批准后报送备案') : null
       ])
   },
@@ -211,8 +293,8 @@ const selfColumns = [
         btns.push(
           h(
             NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => toastOk('退回补正后重新报送') },
-            () => '补正'
+            { text: true, type: 'warning', size: 'tiny', onClick: () => openResubmit(r) },
+            () => '补正重报'
           )
         );
       }
@@ -266,15 +348,15 @@ const extColumns = [
   }
 ];
 
-const coverageColumns = [
+const coverageColumns = computed(() => [
   { title: '子企业', key: 'subOrg', minWidth: 180 },
-  ...years.map(y => ({
+  ...years.value.map(y => ({
     title: `${y} 年度`,
     key: `year-${y}`,
     width: 160,
     align: 'center' as const,
     render: (r: CoverageRow) =>
-      r.years[y].covered
+      r.years[y]?.covered
         ? h('span', { class: 'cov-check' }, `✓ ${r.years[y].type}`)
         : h('span', { class: 'cov-empty' }, '—')
   })),
@@ -285,7 +367,7 @@ const coverageColumns = [
     render: (r: CoverageRow) =>
       r.overdue ? h(LightTag, { tone: 'red', text: '超期未覆盖' }) : h(LightTag, { tone: 'green', text: '已覆盖' })
   }
-];
+]);
 
 const appraiseColumns = [
   { title: '考核对象', key: 'objName', width: 140 },
@@ -471,9 +553,18 @@ const appraiseColumns = [
               <span>承诺：{{ it.promise || '待承诺' }}</span>
               <span>期限：{{ it.deadline }}</span>
             </div>
+            <div v-if="urgeLogs[it.id]?.length" class="iv-urge-log">
+              最近催办：{{ urgeLogs[it.id][urgeLogs[it.id].length - 1].at }} ·
+              {{ urgeLogs[it.id][urgeLogs[it.id].length - 1].note }}（共 {{ urgeLogs[it.id].length }} 次）
+            </div>
             <div class="iv-ops">
-              <NButton size="tiny" @click="toastOk('已发送催办提醒')">催办</NButton>
-              <NButton size="tiny" :disabled="it.status === 'CLOSED'" @click="closeInterview(it)">闭环</NButton>
+              <NButton size="tiny" :disabled="it.status === 'CLOSED'" @click="openUrge(it)">催办</NButton>
+              <NPopconfirm @positive-click="closeInterview(it)">
+                <template #trigger>
+                  <NButton size="tiny" :disabled="it.status === 'CLOSED'">闭环</NButton>
+                </template>
+                确认该约谈事项已完成整改并闭环？闭环后不可再催办。
+              </NPopconfirm>
               <NPopconfirm @positive-click="movePenalty(it)">
                 <template #trigger>
                   <NButton size="tiny" type="warning" :disabled="it.moveToPenalty">移交追责</NButton>
@@ -523,6 +614,59 @@ const appraiseColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 退回补正重报 -->
+    <NModal v-model:show="resubmitModal.show" preset="card" title="退回补正后重新报送" :style="{ width: '500px' }">
+      <div v-if="resubmitModal.item" class="modal-body">
+        <p class="modal-target">评价对象：{{ resubmitModal.item.org }}（{{ resubmitModal.item.code }}）</p>
+        <p v-if="resubmitModal.item.fileReturn" class="return-reason">退回原因：{{ resubmitModal.item.fileReturn }}</p>
+        <div class="form-block">
+          <label>
+            补正说明
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="resubmitModal.note"
+            type="textarea"
+            :rows="4"
+            size="small"
+            placeholder="请说明补充的材料、修改内容与重新报送安排"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="resubmitModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="resubmitModal.saving" @click="submitResubmit">确认重新报送</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 约谈催办 -->
+    <NModal v-model:show="urgeModal.show" preset="card" title="发送约谈催办" :style="{ width: '480px' }">
+      <div v-if="urgeModal.item" class="modal-body">
+        <p class="modal-target">{{ urgeModal.item.no }} · {{ urgeModal.item.objUnit }} · {{ urgeModal.item.objPerson }}</p>
+        <div class="form-block">
+          <label>
+            催办意见
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="urgeModal.note"
+            type="textarea"
+            :rows="4"
+            size="small"
+            placeholder="请填写催办要求与反馈时限，将记录到约谈跟踪轨迹"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="urgeModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" @click="submitUrge">确认发送</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -703,6 +847,35 @@ const appraiseColumns = [
   display: flex;
   gap: 8px;
   margin-top: 10px;
+}
+.iv-urge-log {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: var(--pv-radius);
+  background: var(--pv-fill);
+  font-size: 11px;
+  color: var(--pv-text-2);
+  line-height: 1.6;
+}
+.resubmit-log {
+  color: rgb(var(--info-color));
+  font-size: 11px;
+}
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-target {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.modal-body .return-reason {
+  margin: 0;
+  font-size: 12px;
+  color: rgb(var(--error-color));
 }
 .form-block {
   display: flex;

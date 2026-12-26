@@ -105,15 +105,21 @@ const previewImage = ref('');
 // 用户选择器
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const userSelectorData = ref<
-  Array<{ id?: number; userId?: number; name?: string; nickName?: string; userName?: string; photo?: string }>
+  Array<{ id?: string | number; userId?: string | number; name?: string; nickName?: string; userName?: string; photo?: string }>
 >([]);
 const currentSkinIndex = ref(0);
 
-// 部门选择器
+// 部门选择器（结构对齐 @/components/selector 的 DeptItem：id/key/name/title 必填）
+type LocalDeptItem = {
+  id: string | number;
+  key: string | number;
+  deptId?: string | number;
+  name: string;
+  deptName?: string;
+  title: string;
+};
 const deptSelectorVisible = ref(false);
-const deptSelectorData = ref<Array<{ id?: number; deptId?: number; name?: string; deptName?: string; title?: string }>>(
-  []
-);
+const deptSelectorData = ref<LocalDeptItem[]>([]);
 const currentDeptSkinIndex = ref(0);
 
 // 流程样式选项
@@ -237,12 +243,18 @@ function openUserSelector(index: number) {
     nickName: user.name,
     photo: user.photo
   }));
-  userSelectorRef.value?.show(userSelectorData.value);
+  userSelectorRef.value?.show(
+    userSelectorData.value.map(u => ({
+      id: u.id ?? u.userId ?? '',
+      name: u.name ?? u.nickName ?? u.userName ?? '',
+      photo: u.photo
+    }))
+  );
 }
 
 // 用户选择确认
 function handleUserSelected(
-  users: Array<{ id?: number; userId?: number; name?: string; nickName?: string; photo?: string }>
+  users: Array<{ id?: string | number; userId?: string | number; name?: string; nickName?: string; photo?: string }>
 ) {
   // 转换为组件需要的格式
   skinList.value[currentSkinIndex.value].useMemberList = users.map(user => ({
@@ -256,24 +268,32 @@ function handleUserSelected(
 function openDeptSelector(index: number) {
   currentDeptSkinIndex.value = index;
   // 将现有数据转换为 DeptSelectorModal 需要的格式
-  deptSelectorData.value = skinList.value[index].departmentList.map(dept => ({
-    id: dept.deptId || (dept.key ? Number(dept.key) : 0),
-    deptId: dept.deptId || (dept.key ? Number(dept.key) : 0),
-    name: dept.title || dept.name || dept.deptName || '',
-    title: dept.title || dept.name || dept.deptName || ''
-  }));
+  deptSelectorData.value = skinList.value[index].departmentList.map(dept => {
+    const deptId = dept.deptId || (dept.key ? Number(dept.key) : 0);
+    const title = dept.title || dept.name || dept.deptName || '';
+    return {
+      id: deptId,
+      key: deptId,
+      deptId,
+      name: title,
+      title
+    };
+  });
   deptSelectorVisible.value = true;
 }
 
 // 部门选择确认
-function onDeptConfirm(depts: Array<{ id?: number; deptId?: number; name?: string; title?: string }>) {
-  // 转换为组件需要的格式
-  skinList.value[currentDeptSkinIndex.value].departmentList = depts.map(dept => ({
-    deptId: dept.id || dept.deptId || 0,
-    key: dept.id || dept.deptId || 0,
-    title: dept.title || dept.name || '',
-    name: dept.title || dept.name || ''
-  }));
+function onDeptConfirm(depts: LocalDeptItem[]) {
+  // 转换为组件需要的格式（部门 id 目标模型为 number，选择器回传可能为字符串，统一数值化）
+  skinList.value[currentDeptSkinIndex.value].departmentList = depts.map(dept => {
+    const deptId = Number(dept.id || dept.deptId || 0);
+    return {
+      deptId,
+      key: deptId,
+      title: dept.title || dept.name || '',
+      name: dept.title || dept.name || ''
+    };
+  });
   deptSelectorVisible.value = false;
 }
 
@@ -438,7 +458,7 @@ function transformSkinList(cssSettinList: any[]): SkinItem[] {
 async function loadAllData() {
   loading.value = true;
   try {
-    const res = await setSystemApi.findData({});
+    const res = await setSystemApi.findData();
     if (res?.data) {
       const data = res.data;
 

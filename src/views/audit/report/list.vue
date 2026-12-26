@@ -1,9 +1,10 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-07（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：G2-审计报告列表。
 // 报告类型 / 状态 / 关键词筛选；分页；新建报告、详情抽屉；进入编辑器、发起审核。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -84,17 +85,25 @@ function reset(): void {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { title: '', type: '审计报告征求意见稿', orgName: '华南区域分公司', author: '当前用户' }
+  form: { title: '', type: '审计报告征求意见稿', orgName: '', author: '' }
 });
 
 function openCreate(): void {
-  modal.form = { title: '', type: '审计报告征求意见稿', orgName: '华南区域分公司', author: '当前用户' };
+  modal.form = { title: '', type: '审计报告征求意见稿', orgName: '', author: '' };
   modal.show = true;
 }
 
 async function submitCreate(): Promise<void> {
   if (!modal.form.title.trim()) {
     toastError('请填写报告标题');
+    return;
+  }
+  if (!modal.form.orgName.trim()) {
+    toastError('请填写被审计单位');
+    return;
+  }
+  if (!modal.form.author.trim()) {
+    toastError('请填写撰稿人');
     return;
   }
   modal.saving = true;
@@ -133,7 +142,7 @@ function goReview(row: AuditReport): void {
 async function submitReview(row: AuditReport): Promise<void> {
   try {
     await findingReportApi.report.submitReview(row.id);
-    toastOk('已提交内部审核');
+    toastOk('已提交内部审核，提交记录已留痕');
     await load();
   } catch (e) {
     toastError(e);
@@ -168,17 +177,16 @@ const columns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goEditor(row) }, () => '进入编辑器'),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'warning',
-            size: 'tiny',
-            disabled: row.status !== 'WRITING' && row.status !== 'DRAFT' && row.status !== 'INTERNAL_REVIEW',
-            onClick: () => submitReview(row)
-          },
-          () => '发起审核'
-        ),
+        row.status === 'WRITING' || row.status === 'DRAFT' || row.status === 'INTERNAL_REVIEW'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => submitReview(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '发起审核'),
+                default: () => '确认将该报告提交内部审核？提交后进入三级复核流程。'
+              }
+            )
+          : null,
         h(
           NButton,
           {
@@ -267,20 +275,20 @@ const columns = [
       <NDrawerContent title="新建审计报告" closable>
         <div class="form-grid">
           <div class="f-row span2">
-            <label>报告标题</label>
-            <NInput v-model:value="modal.form.title" size="small" maxlength="120" />
+            <label>报告标题<i>*</i></label>
+            <NInput v-model:value="modal.form.title" size="small" maxlength="120" placeholder="请输入报告标题" />
           </div>
           <div class="f-row">
             <label>报告类型</label>
             <NSelect v-model:value="modal.form.type" size="small" :options="typeOptions" />
           </div>
           <div class="f-row">
-            <label>被审计单位</label>
-            <NInput v-model:value="modal.form.orgName" size="small" />
+            <label>被审计单位<i>*</i></label>
+            <NInput v-model:value="modal.form.orgName" size="small" placeholder="如：华南区域分公司" />
           </div>
           <div class="f-row">
-            <label>撰稿人</label>
-            <NInput v-model:value="modal.form.author" size="small" />
+            <label>撰稿人<i>*</i></label>
+            <NInput v-model:value="modal.form.author" size="small" placeholder="请输入撰稿人姓名" />
           </div>
         </div>
         <template #footer>
@@ -325,7 +333,14 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="goEditor(detail.item)">进入编辑器</NButton>
-            <NButton size="small" type="primary" @click="goReview(detail.item)">发起复核</NButton>
+            <NButton
+              size="small"
+              type="primary"
+              :disabled="detail.item.status !== 'INTERNAL_REVIEW' && detail.item.status !== 'CONSULTATION'"
+              @click="goReview(detail.item)"
+            >
+              发起复核
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -439,6 +454,11 @@ const columns = [
 }
 .f-row label {
   color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
 }
 .m-foot {
   display: flex;

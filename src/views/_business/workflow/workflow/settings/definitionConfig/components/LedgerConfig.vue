@@ -12,7 +12,7 @@
  * 6. 支持流程属性和表单字段两种数据来源
  */
 import { computed, reactive, ref, watch } from 'vue';
-import { useDialog, useMessage } from 'naive-ui';
+import { type SelectFilter, useDialog, useMessage } from 'naive-ui';
 import { AddCircle, CloseCircle, LinkOutline, PersonOutline } from '@vicons/ionicons5';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
@@ -79,7 +79,12 @@ const viewAllUsers = ref<any[]>([]);
 const exportAllUsers = ref<any[]>([]);
 
 /** 列配置列表 - 默认有一个空列 */
-const columns = reactive([createEmptyColumn()]);
+const columns = reactive<LedgerColumn[]>([createEmptyColumn()]);
+
+/** 步骤下拉选项（props.stepList 运行时为松散数组，按模板实际读取的 label/key 收窄） */
+const stepOptions = computed(() =>
+  (props.stepList as Array<{ label?: string; key?: string }>).map(s => ({ label: s.label, value: s.key }))
+);
 
 /** 流程属性列表（固定选项）- 【对齐旧tr: 第273-286行】 */
 const flowProperties = [
@@ -169,14 +174,33 @@ watch(
 /**
  * 下拉搜索过滤 - 【对齐旧tr: 第331-334行】
  */
-function filterOption(input, option) {
-  return option.label.toLowerCase().includes(input.toLowerCase());
+const filterOption: SelectFilter = (input, option) => {
+  // naive 的 label 允许为渲染函数/VNode/undefined，本页选项均为字符串，统一归一化为文本
+  const label = typeof option.label === 'string' ? option.label : '';
+  return label.toLowerCase().includes(input.toLowerCase());
+};
+
+/** 列配置项（历史数据字段较松散，保留索引签名） */
+interface LedgerColumn {
+  columnName: string;
+  dataSource: string;
+  propertyKey: string;
+  sourceStepId: string;
+  sourceFormKey: string;
+  sourceFormId: string;
+  sourceFormVersion: number;
+  sourceFieldId: string;
+  searchable: boolean;
+  sortOrder: number;
+  formList: Array<{ label: string; key: string; shareStepId?: string }>;
+  formFieldList: Array<{ label: string; key: string }>;
+  [key: string]: any;
 }
 
 /**
  * 创建空列配置 - 【对齐旧tr: 第336-352行】
  */
-function createEmptyColumn() {
+function createEmptyColumn(): LedgerColumn {
   return {
     columnName: '',
     dataSource: 'flow_property',
@@ -226,7 +250,7 @@ async function loadConfig() {
 
       if (config.columns && config.columns.length > 0) {
         columns.length = 0;
-        config.columns.forEach(col => {
+        config.columns.forEach((col: Record<string, any>) => {
           const column = {
             ...col,
             searchable: col.searchable === 1 || col.searchable === true,
@@ -242,7 +266,8 @@ async function loadConfig() {
               loadFieldListForColumn(column);
             }
           }
-          columns.push(column);
+          // 后端历史列数据为松散 JSON（col 为 Record<string, any>），在入列边界按本地契约断言
+          columns.push(column as unknown as LedgerColumn);
         });
       } else {
         columns.length = 0;
@@ -625,7 +650,8 @@ async function refreshUrl() {
     return;
   }
 
-  dialog.confirm({
+  // naive-ui 的 useDialog 不提供 confirm，确认类弹窗使用 warning（同样支持 positive/negative 按钮）
+  dialog.warning({
     title: '确认刷新URL？',
     content: '刷新后原URL将失效，确定要刷新吗？',
     positiveText: '确定',
@@ -851,7 +877,7 @@ async function saveConfig() {
             v-model="column.sourceStepId"
             placeholder="选择步骤"
             style="width: 120px"
-            :options="stepList.map(s => ({ label: s.label, value: s.key }))"
+            :options="stepOptions"
             clearable
             filterable
             :filter="filterOption"

@@ -20,11 +20,53 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { CommunityVote } from '@/service/api/community/types';
-import { fetchVoteDetail, fetchVoteHomeMyCreate, fetchVoteHomeMyParticipate } from '@/service/api/community';
+import type { FlatResponseData } from '@sa/axios';
+import type { CommunityVote, CommunityVoteListResp } from '@/service/api/community/types';
+import { fetchVoteDetail } from '@/service/api/community';
+import { request } from '@/service/request';
 import VotingBackLog from './votingBackLog.vue';
 import VotingContent from './VotingContent.vue';
 import PreviewModal from './previewModal.vue';
+
+// 20261226 p04：service 层未导出投票首页列表函数（见分区汇报），按
+// /community/vote/home/* 约定在视图内补类型化适配并解包 flat 响应。
+async function fetchVoteHomeMyParticipate(params: {
+  pageNo: number;
+  pageSize: number;
+}): Promise<CommunityVoteListResp> {
+  const { data, error } = await request<CommunityVoteListResp>({
+    url: '/community/vote/home/my/participate',
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('我参与的投票加载失败');
+  return data;
+}
+
+async function fetchVoteHomeMyCreate(params: { pageNo: number; pageSize: number }): Promise<CommunityVoteListResp> {
+  const { data, error } = await request<CommunityVoteListResp>({
+    url: '/community/vote/home/my/create',
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('我发起的投票加载失败');
+  return data;
+}
+
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
+
+// 首页列表项在 CommunityVote 基础上回传投票状态/参与人数/说明等展示字段
+type VotingListItem = CommunityVote & {
+  submitState?: number;
+  userVotes?: number;
+  explain?: string;
+};
 
 defineOptions({ name: 'VotingPage' });
 
@@ -32,17 +74,17 @@ const message = useMessage();
 
 const loading = ref(false);
 const activeTab = ref('participate');
-const listData = ref<CommunityVote[]>([]);
+const listData = ref<VotingListItem[]>([]);
 const showVotingModal = ref(false);
 const currentVote = ref<CommunityVote | null>(null);
+const previewVisible = ref(false);
+const previewVoteId = ref<string | number | null>(null);
 
 const pagination = reactive({
   pageNo: 1,
   pageSize: 10,
   total: 0
 });
-
-const previewModalRef = ref<{ show: (id: number) => void } | null>(null);
 
 // 加载数据
 async function loadData() {
@@ -96,7 +138,7 @@ function handleAvatarError(e: Event) {
 // 投票详情
 async function handleVoteDetail(item: CommunityVote) {
   try {
-    const detail = await fetchVoteDetail(item.id);
+    const detail = unwrapVoteDetail(await fetchVoteDetail(item.id));
     currentVote.value = detail;
     showVotingModal.value = true;
   } catch {
@@ -199,8 +241,8 @@ onMounted(() => {
       />
     </NModal>
 
-    <!-- 预览弹窗 -->
-    <PreviewModal ref="previewModalRef" />
+    <!-- 预览弹窗（PreviewModal 为 props 驱动） -->
+    <PreviewModal v-model:visible="previewVisible" :vote-id="previewVoteId" />
   </div>
 </template>
 

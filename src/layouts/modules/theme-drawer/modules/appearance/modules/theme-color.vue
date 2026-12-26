@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
 import SettingItem from '../../../components/setting-item.vue';
@@ -8,6 +9,23 @@ defineOptions({
 });
 
 const themeStore = useThemeStore();
+
+// vue-tsc 对 setup-maybe-ref 的 store 绑定在模板里直接访问其 ref/getter 字段时会误判为
+// 仍需 .value（TS2339: Property 'value' does not exist on type 'Store'）。
+// 在脚本侧显式解包为顶层 computed 供模板绑定，get/set 与直接读写 store 完全等价。
+const recommendColorModel = computed({
+  get: () => themeStore.recommendColor,
+  set: (value: boolean) => {
+    themeStore.recommendColor = value;
+  }
+});
+const infoFollowPrimaryModel = computed({
+  get: () => themeStore.isInfoFollowPrimary,
+  set: (value: boolean) => {
+    themeStore.isInfoFollowPrimary = value;
+  }
+});
+const themeColorMap = computed(() => themeStore.themeColors);
 
 function handleUpdateColor(color: string, key: App.Theme.ThemeColorKey) {
   themeStore.updateThemeColors(key, color);
@@ -60,23 +78,19 @@ const swatches: string[] = [
           </p>
         </NTooltip>
       </template>
-      <NSwitch v-model:value="themeStore.recommendColor" />
+      <NSwitch v-model:value="recommendColorModel" />
     </SettingItem>
 
-    <SettingItem
-      v-for="(_, key) in themeStore.themeColors"
-      :key="key"
-      :label="$t(`theme.appearance.themeColor.${key}`)"
-    >
+    <SettingItem v-for="(_, key) in themeColorMap" :key="key" :label="$t(`theme.appearance.themeColor.${key}`)">
       <template v-if="key === 'info'" #suffix>
-        <NCheckbox v-model:checked="themeStore.isInfoFollowPrimary">
+        <NCheckbox v-model:checked="infoFollowPrimaryModel">
           {{ $t('theme.appearance.themeColor.followPrimary') }}
         </NCheckbox>
       </template>
       <NColorPicker
         class="w-90px"
-        :value="themeStore.themeColors[key]"
-        :disabled="key === 'info' && themeStore.isInfoFollowPrimary"
+        :value="themeColorMap[key]"
+        :disabled="key === 'info' && infoFollowPrimaryModel"
         :show-alpha="false"
         :swatches="swatches"
         @update:value="handleUpdateColor($event, key)"

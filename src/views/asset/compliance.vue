@@ -291,7 +291,13 @@ async function upload(): Promise<void> {
 
     <NDrawer v-model:show="logShow" :width="640" placement="right">
       <NDrawerContent :title="`检定记录 · ${activeDevice?.deviceName ?? ''}`" closable>
-        <NDataTable size="small" :bordered="false" :columns="verifyColumns" :data="activeLogs" row-key="id" />
+        <NDataTable
+          size="small"
+          :bordered="false"
+          :columns="verifyColumns"
+          :data="activeLogs"
+          :row-key="(row: any) => row.id"
+        />
         <NEmpty v-if="!activeLogs.length" description="暂无检定记录" size="small" />
         <template #footer>
           <NButton

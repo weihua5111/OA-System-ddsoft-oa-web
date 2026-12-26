@@ -10,6 +10,7 @@ import ColorPicker from '../commons/ColorPicker.vue';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import { readAuthor } from '../../core/specific/read';
 import { STICKY_COLOR_PRESETS, STICKY_SHADOW_PRESETS, matchStickyShadow } from '../../core/whiteboard/attrs';
+import type { ComponentSchema } from '../../types/schema';
 
 defineOptions({ name: 'StudioStickySection' });
 
@@ -18,7 +19,7 @@ const selection = useSelectionStore();
 
 const selected = computed(() => {
   const map = document.componentById;
-  const out = [];
+  const out: ComponentSchema[] = [];
   for (const id of selection.selectedIds) {
     const n = map.get(id);
     if (n?.type === 'sticky') out.push(n);
@@ -28,7 +29,7 @@ const selected = computed(() => {
 const first = computed(() => selected.value[0] ?? null);
 const ids = computed(() => selected.value.map(n => n.id));
 
-function fillOf(n) {
+function fillOf(n: ComponentSchema | null | undefined) {
   const fill = n?.style?.fill;
   return fill?.type === 'solid' ? fill.color : '';
 }
@@ -66,12 +67,12 @@ const shadowMixed = computed(() => {
   return false;
 });
 
-function setColor(color) {
+function setColor(color: string) {
   if (!ids.value.length) return;
   document.setNodeStyle(ids.value, { fill: { type: 'solid', color, opacity: 1 } });
 }
 
-function setShadow(key) {
+function setShadow(key: 'none' | keyof typeof STICKY_SHADOW_PRESETS) {
   if (!ids.value.length) return;
   if (key === 'none') {
     document.setNodeStyle(ids.value, { shadow: [] });

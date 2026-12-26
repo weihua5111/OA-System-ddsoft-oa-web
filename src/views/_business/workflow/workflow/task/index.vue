@@ -18,6 +18,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NBadge,
@@ -73,7 +74,7 @@ import {
   fetchUrgeProcess,
   fetchWithdrawProcess
 } from '@/service/api/workflow';
-import type { FlowCategory, FlowTask, FlowTaskCount, FlowTaskListItem } from '@/service/api/workflow/types';
+import type { FlowCategory, FlowTask, FlowTaskCount } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
@@ -182,6 +183,13 @@ const backForm = reactive({
 const backLoading = ref(false);
 
 // 表格列定义
+/** 列表行在 FlowTask 之外兼容后端旧字段（当前办理人/摘要/旧处理人） */
+type TaskRowView = FlowTask & {
+  currentAssignee?: string;
+  abstractInFo?: unknown;
+  curhandler?: string;
+};
+
 const columns = computed<DataTableColumns<FlowTask>>(() => [
   {
     title: '序号',
@@ -227,7 +235,8 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     width: 120,
     ellipsis: { tooltip: true },
     render: row => {
-      const assignee = row.currentAssignee || (row as FlowTaskListItem).curhandler || '-';
+      const rowView = row as TaskRowView;
+      const assignee = rowView.currentAssignee || rowView.curhandler || '-';
       return h('span', { title: assignee }, assignee);
     }
   },
@@ -237,7 +246,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     width: 180,
     ellipsis: { tooltip: true },
     render: row => {
-      const text = row.abstractInFo;
+      const text = (row as TaskRowView).abstractInFo;
       if (!text) return '-';
       try {
         const parts = typeof text === 'string' ? JSON.parse(text) : text;
@@ -282,7 +291,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     width: 380,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       // 待办任务显示办理按钮
       if (activeTab.value === 'todo') {
@@ -487,7 +496,7 @@ async function loadData() {
           name: String(commonParams.keyword || ''),
           sn: String(commonParams.sn || ''),
           categoryId: commonParams.categoryId as string | undefined
-        });
+        } as Parameters<typeof fetchDoneTasks>[0] & { categoryId?: string });
         tableData.value = (res as { data?: { list?: FlowTask[] } }).data?.list || [];
         total.value = (res as { data?: { total?: number } }).data?.total || 0;
         break;
@@ -514,13 +523,15 @@ async function loadData() {
         break;
       case 'ccSent':
         res = await fetchMyCC({
-          type: 'sent',
+          // 服务类型声明为 number，但后端按 'sent'/'received' 字符串过滤，保持运行时原值并精确断言
+          type: 'sent' as unknown as number,
           keyword: String(commonParams.keyword || ''),
           sn: String(commonParams.sn || ''),
           categoryId: commonParams.categoryId as string | undefined,
           pageNum: pagination.page,
           pageSize: pagination.pageSize
-        });
+          // keyword 为旧查询字段，CcTaskQuery 类型未声明，按真实请求体做边界断言
+        } as unknown as Parameters<typeof fetchMyCC>[0]);
         {
           const ccSentData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } })
             .data;
@@ -535,13 +546,15 @@ async function loadData() {
         break;
       case 'ccReceived':
         res = await fetchMyCC({
-          type: 'received',
+          // 同 sent：后端实际接收字符串状态
+          type: 'received' as unknown as number,
           keyword: String(commonParams.keyword || ''),
           sn: String(commonParams.sn || ''),
           categoryId: commonParams.categoryId as string | undefined,
           pageNum: pagination.page,
           pageSize: pagination.pageSize
-        });
+          // keyword 为旧查询字段，CcTaskQuery 类型未声明，按真实请求体做边界断言
+        } as unknown as Parameters<typeof fetchMyCC>[0]);
         {
           const ccReceivedData = (
             res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }
@@ -572,8 +585,8 @@ function handleTabChange(key: string) {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] != null ? String(keys[0]) : null;
   pagination.page = 1;
   loadData();
 }
@@ -715,11 +728,17 @@ async function handleConfirmAddSign() {
     return;
   }
 
+  const addSignRecord = tempRecObj.value;
+  if (!addSignRecord) {
+    message.warning('未获取到任务信息');
+    return;
+  }
+
   addSignLoading.value = true;
   try {
     await fetchAddSignTyped({
-      instId: tempRecObj.value.instanceId,
-      stepId: tempRecObj.value.stepId,
+      instId: addSignRecord.instanceId ?? '',
+      stepId: addSignRecord.stepId ?? '',
       targetUserId: addSignForm.userId,
       signType: addSignForm.signType
     });

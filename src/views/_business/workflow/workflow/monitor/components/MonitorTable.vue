@@ -4,6 +4,7 @@
  * @description 流程监控列表的数据表格和操作列
  */
 import { computed, h } from 'vue';
+import type { VNode } from 'vue';
 import { NButton, NDataTable, NDropdown, NIcon, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
 import {
@@ -170,7 +171,7 @@ const columns = computed<DataTableColumns<MonitorRow>>(() => [
     width: 320,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
       const dropdownOptions: DropdownOption[] = [];
 
       // 查看

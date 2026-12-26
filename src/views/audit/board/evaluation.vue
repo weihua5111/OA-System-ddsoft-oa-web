@@ -15,6 +15,7 @@ import {
   NSelect,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -24,11 +25,7 @@ import type { BoardEvaluation, EvalDimension, EvaluationLevel } from '../demo/ex
 defineOptions({ name: 'AuditBoardEvaluation' });
 
 const DIMENSION_KEYS = ['治理结构', '决策质量', '监督有效性', '信息披露'];
-
-const loading = ref(false);
-const err = ref('');
-const rows = ref<BoardEvaluation[]>([]);
-const total = ref(0);
+const currentYear = dayjs().year();
 
 const query = reactive({
   year: null as number | null,
@@ -38,11 +35,59 @@ const query = reactive({
   pageSize: 8
 });
 
-const yearOptions = [
-  { label: '2026 年度', value: 2026 },
-  { label: '2025 年度', value: 2025 },
-  { label: '2024 年度', value: 2024 }
-];
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+/** 导出评价台账 CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await boardCoreApi.evaluation.page({
+      year: query.year,
+      evaluator: query.evaluator,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无评价记录可导出');
+      return;
+    }
+    const header = ['年度', '评价主体', '综合得分', '等级', '评价结论', '评价日期'];
+    const lines = p.rows.map(e =>
+      [e.year, e.evaluator, e.overallScore, EVAL_LEVEL_MAP[e.level], e.conclusions, e.date].map(csvCell).join(',')
+    );
+    downloadBlob(
+      `董事会评价台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条评价记录`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<BoardEvaluation[]>([]);
+const total = ref(0);
+
+const yearOptions = computed(() =>
+  [currentYear, currentYear - 1, currentYear - 2, currentYear - 3].map(y => ({ label: `${y} 年度`, value: y }))
+);
 
 const evaluatorOptions = [
   { label: '股东评价', value: '股东评价' },
@@ -60,7 +105,21 @@ const rangeText = computed(() => {
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
 
-const latest = computed(() => rows.value[0] || null);
+// 顶部维度得分卡独立取最新一期评价，避免受列表筛选/分页影响
+const latest = ref<BoardEvaluation | null>(null);
+const latestLoading = ref(false);
+
+async function loadLatest(): Promise<void> {
+  latestLoading.value = true;
+  try {
+    const p = await boardCoreApi.evaluation.page({ pageNum: 1, pageSize: 1 });
+    latest.value = p.rows[0] || null;
+  } catch {
+    latest.value = null;
+  } finally {
+    latestLoading.value = false;
+  }
+}
 
 function levelTagType(level: EvaluationLevel): 'success' | 'info' | 'warning' | 'error' {
   if (level === 'EXCELLENT') return 'success';
@@ -136,7 +195,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadLatest();
+});
 
 function search(): void {
   query.pageNum = 1;
@@ -170,8 +232,8 @@ const modal = reactive({
   show: false,
   saving: false,
   form: {
-    year: 2026,
-    evaluator: '',
+    year: currentYear,
+    evaluator: null as string | null,
     conclusions: '',
     scores: { 治理结构: 80, 决策质量: 80, 监督有效性: 80, 信息披露: 80 } as Record<string, number>
   }
@@ -179,8 +241,8 @@ const modal = reactive({
 
 function openCreate(): void {
   modal.form = {
-    year: 2026,
-    evaluator: '',
+    year: currentYear,
+    evaluator: null,
     conclusions: '',
     scores: { 治理结构: 80, 决策质量: 80, 监督有效性: 80, 信息披露: 80 }
   };
@@ -188,8 +250,17 @@ function openCreate(): void {
 }
 
 async function submit(): Promise<void> {
-  if (!modal.form.evaluator.trim()) {
-    toastError('请填写评价主体');
+  const evaluator = modal.form.evaluator;
+  if (!evaluator) {
+    toastError('请选择评价主体');
+    return;
+  }
+  if (!modal.form.conclusions.trim()) {
+    toastError('请填写评价结论');
+    return;
+  }
+  if (DIMENSION_KEYS.some(k => modal.form.scores[k] === null || modal.form.scores[k] === undefined)) {
+    toastError('请完整填写四个维度的评分（0-100）');
     return;
   }
   const dimensions: EvalDimension[] = DIMENSION_KEYS.map(key => ({
@@ -201,13 +272,13 @@ async function submit(): Promise<void> {
   try {
     await boardCoreApi.evaluation.create({
       year: modal.form.year,
-      evaluator: modal.form.evaluator,
-      conclusions: modal.form.conclusions,
+      evaluator,
+      conclusions: modal.form.conclusions.trim(),
       dimensions
     });
-    toastOk('评价已发起');
+    toastOk('评价已发起，综合得分与等级已由系统计算');
     modal.show = false;
-    await load();
+    await Promise.all([load(), loadLatest()]);
   } catch (e) {
     toastError(e);
   } finally {
@@ -251,39 +322,50 @@ async function submit(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出评价台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起评价</NButton>
     </template>
 
     <div class="card">
-      <div class="dim-grid">
-        <div v-for="key in DIMENSION_KEYS" :key="key" class="dim-card">
-          <div class="dim-top">
-            <span class="dim-key">{{ key }}</span>
-            <span class="dim-score">{{ dimScore(key) }}</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" :style="{ width: `${dimScore(key)}%`, background: scoreColor(dimScore(key)) }" />
+      <NSpin :show="latestLoading">
+        <NEmpty
+          v-if="!latest"
+          description="暂无评价数据，发起评价后展示最新一期维度得分"
+          size="small"
+          class="dim-empty"
+        />
+        <div v-else class="dim-grid">
+          <div v-for="key in DIMENSION_KEYS" :key="key" class="dim-card">
+            <div class="dim-top">
+              <span class="dim-key">{{ key }}</span>
+              <span class="dim-score">{{ dimScore(key) }}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" :style="{ width: `${dimScore(key)}%`, background: scoreColor(dimScore(key)) }" />
+            </div>
           </div>
         </div>
-      </div>
+      </NSpin>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
-      <NDataTable
-        class="dt"
-        :columns="columns"
-        :data="rows"
-        :bordered="false"
-        size="small"
-        :pagination="false"
-        :row-key="(r: BoardEvaluation) => r.id"
-      >
-        <template #empty>
-          <NEmpty description="暂无评价记录" size="small" />
-        </template>
-      </NDataTable>
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: BoardEvaluation) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无评价记录" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
 
       <div class="pager">
         <span class="pager-text">{{ rangeText }}</span>
@@ -334,7 +416,7 @@ async function submit(): Promise<void> {
       <div class="form-grid">
         <div class="f-row">
           <label>评价年度</label>
-          <NInputNumber v-model:value="modal.form.year" :min="2024" :max="2027" size="small" />
+          <NInputNumber v-model:value="modal.form.year" :min="currentYear - 3" :max="currentYear + 1" size="small" />
         </div>
         <div class="f-row">
           <label>评价主体</label>
@@ -345,8 +427,17 @@ async function submit(): Promise<void> {
           <NInputNumber v-model:value="modal.form.scores[key]" :min="0" :max="100" :step="5" size="small" />
         </div>
         <div class="f-row span2">
-          <label>评价结论</label>
-          <NInput v-model:value="modal.form.conclusions" type="textarea" size="small" :rows="3" />
+          <label>
+            评价结论
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="modal.form.conclusions"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="总体评价、主要优势与改进要求"
+          />
         </div>
       </div>
       <template #footer>
@@ -381,6 +472,9 @@ async function submit(): Promise<void> {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
+}
+.dim-empty {
+  padding: 24px 0;
 }
 .dim-card {
   min-width: 0;

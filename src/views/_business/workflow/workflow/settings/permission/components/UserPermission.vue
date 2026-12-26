@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue';
 import { NAvatar, NButton, NDataTable, NEmpty, NSelect, NSpace, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { fetchGetUserList } from '@/service/api/system/user';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import type { UserOption } from '../types';
 
 // 导入 h 函数用于渲染
@@ -40,12 +41,12 @@ const selectedUserList = computed(() => {
 });
 
 /** 表格列定义 */
-const columns = [
+const columns: DataTableColumns<UserOption> = [
   {
     title: '序号',
     key: 'index',
     width: 60,
-    render: (_row: any, index: number) => index + 1
+    render: (_row, index) => index + 1
   },
   {
     title: '用户名称',
@@ -61,7 +62,7 @@ const columns = [
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (_row: any, _index: number, row: UserOption) => {
+    render: row => {
       return h(
         NButton,
         {
@@ -80,8 +81,9 @@ const columns = [
 async function loadUsers() {
   loading.value = true;
   try {
-    const res = await fetchGetUserList({ page: 1, pageSize: 100 });
-    const list = res.data?.list || [];
+    const res = await fetchGetUserList({ pageNum: 1, pageSize: 100 });
+    // 用户分页接口返回 { rows, total }
+    const list = res.data?.rows || [];
     userOptions.value = list.map((u: any) => ({
       label: u.nickName || u.userName,
       value: u.userId,

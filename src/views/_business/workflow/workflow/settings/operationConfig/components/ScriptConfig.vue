@@ -18,7 +18,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchTestScript } from '@/service/api/workflow';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 
 const props = defineProps<{
   modelValue?: ScriptConfig;
@@ -247,10 +247,11 @@ async function testScript() {
       )
     });
 
-    if (result.success) {
+    // flat request 信封：业务结果在 data 上（{ success, output, error }）
+    if (result.data?.success) {
       message.success('脚本测试成功');
     } else {
-      message.error(`脚本测试失败: ${result.error || '未知错误'}`);
+      message.error(`脚本测试失败: ${result.data?.error || result.error || '未知错误'}`);
     }
   } catch (error) {
     message.error(`脚本测试失败: ${(error as Error).message}`);

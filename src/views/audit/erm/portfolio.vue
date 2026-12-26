@@ -1,13 +1,15 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W14-05（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-ERM-05 风险组合视图。
 // 按板块 / 业务线 / 风险类别汇总风险敞口、限额占用与风险等级分布；
 // 支持下钻筛选（板块 / 类别 / 年度）、占用率条与等级堆叠分布，联动限额与限额监测模块。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
-import { errText, toastOk } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { PortfolioRow } from '../demo/ext/erm';
 
 defineOptions({ name: 'ErmPortfolio' });
@@ -16,12 +18,42 @@ const router = useRouter();
 
 const LEVEL_COLORS = { critical: '#c0392b', high: '#d9622b', medium: '#d99a1c', low: '#2f9e6e' };
 
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
+
+const currentYear = dayjs().year();
+const yearOptions = Array.from({ length: 5 }, (_, i) => {
+  const y = currentYear - 2 + i;
+  return { label: `${y} 年`, value: String(y) };
+});
+
 const loading = ref(false);
 const err = ref('');
 const rows = ref<PortfolioRow[]>([]);
 const dimensions = ref<Array<{ label: string; value: string }>>([]);
 
-const query = reactive({ dimType: null as string | null, keyword: '', year: '2026' });
+const query = reactive({ dimType: null as string | null, keyword: '', year: String(currentYear) });
 
 const stats = computed(() => {
   const exposure = rows.value.reduce((acc, r) => acc + r.exposure, 0);
@@ -70,7 +102,7 @@ function search(): void {
 function reset(): void {
   query.dimType = null;
   query.keyword = '';
-  query.year = '2026';
+  query.year = String(currentYear);
   load();
 }
 
@@ -96,8 +128,90 @@ function jumpTo(path: string): void {
   router.push(path);
 }
 
-function exportMock(): void {
-  toastOk('组合视图数据已导出（演示）');
+/** 导出当前组合维度台账 CSV */
+function exportCsv(): void {
+  if (!rows.value.length) {
+    toastError('当前筛选条件下暂无组合数据可导出');
+    return;
+  }
+  const header = [
+    '维度类型',
+    '维度名称',
+    '风险敞口(万元)',
+    '限额(万元)',
+    '已用(万元)',
+    '占用率(%)',
+    '重大',
+    '较大',
+    '一般',
+    '低',
+    '趋势'
+  ];
+  const lines = rows.value.map(r =>
+    [
+      r.dimType,
+      r.name,
+      r.exposure,
+      r.limitCap,
+      r.limitUsed,
+      occupancyOf(r),
+      r.critical,
+      r.high,
+      r.medium,
+      r.low,
+      (r.trend || []).join('→')
+    ]
+      .map(csvCell)
+      .join(',')
+  );
+  downloadBlob(
+    `风险组合视图-${query.year}-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+    `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+    'text/csv;charset=utf-8'
+  );
+  toastOk(`已导出 ${rows.value.length} 个维度（CSV）`);
+}
+
+/** 导出风险组合分析报告 Word（汇总指标 + 维度明细表） */
+function exportReportWord(): void {
+  if (!rows.value.length) {
+    toastError('当前筛选条件下暂无组合数据可导出');
+    return;
+  }
+  const s = stats.value;
+  const detailRows = rows.value
+    .map(
+      r => `<tr>
+<td>${escapeHtml(r.dimType)}</td><td>${escapeHtml(r.name)}</td>
+<td style="text-align:right">${r.exposure}</td>
+<td style="text-align:right">${r.limitUsed} / ${r.limitCap}</td>
+<td style="text-align:right">${occupancyOf(r)}%</td>
+<td style="text-align:right">${r.critical} / ${r.high} / ${r.medium} / ${r.low}</td>
+</tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>风险组合分析报告 ${query.year}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}h2{font-size:13pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>风险组合分析报告（${escapeHtml(query.year)} 年度）</h1>
+<h2>一、组合总体情况</h2>
+<table>
+<tr><th>风险敞口合计（万元）</th><td style="text-align:right">${s.exposure}</td><th>组合限额（万元）</th><td style="text-align:right">${s.cap}</td></tr>
+<tr><th>限额已用（万元）</th><td style="text-align:right">${s.used}</td><th>综合占用率</th><td style="text-align:right">${s.occupancy}%</td></tr>
+<tr><th>风险事项总数</th><td style="text-align:right" colspan="3">${s.risks}</td></tr>
+</table>
+<h2>二、分维度明细（重大 / 较大 / 一般 / 低）</h2>
+<table><thead><tr><th>维度类型</th><th>维度名称</th><th>敞口(万元)</th><th>已用/限额</th><th>占用率</th><th>风险等级分布</th></tr></thead>
+<tbody>${detailRows}</tbody></table>
+<p style="margin-top:24px;">编制人：____________&emsp;风险管理部负责人：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `风险组合分析报告-${query.year}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('风险组合分析报告 Word 已开始下载');
 }
 </script>
 
@@ -119,8 +233,9 @@ function exportMock(): void {
           v-model:value="query.year"
           size="small"
           placeholder="年度"
-          :options="[{ label: '2026 年', value: '2026' }]"
+          :options="yearOptions"
           style="width: 130px"
+          @update:value="search"
         />
         <NInput
           v-model:value="query.keyword"
@@ -134,7 +249,8 @@ function exportMock(): void {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="exportMock">导出模拟</NButton>
+      <NButton size="small" @click="exportCsv">组合台账（CSV）</NButton>
+      <NButton size="small" type="primary" ghost @click="exportReportWord">导出分析报告（Word）</NButton>
     </template>
 
     <div class="stats">

@@ -123,7 +123,7 @@ const newLogColumns: DataTableColumns<LogEntry> = [
     key: 'level',
     width: 80,
     render: row => {
-      const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info'> = {
+      const typeMap: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {
         INFO: 'info',
         WARN: 'warning',
         ERROR: 'error',
@@ -229,7 +229,11 @@ async function loadData() {
     ]);
 
     const statusData = statusRes?.data || {};
-    const usageData = usageRes?.data || {};
+    // LogUsage 类型未声明 totalLines/formattedSize（后端实际返回），在视图边界做精确补充断言
+    const usageData = (usageRes?.data ?? {}) as NonNullable<typeof usageRes>['data'] & {
+      totalLines?: number | string;
+      formattedSize?: string;
+    };
     const newData = newRes?.data || [];
     const compressedData = compressedRes?.data || [];
 

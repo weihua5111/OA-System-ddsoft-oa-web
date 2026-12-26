@@ -33,7 +33,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import type { DataTableColumns, DataTableRowData, PaginationProps } from 'naive-ui';
 import {
   AddCircleOutline,
   CashOutline,
@@ -513,8 +513,8 @@ function handleDelete(row: CrmQuote) {
 
 const selectedRows = ref<CrmQuote[]>([]);
 
-function handleSelectionChange(keys: any, rows: CrmQuote[]) {
-  selectedRows.value = rows;
+function handleSelectionChange(_keys: Array<string | number>, rows: DataTableRowData[]) {
+  selectedRows.value = rows as CrmQuote[];
 }
 
 function handleBatchDelete() {
@@ -946,7 +946,13 @@ const formatPercent = (value?: number) => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="报价日期" path="quoteDate" required>
-              <NDatePicker v-model:value="formData.quoteDate" type="date" style="width: 100%" placeholder="选择日期" />
+              <NDatePicker
+                v-model:formatted-value="formData.quoteDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+                placeholder="选择日期"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>

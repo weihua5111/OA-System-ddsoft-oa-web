@@ -368,6 +368,7 @@ describe('createComponentDef / buildInstanceShell / detach', () => {
     const library = makeLibrary([]);
     const created = createComponentDef(library, nodes, 'main');
     expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error(created.reason);
     library.defs.push(created.def);
     const shell = buildInstanceShell(nodes[0], created.def.id, { left: 50, top: 60 });
     expect(shell.componentId).toBe(created.def.id);

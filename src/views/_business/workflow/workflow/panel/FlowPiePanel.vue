@@ -212,13 +212,14 @@ async function loadBarChartData() {
       barData.splice(0, barData.length, ...res.data);
       updateBarOptions(opts => {
         if (opts.xAxis) {
-          opts.xAxis.data = barData.map(item => item.month);
+          // 选项初始空数组被推断为 never[]，ECharts 运行时接受字符串/数值数组，局部断言
+          opts.xAxis.data = barData.map(item => item.month) as never[];
         }
         if (opts.series?.[0]) {
-          opts.series[0].data = barData.map(item => item.apply);
+          opts.series[0].data = barData.map(item => item.apply) as never[];
         }
         if (opts.series?.[1]) {
-          opts.series[1].data = barData.map(item => item.handle);
+          opts.series[1].data = barData.map(item => item.handle) as never[];
         }
         return opts;
       });

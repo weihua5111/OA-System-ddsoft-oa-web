@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261115-chenweihua：退出承接方案面板（按案件查看/登记/确认/生效/移除）。
 // 依赖：demo/exit（承接方须 qualified 且≠退出方、比例合计≤1，口径在数据层）；被依赖：exit.vue 承接页签。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -43,7 +43,11 @@ const caseId = ref<string>(defaultCase?.id ?? '');
 const currentCase = computed(() => exitOf(caseId.value));
 const plans = computed(() => successorsOf(caseId.value).slice().sort(compareSuccessors));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => plans.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => plans.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 const totalShare = computed(() => successorShareOf(caseId.value));
 const effShare = computed(() => successorShareOf(caseId.value, true));
 const covered = computed(() => plans.value.length > 0 && effShare.value >= SHARE_FULL);

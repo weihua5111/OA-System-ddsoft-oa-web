@@ -18,7 +18,10 @@ export function useOpinion() {
     error.value = null;
     try {
       const res = await fetchOpinionList(query);
-      opinions.value = res.data?.list || [];
+      // 历史代码按 { list } 外壳读取，而当前 API 泛型声明为 FlowOpinion[]；
+      // 仅做类型断言保持原运行时取值表达式不变（数组上取 .list 仍为 undefined）。
+      const listHolder = res.data as unknown as { list?: FlowOpinion[] } | null;
+      opinions.value = listHolder?.list || [];
       return opinions.value;
     } catch (e) {
       error.value = '加载审批意见列表失败';
@@ -33,7 +36,9 @@ export function useOpinion() {
     loading.value = true;
     error.value = null;
     try {
-      const res = await fetchAddOpinion(opinion);
+      // 历史调用方传 Partial<FlowOpinion>，与 API 入参（instanceId 必填）存在差异，
+      // 这里仅断言以保持原样透传，不补字段、不改请求体。
+      const res = await fetchAddOpinion(opinion as Parameters<typeof fetchAddOpinion>[0]);
       return res.data;
     } catch (e) {
       error.value = '添加审批意见失败';
@@ -48,7 +53,8 @@ export function useOpinion() {
     loading.value = true;
     error.value = null;
     try {
-      await fetchUpdateOpinion({ id, ...opinion });
+      // 历史载荷使用 id 字段，API 形参名为 opinionId；断言保留原请求对象，运行时不变。
+      await fetchUpdateOpinion({ id, ...opinion } as unknown as Parameters<typeof fetchUpdateOpinion>[0]);
       return true;
     } catch (e) {
       error.value = '更新审批意见失败';
@@ -63,7 +69,8 @@ export function useOpinion() {
     loading.value = true;
     error.value = null;
     try {
-      await fetchDeleteOpinion({ id });
+      // 同上：历史调用传 { id }，API 形参为 { opinionId }，断言保持运行时行为。
+      await fetchDeleteOpinion({ id } as unknown as Parameters<typeof fetchDeleteOpinion>[0]);
       opinions.value = opinions.value.filter(o => o.id !== id);
       return true;
     } catch (e) {

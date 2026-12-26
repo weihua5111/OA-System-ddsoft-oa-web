@@ -158,7 +158,8 @@ describe('event/eventBudget', () => {
       metrics: { indexBuild10kMs: 10 }
     };
     expect(findRegressionBreaches({ indexBuild10kMs: 11 }, baseline)).toEqual([]);
-    expect(findRegressionBreaches({ indexBuild10kMs: 12 }).length).toBe(0);
+    // 无基线（undefined）时实现直接返回空数组
+    expect(findRegressionBreaches({ indexBuild10kMs: 12 }, undefined).length).toBe(0);
     expect(findRegressionBreaches({ indexBuild10kMs: 12 }, baseline)).toEqual(['indexBuild10kMs']);
   });
 

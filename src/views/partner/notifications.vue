@@ -2,7 +2,7 @@
 // 20261115-chenweihua：通知与消息中心页（§12.2 D 域）。
 // 依赖：demo/notify（消息、到期提醒聚合、订阅规则）。被依赖：侧边栏入口 /partner/notifications。
 // 约束：写操作走数据层动作函数；比率由数据层返回 0–1，页面 ×100。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { type DataTableColumns, NButton, NTag } from 'naive-ui';
 import {
   type ExpiryItem,
@@ -56,7 +56,11 @@ const rows = computed(() =>
   messagesOf({ category: categoryFilter.value, keyword: keyword.value, onlyUnread: onlyUnread.value })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 const expiries = computed(() => expiryItems());
 const rules = computed(() => subscriptionList());
 

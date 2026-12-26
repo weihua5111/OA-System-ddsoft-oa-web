@@ -17,6 +17,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NButton,
@@ -191,7 +192,7 @@ function transformTreeData(data: FlowCategory[]): TreeOption[] {
         key: String(item.id),
         label: item.name || (item as any).categoryName || '未命名',
         isLeaf: !hasChildren,
-        ...(hasChildren && { children: transformTreeData(item.children) })
+        ...(hasChildren && { children: transformTreeData(item.children ?? []) })
       };
     });
 }
@@ -339,6 +340,7 @@ const submitDeleteThorough = guardDeleteThorough(async (instId?: string) => {
   try {
     // 20261126-chenweihua：thorough-delete 为物理删除，删后 loadData 列表不再返回该实例；
     // 普通"删除"（fetchDeleteProcessInst）与逻辑删除（/logic）都只标记 deleteStatus，行仍保留
+    if (!instId) return;
     await fetchDeleteLogicV2({ instId });
     message.success('删除成功');
     loadData();
@@ -559,7 +561,7 @@ const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
     width: actionColWidth.value,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
       const dropdownOptions: DropdownOption[] = [];
 
       // 查看
@@ -768,8 +770,8 @@ async function loadData() {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] != null ? String(keys[0]) : null;
   pagination.page = 1;
   loadData();
 }
@@ -1048,7 +1050,7 @@ onMounted(() => {
           :data="tableData"
           :pagination="pagination"
           :remote="true"
-          :row-key="(row: FlowInstanceItem) => row.instid"
+          :row-key="(row: FlowInstanceItem) => row.instid ?? ''"
           :row-class-name="monitorRowClassName"
           :scroll-x="1400"
           flex-height

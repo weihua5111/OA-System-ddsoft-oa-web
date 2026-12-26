@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import {
   fetchBatchDeleteTenant,
   fetchGetTenantList,
@@ -8,6 +9,7 @@ import {
   fetchSyncTenantDict,
   fetchSyncTenantPackage
 } from '@/service/api/system/tenant';
+import type { Tenant, TenantPackageSyncParams, TenantSearchParams } from '@/service/api/system/types';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAuth } from '@/hooks/business/auth';
@@ -37,7 +39,19 @@ const isSuperAdmin = computed(() => {
   return userInfo.user?.userId === 1;
 });
 
-const searchParams = ref<Api.System.TenantSearchParams>({
+// 搜索表单沿用 null 表示未选择（与原运行时查询参数一致），服务层查询类型为可选 string，边界处精确断言
+type TenantSearchModel = Omit<
+  TenantSearchParams,
+  'companyName' | 'contactUserName' | 'contactPhone' | 'status'
+> & {
+  tenantId?: string | null;
+  companyName?: string | null;
+  contactUserName?: string | null;
+  contactPhone?: string | null;
+  status?: string | null;
+};
+
+const searchParams = ref<TenantSearchModel>({
   pageNum: 1,
   pageSize: 10,
   tenantId: null,
@@ -49,8 +63,10 @@ const searchParams = ref<Api.System.TenantSearchParams>({
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchGetTenantList(searchParams.value),
-    transform: response => defaultTransform(response),
+    api: () => fetchGetTenantList(searchParams.value as unknown as TenantSearchParams),
+    // service 桥接 TenantList 未声明 pageNum（运行时后端返回），在 transform 边界按分页记录断言
+    transform: response =>
+      defaultTransform(response as unknown as FlatResponseData<any, Api.Common.PaginatingQueryRecord<Tenant>>),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
       searchParams.value.pageSize = params.pageSize;
@@ -227,11 +243,12 @@ async function handleSyncTenantConfig() {
   });
 }
 
-async function handleSyncTenantPackage(row: Api.System.Tenant) {
-  const params: Api.System.TenantPackageSyncParams = {
+async function handleSyncTenantPackage(row: Tenant) {
+  // 行数据中 tenantId/packageId 为可选，保持原运行时传参（可能为 undefined），边界断言为同步参数
+  const params = {
     tenantId: row.tenantId,
     packageId: row.packageId
-  };
+  } as unknown as TenantPackageSyncParams;
   const { error } = await fetchSyncTenantPackage(params);
   if (error) return;
   window.$message?.success('同步租户套餐成功');
@@ -278,7 +295,7 @@ async function handleExport() {
       </template>
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
-        :columns="columns"
+        :columns="columns as DataTableColumns<any>"
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"

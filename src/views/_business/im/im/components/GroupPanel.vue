@@ -36,6 +36,11 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
+/** 头像加载失败回退默认图 */
+function handleAvatarError(e: Event) {
+  (e.target as HTMLImageElement).src = '/image/touxiang.svg';
+}
+
 // 响应式数据
 
 /** 群成员列表 */
@@ -539,7 +544,7 @@ watch(
                 :src="getAvatarUrl(member)"
                 width="36"
                 height="36"
-                :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
+                :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
               />
               <!-- 在线状态 -->
               <span v-if="member.userState" class="online-dot" />

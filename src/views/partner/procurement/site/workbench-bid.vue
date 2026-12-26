@@ -2,7 +2,7 @@
 // 20261115-mavis：供应商投标中心（待办、可投标标段、我的报名、我的保证金、我的投标与澄清事项）。
 // 依赖：demo/procurement-portal.ts（supplierTodos / openLotsFor / supplierRegistrations / supplierDeposits / supplierBids）、demo/identity.ts（currentIdentity / identitiesOf）、demo/procurement.ts（状态字典）；被依赖：路由 /procurement/workbench/bid。
 // 约束：只展示本主体数据与预算区间，不出现其他投标人报价、限价与废标原因；状态一律映射中文。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -44,22 +44,38 @@ const registrations = computed(() => supplierRegistrations(partyId.value));
 const deposits = computed(() => supplierDeposits(partyId.value));
 const bids = computed(() => supplierBids(partyId.value));
 // 20261226-chenweihua：四张表每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+const { setTable: setTableARaw, pagination: paginationA } = useFitPageSize({
   fallback: 10,
   count: () => lots.value.length
 });
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableA = (el: Element | ComponentPublicInstance | null): void => {
+  setTableARaw(el as unknown as Parameters<typeof setTableARaw>[0]);
+};
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 10,
   count: () => registrations.value.length
 });
-const { setTable: setTableC, pagination: paginationC } = useFitPageSize({
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
+const { setTable: setTableCRaw, pagination: paginationC } = useFitPageSize({
   fallback: 10,
   count: () => deposits.value.length
 });
-const { setTable: setTableD, pagination: paginationD } = useFitPageSize({
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableC = (el: Element | ComponentPublicInstance | null): void => {
+  setTableCRaw(el as unknown as Parameters<typeof setTableCRaw>[0]);
+};
+const { setTable: setTableDRaw, pagination: paginationD } = useFitPageSize({
   fallback: 10,
   count: () => bids.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableD = (el: Element | ComponentPublicInstance | null): void => {
+  setTableDRaw(el as unknown as Parameters<typeof setTableDRaw>[0]);
+};
 
 /** 未答复的澄清事项 */
 const clarifications = computed(() =>

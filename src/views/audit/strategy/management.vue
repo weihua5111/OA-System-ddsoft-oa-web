@@ -3,7 +3,19 @@
 // 管理审计项目列表（对象单位 / 审计范围 / 阶段 / 状态），状态 / 阶段 + 关键词筛选与分页；
 // 管理缺陷与建议清单（按项目 / 优先级 / 状态筛选）、项目详情抽屉、新建项目与登记缺陷弹窗、缺陷闭环操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -24,6 +36,45 @@ import {
 } from '../demo/ext/strat-core';
 
 defineOptions({ name: 'AuditStrategyManagement' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function yearLaterStr(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function dateToStr(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function parseDate(s?: string): number | null {
+  if (!s) return null;
+  const t = new Date(`${s}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+function nowText(): string {
+  const d = new Date();
+  return `${todayStr()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态处理轨迹（模块级响应式，路由切换后仍保留本次会话留痕）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+function ensureTrail(id: string, seed: TrailEntry[]): TrailEntry[] {
+  if (!trailMap[id]) trailMap[id] = seed;
+  return trailMap[id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  const list = trailMap[id];
+  list.unshift({ at: nowText(), action, operator: '审计专员（演示）', note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -169,6 +220,7 @@ function resetDefects(): void {
 // ---------------- 项目详情抽屉 ----------------
 
 const detail = reactive({ show: false, project: null as MgmtProject | null, defectList: [] as MgmtDefect[] });
+const defectDetail = reactive({ show: false, item: null as MgmtDefect | null });
 
 async function openDetail(p: MgmtProject): Promise<void> {
   detail.project = p;
@@ -181,9 +233,17 @@ async function advanceDefect(d: MgmtDefect): Promise<void> {
   const next: DefectStatus = d.status === 'OPEN' ? 'RECTIFYING' : 'CLOSED';
   try {
     await stratCoreApi.mgmt.defectStatus(d.id, next);
-    toastOk(next === 'CLOSED' ? '缺陷已闭环' : '已转入整改中');
+    pushTrail(
+      d.id,
+      next === 'CLOSED' ? '缺陷闭环' : '转入整改中',
+      `状态流转：${DEFECT_STATUS_MAP[d.status]} → ${DEFECT_STATUS_MAP[next]}`
+    );
+    toastOk(next === 'CLOSED' ? '缺陷已闭环，轨迹已记录' : '已转入整改中，轨迹已记录');
     await Promise.all([loadDefects(), loadProjects()]);
     if (detail.project) await openDetail(detail.project);
+    if (defectDetail.item && defectDetail.item.id === d.id) {
+      defectDetail.item = { ...defectDetail.item, status: next };
+    }
   } catch (e) {
     toastError(e);
   }
@@ -194,7 +254,14 @@ async function advanceDefect(d: MgmtDefect): Promise<void> {
 const projectModal = reactive({
   show: false,
   saving: false,
-  form: { name: '', targetUnit: '', scope: '', ownerName: '', startAt: '2026-01-01', endAt: '2026-12-31' }
+  form: {
+    name: '',
+    targetUnit: '',
+    scope: '',
+    ownerName: '',
+    startAt: todayStr(),
+    endAt: yearLaterStr()
+  }
 });
 
 function openProjectCreate(): void {
@@ -203,8 +270,8 @@ function openProjectCreate(): void {
     targetUnit: '',
     scope: '',
     ownerName: '',
-    startAt: '2026-01-01',
-    endAt: '2026-12-31'
+    startAt: todayStr(),
+    endAt: yearLaterStr()
   };
   projectModal.show = true;
 }
@@ -217,6 +284,18 @@ async function submitProject(): Promise<void> {
   }
   if (!f.targetUnit.trim()) {
     toastError('请填写对象单位');
+    return;
+  }
+  if (!f.startAt) {
+    toastError('请选择启动日期');
+    return;
+  }
+  if (!f.endAt) {
+    toastError('请选择计划完成日期');
+    return;
+  }
+  if (f.endAt < f.startAt) {
+    toastError('计划完成日期不能早于启动日期');
     return;
   }
   projectModal.saving = true;
@@ -276,9 +355,19 @@ async function submitDefect(): Promise<void> {
 
 // ---------------- 缺陷详情抽屉 ----------------
 
-const defectDetail = reactive({ show: false, item: null as MgmtDefect | null });
-
 function openDefectDetail(d: MgmtDefect): void {
+  ensureTrail(d.id, [
+    { at: d.foundAt, action: '缺陷登记', operator: d.unit || '审计组' },
+    ...(d.status !== 'OPEN'
+      ? [
+          {
+            at: d.foundAt,
+            action: d.status === 'CLOSED' ? '缺陷闭环（演示初始状态）' : '转入整改中（演示初始状态）',
+            operator: '审计组'
+          }
+        ]
+      : [])
+  ]);
   defectDetail.item = d;
   defectDetail.show = true;
 }
@@ -375,8 +464,17 @@ const defectColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDefectDetail(d) }, () => '详情'),
         d.status === 'CLOSED'
           ? null
-          : h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => advanceDefect(d) }, () =>
-              d.status === 'OPEN' ? '推进整改' : '闭环'
+          : h(
+              NPopconfirm,
+              { onPositiveClick: () => advanceDefect(d) },
+              {
+                trigger: () =>
+                  h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                    d.status === 'OPEN' ? '推进整改' : '闭环'
+                  ),
+                default: () =>
+                  `确认将缺陷「${d.code}」${d.status === 'OPEN' ? '推进至整改中' : '闭环'}？操作将记录处理轨迹。`
+              }
             )
       ])
   }
@@ -625,15 +723,34 @@ const defectColumns = [
           <label>整改建议</label>
           <p>{{ defectDetail.item.suggestion || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>处理轨迹（{{ trailMap[defectDetail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[defectDetail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[defectDetail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
+        </div>
         <div class="m-foot">
-          <NButton
-            v-if="defectDetail.item.status !== 'CLOSED'"
-            size="small"
-            type="warning"
-            @click="advanceDefect(defectDetail.item)"
-          >
-            {{ defectDetail.item.status === 'OPEN' ? '推进整改' : '闭环缺陷' }}
-          </NButton>
+          <NPopconfirm v-if="defectDetail.item.status !== 'CLOSED'" @positive-click="advanceDefect(defectDetail.item)">
+            <template #trigger>
+              <NButton size="small" type="warning">
+                {{ defectDetail.item.status === 'OPEN' ? '推进整改' : '闭环缺陷' }}
+              </NButton>
+            </template>
+            确认推进该缺陷状态？操作将记录处理轨迹。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -662,11 +779,27 @@ const defectColumns = [
           </div>
           <div class="f-row">
             <label>启动日期</label>
-            <NInput v-model:value="projectModal.form.startAt" size="small" placeholder="2026-01-01" />
+            <NDatePicker
+              :value="parseDate(projectModal.form.startAt)"
+              type="date"
+              size="small"
+              clearable
+              class="w-full"
+              placeholder="选择启动日期"
+              @update:value="(v: number | null) => (projectModal.form.startAt = v ? dateToStr(v) : '')"
+            />
           </div>
           <div class="f-row">
             <label>计划完成</label>
-            <NInput v-model:value="projectModal.form.endAt" size="small" placeholder="2026-12-31" />
+            <NDatePicker
+              :value="parseDate(projectModal.form.endAt)"
+              type="date"
+              size="small"
+              clearable
+              class="w-full"
+              placeholder="选择计划完成日期"
+              @update:value="(v: number | null) => (projectModal.form.endAt = v ? dateToStr(v) : '')"
+            />
           </div>
           <div class="f-row span2">
             <label>审计范围</label>
@@ -725,6 +858,9 @@ const defectColumns = [
 </template>
 
 <style scoped>
+.w-full {
+  width: 100%;
+}
 .card {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);
@@ -950,6 +1086,51 @@ const defectColumns = [
   flex-wrap: wrap;
   gap: 10px;
   font-size: 12px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .form-grid {

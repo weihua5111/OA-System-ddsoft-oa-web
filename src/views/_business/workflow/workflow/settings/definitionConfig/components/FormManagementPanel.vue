@@ -147,7 +147,8 @@ interface FormFieldItem {
 }
 
 interface DataSourceConfig {
-  valType: string;
+  /** 运行时允许先置空对象再补字段（历史代码存在 `record.dataSource = {}`），故声明为可选 */
+  valType?: string;
   fixedVal?: string;
   cellVal?: string;
   column?: string;
@@ -227,6 +228,8 @@ interface Props {
   allFlowNodeData?: Record<string, any>;
   curStepId?: string;
   modelid?: string;
+  /** 父组件若以 :model-id 传递会 camelize 为 modelId，需显式声明以正确接收 */
+  modelId?: string;
   curFlowNodeData?: any;
   /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
   procVersion?: number;
@@ -1428,6 +1431,19 @@ function getDataStorageColumns(parentRecord: FormFieldItem) {
  * naive-ui NDataTable expandable.expandedRowRender 签名: (data: { key, row }) => VNode
  * 注意：不能返回函数，必须直接返回 VNode，否则子表格为空。
  */
+/** 数据存储子表行的稳定 key（naive rowKey 只回传 row，历史 index 签名在运行时拿不到 index） */
+const dataStorageRowKeyMap = new WeakMap<object, number>();
+let dataStorageRowKeySeq = 0;
+function getDataStorageRowKey(row: DataStorageItem): number {
+  let key = dataStorageRowKeyMap.get(row);
+  if (key === undefined) {
+    dataStorageRowKeySeq += 1;
+    key = dataStorageRowKeySeq;
+    dataStorageRowKeyMap.set(row, key);
+  }
+  return key;
+}
+
 function expandedRowRender({ row: record }: { key: any; row: FormFieldItem }) {
   // 初始化数据存储（确保有默认值）
   if (!record.dataStorage || !(record.dataStorage instanceof Array)) {
@@ -1440,7 +1456,7 @@ function expandedRowRender({ row: record }: { key: any; row: FormFieldItem }) {
     pagination: false,
     size: 'small',
     border: true,
-    rowKey: (_row: any, index: number) => index,
+    rowKey: getDataStorageRowKey,
     style: { margin: '0' }
   });
 }
@@ -2192,7 +2208,7 @@ function renderNormalDataSource(record: FormFieldItem, index: number) {
         h(NIcon, {
           component: CheckmarkCircleOutline,
           style: { marginLeft: '5px', color: '#18a058' },
-          onClick: () => validateColumnVal(dataSource.column)
+          onClick: () => validateColumnVal(dataSource.column || '')
         })
       ])
     );
@@ -3058,7 +3074,7 @@ function selectShareFormStep() {
   const localHasDefault = formListData.value.some(f => Boolean(f.defaultForm));
 
   // 把源步骤的 defaultForm 标记捋一遍（可能多张 true，按产品要求取第一张当作本步骤默认）
-  const sourceDefaultFormId = shareFormList.find(f => Boolean(f.defaultForm))?.formId;
+  const sourceDefaultFormId = shareFormList.find((f: FormListItem) => Boolean(f.defaultForm))?.formId;
 
   // 算出来：本轮被 push 的表单里哪张应该 defaultForm=true
   //   ① 档（localHasDefault）→ 全 false（默认还是本步骤原那张）
@@ -3449,7 +3465,8 @@ async function getFormFieldData(formId: string, formVersion: string, targetFormI
     // 规则：只有「字段表格当前聚焦的就是这张表单」或「还没有任何聚焦项（首次加载）」时才同步视图。
     // 注意 target.fields 本身一定要写（上面已写），缓存的字段数据与「当前看哪张」是两件事。
     if (target && (!activeFormId.value || activeFormId.value === target.formId)) {
-      formColumnData.value = target.fields;
+      // 后端归一化字段与 FormFieldItem 结构在运行时一致，局部断言避免索引签名差异导致的类型不兼容
+      formColumnData.value = target.fields as FormFieldItem[];
       defaultType.value = Number(target.type) || 1;
     }
   } catch (err) {
@@ -3684,7 +3701,7 @@ function setHideForm(formId: string, checked: boolean) {
   }
 }
 
-function setHideFormBorder(formId: string, checked: boolean) {
+function setHideFormBorder(formId: string, checked: boolean | undefined) {
   const form = formListData.value.find(f => f.formId === formId);
   if (form) {
     form.hideFormBorder = checked;
@@ -3782,16 +3799,18 @@ function spliceStepFormOk(val: any[]) {
  */
 function processSetExcelOk(
   _conditionName: string,
-  index: number,
+  index: string | number,
   configKey: string,
   processDeSet: any,
   _dataGroup: string
 ) {
-  const field = formColumnData.value[index] as any;
+  // 子组件 emit 的 index 可能为 string|number，数组下标统一转 number
+  const idx = Number(index);
+  const field = formColumnData.value[idx] as any;
   if (!field) return;
   const dataSource = field.dataSource || {};
   // Vue 3 需按数组下标整体替换才能触发深层响应式
-  formColumnData.value[index] = {
+  formColumnData.value[idx] = {
     ...field,
     dataSource: {
       ...dataSource,
@@ -3808,10 +3827,12 @@ function processSetExcelOk(
  * 附件存储标签回写（SetUploadFileStorageName @ok）
  * 弹窗回传结构为 {name, config[]}，与 record.attachStorageTagConfig[dataGroup] 一致。
  */
-function attachStorageTagOk(dataJson: any, index: number, dataGroup: string) {
-  const field = formColumnData.value[index] as any;
+function attachStorageTagOk(dataJson: any, index: string | number, dataGroup: string) {
+  // 子组件 emit 的 index 可能为 string|number，数组下标统一转 number
+  const idx = Number(index);
+  const field = formColumnData.value[idx] as any;
   if (!field) return;
-  formColumnData.value[index] = {
+  formColumnData.value[idx] = {
     ...field,
     attachStorageTagConfig: {
       ...(field.attachStorageTagConfig || {}),
@@ -4077,7 +4098,7 @@ function showPocssModal(index: number, record: FormFieldItem, dataGroup: string)
       const dataSourceColumnParamList = record.dataSource?.dataSourceColumnParamList || {};
 
       processSetExcelModal.value.show(
-        props.modelId || '',
+        props.modelId || props.modelid || '',
         index,
         stepList,
         allFlowNodeData,
@@ -4264,8 +4285,8 @@ function changeDataStorageStep(stepId: string, parentRecord: FormFieldItem, data
 }
 
 function changeDataStorageStepForm(
-  stepId: string,
-  stepFormId: string,
+  stepId: string | undefined,
+  stepFormId: string | undefined,
   parentRecord: FormFieldItem,
   dataIdx: number,
   type: number
@@ -4273,6 +4294,8 @@ function changeDataStorageStepForm(
   const storageRecord = parentRecord.dataStorage?.[dataIdx];
   if (!storageRecord) return;
 
+  // stepId 来自步骤选择，未选中时不能作为索引
+  if (!stepId) return;
   const defaultFormArr = stepDefaultFormList[stepId];
   if (!defaultFormArr || defaultFormArr.length === 0) return;
 
@@ -4281,7 +4304,7 @@ function changeDataStorageStepForm(
     if (formObj.value === stepFormId && formObj.fields) {
       const formFieldList = [...formObj.fields];
       if (type === 1) {
-        storageRecord.stepFormId = stepFormId;
+        storageRecord.stepFormId = stepFormId ?? '';
         storageRecord.formFieldList = formFieldList;
       } else if (type === 2) {
         storageRecord.formIdOne = stepFormId;
@@ -4336,7 +4359,12 @@ async function validateCellVal(cellVal: string) {
     return;
   }
   try {
-    const res = await getFileSystemExcelName(cellVal);
+    // request 拦截器运行时可能直接返回 { code, message, data } 包装，与 AxiosResponse 类型不一致，按真实形状局部断言
+    const res = (await getFileSystemExcelName(cellVal)) as unknown as {
+      code?: string | number;
+      message?: string;
+      data?: any;
+    };
     if (res?.code === '0' || res?.code === 0) {
       window.$message?.success(res.data ? `数据获取成功: ${res.data}` : '值为空');
     } else {
@@ -4353,7 +4381,12 @@ async function validateColumnVal(columnVal: string) {
     return;
   }
   try {
-    const res = await getFileSystemExcelName(columnVal);
+    // 同上：拦截器返回体与 AxiosResponse 声明不一致，按 { code, message, data } 真实形状断言
+    const res = (await getFileSystemExcelName(columnVal)) as unknown as {
+      code?: string | number;
+      message?: string;
+      data?: any;
+    };
     if (res?.code === '0' || res?.code === 0) {
       const data = res.data;
       if (data && data.length > 0) {
@@ -4751,7 +4784,8 @@ function setFormSource() {
         :value="effectiveFormSource"
         @update:value="
           (val: string) => {
-            formConfig.formSource = val;
+            // NRadioGroup 选项仅 'custom' | 'one'，与 formSource 联合契约一致
+            formConfig.formSource = val as 'custom' | 'one';
             setFormSource();
           }
         "
@@ -5000,8 +5034,9 @@ function setFormSource() {
                 :value="effectiveFormTitleDisplay"
                 style="margin-left: 20px"
                 @update:value="
-                  (val: string[]) => {
-                    formConfig.formTitleDisplay = val;
+                  (val: Array<string | number>) => {
+                    // NCheckboxGroup 回调为 (string|number)[]，PC/APP 选项均为字符串，归一化为 string[]
+                    formConfig.formTitleDisplay = val.map(v => String(v));
                     setFormTitleDisplay();
                   }
                 "
@@ -5042,8 +5077,9 @@ function setFormSource() {
                 :value="effectivePublicMode"
                 style="margin-left: 20px"
                 @update:value="
-                  (val: string[]) => {
-                    formConfig.publicMode = val;
+                  (val: Array<string | number>) => {
+                    // 公共模式选项均为字符串，归一化为 string[] 以匹配 formConfig 契约
+                    formConfig.publicMode = val.map(v => String(v));
                     setPublicMode();
                   }
                 "

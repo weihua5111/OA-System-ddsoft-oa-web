@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W14-02（需求口径闭链补录，仅注释，不改逻辑）
+// 20261226：需求追溯 FE-W01-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：风险库与评估（W1）。检索 + 分页 + 新增/编辑 + 风险评估（写快照）+ 状态流转 + 详情。
 // 接口：/audit/v1/risk/{page,create,{id}/update,{id}/assess,{id}/status,{id}}，分类下拉取 /audit/v1/risk/category/tree。
 import { computed, h, onMounted, reactive, ref } from 'vue';
@@ -431,7 +433,7 @@ const columns = [
           size="small"
           placeholder="风险维度"
           clearable
-          :options="DIMENSION_OPTIONS"
+          :options="DIMENSION_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 150px"
         />
         <NSelect
@@ -447,7 +449,7 @@ const columns = [
           size="small"
           placeholder="风险等级"
           clearable
-          :options="RISK_LEVEL_OPTIONS"
+          :options="RISK_LEVEL_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 110px"
         />
         <NSelect
@@ -455,7 +457,7 @@ const columns = [
           size="small"
           placeholder="状态"
           clearable
-          :options="RISK_STATUS_OPTIONS"
+          :options="RISK_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 110px"
         />
         <NSelect
@@ -544,11 +546,19 @@ const columns = [
         </div>
         <div class="f-row">
           <label>应对策略</label>
-          <NSelect v-model:value="editModal.form.strategy" size="small" :options="STRATEGY_OPTIONS" />
+          <NSelect
+            v-model:value="editModal.form.strategy"
+            size="small"
+            :options="STRATEGY_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
+          />
         </div>
         <div class="f-row">
           <label>复核周期</label>
-          <NSelect v-model:value="editModal.form.reviewCycle" size="small" :options="REVIEW_CYCLE_OPTIONS" />
+          <NSelect
+            v-model:value="editModal.form.reviewCycle"
+            size="small"
+            :options="REVIEW_CYCLE_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
+          />
         </div>
         <div class="f-row">
           <label>固有：可能性</label>

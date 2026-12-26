@@ -3,7 +3,7 @@
 // 顶部 8 节点年度周期时间轴（完成/进行中/临期/逾期），点击节点定位对应区块；
 // 年度计划任务表、风险评估两步提名与 TOP 榜单、监督共享台账（来源筛选/密级/去重/分发）、职责矩阵三道防线。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
@@ -106,13 +106,36 @@ async function urge(task: PlanTask): Promise<void> {
   }
 }
 
-async function dispatch(item: SupervisionItem, target: DispatchTarget): Promise<void> {
+const dispatchModal = reactive({
+  show: false,
+  saving: false,
+  item: null as SupervisionItem | null,
+  target: null as DispatchTarget | null
+});
+
+function openDispatch(item: SupervisionItem): void {
+  dispatchModal.item = item;
+  dispatchModal.target = null;
+  dispatchModal.show = true;
+}
+
+async function submitDispatch(): Promise<void> {
+  const item = dispatchModal.item;
+  if (!item) return;
+  if (!dispatchModal.target) {
+    toastError('请选择分发目标域');
+    return;
+  }
+  dispatchModal.saving = true;
   try {
-    await icsCoreApi.supervision.dispatch(item.id, target);
-    toastOk('线索已推送目标域');
+    await icsCoreApi.supervision.dispatch(item.id, dispatchModal.target);
+    toastOk('线索已推送目标域，分发记录已留痕');
+    dispatchModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    dispatchModal.saving = false;
   }
 }
 
@@ -276,12 +299,11 @@ const supervisionColumns = [
     render: (r: SupervisionItem) =>
       r.dispatched
         ? h('span', { class: 'muted' }, r.feedback || '已分发')
-        : h(NSelect, {
-            size: 'tiny',
-            placeholder: '选择目标域',
-            options: dispatchOptions,
-            'onUpdate:value': (v: DispatchTarget) => dispatch(r, v)
-          })
+        : h(
+            NButton,
+            { text: true, type: 'primary', size: 'tiny', onClick: () => openDispatch(r) },
+            () => '分发'
+          )
   }
 ];
 </script>
@@ -446,6 +468,33 @@ const supervisionColumns = [
         </div>
       </PanelCard>
     </NSpin>
+
+    <!-- 监督线索分发确认 -->
+    <NModal v-model:show="dispatchModal.show" preset="card" title="分发监督线索" :style="{ width: '480px' }">
+      <div v-if="dispatchModal.item" class="dispatch-body">
+        <div class="dispatch-head">
+          <span class="mono">{{ dispatchModal.item.docNo }}</span>
+          <span>{{ dispatchModal.item.org }}</span>
+        </div>
+        <p class="dispatch-desc">{{ dispatchModal.item.problemDesc }}</p>
+        <div class="dispatch-field">
+          <label>目标域 <i>*</i></label>
+          <NSelect
+            v-model:value="dispatchModal.target"
+            size="small"
+            placeholder="请选择分发目标域"
+            :options="dispatchOptions"
+          />
+        </div>
+        <p class="dispatch-tip">分发后线索状态变更为“已分发”，目标域处理结果将回写本台账并留痕。</p>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="dispatchModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="dispatchModal.saving" @click="submitDispatch">确认分发</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -742,6 +791,48 @@ const supervisionColumns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.dispatch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+.dispatch-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.dispatch-desc {
+  margin: 0;
+  color: var(--pv-text-2);
+  line-height: 1.6;
+}
+.dispatch-field {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.dispatch-field label {
+  color: var(--pv-text-2);
+}
+.dispatch-field label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.dispatch-tip {
+  margin: 0;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.6;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 @media (max-width: 1280px) {
   .timeline {

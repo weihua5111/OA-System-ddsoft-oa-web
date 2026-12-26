@@ -7,6 +7,21 @@ import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { FileItem, FileLogItem, LeftMenuKey, PathCrumbItem, ShowType, SortType } from '@/types/api/file';
 
+/**
+ * 右键聚焦时在文件项上临时挂的权限标志（由 authRel 拍平而来）。
+ * 公共 FileItem 类型未声明这些运行时附加字段，在本 store 内以交叉类型补充，
+ * 不修改 src/types/api/file.ts 公共类型。
+ */
+type FileItemWithAuthFlags = FileItem & {
+  isReadAuth?: boolean;
+  isDownAuth?: boolean;
+  isEditAuth?: boolean;
+  isDelAuth?: boolean;
+  isCreateAuth?: boolean;
+  isAdminAuth?: boolean;
+  isReadLog?: boolean;
+};
+
 /** 文件右键菜单点击状态 */
 interface ContextMenuClickStatus {
   pageX: number;
@@ -143,7 +158,7 @@ export const useFileStore = defineStore('file', () => {
   function setTarget(file: FileItem | Record<string, never>) {
     if (Object.keys(file).length > 0 && (file as FileItem).authRel) {
       const targetFile = file as FileItem;
-      const newTarget = { ...targetFile };
+      const newTarget = { ...targetFile } as FileItemWithAuthFlags;
       if (targetFile.authRel) {
         newTarget.isReadAuth = targetFile.authRel.readAuth;
         newTarget.isDownAuth = targetFile.authRel.downAuth;

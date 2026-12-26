@@ -3,7 +3,7 @@
 // 分组聚合、阈值、SQL 预览只读、参数清单、样例回测、保存草稿、发布）；发布前必须完成回测；互链模型运行页。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDrawer, NDrawerContent, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDrawer, NDrawerContent, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
@@ -85,36 +85,74 @@ async function submit(): Promise<void> {
 
 // ---------------- 设计器操作 ----------------
 
+/** 当前执行中的设计器动作，防止重复提交 */
+const busyAction = ref('');
+
 async function backtest(): Promise<void> {
   if (!current.value) return;
+  busyAction.value = 'backtest';
   try {
     const res = await analyticsCoreApi.model.backtest(current.value.id);
-    toastOk(`样例回测完成：命中 ${res.hitCount} 条，准确率 ${res.accuracy}%`);
+    toastOk(`样例回测完成：命中 ${res.hitCount} 条，准确率 ${res.accuracy}%，结果已写入模型`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyAction.value = '';
   }
 }
 
 async function saveDraft(): Promise<void> {
   if (!current.value) return;
+  busyAction.value = 'draft';
   try {
     await analyticsCoreApi.model.saveDraft(current.value.id);
-    toastOk('草稿已保存');
+    toastOk('模型草稿已保存');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyAction.value = '';
   }
 }
 
 async function publish(): Promise<void> {
   if (!current.value) return;
+  busyAction.value = 'publish';
   try {
     await analyticsCoreApi.model.publish(current.value.id);
-    toastOk('模型已发布');
+    toastOk(`模型「${current.value.name}」已发布，可在模型运行中调用`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyAction.value = '';
+  }
+}
+
+/** 真实复制只读 SQL 预览到剪贴板 */
+async function copySql(): Promise<void> {
+  const sql = current.value?.sqlPreview || '';
+  if (!sql) {
+    toastError('当前模型暂无可复制的 SQL');
+    return;
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(sql);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = sql;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toastOk('SQL 预览已复制到剪贴板');
+  } catch (e) {
+    toastError(e, '复制失败，请手动选择文本复制');
   }
 }
 
@@ -166,9 +204,33 @@ const backtestResult = computed(() =>
 
         <PanelCard v-if="current" :title="current.name" :extra="`版本 ${current.version}`">
           <div class="designer-ops">
-            <NButton size="small" type="info" @click="backtest">样例回测</NButton>
-            <NButton size="small" @click="saveDraft">保存草稿</NButton>
-            <NButton size="small" type="primary" :disabled="!current.backtested" @click="publish">发布模型</NButton>
+            <NButton size="small" type="info" :loading="busyAction === 'backtest'" @click="backtest">样例回测</NButton>
+            <NButton
+              size="small"
+              :loading="busyAction === 'draft'"
+              :disabled="current.status === 'OFFLINE'"
+              @click="saveDraft"
+            >
+              保存草稿
+            </NButton>
+            <NPopconfirm
+              :disabled="!current.backtested || current.status === 'OFFLINE' || busyAction === 'publish'"
+              positive-text="确认发布"
+              negative-text="取消"
+              @positive-click="publish"
+            >
+              <template #trigger>
+                <NButton
+                  size="small"
+                  type="primary"
+                  :loading="busyAction === 'publish'"
+                  :disabled="!current.backtested || current.status === 'OFFLINE'"
+                >
+                  发布模型
+                </NButton>
+              </template>
+              确认发布模型「{{ current.name }}」？发布后将可在模型运行与预警规则中引用。
+            </NPopconfirm>
             <NButton size="small" @click="router.push('/audit/analytics/run')">进入模型运行</NButton>
           </div>
           <p v-if="!current.backtested" class="ops-hint">模型尚未完成样例回测，发布按钮暂不可用。</p>
@@ -220,7 +282,10 @@ const backtestResult = computed(() =>
           </div>
 
           <div class="d-block">
-            <label>SQL 预览（只读校验：仅允许 SELECT 语句，禁止写入与 DDL 操作）</label>
+            <div class="sql-head">
+              <label>SQL 预览（只读校验：仅允许 SELECT 语句，禁止写入与 DDL 操作）</label>
+              <NButton size="tiny" quaternary type="primary" @click="copySql">复制 SQL</NButton>
+            </div>
             <pre class="sql-box">{{ current.sqlPreview }}</pre>
           </div>
         </PanelCard>
@@ -375,6 +440,16 @@ const backtestResult = computed(() =>
 .empty-inline {
   font-size: 12px;
   color: var(--pv-muted);
+}
+.sql-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.sql-head label {
+  margin-bottom: 0;
 }
 .sql-box {
   margin: 0;

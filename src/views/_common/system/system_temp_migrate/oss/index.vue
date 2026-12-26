@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import { onMounted, ref } from 'vue';
 import { NButton, NDivider, NEllipsis, NImage, NTag, NTooltip } from 'naive-ui';
-import type { DataTableSortState } from 'naive-ui';
+import type { DataTableColumns, DataTableSortState } from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchBatchDeleteOss, fetchGetOssList } from '@/service/api/system/oss';
 import { fetchGetConfigByKey, fetchUpdateConfigByKey } from '@/service/api/system/config';
@@ -281,7 +281,9 @@ async function handleUpdatePreview(checked: boolean) {
 }
 
 function handleToOssConfig() {
-  routerPushByKey('system_oss-config');
+  // 原 'system_oss-config' 不在路由表（elegant 生成名为 system_system_temp_migrate_oss-config，
+  // 后端动态菜单另可能使用 system_oss_config），改用静态路由表中真实存在的名称。
+  routerPushByKey('system_system_temp_migrate_oss-config');
 }
 </script>
 
@@ -340,7 +342,7 @@ function handleToOssConfig() {
       </template>
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
-        :columns="columns"
+        :columns="columns as DataTableColumns<any>"
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"

@@ -342,7 +342,8 @@ function getCurrentUserId(): string | undefined {
   try {
     const authStore = useAuthStore();
     const uid = authStore?.userInfo?.user?.userId;
-    if (uid === undefined || uid === null || uid === '') return undefined;
+    //  store 类型把 userId 声明为 number，但历史数据/后端可能下发空串，这里保留运行时比较
+    if (uid === undefined || uid === null || (uid as unknown) === '') return undefined;
     return String(uid);
   } catch {
     return undefined;

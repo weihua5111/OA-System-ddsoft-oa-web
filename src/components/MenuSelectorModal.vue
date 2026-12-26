@@ -293,10 +293,12 @@ function toMenuOption(node: TreeOption): any | null {
 }
 
 /** 节点选中变化 */
-function handleCheck(keys: (string | number)[], options: TreeOption[]) {
+function handleCheck(keys: (string | number)[], options: Array<TreeOption | null>) {
   setTimeout(() => {
+    // naive 回传选项类型含 null，实际勾选节点均为 TreeOption；边界收窄后保持原处理逻辑
+    const treeOptions = options as TreeOption[];
     // 过滤掉菜单套节点，转换为 {id, name} 格式
-    const menuOptions = options.map(toMenuOption).filter((o): o is any => o !== null);
+    const menuOptions = treeOptions.map(toMenuOption).filter((o): o is any => o !== null);
 
     if (props.single) {
       if (menuOptions.length > 1) {

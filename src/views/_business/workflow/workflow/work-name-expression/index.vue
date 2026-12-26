@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NAlert, NButton, NCard, NSpace, useMessage } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
+import { $t } from '@/locales';
 import NumberConfig from '../settings/definitionConfig/components/NumberConfig.vue';
 
 defineOptions({ name: 'WorkNameExpression' });

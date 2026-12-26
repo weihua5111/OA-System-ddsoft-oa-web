@@ -559,13 +559,13 @@ async function loadCategoryTree() {
   treeLoading.value = true;
   try {
     const res = await fetchCategoryDeployTree();
-    const tree = Array.isArray(res)
-      ? res
-      : Array.isArray(res?.rows)
-        ? res.rows
-        : Array.isArray(res?.data)
-          ? res.data
-          : [];
+    // flat request：分类树在 res.data；兼容个别后端把数组放在 R.rows 的情况
+    const payload = res?.data as unknown;
+    const tree = Array.isArray(payload)
+      ? payload
+      : Array.isArray((payload as { rows?: unknown[] } | null)?.rows)
+        ? ((payload as { rows: FlowCategory[] }).rows)
+        : [];
     categoryTree.value = tree;
   } catch {
     message.error($t('workflow.fail'));
@@ -820,7 +820,7 @@ onMounted(async () => {
               :class="{ active: selectedDeptId === item.value }"
               role="button"
               tabindex="0"
-              @click="handleDeptChange(item.value)"
+              @click="handleDeptChange(item.value == null ? null : String(item.value))"
               @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
               @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
@@ -882,7 +882,7 @@ onMounted(async () => {
                 <div class="timeline-node__items">
                   <div v-for="row in group.items" :key="row.id" class="timeline-item-card">
                     <div class="timeline-item-card__main">
-                      <div class="timeline-item-card__name">{{ row.name || row.processDefinitionName }}</div>
+                      <div class="timeline-item-card__name">{{ row.name || (row as FlowDefinition & { processDefinitionName?: string }).processDefinitionName }}</div>
                       <div class="timeline-item-card__desc">
                         {{ row.description || row.categoryName || '—' }}
                       </div>
@@ -900,7 +900,7 @@ onMounted(async () => {
                       >
                         在线办理
                       </NButton>
-                      <NButton size="small" quaternary @click="openProcessImage(row)">流程图</NButton>
+                      <NButton size="small" quaternary @click="openProcessImage(row.id)">流程图</NButton>
                     </div>
                   </div>
                 </div>

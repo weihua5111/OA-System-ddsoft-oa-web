@@ -6,6 +6,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, ref } from 'vue';
+import type { VNode } from 'vue';
 import {
   NButton,
   NCard,
@@ -93,6 +94,7 @@ interface Purchase {
   invoiceStatus: InvoiceStatus;
   paymentRecords: PaymentRecord[];
   approvalRecords: ApprovalRecord[];
+  remark?: string;
 }
 
 // 常量映射
@@ -482,7 +484,7 @@ const columns: DataTableColumns<Purchase> = [
     width: 200,
     fixed: 'right',
     render(row) {
-      const btns = [];
+      const btns: VNode[] = [];
 
       btns.push(
         h(

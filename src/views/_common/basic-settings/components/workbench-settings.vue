@@ -41,6 +41,7 @@ import type { FileListItem, FolderItem } from '@/types/api/filemanager';
 import FileSelector from '@/views/_business/filemanager/filemanager/components/FileSelector.vue';
 import {
   type CardBackground,
+  type StatSource,
   type WorkbenchCardConfig,
   getWorkbenchCardConfig,
   initWorkbenchConfig,
@@ -52,24 +53,14 @@ const message = useMessage();
 /** 卡片显示开关（基于已保存配置初始化，仅作前端展示，保存时才写回） */
 const config = reactive<WorkbenchCardConfig>({ ...getWorkbenchCardConfig() });
 
+/** 仅保留值为 boolean 的卡片开关字段，避免联合类型把对象/数组字段带入 NSwitch 绑定 */
+type CardSwitchKey = {
+  [K in keyof WorkbenchCardConfig]: WorkbenchCardConfig[K] extends boolean ? K : never;
+}[keyof WorkbenchCardConfig];
+
 /** 卡片配置项说明列表（仅含布尔开关字段；轮播图/栏目等扩展字段单独在对应行渲染） */
 const rows: {
-  key: Exclude<
-    keyof WorkbenchCardConfig,
-    | 'carouselId'
-    | 'noticeCarouselId'
-    | 'noticeColumns'
-    | 'quickApps'
-    | 'appCategoryIds'
-    | 'materials'
-    | 'materialView'
-    | 'bannerColorMode'
-    | 'bannerColor'
-    | 'whiteBannerColorMode'
-    | 'whiteBannerColor'
-    | 'statSources'
-    | 'cardLayout'
-  >;
+  key: CardSwitchKey;
   label: string;
   desc: string;
 }[] = [
@@ -235,8 +226,16 @@ const showStatSourceDialog = ref(false);
 /** 数据源编辑态（config 统一为 string，便于表格绑定） */
 type StatSourceEdit = { id: string; name: string; enabled: boolean; config: string };
 
-/** 保证数据源列表可用（列表项取自配置并浅拷贝，编辑时不影响已持久化数据） */
-const statSources = ref<StatSourceEdit[]>((config.statSources || []).map(s => ({ ...s, config: s.config ?? '' })));
+/**
+ * 保证数据源列表可用（列表项取自配置并浅拷贝，编辑时不影响已持久化数据）。
+ * 历史持久化数据中的数据源可能带 string 类型的 config 字段，共享 StatSource 类型尚未声明，
+ * 在读取边界用局部扩展类型承接（运行时对象不变）。
+ */
+type StatSourceWithConfig = StatSource & { config?: string };
+
+const statSources = ref<StatSourceEdit[]>(
+  ((config.statSources || []) as StatSourceWithConfig[]).map(s => ({ ...s, config: s.config ?? '' }))
+);
 
 /** 新增一个数据源行 */
 function addStatSource() {
@@ -280,6 +279,16 @@ function bgOf(key: string): CardBackground {
   if (!config.cardBackgrounds) config.cardBackgrounds = {};
   if (!config.cardBackgrounds[key]) config.cardBackgrounds[key] = { type: 'none' };
   return config.cardBackgrounds[key];
+}
+
+/** 模板事件闭包中 v-for 的 row.key 可能被推断为 string | undefined，统一归一化（运行时每行 key 必有值） */
+function rowKeyOf(row: { key?: string }): string {
+  return row.key ?? '';
+}
+
+/** 卡片开关写回：key 限定为布尔开关字段，避免联合索引赋值被推断为 never */
+function setCardSwitch(key: CardSwitchKey, value: boolean) {
+  config[key] = value;
 }
 
 /** 展开/收起某行背景设置，展开时同步该卡已保存的背景图预览 */
@@ -482,12 +491,16 @@ onMounted(async () => {
             v-if="row.key !== 'whiteBanner'"
             size="small"
             quaternary
-            :type="bgOf(row.key).type === 'none' ? 'default' : 'primary'"
-            @click="toggleBg(row.key)"
+            :type="bgOf(rowKeyOf(row)).type === 'none' ? 'default' : 'primary'"
+            @click="toggleBg(rowKeyOf(row))"
           >
             背景
           </NButton>
-          <NSwitch class="wb-switch" :value="config[row.key]" @update:value="v => (config[row.key] = v as boolean)" />
+          <NSwitch
+            class="wb-switch"
+            :value="config[rowKeyOf(row) as CardSwitchKey]"
+            @update:value="v => setCardSwitch(rowKeyOf(row) as CardSwitchKey, v as boolean)"
+          />
         </div>
 
         <!-- 20260910-背景设置面板（无背景=透明 / 纯色背景 / 图片背景，参考主题设置的背景类型） -->
@@ -499,7 +512,7 @@ onMounted(async () => {
               :value="bgOf(row.key).type"
               :options="bgTypeOptions"
               size="small"
-              @update:value="v => (bgOf(row.key).type = v as CardBackground['type'])"
+              @update:value="v => (bgOf(rowKeyOf(row)).type = v as CardBackground['type'])"
             />
           </div>
           <template v-if="bgOf(row.key).type === 'color'">
@@ -510,7 +523,7 @@ onMounted(async () => {
                 :show-alpha="false"
                 size="small"
                 class="wb-bg-color"
-                @update:value="v => (bgOf(row.key).color = typeof v === 'string' ? v : undefined)"
+                @update:value="v => (bgOf(rowKeyOf(row)).color = typeof v === 'string' ? v : undefined)"
               />
             </div>
           </template>
@@ -522,7 +535,7 @@ onMounted(async () => {
                 size="small"
                 placeholder="https://..."
                 class="wb-bg-input"
-                @update:value="v => (bgOf(row.key).image = v ? String(v) : undefined)"
+                @update:value="(v: string) => (bgOf(rowKeyOf(row)).image = v ? String(v) : undefined)"
               />
             </div>
             <div class="wb-bg-line">

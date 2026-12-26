@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<Props>(), { width: 400, height: 72 });
 // 20261013-chenweihua：原链式 `name || userName || '未登录'` 里，配了空昵称会
 // 继续回落到 userName ⇒ 用户显式清空昵称却仍显示旧值。
 const displayName = computed(() => {
-  const byName = resolveBizValue(props.config, 'name');
+  const byName = resolveBizValue<string>(props.config, 'name');
   if (byName !== null && byName !== undefined) return byName;
   return resolveBizValue(props.config, 'userName', { mock: '未登录' }) ?? '未登录';
 });

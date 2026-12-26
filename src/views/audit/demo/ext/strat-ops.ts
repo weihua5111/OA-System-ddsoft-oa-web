@@ -8,6 +8,19 @@
 import { reactive } from 'vue';
 import type { PageData } from '../../types';
 
+/** 演示态操作日期取浏览器真实当天（yyyy-MM-dd），新增/流转记录不写死日期 */
+function demoToday(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function demoYearLater(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + 1);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 // ---------------- 类型定义 ----------------
 
 export type InvestStage = 'INIT' | 'FEASIBILITY' | 'IMPLEMENT' | 'POST_EVAL';
@@ -836,8 +849,8 @@ export function investCreate(cmd: {
     actual: Number.isNaN(actual) ? 0 : actual,
     deviation,
     ownerName: cmd.ownerName.trim() || '未指定',
-    startAt: cmd.startAt || '2026-01-01',
-    postEvalAt: '2027-12-31',
+    startAt: cmd.startAt || demoToday(),
+    postEvalAt: demoYearLater(),
     note: cmd.note.trim() || '新增投资项目待可研论证'
   });
   return id;
@@ -888,7 +901,7 @@ export function econRespConclude(id: string): EconResp {
     throw new Error('AUD-STRAT-409 该任期评价结论已生成，不可重复操作');
   }
   item.conclusion = verdictText(item.grade);
-  item.concludedAt = '2026-07-15';
+  item.concludedAt = demoToday();
   return { ...item };
 }
 
@@ -939,7 +952,7 @@ export function researchCreate(cmd: {
     outputForm: cmd.outputForm.trim() || '研究报告',
     status: 'ONGOING',
     summary: cmd.summary.trim() || '课题研究内容待补充',
-    startedAt: '2026-01-01',
+    startedAt: demoToday(),
     deliveredAt: null
   });
   return id;
@@ -952,7 +965,7 @@ export function researchSubmit(id: string, summary: string): ResearchTopic {
   item.phase = 'DELIVERED';
   item.status = 'COMPLETED';
   item.summary = summary.trim() || item.summary;
-  item.deliveredAt = '2026-07-15';
+  item.deliveredAt = demoToday();
   return { ...item };
 }
 

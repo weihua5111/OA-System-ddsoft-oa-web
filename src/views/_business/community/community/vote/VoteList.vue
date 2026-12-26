@@ -22,7 +22,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import type { CommunityVote, VoteStatus } from '@/service/api/community/types';
+import type { FlatResponseData } from '@sa/axios';
+import type { CommunityVote, CommunityVoteListResp } from '@/service/api/community/types';
 import {
   fetchVoteDelete,
   fetchVoteDetail,
@@ -35,6 +36,25 @@ import PreviewModal from './previewModal.vue';
 import PhonePreview from './phonePreview.vue';
 import VoteData from './voteData.vue';
 
+// vote service mock 分支返回裸数据，就绪分支返回 flat 响应，统一解包
+function unwrapVoteList(
+  res: CommunityVoteListResp | FlatResponseData<unknown, CommunityVoteListResp>
+): CommunityVoteListResp {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVoteListResp;
+  }
+  return res;
+}
+
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
+
 defineOptions({ name: 'VoteList' });
 
 const router = useRouter();
@@ -46,10 +66,11 @@ const tableData = ref<CommunityVote[]>([]);
 const pagination = reactive({
   page: 1,
   pageSize: 20,
+  itemCount: 0,
   pageSizes: [10, 20, 30, 50],
   showSizePicker: true,
   showQuickJumper: true,
-  prefix: ({ itemCount }: { itemCount: number }) => `共 ${itemCount} 条`
+  prefix: ({ itemCount }: { itemCount?: number }) => h('span', null, `共 ${itemCount ?? 0} 条`)
 });
 
 const searchForm = reactive({
@@ -68,13 +89,14 @@ const stateOptions = [
 const showAddModal = ref(false);
 const showPhonePreview = ref(false);
 const showVoteData = ref(false);
+const showPreview = ref(false);
+const previewVoteId = ref<string | number | null>(null);
+const phoneVoteId = ref<string | number | null>(null);
 const isEdit = ref(false);
 const currentEditData = ref<CommunityVote | null>(null);
 
 const addVoteRef = ref<InstanceType<typeof AddVote> | null>(null);
-const previewModalRef = ref<InstanceType<typeof PreviewModal> | null>(null);
-const phonePreviewRef = ref<InstanceType<typeof PhonePreview> | null>(null);
-const voteDataRef = ref<InstanceType<typeof VoteData> | null>(null);
+const voteDataVoteId = ref<string | number | null>(null);
 
 // 表格列定义
 const columns: DataTableColumns<CommunityVote> = [
@@ -185,15 +207,18 @@ const columns: DataTableColumns<CommunityVote> = [
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchVoteList({
-      keyword: searchForm.keyword || undefined,
-      state: searchForm.state ?? undefined,
-      pageNo: pagination.page,
-      pageSize: pagination.pageSize
-    });
+    const res = unwrapVoteList(
+      await fetchVoteList({
+        keyword: searchForm.keyword || undefined,
+        state: searchForm.state ?? undefined,
+        pageNo: pagination.page,
+        pageSize: pagination.pageSize
+      })
+    );
     tableData.value = res.list;
     pagination.page = res.pageNo;
     pagination.pageSize = res.pageSize;
+    pagination.itemCount = res.total ?? res.list.length;
   } catch {
     message.error('加载数据失败');
   } finally {
@@ -236,7 +261,7 @@ function handleAdd() {
 // 编辑
 async function handleEdit(row: CommunityVote) {
   try {
-    const detail = await fetchVoteDetail(row.id);
+    const detail = unwrapVoteDetail(await fetchVoteDetail(row.id));
     currentEditData.value = detail;
     isEdit.value = true;
     showAddModal.value = true;
@@ -245,25 +270,21 @@ async function handleEdit(row: CommunityVote) {
   }
 }
 
-// 预览
+// 预览（PreviewModal 为 props 驱动，无 expose show，通过 voteId + visible 打开）
 function handlePreview(row: CommunityVote) {
-  previewModalRef.value?.show(row.id);
+  previewVoteId.value = row.id;
+  showPreview.value = true;
 }
 
-// 手机预览
-async function handlePhonePreview(row: CommunityVote) {
-  try {
-    const detail = await fetchVoteDetail(row.id);
-    phonePreviewRef.value?.show(detail);
-    showPhonePreview.value = true;
-  } catch {
-    message.error('获取投票详情失败');
-  }
+// 手机预览（PhonePreview 内部按 voteId 自行加载详情）
+function handlePhonePreview(row: CommunityVote) {
+  phoneVoteId.value = row.id;
+  showPhonePreview.value = true;
 }
 
-// 投票数据
+// 投票数据（VoteData 为路由页，支持 voteId prop 嵌入弹窗）
 function handleVoteData(row: CommunityVote) {
-  voteDataRef.value?.show(row.id);
+  voteDataVoteId.value = row.id;
   showVoteData.value = true;
 }
 
@@ -389,11 +410,11 @@ onMounted(() => {
     </NModal>
 
     <!-- 预览弹窗 -->
-    <PreviewModal ref="previewModalRef" />
+    <PreviewModal v-model:visible="showPreview" :vote-id="previewVoteId" />
 
     <!-- 手机预览弹窗 -->
     <NModal v-model:show="showPhonePreview" preset="card" title="手机预览" style="width: 380px" :bordered="false">
-      <PhonePreview ref="phonePreviewRef" />
+      <PhonePreview v-if="phoneVoteId !== null" v-model:visible="showPhonePreview" :vote-id="phoneVoteId" />
     </NModal>
 
     <!-- 投票数据弹窗 -->
@@ -404,7 +425,7 @@ onMounted(() => {
       style="width: 80%; max-width: 1000px"
       :bordered="false"
     >
-      <VoteData ref="voteDataRef" />
+      <VoteData v-if="voteDataVoteId !== null" :vote-id="voteDataVoteId" />
     </NModal>
   </div>
 </template>

@@ -27,6 +27,7 @@
  *              并保留界面结构与交互即可。
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NTab, NTabs } from 'naive-ui';
 import { Icon } from '@iconify/vue';
@@ -38,6 +39,9 @@ defineOptions({ name: 'ServiceHall' });
 /** 路由实例：用于跳转到独立的「办件进度」页 */
 const route = useRoute();
 const router = useRouter();
+
+// 模板表达式不直接暴露 window 全局，显式暴露同一全局对象供演示提示调用（运行时与 window 完全一致）
+const win = window;
 
 /*
  * 一、工具函数
@@ -728,7 +732,7 @@ onUnmounted(() => {
                     :style="{ background: slide.bg }"
                     role="button"
                     tabindex="0"
-                    @click="window.$message?.info?.(`演示环境：「${slide.title}」详情待接入`)"
+                    @click="win.$message?.info?.(`演示环境：「${slide.title}」详情待接入`)"
                     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
@@ -770,7 +774,7 @@ onUnmounted(() => {
               标签结构统一为「图标 + 文字 + 角标」，见 composables/use-line-tabs 与 styles/css/wecom-tabs.css。
             -->
             <NTabs
-              :ref="syncTabsBar"
+              :ref="(inst) => syncTabsBar(inst as ComponentPublicInstance | null)"
               :value="activeNoticeTab"
               type="line"
               size="small"
@@ -792,7 +796,7 @@ onUnmounted(() => {
                 class="sh-notice-item"
                 role="button"
                 tabindex="0"
-                @click="window.$message?.info?.('演示环境：消息详情待接入')"
+                @click="win.$message?.info?.('演示环境：消息详情待接入')"
                 @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                 @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >

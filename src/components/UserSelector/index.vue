@@ -6,6 +6,7 @@
  * @author chenweihua
  */
 import { computed, ref, watch } from 'vue';
+import type { ImgHTMLAttributes } from 'vue';
 import { NCheckbox, NImage, NInput, NModal, NSpin, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { useAuthStore } from '@/store/modules/auth';
@@ -47,6 +48,22 @@ const emit = defineEmits<{
   (e: 'confirm', users: UserItem[]): void;
   (e: 'cancel'): void;
 }>();
+
+/**
+ * NImage 的 img-props 会透传给原生 img。历史实现使用小写 onerror 内联字符串
+ * 作为头像加载失败兜底（Vue 对小写 onerror 按普通属性 setAttribute 透传，
+ * 不会当作事件处理器）；ImgHTMLAttributes 仅声明 onError，故整体精确断言，
+ * 保留原运行时键名与字符串值。
+ */
+const avatarImgProps = {
+  style: 'border-radius: 4px;',
+  onerror: "this.src='/image/touxiang.svg'"
+} as unknown as ImgHTMLAttributes;
+
+const circleAvatarImgProps = {
+  style: 'border-radius: 50%;',
+  onerror: "this.src='/image/touxiang.svg'"
+} as unknown as ImgHTMLAttributes;
 
 const message = useMessage();
 const systemDesignStore = useSystemDesignStore();
@@ -109,9 +126,9 @@ async function searchUsers(keyword: string) {
       }
     });
 
-    const list = Array.isArray(res) ? res : res?.data || res || [];
-    searchUserList.value = list.map((item: any) => ({
-      ...item,
+    const list = (Array.isArray(res) ? res : res?.data || res || []) as unknown[];
+    searchUserList.value = list.map(item => ({
+      ...(item as UserItem),
       type: 'friend'
     }));
   } catch (e) {
@@ -290,12 +307,7 @@ defineExpose({
                 @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox :checked="isSelected(item)" />
-                <NImage
-                  :src="getAvatarUrl(item)"
-                  width="32"
-                  height="32"
-                  :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-                />
+                <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="avatarImgProps" />
                 <span class="user-name">{{ getName(item) }}</span>
               </div>
               <div v-if="messageList.length === 0" class="empty-tip">{{ $t('selector.emptyConversations') }}</div>
@@ -317,12 +329,7 @@ defineExpose({
                 @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
                 <NCheckbox :checked="isSelected(item)" />
-                <NImage
-                  :src="getAvatarUrl(item)"
-                  width="32"
-                  height="32"
-                  :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-                />
+                <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="avatarImgProps" />
                 <span class="user-name">{{ getName(item) }}</span>
               </div>
               <div v-if="groupChatList.length === 0" class="empty-tip">{{ $t('selector.emptyGroups') }}</div>
@@ -355,12 +362,7 @@ defineExpose({
                   @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NCheckbox :checked="isSelected(item)" />
-                  <NImage
-                    :src="getAvatarUrl(item)"
-                    width="32"
-                    height="32"
-                    :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-                  />
+                  <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="circleAvatarImgProps" />
                   <span class="user-name">{{ getName(item) }}</span>
                 </div>
                 <div v-if="!searchLoading && searchUserList.length === 0" class="empty-tip">
@@ -386,12 +388,7 @@ defineExpose({
                   @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NCheckbox :checked="isSelected(item)" />
-                  <NImage
-                    :src="getAvatarUrl(item)"
-                    width="32"
-                    height="32"
-                    :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-                  />
+                  <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="circleAvatarImgProps" />
                   <span class="user-name">{{ getName(item) }}</span>
                 </div>
               </div>
@@ -411,12 +408,7 @@ defineExpose({
                   @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
                   <NCheckbox :checked="isSelected(item)" />
-                  <NImage
-                    :src="getAvatarUrl(item)"
-                    width="32"
-                    height="32"
-                    :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-                  />
+                  <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="circleAvatarImgProps" />
                   <span class="user-name">{{ getName(item) }}</span>
                 </div>
               </div>
@@ -448,12 +440,7 @@ defineExpose({
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NCheckbox :checked="isSelected(item)" />
-                    <NImage
-                      :src="getAvatarUrl(item)"
-                      width="32"
-                      height="32"
-                      :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-                    />
+                    <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="circleAvatarImgProps" />
                     <span class="user-name">{{ getName(item) }}</span>
                   </div>
                 </div>
@@ -477,12 +464,7 @@ defineExpose({
         </div>
         <div class="selected-list">
           <div v-for="item in selectedUsers" :key="item.id" class="selected-item">
-            <NImage
-              :src="getAvatarUrl(item)"
-              width="32"
-              height="32"
-              :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
-            />
+            <NImage :src="getAvatarUrl(item)" width="32" height="32" :img-props="circleAvatarImgProps" />
             <span class="selected-name">{{ getName(item) }}</span>
             <span v-if="String(item.id) === currentUserId" class="self-tag">{{ $t('selector.me') }}</span>
             <i class="icon-carbon:close remove-btn" @click="removeUser(item)" />

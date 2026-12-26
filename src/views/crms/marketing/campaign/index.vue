@@ -392,7 +392,7 @@ const mockCampaigns: Campaign[] = [
 const loading = ref(false);
 const dataList = ref<Campaign[]>([]);
 const total = ref(0);
-const pagination = ref({ page: 1, pageSize: 10, pageSizes: [10, 20, 30] as const });
+const pagination = ref({ page: 1, pageSize: 10, pageSizes: [10, 20, 30] });
 
 const searchKeyword = ref('');
 const filterType = ref<CampaignType | null>(null);
@@ -824,7 +824,7 @@ loadData();
 
     <!-- Detail Drawer -->
     <NModal v-model:show="drawerVisible" :width="drawerWidth" closable preset="card" :mask-closable="false">
-        <div class="space-y-6">
+        <div v-if="selectedCampaign" class="space-y-6">
           <!-- Basic Info -->
           <NCard title="基本信息" size="small">
             <NGrid :cols="2" :x-gap="12">
@@ -1024,22 +1024,42 @@ loadData();
           </NGridItem>
           <NGridItem>
             <NFormItem label="开始日期" required>
-              <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%" placeholder="请选择" />
+              <NDatePicker
+                v-model:formatted-value="formData.startDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+                placeholder="请选择"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="结束日期" required>
-              <NDatePicker v-model:value="formData.endDate" type="date" style="width: 100%" placeholder="请选择" />
+              <NDatePicker
+                v-model:formatted-value="formData.endDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+                placeholder="请选择"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="预算金额">
-              <NInput v-model:value="formData.budget" placeholder="请输入预算金额" />
+              <NInput
+                :value="formData.budget as any"
+                @update:value="(v: string) => (formData.budget = v as any)"
+                placeholder="请输入预算金额"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="目标客户数量">
-              <NInput v-model:value="formData.targetCustomers" placeholder="请输入目标客户数量" />
+              <NInput
+                :value="formData.targetCustomers as any"
+                @update:value="(v: string) => (formData.targetCustomers = v as any)"
+                placeholder="请输入目标客户数量"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem class="col-span-2">

@@ -28,7 +28,7 @@ function page(): StudioPage {
         hidden: false,
         groupId: null,
         parentId: null,
-        style: { fill: '#fff' },
+        style: { fill: { type: 'solid', color: '#fff', opacity: 1 } },
         radius: 0,
         opacity: 1,
         props: {}

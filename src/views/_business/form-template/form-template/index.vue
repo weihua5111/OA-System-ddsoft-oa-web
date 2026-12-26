@@ -32,6 +32,29 @@ import {
 import type { FormCategoryTreeNode, FormTemplateItem, FormVersionHistory } from '@/types/api/formTemplate';
 import CategoryDrawer from './components/CategoryDrawer.vue';
 
+/**
+ * 市场编辑弹窗使用的扩展字段：共享 FormTemplateItem 未声明这些标记/价格字段，
+ * 但列表接口实际返回，这里在视图内补齐本地类型，不改共享 typings。
+ */
+type TemplateMarketRow = FormTemplateItem & {
+  marketFlag?: number;
+  recommendFlag?: number;
+  boutiqueFlag?: number;
+  selectedFlag?: number;
+  mostUsedFlag?: number;
+  newFlag?: number;
+  priceType?: number;
+  price?: number;
+  trialDays?: number;
+};
+
+/** NTree / NTreeSelect 的 render-label 入参为 { option }，分类节点标签为字符串 */
+function renderCategoryLabel(info: { option: { label?: unknown } }): string {
+  const label = info.option.label;
+  if (typeof label === 'function' || label == null) return '';
+  return String(label);
+}
+
 const message = useMessage();
 const dialog = useDialog();
 
@@ -65,8 +88,8 @@ const handleCategorySelect = (keys: string[]) => {
 const loadCategoryTree = async () => {
   try {
     const res = await fetchFormCategoryTree();
-    if (res) {
-      categoryTree.value = (res as any[]) || [];
+    if (!res.error) {
+      categoryTree.value = res.data ?? [];
     }
   } catch {
     /* ignore */
@@ -218,7 +241,7 @@ const openCreateModal = () => {
 };
 
 // 打开编辑弹窗
-const openEditModal = (row: FormTemplateItem) => {
+const openEditModal = (row: TemplateMarketRow) => {
   currentFormId.value = row.formId;
   isEditMode.value = true;
   Object.assign(formData, {
@@ -347,7 +370,7 @@ onMounted(() => {
         block-line
         :data="categoryTree"
         :selected-keys="selectedCategory"
-        render-label="{label}"
+        :render-label="renderCategoryLabel"
         default-expand-all
         @update:selected-keys="handleCategorySelect"
       />
@@ -503,7 +526,7 @@ onMounted(() => {
                 :options="categoryTree"
                 placeholder="选择表单分类"
                 clearable
-                :render-label="{ label }"
+                :render-label="renderCategoryLabel"
               />
             </NFormItem>
           </NGi>

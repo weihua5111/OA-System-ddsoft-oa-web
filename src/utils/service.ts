@@ -10,7 +10,9 @@ import json5 from 'json5';
  *
  * @param env 当前环境变量
  */
-export function createServiceConfig(env: Env.ImportMeta) {
+// 形参使用 ImportMetaEnv（import.meta.env 的基础类型）：调用方均传 import.meta.env，
+// Env.ImportMeta 是其带必填 VITE_* 字段的扩展，直接作为形参会导致普通 ImportMetaEnv 不可赋值。
+export function createServiceConfig(env: ImportMetaEnv) {
   const { VITE_SERVICE_BASE_URL, VITE_OTHER_SERVICE_BASE_URL, VITE_APP_BASE_API, VITE_APP_WEBSOCKET } = env;
 
   // 20260325-陈伟华-解析其他服务地址配置
@@ -76,7 +78,7 @@ export function createServiceConfig(env: Env.ImportMeta) {
  * @param env       当前环境变量
  * @param isProxy   是否使用代理（开发模式且 VITE_HTTP_PROXY=Y 时为 true）
  */
-export function getServiceBaseURL(env: Env.ImportMeta, isProxy: boolean = env.DEV && env.VITE_HTTP_PROXY === 'Y') {
+export function getServiceBaseURL(env: ImportMetaEnv, isProxy: boolean = env.DEV && env.VITE_HTTP_PROXY === 'Y') {
   const { baseURL, other, proxyPattern } = createServiceConfig(env);
 
   const otherBaseURL = {} as Record<App.Service.OtherBaseURLKey, string>;

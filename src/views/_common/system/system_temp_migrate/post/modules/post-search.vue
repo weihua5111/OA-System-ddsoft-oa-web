@@ -3,6 +3,7 @@ import { toRaw } from 'vue';
 import { NIcon } from 'naive-ui';
 import { CloseOutline, SearchOutline } from '@vicons/ionicons5';
 import { jsonClone } from '@sa/utils';
+import type { PostSearchParams } from '@/service/api/system/types';
 import { useDict } from '@/hooks/business/dict';
 
 const emit = defineEmits<Emits>();
@@ -16,7 +17,7 @@ interface Emits {
   (e: 'search'): void;
 }
 
-const model = defineModel<Api.System.PostSearchParams>('model', { required: true });
+const model = defineModel<PostSearchParams>('model', { required: true });
 
 // 状态字典：与原实现同一份 sys_normal_disable
 const { options: sysCommonStatusOptions } = useDict('sys_normal_disable', false);

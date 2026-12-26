@@ -24,6 +24,8 @@ interface Topic {
 
 interface AffairsTopicConfig {
   title?: string;
+  /** 是否显示内置标题栏（默认 true），与全局 BusinessComponentConfig 契约对齐 */
+  showBuiltinTitle?: boolean;
   topics?: Topic[];
   bgColor?: string;
   /** 「更多」按钮配置：由标题 Tab 的「更多」开关写入（镜像字段 builtinMore） */

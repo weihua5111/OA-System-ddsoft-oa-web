@@ -170,7 +170,7 @@ async function loadAllApps() {
  */
 async function loadGroupTree() {
   try {
-    const res = await fetchAppGroupTree({ typeStatus: 1 });
+    const res = await fetchAppGroupTree({ typeStatus: 1 } as Parameters<typeof fetchAppGroupTree>[0] & { typeStatus?: number });
     groupList.value = res.data || [];
   } catch {
     console.error('加载分类列表失败');
@@ -341,7 +341,7 @@ onMounted(() => {
         <NDataTable
           :columns="columns"
           :data="tableData"
-          :row-key="(row: QuickApp) => row.id"
+          :row-key="(row: QuickApp) => row.id ?? ''"
           :scroll-x="1000"
           striped
         />

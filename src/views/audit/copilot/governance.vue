@@ -3,7 +3,20 @@
 // 治理制度清单 + 模型风险评估（公平性 / 可解释性 / 数据合规检查状态）+ 人工复核记录 + 停用下线审批；
 // 发起评估、审批批准 / 驳回均为内存操作，评估记录详情抽屉。
 import { defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { mgApi } from '../api/mg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -81,6 +94,36 @@ function riskLabel(r: RiskAssessment['riskLevel']): string {
   return '低';
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态审批轨迹（模块级响应式，会话内保留；mg-core 演示库仅保存最终 note，历史在页面侧留痕）
+type ApprovalTrail = { at: string; action: string; operator: string; note?: string };
+const approvalTrailMap = reactive<Record<string, ApprovalTrail[]>>({});
+function ensureApprovalTrail(a: OfflineApproval): ApprovalTrail[] {
+  if (!approvalTrailMap[a.id]) {
+    approvalTrailMap[a.id] = [
+      { at: a.createdAt, action: '提交停用/下线审批申请', operator: a.applicant, note: a.reason },
+      ...(a.status !== 'PENDING'
+        ? [
+            {
+              at: a.createdAt,
+              action: a.status === 'APPROVED' ? '审批通过（演示初始状态）' : '审批驳回（演示初始状态）',
+              operator: a.approverDept || '审批部门',
+              note: a.note
+            }
+          ]
+        : [])
+    ];
+  }
+  return approvalTrailMap[a.id];
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
@@ -141,6 +184,10 @@ async function submitAssess(): Promise<void> {
     toastError('请选择待评估模型');
     return;
   }
+  if (!assessModal.form.owner.trim()) {
+    toastError('请填写评估负责人');
+    return;
+  }
   assessModal.saving = true;
   try {
     await mgApi.governance.startAssessment({ ...assessModal.form });
@@ -154,19 +201,64 @@ async function submitAssess(): Promise<void> {
   }
 }
 
-// ---------------- 审批流转 ----------------
+// ---------------- 审批流转（弹层填写意见 + 轨迹） ----------------
 
-async function decide(item: OfflineApproval, decision: 'APPROVED' | 'REJECTED'): Promise<void> {
+const approveModal = reactive({
+  show: false,
+  saving: false,
+  readonly: false,
+  item: null as OfflineApproval | null,
+  decision: 'APPROVED' as 'APPROVED' | 'REJECTED',
+  note: ''
+});
+
+function openApprove(item: OfflineApproval): void {
+  ensureApprovalTrail(item);
+  approveModal.item = item;
+  approveModal.readonly = false;
+  approveModal.decision = 'APPROVED';
+  approveModal.note = '';
+  approveModal.show = true;
+}
+
+function openHistory(item: OfflineApproval): void {
+  ensureApprovalTrail(item);
+  approveModal.item = item;
+  approveModal.readonly = true;
+  approveModal.decision = item.status === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+  approveModal.note = item.note || '';
+  approveModal.show = true;
+}
+
+async function submitApprove(): Promise<void> {
+  const item = approveModal.item;
+  if (!item) return;
+  if (approveModal.decision === 'REJECTED' && !approveModal.note.trim()) {
+    toastError('驳回时必须填写审批意见');
+    return;
+  }
+  const note = approveModal.note.trim() || (approveModal.decision === 'APPROVED' ? '同意审批结论' : '不予通过');
+  approveModal.saving = true;
   try {
-    await mgApi.governance.decideApproval(
-      item.id,
-      decision,
-      decision === 'APPROVED' ? '同意审批结论' : '依据评估结论不予通过'
-    );
-    toastOk(decision === 'APPROVED' ? '已批准' : '已驳回');
+    await mgApi.governance.decideApproval(item.id, approveModal.decision, note);
+    approvalTrailMap[item.id] ||= [];
+    approvalTrailMap[item.id].unshift({
+      at: nowText(),
+      action: approveModal.decision === 'APPROVED' ? '审批通过' : '审批驳回',
+      operator: `${item.approverDept || '模型治理审批部门'}（演示）`,
+      note
+    });
+    toastOk(approveModal.decision === 'APPROVED' ? '已批准，轨迹已记录' : '已驳回，意见已记录');
     await load();
+    const updated = approvals.value.find(a => a.id === item.id);
+    if (updated) {
+      approveModal.item = updated;
+      approveModal.readonly = true;
+    }
   } catch (e) {
     toastError(e);
+  } finally {
+    approveModal.saving = false;
   }
 }
 
@@ -287,19 +379,12 @@ const approvalColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 120,
+    width: 110,
     render: (r: OfflineApproval) =>
       h('div', { class: 'ops' }, [
         r.status === 'PENDING'
-          ? h(
-              NButton,
-              { text: true, type: 'success', size: 'tiny', onClick: () => decide(r, 'APPROVED') },
-              () => '批准'
-            )
-          : null,
-        r.status === 'PENDING'
-          ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => decide(r, 'REJECTED') }, () => '驳回')
-          : null,
+          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openApprove(r) }, () => '审批')
+          : h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openHistory(r) }, () => '轨迹'),
         r.status !== 'PENDING' ? h('span', { class: 'sub-text' }, r.note) : null
       ])
   }
@@ -518,7 +603,10 @@ const reviewColumns = [
             />
           </div>
           <div class="f-row">
-            <label>评估负责人</label>
+            <label>
+              评估负责人
+              <i>*</i>
+            </label>
             <NInput v-model:value="assessModal.form.owner" size="small" placeholder="如：陈志远" />
           </div>
           <div class="f-row span2">
@@ -540,6 +628,95 @@ const reviewColumns = [
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 停用/下线审批弹层 -->
+    <NModal
+      v-model:show="approveModal.show"
+      preset="card"
+      :style="{ width: '520px' }"
+      :title="approveModal.readonly ? '审批轨迹' : '停用 / 下线审批'"
+    >
+      <div v-if="approveModal.item" class="approve-body">
+        <div class="approve-summary">
+          <div class="approve-model">
+            {{ approveModal.item.modelName }}
+            <span class="mono">{{ approveModal.item.modelCode }}</span>
+          </div>
+          <div class="approve-meta">
+            申请人：{{ approveModal.item.applicant }} · 审批部门：{{ approveModal.item.approverDept }} ·
+            {{ approveModal.item.createdAt }}
+          </div>
+          <div class="approve-reason">申请原因：{{ approveModal.item.reason }}</div>
+          <div class="approve-status">
+            当前状态：
+            <NTag size="small" :bordered="false" :type="approvalTagType(approveModal.item.status)">
+              {{ APPROVAL_MAP[approveModal.item.status] }}
+            </NTag>
+          </div>
+        </div>
+
+        <template v-if="!approveModal.readonly">
+          <div class="f-row">
+            <label>审批结论</label>
+            <NRadioGroup v-model:value="approveModal.decision">
+              <NRadio value="APPROVED">批准</NRadio>
+              <NRadio value="REJECTED">驳回</NRadio>
+            </NRadioGroup>
+          </div>
+          <div class="f-row align-start">
+            <label>
+              审批意见
+              <i v-if="approveModal.decision === 'REJECTED'">*</i>
+            </label>
+            <NInput
+              v-model:value="approveModal.note"
+              type="textarea"
+              size="small"
+              :rows="3"
+              maxlength="200"
+              show-count
+              :placeholder="approveModal.decision === 'REJECTED' ? '驳回时必须填写意见' : '可填写审批意见（选填）'"
+            />
+          </div>
+        </template>
+
+        <div class="trail-block">
+          <label>审批轨迹（{{ approvalTrailMap[approveModal.item.id]?.length || 0 }}）</label>
+          <ul v-if="approvalTrailMap[approveModal.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in approvalTrailMap[approveModal.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无审批轨迹" size="small" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="approveModal.show = false">
+            {{ approveModal.readonly ? '关闭' : '取消' }}
+          </NButton>
+          <NButton
+            v-if="!approveModal.readonly"
+            size="small"
+            type="primary"
+            :loading="approveModal.saving"
+            @click="submitApprove"
+          >
+            提交审批
+          </NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -791,6 +968,97 @@ const reviewColumns = [
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.approve-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.approve-summary {
+  padding: 12px 14px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  background: var(--pv-layout);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.approve-model {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pv-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.approve-meta,
+.approve-reason {
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.approve-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pv-text-2);
+}
+.f-row.align-start {
+  align-items: flex-start;
+}
+.f-row.align-start label {
+  padding-top: 4px;
+}
+.trail-block label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .layout {

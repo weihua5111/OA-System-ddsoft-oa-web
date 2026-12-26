@@ -221,7 +221,7 @@ interface Props {
 const message = useMessage();
 
 // 计算属性 - 替换模板中的filter方法调用
-const pendingHandoverCount = computed(() => handoverList.value.filter(h => h.status === 'pending').length);
+const pendingHandoverCount = computed(() => (props.handoverList ?? []).filter(item => item.status === 'pending').length);
 
 /** 当前Tab */
 const currentTab = ref<string>('history');

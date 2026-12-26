@@ -86,7 +86,15 @@ export function formContentView(parameter?: any) {
  *    写在外层 config 上不生效），所以调用方传 `{ headers: { repeatSubmit: false } }`。
  */
 export function saveFormDesignInfo(parameter?: any, config?: AxiosRequestConfig) {
-  return request({ url: formDesignApiDef.saveFormDesignInfoUrl, method: 'post', data: parameter, ...config });
+  // 调用方传入的是标准 axios AxiosRequestConfig（含 axios 版本相关字段），
+  // 与 @sa/axios 的 CustomAxiosRequestConfig 存在名义类型差异；此处为请求边界的精确断言，运行时不变。
+  const requestConfig = {
+    url: formDesignApiDef.saveFormDesignInfoUrl,
+    method: 'post' as const,
+    data: parameter,
+    ...config
+  } as Parameters<typeof request>[0];
+  return request(requestConfig);
 }
 
 export function saveFormContentInfo(parameter?: any) {

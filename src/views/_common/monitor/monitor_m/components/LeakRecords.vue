@@ -31,7 +31,7 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 import { EyeOutline, PlayCircleOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-import type { LeakRecord } from '@/service/api/monitor/alert';
+import type { AlertProjectKey, LeakRecord } from '@/service/api/monitor/alert';
 import { clearLeakRecords, fetchLeakRecords, triggerLeakDetection } from '@/service/api/monitor/alert';
 
 const props = defineProps<LeakRecordsProps>();
@@ -42,6 +42,10 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'LeakRecords' });
+
+/** alert.ts 仅支持 srjeeping/flowsvc；父级可能传入 monitor 项目键，未知值按 service 默认 srjeeping 归一 */
+const asMonitorProject = (project: string | undefined): AlertProjectKey =>
+  project === 'flowsvc' ? 'flowsvc' : 'srjeeping';
 
 export interface LeakRecordsProps {
   currentProject?: ProjectType;
@@ -168,7 +172,7 @@ function formatTime(timestamp?: number): string {
 async function loadLeakRecords() {
   loading.value = true;
   try {
-    const res = await fetchLeakRecords(props.currentProject || 'srjeeping');
+    const res = await fetchLeakRecords(asMonitorProject(props.currentProject));
     if (res) {
       const data = res as any;
       leakRecords.value = data.recentLeaks || data.records || [];
@@ -208,7 +212,7 @@ function handleClearRecords() {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await clearLeakRecords(props.currentProject || 'srjeeping');
+        await clearLeakRecords(asMonitorProject(props.currentProject));
         message.success('已清除所有记录');
         loadLeakRecords();
         emit('refresh');

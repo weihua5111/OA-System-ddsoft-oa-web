@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NButton, NCard, NColorPicker, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
+import { $t } from '@/locales';
 
 interface LightUpItem {
   compareType?: string;
@@ -90,10 +91,15 @@ const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', 
 function handleStepChange() {
   props.item.formId = undefined;
   props.item.formFieldId = undefined;
-  props.item.formList = [];
-  props.item.fieldList = [];
+  // 与原实现一致：每次变更都重建空数组，避免重复触发时累积旧选项
+  const formList: NonNullable<LightUpItem['formList']> = [];
+  const fieldList: NonNullable<LightUpItem['fieldList']> = [];
+  props.item.formList = formList;
+  props.item.fieldList = fieldList;
 
-  const flowNodeData = props.allFlowNodeData?.[props.item.stepId];
+  const stepId = props.item.stepId;
+  if (!stepId) return;
+  const flowNodeData = props.allFlowNodeData?.[stepId];
   if (!flowNodeData) return;
 
   const formArr = flowNodeData?.form?.formList;
@@ -101,10 +107,10 @@ function handleStepChange() {
     formArr.forEach((formItem: any) => {
       if (formItem.defaultForm) {
         const key = `${formItem.formId}.${formItem.formVersion}`;
-        props.item.formList.push({ formId: key, formName: formItem.formName });
-        if (formItem.fields && formItem.fields.length > 0 && props.item.formList.length === 1) {
+        formList.push({ formId: key, formName: formItem.formName });
+        if (formItem.fields && formItem.fields.length > 0 && formList.length === 1) {
           formItem.fields.forEach((field: any) => {
-            props.item.fieldList.push({ fieldId: field.fieldId, fieldName: field.fieldName });
+            fieldList.push({ fieldId: field.fieldId, fieldName: field.fieldName });
           });
           if (!props.item.formFieldId) {
             props.item.formFieldId = formItem.fields[0].fieldId;
@@ -112,8 +118,8 @@ function handleStepChange() {
         }
       }
     });
-    if (props.item.formList.length > 0 && !props.item.formId) {
-      props.item.formId = props.item.formList[0].formId;
+    if (formList.length > 0 && !props.item.formId) {
+      props.item.formId = formList[0].formId;
     }
   }
 
@@ -123,9 +129,13 @@ function handleStepChange() {
 // 表单变更 - 更新字段列表
 function handleFormChange() {
   props.item.formFieldId = undefined;
-  props.item.fieldList = [];
+  // 与原实现一致：重建字段数组
+  const fieldList: NonNullable<LightUpItem['fieldList']> = [];
+  props.item.fieldList = fieldList;
 
-  const flowNodeData = props.allFlowNodeData?.[props.item.stepId];
+  const stepId = props.item.stepId;
+  if (!stepId) return;
+  const flowNodeData = props.allFlowNodeData?.[stepId];
   if (!flowNodeData) return;
 
   const formArr = flowNodeData?.form?.formList;
@@ -134,10 +144,10 @@ function handleFormChange() {
       const key = `${formItem.formId}.${formItem.formVersion}`;
       if (key === props.item.formId && formItem.fields) {
         formItem.fields.forEach((field: any) => {
-          props.item.fieldList.push({ fieldId: field.fieldId, fieldName: field.fieldName });
+          fieldList.push({ fieldId: field.fieldId, fieldName: field.fieldName });
         });
-        if (props.item.fieldList.length > 0 && !props.item.formFieldId) {
-          props.item.formFieldId = props.item.fieldList[0].fieldId;
+        if (fieldList.length > 0 && !props.item.formFieldId) {
+          props.item.formFieldId = fieldList[0].fieldId;
         }
       }
     });
@@ -150,10 +160,15 @@ function handleFormChange() {
 function handleStepTwoChange() {
   props.item.formIdTwo = undefined;
   props.item.formFieldIdTwo = undefined;
-  props.item.formListTwo = [];
-  props.item.fieldListTwo = [];
+  // 与原实现一致：每次变更都重建空数组
+  const formListTwo: NonNullable<LightUpItem['formListTwo']> = [];
+  const fieldListTwo: NonNullable<LightUpItem['fieldListTwo']> = [];
+  props.item.formListTwo = formListTwo;
+  props.item.fieldListTwo = fieldListTwo;
 
-  const flowNodeData = props.allFlowNodeData?.[props.item.stepIdTwo];
+  const stepIdTwo = props.item.stepIdTwo;
+  if (!stepIdTwo) return;
+  const flowNodeData = props.allFlowNodeData?.[stepIdTwo];
   if (!flowNodeData) return;
 
   const formArr = flowNodeData?.form?.formList;
@@ -161,10 +176,10 @@ function handleStepTwoChange() {
     formArr.forEach((formItem: any) => {
       if (formItem.defaultForm) {
         const key = `${formItem.formId}.${formItem.formVersion}`;
-        props.item.formListTwo.push({ formId: key, formName: formItem.formName });
-        if (formItem.fields && formItem.fields.length > 0 && props.item.formListTwo.length === 1) {
+        formListTwo.push({ formId: key, formName: formItem.formName });
+        if (formItem.fields && formItem.fields.length > 0 && formListTwo.length === 1) {
           formItem.fields.forEach((field: any) => {
-            props.item.fieldListTwo.push({ fieldId: field.fieldId, fieldName: field.fieldName });
+            fieldListTwo.push({ fieldId: field.fieldId, fieldName: field.fieldName });
           });
           if (!props.item.formFieldIdTwo) {
             props.item.formFieldIdTwo = formItem.fields[0].fieldId;
@@ -172,8 +187,8 @@ function handleStepTwoChange() {
         }
       }
     });
-    if (props.item.formListTwo.length > 0 && !props.item.formIdTwo) {
-      props.item.formIdTwo = props.item.formListTwo[0].formId;
+    if (formListTwo.length > 0 && !props.item.formIdTwo) {
+      props.item.formIdTwo = formListTwo[0].formId;
     }
   }
 
@@ -183,9 +198,13 @@ function handleStepTwoChange() {
 // 第二个表单变更
 function handleFormTwoChange() {
   props.item.formFieldIdTwo = undefined;
-  props.item.fieldListTwo = [];
+  // 与原实现一致：重建字段数组
+  const fieldListTwo: NonNullable<LightUpItem['fieldListTwo']> = [];
+  props.item.fieldListTwo = fieldListTwo;
 
-  const flowNodeData = props.allFlowNodeData?.[props.item.stepIdTwo];
+  const stepIdTwo = props.item.stepIdTwo;
+  if (!stepIdTwo) return;
+  const flowNodeData = props.allFlowNodeData?.[stepIdTwo];
   if (!flowNodeData) return;
 
   const formArr = flowNodeData?.form?.formList;
@@ -194,10 +213,10 @@ function handleFormTwoChange() {
       const key = `${formItem.formId}.${formItem.formVersion}`;
       if (key === props.item.formIdTwo && formItem.fields) {
         formItem.fields.forEach((field: any) => {
-          props.item.fieldListTwo.push({ fieldId: field.fieldId, fieldName: field.fieldName });
+          fieldListTwo.push({ fieldId: field.fieldId, fieldName: field.fieldName });
         });
-        if (props.item.fieldListTwo.length > 0 && !props.item.formFieldIdTwo) {
-          props.item.formFieldIdTwo = props.item.fieldListTwo[0].fieldId;
+        if (fieldListTwo.length > 0 && !props.item.formFieldIdTwo) {
+          props.item.formFieldIdTwo = fieldListTwo[0].fieldId;
         }
       }
     });

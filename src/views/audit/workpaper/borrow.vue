@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-H06 底稿借阅与调阅。
 // 借阅单号 / 底稿编号名称 / 借阅人部门 / 用途 / 方式 / 期限 / 审批状态；发起借阅、审批通过 / 驳回、归还登记、筛选分页、详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
@@ -125,6 +125,18 @@ async function submit(): Promise<void> {
     toastError('请填写借阅人');
     return;
   }
+  if (!modal.form.dept.trim()) {
+    toastError('请填写所属部门');
+    return;
+  }
+  if (!modal.form.deadline) {
+    toastError('请选择归还期限');
+    return;
+  }
+  if (!modal.form.reason.trim()) {
+    toastError('请填写用途说明');
+    return;
+  }
   modal.saving = true;
   try {
     await workpaperApi.borrow.apply(modal.form);
@@ -147,8 +159,9 @@ async function openDetail(b: BorrowOrder): Promise<void> {
   detail.show = true;
 }
 
-const opinionModal = reactive<{ show: boolean; id: string; mode: BorrowOpinionMode; opinion: string }>({
+const opinionModal = reactive<{ show: boolean; saving: boolean; id: string; mode: BorrowOpinionMode; opinion: string }>({
   show: false,
+  saving: false,
   id: '',
   mode: 'approve',
   opinion: ''
@@ -162,29 +175,32 @@ function openOpinion(b: BorrowOrder, mode: BorrowOpinionMode): void {
 }
 
 async function submitOpinion(): Promise<void> {
-  if (opinionModal.mode === 'reject' && !opinionModal.opinion.trim()) {
-    toastError('请填写驳回意见');
+  if (!opinionModal.opinion.trim()) {
+    toastError(opinionModal.mode === 'reject' ? '请填写驳回意见' : '请填写批准意见');
     return;
   }
+  opinionModal.saving = true;
   try {
     if (opinionModal.mode === 'approve') {
-      await workpaperApi.borrow.approve(opinionModal.id, opinionModal.opinion);
-      toastOk('已批准借阅');
+      await workpaperApi.borrow.approve(opinionModal.id, opinionModal.opinion.trim());
+      toastOk('已批准借阅，审批意见已留痕');
     } else {
-      await workpaperApi.borrow.reject(opinionModal.id, opinionModal.opinion);
-      toastOk('已驳回');
+      await workpaperApi.borrow.reject(opinionModal.id, opinionModal.opinion.trim());
+      toastOk('已驳回，驳回意见已留痕');
     }
     opinionModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    opinionModal.saving = false;
   }
 }
 
 async function returnOrder(b: BorrowOrder): Promise<void> {
   try {
     await workpaperApi.borrow.return(b.id);
-    toastOk('已登记归还');
+    toastOk('已登记归还，归还时间已记录');
     await load();
   } catch (e) {
     toastError(e);
@@ -253,7 +269,14 @@ const columns = [
       }
       if (r.status === 'APPROVED' || r.status === 'OVERDUE') {
         btns.push(
-          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => returnOrder(r) }, () => '归还登记')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => returnOrder(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '归还登记'),
+              default: () => `确认底稿「${r.workpaperCode}」已归还并登记？`
+            }
+          )
         );
       }
       return h('div', { class: 'ops' }, btns);
@@ -372,7 +395,7 @@ const columns = [
             <NInput v-model:value="modal.form.borrower" size="small" />
           </div>
           <div class="f-row">
-            <label>所属部门</label>
+            <label>所属部门<i>*</i></label>
             <NInput v-model:value="modal.form.dept" size="small" />
           </div>
           <div class="f-row">
@@ -384,12 +407,12 @@ const columns = [
             <NSelect v-model:value="modal.form.method" size="small" :options="methodOptions" />
           </div>
           <div class="f-row">
-            <label>归还期限</label>
-            <NInput v-model:value="modal.form.deadline" size="small" placeholder="YYYY-MM-DD" />
+            <label>归还期限<i>*</i></label>
+            <input v-model="modal.form.deadline" type="date" class="date-native" />
           </div>
           <div class="f-row span2">
-            <label>用途说明</label>
-            <NInput v-model:value="modal.form.reason" type="textarea" :rows="3" />
+            <label>用途说明<i>*</i></label>
+            <NInput v-model:value="modal.form.reason" type="textarea" :rows="3" placeholder="请说明借阅用途与调阅范围" />
           </div>
         </div>
         <template #footer>
@@ -453,15 +476,20 @@ const columns = [
           <div class="f-row span2">
             <label>
               处理意见
-              <i v-if="opinionModal.mode === 'reject'">*</i>
+              <i>*</i>
             </label>
-            <NInput v-model:value="opinionModal.opinion" type="textarea" :rows="4" placeholder="审批 / 驳回意见" />
+            <NInput
+              v-model:value="opinionModal.opinion"
+              type="textarea"
+              :rows="4"
+              :placeholder="opinionModal.mode === 'approve' ? '请填写批准意见（留痕）' : '请填写驳回原因（留痕）'"
+            />
           </div>
         </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="opinionModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitOpinion">提交</NButton>
+            <NButton size="small" type="primary" :loading="opinionModal.saving" @click="submitOpinion">提交</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -470,6 +498,26 @@ const columns = [
 </template>
 
 <style scoped>
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

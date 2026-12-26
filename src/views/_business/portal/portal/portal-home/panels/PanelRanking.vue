@@ -20,8 +20,25 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { NAvatar, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
 import { MedalOutline, TrendingDownOutline, TrendingUpOutline, TrophyOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/** 排行项视图模型（共享类型缺失，视图内补齐） */
+interface RankingItem {
+  rank?: number;
+  name?: string;
+  avatar?: string;
+  department?: string;
+  value?: number;
+  unit?: string;
+  [key: string]: any;
+}
+
+/** 排行响应视图模型（共享类型缺失，视图内补齐） */
+interface RankingResponse {
+  list?: RankingItem[];
+  updateTime?: string;
+  [key: string]: any;
+}
 
 // Props & Emits
 
@@ -39,6 +56,11 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'userClick', userId: number): void;
 }>();
+
+/** 旧版排行榜接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+declare const fetchTaskRanking: (params: { pageSize: number }) => Promise<{ code: number | string; data?: RankingResponse }>;
+declare const fetchWorkflowRanking: (params: { pageSize: number }) => Promise<{ code: number | string; data?: RankingResponse }>;
+declare const fetchCheckInRanking: (params: { pageSize: number }) => Promise<{ code: number | string; data?: RankingResponse }>;
 
 // 状态定义
 
@@ -237,7 +259,7 @@ onMounted(() => {
           v-for="(item, index) in currentRankings"
           :key="item.userId || index"
           class="ranking-item"
-          :class="{ 'top-three': item.rank <= 3 }"
+          :class="{ 'top-three': (item.rank ?? 0) <= 3 }"
           role="button"
           tabindex="0"
           @click="handleUserClick(item.userId)"
@@ -247,12 +269,12 @@ onMounted(() => {
           <!-- 排名 -->
           <div
             class="rank-badge"
-            :class="{ 'top-three': item.rank <= 3 }"
-            :style="item.rank <= 3 ? { background: getRankIcon(item.rank)?.bgColor } : {}"
+            :class="{ 'top-three': (item.rank ?? 0) <= 3 }"
+            :style="(item.rank ?? 0) <= 3 ? { background: getRankIcon(item.rank ?? 0)?.bgColor } : {}"
           >
-            <template v-if="getRankIcon(item.rank)">
-              <NIcon :size="item.rank === 1 ? 24 : 20" :color="getRankIcon(item.rank)?.color" aria-hidden="true">
-                <component :is="getRankIcon(item.rank)?.icon" />
+            <template v-if="getRankIcon(item.rank ?? 0)">
+              <NIcon :size="item.rank === 1 ? 24 : 20" :color="getRankIcon(item.rank ?? 0)?.color" aria-hidden="true">
+                <component :is="getRankIcon(item.rank ?? 0)?.icon" />
               </NIcon>
             </template>
             <template v-else>
@@ -266,7 +288,7 @@ onMounted(() => {
             round
             class="user-avatar"
             :src="item.avatar"
-            :style="item.rank <= 3 ? {} : { background: `hsl(${(item.userId * 30) % 360}, 60%, 60%)` }"
+            :style="(item.rank ?? 0) <= 3 ? {} : { background: `hsl(${(item.userId * 30) % 360}, 60%, 60%)` }"
           >
             {{ item.userName?.slice(0, 1) || '?' }}
           </NAvatar>

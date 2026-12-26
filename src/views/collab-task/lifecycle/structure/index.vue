@@ -220,19 +220,19 @@ async function toggleItem(c: CheckItem) {
           </NSpace>
           <NDivider>已有依赖</NDivider>
           <div
-            v-for="d in deps.filter(x => x.taskId === selected.id || x.targetId === selected.id)"
+            v-for="d in deps.filter(x => x.taskId === selected?.id || x.targetId === selected?.id)"
             :key="d.id"
             style="display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 0"
           >
-            <NTag size="small" :bordered="false">{{ d.taskId === selected.id ? '后继' : '前驱' }}</NTag>
+            <NTag size="small" :bordered="false">{{ d.taskId === selected?.id ? '后继' : '前驱' }}</NTag>
             <span style="color: #666">
-              {{ allTasks.find(t => t.id === (d.taskId === selected.id ? d.targetId : d.taskId))?.title }}
+              {{ allTasks.find(t => t.id === (d.taskId === selected?.id ? d.targetId : d.taskId))?.title }}
             </span>
             <NText depth="3">{{ DEPENDENCY_LABEL[d.type] }}</NText>
             <NButton size="tiny" text type="error" style="margin-left: auto" @click="delDep(d.id)">删除</NButton>
           </div>
           <NText
-            v-if="!deps.some(x => x.taskId === selected.id || x.targetId === selected.id)"
+            v-if="!deps.some(x => x.taskId === selected?.id || x.targetId === selected?.id)"
             depth="3"
             style="font-size: 12px"
           >

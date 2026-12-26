@@ -13,20 +13,44 @@
 import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue';
 import { NButton, NCard, NGi, NGrid, NSpace, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
 import { AlertCircleOutline, RefreshOutline, ServerOutline, WaterOutline } from '@vicons/ionicons5';
-import type { ProjectType } from '@/service/api/monitor';
 import {
+  type AlertProjectKey,
   type ConnectionPoolStats,
-  cleanupIdleConnections,
+  cleanupConnectionPool,
   fetchConnectionPoolStats
 } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
-  project?: ProjectType;
+  // 父级传入视图层项目联合（srjeeping/flowsvc/flowengine），边界在 asMonitorProject 精确断言
+  project?: string;
 }>();
 
 defineOptions({ name: 'ConnectionPoolMonitor' });
 
 const message = useMessage();
+
+/** alert.ts 仅支持 srjeeping/flowsvc；父级可能传入 monitor 项目键，未知值按 service 默认 srjeeping 归一 */
+const asMonitorProject = (project: string | undefined): AlertProjectKey =>
+  project === 'flowsvc' ? 'flowsvc' : 'srjeeping';
+
+/**
+ * 连接池视图模型：service ConnectionPoolStats 仅含 total/active/idle/type，
+ * 页面还展示池名、最大/最小池大小、等待数、超时等扩展字段，视图层显式声明并在拉取后合并。
+ */
+interface PoolStatsState {
+  poolName: string;
+  activeCount: number;
+  idleCount: number;
+  maxPoolSize: number;
+  minPoolSize: number;
+  poolSize: number;
+  connectionCount: number;
+  waitingCount: number;
+  connectionTimeout: number;
+  leakDetectThreshold: number;
+  totalCount?: number;
+  type?: string;
+}
 
 // 状态
 const loading = ref(false);
@@ -34,7 +58,7 @@ const cleanupLoading = ref(false);
 const autoRefresh = ref(true);
 let refreshTimer: number | null = null;
 
-const poolStats = ref<ConnectionPoolStats>({
+const poolStats = ref<PoolStatsState>({
   poolName: '',
   activeCount: 0,
   idleCount: 0,
@@ -63,7 +87,7 @@ let chartInstance: any = null;
 
 // 计算属性
 const usageRate = computed(() => {
-  if (poolStats.value.maxPoolSize === 0) return 0;
+  if (poolStats.value.maxPoolSize === 0) return '0.0';
   return ((poolStats.value.activeCount / poolStats.value.maxPoolSize) * 100).toFixed(1);
 });
 
@@ -98,10 +122,16 @@ const statusText = computed(() => {
 async function loadPoolStats() {
   loading.value = true;
   try {
-    const project = props.project || 'srjeeping';
+    const project = asMonitorProject(props.project);
     const res = await fetchConnectionPoolStats(project);
-    if (res) {
-      poolStats.value = res as ConnectionPoolStats;
+    if (!res.error && res.data?.stats) {
+      // flat 响应解包：后端 stats 仅含 total/active/idle/type，与本地扩展默认值合并
+      const stats: ConnectionPoolStats = res.data.stats;
+      poolStats.value = {
+        ...poolStats.value,
+        ...stats,
+        poolName: stats.type || poolStats.value.poolName
+      };
       // 记录历史
       recordHistory();
       // 更新图表
@@ -157,20 +187,22 @@ function handleRefresh() {
   message.success('刷新成功');
 }
 
-/** 清理空闲连接 */
-function handleCleanupIdle() {
+/** 清理空闲连接（service 对应 POST /connectionPool/cleanup） */
+async function handleCleanupIdle() {
   cleanupLoading.value = true;
-  fetchConnectionPoolStats
-    .then(() => {
+  try {
+    const res = await cleanupConnectionPool(asMonitorProject(props.project));
+    if (!res.error) {
       message.success('空闲连接已清理');
-      loadPoolStats();
-    })
-    .catch(() => {
+      await loadPoolStats();
+    } else {
       message.error('清理失败');
-    })
-    .finally(() => {
-      cleanupLoading.value = false;
-    });
+    }
+  } catch {
+    message.error('清理失败');
+  } finally {
+    cleanupLoading.value = false;
+  }
 }
 
 /** 初始化图表 */

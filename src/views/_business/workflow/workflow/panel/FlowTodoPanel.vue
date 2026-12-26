@@ -173,8 +173,8 @@ async function loadPanelData() {
       Object.assign(todoWorkData, todoRes.data);
       updateTodoBarOptions(opts => {
         if (opts.xAxis && opts.series?.[0]) {
-          opts.xAxis.data = todoWorkData.barData.map(item => item.date);
-          opts.series[0].data = todoWorkData.barData.map(item => item.value);
+          opts.xAxis.data = todoWorkData.barData.map(item => item.date) as never[];
+          opts.series[0].data = todoWorkData.barData.map(item => item.value) as never[];
         }
         return opts;
       });
@@ -190,8 +190,8 @@ async function loadPanelData() {
       Object.assign(readWorkData, readRes.data);
       updateReadBarOptions(opts => {
         if (opts.xAxis && opts.series?.[0]) {
-          opts.xAxis.data = readWorkData.barData.map(item => item.date);
-          opts.series[0].data = readWorkData.barData.map(item => item.value);
+          opts.xAxis.data = readWorkData.barData.map(item => item.date) as never[];
+          opts.series[0].data = readWorkData.barData.map(item => item.value) as never[];
         }
         return opts;
       });

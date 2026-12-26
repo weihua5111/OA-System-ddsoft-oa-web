@@ -1,9 +1,10 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-06（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：G2-审计发现（问题）列表。
 // 严重程度 / 类别 / 状态 / 关键词筛选；分页；新建发现、确认、下发整改；点编号跳转详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -16,6 +17,23 @@ import {
 import type { Finding, FindingSeverity, FindingStatus } from '../demo/ext/finding-report';
 
 defineOptions({ name: 'AuditFindingList' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 
 const router = useRouter();
 const loading = ref(false);
@@ -97,6 +115,54 @@ function reset(): void {
   load();
 }
 
+// ---------------- 导出当前筛选结果 CSV（真实下载） ----------------
+
+const exporting = ref(false);
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await findingReportApi.finding.page({
+      severity: query.severity || undefined,
+      category: query.category || undefined,
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的发现');
+      return;
+    }
+    const header = ['编号', '标题', '被审计单位', '类别', '严重程度', '金额(万元)', '整改时限', '状态', '定性依据'];
+    const lines = [
+      header.join(','),
+      ...list.map(f =>
+        [
+          f.id,
+          f.title,
+          f.orgName,
+          f.category,
+          FINDING_SEVERITY_MAP[f.severity],
+          f.amount.toFixed(1),
+          f.deadline,
+          FINDING_STATUS_MAP[f.status],
+          f.basis
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    downloadBlob(`审计发现清单-${new Date().toISOString().slice(0, 10)}.csv`, `\uFEFF${lines.join('\n')}`, 'text/csv;charset=utf-8');
+    toastOk(`已导出 ${list.length} 条审计发现（CSV）`);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    exporting.value = false;
+  }
+}
+
 // ---------------- 新建 ----------------
 
 const modal = reactive({
@@ -104,12 +170,12 @@ const modal = reactive({
   saving: false,
   form: {
     title: '',
-    orgName: '华南区域分公司',
+    orgName: '',
     category: '财务收支',
     severity: 'MINOR' as FindingSeverity,
     amount: 0,
     basis: '',
-    deadline: '2027-02-28',
+    deadline: '',
     facts: ''
   }
 });
@@ -117,12 +183,12 @@ const modal = reactive({
 function openCreate(): void {
   modal.form = {
     title: '',
-    orgName: '华南区域分公司',
+    orgName: '',
     category: '财务收支',
     severity: 'MINOR',
     amount: 0,
     basis: '',
-    deadline: '2027-02-28',
+    deadline: '',
     facts: ''
   };
   modal.show = true;
@@ -131,6 +197,22 @@ function openCreate(): void {
 async function submitCreate(): Promise<void> {
   if (!modal.form.title.trim()) {
     toastError('请填写发现标题');
+    return;
+  }
+  if (!modal.form.orgName.trim()) {
+    toastError('请填写被审计单位');
+    return;
+  }
+  if (!modal.form.basis.trim()) {
+    toastError('请填写定性依据');
+    return;
+  }
+  if (!modal.form.deadline) {
+    toastError('请选择整改时限');
+    return;
+  }
+  if (modal.form.amount === null || modal.form.amount < 0) {
+    toastError('问题金额须为不小于 0 的数字');
     return;
   }
   modal.saving = true;
@@ -228,22 +310,26 @@ const columns = [
     render: (row: Finding) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情'),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'warning',
-            size: 'tiny',
-            disabled: row.status !== 'PENDING_CONFIRM' && row.status !== 'DRAFT',
-            onClick: () => confirm(row)
-          },
-          () => '确认'
-        ),
-        h(
-          NButton,
-          { text: true, type: 'warning', size: 'tiny', disabled: row.status !== 'CONFIRMED', onClick: () => issue(row) },
-          () => '下发整改'
-        )
+        row.status === 'PENDING_CONFIRM' || row.status === 'DRAFT'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => confirm(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '确认'),
+                default: () => '确认该审计发现？确认后写入流转记录。'
+              }
+            )
+          : null,
+        row.status === 'CONFIRMED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => issue(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '下发整改'),
+                default: () => '确认下发整改要求给被审计单位？'
+              }
+            )
+          : null
       ])
   }
 ];
@@ -293,6 +379,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建发现</NButton>
     </template>
 
@@ -330,12 +417,12 @@ const columns = [
       <NDrawerContent title="新建审计发现" closable>
         <div class="form-grid">
           <div class="f-row span2">
-            <label>问题标题</label>
-            <NInput v-model:value="modal.form.title" size="small" maxlength="120" />
+            <label>问题标题<i>*</i></label>
+            <NInput v-model:value="modal.form.title" size="small" maxlength="120" placeholder="请输入问题标题" />
           </div>
           <div class="f-row">
-            <label>被审计单位</label>
-            <NInput v-model:value="modal.form.orgName" size="small" />
+            <label>被审计单位<i>*</i></label>
+            <NInput v-model:value="modal.form.orgName" size="small" placeholder="请输入被审计单位" />
           </div>
           <div class="f-row">
             <label>问题类别</label>
@@ -347,19 +434,19 @@ const columns = [
           </div>
           <div class="f-row">
             <label>金额(万元)</label>
-            <NInput v-model:value="modal.form.amount" size="small" type="number" />
+            <NInputNumber v-model:value="modal.form.amount" size="small" :min="0" :show-button="false" style="width: 100%" />
           </div>
           <div class="f-row">
-            <label>整改时限</label>
-            <NInput v-model:value="modal.form.deadline" size="small" placeholder="YYYY-MM-DD" />
+            <label>整改时限<i>*</i></label>
+            <input v-model="modal.form.deadline" type="date" class="date-native" />
           </div>
           <div class="f-row span2">
-            <label>定性依据</label>
-            <NInput v-model:value="modal.form.basis" type="textarea" size="small" :rows="2" />
+            <label>定性依据<i>*</i></label>
+            <NInput v-model:value="modal.form.basis" type="textarea" size="small" :rows="2" placeholder="违反的制度 / 条款" />
           </div>
           <div class="f-row span2">
             <label>事实描述</label>
-            <NInput v-model:value="modal.form.facts" type="textarea" size="small" :rows="3" />
+            <NInput v-model:value="modal.form.facts" type="textarea" size="small" :rows="3" placeholder="时间、金额、经过与证据线索" />
           </div>
         </div>
         <template #footer>
@@ -423,6 +510,26 @@ const columns = [
 </template>
 
 <style scoped>
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

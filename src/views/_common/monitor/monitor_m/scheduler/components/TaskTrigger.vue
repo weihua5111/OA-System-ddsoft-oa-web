@@ -52,11 +52,13 @@ async function loadTaskDetail() {
   if (!props.taskId) return;
   loading.value = true;
   try {
-    const data = await fetchSchedulerTaskDetail(props.taskId);
-    taskData.value = data;
-    formData.value.cronExpression = data.cronExpression || '';
-    if (data.cronExpression) {
-      await validateCronExpression(data.cronExpression);
+    const { data: detail } = await fetchSchedulerTaskDetail(props.taskId);
+    if (detail) {
+      taskData.value = detail;
+      formData.value.cronExpression = detail.cronExpression || '';
+      if (detail.cronExpression) {
+        await validateCronExpression(detail.cronExpression);
+      }
     }
   } catch {
     message.error('加载任务详情失败');
@@ -83,7 +85,7 @@ async function validateCronExpression(cron: string) {
 
   if (cron) {
     try {
-      const times = await fetchGetNextExecTimes(cron, 5);
+      const { data: times } = await fetchGetNextExecTimes(cron, 5);
       nextExecTimes.value = times || [];
     } catch {
       nextExecTimes.value = [];

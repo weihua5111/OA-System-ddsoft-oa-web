@@ -1111,8 +1111,8 @@ onMounted(() => {
     </div>
 
     <!-- Order Detail Drawer -->
-    <NModal v-model:show="detailVisible" :width="drawerWidth" :title="`订单详情 - ${currentOrder.orderNo}`" closable preset="card" :mask-closable="false">
-        <NScrollbar style="max-height: calc(100vh - 80px)">
+    <NModal v-model:show="detailVisible" :width="drawerWidth" :title="`订单详情 - ${currentOrder?.orderNo ?? ''}`" closable preset="card" :mask-closable="false">
+        <NScrollbar v-if="currentOrder" style="max-height: calc(100vh - 80px)">
           <!-- Order Status Steps -->
           <div class="mb-6">
             <p class="mb-3 text-sm text-gray-700 font-semibold">订单进度</p>
@@ -1320,7 +1320,7 @@ onMounted(() => {
         </NScrollbar>
 
         <!-- Drawer Footer -->
-        <div class="flex gap-3 border-t border-gray-100 px-6 pb-2 pt-4">
+        <div v-if="currentOrder" class="flex gap-3 border-t border-gray-100 px-6 pb-2 pt-4">
           <NButton
             v-if="
               currentOrder.status !== 'completed' &&

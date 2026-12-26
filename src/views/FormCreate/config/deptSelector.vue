@@ -34,8 +34,8 @@ function copyCondition() {
 }
 
 // 删除条件
-function delCondition(index: number) {
-  props.data.condition.splice(index, 1);
+function delCondition(index: number | string) {
+  props.data.condition.splice(Number(index), 1);
 }
 
 function handleChange(controlFields: any) {

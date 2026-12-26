@@ -128,7 +128,8 @@ const userSelectorType = ref('');
 
 /** 当前用户ID */
 const currentUserId = computed(() => {
-  return taskMiniStore.config?.userId || '';
+  // 门店配置类型未声明 userId，运行时由后端配置下发，局部扩展读取
+  return (taskMiniStore.config as { userId?: string } | null | undefined)?.userId || '';
 });
 
 /** 责任人ID */
@@ -142,15 +143,25 @@ const isExecutor = computed(() => {
 });
 
 /** 办理人列表 */
-const handleUsers = computed(() => {
+/** 办理/抄送人员行：服务类型仅声明 id/type/teamWorker，实际还带已读与任务状态字段 */
+interface TaskWorkerView {
+  id?: string;
+  type: number;
+  teamWorker?: { id?: string; name?: string; photo?: string };
+  read?: string;
+  readDate?: string;
+  taskStatus?: string;
+}
+
+const handleUsers = computed<TaskWorkerView[]>(() => {
   if (!taskDetail.value?.oaTaskTeamWorkerList) return [];
-  return taskDetail.value.oaTaskTeamWorkerList.filter(w => w.type === 1);
+  return taskDetail.value.oaTaskTeamWorkerList.filter(w => w.type === 1) as TaskWorkerView[];
 });
 
 /** 抄送人列表 */
-const ccUsers = computed(() => {
+const ccUsers = computed<TaskWorkerView[]>(() => {
   if (!taskDetail.value?.oaTaskTeamWorkerList) return [];
-  return taskDetail.value.oaTaskTeamWorkerList.filter(w => w.type === 2);
+  return taskDetail.value.oaTaskTeamWorkerList.filter(w => w.type === 2) as TaskWorkerView[];
 });
 
 /** 当前用户在办理人列表中的信息 */
@@ -539,7 +550,12 @@ function handleRefresh() {
             <!-- 标签 -->
             <div v-if="tags.length > 0" class="info-item">
               <span class="label">标签：</span>
-              <NTag v-for="(tag, idx) in tags" :key="idx" type="pink">
+              <NTag
+                v-for="(tag, idx) in tags"
+                :key="idx"
+                type="default"
+                :color="{ color: '#fff0f6', textColor: '#eb2f96', borderColor: '#ffadd2' }"
+              >
                 {{ tag }}
               </NTag>
             </div>

@@ -26,7 +26,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
 import {
   batchUpdateSortOrder,
   deleteCarousel,
@@ -55,7 +55,8 @@ const previewUrl = ref('');
 // 搜索表单
 const searchForm = reactive({
   title: '',
-  status: null as number | null
+  // '' 为「全部」哨兵（naive Select option 不接受 null），查询时归一化为 undefined
+  status: null as number | '' | null
 });
 
 // 分页
@@ -81,15 +82,16 @@ const columns: DataTableColumns<HomeCarousel> = [
   },
   {
     title: '序号',
-    type: 'index',
+    key: 'index',
     width: 60,
-    fixed: 'left'
+    fixed: 'left',
+    render: (_row, index) => index + 1
   },
   {
     title: '排序',
     key: 'sortOrder',
     width: 80,
-    sortable: true,
+    sorter: (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
     render: row => row.sortOrder ?? 0
   },
   {
@@ -243,7 +245,7 @@ async function loadData() {
       pageNum: pagination.page,
       pageSize: pagination.pageSize,
       title: searchForm.title || undefined,
-      status: searchForm.status ?? undefined
+      status: typeof searchForm.status === 'number' ? searchForm.status : undefined
     });
 
     tableData.value = res.list || [];
@@ -388,7 +390,9 @@ async function handleDragEnd() {
   const ids = tableData.value.map(item => item.id).filter(Boolean) as number[];
 
   try {
-    await batchUpdateSortOrder(ids);
+    // service 层当前为无参占位实现（src/service/api/carousel.ts batchUpdateSortOrder），
+    // 运行时多余实参本就被忽略；待 service 补齐排序入参后可移除该精确断言。
+    await (batchUpdateSortOrder as (ids: number[]) => Promise<unknown>)(ids);
     message.success('排序已更新');
     loadData();
   } catch (error) {
@@ -418,7 +422,7 @@ function handleSelectionChange(rowKeys: (number | string)[]) {
 }
 
 // 状态选项
-const statusOptions = [{ label: '全部', value: null }, ...STATUS_OPTIONS];
+const statusOptions: SelectOption[] = [{ label: '全部', value: '' }, ...STATUS_OPTIONS];
 
 onMounted(() => {
   loadData();
@@ -501,7 +505,7 @@ onMounted(() => {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: HomeCarousel) => row.id"
+        :row-key="(row: HomeCarousel) => row.id ?? ''"
         :scroll-x="1200"
         :row-class-name="() => 'carousel-row'"
         :draggable="!dragging"

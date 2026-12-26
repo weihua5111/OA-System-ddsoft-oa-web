@@ -3,7 +3,20 @@
 // 文化活动列表（形式 / 时间 / 参与人数 / 状态；形式 + 关键词筛选 + 分页）+ 内控宣传材料列表 +
 // 文化测评结果（部门得分条）+ 详情抽屉 + 登记活动弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
@@ -117,7 +130,7 @@ const modal = reactive({
 });
 
 function openCreate(): void {
-  modal.form = { name: '', form: 'LECTURE', time: '', remark: '' };
+  modal.form = { name: '', form: 'LECTURE', time: dayjs().format('YYYY-MM-DD HH:mm'), remark: '' };
   modal.show = true;
 }
 
@@ -127,8 +140,8 @@ async function submitCreate(): Promise<void> {
     toastError('请填写活动名称');
     return;
   }
-  if (!f.time) {
-    toastError('请选择活动时间');
+  if (!f.time || !dayjs(f.time).isValid()) {
+    toastError('请选择有效的活动时间');
     return;
   }
   modal.saving = true;
@@ -333,7 +346,15 @@ const materialColumns = [
         </div>
         <div class="f-row">
           <label>活动时间</label>
-          <NInput v-model:value="modal.form.time" size="small" placeholder="2027-01-12 14:00" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.time"
+            type="datetime"
+            value-format="yyyy-MM-dd HH:mm"
+            size="small"
+            clearable
+            placeholder="请选择活动时间"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>活动说明</label>

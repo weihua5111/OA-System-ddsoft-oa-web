@@ -2,7 +2,7 @@
 // 20261115-chenweihua：统一审批工作流中心（§12.2 D 域；含 X3 流程 SLA 与升级路径）。
 // 依赖：demo/workflow（统一待办 / SLA 判定 / 审批轨迹 / 审批动作）。被依赖：无（侧边栏入口 /partner/approvals）。
 // 约束：只调数据层动作函数，页面不改数据层对象；比率类指标由数据层返回 0–1，页面 ×100 格式化。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { type DataTableColumns, NButton, NTag } from 'naive-ui';
 import {
   type ApprovalSource,
@@ -125,7 +125,11 @@ const visibleRows = computed(() => {
   });
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => visibleRows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => visibleRows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function clickStat(key: string | null): void {
   if (key === 'overdue' || key === 'dueSoon') {

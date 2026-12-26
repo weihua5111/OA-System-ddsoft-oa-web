@@ -19,6 +19,7 @@ import type {
   ObjectPageQuery,
   PlanAdjust,
   PlanCmd,
+  RollingCell,
   RollingRow,
   RollingSummary
 } from '../demo/ext/planning-ext';
@@ -230,7 +231,7 @@ export const planningApi = {
       via(
         () => demo.rollingToggle(objectId, year),
         () =>
-          http<{ cell: string }>({ url: `${BASE}/planning/rolling/toggle`, method: 'post', data: { objectId, year } })
+          http<RollingCell>({ url: `${BASE}/planning/rolling/toggle`, method: 'post', data: { objectId, year } })
       ),
     summary: () =>
       via(

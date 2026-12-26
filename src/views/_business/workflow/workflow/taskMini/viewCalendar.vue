@@ -58,6 +58,9 @@ const dotList = ref<string[]>([]);
 /** 日历分类列表 */
 const categoryList = ref<any[]>([]);
 
+/** 搜索加载态（原脚本引用了未声明的 loading） */
+const loading = ref(false);
+
 /** 日历高度 */
 const calendarHeight = computed(() => {
   return 'calc(89vh - 3px)';
@@ -128,16 +131,17 @@ async function loadCategoryList() {
   }
 }
 
-/** 日期变化 */
-function handleDateChange(date: Date) {
-  activeDate.value = formatDate(date);
+/** 日期变化（NCalendar update:value 回传时间戳） */
+function handleDateChange(value: number) {
+  timeStamp.value = value;
+  activeDate.value = formatDate(new Date(value));
   // 刷新日历数据
   loadDateData();
 }
 
-/** 面板变化 */
-function handlePanelChange(date: Date) {
-  activeDate.value = formatDate(date);
+/** 面板变化（NCalendar panel-change 回传 { year, month }，month 为 0 基） */
+function handlePanelChange(info: { year: number; month: number }) {
+  activeDate.value = formatDate(new Date(info.year, info.month, 1));
   initDotList();
   // 刷新日历数据
   loadDateData();
@@ -179,7 +183,7 @@ async function handleSearch() {
       keyword: searchTitle.value,
       pageNo: 1,
       pageSize: 20
-    });
+    } as Parameters<typeof fetchTaskMiniList>[0] & { keyword?: string });
 
     if (result.data && result.data.list) {
       // 更新搜索结果
@@ -255,8 +259,8 @@ async function handleDeleteCategory(item: any) {
 /** 切换分类勾选 */
 function handleToggleCheck(item: any) {
   item.check = !item.check;
-  // 更新分类列表到store
-  taskMiniStore.setCategoryList(categoryList.value);
+  // 更新分类列表到 store（store 仅暴露 categoryList 状态，无 setCategoryList action，直接赋值）
+  taskMiniStore.categoryList = categoryList.value;
 }
 
 /** 保存分类回调 */
@@ -315,14 +319,15 @@ function getDateCellRender(date: Date) {
         </div>
 
         <NCalendar
-          :value="activeDate"
+          :value="timeStamp"
           :is-date-disabled="() => false"
           @update:value="handleDateChange"
           @panel-change="handlePanelChange"
         >
-          <template #date-cell="{ date }">
+          <template #default="{ year, month, date }">
             <div class="date-cell">
-              <span v-if="hasDot(date)" class="dot" />
+              <span class="date-cell__num">{{ date }}</span>
+              <span v-if="hasDot(new Date(year, month, date))" class="dot" />
             </div>
           </template>
         </NCalendar>

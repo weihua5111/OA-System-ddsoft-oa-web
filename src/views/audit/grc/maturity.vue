@@ -162,7 +162,10 @@ const gapColumns = [
       </div>
       <NEmpty v-if="!dimensions.length" description="暂无成熟度维度" size="small" />
 
-      <PanelCard title="历年成熟度趋势" extra="2023—2026 各维度得分">
+      <PanelCard
+        title="历年成熟度趋势"
+        :extra="years.length ? `${years[0]}—${years[years.length - 1]} 各维度得分` : '暂无历年数据'"
+      >
         <svg class="trend-svg" :viewBox="`0 0 ${chartLayout.w} ${chartLayout.h}`" role="img">
           <g v-for="g in [25, 50, 75, 100]" :key="g">
             <line

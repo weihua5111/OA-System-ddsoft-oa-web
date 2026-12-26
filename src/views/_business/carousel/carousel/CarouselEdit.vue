@@ -30,6 +30,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { FormItemRule, UploadFileInfo } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import { fetchCarouselById, saveCarousel } from '@/service/api/carousel';
 import { fetchUploadFile } from '@/service/api/system/oss';
 import type { CarouselSaveParams, HomeCarousel } from '@/types/api/carousel';
@@ -41,6 +42,7 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 const dialog = useDialog();
+const { t } = useI18n();
 
 // 状态
 const loading = ref(false);
@@ -82,6 +84,8 @@ async function loadDetail() {
   loading.value = true;
   try {
     const data = await fetchCarouselById(Number(carouselId.value));
+    // CarouselDetail 类型暂未声明有效期字段，后端详情实际可能返回，按扩展字段精确断言读取
+    const detail = data as typeof data & { startTime?: string; endTime?: string };
 
     Object.assign(formData, {
       id: data.id,
@@ -95,9 +99,9 @@ async function loadDetail() {
     });
 
     // 处理有效期
-    if (data.startTime || data.endTime) {
-      const start = data.startTime ? new Date(data.startTime).getTime() : Date.now();
-      const end = data.endTime ? new Date(data.endTime).getTime() : Date.now() + 30 * 24 * 60 * 60 * 1000;
+    if (detail.startTime || detail.endTime) {
+      const start = detail.startTime ? new Date(detail.startTime).getTime() : Date.now();
+      const end = detail.endTime ? new Date(detail.endTime).getTime() : Date.now() + 30 * 24 * 60 * 60 * 1000;
       validRange.value = [start, end];
     }
   } catch (error) {
@@ -119,8 +123,9 @@ async function handleUpload(options: { file: UploadFileInfo }) {
     if (res.data?.url) {
       formData.imageUrl = res.data.url;
       message.success('上传成功');
-    } else if (res.url) {
-      formData.imageUrl = res.url;
+    } else if ((res as unknown as { url?: string }).url) {
+      // 兼容旧版直接返回 { url } 的响应形状（flat 契约下该分支通常不会命中，保持原运行时读取）
+      formData.imageUrl = (res as unknown as { url?: string }).url as string;
       message.success('上传成功');
     } else {
       throw new Error('上传返回格式错误');
@@ -242,7 +247,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <NSpace align="center">
-            <NButton quaternary :aria-label="$t('common.ariaLabel.back')" @click="goBack">
+            <NButton quaternary :aria-label="t('common.ariaLabel.back')" @click="goBack">
               <template #icon>
                 <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>

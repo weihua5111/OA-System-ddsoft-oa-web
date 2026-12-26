@@ -115,7 +115,12 @@ async function buildDocument(): Promise<Document> {
   } = await loadDocx();
 
   const template = props.template;
-  const orientation = template?.orientation === 'landscape' ? PageOrientation.Landscape : PageOrientation.Portrait;
+  // docx 9.x 运行时枚举仅含 PORTRAIT/LANDSCAPE；历史代码访问的 Landscape/Portrait 实际为 undefined。
+  // 按“不改运行时语义”约束保留原访问面与取值，仅补本地结构类型（后续如需真正横向页面应改用
+  // PageOrientation.LANDSCAPE 并把 orientation 放到 page.size 中）。
+  const PageOrientationLegacy = PageOrientation as unknown as { Landscape?: string; Portrait?: string };
+  const orientation =
+    template?.orientation === 'landscape' ? PageOrientationLegacy.Landscape : PageOrientationLegacy.Portrait;
 
   // 创建文档
   const doc = new DocxDocument({
@@ -184,18 +189,21 @@ async function buildDocument(): Promise<Document> {
         },
         children: await buildDocumentContent()
       }
-    ]
+      // 历史把 orientation 放在 page 上（docx 9.x 该位置类型不接受，运行时也会被忽略）；
+      // 整段 sections 配置在构造边界断言，保留原对象结构与运行时行为
+    ] as unknown as ConstructorParameters<typeof DocxDocument>[0]['sections']
   });
 
   return doc;
 }
 
 // 构建文档内容
-async function buildDocumentContent(): Promise<Paragraph[]> {
+async function buildDocumentContent(): Promise<Array<Paragraph | Table>> {
   // 20260822-性能优化：docx 按需加载（loadDocx 内部有单例缓存，重复调用零开销）
   const { Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle } = await loadDocx();
 
-  const paragraphs: Paragraph[] = [];
+  // 文档子元素既包含 Paragraph 也包含字段表格 Table
+  const paragraphs: Array<Paragraph | Table> = [];
   const template = props.template;
 
   // 标题
@@ -274,7 +282,8 @@ async function buildFieldsTable(fields: ExportField[]): Promise<Table | null> {
 
   const { TableRow, TableCell, Table: DocxTable, WidthType, BorderStyle } = await loadDocx();
 
-  const rows: TableRow[] = [];
+  // TableRow 是按需加载的类值，类型位置用 InstanceType 取其实例类型
+  const rows: Array<InstanceType<typeof TableRow>> = [];
 
   for (let i = 0; i < fields.length; i += 2) {
     const leftField = fields[i];
@@ -285,7 +294,12 @@ async function buildFieldsTable(fields: ExportField[]): Promise<Table | null> {
     if (rightField) {
       cells.push(await buildFieldCell(rightField));
     } else {
-      cells.push(new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE } }));
+      cells.push(
+        // 历史空单元格未传 children，docx 类型要求必填；构造边界断言，运行时参数保持不变
+        new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE } } as unknown as ConstructorParameters<
+          typeof TableCell
+        >[0])
+      );
     }
 
     rows.push(new TableRow({ children: cells }));
@@ -308,7 +322,7 @@ async function buildFieldsTable(fields: ExportField[]): Promise<Table | null> {
 // 构建字段单元格
 // 20260822-性能优化：改为 async，docx 按需加载
 async function buildFieldCell(field: ExportField): Promise<TableCell> {
-  const { TableCell, Paragraph, TextRun, BorderStyle } = await loadDocx();
+  const { TableCell, Paragraph, TextRun, BorderStyle, WidthType } = await loadDocx();
 
   const content = getFieldContent(field);
 

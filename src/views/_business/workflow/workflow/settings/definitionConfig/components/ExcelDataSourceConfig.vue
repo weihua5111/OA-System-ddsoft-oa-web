@@ -26,6 +26,7 @@ import {
   NSpace,
   useMessage
 } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import { excelGetSheets } from '@/service/api/filemanager';
 import { fetchFormFieldList, fetchModelSteps, fetchStepFormList } from '@/service/api/workflow';
 import Icon from '@/components/common/Icon.vue';
@@ -38,6 +39,9 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'ExcelDataSourceConfig' });
+
+// 模板沿用 $t 写法，显式取全局 i18n 的 t 暴露给模板（与全局 $t 同一实例）
+const { t: $t } = useI18n();
 
 interface Props {
   flowId: string;

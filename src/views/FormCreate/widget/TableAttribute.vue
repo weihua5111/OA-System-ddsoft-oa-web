@@ -12,7 +12,6 @@ import {
   SquareOutline,
   TextOutline
 } from '@vicons/ionicons5';
-import config from '@/config/defaultSettings';
 import { getTHStyle } from '../common/common';
 
 interface Props {
@@ -21,7 +20,8 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const predefineColors = ref<any[]>(config.predefineColors || []);
+// 旧版 @/config/defaultSettings 模块已移除，按项目通用预定义色板本地化（与 workflow 配置页一致）
+const predefineColors = ref<any[]>(['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585']);
 const modalTitle = ref<string>('表格样式设置');
 const visible = ref<boolean>(false);
 const customTable = ref<any[]>([]);
@@ -812,9 +812,9 @@ defineExpose({
                   :colspan="TD.colspan"
                   :rowspan="TD.rowspan"
                   :style="TD.style"
-                  @mousedown="onSelectCell('start', trIndex, tdIndex, TD.rowspan, TD.colspan)"
-                  @mouseup="onSelectCell('end', trIndex, tdIndex, TD.rowspan, TD.colspan)"
-                  @mousemove="onSelectCell('move', trIndex, tdIndex, TD.rowspan, TD.colspan)"
+                  @mousedown="onSelectCell('start', Number(trIndex), Number(tdIndex), TD.rowspan, TD.colspan)"
+                  @mouseup="onSelectCell('end', Number(trIndex), Number(tdIndex), TD.rowspan, TD.colspan)"
+                  @mousemove="onSelectCell('move', Number(trIndex), Number(tdIndex), TD.rowspan, TD.colspan)"
                 >
                   <p class="none-select">内容</p>
                 </td>

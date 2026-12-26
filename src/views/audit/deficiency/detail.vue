@@ -211,6 +211,10 @@ async function submitVerify(): Promise<void> {
     toastError('请选择验证结论');
     return;
   }
+  if (verifyModal.conclusion === '驳回' && !verifyModal.note.trim()) {
+    toastError('驳回整改时必须填写验证说明');
+    return;
+  }
   verifyModal.saving = true;
   try {
     await defEvalExtApi.deficiency.actionVerify(verifyModal.actionId, {

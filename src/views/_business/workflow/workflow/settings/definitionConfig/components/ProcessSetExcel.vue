@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'ok', value: string, index: number, key: string, processDeSet: ProcessDeSet, dataGroup: string): void;
+  (e: 'ok', value: string, index: number | string, key: string, processDeSet: ProcessDeSet, dataGroup: string): void;
 }>();
 
 defineOptions({ name: 'ProcessSetExcel' });
@@ -113,8 +113,8 @@ const formFieldList = ref<any[]>([]);
 const stepList = ref<any[]>([]);
 const allFlowNodeData = ref<Record<string, any>>({});
 
-// 索引和数据组
-const index = ref('');
+// 索引和数据组（show 入参为 number，初始态为 ''，运行时联合）
+const index = ref<number | string>('');
 const dataGroup = ref('column');
 const modelid = ref('');
 

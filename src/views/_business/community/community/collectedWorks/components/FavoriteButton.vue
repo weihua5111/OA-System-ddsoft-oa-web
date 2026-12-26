@@ -45,15 +45,17 @@ async function handleClick(e: Event) {
 
   loading.value = true;
   try {
-    const res = await fetchWorkFavorite(props.workId);
-    localFavorited.value = res.favorited;
-    localCount.value = res.collectCount;
+    const { data, error } = await fetchWorkFavorite(props.workId);
+    if (error || !data) throw error ?? new Error('收藏操作失败');
+    const result = data;
+    localFavorited.value = result.favorited;
+    localCount.value = result.collectCount;
 
-    emit('update:favorited', res.favorited);
-    emit('update:count', res.collectCount);
-    emit('change', { favorited: res.favorited, count: res.collectCount });
+    emit('update:favorited', result.favorited);
+    emit('update:count', result.collectCount);
+    emit('change', { favorited: result.favorited, count: result.collectCount });
 
-    window.$message.success(res.favorited ? '收藏成功' : '取消收藏成功');
+    window.$message.success(result.favorited ? '收藏成功' : '取消收藏成功');
   } catch {
     window.$message.error('操作失败');
   } finally {

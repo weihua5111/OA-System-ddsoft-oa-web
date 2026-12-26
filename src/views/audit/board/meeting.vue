@@ -4,6 +4,7 @@
 // 登记会议弹窗。数据出口：boardCoreApi.meeting。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +12,51 @@ import { MEETING_STATUS_MAP, MEETING_STATUS_OPTIONS } from '../demo/ext/board-co
 import type { BoardMeeting, MeetingStatus } from '../demo/ext/board-core';
 
 defineOptions({ name: 'AuditBoardMeeting' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
+
+/** 导出会议纪要（Word 兼容 HTML） */
+function exportMinutes(m: BoardMeeting): void {
+  const topics = m.topics
+    .map(
+      (t, i) =>
+        `<tr><td>${i + 1}</td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.proposer)}</td>` +
+        `<td>${escapeHtml(t.dept)}</td><td>${escapeHtml(t.result)}</td></tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(m.no)} 会议纪要</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;}h1{font-size:18pt;text-align:center;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:6px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>董事会会议纪要</h1>
+<p>会议届次：${escapeHtml(m.no)}&emsp;会议日期：${escapeHtml(m.date)}&emsp;形式：${escapeHtml(m.form)}&emsp;状态：${escapeHtml(MEETING_STATUS_MAP[m.status])}</p>
+<p>会议地点：${escapeHtml(m.place)}&emsp;组织部门：${escapeHtml(m.organizer)}</p>
+<p>参会人员：${escapeHtml(m.attendees.length ? m.attendees.join('、') : '待确认')}</p>
+<h3>一、议题审议情况（${m.topics.length}）</h3>
+<table><thead><tr><th>序号</th><th>议题</th><th>提案人</th><th>提案部门</th><th>审议结果</th></tr></thead><tbody>${topics || '<tr><td colspan="5">暂无议题记录</td></tr>'}</tbody></table>
+<h3>二、会议纪要</h3><p>${escapeHtml(m.minutes || '暂无纪要正文')}</p>
+<p style="margin-top:24px;">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+</body></html>`;
+  downloadBlob(`${m.no}-董事会会议纪要.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('会议纪要 Word 文档已开始下载');
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -25,11 +71,10 @@ const query = reactive({
   pageSize: 8
 });
 
-const yearOptions = [
-  { label: '2026 年度', value: 2026 },
-  { label: '2025 年度', value: 2025 },
-  { label: '2024 年度', value: 2024 }
-];
+const currentYear = dayjs().year();
+const yearOptions = computed(() =>
+  [currentYear, currentYear - 1, currentYear - 2, currentYear - 3].map(y => ({ label: `${y} 年度`, value: y }))
+);
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -142,12 +187,30 @@ async function openDetail(item: BoardMeeting): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { no: '', date: '', place: '', form: '现场会议', organizer: '证券事务部', minutes: '' }
+  form: {
+    no: '',
+    date: dayjs().add(14, 'day').format('YYYY-MM-DD'),
+    place: '',
+    form: '现场会议',
+    organizer: '证券事务部',
+    minutes: ''
+  }
 });
 
 function openCreate(): void {
-  modal.form = { no: '', date: '2027-01-31', place: '', form: '现场会议', organizer: '证券事务部', minutes: '' };
+  modal.form = {
+    no: '',
+    date: dayjs().add(14, 'day').format('YYYY-MM-DD'),
+    place: '',
+    form: '现场会议',
+    organizer: '证券事务部',
+    minutes: ''
+  };
   modal.show = true;
+}
+
+function isValidDate(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && dayjs(s, 'YYYY-MM-DD', true).isValid();
 }
 
 async function submit(): Promise<void> {
@@ -155,8 +218,16 @@ async function submit(): Promise<void> {
     toastError('请填写会议届次');
     return;
   }
-  if (!modal.form.date) {
-    toastError('请填写会议日期');
+  if (!isValidDate(modal.form.date.trim())) {
+    toastError('请填写正确的会议日期（YYYY-MM-DD）');
+    return;
+  }
+  if (!modal.form.place.trim()) {
+    toastError('请填写会议地点');
+    return;
+  }
+  if (!modal.form.organizer.trim()) {
+    toastError('请填写组织部门');
     return;
   }
   modal.saving = true;
@@ -252,6 +323,9 @@ async function submit(): Promise<void> {
             <span>{{ detail.item.date }}</span>
             <span>{{ detail.item.form }}</span>
           </div>
+          <div class="d-actions">
+            <NButton size="tiny" @click="exportMinutes(detail.item)">导出会议纪要（Word）</NButton>
+          </div>
         </div>
 
         <div class="d-grid">
@@ -303,7 +377,7 @@ async function submit(): Promise<void> {
         </div>
         <div class="f-row">
           <label>会议日期</label>
-          <NInput v-model:value="modal.form.date" size="small" placeholder="2027-01-31" />
+          <NInput v-model:value="modal.form.date" size="small" placeholder="YYYY-MM-DD" />
         </div>
         <div class="f-row">
           <label>会议形式</label>
@@ -454,6 +528,9 @@ async function submit(): Promise<void> {
   margin-top: 8px;
   font-size: 12px;
   color: var(--pv-muted);
+}
+.d-actions {
+  margin-top: 10px;
 }
 .d-grid {
   display: grid;

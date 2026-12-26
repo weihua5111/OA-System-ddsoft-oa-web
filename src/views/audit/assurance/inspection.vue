@@ -3,7 +3,7 @@
 // 检查任务列表（任务名 / 类型 / 牵头部门 / 对象 / 时间 / 状态 / 进度），类型 / 状态 / 关键词筛选 + 分页；
 // 检查发现与督办单（状态、限期、进度条）；详情抽屉；发起督办操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -91,7 +91,7 @@ const detail = reactive({ show: false, item: null as InspectionTask | null });
 
 async function openDetail(t: InspectionTask): Promise<void> {
   try {
-    detail.item = await assuranceOpsApi.inspectionGet(t.id);
+    detail.item = await assuranceOpsApi.inspection.get(t.id);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -128,13 +128,26 @@ function openOrder(t: InspectionTask): void {
 }
 
 async function submitOrder(): Promise<void> {
+  if (!modal.topic.trim()) {
+    toastError('请填写督办事项');
+    return;
+  }
+  if (!modal.owner.trim()) {
+    toastError('请填写责任人');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(modal.deadline)) {
+    toastError('请选择办理截止日期');
+    return;
+  }
+  modal.saving = true;
   try {
     await assuranceOpsApi.inspection.orderAdd(modal.id, {
-      topic: modal.topic,
-      owner: modal.owner,
+      topic: modal.topic.trim(),
+      owner: modal.owner.trim(),
       deadline: modal.deadline
     });
-    toastOk('督办单已发起');
+    toastOk('督办单已发起，督办信息已留痕');
     modal.show = false;
     await load();
     if (detail.item && detail.item.id === modal.id) await openDetail(detail.item);
@@ -306,15 +319,12 @@ const taskColumns = [
                 <NTag size="tiny" :bordered="false" :type="ORDER_TAG[o.status]">{{ ORDER_MAP[o.status] }}</NTag>
               </div>
               <div class="sub-text">责任人：{{ o.owner }} · 限期：{{ o.deadline }}</div>
-              <NButton
-                v-if="o.status !== 'DONE'"
-                text
-                type="success"
-                size="tiny"
-                @click="orderDone(detail.item!, o.id)"
-              >
-                办结
-              </NButton>
+              <NPopconfirm v-if="o.status !== 'DONE'" @positive-click="orderDone(detail.item!, o.id)">
+                <template #trigger>
+                  <NButton text type="success" size="tiny">办结</NButton>
+                </template>
+                确认该督办单已完成整改并办结？办结后状态不可回退。
+              </NPopconfirm>
             </div>
           </div>
           <div v-else><NEmpty description="暂无督办单" size="small" /></div>
@@ -332,12 +342,16 @@ const taskColumns = [
           <NInput v-model:value="modal.topic" type="textarea" size="small" :rows="3" />
         </div>
         <div class="f-row">
-          <label>责任人</label>
+          <label>
+            责任人<i>*</i>
+          </label>
           <NInput v-model:value="modal.owner" size="small" />
         </div>
         <div class="f-row">
-          <label>办理截止</label>
-          <NInput v-model:value="modal.deadline" size="small" placeholder="2027-01-31" />
+          <label>
+            办理截止<i>*</i>
+          </label>
+          <input v-model="modal.deadline" type="date" class="date-native" />
         </div>
       </div>
       <template #footer>
@@ -616,6 +630,21 @@ const taskColumns = [
 .f-row label i {
   color: var(--pv-error);
   font-style: normal;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .m-foot {
   display: flex;

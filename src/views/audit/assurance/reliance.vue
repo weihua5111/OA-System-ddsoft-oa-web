@@ -68,7 +68,7 @@ const detail = reactive({ show: false, item: null as RelianceItem | null });
 
 async function openDetail(item: RelianceItem): Promise<void> {
   try {
-    detail.item = await assuranceCoreApi.relianceGet(item.id);
+    detail.item = await assuranceCoreApi.reliance.get(item.id);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -79,6 +79,7 @@ async function openDetail(item: RelianceItem): Promise<void> {
 
 const evalModal = reactive({
   show: false,
+  saving: false,
   id: '',
   conclusion: 'PARTIAL' as RelianceConclusion,
   conclusionText: ''
@@ -92,14 +93,21 @@ function openEvaluate(item: RelianceItem): void {
 }
 
 async function submitEvaluate(): Promise<void> {
+  if (!evalModal.conclusionText.trim()) {
+    toastError('请填写评估结论说明');
+    return;
+  }
+  evalModal.saving = true;
   try {
-    await assuranceCoreApi.reliance.evaluate(evalModal.id, evalModal.conclusion, evalModal.conclusionText);
-    toastOk('评估结论已保存');
+    await assuranceCoreApi.reliance.evaluate(evalModal.id, evalModal.conclusion, evalModal.conclusionText.trim());
+    toastOk('评估结论已保存并留痕');
     evalModal.show = false;
     await load();
     if (detail.item && detail.item.id === evalModal.id) await openDetail(detail.item);
   } catch (e) {
     toastError(e);
+  } finally {
+    evalModal.saving = false;
   }
 }
 
@@ -107,6 +115,7 @@ async function submitEvaluate(): Promise<void> {
 
 const adoptModal = reactive({
   show: false,
+  saving: false,
   id: '',
   scenario: '',
   adoptedBy: '',
@@ -122,18 +131,29 @@ function openAdopt(item: RelianceItem): void {
 }
 
 async function submitAdopt(): Promise<void> {
+  if (!adoptModal.scenario.trim()) {
+    toastError('请填写利用场景');
+    return;
+  }
+  if (!adoptModal.adoptedBy.trim()) {
+    toastError('请填写采用方');
+    return;
+  }
+  adoptModal.saving = true;
   try {
     await assuranceCoreApi.reliance.adopt(adoptModal.id, {
-      scenario: adoptModal.scenario,
-      adoptedBy: adoptModal.adoptedBy,
-      remark: adoptModal.remark
+      scenario: adoptModal.scenario.trim(),
+      adoptedBy: adoptModal.adoptedBy.trim(),
+      remark: adoptModal.remark.trim()
     });
-    toastOk('利用记录已登记');
+    toastOk('利用记录已登记并留痕');
     adoptModal.show = false;
     await load();
     if (detail.item && detail.item.id === adoptModal.id) await openDetail(detail.item);
   } catch (e) {
     toastError(e);
+  } finally {
+    adoptModal.saving = false;
   }
 }
 
@@ -322,14 +342,16 @@ const relianceColumns = [
           />
         </div>
         <div class="f-row span2">
-          <label>结论说明</label>
+          <label>
+            结论说明<i>*</i>
+          </label>
           <NInput v-model:value="evalModal.conclusionText" type="textarea" size="small" :rows="4" maxlength="500" />
         </div>
       </div>
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="evalModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitEvaluate">保存结论</NButton>
+          <NButton size="small" type="primary" :loading="evalModal.saving" @click="submitEvaluate">保存结论</NButton>
         </div>
       </template>
     </NModal>
@@ -344,7 +366,9 @@ const relianceColumns = [
           <NInput v-model:value="adoptModal.scenario" size="small" placeholder="如：资金管理控制测试样本选取" />
         </div>
         <div class="f-row">
-          <label>采用方</label>
+          <label>
+            采用方<i>*</i>
+          </label>
           <NInput v-model:value="adoptModal.adoptedBy" size="small" placeholder="如：审计二组" />
         </div>
         <div class="f-row span2">
@@ -355,7 +379,7 @@ const relianceColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="adoptModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitAdopt">保存</NButton>
+          <NButton size="small" type="primary" :loading="adoptModal.saving" @click="submitAdopt">保存</NButton>
         </div>
       </template>
     </NModal>

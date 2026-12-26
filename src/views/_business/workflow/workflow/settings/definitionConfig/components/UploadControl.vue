@@ -5,7 +5,7 @@
  */
 import { ref, watch } from 'vue';
 import { NButton, NIcon, NUpload, NUploadDragger, useMessage } from 'naive-ui';
-import type { UploadCustomRequestOptions, UploadFile, UploadProps } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo, UploadProps } from 'naive-ui';
 import { uploadToHref } from '@/service/api/unified-upload';
 
 const props = defineProps<{
@@ -75,7 +75,7 @@ const uploadProps: UploadProps = {
       onError();
     }
   },
-  onRemove: ({ file }: { file: UploadFile }) => {
+  onRemove: ({ file }: { file: UploadFileInfo }) => {
     const newList = fileList.value.filter(f => f.id !== file.id);
     fileList.value = newList;
     emit(

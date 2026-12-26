@@ -7,7 +7,7 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
 import { fetchArticleList } from '@/service/api/community';
-import type { CommunityArticle } from '@/service/api/community/types';
+import type { ArticleStatus, CommunityArticle, CommunityArticleQuery } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 import PullRefresh from '@/components/common/PullRefresh.vue';
 
@@ -23,7 +23,12 @@ const pageNo = ref(1);
 const pageSize = ref(20);
 
 // 搜索表单
-const searchForm = reactive({
+const searchForm = reactive<{
+  keyword: string;
+  auditStatus: '' | ArticleStatus;
+  topFlag: string;
+  eliteFlag: string;
+}>({
   keyword: '',
   auditStatus: '',
   topFlag: '',
@@ -33,11 +38,15 @@ const searchForm = reactive({
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchArticleList({
-      ...searchForm,
+    const params: CommunityArticleQuery = {
+      keyword: searchForm.keyword || undefined,
+      auditStatus: searchForm.auditStatus || undefined,
+      topFlag: searchForm.topFlag || undefined,
+      eliteFlag: searchForm.eliteFlag || undefined,
       pageNo: pageNo.value,
       pageSize: pageSize.value
-    });
+    };
+    const res = await fetchArticleList(params);
     if (pageNo.value === 1) {
       articleList.value = res.list;
     } else {

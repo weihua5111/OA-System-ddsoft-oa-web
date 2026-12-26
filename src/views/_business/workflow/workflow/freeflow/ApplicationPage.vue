@@ -20,11 +20,35 @@ import {
   NSpin,
   useMessage
 } from 'naive-ui';
-import { fetchFreeFlowApply, fetchFreeFlowList } from '@/service/api/workflow';
+import * as workflowApi from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'WorkflowFreeFlowApplication' });
+
+/**
+ * 兼容桥接：fetchFreeFlowList/fetchFreeFlowApply 尚未在 src/service 层实现
+ * （全仓无导出，旧前端与后端亦无对应端点）。service 补齐同名导出后自动启用；
+ * 当前缺失时调用抛出明确错误，避免 undefined 调用的隐式异常。待 service 补接口后删除桥接。
+ */
+type FreeFlowListResult = { list?: FlowDefinition[]; total?: number };
+type FreeFlowListApi = (params: { status?: string }) => Promise<{ data: FreeFlowListResult | null; error: unknown }>;
+type FreeFlowApplyApi = (data: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+type WorkflowApiWithFreeFlow = typeof workflowApi & {
+  fetchFreeFlowList?: FreeFlowListApi;
+  fetchFreeFlowApply?: FreeFlowApplyApi;
+};
+const workflowApiBridge = workflowApi as unknown as WorkflowApiWithFreeFlow;
+const fetchFreeFlowList: FreeFlowListApi =
+  workflowApiBridge.fetchFreeFlowList ??
+  (async () => {
+    throw new Error('fetchFreeFlowList 服务接口尚未实现');
+  });
+const fetchFreeFlowApply: FreeFlowApplyApi =
+  workflowApiBridge.fetchFreeFlowApply ??
+  (async () => {
+    throw new Error('fetchFreeFlowApply 服务接口尚未实现');
+  });
 
 const router = useRouter();
 const message = useMessage();
@@ -135,7 +159,7 @@ onMounted(() => {
           自由流程允许您自由选择下一步的处理人，适用于灵活审批场景。请填写以下信息提交申请。
         </NAlert>
 
-        <NForm :model="formData" label-placement="top" require-mark-placement="right-holding">
+        <NForm :model="formData" label-placement="top" require-mark-placement="right">
           <NFormItem :label="$t('workflow.processName')" required>
             <NSelect
               v-model:value="formData.definitionId"

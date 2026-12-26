@@ -3,7 +3,7 @@
 // 凭查询码 + 4 位验证码查询工单进度时间轴（已受理/初核/立案/调查/反馈）；
 // 错误查询码给出中文提示，页面列出演示查询码供试用。数据出口：fraudCoreApi.report。
 import { defineOptions, onMounted, reactive, ref } from 'vue';
-import { NButton, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../../components/AuditPage.vue';
 import PanelCard from '../../components/PanelCard.vue';
 import { fraudCoreApi } from '../../api/fraud-core-ext-api';
@@ -33,7 +33,11 @@ const STATUS_MAP: Record<TicketStatus, { label: string; type: 'default' | 'info'
   };
 
 async function loadCodes(): Promise<void> {
-  codes.value = await fraudCoreApi.report.demoCodes();
+  try {
+    codes.value = await fraudCoreApi.report.demoCodes();
+  } catch {
+    codes.value = [];
+  }
 }
 
 onMounted(loadCodes);
@@ -45,6 +49,10 @@ async function query(): Promise<void> {
   }
   if (form.captcha.trim().length !== 4) {
     toastError('请输入 4 位验证码');
+    return;
+  }
+  if (form.captcha.trim() !== CAPTCHA_CODE) {
+    toastError('验证码不正确，请按右侧字符输入');
     return;
   }
   loading.value = true;
@@ -111,7 +119,7 @@ function fillCode(code: string): void {
           </div>
         </div>
 
-        <div class="timeline">
+        <div v-if="ticket.timeline.length" class="timeline">
           <div v-for="(t, i) in ticket.timeline" :key="i" class="tl-item">
             <div class="tl-dot" :class="{ last: i === ticket.timeline.length - 1 }"></div>
             <div class="tl-body">
@@ -124,6 +132,7 @@ function fillCode(code: string): void {
             </div>
           </div>
         </div>
+        <NEmpty v-else description="暂无进度记录" size="small" />
 
         <div v-if="ticket.conclusion" class="d-block">
           <label>调查结论</label>
@@ -133,6 +142,10 @@ function fillCode(code: string): void {
           <label>反馈意见</label>
           <p>{{ ticket.feedback }}</p>
         </div>
+      </PanelCard>
+
+      <PanelCard v-else-if="!loading && !err" title="查询结果">
+        <NEmpty description="输入查询码与验证码后，在此查看工单办理进度" size="small" />
       </PanelCard>
     </NSpin>
   </AuditPage>

@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-W08-03 我的工时填报。
 // 周视图切换（上一周 / 下一周）；按项目 / 任务填报每日工时；批量填充；本周合计与提交；提交记录按周 / 状态筛选。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
@@ -72,7 +72,7 @@ async function load(): Promise<void> {
   try {
     const [proj, week, rec] = await Promise.all([
       resTimesheetApi.projects(),
-      resTimesheetApi.weekEntries(),
+      resTimesheetApi.weekEntries(weekOffset.value),
       resTimesheetApi.myRecords(query)
     ]);
     projects.value = proj;
@@ -92,8 +92,14 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-function shiftWeek(delta: number): void {
+async function shiftWeek(delta: number): Promise<void> {
   weekOffset.value += delta;
+  // 切换周次后按偏移重新加载该周草稿，避免仅改标题而数据不变
+  try {
+    entries.value = await resTimesheetApi.weekEntries(weekOffset.value);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 function searchRecords(): void {
@@ -117,7 +123,10 @@ async function addEntry(): Promise<void> {
   const p = projects.value.find(x => x.id === addProjectId.value);
   if (!p) return;
   try {
-    await resTimesheetApi.upsertEntry({ projectId: p.id, task: p.task, hours: [0, 0, 0, 0, 0, 0, 0] });
+    await resTimesheetApi.upsertEntry(
+      { projectId: p.id, task: p.task, hours: [0, 0, 0, 0, 0, 0, 0] },
+      weekOffset.value
+    );
     addProjectId.value = null;
     await load();
   } catch (e) {
@@ -128,7 +137,10 @@ async function addEntry(): Promise<void> {
 async function changeHour(entry: WeekEntry, dayIdx: number, val: number | null): Promise<void> {
   entry.hours[dayIdx] = Math.min(12, Math.max(0, Number(val) || 0));
   try {
-    await resTimesheetApi.upsertEntry({ projectId: entry.projectId, task: entry.task, hours: entry.hours });
+    await resTimesheetApi.upsertEntry(
+      { projectId: entry.projectId, task: entry.task, hours: entry.hours },
+      weekOffset.value
+    );
   } catch (e) {
     toastError(e);
   }
@@ -137,7 +149,10 @@ async function changeHour(entry: WeekEntry, dayIdx: number, val: number | null):
 async function changeTask(entry: WeekEntry, task: string): Promise<void> {
   entry.task = task;
   try {
-    await resTimesheetApi.upsertEntry({ projectId: entry.projectId, task, hours: entry.hours });
+    await resTimesheetApi.upsertEntry(
+      { projectId: entry.projectId, task, hours: entry.hours },
+      weekOffset.value
+    );
   } catch (e) {
     toastError(e);
   }
@@ -145,7 +160,7 @@ async function changeTask(entry: WeekEntry, task: string): Promise<void> {
 
 async function removeEntry(entry: WeekEntry): Promise<void> {
   try {
-    await resTimesheetApi.removeEntry(entry.projectId);
+    await resTimesheetApi.removeEntry(entry.projectId, weekOffset.value);
     toastOk('已移除该项目填报');
     await load();
   } catch (e) {
@@ -158,9 +173,20 @@ async function fillAll(): Promise<void> {
     toastError('当前周还没有填报项目，请先添加项目');
     return;
   }
+  if (fillDaily.value === null || fillDaily.value === undefined || Number.isNaN(Number(fillDaily.value))) {
+    toastError('请填写每日工时（0-12 小时）');
+    return;
+  }
   try {
     await Promise.all(
-      entries.value.map(e => resTimesheetApi.fillEntry(e.projectId, fillDaily.value, includeWeekend.value))
+      entries.value.map(e =>
+        resTimesheetApi.fillEntry({
+          projectId: e.projectId,
+          daily: Number(fillDaily.value),
+          includeWeekend: includeWeekend.value,
+          offset: weekOffset.value
+        })
+      )
     );
     toastOk('已按每日工时批量填充');
     await load();
@@ -170,6 +196,14 @@ async function fillAll(): Promise<void> {
 }
 
 async function submitWeek(): Promise<void> {
+  if (weekTotal.value <= 0) {
+    toastError('本周合计工时为 0，不能提交');
+    return;
+  }
+  if (weekTotal.value > 60) {
+    toastError(`周合计 ${weekTotal.value} 小时，超过 60 小时上限，请核对后再提交`);
+    return;
+  }
   try {
     await resTimesheetApi.submit(weekOffset.value);
     toastOk('工时已提交，等待审批');
@@ -218,7 +252,15 @@ const entryColumns = [
     title: '操作',
     key: 'ops',
     width: 70,
-    render: (e: WeekEntry) => h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => removeEntry(e) }, () => '移除')
+    render: (e: WeekEntry) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => removeEntry(e) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'error', size: 'tiny' }, () => '移除'),
+          default: () => `确认移除「${e.projectName}」本周填报？未提交的工时将被删除。`
+        }
+      )
   }
 ];
 
@@ -277,9 +319,19 @@ const recordColumns = [
         />
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" :disabled="weekTotal <= 0" @click="submitWeek">
-        提交本周工时（{{ weekTotal }} 小时）
-      </NButton>
+      <NPopconfirm
+        :disabled="weekTotal <= 0"
+        positive-text="确认提交"
+        negative-text="取消"
+        @positive-click="submitWeek"
+      >
+        <template #trigger>
+          <NButton size="small" type="primary" :disabled="weekTotal <= 0">
+            提交本周工时（{{ weekTotal }} 小时）
+          </NButton>
+        </template>
+        确认提交 {{ weekLabel }} 的工时（合计 {{ weekTotal }} 小时）？提交后进入审批，审批前可由审批人退回。
+      </NPopconfirm>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

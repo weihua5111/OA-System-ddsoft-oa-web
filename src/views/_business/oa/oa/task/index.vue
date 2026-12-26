@@ -38,22 +38,21 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { AddOutline, CloseOutline, GridOutline, ListOutline, PersonOutline } from '@vicons/ionicons5';
+import type { JoinType, Priority, TaskStatus } from '@/service/api/oa';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import TaskList from './TaskList.vue';
 import TaskKanban from './TaskKanban.vue';
 import TaskDetail from './TaskDetail.vue';
 import TaskDetailModal from './TaskDetailModal.vue';
 import {
-  type EmergencyLevel,
-  type Priority,
   TASK_STATUS_MAP,
   TASK_STATUS_OPTIONS,
   type Task,
   type TaskCountStat,
   type TaskCreateDTO,
   type TaskQuery,
-  type TaskStatus,
   type TaskViewMode,
   fetchProjectList,
   fetchProjectStageList,
@@ -86,7 +85,7 @@ const pagination = reactive({
 const currentStatus = ref<TaskStatus | undefined>(undefined);
 const keyword = ref('');
 const priority = ref<Priority | undefined>(undefined);
-const joinType = ref<string | undefined>(undefined);
+const joinType = ref<JoinType | undefined>(undefined);
 const viewMode = ref<TaskViewMode>('list');
 const showModal = ref(false);
 const modalLoading = ref(false);
@@ -170,7 +169,7 @@ const statusBadgeMap: Record<number, 'default' | 'warning' | 'info' | 'error' | 
 };
 
 // 表格列定义
-const columns = [
+const columns: DataTableColumns<Task> = [
   {
     title: '任务名称',
     key: 'title',
@@ -185,10 +184,11 @@ const columns = [
     render: (row: Task) => {
       const levelMap: Record<string, string> = { normal: '普通', urgent: '紧急', critical: '非常紧急' };
       const colorMap: Record<string, string> = { normal: '#1890ff', urgent: '#ff7a45', critical: '#f5212d' };
+      const emergencyKey = row.emergenry ?? 'normal';
       return h(
         NTag,
-        { size: 'small', color: { color: colorMap[row.emergenry] || '#1890ff', textColor: '#fff' } },
-        { default: () => levelMap[row.emergenry] || row.emergenry }
+        { size: 'small', color: { color: colorMap[emergencyKey] || '#1890ff', textColor: '#fff' } },
+        { default: () => levelMap[emergencyKey] || emergencyKey }
       );
     }
   },
@@ -196,12 +196,11 @@ const columns = [
     title: '优先级',
     key: 'priority',
     width: 100,
-    render: (row: Task) =>
-      h(
-        NTag,
-        { size: 'small', type: row.priority >= 4 ? 'error' : row.priority >= 2 ? 'warning' : 'default' },
-        { default: () => `P${row.priority}` }
-      )
+    render: (row: Task) => {
+      const priorityValue = row.priority ?? 3;
+      const priorityType = priorityValue >= 4 ? 'error' : priorityValue >= 2 ? 'warning' : 'default';
+      return h(NTag, { size: 'small', type: priorityType }, { default: () => `P${priorityValue}` });
+    }
   },
   {
     title: '负责人',
@@ -246,7 +245,7 @@ const columns = [
     key: 'status',
     width: 100,
     render: (row: Task) => {
-      const statusInfo = TASK_STATUS_MAP[row.status as TaskStatus];
+      const statusInfo = TASK_STATUS_MAP.value[row.status as keyof typeof TASK_STATUS_MAP.value];
       return h(
         NTag,
         { type: statusInfo?.type || 'default', size: 'small' },
@@ -319,9 +318,14 @@ async function loadTaskList() {
       params.joinType = joinType.value;
     }
 
-    const res = await fetchTaskList(params);
-    taskList.value = res.list;
-    pagination.itemCount = res.total;
+    const { data, error } = await fetchTaskList(params);
+    if (error || !data) {
+      taskList.value = [];
+      pagination.itemCount = 0;
+      return;
+    }
+    taskList.value = data.list;
+    pagination.itemCount = data.total;
   } catch (error) {
     message.error('加载任务列表失败');
     console.error(error);
@@ -333,8 +337,10 @@ async function loadTaskList() {
 // 加载统计数据
 async function loadStats() {
   try {
-    const res = await fetchTaskCountStat();
-    taskStats.value = res;
+    const { data, error } = await fetchTaskCountStat();
+    if (!error && data) {
+      taskStats.value = data;
+    }
   } catch (error) {
     console.error('加载统计数据失败:', error);
   }
@@ -349,9 +355,9 @@ async function loadDicts() {
       fetchTaskEmergencyDict(),
       fetchProjectList()
     ]);
-    statusDict.value = statusRes;
-    typeDict.value = typeRes;
-    emergencyDict.value = emergencyRes;
+    statusDict.value = statusRes.data || [];
+    typeDict.value = typeRes.data || [];
+    emergencyDict.value = emergencyRes.data || [];
     projectList.value = projectRes.list;
   } catch (error) {
     console.error('加载字典数据失败:', error);
@@ -361,8 +367,10 @@ async function loadDicts() {
 // 获取流水号
 async function getSerialNumber() {
   try {
-    const serial = await fetchTaskSerial();
-    formData.taskNo = serial;
+    const { data: serial, error } = await fetchTaskSerial();
+    if (!error && serial) {
+      formData.taskNo = serial;
+    }
   } catch (error) {
     console.error('获取流水号失败:', error);
   }
@@ -473,7 +481,11 @@ async function openEdit(task: Task) {
   currentTaskId.value = task.id;
   modalLoading.value = true;
   try {
-    const res = await fetchTaskDetail(task.id);
+    const { data: res, error } = await fetchTaskDetail(task.id);
+    if (error || !res) {
+      message.error('加载任务详情失败');
+      return;
+    }
     Object.assign(formData, {
       title: res.title,
       comment: res.comment,

@@ -184,6 +184,9 @@ export interface AuditDoubt {
   status: DoubtStatus;
   foundAt: string;
   assignee: string;
+  dispatchedAt?: string;
+  feedbackNote?: string;
+  feedbackAt?: string;
   issueCode: string;
   clueCode: string;
 }
@@ -225,7 +228,16 @@ export interface Alert {
   triggeredAt: string;
   status: AlertStatus;
   disposeNote: string;
+  disposeAt?: string;
   ignoreReason: string;
+  ignoreAt?: string;
+}
+
+/** 自助分析透视明细行：键为数据集维度/度量名称，另含通用下钻字段 unit / year */
+export interface AnalysisRecord {
+  unit: string;
+  year: string;
+  [key: string]: string | number;
 }
 
 export interface AnalysisDataset {
@@ -234,6 +246,8 @@ export interface AnalysisDataset {
   dimensions: string[];
   measures: string[];
   rows: number;
+  /** 演示态内存明细（仅取汇总样例，支撑透视/下钻/图表派生） */
+  records?: AnalysisRecord[];
 }
 
 export interface SavedChart {
@@ -1939,28 +1953,137 @@ const seedDatasets: AnalysisDataset[] = [
     id: 'ds-01',
     name: '凭证明细',
     dimensions: ['单位', '月份', '科目', '凭证类型', '部门'],
-    measures: ['金额', '凭证张数']
+    measures: ['金额', '凭证张数'],
+    rows: 12864320
   },
   {
     id: 'ds-02',
     name: '合同台账',
     dimensions: ['单位', '合同类型', '签订月份', '对方单位'],
-    measures: ['合同金额', '合同份数']
+    measures: ['合同金额', '合同份数'],
+    rows: 186420
   },
   {
     id: 'ds-03',
     name: '采购订单',
     dimensions: ['单位', '物料类别', '采购月份', '供应商'],
-    measures: ['采购金额', '订单笔数']
+    measures: ['采购金额', '订单笔数'],
+    rows: 428960
   },
   {
     id: 'ds-04',
     name: '报销单据',
     dimensions: ['单位', '费用类型', '报销月份', '经办人'],
-    measures: ['报销金额', '单据张数']
+    measures: ['报销金额', '单据张数'],
+    rows: 2368540
   },
-  { id: 'ds-05', name: '供应商', dimensions: ['供应商类别', '地区', '合作年限'], measures: ['交易金额', '订单笔数'] }
+  {
+    id: 'ds-05',
+    name: '供应商',
+    dimensions: ['供应商类别', '地区', '合作年限'],
+    measures: ['交易金额', '订单笔数'],
+    rows: 46280
+  }
 ];
+
+/** 确定性伪随机（Park-Miller LCG，无位运算），保证演示透视明细每次复位一致且非空 */
+function seededRandom(seed: number): () => number {
+  let a = seed % 2147483647;
+  if (a <= 0) a += 2147483646;
+  return () => {
+    a = (a * 16807) % 2147483647;
+    return (a - 1) / 2147483646;
+  };
+}
+
+const ANALYSIS_UNITS = [
+  '集团总部',
+  '华南板块',
+  '华东板块',
+  '华北板块',
+  '西南板块',
+  '华中板块',
+  '华南区域子公司',
+  '海南区域子公司'
+];
+const ANALYSIS_YEARS = ['2024', '2025', '2026'];
+
+/** 为每个数据集生成覆盖全部维度/度量的透视样例明细（超大型央企多板块口径） */
+function buildAnalysisRecords(ds: AnalysisDataset, seed: number): AnalysisRecord[] {
+  const rand = seededRandom(seed);
+  const pick = <T>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
+  const month = (): string => `2026-${String(1 + Math.floor(rand() * 12)).padStart(2, '0')}`;
+  const money = (min: number, max: number): number => Math.round((min + rand() * (max - min)) * 100) / 100;
+  const int = (min: number, max: number): number => Math.floor(min + rand() * (max - min + 1));
+  const records: AnalysisRecord[] = [];
+  for (let i = 0; i < 56; i += 1) {
+    const r: AnalysisRecord = { unit: pick(ANALYSIS_UNITS), year: pick(ANALYSIS_YEARS) };
+    if (ds.id === 'ds-01') {
+      r['月份'] = month();
+      r['科目'] = pick([
+        '银行存款',
+        '应收账款',
+        '应付账款',
+        '主营业务收入',
+        '管理费用',
+        '固定资产',
+        '在建工程',
+        '其他应收款'
+      ]);
+      r['凭证类型'] = pick(['记账凭证', '收款凭证', '付款凭证', '转账凭证']);
+      r['部门'] = pick(['财务部', '资金部', '采购部', '销售部', '工程管理部', '综合管理部']);
+      r['金额'] = money(8, 980);
+      r['凭证张数'] = int(1, 36);
+    } else if (ds.id === 'ds-02') {
+      r['合同类型'] = pick(['工程施工', '货物采购', '服务外包', '房屋租赁', '借款担保', '技术开发']);
+      r['签订月份'] = month();
+      r['对方单位'] = pick([
+        '中建华通建设集团',
+        '南方电网物资公司',
+        '中海油能源发展',
+        '华电工程设计院',
+        '用友网络科技',
+        '华为技术有限公司',
+        '省路桥工程公司',
+        '恒信会计师事务所'
+      ]);
+      r['合同金额'] = money(20, 5200);
+      r['合同份数'] = int(1, 8);
+    } else if (ds.id === 'ds-03') {
+      r['物料类别'] = pick(['钢材', '水泥', '电缆', '设备配件', '办公物资', '燃料动力', '信息化设备']);
+      r['采购月份'] = month();
+      r['供应商'] = pick([
+        '鞍钢华南销售',
+        '华润水泥',
+        '远东电缆',
+        '三一重工',
+        '京东企业购',
+        '浪潮信息',
+        '中石化广东石油'
+      ]);
+      r['采购金额'] = money(15, 3600);
+      r['订单笔数'] = int(1, 24);
+    } else if (ds.id === 'ds-04') {
+      r['费用类型'] = pick(['差旅费', '业务招待费', '办公费', '交通费', '会议费', '培训费', '通讯费']);
+      r['报销月份'] = month();
+      r['经办人'] = pick(['王建国', '陈晓梅', '李慧', '赵磊', '孙建华', '林峰', '周敏', '吴海涛']);
+      r['报销金额'] = money(0.2, 48);
+      r['单据张数'] = int(1, 12);
+    } else {
+      r['供应商类别'] = pick(['核心供应商', '合格供应商', '备选供应商', '战略供应商']);
+      r['地区'] = pick(['华南', '华东', '华北', '西南', '华中', '西北', '东北']);
+      r['合作年限'] = pick(['1 年以内', '1-3 年', '3-5 年', '5-10 年', '10 年以上']);
+      r['交易金额'] = money(30, 8600);
+      r['订单笔数'] = int(2, 120);
+    }
+    records.push(r);
+  }
+  return records;
+}
+
+seedDatasets.forEach((ds, idx) => {
+  ds.records = buildAnalysisRecords(ds, 20261226 + idx * 97);
+});
 
 const seedSavedCharts: SavedChart[] = [
   {
@@ -2485,7 +2608,7 @@ export function collectCreate(cmd: Partial<CollectTask>): string {
 export function collectRunNow(id: string): void {
   const t = analyticsCoreState.collectTasks.find(x => x.id === id);
   if (!t) throw new Error('采集任务不存在');
-  if (t.status === 'DISABLED') throw new Error('任务已停用，不能运行');
+  if (String(t.status) === 'DISABLED') throw new Error('任务已停用，不能运行');
   t.status = 'RUNNING';
   t.logs.push({ time: now(), level: 'INFO', message: '任务手动触发，开始拉取数据' });
   const ok = Number(t.code.slice(-2)) % 3 !== 0;
@@ -2834,13 +2957,17 @@ export function doubtDispatch(id: string, assignee: string): void {
   const name = (assignee || '').trim();
   if (!name) throw new Error('请选择承办人');
   d.assignee = name;
+  d.dispatchedAt = now();
   d.status = 'DISPATCHED';
 }
 
 export function doubtFeedback(id: string, note: string): void {
   const d = analyticsCoreState.doubts.find(x => x.id === id);
   if (!d) throw new Error('审计疑点不存在');
-  if (!(note || '').trim()) throw new Error('请填写反馈说明');
+  const text = (note || '').trim();
+  if (!text) throw new Error('请填写反馈说明');
+  d.feedbackNote = text;
+  d.feedbackAt = now();
   d.status = 'FEEDBACK';
 }
 
@@ -2959,6 +3086,7 @@ export function alertDispose(id: string, note: string): void {
   if (!a) throw new Error('预警记录不存在');
   if (!(note || '').trim()) throw new Error('请填写处置说明');
   a.disposeNote = note.trim();
+  a.disposeAt = now();
   a.status = 'DONE';
 }
 
@@ -2967,6 +3095,7 @@ export function alertIgnore(id: string, reason: string): void {
   if (!a) throw new Error('预警记录不存在');
   if (!(reason || '').trim()) throw new Error('忽略预警必须填写原因');
   a.ignoreReason = reason.trim();
+  a.ignoreAt = now();
   a.status = 'IGNORED';
 }
 

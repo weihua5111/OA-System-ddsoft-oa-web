@@ -3,7 +3,7 @@
 // 复核任务 / 底稿编号 / 复核类型 / 复核人 / 复核要点清单 / 得分 / 结论 / 日期 / 状态；
 // 发起复核（打分 + 结论 + 意见）、通过 / 退回、筛选分页、详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
@@ -116,6 +116,11 @@ function openScore(t: QaTask): void {
 }
 
 async function submitScore(): Promise<void> {
+  const score = Number(modal.score);
+  if (!Number.isFinite(score) || score < 0 || score > 100) {
+    toastError('复核得分须为 0-100 的数字');
+    return;
+  }
   if (!modal.opinion.trim()) {
     toastError('请填写复核意见');
     return;
@@ -123,9 +128,9 @@ async function submitScore(): Promise<void> {
   modal.saving = true;
   try {
     await workpaperApi.qa.submit(modal.id, {
-      score: modal.score,
+      score,
       conclusion: modal.conclusion,
-      opinion: modal.opinion,
+      opinion: modal.opinion.trim(),
       points: modal.points
     });
     toastOk('复核结果已提交');
@@ -140,7 +145,7 @@ async function submitScore(): Promise<void> {
 
 // ---------------- 通过 / 退回（复核中任务） ----------------
 
-const opinionModal = reactive({ show: false, id: '', mode: 'approve' as 'approve' | 'reject', opinion: '' });
+const opinionModal = reactive({ show: false, saving: false, id: '', mode: 'approve' as 'approve' | 'reject', opinion: '' });
 
 function openOpinion(t: QaTask, mode: 'approve' | 'reject'): void {
   opinionModal.id = t.id;
@@ -154,18 +159,21 @@ async function submitOpinion(): Promise<void> {
     toastError('请填写处理意见');
     return;
   }
+  opinionModal.saving = true;
   try {
     if (opinionModal.mode === 'approve') {
-      await workpaperApi.qa.approve(opinionModal.id, opinionModal.opinion);
-      toastOk('已通过复核');
+      await workpaperApi.qa.approve(opinionModal.id, opinionModal.opinion.trim());
+      toastOk('已通过复核，意见已留痕');
     } else {
-      await workpaperApi.qa.reject(opinionModal.id, opinionModal.opinion);
-      toastOk('已退回');
+      await workpaperApi.qa.reject(opinionModal.id, opinionModal.opinion.trim());
+      toastOk('已退回，退回意见已留痕');
     }
     opinionModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    opinionModal.saving = false;
   }
 }
 
@@ -402,7 +410,7 @@ const columns = [
         <div class="form-grid">
           <div class="f-row">
             <label>复核得分</label>
-            <NInput v-model:value="modal.score" type="number" size="small" :min="0" :max="100" />
+            <NInputNumber v-model:value="modal.score" size="small" :min="0" :max="100" :show-button="false" style="width: 100%" />
           </div>
           <div class="f-row">
             <label>复核结论</label>
@@ -449,7 +457,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="opinionModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitOpinion">提交</NButton>
+            <NButton size="small" type="primary" :loading="opinionModal.saving" @click="submitOpinion">提交</NButton>
           </div>
         </template>
       </NDrawerContent>

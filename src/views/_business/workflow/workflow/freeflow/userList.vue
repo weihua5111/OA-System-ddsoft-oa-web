@@ -24,7 +24,6 @@ import type { DataTableColumns } from 'naive-ui';
 import {
   type TableUser,
   fetchAppUserList,
-  fetchClearAppUsers,
   fetchDeleteAppUser,
   fetchSaveAppUser
 } from '@/service/api/freeflow';
@@ -37,6 +36,21 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>();
 
 defineOptions({ name: 'FreeFlowUserList' });
+
+/**
+ * 兼容桥接：fetchClearAppUsers 尚未在 src/service 层实现（全仓无导出、无后端端点）。
+ * 运行时动态读取 service 命名空间，service 补齐同名导出后自动启用；缺失时抛出明确错误。
+ * 待 service 补接口后删除本函数并恢复具名导入。
+ */
+async function fetchClearAppUsers(formId: string) {
+  const freeflowApi = await import('@/service/api/freeflow');
+  const clearApi = (freeflowApi as unknown as { fetchClearAppUsers?: (id: string) => Promise<unknown> })
+    .fetchClearAppUsers;
+  if (clearApi) {
+    return clearApi(formId);
+  }
+  throw new Error('fetchClearAppUsers 服务接口尚未实现');
+}
 
 // Props & Emits
 interface Props {
@@ -230,7 +244,7 @@ watch(
       <NDataTable
         :columns="columns"
         :data="filteredData"
-        :row-key="(row: TableUser) => row.id"
+        :row-key="(row: TableUser) => row.id ?? ''"
         :scroll-x="700"
         striped
       />

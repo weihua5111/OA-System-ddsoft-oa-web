@@ -65,7 +65,7 @@ const carouselColumns: DataTableColumns<FaAppItem> = [
         h(
           NPopconfirm,
           {
-            onPositiveClick: () => deleteItem(carouselList, row)
+            onPositiveClick: () => deleteItem(carouselList.value, row)
           },
           {
             trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
@@ -97,7 +97,7 @@ const quickAccessColumns: DataTableColumns<FaAppItem> = [
         h(
           NPopconfirm,
           {
-            onPositiveClick: () => deleteItem(quickAccessList, row)
+            onPositiveClick: () => deleteItem(quickAccessList.value, row)
           },
           {
             trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
@@ -129,7 +129,7 @@ const tabBarColumns: DataTableColumns<FaAppItem> = [
         h(
           NPopconfirm,
           {
-            onPositiveClick: () => deleteItem(tabBarList, row)
+            onPositiveClick: () => deleteItem(tabBarList.value, row)
           },
           {
             trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => $t('common.delete') }),
@@ -189,11 +189,11 @@ function addCarousel() {
 }
 
 function addQuickAccess() {
-  quickAccessList.value.push({ urlType: 'router' });
+  quickAccessList.value.push({ effectPage: [], urlType: 'router' });
 }
 
 function addTabBar() {
-  tabBarList.value.push({ urlType: 'router', sort: tabBarList.value.length + 1 });
+  tabBarList.value.push({ effectPage: [], urlType: 'router', sort: tabBarList.value.length + 1 });
 }
 
 onMounted(() => {

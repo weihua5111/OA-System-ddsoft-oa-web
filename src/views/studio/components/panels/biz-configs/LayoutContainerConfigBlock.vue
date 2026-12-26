@@ -167,6 +167,13 @@ function toNum(v: unknown, d: number): number {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : d;
 }
+/** NInputNumber 的 value 仅接受 number|null；navMenu 是宽松字典（string|number|boolean），绑定前精确收窄 */
+function toNumberOrNull(v: string | number | boolean | null | undefined): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
 function pxH(n: number, fallback: number): string {
   const v = Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
   return `${v}px`;
@@ -374,7 +381,7 @@ function syncAll() {
           size="small"
           @update:value="
             v => {
-              mainOpenMode.value = v as 'auto' | 'iframe' | 'designPage';
+              mainOpenMode = v as 'auto' | 'iframe' | 'designPage';
               emit('commit', { mainOpenMode: v });
             }
           "
@@ -629,7 +636,7 @@ function syncAll() {
             size="small"
             @update:value="
               v => {
-                direction.value = v as 'vertical' | 'horizontal';
+                direction = v as 'vertical' | 'horizontal';
                 emit('commit', { direction: v });
               }
             "
@@ -926,7 +933,7 @@ function syncAll() {
           <div class="field">
             <span class="label">字号</span>
             <NInputNumber
-              :value="navMenu.fontSize"
+              :value="toNumberOrNull(navMenu.fontSize)"
               :min="12"
               :max="24"
               :step="1"
@@ -963,7 +970,7 @@ function syncAll() {
           <div class="field">
             <span class="label">图标大小</span>
             <NInputNumber
-              :value="navMenu.iconSize"
+              :value="toNumberOrNull(navMenu.iconSize)"
               :min="12"
               :max="32"
               :step="1"
@@ -980,7 +987,7 @@ function syncAll() {
           <div class="field">
             <span class="label">圆角</span>
             <NInputNumber
-              :value="navMenu.borderRadius"
+              :value="toNumberOrNull(navMenu.borderRadius)"
               :min="0"
               :max="24"
               :step="1"
@@ -1055,7 +1062,7 @@ function syncAll() {
           <div class="field">
             <span class="label">菜单项高度</span>
             <NInputNumber
-              :value="navMenu.itemHeight"
+              :value="toNumberOrNull(navMenu.itemHeight)"
               :min="28"
               :max="80"
               :step="2"
@@ -1072,7 +1079,7 @@ function syncAll() {
           <div class="field">
             <span class="label">项间距</span>
             <NInputNumber
-              :value="navMenu.itemGap"
+              :value="toNumberOrNull(navMenu.itemGap)"
               :min="0"
               :max="24"
               :step="1"
@@ -1164,7 +1171,7 @@ function syncAll() {
           <div class="field">
             <span class="label">默认显示 N 项</span>
             <NInputNumber
-              :value="navMenu.visibleCount"
+              :value="toNumberOrNull(navMenu.visibleCount)"
               :min="0"
               :max="99"
               :step="1"
@@ -1314,7 +1321,7 @@ function syncAll() {
           <div class="field">
             <span class="label">名称字号</span>
             <NInputNumber
-              :value="navMenu.brandTitleFontSize"
+              :value="toNumberOrNull(navMenu.brandTitleFontSize)"
               :min="12"
               :max="36"
               :step="1"

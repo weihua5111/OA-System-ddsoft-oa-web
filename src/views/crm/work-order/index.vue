@@ -6,6 +6,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, ref } from 'vue';
+import type { VNode } from 'vue';
 import {
   NAvatar,
   NButton,
@@ -1021,7 +1022,7 @@ const columns: DataTableColumns<WorkOrder> = [
     width: 230,
     fixed: 'right',
     render(row) {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       if (row.status === 'created') {
         buttons.push(
@@ -1548,7 +1549,7 @@ onMounted(() => {
                   v-model:file-list="uploadFileList"
                   multiple
                   :max="10"
-                  :on-finish="handleUploadFinish"
+                  :on-finish="handleUploadFinish as any"
                   :on-remove="handleUploadRemove"
                 >
                   <NButton quaternary size="small">

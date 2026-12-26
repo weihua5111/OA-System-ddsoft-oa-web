@@ -8,11 +8,18 @@
  */
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
-import type { PageData } from '../types';
+import type { PageData } from '../../types'; // 20261226：原 '../types' 解析到不存在的 demo/types，修正为 audit/types.ts
 
 // ---------------- 类型定义 ----------------
 
 export type AppetiteStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'PUBLISHED';
+
+export interface AppetiteTrail {
+  action: string;
+  operator: string;
+  at: string;
+  note?: string;
+}
 
 export interface ErmAppetite {
   id: string;
@@ -23,7 +30,7 @@ export interface ErmAppetite {
   statement: string;
   toleranceDesc: string;
   indicatorName: string;
-  thresholdOp: '<=';
+  thresholdOp: '<=' | '>=';
   thresholdValue: number;
   thresholdUnit: string;
   status: AppetiteStatus;
@@ -32,6 +39,8 @@ export interface ErmAppetite {
   approver: string;
   createdAt: string;
   updatedAt: string;
+  /** 审批轨迹（演示态可选扩展，保留既有字段与 ID） */
+  trail?: AppetiteTrail[];
 }
 
 export type RcsaStatus = 'TODO' | 'ASSESSING' | 'REVIEWING' | 'DONE';
@@ -1394,7 +1403,7 @@ export function appetiteCreate(cmd: {
   statement: string;
   toleranceDesc: string;
   indicatorName: string;
-  thresholdOp: '<=';
+  thresholdOp: '<=' | '>=';
   thresholdValue: number;
   thresholdUnit: string;
   ownerDept: string;
@@ -1423,7 +1432,8 @@ export function appetiteCreate(cmd: {
     ownerName: cmd.ownerName || '',
     approver: '',
     createdAt: now(),
-    updatedAt: now()
+    updatedAt: now(),
+    trail: [{ action: '创建草稿', operator: cmd.ownerName || '内控管理部', at: now(), note: '新增风险偏好声明' }]
   };
   ermState.appetites.push(item);
   return item;
@@ -1451,6 +1461,7 @@ export function appetiteSubmit(id: string): ErmAppetite {
   if (a.status !== 'DRAFT') throw new Error('AUD-ERM-409 仅草稿状态的声明可提交审批');
   a.status = 'SUBMITTED';
   a.updatedAt = now();
+  a.trail = [...(a.trail || []), { action: '提交审批', operator: a.ownerName || '内控管理部', at: now() }];
   return a;
 }
 
@@ -1460,6 +1471,7 @@ export function appetiteApprove(id: string): ErmAppetite {
   a.status = 'APPROVED';
   a.approver = '内控管理部负责人';
   a.updatedAt = now();
+  a.trail = [...(a.trail || []), { action: '审批通过', operator: a.approver, at: now(), note: '同意按声明执行并发布' }];
   return a;
 }
 
@@ -1468,6 +1480,7 @@ export function appetitePublish(id: string): ErmAppetite {
   if (a.status !== 'APPROVED') throw new Error('AUD-ERM-409 仅已批准的声明可发布');
   a.status = 'PUBLISHED';
   a.updatedAt = now();
+  a.trail = [...(a.trail || []), { action: '发布生效', operator: '内控管理部', at: now() }];
   return a;
 }
 
@@ -1884,7 +1897,7 @@ export function reportGenerate(cmd: { period: string; title: string; compiler: s
   if (!kw(cmd.title)) throw new Error('AUD-ERM-400 请填写报告名称');
   const r: ErmReport = {
     id: uid('rpt'),
-    code: `ERM-RPT-${dayjs().year()}-Q${String(dayjs().quarter())}`,
+    code: `ERM-RPT-${dayjs().year()}-Q${String(Math.floor(dayjs().month() / 3) + 1)}`,
     period: cmd.period || dayjs().format('YYYY 年季度'),
     title: cmd.title,
     compiler: cmd.compiler || '内控管理部',

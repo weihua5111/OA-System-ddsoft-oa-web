@@ -19,6 +19,8 @@ interface Member {
   photo?: string;
   deptName?: string;
   dept?: string;
+  /** 是否收藏（常用联系人接口可能下发） */
+  isfav?: boolean;
 }
 
 interface Props {
@@ -41,6 +43,11 @@ const emit = defineEmits<{
 }>();
 
 const message = useMessage();
+
+/** 头像加载失败回退默认图 */
+function handleAvatarError(e: Event) {
+  (e.target as HTMLImageElement).src = '/image/touxiang.svg';
+}
 
 // 响应式数据
 
@@ -301,7 +308,7 @@ watch(
           :src="getAvatarUrl(user)"
           width="28"
           height="28"
-          :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
+          :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
         />
         <div class="user-info">
           <span class="user-name">{{ user.name }}</span>
@@ -336,7 +343,7 @@ watch(
               :src="getAvatarUrl(user)"
               width="28"
               height="28"
-              :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
+              :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
             />
             <span class="user-name">{{ user.name }}</span>
             <i v-if="user.isfav" class="fav-icon i-carbon-star-filled" />
@@ -365,7 +372,7 @@ watch(
               :src="getAvatarUrl(user)"
               width="28"
               height="28"
-              :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
+              :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
             />
             <span class="user-name">{{ user.name }}</span>
             <i v-if="isSelected(user.id)" class="check-icon i-carbon-checkmark" />
@@ -393,7 +400,7 @@ watch(
               :src="getAvatarUrl(user)"
               width="28"
               height="28"
-              :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
+              :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
             />
             <div class="user-info">
               <span class="user-name">{{ user.name }}</span>
@@ -416,7 +423,7 @@ watch(
           :src="getAvatarUrl(user)"
           width="28"
           height="28"
-          :img-props="{ style: 'border-radius: 50%;', onerror: `this.src='/image/touxiang.svg'` }"
+          :img-props="{ style: 'border-radius: 50%;', onError: handleAvatarError }"
         />
         <span v-if="selectedMembers.length > 8" class="more-count">+{{ selectedMembers.length - 8 }}</span>
       </div>

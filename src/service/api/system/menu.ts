@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import type { MenuList, TenantPackageMenuTreeSelect } from './types';
 
 /**
  * 菜单节点（admin 侧 SysMenuEntity，对应 sys_menu 表）
@@ -49,7 +50,7 @@ export function fetchGetAdminUserMenus(userId: CommonType.IdType) {
  * 前端零调用，已连同后端端点一并删除。
  */
 export function fetchGetMenuList(params?: Api.System.MenuSearchParams, signal?: AbortSignal) {
-  return request<Api.System.MenuList>({
+  return request<MenuList>({
     url: '/system/menu/list',
     method: 'get',
     params,
@@ -59,7 +60,7 @@ export function fetchGetMenuList(params?: Api.System.MenuSearchParams, signal?: 
 
 /** 获取菜单树（租户套餐抽屉 MenuTree 存活调用） */
 export function fetchGetMenuTreeSelect() {
-  return request<Api.System.MenuList>({
+  return request<MenuList>({
     url: 'system/menu/treeselect',
     method: 'get'
   });
@@ -67,7 +68,7 @@ export function fetchGetMenuTreeSelect() {
 
 /** 获取租户套餐关联菜单（租户套餐抽屉存活调用） */
 export function fetchGetTenantPackageMenuTreeSelect(packageId: CommonType.IdType) {
-  return request<Api.System.TenantPackageMenuTreeSelect>({
+  return request<TenantPackageMenuTreeSelect>({
     url: `/system/menu/tenantPackageMenuTreeselect/${packageId}`,
     method: 'get'
   });

@@ -4,7 +4,7 @@
 // 被依赖：路由 /partner/procurement/awards。
 // 约束：状态推进只走 awardLot / objectAward / archivePublicity / handoverToContract / handoverToOrder；
 //       公示期下限取 PUBLICITY_MIN_DAYS 且前端先行拦截；移交只做提示，不复制合同与订单页面。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NInput, NInputNumber, NSelect, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 // 20261226-chenweihua：口径说明收成问号悬停提示
@@ -136,7 +136,11 @@ const filtered = computed<AwardRow[]>(() => {
   });
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 指标卡
 const statCards = computed<PvStatItem[]>(() => {
@@ -282,9 +286,10 @@ function doHandoverOrder(row: AwardRow): void {
 }
 
 // 表格
-function statusTagType(row: AwardRow): 'default' | 'warning' | 'primary' | 'danger' | 'success' {
+// NTag 的 type 联合为 default/primary/success/info/warning/error，无 danger；危险态用 error
+function statusTagType(row: AwardRow): 'default' | 'warning' | 'primary' | 'error' | 'success' {
   if (!row.award) return 'warning';
-  if (row.award.status === 'objected') return 'danger';
+  if (row.award.status === 'objected') return 'error';
   if (row.award.status === 'archived') return 'success';
   if (row.award.status === 'publicity') return 'primary';
   return 'default';

@@ -151,7 +151,7 @@ const brokenImages = ref<Set<string>>(new Set());
 
 /** 该图标是否有可显示的图片（无 image 或加载失败则用文字占位） */
 function showImage(icon: SysIcon): boolean {
-  return Boolean(icon.image) && !brokenImages.value.has(icon.image);
+  return icon.image ? !brokenImages.value.has(icon.image) : false;
 }
 
 /** 图片加载失败回调：记录并自动降级为文字占位 */

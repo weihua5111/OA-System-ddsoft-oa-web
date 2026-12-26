@@ -30,7 +30,7 @@ import {
   DocumentTextOutline,
   DownloadOutline
 } from '@vicons/ionicons5';
-import { batchExportEmployees, batchImportEmployees, downloadEmployeeTemplate } from '@/service/api/modules/personnel';
+import { batchImportEmployees, downloadEmployeeTemplate } from '@/service/api/modules/personnel';
 import type { EmployeeImportTemplate, ImportResult } from '@/types/api/personnel';
 import { getAuthorization } from '@/service/request/shared';
 // 20261126-chenweihua：拦截可执行文件
@@ -120,8 +120,8 @@ const stepTitles = ['下载模板', '上传文件', '导入结果'];
 async function handleDownloadTemplate() {
   try {
     loading.value = true;
-    const blob = await downloadEmployeeTemplate();
-    if (blob) {
+    const { data: blob, error } = await downloadEmployeeTemplate();
+    if (!error && blob) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -164,8 +164,8 @@ async function handleUpload(options: { file: UploadFileInfo; event?: Event }) {
   const file = options.file;
   if (!file) return;
 
-  if (file.response) {
-    const response = file.response as any;
+  const response = (file as UploadFileInfo & { response?: { code?: number | string } }).response;
+  if (response) {
     if (response.code === 0 || response.code === '0') {
       uploadedFile.value = {
         name: file.name,
@@ -199,8 +199,11 @@ async function handleImport() {
       formData.append('file', fileInput.files[0]);
     }
 
-    const result = await batchImportEmployees(formData);
-    if (result) {
+    // 服务层运行时支持 FormData（见 batchImportEmployees 内 instanceof 分支），但参数类型仅声明 JSON items，边界精确断言
+    const { data: result, error } = await batchImportEmployees(
+      formData as unknown as Parameters<typeof batchImportEmployees>[0]
+    );
+    if (!error && result) {
       importResult.value = result;
       errorRows.value =
         result.failList?.map((item: { row: number; reason: string }, idx: number) => ({

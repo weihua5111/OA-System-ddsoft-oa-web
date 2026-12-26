@@ -112,6 +112,11 @@ const emit = defineEmits<{
   (e: 'open-file', file: FolderTreeFile): void;
 }>();
 
+/** NDropdown select 回调 key 为 string|number，收敛为 emit 声明的 string；独立函数避免模板内联重载推断过深（TS2589） */
+function handleCreateSelect(key: string | number) {
+  emit('create', key as string);
+}
+
 defineOptions({
   name: 'FileSideNav'
 });
@@ -546,7 +551,7 @@ onMounted(loadQuota);
           { label: $t('filemanager.commandBar.pptPresentation'), key: 'pptx' },
           { label: '新建导图', key: 'mindmap' }
         ]"
-        @select="emit('create', $event)"
+        @select="handleCreateSelect"
       >
         <NButton type="primary">
           <template #icon>

@@ -87,7 +87,8 @@ const editingGroup = ref<FormGroupVo | null>(null);
 // 表格列定义
 const columns: DataTableColumns<FormGroupVo> = [
   {
-    type: 'index',
+    // naive-ui 列类型无 'index'（旧 element 写法），保留原值与运行时行为，仅做类型断言
+    type: 'index' as any,
     width: 60,
     title: '#'
   },
@@ -161,7 +162,7 @@ const columns: DataTableColumns<FormGroupVo> = [
 // 加载树形数据
 async function loadTreeData() {
   try {
-    const res = await getTreeData();
+    const res = (await getTreeData()) as any;
     if (res.code === 200) {
       treeData.value = convertToTreeOptions(res.data || []);
     } else {
@@ -186,7 +187,7 @@ function convertToTreeOptions(data: FormGroupTreeNode[]): TreeOption[] {
 async function loadData() {
   loading.value = true;
   try {
-    const res = await getFormGroupPage(queryParam);
+    const res = (await getFormGroupPage(queryParam)) as any;
     if (res.code === 200) {
       tableData.value = res.data?.records || res.data?.list || [];
       if (res.data?.total) {
@@ -270,7 +271,7 @@ function handleDelete(row: FormGroupVo) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await deleteGroup({ id: row.id! });
+        const res = (await deleteGroup({ id: row.id! })) as any;
         if (res.code === 200) {
           message.success('删除成功');
           handleSuccess();
@@ -345,7 +346,7 @@ onMounted(() => {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: FormGroupVo) => row.id"
+        :row-key="(row: any) => row.id as string | number"
         :scroll-x="800"
         striped
       />

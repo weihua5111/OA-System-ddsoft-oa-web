@@ -139,9 +139,11 @@ if (props.threadId) {
   loadThreadDetail();
 }
 
-const formatCpuTime = (cpuTimeNanos?: number) => {
-  if (!cpuTimeNanos) return '-';
-  return `${(cpuTimeNanos / 1000000).toFixed(2)} ms`;
+const formatCpuTime = (cpuTimeNanos?: string | number) => {
+  // 后端字段类型为 string | number，统一转数值；number 入参行为与原先完全一致
+  const nanos = Number(cpuTimeNanos);
+  if (!nanos) return '-';
+  return `${(nanos / 1000000).toFixed(2)} ms`;
 };
 </script>
 

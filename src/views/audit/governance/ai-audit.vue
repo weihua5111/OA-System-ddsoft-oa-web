@@ -128,7 +128,7 @@ async function submitStart(): Promise<void> {
 
 // ---------------- 人工复核 ----------------
 
-const review = reactive({ show: false, item: null as AiAuditTask | null, conclusion: '' });
+const review = reactive({ show: false, saving: false, item: null as AiAuditTask | null, conclusion: '' });
 
 function openReview(item: AiAuditTask): void {
   review.item = item;
@@ -142,13 +142,16 @@ async function submitReview(): Promise<void> {
     toastError('请填写复核结论');
     return;
   }
+  review.saving = true;
   try {
-    await govDataAiApi.aiAudit.review(review.item.id, review.conclusion);
-    toastOk('复核结论已提交');
+    await govDataAiApi.aiAudit.review(review.item.id, review.conclusion.trim());
+    toastOk('复核结论已提交并留痕');
     review.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    review.saving = false;
   }
 }
 
@@ -337,7 +340,7 @@ const columns = [
           <NSelect
             v-model:value="startModal.form.targetId"
             size="small"
-            :options="systems.value.map(s => ({ label: s.name, value: s.id }))"
+            :options="systems.map(s => ({ label: s.name, value: s.id }))"
           />
         </div>
         <div class="f-row span2">
@@ -374,7 +377,7 @@ const columns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="review.show = false">取消</NButton>
-          <NButton size="small" type="primary" :loading="false" @click="submitReview">提交结论</NButton>
+          <NButton size="small" type="primary" :loading="review.saving" @click="submitReview">提交结论</NButton>
         </div>
       </template>
     </NModal>

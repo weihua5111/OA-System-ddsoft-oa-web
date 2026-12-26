@@ -563,7 +563,7 @@ function handleDateRangeChange(value: [number, number] | null) {
 function summaryRow(): Record<string, any> {
   const row: Record<string, any> = {};
   const firstColumn = tableColumns.value[0];
-  if (firstColumn?.key) {
+  if (firstColumn && 'key' in firstColumn && firstColumn.key) {
     row[String(firstColumn.key)] = { value: '合计' };
   }
   computedFields.value.forEach(field => {

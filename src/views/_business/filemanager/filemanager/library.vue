@@ -15,6 +15,23 @@ import { $t } from '@/locales';
 const message = useMessage();
 const dialog = useDialog();
 
+/**
+ * 历史文库页面按 R 统一信封（code/msg/data）读取响应；当前 request 为 flat 信封
+ * （{ data, error, response }），部分 API 泛型声明为内层载荷。仅在 await 边界做类型
+ * 收敛：函数原样返回同一个 Promise，不改变运行时访问路径。
+ */
+type LegacyEnvelope<T = any> = {
+  code: number;
+  msg?: string;
+  data?: T;
+  rows?: any[];
+  total?: number;
+  successCount?: number;
+};
+function asLegacyEnvelope<T = any>(p: Promise<unknown>): Promise<LegacyEnvelope<T>> {
+  return p as unknown as Promise<LegacyEnvelope<T>>;
+}
+
 const libraryList = ref<any[]>([]);
 const columnList = ref<any[]>([]);
 const libraryFiles = ref<any[]>([]);
@@ -53,6 +70,15 @@ const uploadProgress = ref(0);
 const editingLibrary = ref<any>(null);
 const editingColumn = ref<any>(null);
 const selectedLibrary = ref<any>(null);
+
+/** NUpload 的 data 仅接受 string/Blob 值；历史对象含 number/undefined，边界断言、运行时对象不变。
+ *  置于相关 ref 声明之后，避免 no-use-before-define（函数提升不影响调用时机，运行时语义不变）。 */
+function getUploadData(): Record<string, string | Blob> {
+  return {
+    libraryId: selectedLibrary.value?.id,
+    columnId: uploadColumnId.value
+  } as unknown as Record<string, string | Blob>;
+}
 
 const libraryForm = ref({
   fileName: '',
@@ -246,7 +272,7 @@ const columnSelectOptions = computed(() => {
 // 获取文库列表
 const loadLibraryList = async () => {
   try {
-    const res = await libraryApi.libraryGetFullInfo({ haoFileManagerId: 0, tabPageSize: 1000 });
+    const res = await asLegacyEnvelope(libraryApi.libraryGetFullInfo({ haoFileManagerId: 0, tabPageSize: 1000 }));
     if (res.code === 200) {
       libraryList.value = res.data?.dirs || res.data || [];
     } else {
@@ -265,7 +291,7 @@ const handleSaveLibrary = guardSavingLibrary(async () => {
   }
 
   try {
-    const res = await libraryApi.librarySettingAdd({
+    const res = await asLegacyEnvelope(libraryApi.librarySettingAdd({
       haoFileManagerId: editingLibrary.value?.id || 0,
       libraryName: libraryForm.value.fileName,
       libraryCategory: '',
@@ -279,7 +305,7 @@ const handleSaveLibrary = guardSavingLibrary(async () => {
       layout: '0',
       tabNum: 12,
       description: libraryForm.value.description
-    });
+    }));
 
     if (res.code === 200) {
       message.success(editingLibrary.value ? $t('common.updateSuccess') : $t('filemanager.library.createSuccess'));
@@ -314,7 +340,7 @@ const deleteLibrary = async (lib: any) => {
     // 20261104-chenweihua：互斥加在确认后的真正提交上（打开确认框本身不是写操作）
     onPositiveClick: guardDeletingLibrary(async () => {
       try {
-        const res = await libraryApi.librarySettingDelete({ haoFileManagerId: lib.id });
+        const res = await asLegacyEnvelope(libraryApi.librarySettingDelete({ haoFileManagerId: lib.id }));
         if (res.code === 200) {
           message.success($t('common.deleteSuccess'));
           await loadLibraryList();
@@ -333,11 +359,11 @@ const selectLibrary = async (lib: any) => {
   selectedLibrary.value = lib;
 
   try {
-    const res = await libraryApi.libraryGetFullInfo({
+    const res = await asLegacyEnvelope(libraryApi.libraryGetFullInfo({
       haoFileManagerId: lib.id,
       tabPageSize: 12,
       needCovers: false
-    });
+    }));
     if (res.code === 200) {
       selectedLibrary.value = {
         ...lib,
@@ -361,7 +387,7 @@ const manageColumns = async (lib: any) => {
   showColumnDialog.value = true;
 
   try {
-    const res = await libraryApi.libraryGetChildDirs({ haoFileManagerId: lib.id });
+    const res = await asLegacyEnvelope(libraryApi.libraryGetChildDirs({ haoFileManagerId: lib.id }));
     if (res.code === 200) {
       columnList.value = res.data?.rows || res.data || [];
     } else {
@@ -379,17 +405,17 @@ const handleSaveColumn = guardSavingColumn(async () => {
   }
 
   try {
-    let res;
+    let res: LegacyEnvelope;
     if (editingColumn.value) {
-      res = await libraryApi.columnUpdate({
+      res = await asLegacyEnvelope(libraryApi.columnUpdate({
         columnId: editingColumn.value.id,
         columnName: columnForm.value.fileName
-      });
+      }));
     } else {
-      res = await libraryApi.columnCreate({
+      res = await asLegacyEnvelope(libraryApi.columnCreate({
         libraryId: selectedLibrary.value.id,
         columnName: columnForm.value.fileName
-      });
+      }));
     }
 
     if (res.code === 200) {
@@ -421,7 +447,7 @@ const deleteColumn = async (col: any) => {
     // 20261104-chenweihua：互斥加在确认后的真正提交上（打开确认框本身不是写操作）
     onPositiveClick: guardDeletingColumn(async () => {
       try {
-        const res = await libraryApi.columnDelete({ columnId: col.id });
+        const res = await asLegacyEnvelope(libraryApi.columnDelete({ columnId: col.id }));
         if (res.code === 200) {
           message.success($t('common.deleteSuccess'));
           await manageColumns(selectedLibrary.value);
@@ -443,7 +469,7 @@ const handleCheckAll = async () => {
   integrityResult.value = null;
 
   try {
-    const res = await libraryApi.integrityCheckAll();
+    const res = await asLegacyEnvelope(libraryApi.integrityCheckAll());
     if (res.code === 200) {
       integrityResult.value = res.data;
     } else {
@@ -473,7 +499,7 @@ const handleDeleteMissing = async () => {
     // 20261104-chenweihua：同上，互斥只包住确认后真正发出的删除请求
     onPositiveClick: guardDeletingMissing(async () => {
       try {
-        const res = await libraryApi.integrityDeleteMissing({ fileIds: missingIds });
+        const res = await asLegacyEnvelope(libraryApi.integrityDeleteMissing({ fileIds: missingIds }));
         if (res.code === 200) {
           message.success($t('filemanager.library.deletedRecords', { n: res.data?.successCount ?? res.data }));
           await handleCheckAll();
@@ -489,7 +515,7 @@ const handleDeleteMissing = async () => {
 
 const handleCleanOrphaned = guardCleaningOrphaned(async () => {
   try {
-    const res = await libraryApi.integrityCleanOrphaned({ days: 30 });
+    const res = await asLegacyEnvelope(libraryApi.integrityCleanOrphaned({ days: 30 }));
     if (res.code === 200) {
       message.success($t('filemanager.library.cleanedOrphaned', { n: res.data }));
     } else {
@@ -543,10 +569,10 @@ const handleSearch = async () => {
   }
 
   try {
-    const res = await libraryApi.librarySearchFiles({
+    const res = await asLegacyEnvelope(libraryApi.librarySearchFiles({
       haoFileManagerId: selectedLibrary.value.id,
       fileName: searchKeyword.value
-    });
+    }));
     if (res.code === 200) {
       searchResult.value = res.data?.rows || res.data || [];
       if (searchResult.value.length === 0) {
@@ -602,7 +628,7 @@ const handleDeleteFile = async (file: any) => {
     // 20261104-chenweihua：互斥加在确认后的真正提交上（打开确认框本身不是写操作）
     onPositiveClick: guardDeletingFile(async () => {
       try {
-        const res = await libraryApi.libraryFileDelete({ fileIds: [file.id] });
+        const res = await asLegacyEnvelope(libraryApi.libraryFileDelete({ fileIds: [file.id] }));
         if (res.code === 200) {
           message.success($t('common.deleteSuccess'));
           if (selectedLibrary.value) {
@@ -627,7 +653,7 @@ const showLibraryAuth = async (lib: any) => {
   showLibraryAuthDialog.value = true;
 
   try {
-    const res = await libraryApi.libraryAuthList({ libraryId: lib.id });
+    const res = await asLegacyEnvelope(libraryApi.libraryAuthList({ libraryId: lib.id }));
     if (res.code === 200) {
       libraryAuthList.value = res.data || [];
     } else {
@@ -653,13 +679,13 @@ const handleAddLibraryAuth = guardAddingAuth(async () => {
   }
 
   try {
-    const res = await libraryApi.libraryAuthBatchGrant({
+    const res = await asLegacyEnvelope(libraryApi.libraryAuthBatchGrant({
       libraryId: selectedLibrary.value.id,
       authTypes: [authForm.value.authType],
       targetIds: [String(authForm.value.targetId)],
       permissions: authForm.value.permissions,
       granted: true
-    });
+    }));
     if (res.code === 200) {
       message.success($t('filemanager.library.authSetSuccess'));
       showAddAuthDialog.value = false;
@@ -682,13 +708,13 @@ const removeLibraryAuth = async (auth: any) => {
     // 20261104-chenweihua：互斥加在确认后的真正提交上（撤销授权同样是写操作）
     onPositiveClick: guardRemovingAuth(async () => {
       try {
-        const res = await libraryApi.libraryAuthBatchGrant({
+        const res = await asLegacyEnvelope(libraryApi.libraryAuthBatchGrant({
           libraryId: selectedLibrary.value.id,
           authTypes: [auth.authType],
           targetIds: [auth.targetId],
           permissions: [auth.permission],
           granted: false
-        });
+        }));
         if (res.code === 200) {
           message.success($t('filemanager.library.authRemoveSuccess'));
           await showLibraryAuth(selectedLibrary.value);
@@ -989,7 +1015,7 @@ onMounted(() => {
                 class="library-uploader"
                 drag
                 :action="uploadUrl"
-                :data="{ libraryId: selectedLibrary?.id, columnId: uploadColumnId }"
+                :data="getUploadData()"
                 :on-success="handleUploadSuccess"
                 :on-error="handleUploadError"
                 :on-progress="handleUploadProgress"

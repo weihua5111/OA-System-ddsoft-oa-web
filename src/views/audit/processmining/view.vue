@@ -3,11 +3,22 @@
 // 流程 / 单位 / 时间范围筛选；变体列表（案例数、占比、平均耗时、异常标记）；纯 CSS 流程节点链（频次 / 耗时 / 瓶颈红色标）；
 // 瓶颈与偏差分析卡；变体详情抽屉（节点路径与整改建议）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDatePicker, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError } from '../feedback';
 import type { FlowOption, ProcDeviation, ProcNode, ProcVariant } from '../demo/ext/proc-core';
 
 defineOptions({ name: 'AuditProcMiningView' });
@@ -103,6 +114,10 @@ onMounted(async () => {
 });
 
 function search(): void {
+  if (query.startDate && query.endDate && query.startDate > query.endDate) {
+    toastError('开始日期不能晚于结束日期');
+    return;
+  }
   query.pageNum = 1;
   load();
 }
@@ -146,7 +161,12 @@ const variantColumns = [
         h('div', { class: 'sub-text' }, `${flowName(v.flowCode)} · ${v.eventDate}`)
       ])
   },
-  { title: '案例数', key: 'caseCount', width: 90, render: (v: ProcVariant) => h('span', { class: 'num' }, v.caseCount) },
+  {
+    title: '案例数',
+    key: 'caseCount',
+    width: 90,
+    render: (v: ProcVariant) => h('span', { class: 'num' }, v.caseCount)
+  },
   {
     title: '占比',
     key: 'ratio',
@@ -175,7 +195,8 @@ const variantColumns = [
     title: '操作',
     key: 'ops',
     width: 90,
-    render: (v: ProcVariant) => h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(v) }, () => '详情')
+    render: (v: ProcVariant) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(v) }, () => '详情')
   }
 ];
 </script>

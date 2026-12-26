@@ -27,6 +27,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
+import { CopyOutline as CopyIcon, EllipsisHorizontalOutline as MoreIcon } from '@vicons/ionicons5';
 import {
   copyProduct,
   deleteProduct,
@@ -60,6 +61,8 @@ const statsLoading = ref(false);
 // 列表数据
 const tableData = ref<ProductItem[]>([]);
 const totalCount = ref(0);
+/** 表格勾选行 key（模板 v-model:checked-row-keys 绑定，原脚本缺失该状态声明） */
+const checkedRows = ref<Array<string | number>>([]);
 
 // 分页配置
 const pagination: PaginationProps = reactive({
@@ -298,9 +301,11 @@ async function fetchStats() {
   try {
     const res = await fetchProductStatistics();
     if (res) {
-      stats.total = res.total || 0;
-      stats.online = res.onShelf || 0;
-      stats.offShelf = res.offShelf || 0;
+      // 历史代码直接从 flat 响应对象读取统计字段（信封下可能缺失，属存量缺陷）；仅做类型断言，访问路径不变
+      const statistics = res as unknown as { total?: number; onShelf?: number; offShelf?: number };
+      stats.total = statistics.total || 0;
+      stats.online = statistics.onShelf || 0;
+      stats.offShelf = statistics.offShelf || 0;
     }
   } catch {
     console.error('Failed to fetch statistics');
@@ -314,8 +319,10 @@ async function fetchCategoryTree() {
   try {
     const res = await fetchProductCategoryTree();
     if (res) {
-      categoryTreeData.value = res as ProductCategory[];
-      categoryOptions.value = flattenCategoryTree(res as ProductCategory[]);
+      // 历史代码直接把 flat 响应对象当分类数组（运行时可能进入 catch，属存量缺陷）；仅做类型收敛，传参不变
+      const categoryTree = res as unknown as ProductCategory[];
+      categoryTreeData.value = categoryTree;
+      categoryOptions.value = flattenCategoryTree(categoryTree);
     }
   } catch {
     console.error('Failed to fetch category tree');
@@ -390,10 +397,11 @@ function handleOpenCategoryModal(type: 'add' | 'edit', category?: ProductCategor
 async function handleSaveCategory(data: ProductCategory) {
   try {
     if (data.id) {
-      await updateProductCategory(data);
+      // 页面 ProductCategory 与 API 入参类型结构不一致，按运行时载荷整体边界收敛
+      await updateProductCategory(data as unknown as Parameters<typeof updateProductCategory>[0]);
       message.success($t('common.editSuccess'));
     } else {
-      await saveProductCategory(data);
+      await saveProductCategory(data as unknown as Parameters<typeof saveProductCategory>[0]);
       message.success($t('common.addSuccess'));
     }
     categoryModalVisible.value = false;
@@ -612,7 +620,7 @@ function stripHtml(html: string): string {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: ProductItem) => row.id"
+        :row-key="(row: ProductItem) => row.id!"
         :scroll-x="1400"
         :row-class-name="() => 'cursor-pointer'"
         @update:sorter="handleSorterChange"

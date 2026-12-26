@@ -35,7 +35,6 @@ import {
   TASK_STATUS_MAP,
   type Task,
   type TaskMember,
-  type TaskStatus,
   type TaskWorker,
   fetchTaskAssign,
   fetchTaskDetail,
@@ -68,6 +67,11 @@ const showAssignModal = ref(false);
 const showUrgeModal = ref(false);
 const showFinishApplyModal = ref(false);
 
+// 模板静态属性里直接写含 “//” 的 URL 会触发当前 Volar 虚拟代码生成缺陷，
+// 导致同一模板内后续节点作用域/类型被误判（TS2304 及连锁 .value TS2339）；改为脚本常量绑定，渲染值不变。
+const DEFAULT_AVATAR_FALLBACK = 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg';
+const COPY_AVATAR_FALLBACK = 'https://07akioni.oss-cn-beijing.aliyunci.com/07akioni.jpeg';
+
 // 指派表单
 const assignForm = reactive({
   memo: '',
@@ -96,15 +100,43 @@ const finishApplyForm = reactive({
   dataFileList: [] as any[]
 });
 
-// 计算属性
-const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList.filter(w => w.type === 1) || []);
+// 模板内联箭头/赋值表达式在当前 Volar 版本会触发虚拟代码生成缺陷，统一抽到脚本，运行时行为不变
+function removeParticipant(user: TaskMember) {
+  assignForm.participantList = assignForm.participantList.filter(u => u.id !== user.id);
+}
 
-const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList.filter(w => w.type === 2) || []);
+function removeCopyUser(user: TaskMember) {
+  assignForm.copyUserList = assignForm.copyUserList.filter(u => u.id !== user.id);
+}
+
+function toggleUrgeUser(userId: string) {
+  if (urgeForm.selectedUsers.includes(userId)) {
+    urgeForm.selectedUsers = urgeForm.selectedUsers.filter(id => id !== userId);
+  } else {
+    urgeForm.selectedUsers.push(userId);
+  }
+}
+
+// 计算属性
+const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []);
+
+const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 2) || []);
 
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_STATUS_MAP.value[taskDetail.value.status as TaskStatus];
+  return TASK_STATUS_MAP.value[taskDetail.value.status as keyof typeof TASK_STATUS_MAP.value];
 });
+
+/** 紧急程度标签颜色（NTag 的 color 仅接受 TagColor 对象，不接受字符串） */
+function getEmergencyTagColor(level?: string) {
+  const colorMap: Record<string, string> = {
+    normal: '#1890ff',
+    urgent: '#ff7a45',
+    critical: '#f5212d'
+  };
+  const color = colorMap[level || 'normal'] || '#1890ff';
+  return { color, textColor: '#fff', borderColor: color };
+}
 
 const canOperate = computed(() => {
   // 根据状态判断是否可以操作
@@ -133,7 +165,12 @@ async function loadDetail() {
 
   loading.value = true;
   try {
-    taskDetail.value = await fetchTaskDetail(props.taskId);
+    const { data, error } = await fetchTaskDetail(props.taskId);
+    if (error || !data) {
+      message.error($t('oa.task.loadDetailFailed'));
+      return;
+    }
+    taskDetail.value = data;
   } catch (error) {
     message.error($t('oa.task.loadDetailFailed'));
     console.error(error);
@@ -389,7 +426,7 @@ watch(
                       :src="worker.teamWorker.photo"
                       :size="40"
                       round
-                      fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                      :fallback-src="DEFAULT_AVATAR_FALLBACK"
                     />
                     <div class="user-info">
                       <div class="user-name">{{ worker.teamWorker.name }}</div>
@@ -418,7 +455,7 @@ watch(
                       :src="worker.teamWorker.photo"
                       :size="40"
                       round
-                      fallback-src="https://07akioni.oss-cn-beijing.aliyunci.com/07akioni.jpeg"
+                      :fallback-src="COPY_AVATAR_FALLBACK"
                     />
                     <div class="user-info">
                       <div class="user-name">{{ worker.teamWorker.name }}</div>
@@ -521,9 +558,7 @@ watch(
                 <span class="info-label">{{ $t('oa.task.emergency.label') }}:</span>
                 <span class="info-value">
                   <NTag
-                    :color="
-                      { normal: '#1890ff', urgent: '#ff7a45', critical: '#f5212d' }[taskDetail?.emergenry || 'normal']
-                    "
+                    :color="getEmergencyTagColor(taskDetail?.emergenry)"
                     size="small"
                   >
                     {{
@@ -583,7 +618,7 @@ watch(
             v-for="user in assignForm.participantList"
             :key="user.id"
             closable
-            @close="assignForm.participantList = assignForm.participantList.filter(u => u.id !== user.id)"
+            @close="removeParticipant(user)"
           >
             {{ user.name }}
           </NTag>
@@ -596,7 +631,7 @@ watch(
             v-for="user in assignForm.copyUserList"
             :key="user.id"
             closable
-            @close="assignForm.copyUserList = assignForm.copyUserList.filter(u => u.id !== user.id)"
+            @close="removeCopyUser(user)"
           >
             {{ user.name }}
           </NTag>
@@ -632,11 +667,7 @@ watch(
             :key="worker.id"
             class="user-item selectable"
             :class="{ selected: urgeForm.selectedUsers.includes(worker.teamWorker.id) }"
-            @click="
-              urgeForm.selectedUsers.includes(worker.teamWorker.id)
-                ? (urgeForm.selectedUsers = urgeForm.selectedUsers.filter(id => id !== worker.teamWorker.id))
-                : urgeForm.selectedUsers.push(worker.teamWorker.id)
-            "
+            @click="toggleUrgeUser(worker.teamWorker.id)"
           >
             <NAvatar :src="worker.teamWorker.photo" :size="32" round />
             <span>{{ worker.teamWorker.name }}</span>

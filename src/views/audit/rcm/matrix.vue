@@ -4,7 +4,7 @@
 // 交叉单元格 ● 主控制 / ○ 辅助控制，点击打开详情抽屉；勾选风险行支持批量导出清单 / 批量标记重点。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NCheckbox, NDataTable, NDrawer, NDrawerContent, NEmpty, NModal, NPopover, NSpin, NTag } from 'naive-ui';
+import { NButton, NCheckbox, NDataTable, NDrawer, NDrawerContent, NEmpty, NPopconfirm, NPopover, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { auditApi } from '../api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -23,7 +23,6 @@ const hiddenCols = ref<Set<string>>(new Set());
 const checked = ref<Set<string>>(new Set());
 const keyRiskIds = ref<Set<string>>(new Set());
 const cellDrawer = reactive({ show: false, item: null as RcmItem | null });
-const batchModal = reactive({ show: false, text: '' });
 
 const ROW_LIMIT = 12;
 const COL_LIMIT = 10;
@@ -45,7 +44,8 @@ interface ControlCol {
 async function loadRcms(): Promise<void> {
   const page = await auditApi.rcm.page({ pageNum: 1, pageSize: 50 });
   rcms.value = page.rows || [];
-  const target = rcms.value.find(r => r.rcmYear === 2026) || rcms.value[0];
+  const currentYear = new Date().getFullYear();
+  const target = rcms.value.find(r => r.rcmYear === currentYear) || rcms.value.find(r => r.rcmYear === 2026) || rcms.value[0];
   if (!target) {
     items.value = [];
     return;
@@ -146,13 +146,63 @@ function openCell(item: RcmItem): void {
   cellDrawer.show = true;
 }
 
+function csvCell(v: unknown): string {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 真实导出勾选风险行及其 RCM 映射控制（CSV，带 BOM，Excel 可直接打开） */
 function batchExport(): void {
   if (!checked.value.size) {
     toastError('请先勾选需要导出的风险行');
     return;
   }
-  batchModal.text = `已将选中的 ${checked.value.size} 项风险及其映射控制整理为清单（CSV 口径，内存演示，不生成真实文件）。`;
-  batchModal.show = true;
+  const selectedRows = riskRows.value.filter(r => checked.value.has(r.riskId));
+  if (!selectedRows.length) {
+    toastError('勾选的风险行不在当前矩阵展示范围内，请刷新后重试');
+    return;
+  }
+  const header = [
+    '风险编号', '风险名称', '控制编号', '控制名称', '控制类型', '控制目标', '控制活动',
+    '执行频率', '测试方法', '责任部门', '责任岗位', '是否重点风险'
+  ];
+  const lines: string[] = [header.map(csvCell).join(',')];
+  selectedRows.forEach(row => {
+    const mark = keyRiskIds.value.has(row.riskId) ? '是' : '否';
+    if (!row.items.length) {
+      lines.push([row.riskCode, row.riskName, '', '', '', '', '', '', '', '', '', mark].map(csvCell).join(','));
+      return;
+    }
+    row.items.forEach(it => {
+      lines.push([
+        row.riskCode,
+        row.riskName,
+        it.controlCode,
+        it.controlName,
+        it.keyControl === 1 ? '主控制（关键控制）' : '辅助控制',
+        it.controlObjective || '',
+        it.controlActivity || '',
+        freqText(it.frequency),
+        methodText(it.testMethod),
+        it.ownerDept || '',
+        it.ownerPost || '',
+        mark
+      ].map(csvCell).join(','));
+    });
+  });
+  const now = new Date();
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `RCM风险控制矩阵清单-${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${selectedRows.length} 项风险、${lines.length - 1} 条映射记录（CSV）`);
 }
 
 function batchMarkKey(): void {
@@ -163,7 +213,7 @@ function batchMarkKey(): void {
   const next = new Set(keyRiskIds.value);
   checked.value.forEach(id => next.add(id));
   keyRiskIds.value = next;
-  toastOk(`已标记 ${checked.value.size} 项风险为重点关注`);
+  toastOk(`已标记 ${checked.value.size} 项风险为重点关注（当前会话内生效，可在矩阵中查看重点标记）`);
 }
 
 function goList(): void {
@@ -284,8 +334,13 @@ function rowClassName(row: RiskRow): string {
             </NCheckbox>
           </div>
         </NPopover>
-        <NButton size="small" @click="batchExport">批量导出清单</NButton>
-        <NButton size="small" type="primary" @click="batchMarkKey">批量标记重点</NButton>
+        <NButton size="small" @click="batchExport">批量导出清单（CSV）</NButton>
+        <NPopconfirm @positive-click="batchMarkKey">
+          <template #trigger>
+            <NButton size="small" type="primary">批量标记重点</NButton>
+          </template>
+          确认将勾选的 {{ checked.size }} 项风险标记为重点关注？标记在当前矩阵会话内高亮保留。
+        </NPopconfirm>
       </div>
     </div>
 
@@ -354,17 +409,6 @@ function rowClassName(row: RiskRow): string {
       </NDrawerContent>
     </NDrawer>
 
-    <!-- 批量导出结果 -->
-    <NModal v-model:show="batchModal.show" preset="card" title="批量导出清单" style="width: 480px">
-      <div class="d-block">
-        <p>{{ batchModal.text }}</p>
-      </div>
-      <template #footer>
-        <div class="m-foot">
-          <NButton size="small" type="primary" @click="batchModal.show = false">关闭</NButton>
-        </div>
-      </template>
-    </NModal>
   </AuditPage>
 </template>
 

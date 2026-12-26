@@ -65,6 +65,6 @@
 
 ```bash
 ./node_modules/.bin/vitest run src/views/partner/ai-native/__tests__/
-./node_modules/.bin/tsc --noEmit -p tsconfig.ai-native-check.json   # 仅看 src/views/partner/ai-native/** 增量错误
+./node_modules/.bin/tsc --noEmit -p tsconfig.ai-native-check.json   # 0 错误；用 tests/typecheck-shims 切断 demo 层传递拉入的全站存量类型图
 pnpm check:ai-gate
 ```

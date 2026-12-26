@@ -115,10 +115,10 @@ const nodeById = (id: string) => mind.value.find(n => n.id === id);
         style="cursor: pointer"
         @click="emit('select', n.id)"
       >
-        <title>{{ nodeById(n.id)?.title }}｜{{ TASK_STATUS_LABEL[n.status] }}</title>
+        <title>{{ nodeById(n.id)?.title }}｜{{ (TASK_STATUS_LABEL as Record<string, string>)[n.status] }}</title>
         <circle
           :r="n.level === 0 ? 26 : 20"
-          :fill="TASK_STATUS_COLOR[n.status]"
+          :fill="(TASK_STATUS_COLOR as Record<string, string>)[n.status]"
           :opacity="n.level === 0 ? 0.9 : 0.7"
           stroke="#fff"
           stroke-width="2"

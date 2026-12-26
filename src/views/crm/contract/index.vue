@@ -33,7 +33,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import type { DataTableColumns, DataTableRowData, PaginationProps } from 'naive-ui';
 import { CashOutline, CheckmarkCircleOutline, DocumentsOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import CrmKpiCards from '../components/CrmKpiCards.vue';
@@ -433,8 +433,8 @@ function handleDelete(row: CrmContract) {
 /** 批量删除 */
 const selectedRows = ref<CrmContract[]>([]);
 
-function handleSelectionChange(keys: any, rows: CrmContract[]) {
-  selectedRows.value = rows;
+function handleSelectionChange(_keys: Array<string | number>, rows: DataTableRowData[]) {
+  selectedRows.value = rows as CrmContract[];
 }
 
 function handleBatchDelete() {
@@ -818,8 +818,9 @@ const formatPaymentRate = (received: number, total: number) => {
                     key: 'collectionMethod',
                     width: 100,
                     render: (row: any) =>
-                      ({ phone: '电话', email: '邮件', visit: '上门', legal: '法律函件' })[row.collectionMethod] ||
-                      row.collectionMethod
+                      ({ phone: '电话', email: '邮件', visit: '上门', legal: '法律函件' } as Record<string, string>)[
+                        row.collectionMethod
+                      ] || row.collectionMethod
                   },
                   { title: '催收结果', key: 'collectionResult', ellipsis: { tooltip: true } },
                   { title: '催收人', key: 'collectorName', width: 80 },
@@ -897,7 +898,8 @@ const formatPaymentRate = (received: number, total: number) => {
           <NGridItem>
             <NFormItem label="签订日期" path="signedDate" required>
               <NDatePicker
-                v-model:value="formData.signedDate"
+                v-model:formatted-value="formData.signedDate"
+                value-format="yyyy-MM-dd"
                 type="date"
                 style="width: 100%"
                 placeholder="选择日期"
@@ -908,11 +910,12 @@ const formatPaymentRate = (received: number, total: number) => {
           <NGridItem>
             <NFormItem label="到期日期" path="expireDate" required>
               <NDatePicker
-                v-model:value="formData.expireDate"
+                v-model:formatted-value="formData.expireDate"
+                value-format="yyyy-MM-dd"
                 type="date"
                 style="width: 100%"
                 placeholder="选择日期"
-                :is-date-disabled="(ts: number) => ts < (formData.signedDate || Date.now())"
+                :is-date-disabled="(ts: number) => ts < new Date(formData.signedDate || Date.now()).getTime()"
               />
             </NFormItem>
           </NGridItem>
@@ -953,7 +956,13 @@ const formatPaymentRate = (received: number, total: number) => {
                 placeholder="计划金额"
                 style="width: 150px"
               />
-              <NDatePicker v-model:value="plan.planDate" type="date" placeholder="计划日期" style="width: 160px" />
+              <NDatePicker
+                v-model:formatted-value="plan.planDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                placeholder="计划日期"
+                style="width: 160px"
+              />
               <NInputNumber
                 v-model:value="plan.actualAmount"
                 :min="0"

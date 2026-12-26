@@ -109,7 +109,7 @@ const changeStep = (stepId: any, index: number) => {
   }
 };
 
-const copySplicing = () => {
+const copySplicing = (_index?: number) => {
   const obj = {
     tableName: '',
     direction: '1',
@@ -241,7 +241,7 @@ const getProcessFormList = (value: any, index: number) => {
       for (const i in formArr) {
         if (formArr[i].defaultForm) {
           const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
-          if (i == 0) {
+          if (Number(i) === 0) {
             props.splicingSet[index].formIdOne = key;
             const fields = formArr[i].fields;
             if (fields.length > 0) {
@@ -273,17 +273,19 @@ const getProcessFormFieldList = async (formId: string, index: number) => {
       formId: arr[0],
       version: arr[1]
     };
-    const { data } = await getFormFields(param);
-    if (data.length > 0) {
-      for (const i in data) {
-        data[i].key = data[i].fieldId;
-        data[i].label = data[i].fieldName;
+    // 接口返回的字段列表在当前 request 类型中为 unknown，按本页使用到的字段做精确收窄
+    const { data } = (await getFormFields(param)) as { data?: SpliceFormField[] };
+    const fieldList = data ?? [];
+    if (fieldList.length > 0) {
+      for (const i in fieldList) {
+        fieldList[i].key = fieldList[i].fieldId;
+        fieldList[i].label = fieldList[i].fieldName;
       }
-      props.splicingSet[index].formFieldOneList = data;
+      props.splicingSet[index].formFieldOneList = fieldList;
       if (props.splicingSet[index].formFieldIdOne) {
         setProcessFormField(props.splicingSet[index].formFieldIdOne, index);
       } else {
-        setProcessFormField(data[0].formFieldIdOne, index);
+        setProcessFormField(fieldList[0].formFieldIdOne, index);
       }
     } else {
       setProcessFormField('', index);
@@ -291,6 +293,15 @@ const getProcessFormFieldList = async (formId: string, index: number) => {
     }
   }
 };
+
+interface SpliceFormField {
+  fieldId: string | number;
+  fieldName: string;
+  key?: string | number;
+  label?: string;
+  formFieldIdOne?: string | number;
+  [key: string]: any;
+}
 
 const handleObj = (e: any, index: number) => {
   props.splicingSet[index].dataName = '';

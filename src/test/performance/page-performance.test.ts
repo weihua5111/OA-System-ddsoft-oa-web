@@ -14,7 +14,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { PagePerformanceResult, PerformanceMonitor, PerformanceThreshold } from './types';
+import type { PagePerformanceResult, PerformanceThreshold } from './types';
 
 // 测试配置
 
@@ -102,7 +102,9 @@ function simulatePageLoadPerformance(config: PageTestConfig): PagePerformanceRes
   const loadComplete = 500 + Math.random() * 1500;
 
   // 模拟性能指标
-  const result: PagePerformanceResult = {
+  // loadComplete 是模拟过程量，PagePerformanceResult 类型未声明该字段；
+  // 用 as 断言保留运行时对象上的该字段（测试内无消费方），同时通过多余属性检查。
+  const result = {
     pageName: config.name,
     url: config.path,
     loadTime: loadComplete,
@@ -117,7 +119,7 @@ function simulatePageLoadPerformance(config: PageTestConfig): PagePerformanceRes
     firstInputDelay: Math.random() * 50,
     passed: true,
     warnings
-  };
+  } as PagePerformanceResult;
 
   // 检查阈值
   if (result.loadTime > config.maxLoadTime) {

@@ -22,7 +22,7 @@ import {
   scoreQuality
 } from '../core/quality/scan';
 import { requestStructureSubTab } from '../core/structureNavIntent';
-import { useDocumentStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
+import { useDocumentStore, usePrefsStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
 
 const emit = defineEmits<{
   (e: 'close'): void;
@@ -34,27 +34,29 @@ const document = useDocumentStore();
 const selection = useSelectionStore();
 const viewport = useViewportStore();
 const ui = useUiStore();
+/** 质量规则偏好（qualityRules）与 updatePrefs 归 studio-prefs store，不在 studio-ui store 上 */
+const prefsStore = usePrefsStore();
 
 const ruleFilter = ref<QualityRuleId | 'all'>('all');
 const colorBlind = ref<ColorBlindMode>('off');
 const settingsOpen = ref(false);
 
-const score = computed(() => scoreQuality(issues.value, ui.prefs.qualityRules));
+const score = computed(() => scoreQuality(issues.value, prefsStore.prefs.qualityRules));
 const scanSettings = computed(() =>
   Object.fromEntries(
     (Object.keys(QUALITY_RULE_LABEL) as QualityRuleId[]).map(rule => [
       rule,
-      { enabled: ui.prefs.qualityRules[rule].enabled }
+      { enabled: prefsStore.prefs.qualityRules[rule].enabled }
     ])
   )
 );
 
 function updateRule(rule: QualityRuleId, patch: { enabled?: boolean; weight?: number }) {
-  const current = ui.prefs.qualityRules[rule];
+  const current = prefsStore.prefs.qualityRules[rule];
   const weight = patch.weight;
-  ui.updatePrefs({
+  prefsStore.updatePrefs({
     qualityRules: {
-      ...ui.prefs.qualityRules,
+      ...prefsStore.prefs.qualityRules,
       [rule]: {
         ...current,
         ...patch,
@@ -194,7 +196,7 @@ onBeforeUnmount(() => {
           <input
             :id="`quality-rule-${rule}`"
             type="checkbox"
-            :checked="ui.prefs.qualityRules[rule].enabled"
+            :checked="prefsStore.prefs.qualityRules[rule].enabled"
             :aria-label="`启用${label}规则`"
             @change="updateRule(rule, { enabled: ($event.target as HTMLInputElement).checked })"
           />
@@ -207,7 +209,7 @@ onBeforeUnmount(() => {
             max="10"
             step="1"
             :aria-label="`${label}权重`"
-            :value="ui.prefs.qualityRules[rule].weight"
+            :value="prefsStore.prefs.qualityRules[rule].weight"
             @change="updateRule(rule, { weight: Number(($event.target as HTMLInputElement).value) })"
           />
         </div>

@@ -2,7 +2,7 @@
 // 20261115-mavis：项目详情「标段」页签（招标项目标段明细）。
 // 依赖：demo/procurement（标段/字典/汇总）、demo/procurement-metrics(lotSummary)。被依赖：project-detail/index.vue。
 // 约束：只读演示数据；状态与枚举一律经字典映射中文；金额单位为万元。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { type DataTableColumns, NTag } from 'naive-ui';
 import { evalMethodLabel, lotsOf, projectStatusLabel, supplierName } from '../../demo/procurement';
 import type { TenderLot } from '../../demo/procurement';
@@ -14,7 +14,11 @@ const props = defineProps<{ projectId: string }>();
 
 const lots = computed(() => lotsOf(props.projectId));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => lots.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => lots.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function money(value: number): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });

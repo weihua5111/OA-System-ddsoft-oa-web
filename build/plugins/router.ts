@@ -281,7 +281,7 @@ export function setupElegantRouter() {
       }
 
       // 20240710-把流程表单详情路由改成 /workflow/form/:instanceId/:definitionId（兼容发起后的路径参数跳转）
-      if (key === 'workflow_workflow_form') {
+      if ((key as string) === 'workflow_workflow_form') {
         return '/workflow/form/:instanceId/:definitionId';
       }
 
@@ -294,7 +294,7 @@ export function setupElegantRouter() {
 
       const meta: any = {
         title: key,
-        i18nKey: `route.${key}` as App.I18n.I18nKey
+        i18nKey: `route.${key as string}`
       };
 
       if (constantRoutes.includes(key as RouteKey)) {

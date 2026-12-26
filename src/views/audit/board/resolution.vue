@@ -16,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -23,6 +24,87 @@ import { RESOLUTION_STATUS_MAP, RESOLUTION_STATUS_OPTIONS } from '../demo/ext/bo
 import type { Resolution, ResolutionStatus } from '../demo/ext/board-core';
 
 defineOptions({ name: 'AuditBoardResolution' });
+
+const query = reactive({
+  status: null as ResolutionStatus | null,
+  ownerDept: null as string | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+/** 按当前筛选导出决议台账 CSV（真实下载） */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await boardCoreApi.resolution.page({
+      status: query.status,
+      ownerDept: query.ownerDept,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无决议可导出');
+      return;
+    }
+    const header = ['决议编号', '决议事项', '责任部门', '完成期限', '进度(%)', '状态', '来源会议', '决议说明'];
+    const lines = p.rows.map(r =>
+      [r.no, r.matter, r.ownerDept, r.deadline, r.progress, RESOLUTION_STATUS_MAP[r.status], r.sourceMeeting, r.remark]
+        .map(csvCell)
+        .join(',')
+    );
+    const csv = `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`;
+    downloadBlob(`董事会决议台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`, csv, 'text/csv;charset=utf-8');
+    toastOk(`已导出 ${p.rows.length} 条决议`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出单条决议跟踪单（Word 兼容 HTML） */
+function exportResolutionWord(r: Resolution): void {
+  const updates = r.updates
+    .map(u => `<tr><td>${escapeHtml(u.date)}</td><td>${u.progress}%</td><td>${escapeHtml(u.note)}</td></tr>`)
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(r.no)} 决议跟踪单</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;}h1{font-size:18pt;text-align:center;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:6px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>董事会决议跟踪单</h1>
+<p>决议编号：${escapeHtml(r.no)}&emsp;状态：${escapeHtml(RESOLUTION_STATUS_MAP[r.status])}&emsp;来源会议：${escapeHtml(r.sourceMeeting)}</p>
+<p>决议事项：${escapeHtml(r.matter)}</p>
+<p>责任部门：${escapeHtml(r.ownerDept)}&emsp;完成期限：${escapeHtml(r.deadline)}&emsp;当前进度：${r.progress}%</p>
+<h3>一、决议说明</h3><p>${escapeHtml(r.remark || '无')}</p>
+<h3>二、进度更新记录（${r.updates.length}）</h3>
+<table><thead><tr><th>日期</th><th>进度</th><th>进展说明</th></tr></thead><tbody>${updates || '<tr><td colspan="3">暂无更新记录</td></tr>'}</tbody></table>
+<p style="margin-top:24px;">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+</body></html>`;
+  downloadBlob(`${r.no}-决议跟踪单.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('决议跟踪单 Word 文档已开始下载');
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const DEPT_OPTIONS = [
   { label: '审计与风控部', value: '审计与风控部' },
@@ -39,14 +121,6 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<Resolution[]>([]);
 const total = ref(0);
-
-const query = reactive({
-  status: null as ResolutionStatus | null,
-  ownerDept: null as string | null,
-  keyword: '',
-  pageNum: 1,
-  pageSize: 8
-});
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -198,15 +272,50 @@ function openProgress(item: Resolution): void {
   modal.show = true;
 }
 
+const completeConfirm = reactive({ show: false, saving: false });
+
 async function submitProgress(): Promise<void> {
+  if (modal.form.progress === null || modal.form.progress === undefined) {
+    toastError('请填写完成进度');
+    return;
+  }
+  if (!modal.form.note.trim()) {
+    toastError('请填写进展说明（含本次进展、卡点与下一步）');
+    return;
+  }
+  // 进度到 100% 将闭环决议，二次确认后再写入
+  if (Number(modal.form.progress) >= 100) {
+    completeConfirm.show = true;
+    return;
+  }
+  await doSubmitProgress();
+}
+
+async function confirmComplete(): Promise<void> {
+  completeConfirm.saving = true;
+  try {
+    const ok = await doSubmitProgress();
+    if (ok) completeConfirm.show = false;
+  } finally {
+    completeConfirm.saving = false;
+  }
+}
+
+async function doSubmitProgress(): Promise<boolean> {
   modal.saving = true;
   try {
-    await boardCoreApi.resolution.updateProgress(modal.id, modal.form);
-    toastOk('进度已更新');
+    await boardCoreApi.resolution.updateProgress(modal.id, {
+      progress: Number(modal.form.progress),
+      note: modal.form.note.trim()
+    });
+    toastOk(Number(modal.form.progress) >= 100 ? '决议已完成闭环并记录轨迹' : '进度已更新并记录轨迹');
     modal.show = false;
+    if (detail.item?.id === modal.id) await openDetail(detail.item);
     await load();
+    return true;
   } catch (e) {
     toastError(e);
+    return false;
   } finally {
     modal.saving = false;
   }
@@ -248,6 +357,7 @@ async function submitProgress(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出决议台账（CSV）</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -290,6 +400,9 @@ async function submitProgress(): Promise<void> {
             </NTag>
             <span class="mono">{{ detail.item.no }}</span>
             <span>来源：{{ detail.item.sourceMeeting }}</span>
+          </div>
+          <div class="d-actions">
+            <NButton size="tiny" @click="exportResolutionWord(detail.item)">导出决议跟踪单（Word）</NButton>
           </div>
         </div>
 
@@ -351,6 +464,29 @@ async function submitProgress(): Promise<void> {
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submitProgress">保存进度</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 进度 100% 闭环二次确认 -->
+    <NModal
+      :show="completeConfirm.show"
+      preset="card"
+      title="确认决议闭环"
+      :style="{ width: '420px' }"
+      @update:show="(v: boolean) => !v && (completeConfirm.show = false)"
+    >
+      <div class="c-body">
+        本次进度将更新为
+        <b>100%</b>
+        ，决议「{{ modal.id }}」将标记为已完成并写入进度轨迹，确认提交？
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="completeConfirm.show = false">再想想</NButton>
+          <NButton size="small" type="primary" :loading="completeConfirm.saving" @click="confirmComplete">
+            确认闭环
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -504,6 +640,14 @@ async function submitProgress(): Promise<void> {
   margin-top: 8px;
   font-size: 12px;
   color: var(--pv-muted);
+}
+.d-actions {
+  margin-top: 10px;
+}
+.c-body {
+  font-size: 13px;
+  color: var(--pv-text);
+  line-height: 1.6;
 }
 .d-grid {
   display: grid;

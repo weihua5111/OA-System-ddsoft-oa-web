@@ -145,7 +145,7 @@ const total = ref(0);
 const favoriteList = ref<FlowDefinition[]>([]);
 
 // 统计数量
-const counts = reactive({
+const counts = ref({
   recent: 0,
   query: 0,
   favorite: 0
@@ -174,7 +174,7 @@ function transformTreeData(data: FlowCategory[]): TreeOption[] {
         key: String(item.id),
         label: labelText,
         isLeaf: !hasChildren,
-        ...(hasChildren && { children: transformTreeData(item.children) })
+        ...(hasChildren && { children: transformTreeData(item.children ?? []) })
       };
     });
 }
@@ -557,9 +557,9 @@ async function loadFlowList() {
 async function loadCounts() {
   try {
     const res = await fetchGetListNum();
-    counts.recent = res.data?.recent || 0;
-    counts.query = res.data?.query || 0;
-    counts.favorite = res.data?.favorite || 0;
+    counts.value.recent = res.data?.recent || 0;
+    counts.value.query = res.data?.query || 0;
+    counts.value.favorite = res.data?.favorite || 0;
   } catch {
     // ignore
   }
@@ -575,8 +575,8 @@ function handleTabChange(key: string) {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] != null ? String(keys[0]) : null;
   pagination.page = 1;
   loadFlowList();
 }
@@ -682,7 +682,7 @@ async function handleConfirmStart() {
   startLoading.value = true;
   try {
     const res = await fetchStartProcess({
-      procId: startForm.definitionId || undefined,
+      procId: startForm.definitionId || '',
       procKey: startForm.procKey || undefined,
       title: startForm.title,
       urgency: startForm.urgency
@@ -697,9 +697,10 @@ async function handleConfirmStart() {
     );
     localStorage.setItem('recent_flows', JSON.stringify(newIds));
 
-    if (startForm.subscribe && res.data) {
+    const newInstId = res.data?.instId ?? '';
+    if (startForm.subscribe && newInstId) {
       try {
-        await fetchFlowSubscribe({ instId: res.data, type: 'all' });
+        await fetchFlowSubscribe({ instId: newInstId, type: 'all' });
         message.success('已成功订阅该业务');
       } catch {
         console.warn('订阅业务失败');
@@ -791,9 +792,13 @@ function handleViewImage(flow: FlowDefinition, event: Event) {
  * @param flow 流程定义对象
  */
 function handleConsult(flow: FlowDefinition) {
-  const extra = flow as FlowDefinition & FlowDefinitionExtra;
+  // 后端在流程定义上额外下发咨询接收人，服务类型未声明，视图侧局部扩展
+  const extra = flow as FlowDefinition & FlowDefinitionExtra & {
+    receiverUserId?: string | number;
+    receiverUserName?: string;
+  };
   if (!extra.receiverUserId) return;
-  consultUserId.value = extra.receiverUserId;
+  consultUserId.value = String(extra.receiverUserId);
   consultUserName.value = extra.receiverUserName || '';
   dialog.warning({
     title: '办事咨询',

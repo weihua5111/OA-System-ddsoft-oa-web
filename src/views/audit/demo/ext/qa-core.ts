@@ -1065,19 +1065,57 @@ function seedLogs(): AuditLog[] {
       '调整系统审计组角色权限'
     ]
   ];
-  return rows.map((r, i) => ({
-    id: `LOG-${String(i + 1).padStart(3, '0')}`,
-    time: r[0],
-    operator: r[1],
-    operatorName: r[2],
-    action: r[3],
-    objectType: r[4],
-    objectCode: r[5],
-    ip: r[6],
-    result: r[7] as 'SUCCESS' | 'FAIL',
-    detail: r[8],
-    hash: `a9f3c${String(i + 1).padStart(2, '0')}d7e2b14f608c9a3b5d1e7f24608c91a`
-  }));
+  let prevHash = 'GENESIS';
+  return rows.map((r, i) => {
+    const item: Omit<AuditLog, 'hash'> = {
+      id: `LOG-${String(i + 1).padStart(3, '0')}`,
+      time: r[0],
+      operator: r[1],
+      operatorName: r[2],
+      action: r[3],
+      objectType: r[4],
+      objectCode: r[5],
+      ip: r[6],
+      result: r[7] as 'SUCCESS' | 'FAIL',
+      detail: r[8]
+    };
+    const hash = demoHash(`${prevHash}|${logPayload(item)}`);
+    prevHash = hash;
+    return { ...item, hash };
+  });
+}
+
+/** 日志链规范化载荷（字段顺序固定，供播种与校验共用） */
+function logPayload(log: Omit<AuditLog, 'hash'>): string {
+  return JSON.stringify({
+    id: log.id,
+    time: log.time,
+    operator: log.operator,
+    operatorName: log.operatorName,
+    action: log.action,
+    objectType: log.objectType,
+    objectCode: log.objectCode,
+    ip: log.ip,
+    result: log.result,
+    detail: log.detail
+  });
+}
+
+/** 演示态同步哈希（双趟滚动哈希，输出 40 位十六进制；仅用于内存演示链完整性校验） */
+function demoHash(input: string): string {
+  const MOD = 4294967296;
+  const roll = (text: string, seed: number, factor: number): number => {
+    let h = seed % MOD;
+    for (let i = 0; i < text.length; i += 1) {
+      const product = Math.imul(h + text.charCodeAt(i), factor);
+      h = ((product % MOD) + MOD) % MOD;
+    }
+    return h;
+  };
+  const a = roll(input, 2166136261, 16777619).toString(16).padStart(8, '0');
+  const reversed = input.split('').reverse().join('');
+  const b = roll(reversed, 2654435769, 2246822519).toString(16).padStart(8, '0');
+  return `${a}${b}${a}${b}${a}`;
 }
 
 function seedClasses(): SecrecyClass[] {
@@ -1518,8 +1556,16 @@ export function logDetail(id: string): AuditLog {
 }
 
 export function logVerify(): { hash: string; count: number; ok: boolean } {
-  const hash = 'b7e2f14a9c3d608c51e7f24608c91a3d5b7e2f14a9c3d608c91a';
-  return { hash, count: state.logs.length, ok: true };
+  let prevHash = 'GENESIS';
+  let ok = state.logs.length > 0;
+  let lastHash = '';
+  for (const log of state.logs) {
+    const expect = demoHash(`${prevHash}|${logPayload(log)}`);
+    if (log.hash !== expect) ok = false;
+    prevHash = log.hash;
+    lastHash = log.hash;
+  }
+  return { hash: lastHash || demoHash('EMPTY'), count: state.logs.length, ok };
 }
 
 // ---------------- 保密与密级 ----------------

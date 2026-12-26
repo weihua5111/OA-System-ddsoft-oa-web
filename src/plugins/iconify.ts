@@ -32,8 +32,9 @@ let candidatesReady: Promise<void> | null = null;
 /** Setup the local icon bundle (offline, no network) */
 function setupLocalIconBundle() {
   for (const collection of localIconBundle) {
-    // addCollection 幂等：同名 prefix 重复注册以最新数据为准
-    addCollection(collection as Parameters<typeof addCollection>[0]);
+    // addCollection 幂等：同名 prefix 重复注册以最新数据为准。
+    // JSON 导入的 icons 字面量含可选 undefined 键，与 IconifyJSON 索引签名不直接重叠，经 unknown 断言。
+    addCollection(collection as unknown as Parameters<typeof addCollection>[0]);
   }
 }
 
@@ -52,7 +53,7 @@ export function ensureIconifyCandidates(): Promise<void> {
 
   candidatesReady = import('@/assets/iconify/local-icon-candidates.json')
     .then(mod => {
-      const list = (mod.default ?? mod) as Parameters<typeof addCollection>[0][];
+      const list = (mod.default ?? mod) as unknown as Parameters<typeof addCollection>[0][];
       for (const collection of list) {
         addCollection(collection);
       }

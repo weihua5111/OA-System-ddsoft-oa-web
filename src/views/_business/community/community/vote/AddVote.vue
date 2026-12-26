@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import type { UploadFileInfo } from 'naive-ui';
-
 /**
  * 新增/编辑投票页面
  * @author chenweihua
  */
 import { computed, reactive, ref, watch } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
-import type { FormInst, FormRules } from 'naive-ui';
+import type { FormInst, FormRules, UploadFileInfo } from 'naive-ui';
+import type { FlatResponseData } from '@sa/axios';
 import { CloudUploadOutline } from '@vicons/ionicons5';
-import type { CommunityVote, CommunityVoteItem, CommunityVoteItemDTO } from '@/service/api/community/types';
+import type { CommunityVote, CommunityVoteItemDTO } from '@/service/api/community/types';
 import { fetchVoteCreate, fetchVotePublish, fetchVoteUpdate } from '@/service/api/community';
 import { getAuthorization } from '@/service/request/shared';
 // 20261126-chenweihua：拦截可执行文件
@@ -22,6 +21,17 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'success'): void;
 }>();
+
+// 20261226 p04：vote service 在 VOTE_BACKEND_READY=false 时返回 mock 裸数据，
+// 开启后返回 flat 响应；视图侧统一解包，保持两种模式调用语义一致。
+function unwrapVote<T>(res: T | FlatResponseData<unknown, T>): T {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    const flat = res as FlatResponseData<unknown, T>;
+    if (flat.error) throw flat.error;
+    return flat.data as T;
+  }
+  return res as T;
+}
 
 defineOptions({ name: 'AddVote' });
 
@@ -81,10 +91,12 @@ watch(
       formData.explainText = newVal.explainText || '';
       formData.startTime = newVal.startTime ? new Date(newVal.startTime).getTime() : null;
       formData.endTime = newVal.endTime ? new Date(newVal.endTime).getTime() : null;
-      formData.authAllUser = newVal.authAllUser === '1' || newVal.authAllUser === 1 || newVal.authAllUser === true;
+      // 后端该字段可能回传 '1' / 1 / true，按 unknown 收窄以保留三种运行时取值判断
+      const authAllUserRaw: unknown = newVal.authAllUser;
+      formData.authAllUser = authAllUserRaw === '1' || authAllUserRaw === 1 || authAllUserRaw === true;
       formData.everydayMaxNum = newVal.everydayMaxNum || 0;
       formData.backgroundPhoto = newVal.backgroundPhoto || '';
-      formData.activityId = newVal.activityId as number | null;
+      formData.activityId = newVal.activityId as unknown as number | null;
       formData.items = (newVal.items || []).map(item => ({
         id: item.id,
         itemName: item.itemName,
@@ -188,17 +200,16 @@ async function handleSave(isPublish: boolean, isPreview = false) {
   }
 
   try {
-    let result;
+    let voteId: string | number | undefined;
     if (isEdit.value) {
-      result = await fetchVoteUpdate(data);
+      unwrapVote(await fetchVoteUpdate(formData.id as string | number, data));
+      voteId = formData.id as string | number;
     } else {
-      result = await fetchVoteCreate(data);
+      voteId = unwrapVote(await fetchVoteCreate(data));
     }
 
-    const voteId = isEdit.value ? formData.id : result;
-
     if (isPublish && voteId) {
-      await fetchVotePublish(voteId);
+      unwrapVote(await fetchVotePublish(voteId));
       message.success('保存并发布成功');
     } else if (isPreview && voteId) {
       message.info('保存成功，正在打开预览');

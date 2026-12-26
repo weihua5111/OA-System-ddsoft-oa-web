@@ -261,26 +261,26 @@ async function loadData() {
     // 加载流程配置
     const { data: configData, error: configError } = await fetchGetProcessConfig();
     if (!configError && configData) {
+      // 流程配置为后端动态 JSON，按本页消费字段在边界收窄
+      const cfg = configData as unknown as Record<string, any>;
       // 流程偏好设置
-      if (configData.defaultStartFlow) flowPreference.defaultStartFlow = configData.defaultStartFlow;
-      if (configData.defaultStartFlowName) flowPreference.defaultStartFlowName = configData.defaultStartFlowName;
-      if (configData.autoSaveInterval) flowPreference.autoSaveInterval = Number(configData.autoSaveInterval);
-      if (configData.showProcessDiagram !== undefined)
-        flowPreference.showProcessDiagram = configData.showProcessDiagram === '1';
-      if (configData.confirmBeforeSubmit !== undefined)
-        flowPreference.confirmBeforeSubmit = configData.confirmBeforeSubmit === '1';
-      if (configData.enableDraftSave !== undefined) flowPreference.enableDraftSave = configData.enableDraftSave === '1';
-      if (configData.defaultViewMode) flowPreference.defaultViewMode = Number(configData.defaultViewMode);
-      if (configData.processSortField) flowPreference.processSortField = configData.processSortField;
-      if (configData.processSortOrder) flowPreference.processSortOrder = configData.processSortOrder;
+      if (cfg.defaultStartFlow) flowPreference.defaultStartFlow = cfg.defaultStartFlow;
+      if (cfg.defaultStartFlowName) flowPreference.defaultStartFlowName = cfg.defaultStartFlowName;
+      if (cfg.autoSaveInterval) flowPreference.autoSaveInterval = Number(cfg.autoSaveInterval);
+      if (cfg.showProcessDiagram !== undefined)
+        flowPreference.showProcessDiagram = cfg.showProcessDiagram === '1';
+      if (cfg.confirmBeforeSubmit !== undefined)
+        flowPreference.confirmBeforeSubmit = cfg.confirmBeforeSubmit === '1';
+      if (cfg.enableDraftSave !== undefined) flowPreference.enableDraftSave = cfg.enableDraftSave === '1';
+      if (cfg.defaultViewMode) flowPreference.defaultViewMode = Number(cfg.defaultViewMode);
+      if (cfg.processSortField) flowPreference.processSortField = cfg.processSortField;
+      if (cfg.processSortOrder) flowPreference.processSortOrder = cfg.processSortOrder;
 
       // 快捷意见
-      if (configData.quickComments) {
+      if (cfg.quickComments) {
         try {
           const comments =
-            typeof configData.quickComments === 'string'
-              ? JSON.parse(configData.quickComments)
-              : configData.quickComments;
+            typeof cfg.quickComments === 'string' ? JSON.parse(cfg.quickComments) : cfg.quickComments;
           if (Array.isArray(comments)) {
             quickComments.splice(0, quickComments.length, ...comments);
           }
@@ -290,38 +290,38 @@ async function loadData() {
       }
 
       // 流程通知
-      if (configData.enable站内信 !== undefined) flowNotifyConfig.enable站内信 = configData.enable站内信 === '1';
-      if (configData.enable邮件 !== undefined) flowNotifyConfig.enable邮件 = configData.enable邮件 === '1';
-      if (configData.enable短信 !== undefined) flowNotifyConfig.enable短信 = configData.enable短信 === '1';
-      if (configData.enableAPP推送 !== undefined) flowNotifyConfig.enableAPP推送 = configData.enableAPP推送 === '1';
-      if (configData.enable企业微信 !== undefined) flowNotifyConfig.enable企业微信 = configData.enable企业微信 === '1';
-      if (configData.enable钉钉 !== undefined) flowNotifyConfig.enable钉钉 = configData.enable钉钉 === '1';
-      if (configData.notifyOnStart !== undefined) flowNotifyConfig.notifyOnStart = configData.notifyOnStart === '1';
-      if (configData.notifyOnApproval !== undefined)
-        flowNotifyConfig.notifyOnApproval = configData.notifyOnApproval === '1';
-      if (configData.notifyOnComplete !== undefined)
-        flowNotifyConfig.notifyOnComplete = configData.notifyOnComplete === '1';
-      if (configData.notifyOnReject !== undefined) flowNotifyConfig.notifyOnReject = configData.notifyOnReject === '1';
-      if (configData.notifyOnCancel !== undefined) flowNotifyConfig.notifyOnCancel = configData.notifyOnCancel === '1';
-      if (configData.notifyOnCC !== undefined) flowNotifyConfig.notifyOnCC = configData.notifyOnCC === '1';
-      if (configData.emailNotifyAddress) flowNotifyConfig.emailNotifyAddress = configData.emailNotifyAddress;
-      if (configData.smsNotifyPhones) flowNotifyConfig.smsNotifyPhones = configData.smsNotifyPhones;
-      if (configData.notifyFilterKeywords) flowNotifyConfig.notifyFilterKeywords = configData.notifyFilterKeywords;
-      if (configData.enableDndMode !== undefined) flowNotifyConfig.enableDndMode = configData.enableDndMode === '1';
-      if (configData.dndStartTime) flowNotifyConfig.dndStartTime = configData.dndStartTime;
-      if (configData.dndEndTime) flowNotifyConfig.dndEndTime = configData.dndEndTime;
+      if (cfg.enable站内信 !== undefined) flowNotifyConfig.enable站内信 = cfg.enable站内信 === '1';
+      if (cfg.enable邮件 !== undefined) flowNotifyConfig.enable邮件 = cfg.enable邮件 === '1';
+      if (cfg.enable短信 !== undefined) flowNotifyConfig.enable短信 = cfg.enable短信 === '1';
+      if (cfg.enableAPP推送 !== undefined) flowNotifyConfig.enableAPP推送 = cfg.enableAPP推送 === '1';
+      if (cfg.enable企业微信 !== undefined) flowNotifyConfig.enable企业微信 = cfg.enable企业微信 === '1';
+      if (cfg.enable钉钉 !== undefined) flowNotifyConfig.enable钉钉 = cfg.enable钉钉 === '1';
+      if (cfg.notifyOnStart !== undefined) flowNotifyConfig.notifyOnStart = cfg.notifyOnStart === '1';
+      if (cfg.notifyOnApproval !== undefined)
+        flowNotifyConfig.notifyOnApproval = cfg.notifyOnApproval === '1';
+      if (cfg.notifyOnComplete !== undefined)
+        flowNotifyConfig.notifyOnComplete = cfg.notifyOnComplete === '1';
+      if (cfg.notifyOnReject !== undefined) flowNotifyConfig.notifyOnReject = cfg.notifyOnReject === '1';
+      if (cfg.notifyOnCancel !== undefined) flowNotifyConfig.notifyOnCancel = cfg.notifyOnCancel === '1';
+      if (cfg.notifyOnCC !== undefined) flowNotifyConfig.notifyOnCC = cfg.notifyOnCC === '1';
+      if (cfg.emailNotifyAddress) flowNotifyConfig.emailNotifyAddress = cfg.emailNotifyAddress;
+      if (cfg.smsNotifyPhones) flowNotifyConfig.smsNotifyPhones = cfg.smsNotifyPhones;
+      if (cfg.notifyFilterKeywords) flowNotifyConfig.notifyFilterKeywords = cfg.notifyFilterKeywords;
+      if (cfg.enableDndMode !== undefined) flowNotifyConfig.enableDndMode = cfg.enableDndMode === '1';
+      if (cfg.dndStartTime) flowNotifyConfig.dndStartTime = cfg.dndStartTime;
+      if (cfg.dndEndTime) flowNotifyConfig.dndEndTime = cfg.dndEndTime;
 
       // 加签/减签偏好
-      if (configData.allowAddSign !== undefined) signPreference.allowAddSign = configData.allowAddSign === '1';
-      if (configData.allowRemoveSign !== undefined) signPreference.allowRemoveSign = configData.allowRemoveSign === '1';
-      if (configData.signNotifyType) signPreference.signNotifyType = Number(configData.signNotifyType);
-      if (configData.signRequireReason !== undefined)
-        signPreference.signRequireReason = configData.signRequireReason === '1';
-      if (configData.maxAddSignCount) signPreference.maxAddSignCount = Number(configData.maxAddSignCount);
-      if (configData.autoCompleteAfterSign !== undefined)
-        signPreference.autoCompleteAfterSign = configData.autoCompleteAfterSign === '1';
-      if (configData.keepOriginalApprovers !== undefined)
-        signPreference.keepOriginalApprovers = configData.keepOriginalApprovers === '1';
+      if (cfg.allowAddSign !== undefined) signPreference.allowAddSign = cfg.allowAddSign === '1';
+      if (cfg.allowRemoveSign !== undefined) signPreference.allowRemoveSign = cfg.allowRemoveSign === '1';
+      if (cfg.signNotifyType) signPreference.signNotifyType = Number(cfg.signNotifyType);
+      if (cfg.signRequireReason !== undefined)
+        signPreference.signRequireReason = cfg.signRequireReason === '1';
+      if (cfg.maxAddSignCount) signPreference.maxAddSignCount = Number(cfg.maxAddSignCount);
+      if (cfg.autoCompleteAfterSign !== undefined)
+        signPreference.autoCompleteAfterSign = cfg.autoCompleteAfterSign === '1';
+      if (cfg.keepOriginalApprovers !== undefined)
+        signPreference.keepOriginalApprovers = cfg.keepOriginalApprovers === '1';
     }
   } finally {
     loading.value = false;

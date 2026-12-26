@@ -2,6 +2,7 @@
  * 笔记模块 API
  * 统一对接后端 /api/note（note 四件套）；前端 title/content 与后端 noteTitle/noteContent 在此边界转换
  */
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 import type { Note, NoteLabel } from '@/types/api/note';
 
@@ -119,26 +120,26 @@ export function updateNote(id: string | number, data: Record<string, any>): Prom
 }
 
 /** 逻辑删除 */
-export function deleteNote(id: string | number, _userId?: string): Promise<void> {
+export function deleteNote(id: string | number, _userId?: string): Promise<FlatResponseData<unknown, any>> {
   return request<any>({ url: `/api/note/${id}`, method: 'delete' });
 }
 
 /** 恢复逻辑删除的笔记 */
-export function restoreNote(id: string | number, _userId?: string): Promise<void> {
+export function restoreNote(id: string | number, _userId?: string): Promise<FlatResponseData<unknown, any>> {
   return request<any>({ url: `/api/note/${id}/restore`, method: 'post' });
 }
 
 /** 彻底删除 */
-export function permanentlyDeleteNote(id: string | number): Promise<void> {
+export function permanentlyDeleteNote(id: string | number): Promise<FlatResponseData<unknown, any>> {
   return request<any>({ url: `/api/note/${id}/permanent`, method: 'delete' });
 }
 
 /** 切换置顶/星标 */
-export function toggleNoteTop(id: string | number, _userId?: string): Promise<void> {
+export function toggleNoteTop(id: string | number, _userId?: string): Promise<FlatResponseData<unknown, any>> {
   return request<any>({ url: `/api/note/${id}/top`, method: 'put' });
 }
 
-export function toggleNoteStar(id: string | number, _userId?: string): Promise<void> {
+export function toggleNoteStar(id: string | number, _userId?: string): Promise<FlatResponseData<unknown, any>> {
   return request<any>({ url: `/api/note/${id}/star`, method: 'put' });
 }
 

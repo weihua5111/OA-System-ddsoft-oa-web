@@ -3,7 +3,18 @@
 // 识别任务列表（文件名 / 类型 / 字段数 / 准确率 / 状态）；类型与状态筛选 + 分页；
 // 识别结果详情抽屉（字段名、识别值、置信度）；重新识别内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
@@ -80,19 +91,22 @@ function search(): void {
   load();
 }
 
+const detail = reactive({ show: false, doc: null as IdpDoc | null });
+
 async function recognize(d: IdpDoc): Promise<void> {
   try {
     await procAiApi.idp.recognize(d.id);
-    toastOk('已重新识别');
+    toastOk('已重新识别，结果已更新');
     await load();
+    if (detail.show && detail.doc && detail.doc.id === d.id) {
+      detail.doc = await procAiApi.idp.get(d.id);
+    }
   } catch (e) {
     toastError(e);
   }
 }
 
 // ---------------- 详情抽屉 ----------------
-
-const detail = reactive({ show: false, doc: null as IdpDoc | null });
 
 async function openDetail(d: IdpDoc): Promise<void> {
   try {
@@ -151,7 +165,14 @@ const docColumns = [
     render: (d: IdpDoc) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(d) }, () => '详情'),
-        h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => recognize(d) }, () => '重新识别')
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => recognize(d) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '重新识别'),
+            default: () => `确认对文档「${d.fileName}」重新执行要素识别？`
+          }
+        )
       ])
   }
 ];

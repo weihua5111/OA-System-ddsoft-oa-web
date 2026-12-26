@@ -128,9 +128,8 @@ function toggleCollapse(id: string) {
           :height="NODE_H"
           rx="8"
           fill="#fff"
-          stroke="#e5e7eb"
           :stroke-width="n.status === 'DONE' ? 1 : 2"
-          :stroke="TASK_STATUS_COLOR[n.status]"
+          :stroke="(TASK_STATUS_COLOR as Record<string, string>)[n.status] ?? '#e5e7eb'"
         />
         <text x="10" y="20" font-size="12" font-weight="600">
           {{ n.title.length > 12 ? n.title.slice(0, 12) + '…' : n.title }}

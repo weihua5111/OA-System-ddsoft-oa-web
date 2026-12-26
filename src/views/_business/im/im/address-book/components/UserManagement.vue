@@ -6,7 +6,7 @@ import type { UploadFileInfo } from 'naive-ui';
  * 从 旧tr addressBook/userManagement.vue 迁移
  * 支持用户列表、分页、搜索、导入导出、新增编辑删除
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
 import {
@@ -32,7 +32,6 @@ import {
   NModal,
   NPagination,
   NPopconfirm,
-  NPopconfirm as NPopconfirmComponent,
   NSelect,
   NSpace,
   NSpin,
@@ -41,7 +40,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, FormRules, PaginationProps, UploadFile, UploadFileStatus } from 'naive-ui';
+import type { DataTableColumns, FormRules, PaginationProps } from 'naive-ui';
 import { resolveImStaticUrl } from '../../utils/media-url';
 import type { DeptTreeNode, Position, UserEditForm, UserInfo } from '../types';
 import * as addressBookApi from '../api';
@@ -227,8 +226,10 @@ function flattenDeptTree(nodes: DeptTreeNode[], level = 0): { label: string; val
 async function loadDeptTree() {
   leftPanelLoading.value = true;
   try {
-    const res = await addressBookApi.fetchLazyDeptChildren({ parentId: '' });
-    if (res?.children) {
+    const { data: res, error } = await addressBookApi.fetchLazyDeptChildren({
+      parentId: ''
+    });
+    if (!error && res?.children) {
       deptTreeData.value = res.children;
     }
   } catch (error) {
@@ -242,7 +243,10 @@ async function loadDeptTree() {
 /** 懒加载子部门 */
 async function loadDeptChildren(parentId: string): Promise<DeptTreeNode[]> {
   try {
-    const res = await addressBookApi.fetchLazyDeptChildren({ parentId });
+    const { data: res, error } = await addressBookApi.fetchLazyDeptChildren({
+      parentId
+    });
+    if (error) throw error;
     return res?.children || [];
   } catch (error) {
     console.error('加载子部门失败:', error);
@@ -254,12 +258,12 @@ async function loadDeptChildren(parentId: string): Promise<DeptTreeNode[]> {
 /** 加载选项数据 */
 async function loadOptions() {
   try {
-    const [positionRes, userTypeRes] = await Promise.all([
+    const [positionFlat, userTypeFlat] = await Promise.all([
       addressBookApi.fetchPositionList(),
       addressBookApi.fetchUserTypeList()
     ]);
-    positionOptions.value = positionRes || [];
-    userTypeOptions.value = userTypeRes || [];
+    positionOptions.value = positionFlat.data || [];
+    userTypeOptions.value = userTypeFlat.data || [];
   } catch (error) {
     console.error('加载选项失败:', error);
   }
@@ -272,9 +276,9 @@ async function loadUserList() {
     const params: {
       pageNo: number;
       pageSize: number;
-      loginName?: string | null;
-      name?: string | null;
-      officeId?: string | null;
+      loginName?: string;
+      name?: string;
+      officeId?: string;
     } = {
       pageNo: currentPage.value,
       pageSize: pageSize.value
@@ -290,10 +294,10 @@ async function loadUserList() {
       params.officeId = searchParams.officeId;
     }
 
-    const res = await addressBookApi.fetchUserPage(params);
-    if (res?.data) {
-      userListData.value = res.data;
-      userTotal.value = res.totalCount || 0;
+    const { data: page, error } = await addressBookApi.fetchUserPage(params);
+    if (!error && page?.data) {
+      userListData.value = page.data;
+      userTotal.value = page.totalCount || 0;
     } else {
       userListData.value = [];
       userTotal.value = 0;
@@ -353,8 +357,10 @@ function handleRowClick(row: UserInfo) {
 /** 编辑用户 */
 async function handleEdit(row: UserInfo) {
   try {
-    const res = await addressBookApi.fetchUserDetail({ id: row.id });
-    if (res) {
+    const { data: res, error } = await addressBookApi.fetchUserDetail({
+      id: row.id
+    });
+    if (!error && res) {
       editingUser.value = res;
       editMode.value = 'edit';
       editModalVisible.value = true;
@@ -545,7 +551,7 @@ async function handleSubmitUser() {
 }
 
 /** 头像上传成功 */
-function handleAvatarUpload({ file, event }: { file: UploadFile; event?: ProgressEvent }) {
+function handleAvatarUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
   const response = (event?.target as XMLHttpRequest)?.response;
   if (response) {
     try {
@@ -573,8 +579,9 @@ function handleDeleteAvatar() {
 /** 下载导入模板 */
 async function downloadTemplate() {
   try {
-    const res = await addressBookApi.fetchUserTemplate();
-    const blob = new Blob([res as Blob], { type: 'application/vnd.ms-excel' });
+    const { data: fileBlob, error } = await addressBookApi.fetchUserTemplate();
+    if (error || !fileBlob) throw error ?? new Error('模板下载失败');
+    const blob = new Blob([fileBlob], { type: 'application/vnd.ms-excel' });
     const fileName = '用户模板.xlsx';
     const href = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -591,9 +598,17 @@ async function downloadTemplate() {
 }
 
 /** 导入用户 */
-function handleImportExcel({ file }: { file: UploadFile }) {
-  if (file.status === 'done') {
-    const response = (file.response as { code?: string; message?: string }) || {};
+function handleImportExcel({ file }: { file: UploadFileInfo }) {
+  // naive-ui 2.45 上传成功状态为 'finished'（原 'done' 为无效枚举，成功分支不会执行）
+  if (file.status === 'finished') {
+    // 该版本 UploadFileInfo 类型未声明 response，运行时由 NUpload 挂载，做精确结构断言
+    const response =
+      ((file as UploadFileInfo & { response?: unknown }).response as
+        | {
+            code?: string;
+            message?: string;
+          }
+        | undefined) || {};
     if (response.code === '0') {
       message.success(response.message || '导入成功');
       loadUserList();
@@ -609,8 +624,9 @@ function handleImportExcel({ file }: { file: UploadFile }) {
 /** 导出用户 */
 async function handleExport() {
   try {
-    const res = await addressBookApi.fetchExportUsers();
-    const blob = new Blob([res as Blob], { type: 'application/vnd.ms-excel' });
+    const { data: fileBlob, error } = await addressBookApi.fetchExportUsers();
+    if (error || !fileBlob) throw error ?? new Error('导出失败');
+    const blob = new Blob([fileBlob], { type: 'application/vnd.ms-excel' });
     const fileName = '用户信息表.xlsx';
     const href = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -650,26 +666,15 @@ const columns: DataTableColumns<UserInfo> = [
     key: 'name',
     width: 180,
     render(row) {
-      return {
-        type: 'div',
-        props: { class: 'user-name-cell' },
-        children: [
-          {
-            type: NAvatar,
-            props: {
-              src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
-              size: 32,
-              round: true,
-              style: { flexShrink: 0 }
-            }
-          },
-          {
-            type: 'span',
-            props: { class: 'user-name-text' },
-            children: row.name || '-'
-          }
-        ]
-      };
+      return h('div', { class: 'user-name-cell' }, [
+        h(NAvatar, {
+          src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
+          size: 32,
+          round: true,
+          style: { flexShrink: 0 }
+        }),
+        h('span', { class: 'user-name-text' }, row.name || '-')
+      ]);
     }
   },
   {
@@ -696,43 +701,38 @@ const columns: DataTableColumns<UserInfo> = [
     fixed: 'right',
     align: 'center',
     render(row) {
-      return {
-        type: 'div',
-        props: { class: 'action-buttons' },
-        children: [
+      return h('div', { class: 'action-buttons' }, [
+        h(
+          NButton,
           {
-            type: NButton,
-            props: {
-              text: true,
-              type: 'primary',
-              size: 'small',
-              onClick: (e: Event) => {
-                e.stopPropagation();
-                handleEdit(row);
-              }
-            },
-            children: '编辑'
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: (e: Event) => {
+              e.stopPropagation();
+              handleEdit(row);
+            }
           },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => handleDelete(row) },
           {
-            type: NPopconfirmComponent,
-            props: {
-              onPositiveClick: () => handleDelete(row)
-            },
-            children: [
-              {
-                type: NButton,
-                props: {
+            trigger: () =>
+              h(
+                NButton,
+                {
                   text: true,
                   type: 'error',
                   size: 'small',
                   onClick: (e: Event) => e.stopPropagation()
                 },
-                children: '删除'
-              }
-            ]
+                { default: () => '删除' }
+              )
           }
-        ]
-      };
+        )
+      ]);
     }
   }
 ];
@@ -966,7 +966,12 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="用户类型" path="userType">
               <NSelect
                 v-model:value="formData.userType"
-                :options="userTypeOptions.map(t => ({ label: t.name, value: t.value }))"
+                :options="
+                  userTypeOptions.map(t => ({
+                    label: t.name,
+                    value: t.value
+                  }))
+                "
                 placeholder="请选择用户类型"
                 clearable
               />
@@ -1001,7 +1006,12 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="岗位级别" path="postLevel">
               <NSelect
                 v-model:value="formData.postLevel"
-                :options="positionLevelOptions.map(p => ({ label: p.name, value: p.value }))"
+                :options="
+                  positionLevelOptions.map(p => ({
+                    label: p.name,
+                    value: p.value
+                  }))
+                "
                 placeholder="请选择岗位级别"
                 clearable
               />
@@ -1050,7 +1060,12 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="政治面貌" path="political">
               <NSelect
                 v-model:value="formData.political"
-                :options="positionOptions.map(p => ({ label: p.name, value: p.value }))"
+                :options="
+                  positionOptions.map(p => ({
+                    label: p.name,
+                    value: p.value
+                  }))
+                "
                 placeholder="请选择政治面貌"
                 clearable
               />

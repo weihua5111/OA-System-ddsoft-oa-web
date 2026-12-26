@@ -4,7 +4,13 @@
  * 演示态编辑、变更申请、自评提交、报告出具实时改写本内存库，resetSodxDemo() 复位。
  */
 import { reactive } from 'vue';
+import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+
+/** 演示态写操作时间戳统一取真实当前时间（种子数据保持不变） */
+function nowText(): string {
+  return dayjs().format('YYYY-MM-DD HH:mm');
+}
 
 export type CatalogStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type RiskLevel = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -887,7 +893,7 @@ export function catalogUpdate(id: string, cmd: CatalogCmd): void {
   e.clauseRef = cmd.clauseRef;
   e.riskLevel = cmd.riskLevel;
   e.remark = cmd.remark;
-  e.updatedAt = '2026-12-25';
+  e.updatedAt = nowText();
 }
 
 export function catalogApplyChange(id: string, reason: string): void {
@@ -896,7 +902,32 @@ export function catalogApplyChange(id: string, reason: string): void {
   if (!reason.trim()) throw new Error('AUD-SODX-400 变更原因不能为空');
   e.status = 'DRAFT';
   e.remark = `${e.remark}；变更申请：${reason}`;
-  e.updatedAt = '2026-12-25';
+  e.updatedAt = nowText();
+}
+
+/** 清单版本信息（页面版本条与发布操作共用同一内存数据源） */
+export function catalogVersion(): { year: number; versionNo: string; status: CatalogStatus; updatedAt: string } {
+  return { ...sodxState.version };
+}
+
+/** 发布清单版本：草稿条目随版本生效，发布时间取真实当前时间并留痕 */
+export function catalogPublish(): { year: number; versionNo: string; status: CatalogStatus; updatedAt: string } {
+  const draftCount = sodxState.entries.filter(e => e.status === 'DRAFT').length;
+  sodxState.entries.forEach(e => {
+    if (e.status === 'DRAFT') e.status = 'PUBLISHED';
+  });
+  sodxState.version.status = 'PUBLISHED';
+  sodxState.version.updatedAt = nowText();
+  if (draftCount) {
+    sodxState.version.versionNo = bumpVersion(sodxState.version.versionNo);
+  }
+  return { ...sodxState.version };
+}
+
+function bumpVersion(v: string): string {
+  const m = /^V(\d+)\.(\d+)$/.exec(v);
+  if (!m) return v;
+  return `V${m[1]}.${Number(m[2]) + 1}`;
 }
 
 // ---------------- 自评 / 抽查 / 抄送 ----------------
@@ -910,7 +941,7 @@ export function selfEvalSubmit(id: string): void {
   if (!e) throw new Error('AUD-SODX-404 自评记录不存在');
   if (e.status !== 'DRAFT') throw new Error('AUD-SODX-409 仅未提交自评可提交');
   e.status = 'SUBMITTED';
-  e.updatedAt = '2026-12-25';
+  e.updatedAt = nowText();
 }
 
 export function selfEvalReport(id: string): void {
@@ -918,7 +949,7 @@ export function selfEvalReport(id: string): void {
   if (!e) throw new Error('AUD-SODX-404 自评记录不存在');
   if (e.status !== 'SUBMITTED') throw new Error('AUD-SODX-409 已提交自评方可出具报告');
   e.status = 'REPORTED';
-  e.updatedAt = '2026-12-25';
+  e.updatedAt = nowText();
 }
 
 export function sampleTaskList(): SampleTask[] {

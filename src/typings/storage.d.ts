@@ -65,5 +65,18 @@ declare namespace StorageType {
      * 用于避免页面加载 / beforeunload 期间对相同内容重复 PUT 触发后端"不允许重复提交"。
      */
     userSettingsLastSave: { sig: string; time: number };
+    /** IM 设备ID（E2EE 设备标识，首次生成后持久化） */
+    im_device_id: string;
+    /** IM E2EE 是否启用（旧版明文开关，默认关闭） */
+    im_e2ee_enabled: boolean;
+    /** @deprecated 旧版 E2EE 私钥 base64 落盘键，迁移到 IndexedDB 后仅用于清理 */
+    im_e2ee_private_key: string;
+    /** @deprecated 旧版 E2EE 公钥 base64 落盘键，迁移到 IndexedDB 后仅用于清理 */
+    im_e2ee_public_key: string;
+    /**
+     * 历史遗留的登录用户ID键（access token 迁出 localStorage 后已无写入方，
+     * 仅 im-encryption 旧路径只读兜底，故声明为可选）
+     */
+    user_id?: string;
   }
 }

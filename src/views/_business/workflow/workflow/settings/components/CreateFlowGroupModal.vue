@@ -19,8 +19,8 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { SelectOption, UploadFileInfo } from 'naive-ui';
-import { type FlowProcate, fetchSaveProcate } from '@/service/api/workflow';
+import type { FormRules, SelectOption, UploadFileInfo } from 'naive-ui';
+import { type FlowProcate, fetchSaveProcateV2 } from '@/service/api/workflow';
 import { getAuthorization } from '@/service/request/shared';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
@@ -73,7 +73,7 @@ const fileList = ref<UploadFileInfo[]>([]);
 const uploadUrl = '/api/flow/sys/file/webupload/upload';
 
 /** 表单验证规则 */
-const rules = {
+const rules: FormRules = {
   name: { required: true, message: '请输入分类名称', trigger: ['blur', 'input'] },
   sort: { required: true, message: '请输入排序号', type: 'number', trigger: ['blur', 'change'] }
 };
@@ -175,7 +175,12 @@ function handleUploadChange(options: { file: UploadFileInfo; fileList: UploadFil
   fileList.value = options.fileList;
 
   if (options.file.status === 'finished') {
-    const response = options.file.response as any;
+    interface UploadResponse {
+      code?: number;
+      msg?: string;
+      data?: string;
+    }
+    const response = (options.file as UploadFileInfo & { response?: UploadResponse }).response;
     if (response && response.code === 0) {
       formData.icon = response.data ? response.data.replace('/api', '') : '';
       message.success('图标上传成功');
@@ -221,7 +226,7 @@ async function handleSubmit() {
 
   submitting.value = true;
   try {
-    await fetchSaveProcate({
+    await fetchSaveProcateV2({
       id: formData.id || undefined,
       pid: formData.pid || undefined,
       name: formData.name,

@@ -324,7 +324,7 @@ async function handleSubmit() {
 }
 
 /** 日期选择 */
-function handleDateChange(value: number | null, index: number) {
+function handleDateChange(value: number | null) {
   if (value) {
     const date = new Date(value);
     form.value.startDate = `${date.toISOString().slice(0, 10)} 00:00:00`;

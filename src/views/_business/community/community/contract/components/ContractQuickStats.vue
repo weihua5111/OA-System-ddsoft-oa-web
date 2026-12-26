@@ -6,6 +6,16 @@
 import { computed } from 'vue';
 import type { ContractHomeStats } from '@/service/api/contract-types';
 
+// 20261226 p04：contract-types.ts 中 canyu/riskContract 被行内注释误吞（service 层问题，
+// 已在汇报中列出），视图侧以交叉类型补齐这两个统计字段，运行时数据形状不变。
+// daishou/yifu 为 service 类型中的必填字段，但本卡片只消费 6 个统计项，
+// 默认值工厂与部分后端响应可能不带这两个字段，视图侧将其放宽为可选。
+type QuickStats = Omit<ContractHomeStats, 'daishou' | 'yifu'> &
+  Partial<Pick<ContractHomeStats, 'daishou' | 'yifu'>> & {
+    canyu?: number;
+    riskContract?: number;
+  };
+
 const props = withDefaults(defineProps<Props>(), {
   stats: () => ({
     myCreate: 0,
@@ -20,7 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
 defineOptions({ name: 'ContractQuickStats' });
 
 interface Props {
-  stats: ContractHomeStats;
+  stats: QuickStats;
 }
 
 const statItems = computed(() => [

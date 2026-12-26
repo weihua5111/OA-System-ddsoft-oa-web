@@ -25,7 +25,7 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, DropdownOption } from 'naive-ui';
 import {
   AddOutline,
   AlertCircleOutline,
@@ -42,6 +42,7 @@ import {
   TrashOutline
 } from '@vicons/ionicons5';
 import {
+  type Priority,
   TASK_PRIORITY_MAP,
   TASK_STATUS_MAP,
   TASK_STATUS_OPTIONS,
@@ -89,7 +90,7 @@ const pagination = ref({
 // 搜索/筛选
 const searchKeyword = ref(props.keyword || '');
 const searchStatus = ref<TaskStatus | undefined>(props.status);
-const searchPriority = ref<number | undefined>();
+const searchPriority = ref<Priority | undefined>();
 
 // 监听 props 变化
 watch(
@@ -113,7 +114,7 @@ function getLeader(task: Task): Task['executor'] {
 
 // 获取状态信息
 function getStatusInfo(status: TaskStatus) {
-  return TASK_STATUS_MAP.value[status] || { label: $t('common.unknown'), type: 'default' as const };
+  return TASK_STATUS_MAP.value[status as keyof typeof TASK_STATUS_MAP.value] || { label: $t('common.unknown'), type: 'default' as const };
 }
 
 // 获取优先级信息
@@ -356,9 +357,14 @@ async function loadData() {
       pageNo: pagination.value.page,
       pageSize: pagination.value.pageSize
     };
-    const res = await fetchTaskList(params);
-    taskList.value = res.list;
-    pagination.value.itemCount = res.total;
+    const { data, error } = await fetchTaskList(params);
+    if (error || !data) {
+      taskList.value = [];
+      pagination.value.itemCount = 0;
+      return;
+    }
+    taskList.value = data.list;
+    pagination.value.itemCount = data.total;
   } catch (error) {
     message.error($t('oa.task.loadListFailed'));
   } finally {

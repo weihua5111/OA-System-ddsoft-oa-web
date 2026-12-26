@@ -6,6 +6,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -16,6 +17,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
@@ -141,7 +143,13 @@ const modal = reactive({
 });
 
 function openCreate(): void {
-  modal.form = { subject: '', level: 'BOARD', topic: '', decisionDate: '', basis: '' };
+  modal.form = {
+    subject: '',
+    level: 'BOARD',
+    topic: '',
+    decisionDate: dayjs().format('YYYY-MM-DD'),
+    basis: ''
+  };
   modal.show = true;
 }
 
@@ -254,7 +262,7 @@ const columns = [
     <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard :extra="rangeText">
+      <PanelCard title="" :extra="rangeText">
         <NDataTable
           class="dt"
           :columns="columns"
@@ -353,7 +361,7 @@ const columns = [
             <template #trigger>
               <NButton size="small" type="warning" :disabled="detail.item.execStatus === 'BLOCKED'">标记受阻</NButton>
             </template>
-            确认该事项执行受阻并登记原因？
+            确认将该事项标记为执行受阻？状态变更将记入执行跟踪。
           </NPopconfirm>
         </div>
       </NDrawerContent>
@@ -375,7 +383,15 @@ const columns = [
         </div>
         <div class="f-row">
           <label>决策日期</label>
-          <NInput v-model:value="modal.form.decisionDate" size="small" placeholder="2026-12-25" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.decisionDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="请选择决策日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>议题</label>

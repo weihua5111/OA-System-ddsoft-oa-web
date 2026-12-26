@@ -17,7 +17,7 @@ interface Props {
 
 const value = defineModel<CommonType.IdType[] | null>('value', { required: false });
 
-const attrs: SelectProps = useAttrs();
+const attrs = useAttrs() as SelectProps;
 
 const { loading: postLoading, startLoading: startPostLoading, endLoading: endPostLoading } = useLoading();
 
@@ -41,10 +41,11 @@ async function getPostOptions() {
   const { error, data } = await fetchGetPostSelect(props.deptId!);
 
   if (!error) {
+    // 后端 postName/postId 历史上可能为空，运行时原样透传；在赋值边界做精确断言
     postOptions.value = data.map(item => ({
       label: item.postName,
       value: item.postId
-    }));
+    })) as CommonType.Option<CommonType.IdType>[];
   }
   endPostLoading();
 }

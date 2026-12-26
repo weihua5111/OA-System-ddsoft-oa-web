@@ -194,7 +194,15 @@ watch(
         auditType: props.auditType,
         workflowId: props.workflowId,
         workflowName: props.workflowName,
-        freeAuditConfig: { ...props.freeAuditConfig }
+        freeAuditConfig: {
+          // props 类型为全可选，先用完整默认值补齐，再用传入配置覆盖
+          allowMultiAuditor: false,
+          maxAuditorCount: 1,
+          requireAllAgree: true,
+          auditTimeoutHours: 0,
+          timeoutAction: 'suspend' as const,
+          ...props.freeAuditConfig
+        }
       };
     }
   }

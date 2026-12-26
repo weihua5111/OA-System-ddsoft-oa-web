@@ -224,7 +224,7 @@ async function handleMeal(type: 'lunch' | 'dinner', have: boolean) {
       // 真实API调用
       const res = await submitMealOrder({ type, have });
 
-      if (res.code === 0 || res.code === '0') {
+      if (!res.error) {
         window.$message?.success(have ? '订餐成功' : '已取消订餐');
 
         // 重新加载数据
@@ -232,7 +232,9 @@ async function handleMeal(type: 'lunch' | 'dinner', have: boolean) {
 
         emit('orderSuccess', type);
       } else {
-        window.$message?.error(res.message || '操作失败，请重试');
+        const backendMsg = (res.error.response?.data as { msg?: string; message?: string } | undefined)?.msg
+          || (res.error.response?.data as { msg?: string; message?: string } | undefined)?.message;
+        window.$message?.error(backendMsg || '操作失败，请重试');
       }
     }
   } catch (error) {
@@ -280,7 +282,7 @@ async function loadMealConfig() {
       mealConfig.value = mockMealConfig();
     } else {
       const res = await fetchMealConfig();
-      if (res.code === 0 || res.code === '0') {
+      if (!res.error && res.data) {
         mealConfig.value = res.data;
       }
     }
@@ -300,7 +302,7 @@ async function loadTodayMealOrder() {
       mealOrder.value = mockMealOrder();
     } else {
       const res = await fetchTodayMealOrder();
-      if (res.code === 0 || res.code === '0') {
+      if (!res.error && res.data) {
         mealOrder.value = res.data;
       }
     }
@@ -320,7 +322,7 @@ async function loadMealStatistics() {
       mealStats.value = mockMealStatistics();
     } else {
       const res = await fetchMealStatistics();
-      if (res.code === 0 || res.code === '0') {
+      if (!res.error && res.data) {
         mealStats.value = res.data;
       }
     }

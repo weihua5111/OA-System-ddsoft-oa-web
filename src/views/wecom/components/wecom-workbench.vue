@@ -508,7 +508,8 @@ function toAppView(a: AdminApp): AppView {
 
 /** 图标是否为图片地址（http(s)://、站内绝对路径、data:image） */
 function isImgIcon(icon?: string): boolean {
-  return Boolean(icon) && /^(https?:\/\/|\/|data:image)/.test(icon);
+  if (!icon) return false;
+  return /^(https?:\/\/|\/|data:image)/.test(icon);
 }
 
 /** 20261118-chenweihua：点击应用与 wecom-apps 独立页同规则——统一走 utils/app-link 新窗口打开，未配链接给同款提示 */
@@ -1345,7 +1346,7 @@ function materialNextPage() {
               -->
               <div class="sh-hero-tabs-row">
                 <NTabs
-                  :ref="syncTabsBar"
+                  :ref="(inst: any) => syncTabsBar(inst)"
                   :value="activeNoticeTab"
                   type="line"
                   size="small"
@@ -1455,7 +1456,7 @@ function materialNextPage() {
             与原来自写 overflow-x:auto 的表现等价，不需要再加 show-scroll-button。
           -->
           <NTabs
-            :ref="syncTabsBar"
+            :ref="(inst: any) => syncTabsBar(inst)"
             :value="activeCategoryId"
             type="line"
             size="small"

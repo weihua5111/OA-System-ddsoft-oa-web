@@ -295,7 +295,9 @@ class ImCloudSyncService {
       request.onsuccess = event => {
         const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
         if (cursor) {
-          const msg = cursor.value as Message;
+          // 云同步游标中的消息可能带 sessionId 扩展字段（公共 Message 类型未声明），
+          // 用交叉类型在本文件内补充，不修改公共类型。
+          const msg = cursor.value as Message & { sessionId?: string };
           if (!sessionId || msg.sessionId === sessionId) {
             messages.push(msg);
           }
@@ -607,5 +609,5 @@ class ImCloudSyncService {
 // 导出单例
 export const imCloudSync = new ImCloudSyncService();
 
-// 导出类型
-export type { SyncMetadata, SessionSyncState, SyncMessageRecord, SyncResult };
+// SyncMetadata / SessionSyncState / SyncMessageRecord / SyncResult 已在声明处
+// 直接 export，此处重复 export type 会触发 TS2484 导出冲突，故不再重复导出。

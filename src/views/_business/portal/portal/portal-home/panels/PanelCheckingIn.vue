@@ -26,8 +26,26 @@ import {
   PhonePortraitOutline,
   TimeOutline
 } from '@vicons/ionicons5';
-import type { CheckInLocation, CheckInRecord } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/** 打卡地点视图模型（共享类型缺失，视图内补齐） */
+interface CheckInLocation {
+  locInfos?: string;
+  locAddress?: string;
+  locLng?: number | string;
+  locLat?: number | string;
+  [key: string]: any;
+}
+
+/** 今日打卡记录视图模型（共享类型缺失，视图内补齐） */
+interface CheckInRecord {
+  checkInFlag?: number;
+  checkOutFlag?: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  [key: string]: any;
+}
+
 // Props & Emits
 
 interface Props {
@@ -44,6 +62,18 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'checkInSuccess', record: CheckInRecord): void;
 }>();
+
+/** 旧版打卡接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+declare const fetchCheckInLocation: () => Promise<{ code?: number | string; data?: CheckInLocation | null }>;
+declare const fetchTodayCheckInRecord: () => Promise<{ code?: number | string; data?: CheckInRecord | null }>;
+declare const submitCheckIn: (params: {
+  device: number;
+  truthInfos: string;
+  truthAddress: string;
+  truthLng: number | string;
+  truthLat: number | string;
+  type: 1 | 2;
+}) => Promise<{ code?: number | string; data?: unknown }>;
 
 // 状态定义
 
@@ -177,7 +207,7 @@ async function loadLocationInfo() {
   try {
     const res = await fetchCheckInLocation();
     if (res.code === 0 || res.code === '0') {
-      locationInfo.value = res.data;
+      locationInfo.value = res.data ?? null;
     }
   } catch (error) {
     console.error('加载打卡地点失败:', error);
@@ -192,7 +222,7 @@ async function loadTodayCheckInRecord() {
   try {
     const res = await fetchTodayCheckInRecord();
     if (res.code === 0 || res.code === '0') {
-      checkInRecord.value = res.data;
+      checkInRecord.value = res.data ?? null;
 
       // 如果已打卡，更新显示时间为打卡时间
       if (res.data?.checkInTime) {
@@ -243,7 +273,7 @@ async function handleCheck(type: 1 | 2) {
         emit('checkInSuccess', checkInRecord.value);
       }
     } else {
-      window.$message?.error(res.message || '打卡失败，请重试');
+      window.$message?.error((res as { message?: string }).message || '打卡失败，请重试');
     }
   } catch (error) {
     console.error('打卡失败:', error);

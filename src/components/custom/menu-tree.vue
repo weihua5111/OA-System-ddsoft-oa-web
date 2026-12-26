@@ -19,16 +19,26 @@ interface Props {
   [key: string]: any;
 }
 
+/** 菜单树节点（treeselect 载荷组装后的树结构，兼容 id/label 与 menuId/menuName 两种字段） */
+type MenuTreeNode = {
+  id?: CommonType.IdType;
+  label?: string;
+  icon?: string;
+  status?: string;
+  visible?: string;
+  children?: MenuTreeNode[];
+};
+
 const { bool: expandAll } = useBoolean();
 const { bool: checkAll } = useBoolean();
 const expandedKeys = ref<CommonType.IdType[]>([0]);
 
 const menuTreeRef = ref<TreeSelectInst | null>(null);
-const checkedKeys = defineModel<CommonType.IdType[]>('checkedKeys', { required: false, default: [] });
-const options = defineModel<Api.System.MenuList>('options', { required: false, default: [] });
+const checkedKeys = defineModel<CommonType.IdType[]>('checkedKeys', { required: false, default: () => [] });
+const options = defineModel<MenuTreeNode[]>('options', { required: false, default: () => [] });
 const cascade = defineModel<boolean>('cascade', { required: false, default: true });
 const loading = defineModel<boolean>('loading', { required: false, default: false });
-const attrs: TreeSelectProps = useAttrs();
+const attrs = useAttrs() as TreeSelectProps;
 
 async function getMenuList() {
   loading.value = true;
@@ -41,7 +51,7 @@ async function getMenuList() {
       icon: 'material-symbols:home-outline-rounded',
       children: data
     }
-  ] as Api.System.MenuList;
+  ] as MenuTreeNode[];
   // 折叠到只显示根节点
   loading.value = false;
 }
@@ -97,7 +107,7 @@ function renderPrefix({ option }: { option: TreeOption }) {
   return <SvgIcon icon={icon} localIcon={localIcon} />;
 }
 
-function getAllMenuIds(menu: Api.System.MenuList) {
+function getAllMenuIds(menu: MenuTreeNode[]) {
   const menuIds: CommonType.IdType[] = [];
   menu.forEach(item => {
     menuIds.push(item.id!);
@@ -109,7 +119,7 @@ function getAllMenuIds(menu: Api.System.MenuList) {
 }
 
 /** 获取所有叶子节点的ID（没有子节点的节点） */
-function getLeafMenuIds(menu: Api.System.MenuList): CommonType.IdType[] {
+function getLeafMenuIds(menu: MenuTreeNode[]): CommonType.IdType[] {
   const leafIds: CommonType.IdType[] = [];
   menu.forEach(item => {
     if (!item.children || item.children.length === 0) {

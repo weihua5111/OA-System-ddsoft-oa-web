@@ -4,7 +4,7 @@
 // 未找到记录显示空态并提供返回工作台入口。数据出口：fraudCoreApi.ticket。
 import { defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
@@ -259,7 +259,12 @@ const interviewColumns = [
             </div>
           </div>
           <div class="d-foot">
-            <NButton size="small" type="primary" :loading="saving" @click="submitConclusion">提交结论</NButton>
+            <NPopconfirm @positive-click="submitConclusion">
+              <template #trigger>
+                <NButton size="small" type="primary" :loading="saving">提交结论</NButton>
+              </template>
+              确认提交调查结论并反馈举报人？提交后工单流转为「已反馈」，操作将写入流转时间轴。
+            </NPopconfirm>
           </div>
         </PanelCard>
       </template>

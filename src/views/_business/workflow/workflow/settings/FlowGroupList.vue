@@ -11,6 +11,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import { NButton, NCard, NDataTable, NEmpty, NInput, NPopconfirm, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
 import {
@@ -47,7 +48,7 @@ function transformTreeData(data: FlowProcate[]): TreeOption[] {
         key: String(item.id),
         label: item.name || '未命名',
         isLeaf: !hasChildren,
-        ...(hasChildren && { children: transformTreeData(item.children) })
+        ...(hasChildren && { children: transformTreeData(item.children ?? []) })
       };
     });
 }
@@ -129,7 +130,7 @@ const columns = computed<DataTableColumns<TableRow>>(() => [
     fixed: 'right',
     align: 'center',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       // 编辑
       buttons.push(h(NButton, { size: 'small', onClick: () => handleEdit(row) }, () => '编辑'));
@@ -211,7 +212,9 @@ async function loadData() {
     }
 
     const res = await fetchProcateList(params);
-    tableData.value = res.data?.list || [];
+    // 列表接口声明为 FlowCategory 结构（id 为 string|number），表格按 FlowProcate 行模型消费；
+    // 仅做类型断言，保留后端返回的原始字段（含 pid），不改变运行时数据
+    tableData.value = (res.data?.list ?? []) as unknown as FlowProcate[];
     total.value = res.data?.total || 0;
   } catch {
     message.error('加载分类列表失败');
@@ -223,8 +226,8 @@ async function loadData() {
 /**
  * 分类树选择
  */
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] != null ? String(keys[0]) : null;
   pagination.page = 1;
   loadData();
 }

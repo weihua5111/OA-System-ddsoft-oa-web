@@ -6,6 +6,7 @@
  * @author 2026-06-08
  */
 import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import type { VNode, VNodeChild } from 'vue';
 import {
   NButton,
   NDataTable,
@@ -20,8 +21,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { debounce } from 'lodash-es';
 import { fetchBackPrevStep, fetchDeleteInstTimingSubmit, fetchInstList } from '@/service/api/workflow';
-import { debounce } from '@/utils/debounce';
 import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
 import { $t } from '@/locales';
 import UserInfoCard from '@/components/UserInfoCard/index.vue';
@@ -99,6 +100,9 @@ const dialog = useDialog();
 
 // 2026-06-08 从tr迁移：委托选择器ref
 const entrustSelectorRef = ref<InstanceType<typeof EntrustSelector> | null>(null);
+// EntrustSelector 为 props 受控弹窗（未暴露 show），由父级维护显隐与上下文
+const entrustVisible = ref(false);
+const entrustCtx = reactive({ instId: '', taskId: '', stepId: '', busName: '' });
 // 2026-06-08 从tr迁移：转交选择器ref
 const transferSelectorRef = ref<InstanceType<typeof TransferSelector> | null>(null);
 // 2026-06-08 从tr迁移：当前操作的行数据
@@ -137,7 +141,7 @@ const pagination = reactive({
   pageSize: 20,
   showSizePicker: true,
   pageSizes: [10, 20, 30, 40],
-  prefix: ({ itemCount }: { itemCount: number }) => `共 ${itemCount} 条`,
+  prefix: ({ itemCount }: { itemCount?: number }) => h('span', `共 ${itemCount ?? 0} 条`),
   onChange: (page: number) => {
     qparams.pageNo = page;
     pagination.page = page;
@@ -183,7 +187,8 @@ function getActionColumn() {
       h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }, [
         h('span', {}, '操作'),
         h(FilterColumn, {
-          columns: columns.value,
+          // FilterColumn 仅消费 key/title 做列显隐；表格列定义结构更宽，这里做精确结构断言
+          columns: columns.value as unknown as { key: string; title?: string }[],
           hasActionColumn: true,
           onChange: handleColumnsChange
         })
@@ -192,7 +197,7 @@ function getActionColumn() {
     width: 320,
     fixed: 'right' as const,
     render: (row: ProcessRecord) => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       if (props.taskType === 1 && row.isru) {
         buttons.push(
@@ -208,15 +213,13 @@ function getActionColumn() {
         );
 
         if (row.timingSubmitValue) {
+          // NTooltip 的触发元素必须放在 trigger 插槽（旧代码把按钮作为第 4 个参数传入，h 仅接受 1-3 参，按钮实际丢失）
           buttons.push(
-            h(
-              NTooltip,
-              { trigger: 'hover' },
-              {
-                default: () => `提交时间: ${row.timingSubmitValue}`
-              },
-              h(NButton, { size: 'small', onClick: () => handleCancelTimingSubmit(row) }, () => '取消提交')
-            )
+            h(NTooltip, { trigger: 'hover' }, {
+              default: () => `提交时间: ${row.timingSubmitValue}`,
+              trigger: () =>
+                h(NButton, { size: 'small', onClick: () => handleCancelTimingSubmit(row) }, () => '取消提交')
+            })
           );
         } else {
           buttons.push(h(NButton, { size: 'small', onClick: () => handleTransfer(row) }, () => '加签'));
@@ -304,8 +307,8 @@ const defaultcolumns = computed<DataTableColumns<ProcessRecord>>(() => [
     key: 'urgency',
     width: 100,
     render: row => {
-      const color = row.urgency === '一般' ? 'blue' : 'red';
-      return h(NTag, { type: color, size: 'small' }, () => row.urgency || '一般');
+      const tagType = row.urgency === '一般' ? 'info' : 'error';
+      return h(NTag, { type: tagType, size: 'small' }, () => row.urgency || '一般');
     }
   },
   {
@@ -314,7 +317,7 @@ const defaultcolumns = computed<DataTableColumns<ProcessRecord>>(() => [
     width: 180,
     ellipsis: { tooltip: true },
     render: row => {
-      const children = [row.curstep || '-'];
+      const children: VNodeChild[] = [row.curstep || '-'];
       if (row.deleteStatus === '1') {
         children.push(h('br'), h('span', { style: { color: 'red' } }, '已删除'));
       }
@@ -408,7 +411,8 @@ async function loadData() {
     } as any);
 
     if (res && res.data) {
-      instList.value = res.data.list || [];
+      // 服务层 list 元素为 FlowTask，视图表格使用旧版 ProcessRecord 小写字段，边界处精确断言
+      instList.value = (res.data.list || []) as unknown as ProcessRecord[];
       total.value = res.data.total || 0;
       pagination.page = res.data.pageNum || qparams.pageNo;
       pagination.pageSize = res.data.pageSize || qparams.pageSize;
@@ -593,15 +597,19 @@ async function handleBackPrevStep(row: ProcessRecord) {
 // 2026-06-08 从tr迁移：加签功能（之前只弹提示框）
 function handleTransfer(row: ProcessRecord) {
   currentRow.value = row;
-  // 打开转交选择器
-  transferSelectorRef.value?.show(row.instId, row.taskid, row.stepid, row.name);
+  // 打开转交选择器（show 形参均为 string，旧字段可能缺失，兜底空串）
+  transferSelectorRef.value?.show(row.instId, row.taskid ?? '', row.stepid ?? '', row.name);
 }
 
 // 2026-06-08 从tr迁移：委托功能（之前只弹提示框）
 function handleEntrust(row: ProcessRecord) {
   currentRow.value = row;
-  // 打开委托选择器
-  entrustSelectorRef.value?.show(row.instId, row.taskid, row.stepid, row.name);
+  // EntrustSelector 仅支持 v-model:visible + 上下文 props，按其契约打开
+  entrustCtx.instId = row.instId;
+  entrustCtx.taskId = row.taskid ?? '';
+  entrustCtx.stepId = row.stepid ?? '';
+  entrustCtx.busName = row.name;
+  entrustVisible.value = true;
 }
 
 // 2026-06-08 从tr迁移：转交流程完成回调
@@ -725,7 +733,16 @@ onBeforeUnmount(() => {
     />
 
     <!-- 2026-06-08 从tr迁移：委托选择器组件 -->
-    <EntrustSelector ref="entrustSelectorRef" @ok="handleEntrustSuccess" @select-user="handleSelectUserForEntrust" />
+    <EntrustSelector
+      ref="entrustSelectorRef"
+      v-model:visible="entrustVisible"
+      :inst-id="entrustCtx.instId"
+      :task-id="entrustCtx.taskId"
+      :step-id="entrustCtx.stepId"
+      :bus-name="entrustCtx.busName"
+      @ok="handleEntrustSuccess"
+      @select-user="handleSelectUserForEntrust"
+    />
 
     <!-- 2026-06-08 从tr迁移：转交选择器组件 -->
     <TransferSelector

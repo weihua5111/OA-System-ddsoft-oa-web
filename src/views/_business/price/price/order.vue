@@ -31,9 +31,9 @@ import {
   useMessage
 } from 'naive-ui';
 import {
+  deleteOrder as apiDeleteOrder,
   payOrder as apiPayOrder,
   approveRefund,
-  deleteOrder,
   fetchOrderList,
   fetchPriceLog,
   refundOrder,
@@ -120,10 +120,13 @@ const loadData = async () => {
 
     const res = await fetchOrderList(params);
     if (res) {
-      tableData.value = res.data || [];
-      totalCount.value = res.totalCount || 0;
+      // data 为 { data; totalCount } 泛型联合，运行时 flat 解包后为数组；边界断言保持原赋值路径
+      tableData.value = (res.data || []) as unknown as OrderItem[];
+      // totalCount/allCount 历史从响应顶层读取（flat 信封下可能为 undefined，属存量缺陷，保持原访问路径）
+      const legacyPage = res as unknown as { totalCount?: number; allCount?: number };
+      totalCount.value = legacyPage.totalCount || 0;
       if (activeTab.value === '0') {
-        stats.pending = res.allCount || 0;
+        stats.pending = legacyPage.allCount || 0;
       }
     }
   } catch {
@@ -175,15 +178,19 @@ const mergeRowMethod = ({ rowIndex }: any) => {
   // 可按 orderId 分组合并逻辑（暂不实现）
 };
 
+/** 订单行历史字段（OrderItem 类型未声明但后端列表可能返回） */
+type OrderRowExtra = OrderItem & { specifications?: string; productId?: string | number };
+
 const handleEditNumber = async (row: OrderItem) => {
   try {
+    // 页面实际提交字段多于服务端声明的 updateOrderPrice 入参，按运行时载荷整体边界收敛
     await updateOrderPrice({
       orderId: row.orderId!,
       priceId: row.priceId!,
-      specifications: row.specifications || '',
+      specifications: (row as OrderRowExtra).specifications || '',
       number: row.number!,
       remark: row.remark || ''
-    });
+    } as unknown as Parameters<typeof updateOrderPrice>[0]);
     message.success('数量修改成功');
   } catch {
     message.error('修改失败');
@@ -195,7 +202,7 @@ const handleEditRemark = async (row: OrderItem) => {
     await updateOrderPrice({
       orderId: row.orderId!,
       remark: row.remark || ''
-    });
+    } as unknown as Parameters<typeof updateOrderPrice>[0]);
     message.success('备注修改成功');
   } catch {
     message.error('修改失败');
@@ -344,7 +351,7 @@ const deleteOrder = (row: OrderItem) => {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await deleteOrder(row.orderId!);
+        await apiDeleteOrder(row.orderId!);
         message.success('删除成功');
         loadData();
       } catch {
@@ -361,7 +368,10 @@ const goToGoods = (row: OrderItem) => {
 
 // 查看产品
 const viewProducts = (row: OrderItem) => {
-  router.push({ path: '/price/trading', query: { productId: row.productId, orderId: row.orderId } });
+  router.push({
+    path: '/price/trading',
+    query: { productId: (row as OrderRowExtra).productId, orderId: row.orderId }
+  });
 };
 
 // 打印

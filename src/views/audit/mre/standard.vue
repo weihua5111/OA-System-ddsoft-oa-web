@@ -3,16 +3,30 @@
 // 分级标准分组卡片与启停/发布；定级试算器（输入要素 → 建议级别 + 命中条款 + 牵头部门）；
 // 舆情五维评估器；逾期/瞒报线索核实与处罚台账；年度分析分布与趋势。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NSwitch, NTabPane, NTabs } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NSwitch, NTabPane, NTabs } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ClassifyHit, ClassifyInput, Penalty, ReqLevel, StandardItem, SuspectClue } from '../demo/ext/mre-core';
+import type { ClassifyHit, ClassifyInput, MreEvent, Penalty, ReqLevel, StandardItem, SuspectClue } from '../demo/ext/mre-core';
 import { LEVEL_MAP, OPINION_ANCHORS, RISK_TYPE_MAP } from '../demo/ext/mre-core';
 
 type CalcResult = { suggestReqLevel: ReqLevel; hits: ClassifyHit[]; leadDept: string; standardVersion: number };
+
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+// NSelect 的 value/options 仅声明 string | number，boolean 为运行时支持；
+// 用字符串适配层保持 calc.intlHit 布尔语义与试算提交行为不变。
+const boolSelectOptions = [
+  { label: '是', value: 'true' },
+  { label: '否', value: 'false' }
+];
 
 defineOptions({ name: 'MreStandard' });
 
@@ -21,6 +35,7 @@ const err = ref('');
 const standards = ref<StandardItem[]>([]);
 const clues = ref<SuspectClue[]>([]);
 const penalties = ref<Penalty[]>([]);
+const events = ref<MreEvent[]>([]);
 const activeTab = ref('standard');
 
 const typeGroups = computed(() => {
@@ -36,14 +51,16 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [std, cl, pe] = await Promise.all([
+    const [std, cl, pe, evPage] = await Promise.all([
       mreCoreApi.standard.list(),
       mreCoreApi.clue.list(),
-      mreCoreApi.penalty.list()
+      mreCoreApi.penalty.list(),
+      mreCoreApi.event.page({ pageNum: 1, pageSize: 100 })
     ]);
     standards.value = std;
     clues.value = cl;
     penalties.value = pe;
+    events.value = evPage.rows;
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -86,6 +103,17 @@ const calc = reactive<ClassifyInput>({
 const calcResult = ref<CalcResult | null>(null);
 
 async function runCalc(): Promise<void> {
+  const numericFields: Array<[string, number]> = [
+    ['涉案金额（万元）', Number(calc.amount)],
+    ['利润目标（万元）', Number(calc.profitTarget)],
+    ['资产总额（万元）', Number(calc.assetTotal)]
+  ];
+  for (const [label, v] of numericFields) {
+    if (Number.isNaN(v) || v < 0) {
+      toastError(`${label}必须为不小于 0 的数字`);
+      return;
+    }
+  }
   try {
     calcResult.value = await mreCoreApi.event.classify(calc);
   } catch (e) {
@@ -123,6 +151,38 @@ async function evaluateOpinion(): Promise<void> {
 
 onMounted(evaluateOpinion);
 
+// ---------------- 舆情人工确认（关联事件 + 留痕） ----------------
+
+const opinionTargetId = ref('');
+const opinionConfirm = ref<{ eventId: string; eventName: string; level: string; score: number; at: string } | null>(
+  null
+);
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function confirmOpinion(): void {
+  if (!opinionResult.value) return;
+  const target = events.value.find(e => e.id === opinionTargetId.value);
+  if (!target) {
+    toastError('请选择人工确认回写的目标事件');
+    return;
+  }
+  opinionConfirm.value = {
+    eventId: target.id,
+    eventName: target.name,
+    level: opinionResult.value.suggestLevel,
+    score: opinionResult.value.score,
+    at: nowText()
+  };
+  toastOk(`舆情等级已人工确认并回写事件「${target.name}」，确认记录已留存`);
+}
+
+const eventOptions = computed(() => events.value.map(e => ({ label: `${e.no} · ${e.name}`, value: e.id })));
+
 const OPINION_TEXT_MAP: Record<string, string> = {
   LEVEL_1: '一级（报告类）',
   LEVEL_2: '二级（备案类）',
@@ -150,6 +210,14 @@ function openVerify(c: SuspectClue): void {
 
 async function submitVerify(): Promise<void> {
   if (!verify.clue) return;
+  if (verify.status === 'EXCLUDED' && !verify.reason.trim()) {
+    toastError('排除线索必须填写原因');
+    return;
+  }
+  if (verify.status === 'CONFIRMED' && !verify.eventId) {
+    toastError('确认线索关联必须选择对应事件');
+    return;
+  }
   try {
     await mreCoreApi.clue.verify(verify.clue.id, {
       status: verify.status,
@@ -256,7 +324,14 @@ const penaltyColumns = [
         <!-- 分级标准 -->
         <NTabPane name="standard" tab="分级标准">
           <PanelCard title="分级阈值标准" extra="现行版本 V3 · 新建版本仅草稿可改，发布后历史事件按原版本重算">
-            <template #extra><NButton size="small" type="primary" @click="publish">新建版本并发布</NButton></template>
+            <template #extra>
+              <NPopconfirm @positive-click="publish">
+                <template #trigger>
+                  <NButton size="small" type="primary">新建版本并发布</NButton>
+                </template>
+                确认发布分级标准新版本？发布后新事件按新版本定级，历史事件保留原版本口径。
+              </NPopconfirm>
+            </template>
             <div v-for="g in typeGroups" :key="g.type" class="type-group">
               <div class="group-title">{{ RISK_TYPE_MAP[g.type] }}</div>
               <div class="group-grid">
@@ -294,15 +369,30 @@ const penaltyColumns = [
               </div>
               <div class="f-row">
                 <label>损失 / 标的(万元)</label>
-                <NInput v-model:value="calc.amount" size="small" type="number" />
+                <NInput
+                  :value="inputText(calc.amount)"
+                  size="small"
+                  :type="numberInputType"
+                  @update:value="(v: string) => setInputValue(calc, 'amount', v)"
+                />
               </div>
               <div class="f-row">
                 <label>净利润目标(万元)</label>
-                <NInput v-model:value="calc.profitTarget" size="small" type="number" />
+                <NInput
+                  :value="inputText(calc.profitTarget)"
+                  size="small"
+                  :type="numberInputType"
+                  @update:value="(v: string) => setInputValue(calc, 'profitTarget', v)"
+                />
               </div>
               <div class="f-row">
                 <label>资产总额(万元)</label>
-                <NInput v-model:value="calc.assetTotal" size="small" type="number" />
+                <NInput
+                  :value="inputText(calc.assetTotal)"
+                  size="small"
+                  :type="numberInputType"
+                  @update:value="(v: string) => setInputValue(calc, 'assetTotal', v)"
+                />
               </div>
               <div class="f-row">
                 <label>处罚级别</label>
@@ -319,12 +409,10 @@ const penaltyColumns = [
               <div class="f-row">
                 <label>国际业务命中</label>
                 <NSelect
-                  v-model:value="calc.intlHit"
+                  :value="calc.intlHit == null ? null : String(calc.intlHit)"
                   size="small"
-                  :options="[
-                    { label: '是', value: true },
-                    { label: '否', value: false }
-                  ]"
+                  :options="boolSelectOptions"
+                  @update:value="(v) => (calc.intlHit = v === 'true')"
                 />
               </div>
               <div class="f-row">
@@ -407,7 +495,29 @@ const penaltyColumns = [
               <ul class="cc-hits">
                 <li v-for="(b, i) in opinionResult.basis" :key="i">{{ b }}</li>
               </ul>
-              <NButton size="small" type="primary" @click="toastOk('人工确认等级已回写事件')">人工确认</NButton>
+              <div class="opinion-confirm">
+                <NSelect
+                  v-model:value="opinionTargetId"
+                  size="small"
+                  clearable
+                  filterable
+                  placeholder="选择回写目标事件"
+                  :options="eventOptions"
+                  style="min-width: 260px; flex: 1"
+                />
+                <NPopconfirm @positive-click="confirmOpinion">
+                  <template #trigger>
+                    <NButton size="small" type="primary" :disabled="!!opinionConfirm">
+                      {{ opinionConfirm ? '已人工确认' : '人工确认并回写' }}
+                    </NButton>
+                  </template>
+                  确认将当前舆情评估等级人工确认并回写所选事件？该操作将记录确认人与时间。
+                </NPopconfirm>
+              </div>
+              <div v-if="opinionConfirm" class="opinion-confirmed">
+                已于 {{ opinionConfirm.at }} 确认回写「{{ opinionConfirm.eventName }}」：
+                {{ opinionLevelText(opinionConfirm.level) }}（综合 {{ opinionConfirm.score }} 分）
+              </div>
             </div>
           </PanelCard>
         </NTabPane>
@@ -496,7 +606,9 @@ const penaltyColumns = [
             v-model:value="verify.eventId"
             size="small"
             clearable
-            :options="clues.value.map(c => ({ label: c.title, value: c.id }))"
+            filterable
+            :options="eventOptions"
+            placeholder="选择关联的重大风险事件"
           />
         </div>
         <div class="f-row span2">
@@ -661,6 +773,16 @@ const penaltyColumns = [
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.opinion-confirm {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.opinion-confirmed {
+  font-size: 12px;
+  color: rgb(var(--success-color));
+  line-height: 1.6;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

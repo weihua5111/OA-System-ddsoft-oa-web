@@ -3,7 +3,18 @@
 // 场景列表（部门 / 状态筛选 + 关键词 + 分页）；场景详情抽屉；新增场景弹窗；行内进入场景详情。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { mgApi } from '../api/mg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -210,16 +221,22 @@ const sceneColumns = [
           h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goDetail(r) }, () => '进入'),
           r.status !== 'PAUSED'
             ? h(
-                NButton,
-                { text: true, type: 'warning', size: 'tiny', onClick: () => toggleStatus(r, 'PAUSED') },
-                () => '停用'
+                NPopconfirm,
+                { onPositiveClick: () => toggleStatus(r, 'PAUSED') },
+                {
+                  trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '停用'),
+                  default: () => `确认停用场景「${r.name}」？停用后用户不可再发起调用。`
+                }
               )
             : null,
           r.status !== 'ACTIVE'
             ? h(
-                NButton,
-                { text: true, type: 'success', size: 'tiny', onClick: () => toggleStatus(r, 'ACTIVE') },
-                () => '启用'
+                NPopconfirm,
+                { onPositiveClick: () => toggleStatus(r, 'ACTIVE') },
+                {
+                  trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '启用'),
+                  default: () => `确认启用场景「${r.name}」？启用前评测指标须达到准入要求。`
+                }
               )
             : null
         ]

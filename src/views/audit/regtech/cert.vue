@@ -16,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -115,7 +116,7 @@ async function load(): Promise<void> {
         pageNum: query.pageNum,
         pageSize: query.pageSize
       }),
-      regCoreApi.cert.page({ pageNum: 1, pageSize: 100 })
+      regCoreApi.cert.page({ pageNum: 1, pageSize: 9999 })
     ]);
     rows.value = p.rows;
     total.value = p.total;
@@ -151,6 +152,58 @@ function reset(): void {
   load();
 }
 
+function isValidDate(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && dayjs(s, 'YYYY-MM-DD', true).isValid();
+}
+
+// ---------------- 导出台账 CSV ----------------
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await regCoreApi.cert.page({
+      status: query.status,
+      holder: query.holder,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无证照可导出');
+      return;
+    }
+    const header = ['证照名称', '编号', '持有主体', '发证机关', '证照类别', '签发日期', '有效期至', '状态', '备注'];
+    const lines = p.rows.map(c =>
+      [c.name, c.no, c.holder, c.issuer, c.category, c.issuedAt, c.validUntil, CERT_STATUS_MAP[c.status], c.remark]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `证照资质台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条证照记录`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as RegCert | null });
@@ -166,10 +219,14 @@ async function openDetail(item: RegCert): Promise<void> {
 
 // ---------------- 新增证照 ----------------
 
+function defaultValidUntil(): string {
+  return dayjs().add(365, 'day').format('YYYY-MM-DD');
+}
+
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { name: '', no: '', holder: '集团本部', issuer: '', category: '', validUntil: '2027-12-31', remark: '' }
+  form: { name: '', no: '', holder: '集团本部', issuer: '', category: '', validUntil: defaultValidUntil(), remark: '' }
 });
 
 function openCreate(): void {
@@ -179,7 +236,7 @@ function openCreate(): void {
     holder: '集团本部',
     issuer: '',
     category: '',
-    validUntil: '2027-12-31',
+    validUntil: defaultValidUntil(),
     remark: ''
   };
   createModal.show = true;
@@ -188,6 +245,26 @@ function openCreate(): void {
 async function submitCreate(): Promise<void> {
   if (!createModal.form.name.trim()) {
     toastError('请填写证照名称');
+    return;
+  }
+  if (!createModal.form.no.trim()) {
+    toastError('请填写证照编号');
+    return;
+  }
+  if (!createModal.form.issuer.trim()) {
+    toastError('请填写发证机关');
+    return;
+  }
+  if (!createModal.form.category.trim()) {
+    toastError('请填写证照类别');
+    return;
+  }
+  if (!isValidDate(createModal.form.validUntil.trim())) {
+    toastError('请填写正确的有效期（YYYY-MM-DD）');
+    return;
+  }
+  if (dayjs(createModal.form.validUntil).isBefore(dayjs().startOf('day'))) {
+    toastError('新登记证照的有效期不能早于今天');
     return;
   }
   createModal.saving = true;
@@ -221,6 +298,14 @@ function openRenew(item: RegCert): void {
 async function submitRenew(): Promise<void> {
   if (!renewModal.form.validUntil) {
     toastError('请填写新有效期');
+    return;
+  }
+  if (!isValidDate(renewModal.form.validUntil.trim())) {
+    toastError('请填写正确的有效期（YYYY-MM-DD）');
+    return;
+  }
+  if (dayjs(renewModal.form.validUntil).isBefore(dayjs().startOf('day'))) {
+    toastError('续期有效期不能早于今天');
     return;
   }
   renewModal.saving = true;
@@ -272,6 +357,7 @@ async function submitRenew(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增证照</NButton>
     </template>
 
@@ -386,7 +472,7 @@ async function submitRenew(): Promise<void> {
         </div>
         <div class="f-row">
           <label>有效期至</label>
-          <NInput v-model:value="createModal.form.validUntil" size="small" placeholder="2027-12-31" />
+          <NInput v-model:value="createModal.form.validUntil" size="small" placeholder="YYYY-MM-DD" />
         </div>
         <div class="f-row span2">
           <label>备注</label>
@@ -409,7 +495,7 @@ async function submitRenew(): Promise<void> {
             新有效期至
             <i>*</i>
           </label>
-          <NInput v-model:value="renewModal.form.validUntil" size="small" placeholder="2028-12-31" />
+          <NInput v-model:value="renewModal.form.validUntil" size="small" placeholder="YYYY-MM-DD，须晚于今天" />
         </div>
       </div>
       <template #footer>

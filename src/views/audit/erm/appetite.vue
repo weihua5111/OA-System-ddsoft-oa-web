@@ -3,7 +3,20 @@
 // 一级/二级风险类别偏好声明、风险容忍度、偏好指标与阈值、年度偏好审批状态；
 // 支持新增/编辑/提交审批/批准/发布；详情抽屉展示全字段与审批轨迹。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +24,30 @@ import type { AppetiteStatus, ErmAppetite } from '../demo/ext/erm';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
 defineOptions({ name: 'ErmAppetite' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const STATUS_MAP: Record<AppetiteStatus, string> = {
   DRAFT: '草稿',
@@ -113,6 +150,100 @@ function reset(): void {
   load();
 }
 
+/** 导出偏好声明台账 CSV（当前筛选全量） */
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await ermApi.appetite.page({
+      keyword: query.keyword.trim() || undefined,
+      level1Category: query.level1Category || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无偏好声明可导出');
+      return;
+    }
+    const header = [
+      '编号',
+      '年度',
+      '一级类别',
+      '二级类别',
+      '偏好指标',
+      '阈值方向',
+      '阈值',
+      '单位',
+      '状态',
+      '责任部门',
+      '责任人',
+      '审批人',
+      '更新时间'
+    ];
+    const lines = list.map(a =>
+      [
+        a.code,
+        a.year,
+        a.level1Category,
+        a.level2Category,
+        a.indicatorName,
+        a.thresholdOp === '<=' ? '不超过' : '不低于',
+        a.thresholdValue,
+        a.thresholdUnit,
+        STATUS_MAP[a.status],
+        a.ownerDept,
+        a.ownerName,
+        a.approver,
+        a.updatedAt
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `风险偏好声明台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 条偏好声明（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出单条偏好声明 Word（含审批轨迹） */
+function exportAppetiteWord(a: ErmAppetite): void {
+  const trail = (a.trail || [])
+    .map(
+      t =>
+        `<tr><td>${escapeHtml(t.at)}</td><td>${escapeHtml(t.action)}</td><td>${escapeHtml(t.operator)}</td><td>${escapeHtml(t.note || '')}</td></tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>风险偏好声明 ${escapeHtml(a.code)}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>风险偏好声明</h1>
+<table>
+<tr><th>编号</th><td>${escapeHtml(a.code)}</td><th>年度</th><td>${a.year}</td></tr>
+<tr><th>风险类别</th><td colspan="3">${escapeHtml(a.level1Category)} / ${escapeHtml(a.level2Category)}</td></tr>
+<tr><th>偏好指标</th><td>${escapeHtml(a.indicatorName)}</td><th>阈值</th><td>${escapeHtml(a.thresholdOp)} ${a.thresholdValue}${escapeHtml(a.thresholdUnit)}</td></tr>
+<tr><th>状态</th><td>${escapeHtml(STATUS_MAP[a.status])}</td><th>审批人</th><td>${escapeHtml(a.approver || '—')}</td></tr>
+<tr><th>责任部门 / 人</th><td colspan="3">${escapeHtml(a.ownerDept)} / ${escapeHtml(a.ownerName || '—')}</td></tr>
+<tr><th>偏好声明</th><td colspan="3">${escapeHtml(a.statement).replace(/\n/g, '<br/>')}</td></tr>
+<tr><th>容忍度说明</th><td colspan="3">${escapeHtml(a.toleranceDesc || '—').replace(/\n/g, '<br/>')}</td></tr>
+</table>
+<h2>审批轨迹</h2>
+<table><thead><tr><th>时间</th><th>动作</th><th>操作人</th><th>备注</th></tr></thead><tbody>${trail || '<tr><td colspan="4">暂无轨迹</td></tr>'}</tbody></table>
+<p style="margin-top:24px;">审批人（签字）：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `风险偏好声明-${a.code}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('偏好声明 Word 已开始下载');
+}
+
 const columns = [
   { title: '编号', key: 'code', width: 110, render: (r: ErmAppetite) => h('span', { class: 'mono' }, r.code) },
   {
@@ -154,28 +285,42 @@ const columns = [
       if (r.status === 'DRAFT') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'info', size: 'tiny', onClick: () => runAction(r, 'submit') },
-            () => '提交审批'
+            NPopconfirm,
+            { onPositiveClick: () => runAction(r, 'submit') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '提交审批'),
+              default: () => `确认提交「${r.code}」偏好声明进入审批？`
+            }
           )
         );
       }
       if (r.status === 'SUBMITTED') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => runAction(r, 'approve') },
-            () => '批准'
+            NPopconfirm,
+            { onPositiveClick: () => runAction(r, 'approve') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '批准'),
+              default: () => `确认批准「${r.code}」风险偏好声明？批准后可发布生效。`
+            }
           )
         );
       }
       if (r.status === 'APPROVED') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => runAction(r, 'publish') },
-            () => '发布'
+            NPopconfirm,
+            { onPositiveClick: () => runAction(r, 'publish') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '发布'),
+              default: () => `确认发布「${r.code}」？发布后作为年度风险偏好基准执行。`
+            }
           )
+        );
+      }
+      if (r.status === 'PUBLISHED') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => exportAppetiteWord(r) }, () => '导出')
         );
       }
       return h('div', { class: 'ops' }, btns);
@@ -256,6 +401,18 @@ async function submit(): Promise<void> {
   }
   if (!f.indicatorName.trim()) {
     toastError('请填写偏好指标名称');
+    return;
+  }
+  if (f.thresholdValue === null || f.thresholdValue === undefined || Number(f.thresholdValue) <= 0) {
+    toastError('阈值数值须为正数');
+    return;
+  }
+  if (!f.thresholdUnit.trim()) {
+    toastError('请填写阈值单位（如 % / 次 / 亿元）');
+    return;
+  }
+  if (!f.ownerDept.trim() || !f.ownerName.trim()) {
+    toastError('请填写责任部门与责任人');
     return;
   }
   modal.saving = true;
@@ -340,6 +497,7 @@ async function openDetail(item: ErmAppetite): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">偏好台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增偏好声明</NButton>
     </template>
 
@@ -428,7 +586,13 @@ async function openDetail(item: ErmAppetite): Promise<void> {
           </div>
           <div class="f-row">
             <label>阈值数值</label>
-            <NInput v-model:value="modal.form.thresholdValue" type="number" size="small" />
+            <NInputNumber
+              v-model:value="modal.form.thresholdValue"
+              :min="0"
+              :step="1"
+              size="small"
+              class="full-input"
+            />
           </div>
           <div class="f-row">
             <label>单位</label>
@@ -516,6 +680,30 @@ async function openDetail(item: ErmAppetite): Promise<void> {
           <label>更新时间</label>
           <p>{{ detail.item.updatedAt }}</p>
         </div>
+
+        <div class="d-block">
+          <label>审批轨迹</label>
+          <ul v-if="detail.item.trail && detail.item.trail.length" class="trail-list">
+            <li v-for="(t, i) in detail.item.trail" :key="i" class="trail-item">
+              <div class="trail-head">
+                <span class="trail-action">{{ t.action }}</span>
+                <span class="mono">{{ t.at }}</span>
+              </div>
+              <div class="trail-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无审批轨迹" size="small" />
+        </div>
+
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportAppetiteWord(detail.item)">导出声明（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -691,5 +879,36 @@ async function openDetail(item: ErmAppetite): Promise<void> {
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.full-input {
+  width: 100%;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trail-item {
+  padding: 8px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.trail-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-action {
+  font-weight: 600;
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 </style>

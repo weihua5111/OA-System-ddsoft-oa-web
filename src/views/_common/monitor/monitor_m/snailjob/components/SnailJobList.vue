@@ -11,7 +11,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
+import type { DataTableColumns, TagProps } from 'naive-ui';
 import {
   type SnailJob,
   type SnailJobQuery,
@@ -61,7 +61,7 @@ const searchParams = ref<SnailJobQuery>({
   taskType: undefined
 });
 
-const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchSnailJobList(searchParams.value),
     transform: response => defaultTransform(response),
@@ -76,10 +76,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 48
       },
       {
-        type: 'index',
+        key: 'index',
         title: $t('common.index'),
         align: 'center',
-        width: 64
+        width: 64,
+        render: (_row: SnailJob, index: number) => index + 1
       },
       {
         title: '任务名称',
@@ -129,7 +130,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 90,
         render: (row: SnailJob) => {
           const config = SNAIL_JOB_STATUS_MAP[row.status as string] || { label: row.status, type: 'default' };
-          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
+          return h(NTag, { type: config.type as TagProps['type'], size: 'small' }, () => config.label);
         }
       },
       {
@@ -220,6 +221,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
       }
     ]
   });
+
+// useNaivePaginatedTable 不返回 checkedRowKeys，选择态由页面自持并通过 v-model 绑定表格
+const checkedRowKeys = ref<Array<string | number>>([]);
 
 const formDrawerVisible = ref(false);
 const formJobId = ref<number | null>(null);
@@ -405,7 +409,7 @@ function handleExport() {
         :loading="loading"
         :pagination="mobilePagination"
         :remote="true"
-        :row-key="(row: SnailJob) => row.jobId"
+        :row-key="(row: SnailJob) => row.jobId ?? 0"
         :scroll-x="scrollX"
         class="sm:h-full"
       />

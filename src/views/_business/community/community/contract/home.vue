@@ -22,13 +22,52 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  type CommunityContract,
-  fetchContractExpiringList,
-  fetchContractHomeStats,
-  fetchContractOverdueList
-} from '@/service/api/community';
+import { request } from '@/service/request';
+import type { ContractListItem } from '@/service/api/contract-types';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层尚未导出合同首页统计/即将到期/逾期列表接口（见分区汇报），
+// 按 /oa/contract 既有约定在视图内补精确类型化适配，保持页面数据流程不变。
+type HomeContract = ContractListItem;
+
+interface ContractHomeStatsResp {
+  totalAmount?: number;
+  receivedAmount?: number;
+  pendingAmount?: number;
+  overdueAmount?: number;
+  normalCount?: number;
+  expiringCount?: number;
+  overdueCount?: number;
+}
+
+async function fetchContractHomeStats(): Promise<ContractHomeStatsResp> {
+  const { data, error } = await request<ContractHomeStatsResp>({
+    url: '/oa/contract/home/stats',
+    method: 'get'
+  });
+  if (error || !data) throw error ?? new Error('合同统计加载失败');
+  return data;
+}
+
+async function fetchContractExpiringList(params: { days?: number; pageSize?: number }) {
+  const { data, error } = await request<{ list: HomeContract[] }>({
+    url: '/oa/contract/expiring/list',
+    method: 'get',
+    params
+  });
+  if (error || !data) throw error ?? new Error('即将到期列表加载失败');
+  return data;
+}
+
+async function fetchContractOverdueList(params: { pageSize?: number }) {
+  const { data, error } = await request<{ list: HomeContract[] }>({
+    url: '/oa/contract/overdue/list',
+    method: 'get',
+    params
+  });
+  if (error || !data) throw error ?? new Error('逾期列表加载失败');
+  return data;
+}
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -52,11 +91,11 @@ const statsData = reactive({
 });
 
 // 即将到期列表
-const expiringList = ref<CommunityContract[]>([]);
+const expiringList = ref<HomeContract[]>([]);
 const expiringLoading = ref(false);
 
 // 已逾期列表
-const overdueList = ref<CommunityContract[]>([]);
+const overdueList = ref<HomeContract[]>([]);
 const overdueLoading = ref(false);
 
 // 计算进度
@@ -66,7 +105,7 @@ const overdueProgress = computed(() => {
 });
 
 // 列定义
-const expiringColumns: DataTableColumns<CommunityContract> = [
+const expiringColumns: DataTableColumns<HomeContract> = [
   { title: '合同名称', key: 'name', ellipsis: { tooltip: true } },
   { title: '到期日期', key: 'endDate', width: 120, render: row => row.endDate?.substring(0, 10) || '-' },
   {
@@ -83,7 +122,7 @@ const expiringColumns: DataTableColumns<CommunityContract> = [
   { title: '金额', key: 'amount', width: 120, render: row => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
 ];
 
-const overdueColumns: DataTableColumns<CommunityContract> = [
+const overdueColumns: DataTableColumns<HomeContract> = [
   { title: '合同名称', key: 'name', ellipsis: { tooltip: true } },
   { title: '到期日期', key: 'endDate', width: 120, render: row => row.endDate?.substring(0, 10) || '-' },
   {
@@ -99,7 +138,7 @@ const overdueColumns: DataTableColumns<CommunityContract> = [
 ];
 
 // 计算剩余天数
-function calculateDaysLeft(endDate: string): number {
+function calculateDaysLeft(endDate?: string | null): number {
   if (!endDate) return 999;
   const end = new Date(endDate);
   const today = new Date();
@@ -123,7 +162,7 @@ async function loadExpiringList() {
   expiringLoading.value = true;
   try {
     const res = await fetchContractExpiringList({ days: 30, pageSize: 5 });
-    expiringList.value = res.list || [];
+    expiringList.value = res.list ?? [];
   } catch (e) {
     message.error('加载即将到期列表失败');
   } finally {
@@ -136,7 +175,7 @@ async function loadOverdueList() {
   overdueLoading.value = true;
   try {
     const res = await fetchContractOverdueList({ pageSize: 5 });
-    overdueList.value = res.list || [];
+    overdueList.value = res.list ?? [];
   } catch (e) {
     message.error('加载已逾期列表失败');
   } finally {

@@ -11,6 +11,7 @@ import {
   NInput,
   NInputNumber,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTag
@@ -33,7 +34,7 @@ const rows = ref<ComplianceAssess[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, high: 0, assessing: 0, done: 0 });
 
-const query = reactive<AssessQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<AssessQuery & { keyword: string; pageNum: number; pageSize: number }>({
   status: undefined,
   level: undefined,
   year: '2026',
@@ -304,10 +305,28 @@ const columns = [
         );
       }
       if (r.status === 'ASSESSING' || r.status === 'REVIEWED') {
-        ops.push(h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => review(r) }, () => '复核通过'));
+        ops.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => review(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '复核通过'),
+              default: () => `确认复核通过评估「${r.code}」？通过后进入待完成状态。`
+            }
+          )
+        );
       }
       if (r.status === 'REVIEWED') {
-        ops.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => complete(r) }, () => '完成'));
+        ops.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => complete(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '完成'),
+              default: () => `确认完成评估「${r.code}」并归档评估结论？`
+            }
+          )
+        );
       }
       return h('div', { class: 'ops' }, ops);
     }
@@ -375,6 +394,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div class="layout">
         <PanelCard title="评估清单">
@@ -544,6 +564,13 @@ const columns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

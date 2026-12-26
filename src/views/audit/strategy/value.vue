@@ -1,9 +1,21 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W19-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W19-04 价值审计。
 // 价值创造指标（EVA / 经济增加值 / 降本增效 / 管理提升项）与价值贡献明细表（类型 / 认定状态筛选 + 分页）；
 // 价值贡献排行榜（纯 CSS 条）、记录详情抽屉、价值认定内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +23,30 @@ import type { ValueItem, ValueStatus, ValueType } from '../demo/ext/strat-core';
 import { VALUE_STATUS_MAP, VALUE_TYPE_MAP, VALUE_TYPE_OPTIONS } from '../demo/ext/strat-core';
 
 defineOptions({ name: 'AuditStrategyValue' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function todayStr(): string {
+  return nowText().slice(0, 10);
+}
+
+// 演示态认定轨迹（模块级响应式，会话内保留）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+function ensureTrail(id: string, seed: TrailEntry[]): TrailEntry[] {
+  if (!trailMap[id]) trailMap[id] = seed;
+  return trailMap[id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  const list = trailMap[id];
+  list.unshift({ at: nowText(), action, operator: '审计专员（演示）', note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -101,7 +137,23 @@ function reset(): void {
 
 const detail = reactive({ show: false, item: null as ValueItem | null });
 
+function initialRecognizeAction(status: ValueStatus): string {
+  if (status === 'CONFIRMED') return '认定通过（演示初始状态）';
+  if (status === 'REJECTED') return '认定驳回（演示初始状态）';
+  return '认定状态更新（演示初始状态）';
+}
+
 function openDetail(item: ValueItem): void {
+  ensureTrail(item.id, [
+    {
+      at: item.year ? `${item.year}-12-31` : todayStr(),
+      action: '价值贡献登记',
+      operator: item.ownerName || '审计组'
+    },
+    ...(item.status !== 'PENDING' && item.recognizedAt
+      ? [{ at: item.recognizedAt, action: initialRecognizeAction(item.status), operator: '审计组' }]
+      : [])
+  ]);
   detail.item = item;
   detail.show = true;
 }
@@ -112,13 +164,25 @@ const RECOGNIZE_TEXT: Record<ValueStatus, string> = {
   PENDING: '已恢复待认定'
 };
 
+const RECOGNIZE_ACTION: Record<ValueStatus, string> = {
+  CONFIRMED: '认定通过',
+  REJECTED: '认定驳回',
+  PENDING: '恢复待认定'
+};
+
 async function recognize(status: ValueStatus): Promise<void> {
   if (!detail.item) return;
+  const target = detail.item;
   try {
-    await stratCoreApi.value.recognize(detail.item.id, status);
-    toastOk(RECOGNIZE_TEXT[status]);
+    await stratCoreApi.value.recognize(target.id, status);
+    pushTrail(
+      target.id,
+      RECOGNIZE_ACTION[status],
+      `认定状态：${VALUE_STATUS_MAP[target.status]} → ${VALUE_STATUS_MAP[status]}`
+    );
+    toastOk(`${RECOGNIZE_TEXT[status]}，轨迹已记录`);
     await load();
-    if (detail.item) detail.item = { ...detail.item, status };
+    if (detail.item) detail.item = { ...detail.item, status, recognizedAt: status === 'PENDING' ? null : todayStr() };
   } catch (e) {
     toastError(e);
   }
@@ -335,21 +399,44 @@ const valueColumns = [
           <label>认定说明</label>
           <p>{{ detail.item.note || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>认定轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无认定轨迹" size="small" />
+        </div>
         <div class="m-foot">
-          <NButton
-            v-if="detail.item.status !== 'CONFIRMED'"
-            size="small"
-            type="primary"
-            @click="recognize('CONFIRMED')"
-          >
-            认定通过
-          </NButton>
-          <NButton v-if="detail.item.status !== 'REJECTED'" size="small" type="error" @click="recognize('REJECTED')">
-            未通过
-          </NButton>
-          <NButton v-if="detail.item.status !== 'PENDING'" size="small" @click="recognize('PENDING')">
-            恢复待认定
-          </NButton>
+          <NPopconfirm v-if="detail.item.status !== 'CONFIRMED'" @positive-click="recognize('CONFIRMED')">
+            <template #trigger>
+              <NButton size="small" type="primary">认定通过</NButton>
+            </template>
+            确认认定「{{ detail.item.projectName }}」价值贡献通过？操作将记录认定轨迹。
+          </NPopconfirm>
+          <NPopconfirm v-if="detail.item.status !== 'REJECTED'" @positive-click="recognize('REJECTED')">
+            <template #trigger>
+              <NButton size="small" type="error">未通过</NButton>
+            </template>
+            确认驳回该价值贡献认定？驳回后可恢复待认定。
+          </NPopconfirm>
+          <NPopconfirm v-if="detail.item.status !== 'PENDING'" @positive-click="recognize('PENDING')">
+            <template #trigger>
+              <NButton size="small">恢复待认定</NButton>
+            </template>
+            确认将该记录恢复为待认定状态？
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -622,6 +709,51 @@ const valueColumns = [
   justify-content: flex-end;
   gap: 12px;
   margin-top: 12px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .layout {

@@ -20,11 +20,12 @@ interface VoteItemForm {
   itemContent: string;
 }
 
+// 20261226 p04：NDatePicker v-model:value 为时间戳 number | null
 const formData = reactive({
   title: '',
   explainText: '',
-  startTime: null as Date | null,
-  endTime: null as Date | null,
+  startTime: null as number | null,
+  endTime: null as number | null,
   authAllUser: '1',
   everydayMaxNum: 1,
   backgroundPhoto: '',
@@ -65,11 +66,11 @@ async function handleSubmit() {
 
   submitting.value = true;
   try {
-    const id = await fetchVoteCreate({
+    const created = await fetchVoteCreate({
       title: formData.title,
       explainText: formData.explainText,
-      startTime: formData.startTime?.toISOString(),
-      endTime: formData.endTime?.toISOString(),
+      startTime: formData.startTime ? new Date(formData.startTime).toISOString() : undefined,
+      endTime: formData.endTime ? new Date(formData.endTime).toISOString() : undefined,
       authAllUser: formData.authAllUser,
       everydayMaxNum: formData.everydayMaxNum,
       backgroundPhoto: formData.backgroundPhoto,
@@ -79,6 +80,16 @@ async function handleSubmit() {
         sort: index + 1
       }))
     });
+    // vote service mock 分支返回裸 id，就绪分支返回 flat 响应，统一解包
+    const id =
+      typeof created === 'string'
+        ? created
+        : created && typeof created === 'object' && 'error' in created
+          ? (() => {
+              if (created.error) throw created.error;
+              return created.data ?? '';
+            })()
+          : '';
     window.$message.success('投票创建成功');
     router.push(`/community/vote/detail/${id}`);
   } catch {

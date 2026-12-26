@@ -3,7 +3,19 @@
 // 机器人列表（编号 / 名称 / 业务 / 频率 / 最近运行 / 成功率 / 状态）；状态与业务筛选 + 分页；
 // 运行一次、新建机器人弹窗；运行日志抽屉（阶段 / 状态 / 消息）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
@@ -80,19 +92,24 @@ function search(): void {
   load();
 }
 
+const detail = reactive({ show: false, bot: null as RpaBot | null, logs: [] as RpaLog[] });
+
 async function runOne(bot: RpaBot): Promise<void> {
   try {
     await procCoreApi.rpa.run(bot.id);
     toastOk('机器人已手动触发，执行完成');
     await load();
+    if (detail.show && detail.bot && detail.bot.id === bot.id) {
+      const full = await procCoreApi.rpa.get(bot.id);
+      detail.bot = full;
+      detail.logs = full.logs;
+    }
   } catch (e) {
     toastError(e);
   }
 }
 
 // ---------------- 日志抽屉 ----------------
-
-const detail = reactive({ show: false, bot: null as RpaBot | null, logs: [] as RpaLog[] });
 
 async function openLogs(bot: RpaBot): Promise<void> {
   try {
@@ -125,6 +142,14 @@ async function submitCreate(): Promise<void> {
   }
   if (!modal.form.business) {
     toastError('请选择所属业务');
+    return;
+  }
+  if (!modal.form.frequency.trim()) {
+    toastError('请填写运行频率');
+    return;
+  }
+  if (!modal.form.owner.trim()) {
+    toastError('请填写责任人');
     return;
   }
   modal.saving = true;
@@ -180,15 +205,22 @@ const botColumns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openLogs(b) }, () => '运行日志'),
         h(
-          NButton,
+          NPopconfirm,
+          { onPositiveClick: () => runOne(b) },
           {
-            text: true,
-            type: 'success',
-            size: 'tiny',
-            disabled: b.status === 'ERROR',
-            onClick: () => runOne(b)
-          },
-          () => '运行一次'
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: 'success',
+                  size: 'tiny',
+                  disabled: b.status === 'ERROR'
+                },
+                () => '运行一次'
+              ),
+            default: () => `确认立即手动运行机器人「${b.name}」？`
+          }
         )
       ])
   }
@@ -349,11 +381,17 @@ const botColumns = [
           <NSelect v-model:value="modal.form.business" size="small" :options="businessOptions" placeholder="选择业务" />
         </div>
         <div class="f-row">
-          <label>运行频率</label>
+          <label>
+            运行频率
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.frequency" size="small" placeholder="如：每日 08:30" />
         </div>
         <div class="f-row">
-          <label>责任人</label>
+          <label>
+            责任人
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.owner" size="small" placeholder="责任人姓名" />
         </div>
         <div class="f-row">

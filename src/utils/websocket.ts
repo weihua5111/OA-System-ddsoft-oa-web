@@ -1,4 +1,4 @@
-import { useWebSocket } from '@vueuse/core';
+import { type UseWebSocketOptions, useWebSocket } from '@vueuse/core';
 import { router } from '@/router';
 // 20261017-chenweihua：通知点击后的「标已读」原来是裸 fetch（无 /dev-api 前缀、无鉴权头），
 // 必然 404/401。改走统一请求层：request 客户端 + 通知中心已有的 markMessageAsRead API。
@@ -13,6 +13,13 @@ import { genUUID } from '@/utils/uuid';
 import { resolveSafeUrl, safeOpenUrl } from '@/utils/safeUrl';
 
 const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
+
+/**
+ * naive-ui 当前版本 NotificationOptions 类型未声明 onClick（运行时仍可能透传/忽略），
+ * 历史代码在 create 选项中传入 onClick；用 create 形参类型做断言以保留原对象，
+ * 不删除回调、不改变运行时传入内容。
+ */
+type NotificationCreateOptions = Parameters<NonNullable<typeof window.$notification>['create']>[0];
 
 function socketLog(...args: any[]) {}
 
@@ -120,10 +127,13 @@ export const initWebSocket = (url: string) => {
       heartbeat: {
         message: JSON.stringify({ type: 'ping' }),
         // 20250515-陈伟华-优化：心跳间隔改为 30 秒（与后端主动 Ping 配合）
+        // 注意：@vueuse/core 15 的 heartbeat 类型已移除 interval（运行时改由 scheduler
+        // 驱动，默认 1s）。此处保留原字段并做精确断言，避免类型修复改变当前实际运行行为；
+        // 若要恢复 30s 间隔，应改用 scheduler: (cb) => useIntervalFn(cb, 30000)。
         interval: 30000,
         // 20250515-陈伟华-优化：心跳超时改为 10 秒（更宽容，减少误判）
         pongTimeout: 10000
-      },
+      } as NonNullable<UseWebSocketOptions['heartbeat']>,
       onConnected() {
         reconnectAttempts = 0;
         clearReconnectTimer();
@@ -325,7 +335,7 @@ export const initWebSocket = (url: string) => {
             onClose: () => {
               markRead();
             }
-          });
+          } as NotificationCreateOptions);
           return;
         }
 
@@ -383,7 +393,7 @@ export const initWebSocket = (url: string) => {
                 markNoticeRead();
                 openNoticeUrl();
               }
-            });
+            } as NotificationCreateOptions);
           }
           return;
         }

@@ -20,7 +20,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import { fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
+import { fetchGetModelSteps as apiFetchGetModelSteps, fetchGetStepSetting as apiFetchGetStepSetting } from '@/service/api/workflow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 import { getAuthorization } from '@/service/request/shared';
 // 20261126-chenweihua：拦截可执行文件
@@ -54,6 +54,8 @@ interface Props {
   publicAttStepList?: any[];
   stepList?: any[];
   allFlowNodeData?: any;
+  /** 父级表单管理面板按步骤缓存的表单配置（运行时可能传入，用于兜底取表单列表） */
+  formManagementConfigs?: Record<string, any>;
   formId?: string;
   flowId?: string;
   /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
@@ -1050,7 +1052,7 @@ watch(
           <span class="iconsMain">
             <NUpload
               :action="fileAction"
-              list-type="picture"
+              list-type="image"
               class="avatar-uploader"
               :headers="headers"
               :show-upload-list="false"
@@ -1107,7 +1109,7 @@ watch(
                 clearable
                 filterable
                 class="mgr10"
-                @update:value="(val: string) => changeRouterStep(val, index, routerIndex)"
+                @update:value="(val: string) => changeRouterStep(val, Number(index), routerIndex)"
               />
               的
               <NSelect
@@ -1199,7 +1201,7 @@ watch(
                 clearable
                 filterable
                 class="mgr10"
-                @update:value="(val: string) => changeRouterStepValOne(val, index, routerIndex)"
+                @update:value="(val: string) => changeRouterStepValOne(val, Number(index), routerIndex)"
               />
               <NSelect
                 v-if="item.valType == 'formComponent'"
@@ -1263,7 +1265,7 @@ watch(
                   clearable
                   filterable
                   class="mgr10"
-                  @update:value="(val: string) => changeRouterStepValTwo(val, index, routerIndex)"
+                  @update:value="(val: string) => changeRouterStepValTwo(val, Number(index), routerIndex)"
                 />
                 <NSelect
                   v-if="item.valType == 'formComponent'"
@@ -1305,7 +1307,7 @@ watch(
                 class="clickable-icon"
                 style="margin-left: 5px; color: #18a058; font-size: 16px"
                 aria-hidden="true"
-                @click="copyStepRouter(index, routerIndex)"
+                @click="copyStepRouter(Number(index), routerIndex)"
               />
               <!-- 减号按钮 - 【对齐旧tr: minus-circle, twoToneColor=red】 -->
               <Icon
@@ -1314,7 +1316,7 @@ watch(
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 5px; color: #d03050; font-size: 16px"
-                @click="deleteStepRouter(index, routerIndex)"
+                @click="deleteStepRouter(Number(index), routerIndex)"
               />
 
               <!-- 帮助提示 - 使用 #trigger 和 #content slot -->
@@ -1327,7 +1329,7 @@ watch(
                     aria-hidden="true"
                   />
                 </template>
-                <template #content>
+                <template #default>
                   <p>示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2</p>
                   <p>格式：[表格名称].[表格ID]![sheet名称]![单元格]</p>
                   <p>备注：写入表格ID+!，系统自动获取表格ID对应的表格名称</p>
@@ -1343,7 +1345,7 @@ watch(
                     aria-hidden="true"
                   />
                 </template>
-                <template #content>
+                <template #default>
                   <p>日期格式：yyyy-MM-dd（2020-05-20）</p>
                   <p>日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）</p>
                   <p>日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）</p>
@@ -1417,14 +1419,14 @@ watch(
                       :data="document"
                       :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
                       :file-list="item.fileList"
-                      @update:file-list="fileList => handleChangeFile({ fileList }, routerIndex, trueIndex)"
+                      @update:file-list="fileList => handleChangeFile({ fileList }, routerIndex, Number(trueIndex))"
                     >
                       <a class="mgr10" style="color: #18a058; cursor: pointer; white-space: nowrap">上传附件</a>
                     </NUpload>
                     <a
                       class="mgr10"
                       style="color: #18a058; cursor: pointer; white-space: nowrap"
-                      @click="setContentExpression(item.expression, 'resultTrue', routerIndex, trueIndex)"
+                      @click="setContentExpression(item.expression, 'resultTrue', routerIndex, Number(trueIndex))"
                     >
                       内容表达式
                     </a>
@@ -1433,7 +1435,7 @@ watch(
                       v-model:value="item.expression.workNameExpression"
                       :readonly="true"
                       style="width: 120px"
-                      @click="setContentExpression(item.expression, 'resultTrue', routerIndex, trueIndex)"
+                      @click="setContentExpression(item.expression, 'resultTrue', routerIndex, Number(trueIndex))"
                     />
                     <Icon
                       icon="ant-design:plus-circle-outlined"
@@ -1448,7 +1450,7 @@ watch(
                         class="clickable-icon"
                         style="color: #d03050; font-size: 16px"
                         aria-hidden="true"
-                        @click="delRouterResult(routerIndex, trueIndex, 'resultTrue')"
+                        @click="delRouterResult(routerIndex, Number(trueIndex), 'resultTrue')"
                       />
                     </span>
                   </div>
@@ -1643,7 +1645,7 @@ watch(
                     <a
                       class="mgr10"
                       style="color: #18a058; cursor: pointer; white-space: nowrap"
-                      @click="setContentExpression(item.expression, 'resultFalse', routerIndex, trueIndex)"
+                      @click="setContentExpression(item.expression, 'resultFalse', routerIndex, Number(trueIndex))"
                     >
                       内容表达式
                     </a>
@@ -1652,7 +1654,7 @@ watch(
                       v-model:value="item.expression.workNameExpression"
                       :readonly="true"
                       style="width: 120px"
-                      @click="setContentExpression(item.expression, 'resultFalse', routerIndex, trueIndex)"
+                      @click="setContentExpression(item.expression, 'resultFalse', routerIndex, Number(trueIndex))"
                     />
                     <Icon
                       icon="ant-design:plus-circle-outlined"
@@ -1667,7 +1669,7 @@ watch(
                         class="clickable-icon"
                         style="color: #d03050; font-size: 16px"
                         aria-hidden="true"
-                        @click="delRouterResult(routerIndex, trueIndex, 'resultFalse')"
+                        @click="delRouterResult(routerIndex, Number(trueIndex), 'resultFalse')"
                       />
                     </span>
                   </div>

@@ -70,7 +70,12 @@ const rows = computed(() =>
       tracks: [buildTrack(rec, 'response'), buildTrack(rec, 'resolve')]
     }))
 );
-const statusTone: Record<string, string> = { 计时中: 'info', 已响应: 'warning', 已超时: 'error', 已解决: 'success' };
+const statusTone: Record<string, 'primary' | 'info' | 'success' | 'warning' | 'error' | 'default'> = {
+  计时中: 'info',
+  已响应: 'warning',
+  已超时: 'error',
+  已解决: 'success'
+};
 
 const attainOption = computed(() => buildAttain(props.records));
 const breachDayOption = computed(() => buildBreach(props.records));

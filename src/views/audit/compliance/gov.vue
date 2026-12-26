@@ -173,6 +173,7 @@ onMounted(load);
     desc="合规组织架构、年度合规计划节点与 SMART 目标分解；覆盖决策机构、合规官与部门联络员三层"
   >
     <PageAiAdvice page-key="compliance/gov" />
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -280,6 +281,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

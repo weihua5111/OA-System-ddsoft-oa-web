@@ -191,7 +191,7 @@ async function onFileChange(e: Event) {
           size="small"
           placeholder="https://..."
           class="ctrl"
-          @update:value="val => patch({ image: val })"
+          @update:value="(val: string) => patch({ image: val })"
         />
       </div>
       <div class="field">

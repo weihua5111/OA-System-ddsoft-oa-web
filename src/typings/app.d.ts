@@ -2173,8 +2173,11 @@ declare namespace App {
 
   /** Service namespace */
   namespace Service {
-    /** Other baseURL key */
-    type OtherBaseURLKey = 'demo';
+    /**
+     * Other baseURL key
+     * @description demo 为脚手架示例服务；sso 为统一登录中心代理（见 utils/service.ts SSO 配置）
+     */
+    type OtherBaseURLKey = 'demo' | 'sso';
 
     interface ServiceConfigItem {
       /** The backend service base url */

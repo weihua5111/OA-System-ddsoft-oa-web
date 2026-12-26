@@ -118,6 +118,10 @@ async function submit(): Promise<void> {
     toastError('请填写试点名称');
     return;
   }
+  if (!modal.form.pilotUnit.trim()) {
+    toastError('请填写试点单位');
+    return;
+  }
   modal.saving = true;
   try {
     await grcArchExtendApi.pilot.create({
@@ -308,7 +312,10 @@ const columns = [
           <NInput v-model:value="modal.form.name" size="small" maxlength="80" />
         </div>
         <div class="f-row">
-          <label>试点单位</label>
+          <label>
+            试点单位
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.pilotUnit" size="small" placeholder="如：财务共享中心" />
         </div>
         <div class="f-row span2">

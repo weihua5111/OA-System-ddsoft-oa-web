@@ -231,7 +231,7 @@ const columns = [
           size="small"
           placeholder="状态"
           clearable
-          :options="RCM_STATUS_OPTIONS"
+          :options="RCM_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 120px"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>

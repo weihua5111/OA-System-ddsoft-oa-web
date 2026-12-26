@@ -39,6 +39,11 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
+/** 头像加载失败回退默认图 */
+function handleAvatarError(e: Event) {
+  (e.target as HTMLImageElement).src = '/image/touxiang.svg';
+}
+
 // 响应式数据
 
 /** 弹窗显示状态 */
@@ -99,8 +104,9 @@ async function fetchGroupInfo() {
     });
 
     if (isOk(res)) {
-      groupName.value = res.data?.groupname || res.data?.name || '';
-      groupNotice.value = res.data?.notice || '';
+      const groupInfo = res.data as { groupname?: string; name?: string; notice?: string } | null;
+      groupName.value = groupInfo?.groupname || groupInfo?.name || '';
+      groupNotice.value = groupInfo?.notice || '';
       // 加载群成员
       await fetchGroupMembers();
     }
@@ -161,7 +167,8 @@ async function handleCreateGroup() {
       const store = (window as any).$store;
       store?.dispatch?.('systemDesign/getGroupChatList');
     } else {
-      message.error(res?.msg || res?.message || '创建群聊失败');
+      const errData = res.error?.response?.data as { msg?: string; message?: string } | undefined;
+      message.error(errData?.msg || errData?.message || res.error?.message || '创建群聊失败');
     }
   } catch (err: any) {
     message.error(err?.message || '创建群聊失败');
@@ -191,7 +198,8 @@ async function handleUpdateGroup() {
       show.value = false;
       emit('success', { groupName: groupName.value.trim() });
     } else {
-      message.error(res?.msg || res?.message || '保存失败');
+      const errData = res.error?.response?.data as { msg?: string; message?: string } | undefined;
+      message.error(errData?.msg || errData?.message || res.error?.message || '保存失败');
     }
   } catch (err: any) {
     message.error(err?.message || '保存失败');
@@ -320,7 +328,7 @@ watch(
                 :src="getAvatarUrl(user)"
                 width="28"
                 height="28"
-                :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
+                :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
               />
               <span class="selected-name">
                 {{ user.userName || user.name }}

@@ -4,7 +4,14 @@
  */
 import { computed } from 'vue';
 import { NIcon, NTag } from 'naive-ui';
-import { DocumentOutline, FilmOutline, FolderOutline, ImageOutline, LogoWindows } from '@vicons/ionicons5';
+import {
+  DocumentOutline,
+  FilmOutline,
+  FolderOutline,
+  ImageOutline,
+  LogoWindows,
+  MusicalNoteOutline
+} from '@vicons/ionicons5';
 import type { FileItem } from '@/types/api/file';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -39,7 +46,7 @@ function getFileIcon(): any {
 
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) return ImageOutline;
   if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) return FilmOutline;
-  if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) return MusicOutline;
+  if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext)) return MusicalNoteOutline;
   if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'txt', 'md'].includes(ext)) return DocumentOutline;
 
   return LogoWindows;

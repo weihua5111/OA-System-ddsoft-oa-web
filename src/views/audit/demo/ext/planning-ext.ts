@@ -8,6 +8,7 @@
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+import { type PlanEntriesLike, planEntryDateIssues, planHoursExceeded, rotationOverdueObjects } from './rules-engine';
 
 // ---------------- 类型定义 ----------------
 
@@ -962,7 +963,7 @@ export function assessWeightSum(): number {
 
 export function assessSaveWeights(weights: AssessWeight[]): void {
   const sum = weights.reduce((acc, w) => acc + Number(w.weight) || 0, 0);
-  if (sum !== 100) throw new Error(`AUD-PLAN-422 权重合计必须为 100%，当前合计 ${sum}%`);
+  if (sum !== 100) throw new Error(`R-PLN-004 权重合计必须为 100%，当前合计 ${sum}%（AUD-PLAN-422）`);
   planningState.weights = weights.map(w => ({ ...w, weight: Number(w.weight) }));
 }
 
@@ -1014,7 +1015,7 @@ export function assessApplyAdjust(objectId: string, reason: string): void {
 }
 
 export function assessFinalize(): void {
-  if (assessWeightSum() !== 100) throw new Error('AUD-PLAN-422 权重合计未达到 100%，不能定稿');
+  if (assessWeightSum() !== 100) throw new Error('R-PLN-004 权重合计未达到 100%，不能定稿');
   planningState.finalized = true;
 }
 
@@ -1076,6 +1077,30 @@ export function planSubmitReview(id: string): void {
   if (!p) throw new Error('AUD-PLAN-404 审计计划不存在');
   if (p.status !== 'DRAFT') throw new Error('AUD-PLAN-409 仅草稿可提交审批');
   if (!p.entries.length) throw new Error('AUD-PLAN-409 计划条目为空，不能提交');
+  // R-PLN-002：条目起止日期与工时上限（计划工时合计不得超过可用工时 110%）
+  const dateIssues = planEntryDateIssues(p.entries);
+  if (dateIssues.length) throw new Error(`R-PLN-002 ${dateIssues[0]}`);
+  const hours = planHoursExceeded(p.entries, p.budgetHours);
+  if (hours.exceeded) {
+    throw new Error(
+      `R-PLN-002 计划工时合计 ${hours.total}h 超过可用工时 ${p.budgetHours}h 的 110%（上限 ${hours.limit}h），请压缩条目工时后再送审`
+    );
+  }
+  // R-PLN-001：轮审到期的必审对象必须纳入本年度计划
+  const overdue = rotationOverdueObjects(
+    planningState.objects,
+    p.entries.map(e => e.objectId),
+    p.year
+  );
+  if (overdue.length) {
+    const names = overdue
+      .slice(0, 3)
+      .map(o => `${o.name}（${o.grade} 级，上次审计 ${o.lastAuditDate || '无记录'}）`)
+      .join('、');
+    throw new Error(
+      `R-PLN-001 轮审到期的必审对象尚未纳入计划：${names}${overdue.length > 3 ? ` 等 ${overdue.length} 项` : ''}`
+    );
+  }
   p.status = 'REVIEWING';
 }
 
@@ -1119,6 +1144,15 @@ export function editorSaveEntries(planId: string, entries: EntryCmd[]): void {
   const p = planningState.plans.find(x => x.id === planId);
   if (!p) throw new Error('AUD-PLAN-404 审计计划不存在');
   if (p.status === 'PUBLISHED') throw new Error('AUD-PLAN-409 已发布计划只读，不可编辑条目');
+  // R-PLN-002：条目起止日期合法；合计工时不得超过可用工时 110%
+  const dateIssues = planEntryDateIssues(entries as PlanEntriesLike[]);
+  if (dateIssues.length) throw new Error(`R-PLN-002 ${dateIssues[0]}`);
+  const hours = planHoursExceeded(entries, p.budgetHours);
+  if (hours.exceeded) {
+    throw new Error(
+      `R-PLN-002 计划条目工时合计 ${hours.total}h 超过可用工时 ${p.budgetHours}h 的 110%（上限 ${hours.limit}h），未保存`
+    );
+  }
   p.entries = entries.map((e, i) => {
     const o = findObject(e.objectId);
     return {
@@ -1171,6 +1205,21 @@ export function adjustApprove(id: string, opinion: string): void {
   if (!opinion.trim()) throw new Error('AUD-PLAN-400 审批意见不能为空');
   a.status = 'APPROVED';
   a.opinion = opinion.trim();
+  // R-PLN-002：调整生效后生成新版本快照（版本号 +1），原版本保留只读，diff 可追溯
+  const plan = planningState.plans.find(x => x.id === a.planId);
+  if (plan) {
+    const maxVer = planningState.plans.filter(x => x.year === plan.year).reduce((m, x) => Math.max(m, x.versionNo), 0);
+    const cloned = JSON.parse(JSON.stringify(plan)) as AuditPlan;
+    planningState.plans.push({
+      ...cloned,
+      id: uid('PLN'),
+      versionNo: maxVer + 1,
+      status: 'PUBLISHED',
+      versionDate: dayjs().format('YYYY-MM-DD'),
+      remark: `计划调整生效（${a.id}）：${a.reason}`,
+      entries: cloned.entries.map(e => ({ ...e, id: uid('ENT') }))
+    });
+  }
 }
 
 export function adjustReject(id: string, opinion: string): void {

@@ -44,7 +44,7 @@ const searchForm = reactive<MonthRecordSearchParams>({
   dept: '',
   company: '',
   year: undefined,
-  moth: undefined,
+  month: undefined,
   pageNo: 1,
   pageSize: 10
 });
@@ -88,10 +88,10 @@ const columns: DataTableColumns<MonthWorkRecord> = [
   },
   {
     title: '所属月',
-    key: 'moth',
+    key: 'month',
     width: 100,
     align: 'center',
-    render: (row: MonthWorkRecord) => (row.moth ? `${row.moth}月` : '-')
+    render: (row: MonthWorkRecord) => (row.month ? `${row.month}月` : '-')
   },
   {
     title: '月工作纪实',
@@ -128,11 +128,12 @@ async function loadDataList() {
       pageSize: searchForm.pageSize
     };
     const result = await fetchMonthWorkRecordList(params);
-    if (result.code === '0') {
-      dataList.value = result.data || [];
-      totalCount.value = result.totalCount || 0;
+    // flat 契约：result.data 为后端旧信封 { code,msg,data,totalCount }
+    if (!result.error && result.data?.code === '0') {
+      dataList.value = result.data.data || [];
+      totalCount.value = result.data.totalCount || 0;
     } else {
-      message.error(result.msg || '加载数据失败');
+      message.error(result.data?.msg || '加载数据失败');
     }
   } catch (error: any) {
     message.error(error.message || '加载数据失败');
@@ -157,7 +158,7 @@ function handleReset() {
   searchForm.dept = '';
   searchForm.company = '';
   searchForm.year = undefined;
-  searchForm.moth = undefined;
+  searchForm.month = undefined;
   monthPickerValue.value = null;
   searchForm.pageNo = 1;
   loadDataList();
@@ -170,10 +171,10 @@ function handleMonthChange(value: number | null) {
   if (value) {
     const date = dayjs(value);
     searchForm.year = date.year();
-    searchForm.moth = date.month() + 1;
+    searchForm.month = date.month() + 1;
   } else {
     searchForm.year = undefined;
-    searchForm.moth = undefined;
+    searchForm.month = undefined;
   }
 }
 

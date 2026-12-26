@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBaselineGrid, defaultLayoutGrid } from '../../types/layout';
 import {
+  type LayoutGridBandCandidate,
   beginBandCollect,
   collectBaselineLines,
   collectLayoutGridFills,
@@ -82,7 +83,10 @@ describe('layoutGrid/bands', () => {
 
   it('页汇总吸附候选含竖横轴', () => {
     const grid = { ...defaultLayoutGrid('columns'), id: 'g1', count: 2, gutter: 0 };
-    const cands = collectPageLayoutGridCandidates([{ left: 0, top: 0, width: 100, height: 50, layoutGrids: [grid] }]);
+    // 运行时为轻量条带描述 {axis,value,from,to}，与导出标注的 GuideCandidate 不同构，测试侧收窄
+    const cands = collectPageLayoutGridCandidates([
+      { left: 0, top: 0, width: 100, height: 50, layoutGrids: [grid] }
+    ]) as unknown as LayoutGridBandCandidate[];
     expect(cands.some(c => c.axis === 'x')).toBe(true);
   });
 

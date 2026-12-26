@@ -218,5 +218,5 @@ export function getMockQuoteStatistics(): CrmQuoteStatistics {
     conversionRate: 40.0,
     thisMonthCount: 12,
     thisMonthAmount: 6800000
-  };
+  } as CrmQuoteStatistics;
 }

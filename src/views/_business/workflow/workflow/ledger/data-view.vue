@@ -92,12 +92,13 @@ async function handleExport() {
   }
   try {
     loading.value = true;
-    const blob = await fetchExportLedger({
+    const exportRes = await fetchExportLedger({
       ledgerUrl: ledgerUrl.value,
       exportAll: true
     });
+    const blob = exportRes?.data;
 
-    if (!blob) {
+    if (exportRes?.error || !blob) {
       message.error('导出失败，无返回数据');
       return;
     }
@@ -158,7 +159,7 @@ onMounted(() => {
           :columns="columns"
           :data="tableData"
           :pagination="pagination"
-          :row-key="(row: any, index: number) => index"
+          :row-key="(row: any) => String(row.id ?? row.key ?? '')"
           :scroll-x="(columns.length || 1) * 150"
           striped
         />

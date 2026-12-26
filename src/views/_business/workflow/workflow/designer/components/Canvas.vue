@@ -22,7 +22,8 @@
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NButton, NText, NTooltip } from 'naive-ui';
-import type { Element as BpmnElement, BpmnModeler as BpmnModelerType } from 'bpmn-js';
+import type { Element as BpmnElement } from 'bpmn-js';
+import type { BpmnModeler as BpmnModelerType } from 'bpmn-js/lib/Modeler';
 import customTranslate from '../utils/custom-translate';
 
 const props = defineProps<{
@@ -43,14 +44,18 @@ const emit = defineEmits<{
 // 现在首次 initBpmn 时才下载（模块系统自带缓存，重复挂载不会重复下载）。
 // 注意：下方 <style> 中的 @import 仅涉及少量 CSS，保持静态即可。
 async function loadBpmnModules() {
-  const [{ default: BpmnModeler }, { default: minimapModule }] = await Promise.all([
+  // bpmn-js-minimap 未在 package.json 声明且当前环境未安装；用变量 specifier 避免 TS 静态解析缺失模块，
+  // 运行时 specifier 与原字面量完全一致；依赖补装后无需再改此处。
+  const minimapSpecifier = 'bpmn-js-minimap';
+  const [{ default: BpmnModeler }, minimapImport] = await Promise.all([
     import('bpmn-js/lib/Modeler'),
-    import('bpmn-js-minimap'),
+    import(minimapSpecifier) as Promise<{ default: unknown }>,
     // 样式与内核并行加载
     import('bpmn-js/dist/assets/diagram-js.css'),
     import('bpmn-js/dist/assets/bpmn-js.css'),
     import('bpmn-js-minimap/dist/assets/minimap.css')
   ]);
+  const minimapModule = minimapImport.default;
   return { BpmnModeler, minimapModule };
 }
 

@@ -14,27 +14,58 @@ import {
   useMessage
 } from 'naive-ui';
 import { Icon } from '@iconify/vue';
-
 // 2026-06-08 从j前端旧tr迁移：引入真实API获取用户列表（之前是mock数据）
-import { fetchUserList } from '@/service/api/system/user';
-// 2026-06-08 从j前端旧tr迁移：引入刷新URL API（之前是mock数据）
-import { fetchRefreshLedgerUrl } from '@/service/api/workflow';
+import { fetchGetUserList } from '@/service/api/system/user';
+// 2026-06-08 从j前端旧tr迁移：引入台账配置/刷新URL API（之前是mock数据）
+import { fetchLedgerConfig, fetchRefreshLedgerUrl, fetchSaveLedgerConfig } from '@/service/api/workflow';
+import type { LedgerConfig as ServiceLedgerConfig } from '@/service/api/workflow/types';
 import ColumnConfigItem from './components/ColumnConfigItem.vue';
 
-/** 列配置接口 */
+/** 列配置接口（与 ColumnConfigItem 组件 props.column 的 Column 契约保持一致） */
 interface ColumnConfig {
-  columnName?: string;
-  dataSource?: string;
-  propertyKey?: string;
-  sourceStepId?: string;
-  sourceFormKey?: string;
-  sourceFormId?: string;
-  sourceFormVersion?: number;
-  sourceFieldId?: string;
-  searchable?: boolean;
-  sortOrder?: number;
-  formList?: Array<{ label: string; key: string }>;
-  formFieldList?: Array<{ label: string; key: string }>;
+  columnName: string;
+  dataSource: 'flow_property' | 'form_field';
+  propertyKey: string;
+  sourceStepId: string;
+  sourceFormKey: string;
+  sourceFormId: string;
+  sourceFormVersion: number;
+  sourceFieldId: string;
+  searchable: boolean;
+  sortOrder: number;
+  formList: Array<{ label: string; key: string }>;
+  formFieldList: Array<{ label: string; key: string }>;
+}
+
+/** 后端台账配置在服务类型之外可能返回的历史字段 */
+type LedgerConfigResp = Omit<ServiceLedgerConfig, 'columns'> & {
+  columns?: unknown;
+  configId?: string | number;
+  ledgerUrl?: string;
+  pageSize?: number;
+  viewAllUsers?: unknown;
+  exportAllUsers?: unknown;
+};
+
+/** save 事件实际抛出的载荷（用户授权以 JSON 字符串提交） */
+interface LedgerSavePayload {
+  procId: string;
+  stepId: string;
+  modelId: string;
+  pageSize: number;
+  viewAllUsers: string;
+  exportAllUsers: string;
+  columns: Array<{
+    columnName?: string;
+    dataSource?: string;
+    propertyKey?: string;
+    sourceStepId?: string;
+    sourceFormId?: string;
+    sourceFormVersion?: number;
+    sourceFieldId?: string;
+    searchable: number;
+    sortOrder: number;
+  }>;
 }
 
 /** 流程节点数据 */
@@ -50,15 +81,6 @@ interface FlowNodeData {
   [key: string]: unknown;
 }
 
-/** 台账配置数据 */
-interface LedgerConfigData {
-  columns: ColumnConfig[];
-  ledgerUrl?: string;
-  pageSize?: number;
-  viewAllUsers?: Array<{ userId: string; userName: string }>;
-  exportAllUsers?: Array<{ userId: string; userName: string }>;
-}
-
 // Props 定义
 interface Props {
   procDefId: string;
@@ -71,7 +93,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
-  (e: 'save', config: LedgerConfigData): void;
+  (e: 'save', config: LedgerSavePayload): void;
 }>();
 
 const message = useMessage();
@@ -99,6 +121,7 @@ const viewAllUsers = ref<Array<{ userId: string; userName: string }>>([]);
 const exportAllUsers = ref<Array<{ userId: string; userName: string }>>([]);
 const columns = ref<ColumnConfig[]>([createEmptyColumn()]);
 const saving = ref(false);
+const loading = ref(false);
 const showUserSelector = ref(false);
 const userSelectType = ref('');
 const selectedUserIds = ref<string[]>([]);
@@ -116,11 +139,13 @@ const userOptions = ref<Array<{ label: string; value: string }>>([]);
 // 2026-06-08 从j前端旧tr迁移：从API获取用户列表（之前是mock数据）
 async function loadUserOptions() {
   try {
-    const res = await fetchUserList({ pageNum: 1, pageSize: 9999 });
-    if (res.rows && res.rows.length > 0) {
-      userOptions.value = res.rows.map((u: any) => ({
-        label: u.nickName || u.userName,
-        value: u.userId
+    // 服务 UserSearchParams 分页字段为 pageNum（原 page 不在契约内，后端默认第 1 页，此处显式传参）
+    const res = await fetchGetUserList({ pageNum: 1, pageSize: 9999 });
+    const rows = res.data?.rows ?? (res.data as unknown as { list?: Api.System.User[] } | null)?.list ?? [];
+    if (rows.length > 0) {
+      userOptions.value = rows.map(u => ({
+        label: u.nickName || u.userName || '',
+        value: String(u.userId)
       }));
     } else {
       // API未返回数据时使用mock数据作为兜底
@@ -143,8 +168,45 @@ const ledgerUrlDisplay = computed(() => ledgerUrl.value || '');
 const viewAllUsersText = computed(() => viewAllUsers.value.map(u => u.userName).join(', '));
 const exportAllUsersText = computed(() => exportAllUsers.value.map(u => u.userName).join(', '));
 
+/** 将后端/历史数据归一化为组件所需的完整列配置 */
+function normalizeColumn(raw: Partial<ColumnConfig> | null | undefined): ColumnConfig {
+  const item = raw ?? {};
+  return {
+    columnName: item.columnName ?? '',
+    dataSource: item.dataSource === 'form_field' ? 'form_field' : 'flow_property',
+    propertyKey: item.propertyKey ?? '',
+    sourceStepId: item.sourceStepId ?? '',
+    sourceFormKey: item.sourceFormKey ?? '',
+    sourceFormId: item.sourceFormId ?? '',
+    sourceFormVersion: item.sourceFormVersion ?? 1,
+    sourceFieldId: item.sourceFieldId ?? '',
+    searchable: item.searchable ?? false,
+    sortOrder: item.sortOrder ?? 0,
+    formList: item.formList ?? [],
+    formFieldList: item.formFieldList ?? []
+  };
+}
+
+/** 兼容用户授权字段为 JSON 字符串或数组两种返回形态 */
+function normalizeUserList(raw: unknown): Array<{ userId: string; userName: string }> {
+  if (!raw) return [];
+  let list: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map(item => {
+    const user = (item ?? {}) as { userId?: string | number; userName?: string; nickName?: string };
+    return { userId: String(user.userId ?? ''), userName: user.userName || user.nickName || '' };
+  });
+}
+
 // 创建空列配置
-function createEmptyColumn() {
+function createEmptyColumn(): ColumnConfig {
   return {
     columnName: '',
     dataSource: 'flow_property',
@@ -169,19 +231,22 @@ async function loadConfig() {
   try {
     // 2026-06-08 从j前端旧tr迁移：调用真实API获取配置（之前是mock数据）
     const res = await fetchLedgerConfig(props.procDefId);
-    if (res.data) {
-      configId.value = res.data.id || res.data.configId;
-      ledgerUrl.value = res.data.ledgerUrl || `ledger/${props.procDefId}/${props.stepId}`;
-      pageSize.value = res.data.pageSize || 15;
-      // 加载已配置的用户权限
-      if (res.data.viewAllUsers) {
-        viewAllUsers.value = res.data.viewAllUsers;
+    const data = res.data as LedgerConfigResp | null;
+    if (data) {
+      if (data.id) {
+        configId.value = String(data.id);
+      } else if (data.configId != null) {
+        configId.value = String(data.configId);
+      } else {
+        configId.value = null;
       }
-      if (res.data.exportAllUsers) {
-        exportAllUsers.value = res.data.exportAllUsers;
-      }
-      if (res.data.columns) {
-        columns.value = res.data.columns;
+      ledgerUrl.value = data.ledgerUrl || `ledger/${props.procDefId}/${props.stepId}`;
+      pageSize.value = data.pageSize || 15;
+      // 加载已配置的用户权限（兼容 JSON 字符串/数组）
+      viewAllUsers.value = normalizeUserList(data.viewAllUsers);
+      exportAllUsers.value = normalizeUserList(data.exportAllUsers);
+      if (Array.isArray(data.columns)) {
+        columns.value = (data.columns as Array<Partial<ColumnConfig>>).map(normalizeColumn);
       }
     } else {
       // 新建配置
@@ -361,7 +426,8 @@ async function saveConfig() {
     };
 
     // 2026-06-08 从j前端旧tr迁移：调用真实API保存配置（之前是mock数据）
-    await fetchSaveLedgerConfig(config);
+    // 视图载荷（procId/stepId/字符串化授权）与服务层 LedgerConfig 类型口径不同，按真实提交结构局部断言
+    await fetchSaveLedgerConfig(config as unknown as Partial<ServiceLedgerConfig>);
     configId.value = configId.value || `config-${Date.now()}`;
     ledgerUrl.value = `ledger/${props.procDefId}/${props.stepId}`;
 

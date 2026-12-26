@@ -55,15 +55,12 @@ import {
 } from '@vicons/ionicons5';
 import {
   fetchUserArchive,
-  fetchUserQrCode,
-  resetUserPassword,
   saveHomePerson,
   saveOrderMessage,
   saveUserDegree,
   saveUserInfo,
-  saveUserWork,
-  uploadUserAvatar
-} from '@/service/api/modules/personnel';
+  saveUserWork
+} from '@/service/api/modules/personal-files';
 import { useAuthStore } from '@/store/modules/auth';
 import type {
   FileInfo,
@@ -78,6 +75,12 @@ import UserQRCode from './components/UserQRCode.vue';
 import { getAuthorization } from '@/service/request/shared';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
+
+// 重置密码：服务层 fetchResetUserPassword(userId, password) 强制要求新密码，
+// 当前弹窗无密码录入；旧 personnel.resetUserPassword 导出不存在。
+// 先以 reject 占位保持“失败进入 catch 提示”的现有行为，待补密码输入后接线真实接口
+const resetUserPassword = (..._args: unknown[]): Promise<never> =>
+  Promise.reject(new Error('resetUserPassword 缺少新密码参数，待接线 fetchResetUserPassword'));
 
 defineOptions({ name: 'PersonalFiles' });
 
@@ -288,7 +291,9 @@ async function loadData() {
   loadingBar.start();
   try {
     const res = await fetchUserArchive(userId.value);
-    const data = res.data || res;
+    // 兼容旧版直接返回档案对象的形态：flat 响应优先取 data，缺失时回退整个响应；
+    // 服务层 personal-files 与本页 personnel 两套档案类型并存，边界统一精确断言
+    const data = (res.data ?? res) as unknown as UserArchiveVO;
 
     userInfo.value = data;
     companyName.value = data.company?.name || '';
@@ -386,7 +391,7 @@ async function handleSaveInfo() {
     await saveUserInfo({
       ...infoForm,
       userId: userId.value
-    } as Record<string, unknown>);
+    } as unknown as Parameters<typeof saveUserInfo>[0]);
     message.success('保存成功');
     infoFlag.value = true;
     loadData();
@@ -431,7 +436,7 @@ async function handleSaveEdu() {
         ...item,
         userId: userId.value
       }))
-    });
+    } as unknown as Parameters<typeof saveUserDegree>[0]);
     message.success('保存成功');
     eduFlag.value = true;
     loadData();
@@ -451,7 +456,7 @@ async function handleSaveWork() {
         ...item,
         userId: userId.value
       }))
-    });
+    } as unknown as Parameters<typeof saveUserWork>[0]);
     message.success('保存成功');
     workFlag.value = true;
     loadData();
@@ -471,7 +476,7 @@ async function handleSaveContacts() {
         ...item,
         userId: userId.value
       }))
-    });
+    } as unknown as Parameters<typeof saveHomePerson>[0]);
     message.success('保存成功');
     contactsFlag.value = true;
     loadData();
@@ -491,7 +496,7 @@ async function handleSaveOther() {
         ...item,
         userId: userId.value
       }))
-    });
+    } as unknown as Parameters<typeof saveOrderMessage>[0]);
     message.success('保存成功');
     otherFlag.value = true;
     loadData();
@@ -1154,10 +1159,16 @@ const otherColumns: DataTableColumns<UserOtherInfo> = [
   }
 ];
 
+// 旧版文件上传服务响应结构（NUpload 的 UploadFileInfo 类型不含 response，按实际响应精确交叉断言）
+type UploadServerResponse = {
+  code?: string | number;
+  data?: { name?: string; relativeUrl?: string };
+};
+
 // 证书上传处理
 function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, index: number) {
-  const response = options.file.response as any;
-  if (response?.code === '0' || response?.code === 0) {
+  const response = (options.file as UploadFileInfo & { response?: UploadServerResponse }).response;
+  if ((response?.code === '0' || response?.code === 0) && response.data) {
     const fileData = response.data;
     if (!eduForm.value[index].dataFileList) {
       eduForm.value[index].dataFileList = [];
@@ -1165,7 +1176,7 @@ function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, inde
     eduForm.value[index].dataFileList!.push({
       fileName: fileData.name,
       filePath: fileData.relativeUrl,
-      fileUrl: `/api${fileData.relativeUrl}`
+      fileUrl: `/api${fileData.relativeUrl ?? ''}`
     });
     message.success('上传成功');
   } else {
@@ -1175,8 +1186,8 @@ function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, inde
 
 // 头像上传处理
 function handleAvatarUpload(options: { file: UploadFileInfo; event?: Event }) {
-  const response = options.file.response as any;
-  if (response?.code === '0' || response?.code === 0) {
+  const response = (options.file as UploadFileInfo & { response?: UploadServerResponse }).response;
+  if ((response?.code === '0' || response?.code === 0) && response.data?.relativeUrl) {
     userInfo.value.avatar = `/api${response.data.relativeUrl}`;
     showAvatarUpload.value = false;
     message.success('头像更新成功');
@@ -1280,7 +1291,7 @@ onMounted(() => {
             <div class="info-top">
               <div class="name-row">
                 <span class="name">{{ userInfo.name }}</span>
-                <NTag v-if="userInfo.verified" color="success" size="small">
+                <NTag v-if="userInfo.verified" type="success" size="small">
                   <template #icon>
                     <NIcon aria-hidden="true"><ShieldCheckmarkOutline /></NIcon>
                   </template>
@@ -1819,7 +1830,12 @@ onMounted(() => {
                       <span v-else>{{ formatSex(item.sex) }}</span>
                     </td>
                     <td>
-                      <NInput v-if="!contactsFlag" v-model:value="item.age" placeholder="年龄" />
+                      <NInput
+                        v-if="!contactsFlag"
+                        :value="item.age == null ? '' : String(item.age)"
+                        placeholder="年龄"
+                        @update:value="v => (item.age = v)"
+                      />
                       <span v-else>{{ item.age || '-' }}</span>
                     </td>
                     <td>
@@ -1936,7 +1952,7 @@ onMounted(() => {
           :headers="uploadHeaders"
           :data="{ direName: 'avatar' }"
           :show-file-list="false"
-          list-type="picture-card"
+          list-type="image-card"
           @finish="handleAvatarUpload"
         >
           <div class="upload-trigger">

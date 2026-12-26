@@ -129,8 +129,9 @@ const columns: DataTableColumns<DayWorkRecord> = [
  */
 async function loadCheckinTypes() {
   try {
-    const result = await fetchCheckinType();
-    checkinTypeOptions.value = result.map((item: CheckinTypeOption) => ({
+    const { data, error } = await fetchCheckinType();
+    if (error || !data) throw new Error(error?.message || '加载考勤类型失败');
+    checkinTypeOptions.value = data.map((item: CheckinTypeOption) => ({
       label: item.dictLabel,
       value: item.dictValue
     }));
@@ -150,12 +151,12 @@ async function loadDataList() {
       pageNo: searchForm.pageNo,
       pageSize: searchForm.pageSize
     };
-    const result = await fetchDayWorkRecordList(params);
-    if (result.code === '0') {
-      dataList.value = result.data || [];
-      totalCount.value = result.totalCount || 0;
+    const { data, error } = await fetchDayWorkRecordList(params);
+    if (!error && data) {
+      dataList.value = data.data || [];
+      totalCount.value = data.totalCount || 0;
     } else {
-      message.error(result.msg || '加载数据失败');
+      message.error(error?.message || '加载数据失败');
     }
   } catch (error: any) {
     message.error(error.message || '加载数据失败');

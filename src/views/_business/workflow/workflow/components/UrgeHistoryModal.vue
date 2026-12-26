@@ -3,7 +3,7 @@
  * 催办历史记录弹窗
  * 展示催办记录列表
  */
-import { defineOptions } from 'vue';
+import { defineOptions, h } from 'vue';
 import { ref, watch } from 'vue';
 import { NButton, NCard, NDataTable, NEmpty, NIcon, NModal, NSpace, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -34,12 +34,28 @@ interface Emits {
 /** 加载状态 */
 const loading = ref(false);
 
+/**
+ * 视图行：服务层 UrgeRecord 为新口径（urgeUserName/urgeContent 等），
+ * 旧后端/表格模板仍使用 operatorName/urgedUserName/urgeType/status/businessTitle/content 等字段，本地兼容。
+ */
+type UrgeHistoryRow = UrgeRecord & {
+  createTime?: string;
+  operatorName?: string;
+  urgedUserName?: string;
+  urgeType?: string;
+  status?: string;
+  businessTitle?: string;
+  content?: string;
+  operatorId?: string | number;
+  urgedUserId?: string | number;
+};
+
 /** 催办记录列表 */
-const recordList = ref<UrgeRecord[]>([]);
+const recordList = ref<UrgeHistoryRow[]>([]);
 
 // 表格列配置
 
-const columns: DataTableColumns<UrgeRecord> = [
+const columns: DataTableColumns<UrgeHistoryRow> = [
   {
     title: '催办时间',
     key: 'urgeTime',
@@ -73,7 +89,7 @@ const columns: DataTableColumns<UrgeRecord> = [
         single: { type: 'warning', text: '催办单人' },
         all: { type: 'info', text: '催办所有人' }
       };
-      const config = typeMap[row.urgeType] || { type: 'default', text: row.urgeType || '-' };
+      const config = typeMap[row.urgeType ?? ''] || { type: 'default', text: row.urgeType || '-' };
       return h(NTag, { type: config.type, size: 'small' }, { default: () => config.text });
     }
   },
@@ -86,7 +102,7 @@ const columns: DataTableColumns<UrgeRecord> = [
         pending: { type: 'warning', text: '待处理' },
         processed: { type: 'success', text: '已处理' }
       };
-      const config = statusMap[row.status] || { type: 'default', text: row.status || '-' };
+      const config = statusMap[row.status ?? ''] || { type: 'default', text: row.status || '-' };
       return h(NTag, { type: config.type, size: 'small' }, { default: () => config.text });
     }
   },
@@ -117,7 +133,7 @@ async function loadRecords() {
   loading.value = true;
   try {
     const res = await fetchUrgeRecords(props.dataId);
-    recordList.value = res || [];
+    recordList.value = (res.data ?? []) as UrgeHistoryRow[];
   } catch {
     console.error('加载催办记录失败');
     recordList.value = [];
@@ -190,7 +206,7 @@ watch(
         :bordered="false"
         :single-line="false"
         size="small"
-        :row-key="(row: UrgeRecord) => row.id"
+        :row-key="(row: UrgeHistoryRow) => row.id"
         :pagination="{
           pageSize: 10,
           showSizePicker: true,

@@ -231,16 +231,25 @@ async function loadConfig() {
   initLoading.value = true;
   try {
     const res = await fetchGetImMsgSettingAll();
-    if (res) {
+    // 服务层泛型未声明顶层 id，运行时可能随聚合对象返回；imSize 为 JSON 字符串，需解析为对象
+    const data = res.data as (typeof res.data & { id?: string | number }) | null;
+    if (data) {
+      const fallbackSetting = {
+        xianshi: 'userInfo',
+        authorityManagement: { userList: [], deptList: [], roleList: [] }
+      };
+      let parsedSize: { width?: string; height?: string } | undefined;
+      if (typeof data.imSize === 'string' && data.imSize) {
+        try {
+          parsedSize = JSON.parse(data.imSize);
+        } catch {
+          parsedSize = undefined;
+        }
+      }
       imConfig.value = {
-        id: res.id,
-        imMsgSetting: res.imMsgSetting || [
-          {
-            xianshi: 'userInfo',
-            authorityManagement: { userList: [], deptList: [], roleList: [] }
-          }
-        ],
-        imSize: res.imSize || { width: '', height: '' }
+        id: data.id,
+        imMsgSetting: (data.imMsgSetting || [fallbackSetting]) as typeof imConfig.value.imMsgSetting,
+        imSize: (parsedSize || { width: '', height: '' }) as typeof imConfig.value.imSize
       };
     }
   } catch (error) {
@@ -598,8 +607,8 @@ const promptColumns: DataTableColumns<PromptItem> = [
 async function loadPrologueList() {
   try {
     const res = await fetchGetPrologueList();
-    if (res) {
-      prologueList.value = res.map((p: any) => ({
+    if (res.data) {
+      prologueList.value = res.data.map((p: any) => ({
         ...p,
         judgeTypeName: judgeTypeOptions.find(j => j.value === p.judgeType)?.label || '',
         conditionText:
@@ -653,7 +662,7 @@ async function deletePrologue(row: PrologueItem) {
 async function loadReplyList() {
   try {
     const res = await fetchGetReplyList();
-    if (res) chatReplyList.value = res;
+    if (res.data) chatReplyList.value = res.data.list as ChatReplyItem[];
   } catch (error) {
     // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
     console.warn('[im-settings] 加载自动回复失败', error);
@@ -675,7 +684,8 @@ function openAddReply() {
 
 async function saveReply() {
   try {
-    await fetchSaveReply(replyFormData);
+    // 视图表单为部分字段模型，服务层要求完整提交体；运行时仍按原对象整体提交，仅在边界做精确断言
+    await fetchSaveReply(replyFormData as unknown as Parameters<typeof fetchSaveReply>[0]);
     window.$message?.success('保存成功');
     replyModalVisible.value = false;
     await loadReplyList();
@@ -699,7 +709,7 @@ async function deleteReply(row: ChatReplyItem) {
 async function loadPromptList() {
   try {
     const res = await fetchGetPromptList();
-    if (res) promptList.value = res;
+    if (res.data) promptList.value = res.data.list as PromptItem[];
   } catch (error) {
     // 失败保留空列表；全局错误提示由请求层统一弹出，这里只留痕
     console.warn('[im-settings] 加载输入提示失败', error);
@@ -759,7 +769,7 @@ onMounted(async () => {
             <NCollapseItem :title="$t('page.personalSetting.im.text3')" name="msg">
               <div v-for="(item, index) in imConfig.imMsgSetting" :key="index" class="config-row">
                 <NSelect v-model:value="item.xianshi" :options="showTypeOptions" style="width: 180px" />
-                <NButton type="link">{{ $t('page.personalSetting.im.text39') }}</NButton>
+                <NButton text>{{ $t('page.personalSetting.im.text39') }}</NButton>
                 <NButton text @click="addConfig('imMsgSetting')">
                   <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
                 </NButton>

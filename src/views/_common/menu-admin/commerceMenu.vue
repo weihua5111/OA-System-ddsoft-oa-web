@@ -64,8 +64,10 @@ function optimizedRefactorMenuList(data: MenuItem[]): MenuItem[] {
   const result: MenuItem[] = [];
 
   for (const item of data) {
-    // 只处理可见菜单项
-    if (!['1', null, undefined].includes(item.isShow)) continue;
+    // 只处理可见菜单项（保持原 includes 语义：仅字符串 '1'、null、undefined 放行，数字 1 不放行）
+    const isShow = item.isShow;
+    const visible = isShow === '1' || isShow === null || isShow === undefined;
+    if (!visible) continue;
 
     const menuItem: MenuItem = {
       key: item.id,
@@ -118,12 +120,14 @@ async function loadMenuData() {
 
     // 处理菜单数据
     if (menuRes.data) {
-      const data = optimizedRefactorMenuList(menuRes.data);
+      const data = optimizedRefactorMenuList(menuRes.data.menuList ?? []);
       menuList.value = data;
 
       // 默认选中第一个
-      if (menuList.value[0]?.children?.length > 0) {
-        checkMenuClick(menuList.value[0].children[0]);
+      const firstMenu = menuList.value[0];
+      const firstChild = firstMenu?.children?.[0];
+      if ((firstMenu?.children?.length ?? 0) > 0 && firstChild) {
+        checkMenuClick(firstChild);
       }
     }
   } catch (error) {
@@ -139,7 +143,7 @@ async function loadMenuData() {
  * 处理菜单类型切换
  */
 function checkMenuClick(e: MenuItem) {
-  currentCheck.value = e.id;
+  currentCheck.value = e.id ?? null;
   menuDataList.value = e.children || [];
 }
 

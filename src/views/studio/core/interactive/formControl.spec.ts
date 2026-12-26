@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { NodeRuntimeOverride } from '../event/actions';
 import {
   CONTROL_KINDS,
+  type FormControlKind,
   buildRuntimeIndexPatch,
   buildRuntimeTextPatch,
   controlSpec,
@@ -185,8 +186,9 @@ describe('formControl · 写入 patch（预览零写文档）', () => {
   });
 
   it('非表单控件返回 null，调用方据此拒绝写入', () => {
-    expect(buildRuntimeTextPatch('rect', 'x')).toBeNull();
-    expect(buildRuntimeTextPatch('button', 'x')).toBeNull();
+    // 负向用例故意传入表单控件联合之外的组件类型；运行时函数按非表单分支返回 null
+    expect(buildRuntimeTextPatch('rect' as unknown as FormControlKind, 'x')).toBeNull();
+    expect(buildRuntimeTextPatch('button' as unknown as FormControlKind, 'x')).toBeNull();
   });
 
   it('值未变化时返回 null，避免无谓的响应式触发', () => {

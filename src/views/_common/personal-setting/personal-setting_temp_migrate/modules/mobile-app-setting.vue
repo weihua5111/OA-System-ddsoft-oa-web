@@ -65,8 +65,10 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetSystemConfig();
     if (!error && data) {
-      if (data.tabBarList && data.tabBarList.length > 0) {
-        tabBarData.list = data.tabBarList.map((item: any) => ({
+      // 系统配置为后端动态 JSON，按本页实际消费的 tabBarList 形状在边界收窄
+      const config = data as unknown as { tabBarList?: any[] };
+      if (config.tabBarList && config.tabBarList.length > 0) {
+        tabBarData.list = config.tabBarList.map((item: any) => ({
           ...item,
           iconPreview: item.icon ? `/api/file/download?filePath=${item.icon}` : '',
           selectIconPreview: item.selectIcon ? `/api/file/download?filePath=${item.selectIcon}` : ''

@@ -4,7 +4,7 @@
 //       demo/procurement.ts（submitScore / reportEvaluation / 状态字典）、demo/identity.ts（身份与权限）。
 // 被依赖：路由 /procurement/workbench/expert。
 // 约束：投标人一律匿名编号，不出现供应商名称；打分与报告只走数据层动作函数；权限判定只用 can。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NInputNumber, NSelect, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -31,7 +31,11 @@ const partyId = computed(() => identitiesOf(role.value)[0]?.partyId ?? '');
 const todos = computed(() => expertTodos(partyId.value).filter(t => t.status === 'open'));
 const assignments = computed(() => expertAssignments(partyId.value));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => assignments.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => assignments.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function fmtDate(value?: string): string {
   return value ? value.slice(0, 10) : '—';

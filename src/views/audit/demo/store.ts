@@ -43,6 +43,7 @@ import type {
   RiskCategoryNode,
   RiskCmd,
   RiskDetail,
+  RiskDimension,
   RiskQuery
 } from '../types';
 import seed from './demo-data.json';
@@ -292,7 +293,7 @@ function paginate<T>(list: T[], pageNum = 1, pageSize = 20): PageData<T> {
   return { rows: list.slice(start, start + s), total: list.length, pageNum: p, pageSize: s };
 }
 
-function kw(v?: string): string {
+function kw(v?: string | null): string {
   return (v || '').trim().toLowerCase();
 }
 
@@ -362,7 +363,9 @@ export function createCategory(cmd: RiskCategoryCmd): RiskCategory {
   if (state.categories.some(c => c.parentId === parentId && c.name === name)) {
     throw new Error('AUD-CAT-409 同一父分类下已存在同名分类');
   }
-  const dimension = parent ? parent.dimension : cmd.dimension || 'OPERATION';
+  const dimension: RiskDimension = parent
+    ? parent.dimension
+    : (cmd.dimension as RiskDimension | undefined) || 'OPERATION';
   const id = uid('cat');
   const c = state.categories.filter(x => x.parentId === parentId).length;
   const item: RiskCategory = {
@@ -680,7 +683,7 @@ export function controlPage(q: ControlQuery): PageData<Control> {
 
 export function controlOptions(): Array<{ id: string; code: string; name: string; isKey: number }> {
   return state.controls
-    .filter(c => c.status === 'ACTIVE' && c.status !== 'INVALID')
+    .filter(c => c.status === 'ACTIVE')
     .map(c => ({ id: c.id, code: c.code, name: c.name, isKey: c.isKey }));
 }
 

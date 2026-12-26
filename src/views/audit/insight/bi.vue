@@ -7,7 +7,7 @@ import { NButton, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { BI_CHART_MAP } from '../demo/ext/insight-core';
+import { BI_CHART_MAP, biLastSaved, biSaveLayout } from '../demo/ext/insight-core';
 import type { BiCard, BiChartType, BiTemplate, NameValue } from '../demo/ext/insight-core';
 
 defineOptions({ name: 'AuditInsightBi' });
@@ -16,6 +16,7 @@ const loading = ref(false);
 const err = ref('');
 const templates = ref<BiTemplate[]>([]);
 const cards = ref<BiCard[]>([]);
+const lastSaved = ref<string | null>(null);
 
 const CHART_OPTIONS = (Object.keys(BI_CHART_MAP) as BiChartType[]).map(k => ({ label: BI_CHART_MAP[k], value: k }));
 const PALETTE = ['#5b7bb5', '#2f9e6e', '#d99a1c', '#c0392b', '#2b8fa8', '#6a5acd'];
@@ -27,6 +28,7 @@ async function load(): Promise<void> {
     const [tpl, card] = await Promise.all([insightCoreApi.bi.templates(), insightCoreApi.bi.cards()]);
     templates.value = tpl;
     cards.value = card;
+    lastSaved.value = biLastSaved();
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -75,7 +77,13 @@ async function setChartType(c: BiCard, chartType: BiChartType): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  toastOk('画布布局已保存');
+  try {
+    const res = biSaveLayout();
+    lastSaved.value = res.savedAt;
+    toastOk(`画布布局已保存：${res.cardCount} 张卡片，保存时间 ${res.savedAt}`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 async function publish(): Promise<void> {
@@ -153,12 +161,16 @@ function metricValue(c: BiCard): number {
     desc="从模板库选取图表卡片编排个人审计看板，支持柱 / 条 / 折线 / 饼 / 指标卡切换与发布"
   >
     <template #actions>
-      <NButton size="small" @click="save">保存</NButton>
-      <NButton size="small" type="primary" @click="publish">发布</NButton>
+      <span v-if="lastSaved" class="last-saved">最近保存：{{ lastSaved }}</span>
+      <NButton size="small" @click="save">保存布局</NButton>
+      <NButton size="small" type="primary" @click="publish">发布看板</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <div class="layout">
@@ -191,9 +203,9 @@ function metricValue(c: BiCard): number {
 
               <!-- 柱状图 -->
               <svg v-if="c.chartType === 'BAR'" :viewBox="`0 0 ${SVG_W} ${SVG_H}`" class="chart-svg">
-                <g v-for="b in barBars(c.dataset)" :key="b.label" class="bar-group">
+                <g v-for="(b, bIdx) in barBars(c.dataset)" :key="b.label" class="bar-group">
                   <rect
-                    :x="20 + ((SVG_W - 40) / Math.max(1, c.dataset.length)) * barBars(c.dataset).indexOf(b) + 12"
+                    :x="20 + ((SVG_W - 40) / Math.max(1, c.dataset.length)) * bIdx + 12"
                     :y="SVG_H - 24 - ((SVG_H - 44) * b.pct) / 100"
                     :width="Math.max(10, (SVG_W - 60) / Math.max(1, c.dataset.length) - 12)"
                     :height="((SVG_H - 44) * b.pct) / 100"
@@ -201,7 +213,7 @@ function metricValue(c: BiCard): number {
                     rx="2"
                   />
                   <text
-                    :x="20 + ((SVG_W - 40) / Math.max(1, c.dataset.length)) * barBars(c.dataset).indexOf(b) + 12"
+                    :x="20 + ((SVG_W - 40) / Math.max(1, c.dataset.length)) * bIdx + 12"
                     :y="SVG_H - 8"
                     class="axis-text"
                     text-anchor="middle"
@@ -471,11 +483,21 @@ function metricValue(c: BiCard): number {
   color: var(--pv-muted);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.last-saved {
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 @media (max-width: 1280px) {
   .layout {

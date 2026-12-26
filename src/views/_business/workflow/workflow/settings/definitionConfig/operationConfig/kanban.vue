@@ -459,16 +459,21 @@ function setFunConfig(index: number, type: string) {
 }
 
 function updateStepFunConfig(obj: any, type: string) {
+  // 显式初始化并收窄类型；历史 var 声明在非 tab/list 分支为 undefined，后续 push 会抛错
+  let funArr: any[];
   if (type == 'tab') {
-    var funArr = tabStepIdList.value;
+    funArr = tabStepIdList.value;
   } else if (type == 'list') {
-    var funArr = listStepIdList.value;
+    funArr = listStepIdList.value;
+  } else {
+    return;
   }
 
   for (const i in funArr) {
     const children = funArr[i];
     if (children.key == obj.key) {
-      funArr.splice(i, 1);
+      // for...in 的 i 为字符串键，splice 需要数字下标
+      funArr.splice(Number(i), 1);
     }
   }
   if (obj.value) {

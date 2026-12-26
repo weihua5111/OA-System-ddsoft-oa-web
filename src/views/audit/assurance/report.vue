@@ -9,6 +9,31 @@ import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AssuranceReport, ReportStatus } from '../demo/ext/assurance-ops';
 
+interface TrailEntry {
+  time: string;
+  actor: string;
+  action: string;
+  opinion: string;
+}
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 defineOptions({ name: 'AuditAssuranceReport' });
 
 const STATUS_MAP: Record<ReportStatus, string> = { DRAFT: '草稿', REVIEW: '审核中', ISSUED: '已签发' };
@@ -67,35 +92,112 @@ const detail = reactive({ show: false, item: null as AssuranceReport | null });
 
 async function openDetail(id: string): Promise<void> {
   try {
-    detail.item = await assuranceOpsApi.reportGet(id);
+    detail.item = await assuranceOpsApi.report.get(id);
     detail.show = true;
   } catch (e) {
     toastError(e);
   }
 }
 
-// ---------------- 状态操作 ----------------
+// ---------------- 提交 / 签发（确认 + 意见 + 本页留痕轨迹） ----------------
 
-async function submitReport(r: AssuranceReport): Promise<void> {
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+
+function pushTrail(id: string, action: string, opinion: string): void {
+  let list = trailMap[id];
+  if (!list) {
+    list = [];
+    trailMap[id] = list;
+  }
+  list.unshift({ time: nowText(), actor: '当前审计人员', action, opinion });
+}
+
+const flowModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  action: 'SUBMIT' as 'SUBMIT' | 'ISSUE',
+  opinion: ''
+});
+
+function openFlow(r: AssuranceReport, action: 'SUBMIT' | 'ISSUE'): void {
+  flowModal.id = r.id;
+  flowModal.action = action;
+  flowModal.opinion = '';
+  flowModal.show = true;
+}
+
+async function confirmFlow(): Promise<void> {
+  if (!flowModal.opinion.trim()) {
+    toastError(flowModal.action === 'ISSUE' ? '请填写签发意见' : '请填写提交说明');
+    return;
+  }
+  flowModal.saving = true;
   try {
-    await assuranceOpsApi.report.submit(r.id);
-    toastOk('已提交审核');
+    if (flowModal.action === 'SUBMIT') {
+      await assuranceOpsApi.report.submit(flowModal.id);
+      pushTrail(flowModal.id, '提交审核', flowModal.opinion.trim());
+      toastOk('已提交审核，提交说明已留痕');
+    } else {
+      await assuranceOpsApi.report.issue(flowModal.id);
+      pushTrail(flowModal.id, '签发报告', flowModal.opinion.trim());
+      toastOk('报告已签发，签发意见已留痕');
+    }
+    flowModal.show = false;
     await load();
-    if (detail.item && detail.item.id === r.id) await openDetail(r.id);
+    if (detail.item && detail.item.id === flowModal.id) await openDetail(flowModal.id);
   } catch (e) {
     toastError(e);
+  } finally {
+    flowModal.saving = false;
   }
 }
 
-async function issueReport(r: AssuranceReport): Promise<void> {
-  try {
-    await assuranceOpsApi.report.issue(r.id);
-    toastOk('报告已签发');
-    await load();
-    if (detail.item && detail.item.id === r.id) await openDetail(r.id);
-  } catch (e) {
-    toastError(e);
-  }
+// ---------------- 真实导出（Word HTML .doc / Markdown） ----------------
+
+function reportMarkdown(r: AssuranceReport): string {
+  const lines = [
+    `# ${r.title}`,
+    '',
+    `- 报告编号：${r.code}`,
+    `- 期次：${r.period}`,
+    `- 状态：${STATUS_MAP[r.status]}`,
+    `- 编制：${r.ownerDept} · ${r.owner}`,
+    r.issuedAt ? `- 签发时间：${r.issuedAt}` : '',
+    '',
+    `## 摘要`,
+    r.summary || '—',
+    '',
+    '## 数据块',
+    ...r.blocks.map(b => `- ${b.label}：${b.value}`),
+    '',
+    ...r.sections.flatMap(s => [`## ${s.title}`, s.content || '—', ''])
+  ];
+  return lines.filter(l => l !== null).join('\n');
+}
+
+function exportMarkdown(r: AssuranceReport): void {
+  downloadBlob(`${r.code}-${r.title}.md`, reportMarkdown(r), 'text/markdown;charset=utf-8');
+  toastOk('已导出 Markdown 报告');
+}
+
+function exportWord(r: AssuranceReport): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${r.title}</title>
+<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.7}h1{font-size:18pt;text-align:center}h2{font-size:14pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}</style>
+</head><body>
+<h1>${r.title}</h1>
+<p style="text-align:center">编号：${r.code} 期次：${r.period} 状态：${STATUS_MAP[r.status]}</p>
+<p>编制部门：${r.ownerDept} 编制人：${r.owner}${r.issuedAt ? ` 签发时间：${r.issuedAt}` : ''}</p>
+<h2>摘要</h2><p>${r.summary || '—'}</p>
+<h2>数据块</h2>
+<table><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody>
+${r.blocks.map(b => `<tr><td>${b.label}</td><td>${b.value}</td></tr>`).join('')}
+</tbody></table>
+${r.sections.map(s => `<h2>${s.title}</h2><p>${(s.content || '—').replace(/\n/g, '<br/>')}</p>`).join('')}
+</body></html>`;
+  downloadBlob(`${r.code}-${r.title}.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('已导出 Word 报告（.doc）');
 }
 
 // ---------------- 章节 / 数据块弹窗 ----------------
@@ -132,11 +234,20 @@ function openBlock(r: AssuranceReport): void {
 }
 
 async function submit(): Promise<void> {
+  if (modal.kind === 'section' && !modal.title.trim()) {
+    toastError('请填写章节标题');
+    return;
+  }
+  if (modal.kind === 'block' && !modal.label.trim()) {
+    toastError('请填写数据块名称');
+    return;
+  }
+  modal.saving = true;
   try {
     if (modal.kind === 'section') {
-      await assuranceOpsApi.report.sectionAdd(modal.id, modal.title, modal.content);
+      await assuranceOpsApi.report.sectionAdd(modal.id, modal.title.trim(), modal.content.trim());
     } else {
-      await assuranceOpsApi.report.blockAdd(modal.id, modal.label, modal.value);
+      await assuranceOpsApi.report.blockAdd(modal.id, modal.label.trim(), modal.value.trim());
     }
     toastOk(modal.kind === 'section' ? '章节已添加' : '数据块已插入');
     modal.show = false;
@@ -183,10 +294,10 @@ const reportColumns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r.id) }, () => '预览'),
         r.status === 'DRAFT'
-          ? h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => submitReport(r) }, () => '提交审核')
+          ? h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openFlow(r, 'SUBMIT') }, () => '提交审核')
           : null,
         r.status === 'REVIEW'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => issueReport(r) }, () => '签发')
+          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => openFlow(r, 'ISSUE') }, () => '签发')
           : null
       ])
   }
@@ -284,22 +395,80 @@ const reportColumns = [
           <NEmpty v-else description="暂无章节" size="small" />
         </div>
 
+        <div v-if="(trailMap[detail.item.id] || []).length" class="d-block">
+          <label>审批轨迹（本次会话）</label>
+          <div class="trail-list">
+            <div v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-row">
+              <span class="trail-dot" />
+              <div>
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.time }} · {{ t.actor }}</span>
+                </div>
+                <p>{{ t.opinion }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="d-foot">
+          <NButton size="small" @click="exportWord(detail.item)">导出 Word</NButton>
+          <NButton size="small" @click="exportMarkdown(detail.item)">导出 Markdown</NButton>
           <NButton size="small" :disabled="detail.item.status === 'ISSUED'" @click="openSection(detail.item)">
             添加章节
           </NButton>
           <NButton size="small" :disabled="detail.item.status === 'ISSUED'" @click="openBlock(detail.item)">
             插入数据块
           </NButton>
-          <NButton v-if="detail.item.status === 'DRAFT'" size="small" type="info" @click="submitReport(detail.item)">
+          <NButton
+            v-if="detail.item.status === 'DRAFT'"
+            size="small"
+            type="info"
+            @click="openFlow(detail.item, 'SUBMIT')"
+          >
             提交审核
           </NButton>
-          <NButton v-if="detail.item.status === 'REVIEW'" size="small" type="success" @click="issueReport(detail.item)">
+          <NButton
+            v-if="detail.item.status === 'REVIEW'"
+            size="small"
+            type="success"
+            @click="openFlow(detail.item, 'ISSUE')"
+          >
             签发报告
           </NButton>
         </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 提交 / 签发确认 -->
+    <NModal
+      v-model:show="flowModal.show"
+      preset="card"
+      :title="flowModal.action === 'ISSUE' ? '签发报告确认' : '提交审核确认'"
+      style="width: 520px"
+    >
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            {{ flowModal.action === 'ISSUE' ? '签发意见' : '提交说明' }}
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="flowModal.opinion"
+            type="textarea"
+            size="small"
+            :rows="4"
+            :placeholder="flowModal.action === 'ISSUE' ? '请填写签发意见，签发后报告正式生效' : '请填写提交说明，将随报告进入审核'"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="flowModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="flowModal.saving" @click="confirmFlow">确认</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <NModal
       v-model:show="modal.show"
@@ -488,6 +657,42 @@ const reportColumns = [
   margin: 0;
   color: var(--pv-text);
   line-height: 1.55;
+  white-space: pre-wrap;
+}
+.trail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trail-row {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+}
+.trail-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  color: var(--pv-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.trail-row p {
+  margin: 2px 0 0;
+  color: var(--pv-text-2);
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 .block-grid {

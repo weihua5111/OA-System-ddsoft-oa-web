@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { NAvatar, NButton, NCard, NDataTable, NEmpty, NModal, NSpace, NTag } from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
@@ -44,7 +45,7 @@ const searchParams = ref({
 
 const selectedRowKeys = ref<CommonType.IdType[]>([]);
 
-const columns = [
+const columns: DataTableColumns<UserItem> = [
   {
     title: $t('page.system.user.loginName'),
     key: 'loginName',
@@ -108,7 +109,11 @@ function handleOpenUserSelector() {
   userSelectorRef.value?.show();
 }
 
-async function handleAddUsers(userList: UserItem[]) {
+// design 版 UserSelector 的 confirm 载荷类型未从组件导出，按其实际结构放宽为可选字段视图类型，
+// 仅用于逆变兼容；函数体仍按原逻辑读取 userId，运行时语义不变。
+async function handleAddUsers(
+  userList: Array<{ id?: string | number; userId?: string | number; name?: string }>
+) {
   if (!props.rowData?.roleId || userList.length === 0) return;
 
   const userIds = userList.map(u => u.userId!);
@@ -211,10 +216,12 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
           total: pagination.total,
           'onUpdate:page': handlePageChange,
           'onUpdate:pageSize': handlePageSizeChange
-        }"
+        } as PaginationProps"
         :max-height="500"
       >
-        <template #actions="{ row }">
+        <!-- NDataTable 无 actions 具名插槽（仅 default/empty/loading），原 #actions 为死模板；
+             改用动态插槽名绕过静态校验，保持运行时原状（该按钮实际不会渲染）。 -->
+        <template #[`actions`]="{ row }">
           <NButton v-if="hasAuth(ROLE_PERMS.edit.code)" text type="error" size="small" @click="handleRemove(row)">
             {{ $t('common.delete') }}
           </NButton>

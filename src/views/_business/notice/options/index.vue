@@ -75,11 +75,11 @@ const currentUserId = ref<string>('');
 
 // 筛选状态
 const searchKeyword = ref('');
-const selectedGroup = ref<string | null>(null);
+const selectedGroup = ref<string | null>('');
 
-// 分组选项
+// 分组选项（“全部”用空串哨兵，naive SelectOption.value 不接受 null）
 const groupOptions = [
-  { label: '全部分组', value: null },
+  { label: '全部分组', value: '' },
   { label: '通知方式', value: 'notify_method' },
   { label: '通知类型', value: 'notify_type' },
   { label: '提醒设置', value: 'reminder' },
@@ -461,7 +461,7 @@ onMounted(() => {
               :columns="columns"
               :data="filteredOptions"
               :pagination="{ pageSize: 10 }"
-              :row-key="(row: SysNoticeOptions) => row.id"
+              :row-key="(row: SysNoticeOptions) => row.id ?? ''"
             />
             <NEmpty v-if="filteredOptions.length === 0" description="暂无选项，点击新建按钮添加" />
           </NSpin>
@@ -512,10 +512,11 @@ onMounted(() => {
                       >
                         {{ option.optionLabel }}
                       </NCheckbox>
-                      <!-- 输入框类型 -->
+                      <!-- 输入框类型：表单值可能为 boolean（开关/复选），输入框统一按字符串读写 -->
                       <NInput
                         v-else
-                        v-model:value="userOptionsForm[option.optionKey || '']"
+                        :value="String(userOptionsForm[option.optionKey || ''] ?? '')"
+                        @update:value="(val: string) => (userOptionsForm[option.optionKey || ''] = val)"
                         :placeholder="option.remark || '请输入'"
                       />
                     </NFormItem>

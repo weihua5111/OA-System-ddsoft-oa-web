@@ -145,7 +145,7 @@ watch(
       // 修复类型不匹配：
       //   - pricing: 列表有时返回 "2" 字符串，有时返回数字，空时可能是 ""
       //   - canTry: 列表返回 0 (number)，但组件期望 number（直接赋值即可）
-      formData.pricing = val.pricing != null && val.pricing !== '' ? Number(val.pricing) : null;
+      formData.pricing = val.pricing != null && (val.pricing as any) !== '' ? Number(val.pricing) : null;
 
       // 表单分类回显：兼容多种字段名（formGroup / formGroupId / groupId / classifyId）
       // 树数据可能尚未加载完成，先记录到 pendingFormGroup，等树加载完再回填
@@ -254,7 +254,7 @@ async function loadTreeData() {
     if (Array.isArray(res)) {
       treeData.value = convertTreeData(res);
     } else if (res && typeof res === 'object') {
-      const data = res.data || res.rows || [];
+      const data = (res as any).data || (res as any).rows || [];
       treeData.value = convertTreeData(Array.isArray(data) ? data : []);
     }
     // 关键：树加载完后必须再次调用 applyPendingFormGroup，
@@ -369,7 +369,7 @@ async function handleSubmit() {
     if (previewImg1.value) previewArr.push(previewImg1.value);
     if (previewImg2.value) previewArr.push(previewImg2.value);
     if (previewImg3.value) previewArr.push(previewImg3.value);
-    submitData.preview = previewArr.join(',');
+    (submitData as any).preview = previewArr.join(',');
 
     const res: any = await saveFormDesignInfo(submitData);
     const responseData = res?.response?.data ?? res;

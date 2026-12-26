@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W11-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W11 流程绑定。审批流表格（流程名 / workflow key / 业务对象 / 回调状态 / 启用开关），
 // 业务域 + 状态 + 关键词筛选 + 分页；测试回调、启停操作；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';

@@ -325,7 +325,7 @@ export function deleteOpportunity(id: string) {
 export function fetchContractList(params: CrmContractQuery) {
   return new Promise<{ data: { rows: CrmContract[]; total: number } }>(resolve => {
     setTimeout(() => {
-      const filtered = allCustomers.slice(0, 20).map(c => ({
+      const filtered = allCustomers.slice(0, 20).map((c): CrmContract => ({
         id: `contract_${c.id}`,
         customerId: c.id,
         customerName: c.customerName,
@@ -390,7 +390,7 @@ export function fetchOrderList(params: CrmOrderQuery) {
         paidAmount: Math.floor(Math.random() * 40 + 5) * 10000,
         status: 'completed',
         orderDate: new Date(Date.now() - Math.random() * 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        deliveryAddress: c.city + c.address,
+        deliveryAddress: `${c.city ?? ''}${c.address ?? ''}`,
         contactName: c.contactName,
         contactPhone: c.contactPhone,
         items: [],

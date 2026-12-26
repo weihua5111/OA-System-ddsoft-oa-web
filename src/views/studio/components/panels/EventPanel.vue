@@ -35,6 +35,15 @@ const actionGroups = computed(() =>
   ui.lowcodeEnabled ? ACTION_GROUPS : ACTION_GROUPS.filter(g => g.id !== 'lowcode')
 );
 
+/**
+ * ConditionBuilder 的 actionGroups 契约为 { id; label; types: EventActionType[] }[]，
+ * 而动作目录 ACTION_GROUPS 源字段是只读 actions 元组；这里在绑定处做一次结构适配，
+ * 同时把只读数组展开为可变数组，避免 readonly 不可赋值。
+ */
+const conditionActionGroups = computed(() =>
+  actionGroups.value.map(g => ({ id: g.id, label: g.label, types: [...g.actions] }))
+);
+
 type PanelMode = 'empty' | 'page' | 'node' | 'multi' | 'unsupported';
 
 const view = computed(() => {
@@ -662,7 +671,7 @@ function onTriggerParam(eventIndex: number, event: Event) {
         >
           <ConditionBuilder
             :branches="act.conditions?.length ? act.conditions : defaultConditionalBranches()"
-            :action-groups="actionGroups"
+            :action-groups="conditionActionGroups"
             :pages="pages"
             @change="(branches, label) => onConditionsChange(ei, ai, branches, label)"
           />

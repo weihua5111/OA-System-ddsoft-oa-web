@@ -7,7 +7,7 @@
  *   本地无快照的后台条目（其他设备创建）仅元信息展示，恢复/对比/改名/删除禁用（无快照与后端接口支撑）。
  */
 
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useDocumentStore, useSelectionStore, useViewportStore } from '../../stores';
 import {
@@ -58,7 +58,7 @@ const pendingDeleteId = ref('');
 const feedback = ref('');
 let feedbackTimer = 0;
 
-function bindRenameInput(el: Element | null) {
+function bindRenameInput(el: Element | ComponentPublicInstance | null) {
   renameInputRef.value = el instanceof HTMLInputElement ? el : null;
 }
 

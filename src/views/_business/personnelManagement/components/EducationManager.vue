@@ -25,7 +25,6 @@ import {
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { AddOutline, CheckmarkOutline, CloseOutline, CloudUploadOutline, CreateOutline } from '@vicons/ionicons5';
-import { saveUserDegree } from '@/service/api/modules/personnel';
 import { openFilePreview } from '@/components/file-viewer';
 import type { FileInfo, UserDegree } from '@/types/api/personnel';
 import { getAuthorization } from '@/service/request/shared';
@@ -151,17 +150,21 @@ function parseDate(dateStr: string): number | null {
 }
 
 // 处理证书上传
+type CertUploadResponse = {
+  code?: number | string;
+  data?: { name?: string; relativeUrl?: string };
+};
 function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, index: number) {
-  const response = options.file.response as any;
+  const response = (options.file as UploadFileInfo & { response?: CertUploadResponse }).response;
   if (response?.code === '0' || response?.code === 0) {
     const fileData = response.data;
     if (!localData.value[index].dataFileList) {
       localData.value[index].dataFileList = [];
     }
     localData.value[index].dataFileList!.push({
-      fileName: fileData.name,
-      filePath: fileData.relativeUrl,
-      fileUrl: `/api${fileData.relativeUrl}`
+      fileName: fileData?.name,
+      filePath: fileData?.relativeUrl,
+      fileUrl: `/api${fileData?.relativeUrl ?? ''}`
     });
     emit('update:data', localData.value);
     message.success('上传成功');
@@ -297,24 +300,24 @@ function handleCancel() {
             </template>
             <template v-if="item.dataFileList?.length">
               <div class="file-list">
-                <a
-                  v-for="(file, fIdx) in item.dataFileList"
-                  :key="fIdx"
-                  :href="file.fileUrl || `/api${file.filePath}`"
-                  target="_blank"
-                  class="file-link"
-                >
-                  {{ file.fileName || '证书文件' }}
-                </a>
-                <NButton
-                  v-if="editIndex === index"
-                  text
-                  type="error"
-                  size="tiny"
-                  @click="handleRemoveCert(index, fIdx)"
-                >
-                  <NIcon aria-hidden="true"><CloseOutline /></NIcon>
-                </NButton>
+                <template v-for="(file, fIdx) in item.dataFileList" :key="fIdx">
+                  <a
+                    :href="file.fileUrl || `/api${file.filePath}`"
+                    target="_blank"
+                    class="file-link"
+                  >
+                    {{ file.fileName || '证书文件' }}
+                  </a>
+                  <NButton
+                    v-if="editIndex === index"
+                    text
+                    type="error"
+                    size="tiny"
+                    @click="handleRemoveCert(index, fIdx)"
+                  >
+                    <NIcon aria-hidden="true"><CloseOutline /></NIcon>
+                  </NButton>
+                </template>
               </div>
             </template>
             <span v-else-if="editIndex !== index">-</span>

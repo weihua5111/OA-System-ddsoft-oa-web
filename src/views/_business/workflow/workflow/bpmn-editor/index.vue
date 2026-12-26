@@ -174,9 +174,10 @@ async function refreshCollabHint() {
     return;
   }
   try {
-    const detail = await fetchModelDetail(definitionId.value);
+    const detailRes = await fetchModelDetail(definitionId.value);
+    const detail = detailRes.data;
     if (!detail) return;
-    // 同 confirmAndDeploy：flat request 已经解了 data 层
+    // flat request 返回 { data, error, response }，模型对象在 .data
     const updateTime = detail.updateTime || (detail as any).update_time;
     const updaterId = (detail as any).createBy ?? (detail as any).updateBy;
     if (!updateTime) {
@@ -187,7 +188,7 @@ async function refreshCollabHint() {
     if ((detail as any).procVersion != null) {
       latestProcVersion.value = Number((detail as any).procVersion) || 0;
     }
-    const myId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName;
+    const myId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.user?.userName;
     const isMine = updaterId != null && String(updaterId) === String(myId);
     const relativeTime = formatRelativeTime(updateTime);
     collaborationHint.value = `${relativeTime}由 ${isMine ? '您' : (detail as any).createByName || '其他用户'}修改`;
@@ -211,7 +212,8 @@ async function loadProcessDetail() {
   }
 
   try {
-    const data = await fetchModelDetail(definitionId.value);
+    const detailRes = await fetchModelDetail(definitionId.value);
+    const data = detailRes.data;
     if (data) {
       if (data.name) {
         processName.value = data.name;
@@ -305,7 +307,7 @@ async function tryRestoreLocalDraft(serverDetail: any) {
   // 拉服务端最新 XML 比较，避免无谓提示
   let serverXml = '';
   try {
-    serverXml = await fetchModelXml(definitionId.value);
+    serverXml = (await fetchModelXml(definitionId.value)) ?? '';
   } catch {
     /* 拉失败不影响恢复提示 */
   }
@@ -331,7 +333,8 @@ async function tryRestoreLocalDraft(serverDetail: any) {
     onPositiveClick: async () => {
       try {
         if (editorRef.value && draft.xml) {
-          await editorRef.value.setXml(draft.xml);
+          // BpmnEditor 暴露的导入方法名为 importDiagram（等价 setXml）
+          await editorRef.value.importDiagram(draft.xml);
         }
         // 注意：恢复后 currentRev 还是服务端的（fetchModelDetail 拿的 rev），
         // 用户下一次保存就以新 rev 提交，本地草稿会被服务端版本替代
@@ -430,7 +433,8 @@ async function initializeData() {
       const editorJsonData = await loadFlowableEditorJson();
       if (editorJsonData && editorJsonData.model) {
         originalFlowableJson.value = editorJsonData;
-        bpmnXml.value = flowableJsonToBpmnXml(editorJsonData.model);
+        // 服务层 FlowableModelData 为宽松结构，转换器接受 string | FlowableJson；先序列化走字符串分支
+        bpmnXml.value = flowableJsonToBpmnXml(JSON.stringify(editorJsonData.model));
         if (editorJsonData.name) {
           processName.value = editorJsonData.name;
         }
@@ -493,7 +497,7 @@ async function handleSave(_xmlFromEditor?: string): Promise<boolean> {
     //   - 透传 currentRev（来自 fetchModelDetail 或上次保存成功后的自增）
     //   - 后端 WHERE rev=? 校验：0 rows → 409 Conflict
     //   - 成功：后端返回新的 rev（本实现通过 http resp 或下一次 onload 拿到）
-    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName ?? '';
+    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.user?.userName ?? '';
     const xmlSaveRes = await fetchSaveModelBpmnXml(
       definitionId.value,
       xml,
@@ -668,10 +672,11 @@ function hint(serverRev: number | null, myRev: number | null): string {
  * 拉 fetchModelXml 拿 XML；拉 fetchModelDetail 拿 rev；refresh 当前 BPMNEditor。
  */
 async function loadLatestFromServer() {
-  const detail = await fetchModelDetail(definitionId.value);
+  const detailRes = await fetchModelDetail(definitionId.value);
+  const detail = detailRes.data;
   const latestXml = await fetchModelXml(definitionId.value);
   if (latestXml && editorRef.value) {
-    await editorRef.value.setXml(latestXml);
+    await editorRef.value.importDiagram(latestXml);
   }
   if (detail) {
     currentRev.value = detail.rev ?? null;
@@ -713,9 +718,10 @@ async function forceSave(xml: string) {
   }
 
   try {
-    const detail = await fetchModelDetail(definitionId.value);
+    const detailRes = await fetchModelDetail(definitionId.value);
+    const detail = detailRes.data;
     currentRev.value = detail?.rev ?? currentRev.value;
-    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName ?? '';
+    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.user?.userName ?? '';
     const xmlSaveRes = await fetchSaveModelBpmnXml(
       definitionId.value,
       xml,
@@ -734,7 +740,8 @@ async function forceSave(xml: string) {
       return;
     }
     // 6) 同步 meta 改动：forceSave 成功后回写一份 fetchModelDetail，确保本地状态与服务端一致
-    const fresh = await fetchModelDetail(definitionId.value);
+    const freshRes = await fetchModelDetail(definitionId.value);
+    const fresh = freshRes.data;
     if (fresh) {
       currentRev.value = fresh.rev ?? (currentRev.value != null ? currentRev.value + 1 : null);
     } else if (currentRev.value != null) currentRev.value += 1;
@@ -894,7 +901,7 @@ watch(bpmnXml, v => {
   if (!v || !definitionId.value) return;
   if (draftDebounceTimer) clearTimeout(draftDebounceTimer);
   draftDebounceTimer = setTimeout(() => {
-    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.userName;
+    const userId = authStore.userInfo?.user?.userId ?? authStore.userInfo?.user?.userName;
     saveDraft(definitionId.value, v, currentRev.value, userId != null ? String(userId) : undefined);
   }, 5000);
 });

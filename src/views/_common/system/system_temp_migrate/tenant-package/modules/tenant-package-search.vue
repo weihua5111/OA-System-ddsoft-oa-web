@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toRaw } from 'vue';
 import { jsonClone } from '@sa/utils';
+import type { TenantPackageSearchParams } from '@/service/api/system/types';
 import { useDict } from '@/hooks/business/dict';
 import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
@@ -19,7 +20,7 @@ const { formRef, validate, restoreValidation } = useNaiveForm();
 
 const { options: sysNormalDisableOptions } = useDict('sys_normal_disable', false);
 
-const model = defineModel<Api.System.TenantPackageSearchParams>('model', { required: true });
+const model = defineModel<TenantPackageSearchParams>('model', { required: true });
 
 const defaultModel = jsonClone(toRaw(model.value));
 

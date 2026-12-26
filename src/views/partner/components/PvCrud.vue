@@ -2,7 +2,7 @@
 // 20261113-chenweihua：富 CRUD 工作区（演示层 reusable）。提供搜索/筛选/排序/分页/批量/撤销/保存视图/行操作。
 // 依赖：naive-ui、demo/store(pushToast)。被依赖：srm/drm/prm 各实体页签。
 // 约束：继承主项目主题；删除带撤销；create/edit/view 交由父级抽屉/弹窗处理。
-import { type Ref, computed, h, inject, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, type Ref, computed, h, inject, reactive, ref } from 'vue';
 import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { partnerRemove } from '@/service/api/partner';
 import { pushToast } from '../demo/store';
@@ -77,7 +77,15 @@ const filtered = computed(() =>
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss -- pageSize 为静态配置，仅初始化时读取一次
 const fitFallback = props.pageSize;
 const pagination = reactive({ page: 1, pageSize: fitFallback, showSizePicker: true, pageSizes: [8, 15, 30] });
-const { setTable } = useFitPageSize({ fallback: fitFallback, count: () => filtered.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({
+  fallback: fitFallback,
+  count: () => filtered.value.length,
+  pagination
+});
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 async function removeRows(ids: Array<string | number>): Promise<void> {
   if (!demoMode.value) {

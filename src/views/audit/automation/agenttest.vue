@@ -3,7 +3,18 @@
 // 测试集通过率卡片；测试用例列表（输入 / 期望 / 实际 / 结果 / 耗时）；智能体与结果筛选 + 分页；
 // 执行测试内存操作；详情抽屉对比期望与实际输出及失败原因。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
@@ -81,19 +92,22 @@ function pickAgent(name: string): void {
   search();
 }
 
+const detail = reactive({ show: false, item: null as AgentCase | null });
+
 async function runCase(c: AgentCase): Promise<void> {
   try {
     await procAiApi.agent.run(c.id);
-    toastOk('用例已重新执行');
+    toastOk('用例已重新执行，结果已更新');
     await load();
+    if (detail.show && detail.item && detail.item.id === c.id) {
+      detail.item = cases.value.find(x => x.id === c.id) || detail.item;
+    }
   } catch (e) {
     toastError(e);
   }
 }
 
 // ---------------- 详情抽屉 ----------------
-
-const detail = reactive({ show: false, item: null as AgentCase | null });
 
 function openDetail(c: AgentCase): void {
   detail.item = c;
@@ -135,7 +149,14 @@ const caseColumns = [
     render: (c: AgentCase) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(c) }, () => '详情'),
-        h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => runCase(c) }, () => '执行测试')
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => runCase(c) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '执行测试'),
+            default: () => `确认重新执行用例「${c.caseName}」？`
+          }
+        )
       ])
   }
 ];

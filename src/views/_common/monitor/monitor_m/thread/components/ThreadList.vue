@@ -63,7 +63,10 @@ const currentThreadCpuTime = computed(() =>
 );
 
 // 计算属性
-const stateOptions: SelectOption[] = [{ label: '全部状态', value: null }, ...threadStateOptions];
+// naive-ui SelectOption.value 类型为 string|number，不含 null；“全部状态”运行时仍以 null 表示不筛选，
+// 仅在选项边界做精确断言，保持原运行时值与筛选语义不变
+const allStateOption = { label: '全部状态', value: null } as unknown as SelectOption;
+const stateOptions: SelectOption[] = [allStateOption, ...threadStateOptions];
 
 const filteredThreads = computed(() => {
   let result = threadList.value;
@@ -93,7 +96,7 @@ const columns: DataTableColumns<ThreadInfo> = [
     title: '线程ID',
     key: 'threadId',
     width: 100,
-    sorter: (a, b) => (a.threadId || 0) - (b.threadId || 0)
+    sorter: (a, b) => (Number(a.threadId) || 0) - (Number(b.threadId) || 0)
   },
   {
     title: '线程名称',
@@ -123,24 +126,24 @@ const columns: DataTableColumns<ThreadInfo> = [
     width: 120,
     render: row => {
       if (!row.cpuTimeNanos) return '-';
-      const ms = (row.cpuTimeNanos / 1000000).toFixed(2);
+      const ms = (Number(row.cpuTimeNanos) / 1000000).toFixed(2);
       return `${ms} ms`;
     },
-    sorter: (a, b) => (a.cpuTimeNanos || 0) - (b.cpuTimeNanos || 0)
+    sorter: (a, b) => (Number(a.cpuTimeNanos) || 0) - (Number(b.cpuTimeNanos) || 0)
   },
   {
     title: '阻塞次数',
     key: 'blockedCount',
     width: 100,
     render: row => row.blockedCount || 0,
-    sorter: (a, b) => (a.blockedCount || 0) - (b.blockedCount || 0)
+    sorter: (a, b) => (Number(a.blockedCount) || 0) - (Number(b.blockedCount) || 0)
   },
   {
     title: '等待次数',
     key: 'waitedCount',
     width: 100,
     render: row => row.waitedCount || 0,
-    sorter: (a, b) => (a.waitedCount || 0) - (b.waitedCount || 0)
+    sorter: (a, b) => (Number(a.waitedCount) || 0) - (Number(b.waitedCount) || 0)
   },
   {
     title: '守护线程',

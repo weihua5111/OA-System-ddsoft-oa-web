@@ -92,6 +92,7 @@ export interface FollowupRecord {
   attachments?: string[];
   remarks?: string;
   // 计划相关字段
+  relatedPlanId?: string; // 关联跟进计划ID
   planOwner?: string;
   planOwnerName?: string;
   planFollowTime?: string;
@@ -99,10 +100,13 @@ export interface FollowupRecord {
   planSubject?: string;
   planPurpose?: string;
   planContent?: string;
+  planStatus?: PlanStatus;
+  planRemarks?: string;
   priority?: PriorityLevel;
   reminderTime?: string;
-  createTime: string;
-  updateTime: string;
+  // 子组件表单回调路径（handleRecordFormSubmit）构造的记录可能不写时间戳
+  createTime?: string;
+  updateTime?: string;
   // 客户详细信息
   creditCode?: string; // 统一社会信用代码
   legalPerson?: string; // 法人
@@ -502,6 +506,15 @@ const recordFormData = ref<FollowupRecordFormData>({
 });
 
 const planOptions = ref<Array<{ label: string; value: string }>>([]);
+
+/**
+ * 传给 FollowupRecordForm 的初始数据：
+ * 子组件 followTime 类型为 number（不接受 null），空值在边界归一为 undefined。
+ */
+const recordFormInitialData = computed(() => ({
+  ...recordFormData.value,
+  followTime: recordFormData.value.followTime ?? undefined
+}));
 
 const planFormData = ref<FollowupPlanFormData>({
   customerId: '',
@@ -1235,13 +1248,13 @@ function handleRecordFormSubmit(formData: any) {
     remarks: formData.remarks,
     relatedPlanId: formData.relatedPlanId,
     planOwner: formData.planOwner,
-    planFollowTime: formData.planFollowTime ? new Date(formData.planFollowTime).toISOString() : null,
+    planFollowTime: formData.planFollowTime ? new Date(formData.planFollowTime).toISOString() : undefined,
     planFollowMethod: formData.planFollowMethod,
     planSubject: formData.planSubject,
     planPurpose: formData.planPurpose,
     planContent: formData.planContent,
     priority: formData.priority,
-    reminderTime: formData.reminderTime ? new Date(formData.reminderTime).toISOString() : null,
+    reminderTime: formData.reminderTime ? new Date(formData.reminderTime).toISOString() : undefined,
     planStatus: formData.planStatus,
     planRemarks: formData.planRemarks
   };
@@ -1761,7 +1774,7 @@ onUnmounted(() => {
           <div class="p-4">
             <FollowupRecordForm
               :key="recordFormKey"
-              :initial-data="recordFormData"
+              :initial-data="recordFormInitialData"
               @submit="handleRecordFormSubmit"
               @cancel="recordFormVisible = false"
             />

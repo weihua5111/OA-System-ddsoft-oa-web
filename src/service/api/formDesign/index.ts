@@ -8,8 +8,9 @@
  * @适配说明 从axios迁移到新前端的request封装
  */
 
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
-import type { ApiResult, PageResult } from '#/global';
+import type { PageResult } from '@/service/api/types';
 
 /**
  * 表单设计查询参数
@@ -71,7 +72,7 @@ export type FormDesignPageResult = PageResult<FormDesignVo>;
  * 获取表单列表（分页）
  * @param params 查询参数
  */
-export function getFormDesignPage(params: FormDesignQuery): Promise<ApiResult<FormDesignPageResult>> {
+export function getFormDesignPage(params: FormDesignQuery): Promise<FlatResponseData<unknown,FormDesignPageResult>> {
   return request.post('/admin/formDesign/findFormPage', params);
 }
 
@@ -79,7 +80,7 @@ export function getFormDesignPage(params: FormDesignQuery): Promise<ApiResult<Fo
  * 获取表单列表
  * @param params 查询参数
  */
-export function getFormDesignList(params?: FormDesignQuery): Promise<ApiResult<FormDesignVo[]>> {
+export function getFormDesignList(params?: FormDesignQuery): Promise<FlatResponseData<unknown,FormDesignVo[]>> {
   return request.get('/admin/formDesign/findFormList', { params });
 }
 
@@ -87,7 +88,7 @@ export function getFormDesignList(params?: FormDesignQuery): Promise<ApiResult<F
  * 获取表单详情
  * @param params 表单ID
  */
-export function getFormDesignInfo(params: { formId: string | number }): Promise<ApiResult<FormDesignVo>> {
+export function getFormDesignInfo(params: { formId: string | number }): Promise<FlatResponseData<unknown,FormDesignVo>> {
   return request.get('/admin/formDesign/getFormInfo', { params });
 }
 
@@ -95,7 +96,7 @@ export function getFormDesignInfo(params: { formId: string | number }): Promise<
  * 删除表单
  * @param params 表单ID
  */
-export function deleteFormDesign(params: { formId: string | number }): Promise<ApiResult<void>> {
+export function deleteFormDesign(params: { formId: string | number }): Promise<FlatResponseData<unknown,void>> {
   return request.delete('/admin/formDesign/formDelete', { params });
 }
 
@@ -103,7 +104,7 @@ export function deleteFormDesign(params: { formId: string | number }): Promise<A
  * 获取表单内容
  * @param params 表单ID
  */
-export function getFormContent(params: { formId: string | number }): Promise<ApiResult<string>> {
+export function getFormContent(params: { formId: string | number }): Promise<FlatResponseData<unknown,string>> {
   return request.get('/admin/formDesign/getFormContent', { params });
 }
 
@@ -111,7 +112,7 @@ export function getFormContent(params: { formId: string | number }): Promise<Api
  * 根据表单ID获取表单内容
  * @param params 表单ID
  */
-export function getFormContentByFormId(params: { formId: string | number }): Promise<ApiResult<string>> {
+export function getFormContentByFormId(params: { formId: string | number }): Promise<FlatResponseData<unknown,string>> {
   return request.get('/admin/formDesign/getFormContentByFormId', { params });
 }
 
@@ -119,7 +120,7 @@ export function getFormContentByFormId(params: { formId: string | number }): Pro
  * 保存表单信息
  * @param data 表单数据
  */
-export function saveFormDesignInfo(data: Partial<FormDesignVo>): Promise<ApiResult<string | number>> {
+export function saveFormDesignInfo(data: Partial<FormDesignVo>): Promise<FlatResponseData<unknown,string | number>> {
   return request.post('/admin/formDesign/formSave', data);
 }
 
@@ -185,7 +186,7 @@ export function saveFormContent(data: {
  * 查看表单内容
  * @param params 表单ID
  */
-export function formContentView(params: { formId: string | number }): Promise<ApiResult<string>> {
+export function formContentView(params: { formId: string | number }): Promise<FlatResponseData<unknown,string>> {
   return request.get('/admin/formDesign/formContentView', { params });
 }
 
@@ -193,7 +194,7 @@ export function formContentView(params: { formId: string | number }): Promise<Ap
  * 获取表单字段
  * @param params 表单ID
  */
-export function getFormFields(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+export function getFormFields(params: { formId: string | number }): Promise<FlatResponseData<unknown,any[]>> {
   return request.get('/admin/formDesign/getFormFields', { params });
 }
 
@@ -201,7 +202,7 @@ export function getFormFields(params: { formId: string | number }): Promise<ApiR
  * 获取表单版本历史
  * @param params 表单ID
  */
-export function getVersionHistory(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+export function getVersionHistory(params: { formId: string | number }): Promise<FlatResponseData<unknown,any[]>> {
   return request.get('/admin/formDesign/versionHistory', { params });
 }
 
@@ -209,7 +210,7 @@ export function getVersionHistory(params: { formId: string | number }): Promise<
  * 获取表单类型字典
  * @param params 字典值
  */
-export function getFormTypeList(params: { value: string }): Promise<ApiResult<any[]>> {
+export function getFormTypeList(params: { value: string }): Promise<FlatResponseData<unknown,any[]>> {
   return request.get('/admin/api/dict/getSubclassListValue', { params });
 }
 
@@ -221,7 +222,7 @@ export function getFormTypeList(params: { value: string }): Promise<ApiResult<an
  * 直接拿到表单数组。这里同时返回兼容包装，业务方可按 res.data 拿到原始
  * 分页对象，或者通过 res.records 拿到数组。
  */
-export async function fetchGetFormDesignPage(params: any): Promise<ApiResult<any>> {
+export async function fetchGetFormDesignPage(params: any): Promise<FlatResponseData<unknown,any>> {
   const res = await getFormDesignPage(params as any);
   const data: any = (res as any).data;
   // 旧版分页：把 records 提到顶层，保持调用方 res.data === 数组 的预期
@@ -237,7 +238,7 @@ export async function fetchGetFormDesignPage(params: any): Promise<ApiResult<any
  * 获取字典数据列表（兼容 fetchGetSubclassListValue 调用）
  * 调用旧版后端：GET /admin/api/dict/getSubclassListValue
  */
-export function fetchGetSubclassListValue(params: any): Promise<ApiResult<any[]>> {
+export function fetchGetSubclassListValue(params: any): Promise<FlatResponseData<unknown,any[]>> {
   return getFormTypeList(params);
 }
 
@@ -245,7 +246,7 @@ export function fetchGetSubclassListValue(params: any): Promise<ApiResult<any[]>
  * 获取表单数据（工作流实例）
  * @param data 查询参数
  */
-export function getFormData(data: any): Promise<ApiResult<any>> {
+export function getFormData(data: any): Promise<FlatResponseData<unknown,any>> {
   return request.post('/admin/workFlowInst/getFormData', data);
 }
 
@@ -253,7 +254,7 @@ export function getFormData(data: any): Promise<ApiResult<any>> {
  * 获取表单数据详情
  * @param data 查询参数
  */
-export function getFormDataBySEQID(data: any): Promise<ApiResult<any>> {
+export function getFormDataBySEQID(data: any): Promise<FlatResponseData<unknown,any>> {
   return request.post('/admin/workFlowInst/getFormDataBySEQID', data);
 }
 
@@ -261,7 +262,7 @@ export function getFormDataBySEQID(data: any): Promise<ApiResult<any>> {
  * 获取表单数据报表
  * @param params 表单ID
  */
-export function getFormDataReport(params: { formId: string | number }): Promise<ApiResult<any>> {
+export function getFormDataReport(params: { formId: string | number }): Promise<FlatResponseData<unknown,any>> {
   return request.get('/admin/formDesign/formDataReport', { params });
 }
 
@@ -269,7 +270,7 @@ export function getFormDataReport(params: { formId: string | number }): Promise<
  * 获取表单数据趋势分析
  * @param params 表单ID
  */
-export function getFormDataTrendAnalysis(params: { formId: string | number }): Promise<ApiResult<any>> {
+export function getFormDataTrendAnalysis(params: { formId: string | number }): Promise<FlatResponseData<unknown,any>> {
   return request.get('/admin/formDesign/formDataTrendAnalysis', { params });
 }
 
@@ -277,7 +278,7 @@ export function getFormDataTrendAnalysis(params: { formId: string | number }): P
  * 获取表单数据组成分析
  * @param params 表单ID
  */
-export function getFormDataCompositionAnalysis(params: { formId: string | number }): Promise<ApiResult<any>> {
+export function getFormDataCompositionAnalysis(params: { formId: string | number }): Promise<FlatResponseData<unknown,any>> {
   return request.get('/admin/formDesign/formDataCompositionAnalysis', { params });
 }
 
@@ -285,7 +286,7 @@ export function getFormDataCompositionAnalysis(params: { formId: string | number
  * 获取表单设计图表数据
  * @param params 查询参数
  */
-export function getFormFormdesignChart(params: any): Promise<ApiResult<any>> {
+export function getFormFormdesignChart(params: any): Promise<FlatResponseData<unknown,any>> {
   return request.get('/procate/formFormdesignChart', { params, baseURL: '/flowhost' });
 }
 
@@ -293,7 +294,7 @@ export function getFormFormdesignChart(params: any): Promise<ApiResult<any>> {
  * 获取表单数据权限
  * @param params 表单ID
  */
-export function getFormDataAuthority(params: { formId: string | number }): Promise<ApiResult<boolean>> {
+export function getFormDataAuthority(params: { formId: string | number }): Promise<FlatResponseData<unknown,boolean>> {
   return request.get('/admin/formDesign/formDataAuthority', { params });
 }
 
@@ -301,7 +302,7 @@ export function getFormDataAuthority(params: { formId: string | number }): Promi
  * 关注表单
  * @param params 表单ID
  */
-export function addFromFollow(params: { formId: string | number }): Promise<ApiResult<void>> {
+export function addFromFollow(params: { formId: string | number }): Promise<FlatResponseData<unknown,void>> {
   return request.get('/admin/fromFollowWithInterest/add', { params });
 }
 
@@ -309,7 +310,7 @@ export function addFromFollow(params: { formId: string | number }): Promise<ApiR
  * 取消关注表单
  * @param params 表单ID
  */
-export function deleteByFollow(params: { formId: string | number }): Promise<ApiResult<void>> {
+export function deleteByFollow(params: { formId: string | number }): Promise<FlatResponseData<unknown,void>> {
   return request.get('/admin/fromFollowWithInterest/deleteByFromId', { params });
 }
 
@@ -317,7 +318,7 @@ export function deleteByFollow(params: { formId: string | number }): Promise<Api
  * 获取表单导出明细按钮权限
  * @param params 表单ID
  */
-export function getFormExportDetails(params: { formId: string | number }): Promise<ApiResult<boolean>> {
+export function getFormExportDetails(params: { formId: string | number }): Promise<FlatResponseData<unknown,boolean>> {
   return request.get('/admin/formDesign/formDataExportDetailsButton', { params });
 }
 
@@ -325,14 +326,14 @@ export function getFormExportDetails(params: { formId: string | number }): Promi
  * 获取预警历史
  * @param params 分页参数
  */
-export function getFormWarningHistory(params: any): Promise<ApiResult<any>> {
+export function getFormWarningHistory(params: any): Promise<FlatResponseData<unknown,any>> {
   return request.get('/admin/formWarningHistory/queryByPage', { params });
 }
 
 /**
  * 获取我关注的表单分组树
  */
-export function getTreeDataMyInterest(): Promise<ApiResult<any[]>> {
+export function getTreeDataMyInterest(): Promise<FlatResponseData<unknown,any[]>> {
   return request.get('/admin/formDesign/group/treeDataMyInterest');
 }
 
@@ -340,7 +341,7 @@ export function getTreeDataMyInterest(): Promise<ApiResult<any[]>> {
  * 获取指标数据列表
  * @param params 表单ID
  */
-export function getFormDataReportList(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+export function getFormDataReportList(params: { formId: string | number }): Promise<FlatResponseData<unknown,any[]>> {
   return request.get('/admin/formDesign/formDataReportList', { params });
 }
 
@@ -348,7 +349,7 @@ export function getFormDataReportList(params: { formId: string | number }): Prom
  * 获取表单关联指标数据
  * @param params 表单ID
  */
-export function getFormReportListByFormId(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+export function getFormReportListByFormId(params: { formId: string | number }): Promise<FlatResponseData<unknown,any[]>> {
   return request.get('/admin/formDesign/formDataReportListByFormId', { params });
 }
 
@@ -356,7 +357,7 @@ export function getFormReportListByFormId(params: { formId: string | number }): 
  * 获取表单明细数据
  * @param params 查询参数
  */
-export function getFormDetailData(params: any): Promise<ApiResult<any>> {
+export function getFormDetailData(params: any): Promise<FlatResponseData<unknown,any>> {
   return request.get('/admin/formDesign/formDetailData', { params });
 }
 
@@ -364,7 +365,7 @@ export function getFormDetailData(params: any): Promise<ApiResult<any>> {
  * 导出表单明细数据
  * @param params 查询参数
  */
-export function exportFormDetailData(params: any): Promise<Blob> {
+export function exportFormDetailData(params: any): Promise<FlatResponseData<unknown, Blob>> {
   return request.get('/admin/formDesign/exportFormDetailData', { params, responseType: 'blob' });
 }
 

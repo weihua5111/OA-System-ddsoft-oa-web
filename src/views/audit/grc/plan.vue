@@ -3,7 +3,21 @@
 // 年度计划列表（编号 / 事项 / 牵头部门 / 起止 / 进度 / 状态；年度 + 状态 + 关键词筛选 + 分页）+
 // 里程碑条 + 详情抽屉 + 新增计划弹窗 + 进度更新。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
@@ -121,14 +135,33 @@ async function openDetail(item: GrcPlan): Promise<void> {
 
 // ---------------- 新增计划 ----------------
 
+const currentYear = dayjs().year();
+
 const modal = reactive({
   show: false,
   saving: false,
-  form: { year: 2026, title: '', ownerDept: '', ownerName: '', startDate: '', endDate: '', remark: '' }
+  form: {
+    year: currentYear,
+    title: '',
+    ownerDept: '',
+    ownerName: '',
+    startDate: `${currentYear}-01-01`,
+    endDate: `${currentYear}-12-31`,
+    remark: ''
+  }
 });
 
 function openCreate(): void {
-  modal.form = { year: 2026, title: '', ownerDept: '', ownerName: '', startDate: '', endDate: '', remark: '' };
+  const y = dayjs().year();
+  modal.form = {
+    year: y,
+    title: '',
+    ownerDept: '',
+    ownerName: '',
+    startDate: `${y}-01-01`,
+    endDate: `${y}-12-31`,
+    remark: ''
+  };
   modal.show = true;
 }
 
@@ -142,9 +175,21 @@ async function submitCreate(): Promise<void> {
     toastError('请填写牵头部门');
     return;
   }
+  if (!Number.isInteger(f.year) || f.year < 2000 || f.year > 2100) {
+    toastError('请填写合法的计划年度（2000-2100）');
+    return;
+  }
+  if (!f.startDate || !f.endDate) {
+    toastError('请选择计划起止日期');
+    return;
+  }
+  if (dayjs(f.endDate).isBefore(dayjs(f.startDate), 'day')) {
+    toastError('结束日期不能早于开始日期');
+    return;
+  }
   modal.saving = true;
   try {
-    await grcMainApi.plan.create({ ...f, year: Number(f.year) || 2026 });
+    await grcMainApi.plan.create({ ...f, year: f.year });
     toastOk('计划已创建');
     modal.show = false;
     await load();
@@ -297,7 +342,7 @@ const columns = [
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard :extra="rangeText">
+      <PanelCard title="" :extra="rangeText">
         <NDataTable
           class="dt"
           :columns="columns"
@@ -383,7 +428,15 @@ const columns = [
       <div class="form-grid">
         <div class="f-row">
           <label>年度</label>
-          <NInput v-model:value="modal.form.year" size="small" placeholder="2026" />
+          <NInputNumber
+            v-model:value="modal.form.year"
+            size="small"
+            :min="2000"
+            :max="2100"
+            :show-button="false"
+            placeholder="如 2026"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>牵头部门</label>
@@ -403,11 +456,27 @@ const columns = [
         <div class="f-row" />
         <div class="f-row">
           <label>开始日期</label>
-          <NInput v-model:value="modal.form.startDate" size="small" placeholder="2026-01-01" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.startDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="开始日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>结束日期</label>
-          <NInput v-model:value="modal.form.endDate" size="small" placeholder="2026-12-31" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.endDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="结束日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>备注</label>
@@ -426,7 +495,15 @@ const columns = [
     <NModal v-model:show="progressModal.show" preset="card" title="更新计划进度" style="width: 420px">
       <div class="form-block">
         <label>完成进度（0-100）</label>
-        <NInput v-model:value="progressModal.progress" size="small" placeholder="0-100" />
+        <NInputNumber
+          v-model:value="progressModal.progress"
+          size="small"
+          :min="0"
+          :max="100"
+          :show-button="false"
+          placeholder="0-100"
+          style="width: 100%"
+        />
       </div>
       <template #footer>
         <div class="m-foot">

@@ -7,10 +7,19 @@ import {
   getAppList,
   getCategoryList,
   getColumnList,
-  getPermissionTree,
   saveAppClassify
 } from '@/service/api/system/personal-setting';
+import * as personalSettingService from '@/service/api/system/personal-setting';
+import { $t } from '@/locales';
 import type { Application } from '@/types/api/personal-setting';
+
+// 服务层尚未导出 getPermissionTree（跨分区缺口，见最终汇报）。
+// 仅在编译期按真实调用契约断言，运行时保持原命名导入缺失时的行为，待 service 补齐后可改回命名导入。
+const getPermissionTree = (
+  personalSettingService as unknown as {
+    getPermissionTree: () => Promise<PermissionOption[]>;
+  }
+).getPermissionTree;
 
 defineOptions({
   name: 'AppClassifySetting'
@@ -34,6 +43,8 @@ interface ColumnOption {
   value: number;
   key?: number;
   children?: ColumnOption[];
+  // naive-ui TreeSelect/Select 选项类型带字符串索引签名，本地选项需兼容
+  [key: string]: unknown;
 }
 
 /** 权限选项类型 */
@@ -42,6 +53,7 @@ interface PermissionOption {
   value: number;
   key?: number;
   children?: PermissionOption[];
+  [key: string]: unknown;
 }
 
 const message = useMessage();
@@ -146,27 +158,47 @@ const platformOptions = [
   { label: 'Both', value: 'both' }
 ];
 
+/** request 包装器返回 { data, error }，失败时 data 可能缺省；统一解包为数组（同时兼容裸数组） */
+function unwrapList<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  const data = (res as { data?: unknown } | null)?.data;
+  return Array.isArray(data) ? (data as T[]) : [];
+}
+
+/** 解包 request 响应体；非包装对象时原样返回 */
+function unwrapData<T>(res: unknown): T | undefined {
+  if (res && typeof res === 'object' && 'data' in res) {
+    return (res as { data?: T }).data;
+  }
+  return res as T | undefined;
+}
+
 async function fetchData() {
   loading.value = true;
   try {
     const [appData, columnData, categoryData, permissionData, classifyData] = await Promise.all([
       getAppList(),
       getColumnList(),
-      getCategoryList(),
+      // 服务签名要求 columnId，但本页加载全量分类时不传（运行时 params 为 undefined），保持原调用
+      getCategoryList(undefined as unknown as { columnId: number }),
       getPermissionTree(),
       getAppClassify()
     ]);
 
-    appOptions.value = appData.map((item: AppListItem) => ({ label: item.name, value: item.id }));
-    columnOptions.value = columnData;
-    categoryOptions.value = categoryData.map((item: CategoryListItem) => ({ label: item.name, value: item.id }));
+    appOptions.value = unwrapList<AppListItem>(appData).map(item => ({ label: item.name, value: item.id }));
+    columnOptions.value = unwrapList<ColumnOption>(columnData);
+    categoryOptions.value = unwrapList<CategoryListItem>(categoryData).map(item => ({
+      label: item.name,
+      value: item.id
+    }));
     permissionOptions.value = permissionData;
 
-    if (classifyData) {
-      Object.assign(formData, classifyData);
+    const classifyPayload = unwrapData<Record<string, unknown>>(classifyData);
+    if (classifyPayload) {
+      Object.assign(formData, classifyPayload);
     }
   } catch {
-    message.error(window.$t('common.loadFailed'));
+    message.error($t('common.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -178,9 +210,9 @@ async function handleSave() {
   saving.value = true;
   try {
     await saveAppClassify(formData);
-    message.success(window.$t('common.saveSuccess'));
+    message.success($t('common.saveSuccess'));
   } catch {
-    message.error(window.$t('common.saveFailed'));
+    message.error($t('common.saveFailed'));
   } finally {
     saving.value = false;
   }

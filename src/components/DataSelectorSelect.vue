@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits(['on-change']);
 
 const selectors = ref<SelectorItem[]>([]);
-const v = ref<string | string[] | number | number[]>('');
+const v = ref<string | number | Array<string | number>>('');
 
 const selectorOptions = computed(() =>
   selectors.value.map(item => ({
@@ -48,7 +48,7 @@ onMounted(async () => {
 
 async function getDataSelector() {
   try {
-    const res = await excelApi.getExcelDataSelectorList();
+    const res = await excelApi.getExcelDataSelectorList(undefined);
     if (res.data) {
       selectors.value = res.data;
     }

@@ -3,7 +3,6 @@
  * @performance 使用 shallowRef 优化大对象，useRequest 统一管理loading状态
  */
 import { request } from '@/service/request';
-import type { Api } from '@/types';
 
 /** 通讯录用户信息 */
 export interface AddressBookUser {
@@ -60,7 +59,6 @@ export interface AddressBookUser {
   grade?: number;
   postLevel?: string;
   viceOffice?: string;
-  viceOfficeName?: string;
   entryDate?: string;
   entryYear?: string;
   commonLanguage?: string;
@@ -169,7 +167,7 @@ export function fetchBatchDeleteAddressBookUser(userIds: (number | string)[]) {
 
 /** 导出通讯录 */
 export function fetchExportAddressBook(params?: AddressBookSearchParams) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/addressBook/export',
     method: 'get',
     params,

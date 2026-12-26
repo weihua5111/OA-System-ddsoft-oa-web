@@ -13,7 +13,7 @@ defineOptions({ name: 'AuditPlanAdjust' });
 
 const STATUS_MAP: Record<string, string> = { PENDING: '待审批', APPROVED: '已同意', REJECTED: '已驳回' };
 
-function statusTagType(s: string): 'default' | 'success' | 'error' {
+function statusTagType(s: string): 'default' | 'success' | 'error' | 'warning' {
   if (s === 'APPROVED') return 'success';
   if (s === 'REJECTED') return 'error';
   return 'warning';
@@ -68,6 +68,13 @@ async function submitCreate(): Promise<void> {
     toastError('请填写调整理由');
     return;
   }
+  const hasDiffInput = Boolean(
+    createModal.form.field.trim() || createModal.form.before.trim() || createModal.form.after.trim()
+  );
+  if (hasDiffInput && (!createModal.form.field.trim() || !createModal.form.after.trim())) {
+    toastError('填写版本差异时，变更字段与变更后内容均为必填');
+    return;
+  }
   createModal.saving = true;
   try {
     await planningApi.adjust.create({
@@ -98,6 +105,7 @@ async function submitCreate(): Promise<void> {
 
 const auditModal = reactive({
   show: false,
+  saving: false,
   row: null as PlanAdjust | null,
   opinion: '',
   action: 'APPROVE' as 'APPROVE' | 'REJECT'
@@ -116,18 +124,21 @@ async function submitAudit(): Promise<void> {
     toastError('请填写审批意见');
     return;
   }
+  auditModal.saving = true;
   try {
     if (auditModal.action === 'APPROVE') {
-      await planningApi.adjust.approve(auditModal.row.id, auditModal.opinion);
-      toastOk('已同意调整申请');
+      await planningApi.adjust.approve(auditModal.row.id, auditModal.opinion.trim());
+      toastOk('已同意调整申请，审批意见已留痕');
     } else {
-      await planningApi.adjust.reject(auditModal.row.id, auditModal.opinion);
-      toastOk('已驳回调整申请');
+      await planningApi.adjust.reject(auditModal.row.id, auditModal.opinion.trim());
+      toastOk('已驳回调整申请，驳回意见已留痕');
     }
     auditModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    auditModal.saving = false;
   }
 }
 
@@ -275,7 +286,7 @@ const columns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="auditModal.show = false">取消</NButton>
-          <NButton size="small" :type="auditModal.action === 'APPROVE' ? 'success' : 'error'" @click="submitAudit">
+          <NButton size="small" :type="auditModal.action === 'APPROVE' ? 'success' : 'error'" :loading="auditModal.saving" @click="submitAudit">
             {{ auditModal.action === 'APPROVE' ? '确认同意' : '确认驳回' }}
           </NButton>
         </div>

@@ -109,17 +109,18 @@ async function loadGroupMembers() {
 
   try {
     const groupId = props.groupData.key.replace('group_', '');
-    const res = await request({
+    const res = await request<Array<Record<string, unknown>>>({
       url: '/flow/userselector/getUserSelectorList',
       method: 'get',
       params: { id: groupId }
     });
-    if (res.code === 0 && res.data) {
+    // flat request：res.data 已由 transform 解出后端 R 的 data 载荷
+    if (!res.error && Array.isArray(res.data)) {
       selectMembers.value = res.data.map((item: Record<string, unknown>) => ({
-        id: item.id as string,
-        name: item.name as string,
-        photo: item.photo as string,
-        loginame: item.loginame as string
+        id: String(item.id ?? ''),
+        name: String(item.name ?? ''),
+        photo: item.photo as string | undefined,
+        loginame: item.loginame as string | undefined
       }));
     }
   } catch (error) {
@@ -133,8 +134,23 @@ function showUserSelector() {
 }
 
 // 处理用户选择回调
-function handleUserSelected(users: Array<{ id: string; name: string; photo?: string; loginame?: string }>) {
-  selectMembers.value = [...users];
+function handleUserSelected(
+  users: Array<{
+    id?: string | number;
+    userId?: string;
+    name?: string;
+    photo?: string;
+    loginame?: string;
+    loginName?: string;
+  }>
+) {
+  // UserSelector 回传 NormalizedUser（userId/loginName 为归一化字段），这里映射回群组成员结构
+  selectMembers.value = users.map(user => ({
+    id: String(user.userId ?? user.id ?? ''),
+    name: user.name ?? '',
+    photo: user.photo,
+    loginame: user.loginame ?? user.loginName
+  }));
 }
 
 // 删除成员
@@ -194,7 +210,7 @@ async function handleConfirm() {
         }
       });
 
-      if (res.code === 0) {
+      if (!res.error) {
         // 更新群组成员
         await request({
           url: '/flow/userselector/setgrpuser',
@@ -213,11 +229,11 @@ async function handleConfirm() {
           props.getTreeData();
         }
       } else {
-        message.error(res.message || '更新失败');
+        message.error(res.error.message || '更新失败');
       }
     } else {
       // 新建群组
-      const res = await request({
+      const res = await request<{ key?: string } | string>({
         url: '/flow/userselector/addGroup',
         method: 'post',
         data: {
@@ -226,9 +242,10 @@ async function handleConfirm() {
         }
       });
 
-      if (res.code === 0) {
-        // 添加群组成员
-        const groupId = res.data?.key || res.data;
+      if (!res.error) {
+        // 添加群组成员（data 可能是 { key } 对象或直接是 id 字符串）
+        const groupId =
+          res.data && typeof res.data === 'object' ? res.data.key ?? '' : (res.data ?? '');
         await request({
           url: '/flow/userselector/setgrpuser',
           method: 'post',
@@ -246,7 +263,7 @@ async function handleConfirm() {
           props.getTreeData();
         }
       } else {
-        message.error(res.message || '创建失败');
+        message.error(res.error.message || '创建失败');
       }
     }
   } catch (error) {

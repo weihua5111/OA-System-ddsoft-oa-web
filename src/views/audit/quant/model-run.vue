@@ -20,6 +20,9 @@ const issues = ref<ModelIssue[]>([]);
 const filterModel = ref<string | null>(null);
 
 const detail = reactive({ show: false, run: null as ModelRun | null, hits: [] as ModelHit[] });
+const hitsLoading = ref(false);
+const runningId = ref('');
+const flaggingId = ref('');
 
 const MODEL_STATUS: Record<AuditModel['status'], { label: string; tone: 'green' | 'neutral' }> = {
   ENABLE: { label: '启用', tone: 'green' },
@@ -72,12 +75,15 @@ function modelName(code: string): string {
 }
 
 async function runModel(m: AuditModel): Promise<void> {
+  runningId.value = m.id;
   try {
     await quantAnalyticsApi.model.run(m.code);
-    toastOk(`模型「${m.name}」运行完成`);
+    toastOk(`模型「${m.name}」运行完成，运行记录已追加`);
     await Promise.all([loadModels(), loadRuns()]);
   } catch (e) {
     toastError(e);
+  } finally {
+    runningId.value = '';
   }
 }
 
@@ -85,14 +91,18 @@ async function openDetail(r: ModelRun): Promise<void> {
   detail.run = r;
   detail.hits = [];
   detail.show = true;
+  hitsLoading.value = true;
   try {
     detail.hits = await quantAnalyticsApi.model.hits(r.id);
   } catch (e) {
     toastError(e);
+  } finally {
+    hitsLoading.value = false;
   }
 }
 
 async function flagHit(hit: ModelHit): Promise<void> {
+  flaggingId.value = hit.id;
   try {
     await quantAnalyticsApi.model.flagToIssue(hit.id);
     toastOk('已转为疑点，进入疑点台账复核');
@@ -100,7 +110,50 @@ async function flagHit(hit: ModelHit): Promise<void> {
     detail.hits = detail.hits.map(x => (x.id === hit.id ? { ...x, flaggedIssueId: `ISS-${hit.id}` } : x));
   } catch (e) {
     toastError(e);
+  } finally {
+    flaggingId.value = '';
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前运行的命中明细 CSV */
+function exportHits(): void {
+  if (!detail.hits.length) {
+    toastError('当前运行暂无命中明细可导出');
+    return;
+  }
+  const lines = [
+    ['命中对象', '对象类型', '命中规则', '金额(元)', '得分', '备注', '转疑点'].map(csvCell).join(','),
+    ...detail.hits.map(hit =>
+      [
+        hit.objectName,
+        hit.objectType,
+        hit.ruleHit,
+        hit.amount,
+        hit.score,
+        hit.note,
+        hit.flaggedIssueId ? `已转 ${hit.flaggedIssueId}` : '未转'
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `模型命中明细-${detail.run?.id || 'run'}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${detail.hits.length} 条命中明细`);
 }
 
 function fmtAmount(v: number): string {
@@ -126,7 +179,12 @@ const modelColumns = [
     width: 90,
     render: (m: AuditModel) => h(LightTag, { tone: MODEL_STATUS[m.status].tone, text: MODEL_STATUS[m.status].label })
   },
-  { title: '命中数', key: 'hitCount', width: 90, render: (m: AuditModel) => h('span', { class: 'num' }, String(m.hitCount)) },
+  {
+    title: '命中数',
+    key: 'hitCount',
+    width: 90,
+    render: (m: AuditModel) => h('span', { class: 'num' }, String(m.hitCount))
+  },
   {
     title: '最近运行',
     key: 'lastRunAt',
@@ -143,7 +201,12 @@ const modelColumns = [
             NPopconfirm,
             { onPositiveClick: () => runModel(m) },
             {
-              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '运行'),
+              trigger: () =>
+                h(
+                  NButton,
+                  { text: true, type: 'primary', size: 'tiny', loading: runningId.value === m.id },
+                  () => '运行'
+                ),
               default: () => `确认立即运行模型「${m.name}」？运行记录将追加到下方记录表。`
             }
           )
@@ -163,8 +226,18 @@ const runColumns = [
       ])
   },
   { title: '运行时间', key: 'ranAt', width: 150, render: (r: ModelRun) => h('span', { class: 'num' }, r.ranAt) },
-  { title: '耗时(秒)', key: 'durationSec', width: 90, render: (r: ModelRun) => h('span', { class: 'num' }, String(r.durationSec)) },
-  { title: '命中数', key: 'hitCount', width: 80, render: (r: ModelRun) => h('span', { class: 'num' }, String(r.hitCount)) },
+  {
+    title: '耗时(秒)',
+    key: 'durationSec',
+    width: 90,
+    render: (r: ModelRun) => h('span', { class: 'num' }, String(r.durationSec))
+  },
+  {
+    title: '命中数',
+    key: 'hitCount',
+    width: 80,
+    render: (r: ModelRun) => h('span', { class: 'num' }, String(r.hitCount))
+  },
   {
     title: '状态',
     key: 'status',
@@ -184,7 +257,10 @@ const issueColumns = [
     key: 'title',
     minWidth: 180,
     render: (i: ModelIssue) =>
-      h('div', { class: 'cell-stack' }, [h('div', { class: 'cell-main' }, i.title), h('div', { class: 'cell-sub' }, i.id)])
+      h('div', { class: 'cell-stack' }, [
+        h('div', { class: 'cell-main' }, i.title),
+        h('div', { class: 'cell-sub' }, i.id)
+      ])
   },
   {
     title: '来源',
@@ -198,7 +274,12 @@ const issueColumns = [
     width: 80,
     render: (i: ModelIssue) => h(LightTag, { tone: LEVEL_META[i.level].tone, text: LEVEL_META[i.level].label })
   },
-  { title: '转入时间', key: 'createdAt', width: 150, render: (i: ModelIssue) => h('span', { class: 'num' }, i.createdAt) }
+  {
+    title: '转入时间',
+    key: 'createdAt',
+    width: 150,
+    render: (i: ModelIssue) => h('span', { class: 'num' }, i.createdAt)
+  }
 ];
 
 const hitColumns = [
@@ -212,7 +293,12 @@ const hitColumns = [
         h('div', { class: 'cell-sub' }, `${hit.objectType} · ${hit.ruleHit}`)
       ])
   },
-  { title: '金额(元)', key: 'amount', width: 110, render: (hit: ModelHit) => h('span', { class: 'num' }, fmtAmount(hit.amount)) },
+  {
+    title: '金额(元)',
+    key: 'amount',
+    width: 110,
+    render: (hit: ModelHit) => h('span', { class: 'num' }, fmtAmount(hit.amount))
+  },
   { title: '得分', key: 'score', width: 70, render: (hit: ModelHit) => h('span', { class: 'num' }, String(hit.score)) },
   {
     title: '命中规则',
@@ -231,7 +317,17 @@ const hitColumns = [
             NPopconfirm,
             { onPositiveClick: () => flagHit(hit) },
             {
-              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '转疑点'),
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    text: true,
+                    type: 'primary',
+                    size: 'tiny',
+                    loading: flaggingId.value === hit.id
+                  },
+                  () => '转疑点'
+                ),
               default: () => '确认将该命中条目转为疑点并进入复核台账？'
             }
           )
@@ -335,19 +431,27 @@ const hitColumns = [
           </div>
         </div>
 
-        <NDataTable
-          class="dt"
-          :columns="hitColumns"
-          :data="detail.hits"
-          :bordered="false"
-          size="small"
-          :pagination="false"
-          :row-key="(r: ModelHit) => r.id"
-        >
-          <template #empty>
-            <NEmpty description="该运行暂无命中明细" size="small" />
-          </template>
-        </NDataTable>
+        <div class="hits-bar">
+          <span class="hits-title">命中明细（{{ detail.hits.length }}）</span>
+          <NButton size="tiny" ghost type="primary" :disabled="!detail.hits.length" @click="exportHits">
+            导出命中 CSV
+          </NButton>
+        </div>
+        <NSpin :show="hitsLoading">
+          <NDataTable
+            class="dt"
+            :columns="hitColumns"
+            :data="detail.hits"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: ModelHit) => r.id"
+          >
+            <template #empty>
+              <NEmpty :description="hitsLoading ? '命中明细加载中…' : '该运行暂无命中明细'" size="small" />
+            </template>
+          </NDataTable>
+        </NSpin>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -460,6 +564,18 @@ const hitColumns = [
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
+}
+.hits-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.hits-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
 }
 .d-kv-item {
   display: flex;

@@ -5,6 +5,7 @@
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -87,6 +88,10 @@ async function submitCreate(): Promise<void> {
     toastError('请选择计划日期');
     return;
   }
+  if (!createModal.form.owner.trim()) {
+    toastError('请填写责任人');
+    return;
+  }
   createModal.saving = true;
   try {
     await projectApi.milestone.create({ projectId: pid, ...createModal.form });
@@ -109,11 +114,23 @@ const editModal = reactive({
 
 function openEdit(m: Milestone): void {
   editModal.id = m.id;
-  editModal.form = { actualDate: m.actualDate, status: m.status, alert: m.alert };
+  editModal.form = {
+    actualDate: m.actualDate || (m.status === 'ACHIEVED' ? dayjs().format('YYYY-MM-DD') : ''),
+    status: m.status,
+    alert: m.alert
+  };
   editModal.show = true;
 }
 
 async function submitEdit(): Promise<void> {
+  if (editModal.form.status === 'ACHIEVED' && !editModal.form.actualDate) {
+    toastError('状态为已达成时必须填写实际日期');
+    return;
+  }
+  if (editModal.form.actualDate && !/^\d{4}-\d{2}-\d{2}$/.test(editModal.form.actualDate)) {
+    toastError('实际日期格式应为 YYYY-MM-DD');
+    return;
+  }
   editModal.saving = true;
   try {
     await projectApi.milestone.advance(editModal.id, editModal.form);
@@ -139,7 +156,11 @@ async function submitEdit(): Promise<void> {
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -206,12 +227,18 @@ async function submitEdit(): Promise<void> {
           <NInput v-model:value="createModal.form.name" size="small" />
         </div>
         <div class="f-row">
-          <label>计划日期</label>
-          <NInput v-model:value="createModal.form.planDate" size="small" placeholder="2026-05-18" />
+          <label>
+            计划日期
+            <i>*</i>
+          </label>
+          <input v-model="createModal.form.planDate" type="date" class="date-native" />
         </div>
         <div class="f-row">
-          <label>责任人</label>
-          <NInput v-model:value="createModal.form.owner" size="small" />
+          <label>
+            责任人
+            <i>*</i>
+          </label>
+          <NInput v-model:value="createModal.form.owner" size="small" placeholder="请输入责任人姓名" />
         </div>
       </div>
       <template #footer>
@@ -227,7 +254,7 @@ async function submitEdit(): Promise<void> {
       <div class="form">
         <div class="f-row">
           <label>实际日期</label>
-          <NInput v-model:value="editModal.form.actualDate" size="small" placeholder="2026-05-18" />
+          <input v-model="editModal.form.actualDate" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>状态</label>
@@ -249,6 +276,18 @@ async function submitEdit(): Promise<void> {
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -371,6 +410,26 @@ async function submitEdit(): Promise<void> {
 }
 .f-row label {
   color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .m-foot {
   display: flex;

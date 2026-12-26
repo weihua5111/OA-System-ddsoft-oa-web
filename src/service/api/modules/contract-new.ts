@@ -232,7 +232,7 @@ export function fetchContractStatistics() {
  * 导出合同
  */
 export function exportContract(params?: ContractQuery) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/system/contract/export',
     method: 'post',
     data: params,

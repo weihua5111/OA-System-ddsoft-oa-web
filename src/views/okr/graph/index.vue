@@ -226,7 +226,8 @@ function setCanvasEl(el: Element | ComponentPublicInstance | null): void {
     resizeObserver = new ResizeObserver(() => {
       if (!userAdjusted.value) fitView();
     });
-    resizeObserver.observe(el);
+    // 函数式 ref 实际挂载的是 DOM 元素；ComponentPublicInstance 分支已在上方 instanceof 排除
+    resizeObserver.observe(el as Element);
   }
 }
 

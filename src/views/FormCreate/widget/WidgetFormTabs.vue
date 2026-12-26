@@ -152,7 +152,7 @@ function deepClone(obj: any) {
               :group="{ name: 'form' }"
               ghost-class="ghost"
               :animation="200"
-              @add="handleWidgetAdd($event, groupIndex)"
+              @add="handleWidgetAdd($event, Number(groupIndex))"
             >
               <template v-for="(column, index) in group.column" :key="column.prop || index">
                 <div
@@ -168,7 +168,7 @@ function deepClone(obj: any) {
                   <WidgetFormTable
                     :data="group"
                     :column="column"
-                    :index="index"
+                    :index="Number(index)"
                     :select="selectWidget"
                     @update:select="handleTableSelectUpdate"
                   ></WidgetFormTable>
@@ -188,7 +188,7 @@ function deepClone(obj: any) {
                       title="删除"
                       class="widget-form-tabs__item--delete"
                       v-if="selectWidget.prop == column.prop"
-                      @click.stop="handleWidgetDelete(group.column, index)"
+                      @click.stop="handleWidgetDelete(group.column, Number(index))"
                       circle
                       plain
                       size="small"
@@ -200,7 +200,7 @@ function deepClone(obj: any) {
                       title="复制"
                       class="widget-form-tabs__item--clone"
                       v-if="selectWidget.prop == column.prop"
-                      @click.stop="handleWidgetClone(groupIndex, index)"
+                      @click.stop="handleWidgetClone(Number(groupIndex), Number(index))"
                       circle
                       plain
                       size="small"
@@ -219,7 +219,7 @@ function deepClone(obj: any) {
               circle
               plain
               size="small"
-              @click.stop="handleWidgetGroupDelete(groupIndex)"
+              @click.stop="handleWidgetGroupDelete(Number(groupIndex))"
               type="danger"
             >
               <i class="iconfont icon-delete"></i>
@@ -231,7 +231,7 @@ function deepClone(obj: any) {
               circle
               plain
               size="small"
-              @click.stop="handleWidgetGroupClear(groupIndex)"
+              @click.stop="handleWidgetGroupClear(Number(groupIndex))"
               type="warning"
             >
               <i class="iconfont icon-clear"></i>
@@ -243,7 +243,7 @@ function deepClone(obj: any) {
               circle
               plain
               size="small"
-              @click.stop="handleWidgetCloneGroup(groupIndex)"
+              @click.stop="handleWidgetCloneGroup(Number(groupIndex))"
               type="primary"
             >
               <i class="iconfont icon-copy"></i>

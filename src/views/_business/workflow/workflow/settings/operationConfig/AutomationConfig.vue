@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NButton, NCard, NCollapse, NCollapseItem, NFormItem, NIcon, NRadio, NRadioGroup, NSpace } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import AutoTaskConfig from './components/AutoTaskConfig.vue';
 import WebhookConfig from './components/WebhookConfig.vue';
 import MessageConfig from './components/MessageConfig.vue';
@@ -22,80 +22,23 @@ defineOptions({ name: 'AutomationConfig' });
 
 // Props & Emits
 
+/** 子组件 modelValue 精确契约：直接从组件实例 props 派生，避免父子接口漂移 */
+type AutoTaskModel = NonNullable<InstanceType<typeof AutoTaskConfig>['$props']['modelValue']>;
+type WebhookModel = NonNullable<InstanceType<typeof WebhookConfig>['$props']['modelValue']>;
+type MessageModel = NonNullable<InstanceType<typeof MessageConfig>['$props']['modelValue']>;
+type ScriptModel = NonNullable<InstanceType<typeof ScriptConfig>['$props']['modelValue']>;
+
 interface AutomationConfig {
   /** 自动化类型 */
   type?: 'autoTask' | 'webhook' | 'message' | 'script';
   /** 自动任务配置 */
-  autoTask?: AutoTaskConfig;
+  autoTask?: AutoTaskModel;
   /** Webhook配置 */
-  webhook?: WebhookConfig;
+  webhook?: WebhookModel;
   /** 消息通知配置 */
-  message?: any;
+  message?: MessageModel;
   /** 脚本配置 */
-  script?: any;
-}
-
-interface AutoTaskConfig {
-  trigger?: string;
-  executeType?: string;
-  taskType?: string;
-  url?: string;
-  method?: string;
-  headers?: string;
-  body?: string;
-  retryEnabled?: boolean;
-  retryCount?: number;
-  retryInterval?: number;
-}
-
-interface WebhookConfig {
-  url?: string;
-  method?: string;
-  headers?: string;
-  body?: string;
-  authType?: string;
-  secretKey?: string;
-  triggerEvents?: string[];
-  retryEnabled?: boolean;
-  retryCount?: number;
-  retryInterval?: number;
-}
-
-interface MessageConfig {
-  enabled?: boolean;
-  types?: string[];
-  triggers?: string[];
-  receiverType?: string;
-  receiverIds?: number[];
-  customExpression?: string;
-  smsTemplate?: string;
-  emailTitle?: string;
-  emailContent?: string;
-  internalTemplate?: string;
-  wechatTemplateId?: string;
-  wechatContent?: string;
-  dingtalkTemplateId?: string;
-  dingtalkContent?: string;
-  retryEnabled?: boolean;
-  retryCount?: number;
-}
-
-interface ScriptVariable {
-  name: string;
-  type: string;
-  defaultValue?: string;
-}
-
-interface ScriptConfig {
-  enabled?: boolean;
-  scriptType?: string;
-  scriptContent?: string;
-  inputs?: ScriptVariable[];
-  outputs?: ScriptVariable[];
-  executeAt?: string;
-  errorHandling?: boolean;
-  continueOnError?: boolean;
-  timeout?: number;
+  script?: ScriptModel;
 }
 
 // 状态
@@ -104,7 +47,7 @@ interface ScriptConfig {
 const automationType = ref<'autoTask' | 'webhook' | 'message' | 'script'>('autoTask');
 
 /** 自动任务配置 */
-const autoTaskConfig = ref<AutoTaskConfig>({
+const autoTaskConfig = ref<AutoTaskModel>({
   trigger: 'stepComplete',
   executeType: 'sync',
   taskType: 'http',
@@ -114,7 +57,7 @@ const autoTaskConfig = ref<AutoTaskConfig>({
 });
 
 /** Webhook配置 */
-const webhookConfig = ref<WebhookConfig>({
+const webhookConfig = ref<WebhookModel>({
   method: 'POST',
   authType: 'none',
   triggerEvents: ['taskComplete'],
@@ -124,7 +67,7 @@ const webhookConfig = ref<WebhookConfig>({
 });
 
 /** 消息通知配置 */
-const messageConfig = ref<MessageConfig>({
+const messageConfig = ref<MessageModel>({
   enabled: true,
   types: ['internal'],
   triggers: ['taskAssigned'],
@@ -132,7 +75,7 @@ const messageConfig = ref<MessageConfig>({
 });
 
 /** 脚本配置 */
-const scriptConfig = ref<ScriptConfig>({
+const scriptConfig = ref<ScriptModel>({
   enabled: true,
   scriptType: 'javascript',
   executeAt: 'afterTaskComplete',
@@ -154,25 +97,25 @@ function handleUpdate() {
 }
 
 /** 自动任务配置变更 */
-function handleAutoTaskUpdate(config: AutoTaskConfig) {
+function handleAutoTaskUpdate(config: AutoTaskModel) {
   autoTaskConfig.value = config;
   handleUpdate();
 }
 
 /** Webhook配置变更 */
-function handleWebhookUpdate(config: WebhookConfig) {
+function handleWebhookUpdate(config: WebhookModel) {
   webhookConfig.value = config;
   handleUpdate();
 }
 
 /** 消息通知配置变更 */
-function handleMessageUpdate(config: MessageConfig) {
+function handleMessageUpdate(config: MessageModel) {
   messageConfig.value = config;
   handleUpdate();
 }
 
 /** 脚本配置变更 */
-function handleScriptUpdate(config: ScriptConfig) {
+function handleScriptUpdate(config: ScriptModel) {
   scriptConfig.value = config;
   handleUpdate();
 }

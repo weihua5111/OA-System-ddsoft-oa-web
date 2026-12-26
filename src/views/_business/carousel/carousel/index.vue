@@ -8,6 +8,7 @@ import { defineOptions } from 'vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NStatistic, NTag, useMessage } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import { fetchActiveCarousels, fetchAllCarousels, getCarouselShareUrl } from '@/service/api/carousel';
 import { getLocale } from '@/utils/format';
 import type { HomeCarousel } from '@/types/api/carousel';
@@ -16,6 +17,7 @@ defineOptions({ name: 'CarouselIndex' });
 
 const router = useRouter();
 const message = useMessage();
+const { t } = useI18n();
 
 // 状态
 const loading = ref(false);
@@ -74,7 +76,7 @@ function goToEdit(item: HomeCarousel) {
 }
 
 /** 复制分享链接 */
-async function copyShareUrl(id: number | undefined) {
+async function copyShareUrl(id: string | number | undefined) {
   if (!id) return;
   const url = getCarouselShareUrl(id);
   try {
@@ -222,7 +224,7 @@ onMounted(() => {
                 </div>
               </div>
               <div class="preview-actions">
-                <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.edit')" @click.stop="goToEdit(item)">
+                <NButton size="tiny" quaternary :aria-label="t('common.ariaLabel.edit')" @click.stop="goToEdit(item)">
                   <template #icon>
                     <i class="i-ant-design-edit-outlined" />
                   </template>

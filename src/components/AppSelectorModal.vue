@@ -102,9 +102,9 @@ const filteredApps = computed(() => {
 async function loadApps() {
   loading.value = true;
   try {
-    const res = await getAppList();
-    if (res?.code === 0) {
-      appOptions.value = (res.data || []).map((a: any) => ({
+    const { data, error } = await getAppList();
+    if (!error && data) {
+      appOptions.value = (data || []).map((a: any) => ({
         id: a.id,
         appName: a.appName,
         webIcon: a.webIcon,
@@ -113,7 +113,7 @@ async function loadApps() {
         category: a.category
       }));
     } else {
-      message.error(res?.message || '加载应用列表失败');
+      message.error(error?.message || '加载应用列表失败');
     }
   } catch (err) {
     console.error('加载应用列表失败', err);

@@ -33,10 +33,10 @@ import { CloseOutline, CloudUploadOutline, EyeOutline } from '@vicons/ionicons5'
 import {
   createContract,
   deleteContractFile,
-  getDeptTree,
   updateContract,
   uploadContractFile
 } from '@/service/api/modules/personnel';
+import { getDeptTree } from '@/service/api/im-contacts';
 import {
   CONTRACT_TYPE_OPTIONS,
   type ContractFilePO,
@@ -149,9 +149,9 @@ function generateTitle() {
 // 加载部门树
 async function loadDeptTree() {
   try {
-    const res = await getDeptTree();
-    if (res && res.length) {
-      deptOptions.value = formatDeptTree(res);
+    const { data } = await getDeptTree();
+    if (data && data.length) {
+      deptOptions.value = formatDeptTree(data);
     }
   } catch (e) {
     console.error('加载部门失败', e);
@@ -230,7 +230,7 @@ watch(
 function openUserSelector(type: 'employee' | 'expire' | 'overdue') {
   userSelectorType.value = type;
   const preselectedUsers = getPreselectedUsers(type);
-  userSelectorRef.value?.show(preselectedUsers);
+  userSelectorRef.value?.show(preselectedUsers.map(u => ({ id: u.id ?? '', name: u.name ?? '' })));
 }
 
 // 获取预选用户列表
@@ -284,13 +284,19 @@ async function handleUpload(options: { file: UploadFileInfo }) {
     formDataUpload.append('file', file.file || (file as any));
     formDataUpload.append('contractId', formData.id || '');
 
-    const res = await uploadContractFile(formDataUpload);
+    // uploadContractFile 新契约为 (contractId, FormData)；合同新建时 id 可能为空，按当前表单 id 传参
+    const { data: res } = await uploadContractFile(
+      String(formData.id ?? ''),
+      formDataUpload
+    );
     if (res) {
+      // 旧上传响应可能在文件对象上附带 url 冗余字段，ContractFilePO 未声明，精确交叉断言
+      const fileResp = res as ContractFilePO & { url?: string };
       const fileInfo: ContractFilePO = {
-        fileId: res.fileId || res.id,
-        fileName: res.fileName || file.name,
-        filePath: res.filePath || res.url,
-        fileSize: res.fileSize || (file.file as any)?.size
+        fileId: fileResp.fileId || fileResp.id,
+        fileName: fileResp.fileName || file.name,
+        filePath: fileResp.filePath || fileResp.url,
+        fileSize: fileResp.fileSize || (file.file as File | null | undefined)?.size
       };
       formData.dataFileList = formData.dataFileList || [];
       formData.dataFileList.push(fileInfo);
@@ -329,10 +335,12 @@ function handleRemoveFile(file: ContractFilePO, index: number) {
 // 预览附件
 function handlePreviewFile(file: ContractFilePO) {
   if (!file) return;
+  // 兼容旧附件对象上的 name/fileHref/fileUrl/url 冗余字段
+  const legacy = file as ContractFilePO & { name?: string; fileHref?: string; fileUrl?: string; url?: string; size?: number };
   openFilePreview({
-    fileName: file.fileName || file.name || '文件',
-    fileHref: file.filePath || file.fileHref || file.fileUrl || file.url || '',
-    fileSize: (file as any).fileSize ?? (file as any).size ?? null
+    fileName: file.fileName || legacy.name || '文件',
+    fileHref: file.filePath || legacy.fileHref || legacy.fileUrl || legacy.url || '',
+    fileSize: file.fileSize ?? legacy.size ?? null
   });
 }
 
@@ -445,12 +453,12 @@ watch(
         <NGi>
           <NFormItem label="入职日期">
             <NDatePicker
-              v-model:value="formData.entryTime"
+              :value="formData.entryTime ? dayjs(formData.entryTime).valueOf() : null"
               type="date"
               style="width: 100%"
               format="yyyy-MM-dd"
               placeholder="选择日期"
-              @update:value="(val: number) => (formData.entryTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
+              @update:value="(val: number | null) => (formData.entryTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
             />
           </NFormItem>
         </NGi>
@@ -469,24 +477,24 @@ watch(
         <NGi>
           <NFormItem label="开始日期" required>
             <NDatePicker
-              v-model:value="formData.startTime"
+              :value="formData.startTime ? dayjs(formData.startTime).valueOf() : null"
               type="date"
               style="width: 100%"
               format="yyyy-MM-dd"
               placeholder="选择开始日期"
-              @update:value="(val: number) => (formData.startTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
+              @update:value="(val: number | null) => (formData.startTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
             />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="结束日期" required>
             <NDatePicker
-              v-model:value="formData.endTime"
+              :value="formData.endTime ? dayjs(formData.endTime).valueOf() : null"
               type="date"
               style="width: 100%"
               format="yyyy-MM-dd"
               placeholder="选择结束日期"
-              @update:value="(val: number) => (formData.endTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
+              @update:value="(val: number | null) => (formData.endTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
             />
           </NFormItem>
         </NGi>
@@ -572,7 +580,7 @@ watch(
           :data="{ direName: 'contract' }"
           :show-file-list="false"
           accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
-          @finish="handleUpload"
+          @finish="options => { void handleUpload(options); }"
         >
           <NButton type="primary" :loading="fileUploading">
             <template #icon>

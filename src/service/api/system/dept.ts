@@ -77,7 +77,7 @@ export function fetchImportDept(formData: FormData) {
 
 /** 下载部门导入模板 */
 export function fetchDownloadDeptTemplate() {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/system/dept/template',
     method: 'get',
     responseType: 'blob'

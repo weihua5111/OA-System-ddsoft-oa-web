@@ -37,8 +37,8 @@ async function loadData() {
       fetchGetMenuByMenuType(menuTypeId, { parentId: 0, isShow: 1 })
     ]);
 
-    // 处理配置
-    if (configRes.code === 0 && configRes.data && configRes.data[0]) {
+    // 处理配置（request 为 flat 响应，业务数据在 data 中）
+    if (!configRes.error && configRes.data && configRes.data[0]) {
       menuConfig.value = configRes.data[0];
       if (menuConfig.value.imgList) {
         bannerImages.value = menuConfig.value.imgList.split(',').filter(Boolean);
@@ -46,8 +46,8 @@ async function loadData() {
     }
 
     // 处理菜单
-    if (menuRes.code === 0 && menuRes.data) {
-      menuData.value = refactorMenuList(menuRes.data);
+    if (!menuRes.error && menuRes.data) {
+      menuData.value = refactorMenuList(menuRes.data.menuList ?? []);
 
       // 自动选中第一个
       if (menuData.value.length > 0) {
@@ -98,7 +98,7 @@ function getIconUrl(iconPath?: string): string {
 
 // 菜单点击
 function handleMenuClick(item: MenuItem) {
-  currentMenuId.value = item.id;
+  currentMenuId.value = item.id ?? null;
   childrenData.value = item.children || [];
 }
 

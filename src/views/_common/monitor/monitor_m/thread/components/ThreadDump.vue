@@ -23,7 +23,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { NTagType } from 'naive-ui';
+import type { TagProps } from 'naive-ui';
 import { CopyOutline, DownloadOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5';
 import {
   type ThreadInfo,
@@ -252,9 +252,11 @@ onUnmounted(() => {
   stateChartInstance?.dispose();
 });
 
-const formatCpuTime = (cpuTimeNanos?: number) => {
-  if (!cpuTimeNanos) return '-';
-  return `${(cpuTimeNanos / 1000000).toFixed(0)}ms`;
+const formatCpuTime = (cpuTimeNanos?: string | number) => {
+  // 后端字段类型为 string | number，统一转数值；number 入参行为与原先完全一致
+  const nanos = Number(cpuTimeNanos);
+  if (!nanos) return '-';
+  return `${(nanos / 1000000).toFixed(0)}ms`;
 };
 </script>
 
@@ -292,7 +294,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
     <!-- 统计信息 -->
     <div class="stats-info">
       <NTag type="info" size="small">共 {{ filteredStacks.length }} 个线程</NTag>
-      <NTag v-for="stat in stateStats" :key="stat.state" :type="getStateTagType(stat.state) as NTagType" size="small">
+      <NTag v-for="stat in stateStats" :key="stat.state" :type="getStateTagType(stat.state) as TagProps['type']" size="small">
         {{ stat.label }}: {{ stat.count }}
       </NTag>
     </div>
@@ -316,7 +318,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
               >
                 <template #header>
                   <div class="w-full flex items-center gap-2">
-                    <NTag :type="getStateTagType(stack.threadState) as NTagType" size="small">
+                    <NTag :type="getStateTagType(stack.threadState) as TagProps['type']" size="small">
                       {{ threadStateMap[stack.threadState as ThreadState]?.label || stack.threadState }}
                     </NTag>
                     <span class="flex-1 truncate">{{ stack.threadName }}</span>
@@ -361,7 +363,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
             <div v-if="hotThreads.length > 0" class="hot-threads">
               <div v-for="(thread, index) in hotThreads.slice(0, 10)" :key="thread.threadId" class="hot-thread-item">
                 <span class="rank">{{ index + 1 }}</span>
-                <NTag :type="getStateTagType(thread.state) as NTagType" size="small">
+                <NTag :type="getStateTagType(thread.state) as TagProps['type']" size="small">
                   {{ threadStateMap[thread.state as ThreadState]?.label || thread.state }}
                 </NTag>
                 <span class="thread-name">{{ thread.name }}</span>

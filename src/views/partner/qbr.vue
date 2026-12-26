@@ -2,7 +2,7 @@
 // 20261114-chenweihua：QBR 季度业务评审（评审列表 → 详情抽屉 → 改进项闭环，发布同步伙伴门户）。
 // 依赖：demo/governance(gdb/addQbr/publishQbr/unclosedQbrItems)、demo/store(db)、components/Pv*。被依赖：路由 /partner/qbr。
 // 约束：QBR 必须产改进项，改进项未闭环可被筛出、逾期未闭环标红；发布动作不可逆，需二次确认。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
 import { addQbr, gdb, publishQbr, unclosedQbrItems } from './demo/governance';
 import type { QbrReview } from './demo/governance';
@@ -85,7 +85,11 @@ const rows = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const totalItems = computed(() => gdb.qbrs.reduce((s, q) => s + q.items.length, 0));
 const totalUnclosed = computed(() => unclosedQbrItems().length);

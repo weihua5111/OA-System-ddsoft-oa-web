@@ -37,7 +37,16 @@ import {
   fetchContractDetail,
   fetchContractList
 } from '@/service/api/community';
+import type { CommunityContractCreateDTO } from '@/service/api/community';
+import type { ContractDetail } from '@/service/api/contract-types';
 import { getLocale } from '@/utils/format';
+
+const contractStatusTextMap: Record<string, string> = {
+  draft: '草稿',
+  active: '履约中',
+  completed: '已完成',
+  terminated: '已终止'
+};
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -57,6 +66,7 @@ const statsData = reactive({
   pendingAmount: 0,
   overdueAmount: 0,
   normalCount: 0,
+  activeCount: 0,
   expiringCount: 0,
   overdueCount: 0,
   draftCount: 0
@@ -93,7 +103,7 @@ const createForm = reactive({
 
 // 详情弹窗
 const detailVisible = ref(false);
-const detailData = ref<any>(null);
+const detailData = ref<ContractDetail | null>(null);
 
 // 合同类型选项
 const contractTypeOptions = [
@@ -169,15 +179,16 @@ const columns: DataTableColumns<any> = [
 async function loadContractList() {
   loading.value = true;
   try {
-    const res = await fetchContractList({
+    const { data, error } = await fetchContractList({
       pageNo: pagination.page,
       pageSize: pagination.pageSize,
       keyword: searchForm.keyword,
       status: searchForm.status || undefined
     });
-    if (res) {
-      contractList.value = res.list || [];
-      pagination.total = res.total || 0;
+    if (error) throw error;
+    if (data) {
+      contractList.value = (data.list ?? []) as any[];
+      pagination.total = data.total || 0;
       // 计算统计数据
       statsData.totalAmount = contractList.value.reduce((sum, c) => sum + (c.amount || 0), 0);
     }
@@ -213,7 +224,8 @@ async function handleCreateSubmit() {
   }
   createLoading.value = true;
   try {
-    await fetchContractCreate({
+    // 视图表单含 OA DTO 未声明的日期/金额/备注字段，整体透传并在边界精确断言
+    const payload = {
       name: createForm.name,
       paymentType: createForm.paymentType,
       type: createForm.type,
@@ -221,7 +233,8 @@ async function handleCreateSubmit() {
       endDate: createForm.endDate ? new Date(createForm.endDate).toISOString().substring(0, 10) : '',
       amount: createForm.contractMoney,
       remark: createForm.remark
-    });
+    } as unknown as CommunityContractCreateDTO;
+    await fetchContractCreate(payload);
     message.success('创建成功');
     createModalVisible.value = false;
     Object.assign(createForm, {
@@ -244,7 +257,9 @@ async function handleCreateSubmit() {
 // 查看详情
 async function handleViewDetail(id: number) {
   try {
-    detailData.value = await fetchContractDetail(id);
+    const { data, error } = await fetchContractDetail(id);
+    if (error || !data) throw error ?? new Error('合同详情加载失败');
+    detailData.value = data as unknown as ContractDetail;
     detailVisible.value = true;
   } catch (e) {
     message.error('加载详情失败');
@@ -260,7 +275,8 @@ function handleDelete(id: number) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await fetchContractDelete(id);
+        const { error } = await fetchContractDelete(id);
+        if (error) throw error;
         message.success('删除成功');
         loadContractList();
       } catch (e) {
@@ -372,7 +388,7 @@ onMounted(() => {
             pageSizes: [10, 20, 50],
             showSizePicker: true,
             showQuickJumper: true,
-            total: pagination.total,
+            itemCount: pagination.total,
             onUpdatePage: handlePageChange,
             onUpdatePageSize: (size: number) => {
               pagination.pageSize = size;
@@ -441,11 +457,8 @@ onMounted(() => {
           <span class="text-16px text-primary font-bold">¥{{ formatNumber(detailData.amount || 0) }}</span>
         </NDescriptionsItem>
         <NDescriptionsItem label="合同状态">
-          <NTag :type="detailData.status === 'active' ? 'success' : 'default'" size="small">
-            {{
-              { draft: '草稿', active: '履约中', completed: '已完成', terminated: '已终止' }[detailData.status] ||
-              detailData.status
-            }}
+          <NTag :type="String(detailData.status ?? '') === 'active' ? 'success' : 'default'" size="small">
+            {{ contractStatusTextMap[detailData.status ?? ''] || detailData.status }}
           </NTag>
         </NDescriptionsItem>
         <NDescriptionsItem label="甲方">{{ detailData.partyA || '-' }}</NDescriptionsItem>

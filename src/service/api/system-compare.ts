@@ -289,7 +289,7 @@ export function fetchSaveAlertThresholds(thresholds: AlertThreshold[]) {
  * @param params 导出参数
  */
 export function fetchExportReport(params: ExportParams) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/system-compare/export',
     method: 'post',
     data: params,

@@ -6,10 +6,22 @@
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon, useLoadingBar } from 'naive-ui';
+import type { FlatResponseData } from '@sa/axios';
 import { fetchVoteDelete, fetchVoteEnd, fetchVoteList, fetchVotePublish } from '@/service/api/community';
-import type { CommunityVote } from '@/service/api/community/types';
+import type { CommunityVote, CommunityVoteListResp } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 import PullRefresh from '@/components/common/PullRefresh.vue';
+
+// vote service mock 分支返回裸分页数据，就绪分支返回 flat 响应，统一解包
+function unwrapVoteList(
+  res: CommunityVoteListResp | FlatResponseData<unknown, CommunityVoteListResp>
+): CommunityVoteListResp {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVoteListResp;
+  }
+  return res;
+}
 
 defineOptions({ name: 'CommunityVoteIndex' });
 
@@ -33,11 +45,13 @@ const searchForm = reactive({
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchVoteList({
-      ...searchForm,
-      pageNo: pageNo.value,
-      pageSize: pageSize.value
-    });
+    const res = unwrapVoteList(
+      await fetchVoteList({
+        ...searchForm,
+        pageNo: pageNo.value,
+        pageSize: pageSize.value
+      })
+    );
     if (pageNo.value === 1) {
       voteList.value = res.list;
     } else {
@@ -140,8 +154,13 @@ async function handleEnd(id: string | number, e: Event) {
 async function handleDelete(id: string | number, e: Event) {
   e.stopPropagation();
   try {
+    const dialog = window.$dialog;
+    if (!dialog) {
+      window.$message?.error('当前环境不支持确认弹窗');
+      return;
+    }
     await new Promise<void>((resolve, reject) => {
-      window.$dialog.warning({
+      dialog.warning({
         title: '确认删除',
         content: '确定要删除这个投票吗？此操作不可恢复。',
         positiveText: '确认删除',

@@ -259,7 +259,7 @@ export function fetchChangeSnailJobStatus(id: number, status: SnailJobStatus | s
  * 导出任务
  */
 export function fetchExportSnailJob(params: SnailJobQuery) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/snailjob/task/export',
     method: 'post',
     params,
@@ -312,7 +312,7 @@ export function fetchCleanSnailJobLog() {
  * 导出执行日志
  */
 export function fetchExportSnailJobLog(params: SnailJobLogQuery) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/snailjob/log/export',
     method: 'post',
     params,

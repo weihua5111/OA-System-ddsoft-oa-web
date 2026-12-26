@@ -11,6 +11,8 @@ import { NButton, NCard, NEmpty, NGi, NGrid, NModal, NSpace, NSpin, NTag } from 
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
+import type { DeptItem as ModalDeptItem } from '@/components/DeptSelectorModal.vue';
+import type { RoleItem as ModalRoleItem } from '@/components/RoleSelectorModal.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -44,7 +46,8 @@ interface DeptItem {
 
 interface RoleItem {
   id: number | string;
-  name: string;
+  /** 选择器回传的角色名可能只带 roleName，故允许为空，渲染处按空值兜底 */
+  name?: string;
   roleName?: string;
 }
 
@@ -185,7 +188,7 @@ function closeRoleTag(item: RoleItem) {
 }
 
 /** 角色选择确认 */
-function onRoleConfirm(roles: RoleItem[]) {
+function onRoleConfirm(roles: ModalRoleItem[]) {
   // 合并角色（去重）
   const existingIds = new Set(roleList.value.map(r => r.id));
   roles.forEach(role => {
@@ -305,16 +308,18 @@ function handleCancel() {
     <!-- 部门选择器 -->
     <DeptSelectorModal
       v-model:visible="deptSelectorVisible"
-      v-model="deptList"
+      :model-value="deptList as unknown as ModalDeptItem[]"
       :multiple="true"
+      @update:model-value="val => (deptList = val)"
       @confirm="onDeptConfirm"
     />
 
     <!-- 角色选择器 -->
     <RoleSelectorModal
       v-model:visible="roleSelectorVisible"
-      v-model="roleList"
+      :model-value="roleList as unknown as ModalRoleItem[]"
       :multiple="true"
+      @update:model-value="val => (roleList = val)"
       @confirm="onRoleConfirm"
     />
   </NModal>

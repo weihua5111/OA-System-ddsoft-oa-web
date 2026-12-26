@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W08-07 审计知识库。
-// 左侧分类树 + 全文关键词检索 + 密级过滤（公开 / 内部 / 秘密）+ 分页；文档表；详情抽屉（摘要 / 版本历史 / 下载模拟）；新增文档弹窗。
+// 左侧分类树 + 全文关键词检索 + 密级过滤（公开 / 内部 / 秘密）+ 分页；文档表；详情抽屉（摘要 / 版本历史 / 真实 Markdown 下载）；新增文档弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { resKnowledgeApi } from '../api/res-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { DocCategory, DocLevel, KnowledgeDoc } from '../demo/ext/res-knowledge';
+import type { DocCategory, DocLevel, DocVersion, KnowledgeDoc } from '../demo/ext/res-knowledge';
 import { DOC_LEVEL_MAP } from '../demo/ext/res-knowledge';
 
 defineOptions({ name: 'AuditKnowledgeList' });
@@ -77,7 +77,10 @@ function selectCat(id: string): void {
 
 // ---------------- 详情抽屉 ----------------
 
-const detail = reactive({ show: false, item: null as KnowledgeDoc | null });
+// 版本历史在后端契约中可能带 operator，本地在 DocVersion 上补齐可选声明（演示数据缺省时渲染为空，行为不变）
+type KnowledgeHistoryRow = DocVersion & { operator?: string };
+type KnowledgeDocDetail = Omit<KnowledgeDoc, 'history'> & { history: KnowledgeHistoryRow[] };
+const detail = reactive({ show: false, item: null as KnowledgeDocDetail | null });
 
 async function openDetail(doc: KnowledgeDoc): Promise<void> {
   try {
@@ -88,8 +91,47 @@ async function openDetail(doc: KnowledgeDoc): Promise<void> {
   }
 }
 
-function mockDownload(): void {
-  toastOk('已生成下载任务（演示环境不实际导出文件）');
+/** 真实生成 Markdown 文档并下载（演示态无原始附件，导出元数据 + 摘要 + 版本历史） */
+function downloadDoc(doc: KnowledgeDocDetail): void {
+  const lines: string[] = [
+    `# ${doc.title}`,
+    '',
+    `- 文档编号：${doc.code}`,
+    `- 所属分类：${doc.categoryName}`,
+    `- 密级：${DOC_LEVEL_MAP[doc.level]}`,
+    `- 当前版本：${doc.version}`,
+    `- 作者：${doc.author || '-'}`,
+    `- 更新时间：${doc.updatedAt}`,
+    `- 浏览次数：${doc.views}`,
+    `- 标签：${doc.tags.join('、') || '-'}`,
+    '',
+    '## 摘要',
+    '',
+    doc.summary || '（无摘要）',
+    '',
+    '## 版本历史',
+    ''
+  ];
+  if (doc.history.length) {
+    doc.history.forEach(v => {
+      lines.push(`### ${v.version}（${v.date}${v.operator ? ` · ${v.operator}` : ''}）`);
+      lines.push('', v.note || '（无修订说明）', '');
+    });
+  } else {
+    lines.push('暂无版本历史。', '');
+  }
+  lines.push('---', '', `由 DDSOFT-OA 审计知识库导出：${new Date().toLocaleString('zh-CN')}`);
+  const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeTitle = doc.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || doc.code;
+  a.href = url;
+  a.download = `${doc.code}-${safeTitle}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('文档已导出为 Markdown 文件');
 }
 
 // ---------------- 新增文档 ----------------
@@ -312,7 +354,9 @@ const columns = [
 
         <template #footer>
           <div class="m-foot">
-            <NButton size="small" @click="mockDownload">下载文档</NButton>
+            <NButton size="small" :disabled="!detail.item" @click="detail.item && downloadDoc(detail.item)">
+              下载文档（Markdown）
+            </NButton>
           </div>
         </template>
       </NDrawerContent>

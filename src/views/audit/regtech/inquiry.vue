@@ -4,6 +4,7 @@
 // 提交答复操作。数据出口：regCoreApi.inquiry。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +12,22 @@ import { REG_INQUIRY_STATUS_MAP } from '../demo/ext/reg-core';
 import type { InquiryRegStatus, RegInquiry } from '../demo/ext/reg-core';
 
 defineOptions({ name: 'AuditRegInquiry' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
 
 const AGENCY_OPTIONS = [
   { label: '国务院国资委', value: '国务院国资委' },
@@ -56,9 +73,10 @@ function statusTagType(status: InquiryRegStatus): 'warning' | 'info' | 'success'
 }
 
 function daysRemaining(deadline: string): number {
-  const today = new Date('2026-12-25T00:00:00');
-  const target = new Date(`${deadline}T00:00:00`);
-  return Math.round((target.getTime() - today.getTime()) / 86400000);
+  // 倒计时以真实当前日期为基准，避免写死演示日期
+  const today = dayjs().startOf('day');
+  const target = dayjs(`${deadline}T00:00:00`).startOf('day');
+  return target.diff(today, 'day');
 }
 
 function deadlineText(item: RegInquiry): string {
@@ -165,6 +183,46 @@ function reset(): void {
   load();
 }
 
+/** 按当前筛选导出监管问询台账 CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await regCoreApi.inquiry.page({
+      agency: query.agency,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无问询记录可导出');
+      return;
+    }
+    const header = ['问询编号', '问询机构', '问询事项', '收到日期', '答复期限', '状态', '答复内容', '答复时间'];
+    const lines = p.rows.map(i =>
+      [
+        i.no,
+        i.agency,
+        i.matter,
+        i.receivedAt,
+        i.replyDeadline,
+        REG_INQUIRY_STATUS_MAP[i.status],
+        i.draftReply,
+        i.repliedAt || ''
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `监管问询台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条问询记录`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as RegInquiry | null });
@@ -193,21 +251,31 @@ function openReply(item: RegInquiry): void {
   replyModal.show = true;
 }
 
-async function submitReply(): Promise<void> {
+const replyConfirm = reactive({ show: false, saving: false });
+
+function submitReply(): void {
   if (!replyModal.form.draftReply.trim()) {
     toastError('请填写答复内容');
     return;
   }
+  replyConfirm.show = true;
+}
+
+async function confirmSubmitReply(): Promise<void> {
   replyModal.saving = true;
+  replyConfirm.saving = true;
   try {
-    await regCoreApi.inquiry.submitReply(replyModal.id, replyModal.form);
-    toastOk('答复已提交');
+    await regCoreApi.inquiry.submitReply(replyModal.id, { draftReply: replyModal.form.draftReply.trim() });
+    toastOk('答复已提交并记录答复时间');
+    replyConfirm.show = false;
     replyModal.show = false;
+    if (detail.item?.id === replyModal.id) await openDetail(detail.item);
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     replyModal.saving = false;
+    replyConfirm.saving = false;
   }
 }
 </script>
@@ -247,6 +315,7 @@ async function submitReply(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出问询台账（CSV）</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -337,6 +406,25 @@ async function submitReply(): Promise<void> {
         <div class="m-foot">
           <NButton size="small" @click="replyModal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="replyModal.saving" @click="submitReply">提交答复</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 答复提交二次确认 -->
+    <NModal
+      :show="replyConfirm.show"
+      preset="card"
+      title="确认提交监管答复"
+      :style="{ width: '440px' }"
+      @update:show="(v: boolean) => !v && (replyConfirm.show = false)"
+    >
+      <div class="c-body">答复提交后将标记为“已答复”并记录答复时间，演示态不可撤回，确认提交？</div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="replyConfirm.show = false">返回修改</NButton>
+          <NButton size="small" type="primary" :loading="replyConfirm.saving" @click="confirmSubmitReply">
+            确认提交
+          </NButton>
         </div>
       </template>
     </NModal>
@@ -514,5 +602,10 @@ async function submitReply(): Promise<void> {
   margin-top: 4px;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.c-body {
+  font-size: 13px;
+  color: var(--pv-text);
+  line-height: 1.6;
 }
 </style>

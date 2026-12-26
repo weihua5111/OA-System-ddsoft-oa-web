@@ -53,14 +53,19 @@ const loadDetail = async (id: string) => {
   try {
     const res = await fetchProductDetail(id);
     if (res) {
-      productData.value = res;
-      if (res.customerServiceId) {
-        // loadCustomerInfo(res.customerServiceId);
+      // 历史代码直接把 flat 响应对象当 ProductDetail 使用（flat 信封下字段可能缺失，属存量缺陷）；仅做类型收敛，访问路径不变
+      const detail = res as unknown as ProductDetail & {
+        customerServiceId?: string | number;
+        versionDifferences?: string;
+      };
+      productData.value = detail;
+      if (detail.customerServiceId) {
+        // loadCustomerInfo(detail.customerServiceId);
       }
       // 解析版本列表
-      if (res.versionDifferences) {
+      if (detail.versionDifferences) {
         try {
-          versionList.value = JSON.parse(res.versionDifferences);
+          versionList.value = JSON.parse(detail.versionDifferences);
           versionList.value.forEach((v: any) => {
             if (v.introduction) {
               v.imgList = v.introduction.split(',');

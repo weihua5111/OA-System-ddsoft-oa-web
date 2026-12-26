@@ -10,7 +10,14 @@
  * 依赖：vue-router。被依赖：routes/index.ts 的 okr-dashboards 父路由（12 个子路由）。
  * 约束：菜单路径必须与路由表里的 /okr/dashboards/* 一一对应；只做跳转，不改业务页逻辑。
  */
+import { defineAsyncComponent } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+
+// 20261227-chenweihua：/okr/dashboards 是独立外壳（不经过 base-layout），AI 原生入口需在此挂载；
+// 组件内部按路由前缀匹配 /okr/dashboards 与 /okr/dashboard，仅 OKR 模块渲染入口。
+const ModuleAiNativeEntry = defineAsyncComponent(
+  () => import('@/views/_business/ai-native-shell/ModuleAiNativeEntry.vue')
+);
 
 interface NavItem {
   /** 外壳内的子路由路径（/okr/dashboards/*） */
@@ -144,6 +151,9 @@ const icons: Record<string, string> = {
       <!-- 子路由内容区：菜单切换的 OKR 页面都在这里渲染，不跳出外壳 -->
       <RouterView />
     </main>
+
+    <!-- 20261227-chenweihua：OKR 看板 AI 原生入口 -->
+    <ModuleAiNativeEntry />
   </div>
 </template>
 

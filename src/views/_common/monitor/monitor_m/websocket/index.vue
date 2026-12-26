@@ -50,7 +50,7 @@ import {
 } from '@/service/api/monitor/websocket-config';
 import { fetchForceLogout, fetchGetOnlineUserList } from '@/service/api/monitor/online';
 import { type WebSocketLogItem, fetchWebSocketLogList } from '@/service/api/monitor/websocket-log';
-import { useEcharts } from '@/hooks/common/echarts';
+import { type ECOption, useEcharts } from '@/hooks/common/echarts';
 import { useAuth } from '@/hooks/business/auth';
 import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
 // 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
@@ -193,11 +193,12 @@ async function loadGlobalConnectionLogs() {
     const res = await fetchWebSocketLogList({
       pageNum: 1,
       pageSize: 500,
-      userName: null,
-      ipAddress: null
+      // service 入参为 string?；axios 对 null/undefined 均跳过该查询参数，传 undefined 运行时等价
+      userName: undefined,
+      ipAddress: undefined
     });
-    // 兼容多种响应格式，并确保是数组
-    const rawData = res?.data?.rows || res?.data || res?.rows || res || [];
+    // flat 响应：列表数据位于 data.rows，兼容 data 直接为数组的情况
+    const rawData: unknown = res?.data?.rows ?? res?.data ?? [];
     const dataArray = Array.isArray(rawData) ? rawData : [];
     // 过滤只显示在线的
     userDetailData.value = dataArray.filter((item: any) => item.status === 'ONLINE');
@@ -217,11 +218,12 @@ async function loadUserConnectionLogs() {
     const res = await fetchWebSocketLogList({
       pageNum: 1,
       pageSize: 100,
-      userName: null,
-      ipAddress: null
+      // service 入参为 string?；axios 对 null/undefined 均跳过该查询参数，传 undefined 运行时等价
+      userName: undefined,
+      ipAddress: undefined
     });
-    // 兼容多种响应格式，并确保是数组
-    const rawData = res?.data?.rows || res?.data || res?.rows || res || [];
+    // flat 响应：列表数据位于 data.rows，兼容 data 直接为数组的情况
+    const rawData: unknown = res?.data?.rows ?? res?.data ?? [];
     userDetailData.value = Array.isArray(rawData) ? rawData : [];
   } catch (error) {
     console.error('加载单用户连接明细失败:', error);
@@ -238,11 +240,12 @@ async function loadIpConnectionLogs() {
     const res = await fetchWebSocketLogList({
       pageNum: 1,
       pageSize: 100,
-      userName: null,
-      ipAddress: null
+      // service 入参为 string?；axios 对 null/undefined 均跳过该查询参数，传 undefined 运行时等价
+      userName: undefined,
+      ipAddress: undefined
     });
-    // 兼容多种响应格式，并确保是数组
-    const rawData = res?.data?.rows || res?.data || res?.rows || res || [];
+    // flat 响应：列表数据位于 data.rows，兼容 data 直接为数组的情况
+    const rawData: unknown = res?.data?.rows ?? res?.data ?? [];
     userDetailData.value = Array.isArray(rawData) ? rawData : [];
   } catch (error) {
     console.error('加载单IP连接明细失败:', error);
@@ -259,11 +262,12 @@ async function loadMinuteConnectionLogs() {
     const res = await fetchWebSocketLogList({
       pageNum: 1,
       pageSize: 100,
-      userName: null,
-      ipAddress: null
+      // service 入参为 string?；axios 对 null/undefined 均跳过该查询参数，传 undefined 运行时等价
+      userName: undefined,
+      ipAddress: undefined
     });
-    // 兼容多种响应格式，并确保是数组
-    const rawData = res?.data?.rows || res?.data || res?.rows || res || [];
+    // flat 响应：列表数据位于 data.rows，兼容 data 直接为数组的情况
+    const rawData: unknown = res?.data?.rows ?? res?.data ?? [];
     userDetailData.value = Array.isArray(rawData) ? rawData : [];
   } catch (error) {
     console.error('加载每分钟连接明细失败:', error);
@@ -358,7 +362,7 @@ async function loadOnlineUsers() {
   onlineLoading.value = true;
   try {
     const res = await fetchGetOnlineUserList({ userName: null, ipaddr: null, params: {} });
-    const rawData = res?.data?.rows || res?.data || res?.rows || res || [];
+    const rawData: unknown = res?.data?.rows ?? res?.data ?? [];
     onlineData.value = Array.isArray(rawData) ? rawData : [];
   } catch (error) {
     console.error('加载在线用户失败:', error);
@@ -387,7 +391,7 @@ const connectionHistory = ref<
 >([]);
 
 // ECharts 配置工厂
-const chartOptionsFactory = () => {
+const chartOptionsFactory = (): ECOption => {
   const labels = connectionHistory.value.map(r => {
     const date = new Date(r.timestamp);
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;

@@ -1,146 +1,179 @@
 /**
- * 20261010-chenweihua:OKR 前端唯一出口 service/api/okr.ts 单测。
+ * OKR 服务层（src/service/api/okr.ts）单测。
  *
- * 三条契约（本文件即契约的活文档）：
- * - 23 个出口函数签名与 mock service 层一一对应，返回 { code:0, message, data }；
- * - 详情类接口对未知 ID 回落首条：这是刻意的 Mock 兜底，
- *   因为目标/KR 详情页允许直接访问 /okr/objective/detail 而不带 ?id=，
- *   此时需要有一条数据可渲染而不是空白页（详情页的 currentId computed 同样做了首条兜底）；
- * - 写入类交互（打卡提交 / 评分定稿 / 阻塞新增）一律不在出口层落库，只走页面本地 state。
+ * 历史背景：本文件早期版本面向已下线的 mock service 层（假数据数组、fetchAllTaskLinks、
+ * calcProgress 旧名、无参 fetchRadarData/fetchObjectiveTree 等），契约演进后整体失配。
+ * 现按当前真实出口重写，钉住三类契约：
+ * 1. 红线纯函数 calcProgressPercent / isTaskDoneButKrUnmet（与 views/okr/utils/score.ts 同实现）；
+ * 2. request 被 mock：只验证扁平信封解包、URL/参数/请求体拼装，不打真实网络；
+ * 3. 失败信封 { data:null, error } 由 call() 转成 reject，不回退假数据。
  */
-import { describe, expect, it } from 'vitest';
-import * as api from '@/service/api/okr';
-import { calcProgress, isTaskDoneButKrUnmet } from '@/views/okr/utils/score';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { request } from '@/service/request';
+import * as okrApi from '@/service/api/okr';
+import { calcProgressPercent, isTaskDoneButKrUnmet } from '@/views/okr/utils/score';
 
-describe('service/api/okr 出口', () => {
-  it('团队与周期', async () => {
-    const teams = await api.fetchTeams();
-    expect(teams.code).toBe(0);
-    expect(teams.data.length).toBeGreaterThan(0);
+vi.mock('@/service/request', () => ({
+  request: vi.fn()
+}));
 
-    const cycles = await api.fetchCycles();
-    expect(cycles.data.length).toBeGreaterThan(0);
+const mockRequest = vi.mocked(request);
 
-    const one = await api.fetchCycleById(cycles.data[0].id);
-    expect(one.data.id).toBe(cycles.data[0].id);
+interface MockRequestConfig {
+  url: string;
+  method: string;
+  params?: Record<string, unknown>;
+  data?: unknown;
+}
+
+/** 模拟 createFlatRequest 成功时的扁平返回（transform 后 data 即业务载荷） */
+function mockFlat<T>(data: T) {
+  mockRequest.mockResolvedValueOnce({ data, error: null } as never);
+}
+
+function lastConfig(): MockRequestConfig {
+  const calls = mockRequest.mock.calls;
+  return calls[calls.length - 1][0] as MockRequestConfig;
+}
+
+beforeEach(() => {
+  mockRequest.mockReset();
+});
+
+describe('OKR 红线纯函数：进度计算与「任务全完成但 KR 未达标」判定', () => {
+  it('calcProgressPercent：正向 KR 按起止/当前值计算并夹在 0-100', () => {
+    expect(calcProgressPercent({ start: 0, target: 100, current: 50 })).toBe(50);
+    expect(calcProgressPercent({ start: 0, target: 100, current: 200 })).toBe(100);
+    expect(calcProgressPercent({ start: 0, target: 100, current: -10 })).toBe(0);
   });
 
-  it('目标与目标树', async () => {
-    const list = await api.fetchObjectives();
-    expect(list.data.length).toBeGreaterThan(0);
-
-    const tree = await api.fetchObjectiveTree();
-    expect(tree.data.length).toBeGreaterThan(0);
-    expect(tree.data[0]).toHaveProperty('children');
-
-    const detail = await api.fetchObjectiveById(list.data[0].id);
-    expect(detail.data.id).toBe(list.data[0].id);
+  it('calcProgressPercent：逆向 KR 分子分母同时取反；分母为 0 或缺失返回 0', () => {
+    expect(calcProgressPercent({ start: 100, target: 0, current: 50, direction: 'decrease' })).toBe(50);
+    expect(calcProgressPercent({ start: 100, target: 100, current: 50 })).toBe(0);
+    expect(calcProgressPercent({ start: 0, target: 100, current: Number.NaN })).toBe(0);
   });
 
-  it('KR 列表 / 按目标 / 详情 / 分页', async () => {
-    const list = await api.fetchKeyResults();
-    expect(list.data.length).toBeGreaterThan(0);
-
-    const byObjective = await api.fetchKeyResultsByObjective(list.data[0].objectiveId);
-    byObjective.data.forEach(kr => expect(kr.objectiveId).toBe(list.data[0].objectiveId));
-
-    const detail = await api.fetchKeyResultById(list.data[0].id);
-    expect(detail.data.id).toBe(list.data[0].id);
-
-    const page = await api.fetchKeyResultPage({ cycleId: 'c1', page: 1, pageSize: 5 });
-    expect(page.data.list.length).toBeLessThanOrEqual(5);
-    expect(page.data.total).toBeGreaterThan(0);
+  it('isTaskDoneButKrUnmet：关联任务全部 ≥100 且 KR 进度 <100 才命中', () => {
+    expect(isTaskDoneButKrUnmet({ taskProgressList: [100, 100], krProgress: 80 })).toBe(true);
+    expect(isTaskDoneButKrUnmet({ taskProgressList: [100, 90], krProgress: 80 })).toBe(false);
+    expect(isTaskDoneButKrUnmet({ taskProgressList: [100, 100], krProgress: 100 })).toBe(false);
+    expect(isTaskDoneButKrUnmet({ taskProgressList: [], krProgress: 80 })).toBe(false);
   });
 
-  it('打卡与打卡日历', async () => {
-    const checkins = await api.fetchCheckins();
-    expect(checkins.data.length).toBeGreaterThan(0);
+  it('按 KR 聚合任务进度后，只有全完成且未达标的 KR 进入冲突集合（v3.1 §2 红线）', () => {
+    const progressByKr = new Map<string, number[]>([
+      ['kr-conflict', [100, 100]],
+      ['kr-partial', [100, 60]],
+      ['kr-done', [100, 100]]
+    ]);
+    const krProgress = new Map<string, number>([
+      ['kr-conflict', 72],
+      ['kr-partial', 40],
+      ['kr-done', 100]
+    ]);
 
-    const calendar = await api.fetchCheckinCalendar('c1');
-    expect(Array.isArray(calendar.data)).toBe(true);
+    const conflicting = [...progressByKr.entries()]
+      .filter(([krId, list]) => isTaskDoneButKrUnmet({ taskProgressList: list, krProgress: krProgress.get(krId) ?? 0 }))
+      .map(([krId]) => krId);
+
+    expect(conflicting).toEqual(['kr-conflict']);
+  });
+});
+
+describe('okr 服务层：扁平信封解包与请求拼装', () => {
+  it('fetchTeams：GET /okr/team/list，裸数组原样进入 ApiResult.data', async () => {
+    mockFlat([{ id: 'd1', name: '研发中心' }]);
+    const res = await okrApi.fetchTeams();
+
+    expect(res.code).toBe(200);
+    expect(res.data).toHaveLength(1);
+    expect(res.data[0].id).toBe('d1');
+    expect(lastConfig()).toMatchObject({ url: '/okr/team/list', method: 'GET' });
   });
 
-  it('阻塞与评分', async () => {
-    const blockers = await api.fetchBlockers();
-    expect(blockers.data.length).toBeGreaterThan(0);
+  it('fetchCycles：GET /okr/cycle/list 无参', async () => {
+    mockFlat([{ id: 'c1', name: '2026 Q4' }]);
+    const res = await okrApi.fetchCycles();
 
-    const scores = await api.fetchScores();
-    expect(scores.data.length).toBeGreaterThan(0);
+    expect(res.data[0].id).toBe('c1');
+    expect(lastConfig().url).toBe('/okr/cycle/list');
   });
 
-  it('变更记录与复盘', async () => {
-    const logs = await api.fetchChangeLogs();
-    expect(logs.data.length).toBeGreaterThan(0);
+  it('fetchObjectiveTree：必传 cycleId 并作为 query 下发（后端返回平铺数组）', async () => {
+    mockFlat([{ id: 'o1', parentId: '0' }]);
+    const res = await okrApi.fetchObjectiveTree('c1');
 
-    const reviews = await api.fetchReviews();
-    expect(reviews.data.length).toBeGreaterThan(0);
+    expect(res.data[0].parentId).toBe('0');
+    expect(lastConfig()).toMatchObject({ url: '/okr/goal/tree', method: 'GET', params: { cycleId: 'c1' } });
   });
 
-  it('任务关联：单个与全量口径一致，且 progress 为只读快照', async () => {
-    const all = await api.fetchAllTaskLinks();
-    expect(all.data.length).toBeGreaterThan(0);
+  it('fetchKeyResultPage：分页参数透传，空值参数被剔除', async () => {
+    mockFlat({ total: 1, rows: [], pageNum: 1, pageSize: 5 });
+    await okrApi.fetchKeyResultPage({ pageNum: 1, pageSize: 5, keyword: '' });
 
-    const first = all.data[0];
-    const scoped = await api.fetchTaskLinks(first.keyResultId);
-    scoped.data.forEach(link => expect(link.keyResultId).toBe(first.keyResultId));
-    // 只读快照：按 KR 再查一次，任务进度不得因为读取而变化
-    expect(scoped.data.map(l => l.taskProgress)).toEqual(
-      all.data.filter(l => l.keyResultId === first.keyResultId).map(l => l.taskProgress)
-    );
+    expect(lastConfig().params).toEqual({ pageNum: 1, pageSize: 5 });
   });
 
-  it('统计：雷达 / 达成分布 / 看板汇总 / 组织下钻', async () => {
-    const radar = await api.fetchRadarData();
-    expect(radar.data.dimensions.length).toBeGreaterThan(0);
-    expect(radar.data.series.length).toBeGreaterThan(0);
+  it('阻塞：fetchBlockersByKr 走路径参数；fetchOpenBlockers 走 query', async () => {
+    mockFlat([]);
+    await okrApi.fetchBlockersByKr('kr1');
+    expect(lastConfig().url).toBe('/okr/blocker/list/kr1');
 
-    const dist = await api.fetchAchievementDistribution();
-    expect(dist.data.length).toBeGreaterThan(0);
-
-    const summary = await api.fetchDashboardSummary();
-    expect(summary.data).toHaveProperty('objectiveTotal');
-
-    const org = await api.fetchOrgDrill();
-    expect(org.data).toHaveProperty('label');
-    expect(typeof org.data.avgAchievement).toBe('number');
+    mockFlat([]);
+    await okrApi.fetchOpenBlockers('c1', 'd1');
+    expect(lastConfig()).toMatchObject({ url: '/okr/blocker/open', params: { cycleId: 'c1', deptId: 'd1' } });
   });
 
-  it('详情类接口对未知 ID 回落首条，保证详情页裸访问可渲染', async () => {
-    const cycles = (await api.fetchCycles()).data;
-    const objectives = (await api.fetchObjectives()).data;
-    const krs = (await api.fetchKeyResults()).data;
+  it('任务关联：fetchLinkedTasks 路径参数；fetchTaskLinksByTask 走 taskId query', async () => {
+    mockFlat([{ taskId: 't1', progress: 100 }]);
+    const linked = await okrApi.fetchLinkedTasks('kr1');
+    expect(linked.data[0].taskId).toBe('t1');
+    expect(lastConfig().url).toBe('/okr/link/tasks/kr1');
 
-    expect((await api.fetchCycleById('not-exist')).data.id).toBe(cycles[0].id);
-    expect((await api.fetchObjectiveById('not-exist')).data.id).toBe(objectives[0].id);
-    expect((await api.fetchKeyResultById('not-exist')).data.id).toBe(krs[0].id);
+    mockFlat([]);
+    await okrApi.fetchTaskLinksByTask('t1');
+    expect(lastConfig()).toMatchObject({ url: '/okr/link/keyResults', params: { taskId: 't1' } });
   });
 
-  it('🔴 演示数据含「关联任务 100% 完成但 KR 未达标」的条目（v3.1 §2 红线）', async () => {
-    const links = (await api.fetchAllTaskLinks()).data;
-    const krs = (await api.fetchKeyResults()).data;
+  it('统计：雷达维度/达成分布的数字字符串归一，summary 原样透传', async () => {
+    mockFlat({ dimensions: { achievementRate: '0.6', progressRate: '0.8' } });
+    const radar = await okrApi.fetchRadarData('c1');
+    expect(radar.data.dimensions.achievementRate).toBe(0.6);
+    expect(radar.data.dimensions.progressRate).toBe(0.8);
+    expect(lastConfig().params).toEqual({ cycleId: 'c1' });
 
-    // 按 KR 聚合关联任务进度，再交给唯一的红线判定函数，避免在测试里重写判定逻辑
-    const progressByKr = new Map<string, number[]>();
-    links.forEach(link => {
-      const list = progressByKr.get(link.keyResultId) ?? [];
-      list.push(link.taskProgress);
-      progressByKr.set(link.keyResultId, list);
-    });
+    mockFlat({ onTrack: '3', atRisk: '1' });
+    const dist = await okrApi.fetchDistribution('c1');
+    expect(dist.data.onTrack).toBe(3);
 
-    const conflicting = [...progressByKr.entries()].filter(([krId, list]) => {
-      const kr = krs.find(k => k.id === krId);
-      if (!kr) return false;
-      return isTaskDoneButKrUnmet({
-        taskProgressList: list,
-        krProgress: calcProgress({
-          start: kr.startValue,
-          target: kr.targetValue,
-          current: kr.currentValue,
-          direction: kr.direction
-        })
-      });
-    });
+    mockFlat({ objectiveCount: 10, krCount: 24 });
+    const summary = await okrApi.fetchSummary('c1');
+    expect(summary.data.objectiveCount).toBe(10);
+  });
 
-    expect(conflicting.length).toBeGreaterThanOrEqual(3);
+  it('createCycle：POST body 为 cmd 本身（不是裸 undefined）', async () => {
+    const cmd = { cycleName: '2026 Q4' } as unknown as Parameters<typeof okrApi.createCycle>[0];
+    mockFlat('new-id');
+    const res = await okrApi.createCycle(cmd);
+
+    expect(res.data).toBe('new-id');
+    const config = lastConfig();
+    expect(config.method).toBe('POST');
+    expect(config.url).toBe('/okr/cycle');
+    expect(config.data).toBe(cmd);
+  });
+
+  it('R 外壳（code/msg/data）：msg 归一为 message，data 取内层', async () => {
+    mockFlat({ code: 0, msg: 'ok', data: { id: 'o1' } });
+    const res = await okrApi.fetchObjectiveById('o1');
+
+    expect(res.code).toBe(0);
+    expect(res.message).toBe('ok');
+    expect(res.data.id).toBe('o1');
+  });
+
+  it('失败信封：error 非空时 call() reject，不返回假数据', async () => {
+    mockRequest.mockResolvedValueOnce({ data: null, error: new Error('boom') } as never);
+    await expect(okrApi.fetchTeams()).rejects.toThrow('boom');
   });
 });

@@ -267,7 +267,7 @@ async function loadData() {
       Object.assign(configData, configRes.value.data);
       if (configRes.value.data.watermarkShowContent) {
         try {
-          configData.watermarkShowContent = JSON.parse(configRes.value.data.watermarkShowContent);
+          configData.watermarkShowContent = JSON.parse(configRes.value.data.watermarkShowContent as string);
         } catch {
           configData.watermarkShowContent = [];
         }
@@ -275,17 +275,19 @@ async function loadData() {
     }
 
     if (menuRes.status === 'fulfilled' && menuRes.value.data) {
-      menuTypeList.value = menuRes.value.data;
+      menuTypeList.value = menuRes.value.data as typeof menuTypeList.value;
       const defaultMenu = menuRes.value.data.find((item: any) => item.choose === '1');
       if (defaultMenu) {
-        selectedDefaultMenuId.value = defaultMenu.id;
+        selectedDefaultMenuId.value = defaultMenu.id as string | number;
       }
     }
 
     if (registerRes.status === 'fulfilled' && registerRes.value.data) {
       Object.assign(registerData, registerRes.value.data);
       if (registerRes.value.data.defaultRegistrationMethod) {
-        registerData.defaultRegistrationMethod = registerRes.value.data.defaultRegistrationMethod.split(',');
+        registerData.defaultRegistrationMethod = (
+          registerRes.value.data.defaultRegistrationMethod as string
+        ).split(',');
       }
     }
 
@@ -305,7 +307,7 @@ async function loadData() {
       Object.assign(carouseData, orderRes.value.data);
       if (orderRes.value.data.applicationList) {
         try {
-          carouseData.applicationList = JSON.parse(orderRes.value.data.applicationList);
+          carouseData.applicationList = JSON.parse(orderRes.value.data.applicationList as string);
         } catch {
           carouseData.applicationList = [];
         }
@@ -535,7 +537,7 @@ onMounted(() => {
                     v-if="configData.homeLogoList?.length > 1"
                     size="small"
                     type="error"
-                    @click="removeHomeLogoList(index)"
+                    @click="removeHomeLogoList(Number(index))"
                   >
                     <template #icon><span class="i-ant-design-minus-outlined" /></template>
                   </NButton>
@@ -570,7 +572,7 @@ onMounted(() => {
                     v-if="configData.navigationItemList?.length > 1"
                     size="small"
                     type="error"
-                    @click="removeNavigationItem(index)"
+                    @click="removeNavigationItem(Number(index))"
                   >
                     <template #icon><span class="i-ant-design-minus-outlined" /></template>
                   </NButton>

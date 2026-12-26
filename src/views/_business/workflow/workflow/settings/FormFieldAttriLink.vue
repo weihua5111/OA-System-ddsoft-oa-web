@@ -37,17 +37,34 @@ const fileConfig = reactive({
   openFileType: 'xlsx'
 });
 
-/** 筛选配置接口 */
+/** 筛选配置接口（与 FileLinkConfig 组件的 Filter 契约保持一致，字段均为必填，空值用空串/undefined 表达） */
 interface FilterConfig {
   valType: string;
-  fileName?: string;
-  sheetName?: string;
+  fileName: string;
+  sheetName: string | undefined;
   sheetList: Array<{ label: string; value: string }>;
-  cell?: string;
-  expression?: string;
-  fixedVal?: string;
-  filterMode?: string;
-  modeVal?: string;
+  cell: string;
+  expression: string;
+  fixedVal: string;
+  filterMode: string;
+  modeVal: string;
+}
+
+/** 文件链接配置（与 FileLinkConfig 组件 emit 的 FileConfig 契约一致） */
+interface FileConfig {
+  fileName: string;
+  sheetName: string | undefined;
+  sheetList: Array<{ label: string; value: string }>;
+  startColumn: string;
+  endColumn: string;
+  openFileType: string;
+}
+
+/** 业务链接字段映射配置 */
+interface ValFilter {
+  valType: string;
+  sourceFieldId?: string;
+  targetFieldId?: string;
 }
 
 const filters = ref<FilterConfig[]>([
@@ -84,7 +101,7 @@ interface LinkConfig {
   processName?: string;
   processFormId?: string;
   processFormVersion?: string;
-  columnRelation?: Array<unknown>;
+  columnRelation?: ValFilter[];
   file?: {
     fileName?: string;
     sheetName?: string;
@@ -127,7 +144,8 @@ function add(_flowId: string, _fieldId: string, _link?: LinkConfig, _fields?: Ar
     } else if (linkType.value === 'process') {
       processConfig.processId = _link.processId || '';
       processConfig.processName = _link.processName || '';
-      processConfig.valFilters = _link.columnRelation || [];
+      // ValFilter 的 source/target 为可选，子组件 ProcessLinkConfig 契约要求字段存在（值可为 undefined），仅在边界断言
+      processConfig.valFilters = (_link.columnRelation || []) as typeof processConfig.valFilters;
       processConfig.processFormId = _link.processFormId || '';
       processConfig.processFormVersion = _link.processFormVersion || '';
       processConfig.processFormFields = [
@@ -181,7 +199,7 @@ function clearConfig() {
 }
 
 // 文件配置更新
-function handleFileConfigUpdate(config: FilterConfig) {
+function handleFileConfigUpdate(config: FileConfig) {
   Object.assign(fileConfig, config);
 }
 

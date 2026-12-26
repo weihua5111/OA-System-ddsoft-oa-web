@@ -52,6 +52,12 @@ interface FieldInfo {
   fieldName: string;
   /** 字段类型 */
   fieldType: string;
+  /** 是否重点字段（主表配置列开关） */
+  isKey?: boolean;
+  /** 是否在摘要中显示（主表配置列开关） */
+  inSummary?: boolean;
+  /** 是否作为列表列字段（副表配置列开关） */
+  isColumnField?: boolean;
 }
 
 interface SubTableInfo {
@@ -518,7 +524,7 @@ watch(
               :columns="linkFieldColumns"
               :data="currentSubTable()?.linkFields || []"
               :pagination="false"
-              :row-key="(_row: LinkField, index: number) => index"
+              :row-key="(row: LinkField) => `${row.mainField}__${row.subField}__${row.linkType}`"
               size="small"
               bordered
               style="margin-top: 8px"

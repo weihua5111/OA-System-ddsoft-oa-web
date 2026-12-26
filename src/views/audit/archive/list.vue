@@ -1,8 +1,9 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-08（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：G2-审计档案归档。
 // 年度 / 状态 / 关键词筛选；分页；提交归档、验收通过、退回重整理（填写原因）；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -80,47 +81,6 @@ function reset(): void {
   load();
 }
 
-// ---------------- 业务动作 ----------------
-
-async function submit(row: ArchiveRecord): Promise<void> {
-  try {
-    await findingReportApi.archive.submit(row.id);
-    toastOk('已提交归档验收');
-    await load();
-  } catch (e) {
-    toastError(e);
-  }
-}
-
-async function accept(row: ArchiveRecord): Promise<void> {
-  try {
-    await findingReportApi.archive.accept(row.id, row.qualityScore || 90);
-    toastOk('验收通过');
-    await load();
-  } catch (e) {
-    toastError(e);
-  }
-}
-
-const returnModal = reactive({ show: false, id: '', reason: '' });
-
-function openReturn(row: ArchiveRecord): void {
-  returnModal.id = row.id;
-  returnModal.reason = '';
-  returnModal.show = true;
-}
-
-async function submitReturn(): void {
-  try {
-    await findingReportApi.archive.return(returnModal.id, returnModal.reason);
-    toastOk('已退回重整理');
-    returnModal.show = false;
-    await load();
-  } catch (e) {
-    toastError(e);
-  }
-}
-
 // ---------------- 详情 ----------------
 
 const detail = reactive({ show: false, item: null as ArchiveRecord | null });
@@ -132,6 +92,131 @@ async function openDetail(row: ArchiveRecord): Promise<void> {
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- 业务动作（确认 + 会话级审批留痕） ----------------
+
+interface TrailEntry {
+  time: string;
+  actor: string;
+  action: string;
+  opinion?: string;
+}
+
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function pushTrail(id: string, action: string, opinion?: string): void {
+  let list = trailMap[id];
+  if (!list) {
+    list = [];
+    trailMap[id] = list;
+  }
+  list.unshift({ time: nowText(), actor: '当前审计人员', action, opinion });
+}
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function submit(row: ArchiveRecord): Promise<void> {
+  try {
+    await findingReportApi.archive.submit(row.id);
+    pushTrail(row.id, '提交归档验收');
+    toastOk('已提交归档验收，流转记录已留痕');
+    await load();
+    if (detail.item && detail.item.id === row.id) await openDetail(row);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function accept(row: ArchiveRecord): Promise<void> {
+  const score = row.qualityScore || 90;
+  try {
+    await findingReportApi.archive.accept(row.id, score);
+    pushTrail(row.id, '验收通过', `质检得分 ${score} 分`);
+    toastOk(`验收通过（${score} 分），已留痕`);
+    await load();
+    if (detail.item && detail.item.id === row.id) await openDetail(row);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const returnModal = reactive({ show: false, saving: false, id: '', reason: '' });
+
+function openReturn(row: ArchiveRecord): void {
+  returnModal.id = row.id;
+  returnModal.reason = '';
+  returnModal.show = true;
+}
+
+async function submitReturn(): Promise<void> {
+  if (!returnModal.reason.trim()) {
+    toastError('请填写退回原因');
+    return;
+  }
+  returnModal.saving = true;
+  try {
+    await findingReportApi.archive.return(returnModal.id, returnModal.reason.trim());
+    pushTrail(returnModal.id, '退回重整理', returnModal.reason.trim());
+    toastOk('已退回重整理，退回原因已留痕');
+    returnModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    returnModal.saving = false;
+  }
+}
+
+// ---------------- 审计包真实导出（Word HTML .doc：封面 + 案卷清单 + 流转记录） ----------------
+
+function exportPackage(row: ArchiveRecord): void {
+  const trails = trailMap[row.id] || [];
+  const trailHtml = trails.length
+    ? trails.map(t => `<li>[${t.time}] ${t.actor} ${t.action}${t.opinion ? `：${t.opinion}` : ''}</li>`).join('')
+    : '<li>暂无本会话流转记录（历史流转以档案系统为准）</li>';
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>审计档案包-${row.id}</title>
+<style>body{font-family:'SimSun',serif;font-size:11pt;line-height:1.7}h1{font-size:18pt;text-align:center}h2{font-size:13pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;font-size:10pt}.meta{color:#444}</style>
+</head><body>
+<h1>审计档案包（归档清单）</h1>
+<p class="meta">档案编号：${row.id} 年度：${row.year} 状态：${ARCHIVE_STATUS_MAP[row.status]}</p>
+<h2>一、案卷基本信息</h2>
+<table><tbody>
+<tr><th>项目名称</th><td>${row.projectName}</td><th>项目编号</th><td>${row.projectId}</td></tr>
+<tr><th>保管期限</th><td>${row.retention}</td><th>案卷册数</th><td>${row.volumes}</td></tr>
+<tr><th>电子文件数</th><td>${row.fileCount}</td><th>质检得分</th><td>${row.qualityScore ? `${row.qualityScore} 分` : '待验收'}</td></tr>
+<tr><th>归档人</th><td>${row.archiver || '-'}</td><th>归档日期</th><td>${row.archiveDate || '-'}</td></tr>
+<tr><th>备注 / 退回原因</th><td colspan="3">${row.note || '-'}</td></tr>
+</tbody></table>
+<h2>二、审计包内容目录</h2>
+<table><thead><tr><th>序号</th><th>内容类别</th><th>数量 / 说明</th></tr></thead><tbody>
+<tr><td>1</td><td>审计报告及附件</td><td>随项目审计报告正本与签发稿</td></tr>
+<tr><td>2</td><td>审计工作底稿</td><td>${row.volumes} 册（含索引、复核记录）</td></tr>
+<tr><td>3</td><td>审计证据材料</td><td>电子文件 ${row.fileCount} 份</td></tr>
+<tr><td>4</td><td>问题整改与复核记录</td><td>发现、整改、复核与归档验收记录</td></tr>
+</tbody></table>
+<h2>三、本次会话流转记录</h2><ul>${trailHtml}</ul>
+<p class="meta">导出时间：${nowText()} 导出人：当前审计人员（演示环境）</p>
+</body></html>`;
+  downloadBlob(`审计档案包-${row.id}-${row.projectName}.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('审计包清单已导出（Word .doc）');
 }
 
 const columns = [
@@ -182,39 +267,29 @@ const columns = [
     render: (row: ArchiveRecord) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情'),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'warning',
-            size: 'tiny',
-            disabled: row.status !== 'ORGANIZING' && row.status !== 'RETURNED' && row.status !== 'PENDING',
-            onClick: () => submit(row)
-          },
-          () => '提交归档'
-        ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'success',
-            size: 'tiny',
-            disabled: row.status !== 'SUBMITTED',
-            onClick: () => accept(row)
-          },
-          () => '验收通过'
-        ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'error',
-            size: 'tiny',
-            disabled: row.status !== 'SUBMITTED',
-            onClick: () => openReturn(row)
-          },
-          () => '退回'
-        )
+        row.status === 'ORGANIZING' || row.status === 'RETURNED' || row.status === 'PENDING'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => submit(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '提交归档'),
+                default: () => '提交前将按 R-PRJ-004 校验案卷、电子文件与报告签发状态，确认提交归档验收？'
+              }
+            )
+          : null,
+        row.status === 'SUBMITTED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => accept(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '验收通过'),
+                default: () => `确认按质检得分 ${row.qualityScore || 90} 分验收通过？验收后案卷状态更新为已验收。`
+              }
+            )
+          : null,
+        row.status === 'SUBMITTED'
+          ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openReturn(row) }, () => '退回')
+          : null
       ])
   }
 ];
@@ -303,7 +378,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="returnModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitReturn">确认退回</NButton>
+            <NButton size="small" type="primary" :loading="returnModal.saving" @click="submitReturn">确认退回</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -355,6 +430,22 @@ const columns = [
           <label>备注 / 退回原因</label>
           <p>{{ detail.item.note || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>本次会话流转记录</label>
+          <ul v-if="trailMap[detail.item.id] && trailMap[detail.item.id].length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i">
+              <span class="mono">{{ t.time }}</span> {{ t.actor }} {{ t.action }}
+              <span v-if="t.opinion" class="trail-op">：{{ t.opinion }}</span>
+            </li>
+          </ul>
+          <p v-else class="sub-text">暂无本会话操作记录</p>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportPackage(detail.item)">导出审计包清单（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -517,5 +608,17 @@ const columns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.trail-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--pv-text-2);
+  line-height: 1.8;
+}
+.trail-list .mono {
+  margin-right: 6px;
+}
+.trail-op {
+  color: var(--pv-muted);
 }
 </style>

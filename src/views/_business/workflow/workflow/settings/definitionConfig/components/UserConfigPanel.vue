@@ -97,8 +97,8 @@ interface ConditionUserItem {
   InterfaceTwo?: string;
   userName?: string;
   deptName?: string;
-  user?: { id: string; name: string }[];
-  dept?: { id: string; title: string }[];
+  user?: { id: string | number; name: string }[];
+  dept?: { id: string | number; title: string }[];
   appointStepId?: string;
   result?: number; // 1-为真时, 2-为假时
   showConnectConfigModal?: boolean;
@@ -108,7 +108,7 @@ interface ConditionUserItem {
 interface SponsorItem {
   sponsorUserGroup: string;
   sponsorUserName: string;
-  sponsor: { id: string; name: string; loginame?: string; photo?: string }[];
+  sponsor: { id: string | number; name: string; loginame?: string; photo?: string }[];
   deptType: number;
   stepId?: string;
   formId?: string;
@@ -117,7 +117,7 @@ interface SponsorItem {
   formFieldList?: { label: string; value: string }[];
   userType?: string;
   userName?: string;
-  userList?: { id: string; name: string }[];
+  userList?: { id: string | number; name: string }[];
   userStepId?: string;
   userFormId?: string;
   userFormList?: { label: string; value: string }[];
@@ -129,7 +129,7 @@ interface SponsorItem {
 interface ParticipantItem {
   partnerUserGroup: string;
   participantUserName: string;
-  participants: { id: string; name: string; loginame?: string; photo?: string }[];
+  participants: { id: string | number; name: string; loginame?: string; photo?: string }[];
   deptType: number;
   stepId?: string;
   formId?: string;
@@ -138,7 +138,7 @@ interface ParticipantItem {
   formFieldList?: { label: string; value: string }[];
   userType?: string;
   userName?: string;
-  userList?: { id: string; name: string }[];
+  userList?: { id: string | number; name: string }[];
   userStepId?: string;
   userFormId?: string;
   userFormList?: { label: string; value: string }[];
@@ -150,7 +150,7 @@ interface ParticipantItem {
 interface CopyItem {
   copyUserGroup: string;
   copyUserName: string;
-  copy: { id: string; name: string; loginame?: string; photo?: string }[];
+  copy: { id: string | number; name: string; loginame?: string; photo?: string }[];
   deptType: number;
   stepId?: string;
   formId?: string;
@@ -159,7 +159,7 @@ interface CopyItem {
   formFieldList?: { label: string; value: string }[];
   userType?: string;
   userName?: string;
-  userList?: { id: string; name: string }[];
+  userList?: { id: string | number; name: string }[];
   userStepId?: string;
   userFormId?: string;
   userFormList?: { label: string; value: string }[];
@@ -181,7 +181,7 @@ interface StepUserConfig {
   skip?: string;
   handleType?: string;
   handleTypeUserName?: string;
-  handleTypeUser?: { id: string; name: string; loginame?: string; photo?: string }[];
+  handleTypeUser?: { id: string | number; name: string; loginame?: string; photo?: string }[];
 }
 
 interface Props {
@@ -631,7 +631,7 @@ const noPopModel = ref(props.stepUserConfig?.noPopModel ?? false);
 const skip = ref(props.stepUserConfig?.skip ?? '');
 const handleType = ref(props.stepUserConfig?.handleType ?? '');
 const handleTypeUserName = ref(props.stepUserConfig?.handleTypeUserName ?? '');
-const handleTypeUser = ref<{ id: string; name: string; loginame?: string; photo?: string }[]>(
+const handleTypeUser = ref<{ id: string | number; name: string; loginame?: string; photo?: string }[]>(
   props.stepUserConfig?.handleTypeUser ?? []
 );
 
@@ -648,7 +648,10 @@ async function fetchRoleList() {
   if (roleList.value.length > 0) return;
   try {
     const res = await fetchGetRoleSelect();
-    roleList.value = (res.data || res || []).map((item: any) => ({
+    // flatRequest 失败分支 data 为 null、成功分支为 RoleInfo[]；历史 `res.data || res` 兜底在失败时会对扁平对象调 map 抛错，
+    // 这里按数组契约收窄，非数组统一回退空列表（与 catch 分支最终状态一致）
+    const rolePayload: unknown = Array.isArray(res?.data) ? res.data : [];
+    roleList.value = (rolePayload as any[]).map((item: any) => ({
       key: item.id,
       label: item.name,
       name: item.name
@@ -846,7 +849,8 @@ function clearSponsor(index: number | string) {
   if (index === 'all') {
     sponsorList.value = [{ sponsorUserGroup: 'user', sponsorUserName: '', sponsor: [], deptType: 1 }];
   } else {
-    const item = sponsorList.value[index];
+    // 非 'all' 分支 index 为数字下标（模板可能传数字字符串），统一转 number 索引
+    const item = sponsorList.value[Number(index)];
     // 20261130-chenweihua：不再把名称字段置 undefined（与 string 类型定义冲突），
     // 并清掉类型切换后的全部残留字段
     resetTypeFields(item, 'sponsorUserName', 'sponsor');
@@ -1149,7 +1153,7 @@ function deleteCopy(index: number) {
 }
 
 /** 用户选择器回调 - 【对齐旧tr: userSelectorFun】 */
-function handleUserSelected(users: { id: string; name: string; loginame?: string; photo?: string }[]) {
+function handleUserSelected(users: { id: string | number; name: string; loginame?: string; photo?: string }[]) {
   const userName = users.map(u => u.name).join('、');
   const userIds = users.map(u => u.id).join(',');
 
@@ -1226,8 +1230,9 @@ function handleUserSelected(users: { id: string; name: string; loginame?: string
 }
 
 /** 部门选择器回调 - 【对齐旧tr: setSelectDept】 */
-function handleDeptSelected(depts: { id: string; title: string }[]) {
-  const titles = depts.map(d => d.title).join('、');
+function handleDeptSelected(depts: { id: string | number; title: string; name?: string }[]) {
+  // DeptSelectorModal 同时回填 name/title，兼容仅 name 的历史数据
+  const titles = depts.map(d => d.title || d.name || '').join('、');
 
   if (searchUserType.value === 'sponsor') {
     const item = sponsorList.value[searchIndex.value];
@@ -1481,7 +1486,7 @@ async function changeUserStep(stepId: string, index: number, type: string, cInde
  * - 仅供"表单层 NSelect"调用（第二步：表单），不应用于"字段层 NSelect"（第三步：字段）
  * - 字段层事件不应再调用本函数，否则会把刚选好的字段ID清空（详见 line 1389 等）
  */
-async function changeFormField(stepId: string, formId: string, index: number, type: string, cIndex?: number) {
+async function changeFormField(stepId: string | undefined, formId: string, index: number, type: string, cIndex?: number) {
   if (!stepId || !formId) return;
 
   try {
@@ -2197,14 +2202,14 @@ defineExpose({
 
                 <!-- 部门负责人/副负责人/文员 -->
                 <NSelect
-                  v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType)"
+                  v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '')"
                   v-model:value="item.deptType"
                   :options="deptTypeOptions"
                   style="width: 100px; margin-left: 8px"
                   @update:value="() => updateConfig()"
                 />
                 <NInput
-                  v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType !== 2"
+                  v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '') && item.deptType !== 2"
                   :value="item.userName"
                   placeholder="请选择部门"
                   readonly
@@ -2222,7 +2227,7 @@ defineExpose({
                 <NSelect
                   v-if="
                     ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(
-                      item.userType
+                      item.userType || ''
                     )
                   "
                   v-model:value="item.userName"
@@ -2262,7 +2267,7 @@ defineExpose({
                 <template
                   v-if="
                     item.userType === 'stepformUser' ||
-                    (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)
+                    (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '') && item.deptType === 2)
                   "
                 >
                   <NSelect
@@ -2790,14 +2795,14 @@ defineExpose({
               />
 
               <NSelect
-                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType)"
+                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '')"
                 v-model:value="item.deptType"
                 :options="deptTypeOptions"
                 style="width: 100px; margin-left: 8px"
                 @update:value="updateConfig"
               />
               <NInput
-                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType !== 2"
+                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '') && item.deptType !== 2"
                 :value="item.userName"
                 placeholder="请选择部门"
                 readonly
@@ -2813,7 +2818,7 @@ defineExpose({
 
               <NSelect
                 v-if="
-                  ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)
+                  ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType || '')
                 "
                 v-model:value="item.userName"
                 :options="stepOptions"
@@ -2849,7 +2854,7 @@ defineExpose({
               <template
                 v-if="
                   item.userType === 'stepformUser' ||
-                  (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)
+                  (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '') && item.deptType === 2)
                 "
               >
                 <NSelect
@@ -3373,14 +3378,14 @@ defineExpose({
               />
 
               <NSelect
-                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType)"
+                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '')"
                 v-model:value="item.deptType"
                 :options="deptTypeOptions"
                 style="width: 100px; margin-left: 8px"
                 @update:value="updateConfig"
               />
               <NInput
-                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType !== 2"
+                v-if="['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '') && item.deptType !== 2"
                 :value="item.userName"
                 placeholder="请选择部门"
                 readonly
@@ -3396,7 +3401,7 @@ defineExpose({
 
               <NSelect
                 v-if="
-                  ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType)
+                  ['stepSponsor', 'stepParticipant', 'ccUser', 'sponsorSuperior', 'ccSuperior'].includes(item.userType || '')
                 "
                 v-model:value="item.userName"
                 :options="stepOptions"
@@ -3432,7 +3437,7 @@ defineExpose({
               <template
                 v-if="
                   item.userType === 'stepformUser' ||
-                  (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType) && item.deptType === 2)
+                  (['headOfDept', 'deputyHeadOfDept', 'deptClerk'].includes(item.userType || '') && item.deptType === 2)
                 "
               >
                 <NSelect

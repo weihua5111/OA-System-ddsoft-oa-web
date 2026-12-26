@@ -18,7 +18,7 @@ import {
   NTabs,
   useMessage
 } from 'naive-ui';
-import type { FormInst, FormRules } from 'naive-ui';
+import type { FormInst, FormRules, SelectOption } from 'naive-ui';
 import {
   type SchedulerTask,
   type TaskType,
@@ -88,6 +88,9 @@ const taskTypeOptions = [
   { label: TASK_TYPE_OPTIONS.JAVA_CLASS.label, value: 'JAVA_CLASS' }
 ];
 
+// HTTP_METHOD_OPTIONS 为 as const 只读元组，NSelect options 需要可变数组，展开复制保持运行时内容不变
+const httpMethodOptions: SelectOption[] = [...HTTP_METHOD_OPTIONS];
+
 const execTargetPlaceholder = computed(() => {
   switch (formData.value.taskType) {
     case 'HTTP':
@@ -105,10 +108,12 @@ async function loadDetail() {
   if (!props.taskId) return;
   loading.value = true;
   try {
-    const data = await fetchSchedulerTaskDetail(props.taskId);
-    formData.value = { ...data };
-    if (data.cronExpression) {
-      cronDescription.value = getCronDescription(data.cronExpression);
+    const { data: detail } = await fetchSchedulerTaskDetail(props.taskId);
+    if (detail) {
+      formData.value = { ...detail };
+      if (detail.cronExpression) {
+        cronDescription.value = getCronDescription(detail.cronExpression);
+      }
     }
   } catch {
     message.error('加载任务详情失败');
@@ -239,7 +244,7 @@ watch(
                 <NFormItem label="HTTP方法" path="httpMethod">
                   <NSelect
                     v-model:value="formData.httpMethod"
-                    :options="HTTP_METHOD_OPTIONS"
+                    :options="httpMethodOptions"
                     placeholder="请选择HTTP方法"
                   />
                 </NFormItem>

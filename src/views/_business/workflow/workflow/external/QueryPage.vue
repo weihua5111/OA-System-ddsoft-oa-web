@@ -6,7 +6,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   NAlert,
   NButton,
@@ -44,6 +44,7 @@ import { $t } from '@/locales';
 defineOptions({ name: 'WorkflowExternalQuery' });
 
 const route = useRoute();
+const router = useRouter();
 const message = useMessage();
 
 // 状态
@@ -404,15 +405,17 @@ onMounted(() => {
               :key="step.id || index"
               :type="step.status === 'completed' ? 'success' : step.status === 'current' ? 'info' : 'default'"
               :color="getStepStatusColor(step.status)"
-              :title="step.stepName"
               :content="step.assigneeName ? `办理人：${step.assigneeName}` : ''"
               style="cursor: pointer"
               @click="handleViewStepDetail(step)"
             >
-              <template #extra>
-                <NText depth="3" class="text-sm">
-                  {{ formatDateTime(step.endTime || step.startTime) }}
-                </NText>
+              <template #header>
+                <div class="flex items-center justify-between gap-2">
+                  <span>{{ step.stepName }}</span>
+                  <NText depth="3" class="text-sm">
+                    {{ formatDateTime(step.endTime || step.startTime) }}
+                  </NText>
+                </div>
               </template>
               <template #footer>
                 <div v-if="step.opinion" class="step-opinion">
@@ -445,7 +448,7 @@ onMounted(() => {
           <template #footer>
             <NSpace justify="center">
               <NButton @click="handleReset">重新输入</NButton>
-              <NButton type="primary" @click="$router.push('/workflow/external')">返回申请页面</NButton>
+              <NButton type="primary" @click="router.push('/workflow/external')">返回申请页面</NButton>
             </NSpace>
           </template>
         </NResult>

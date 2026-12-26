@@ -43,6 +43,14 @@ const emit = defineEmits<{
   (e: 'update:config', config: DataOperationItem[]): void;
 }>();
 
+/** NSelect 需要 { label, value } 选项，StepItem 为步骤实体，做一次映射 */
+const stepOptions = computed(() =>
+  (props.stepList ?? []).map((s: StepItem & { stepName?: string; name?: string }) => ({
+    label: s.stepName || s.name || String(s.id),
+    value: String(s.id)
+  }))
+);
+
 defineOptions({ name: 'DataOperation' });
 
 /** 动作类型 */
@@ -56,6 +64,7 @@ export type BusinessType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** 步骤项 */
 interface StepItem {
+  id?: string | number;
   key: string;
   label: string;
 }
@@ -447,7 +456,7 @@ watch(
                   <span>当</span>
                 </NGridItem>
                 <NGridItem>
-                  <NSelect v-model:value="condition.stepId" :options="stepList" placeholder="选择步骤" clearable />
+                  <NSelect v-model:value="condition.stepId" :options="stepOptions" placeholder="选择步骤" clearable />
                 </NGridItem>
                 <NGridItem>
                   <NSelect v-model:value="condition.formId" :options="[]" placeholder="选择表单" clearable />

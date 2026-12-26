@@ -2,8 +2,7 @@
 // 20261114-chenweihua：三单视图（发票清单 + 三单匹配矩阵 + 差异处理入口）。
 // 依赖：demo/settlement(发票/匹配口径/差异处理动作)、naive-ui。被依赖：reconciliation 演示页。
 // 约束：差异判定与差额一律取数据层 matchResult，本组件只负责呈现与高亮；差异处理只走 resolveInvoiceDiff。
-import { computed, h, reactive, ref } from 'vue';
-import type { VNode } from 'vue';
+import { type ComponentPublicInstance, type VNode, computed, h, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton } from 'naive-ui';
 import {
@@ -23,15 +22,23 @@ import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+const { setTable: setTableARaw, pagination: paginationA } = useFitPageSize({
   fallback: 10,
   count: () => props.invoices.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableA = (el: Element | ComponentPublicInstance | null): void => {
+  setTableARaw(el as unknown as Parameters<typeof setTableARaw>[0]);
+};
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 8,
   count: () => props.invoices.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
 
 // 差异处理
 

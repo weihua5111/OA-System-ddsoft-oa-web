@@ -41,6 +41,16 @@ const report = computed<EvaluationReport | null>(() => detail.value?.report ?? n
 const sections = computed<EvaluationSection[]>(() => detail.value?.sections ?? []);
 const readonly = computed(() => report.value?.status === 'ISSUED' || report.value?.status === 'REVISED');
 
+const yearOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [y - 1, y, y + 1].map(v => ({ value: v, label: `${v} 年` }));
+});
+
+const periodOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [`${y - 1}H1`, `${y - 1}H2`, `${y}H1`, `${y}H2`].map(v => ({ value: v, label: v }));
+});
+
 async function loadList(): Promise<void> {
   try {
     const page: EvaluationReportPage = await defEvalExtApi.evaluation.page({
@@ -77,9 +87,10 @@ async function loadDetail(id: string): Promise<void> {
   }
 }
 
-function selectReport(r: EvaluationReport): void {
-  selectedId.value = r.id;
-  loadDetail(r.id);
+function selectReport(r: EvaluationReport | string): void {
+  const id = typeof r === 'string' ? r : r.id;
+  selectedId.value = id;
+  loadDetail(id);
 }
 
 onMounted(loadList);
@@ -327,7 +338,7 @@ const reconcileColumns = [
             size="small"
             clearable
             placeholder="年度"
-            :options="[2025, 2026, 2027].map(y => ({ value: y, label: `${y} 年` }))"
+            :options="yearOptions"
             style="width: 90px"
           />
           <NSelect
@@ -505,7 +516,13 @@ const reconcileColumns = [
         </div>
         <div class="f-row">
           <label>评价期间</label>
-          <NInput v-model:value="createModal.form.period" size="small" placeholder="如 2026H1" />
+          <NSelect
+            v-model:value="createModal.form.period"
+            size="small"
+            clearable
+            placeholder="选择评价期间"
+            :options="periodOptions"
+          />
         </div>
         <div class="f-row">
           <label>评价范围</label>

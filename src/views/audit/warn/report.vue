@@ -3,7 +3,7 @@
 // 模板 / 周期 / 状态筛选；生成报告（loading → 预览面板：事件总数、分级分布、处置率、TOP 指标）；
 // 审核发布；订阅配置列表（开关启停 + 新增订阅弹窗）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -28,7 +28,9 @@ const err = ref('');
 const rows = ref<WarnReport[]>([]);
 const subs = ref<WarnSubscription[]>([]);
 const selected = ref<WarnReport | null>(null);
-const generating = ref(false);
+const generatingId = ref('');
+const publishingId = ref('');
+const togglingId = ref('');
 
 const query = reactive({
   keyword: '',
@@ -84,28 +86,113 @@ async function openReport(r: WarnReport): Promise<void> {
 }
 
 async function generate(r: WarnReport): Promise<void> {
-  generating.value = true;
+  generatingId.value = r.id;
   try {
     const res = await warnOpsApi.report.generate(r.id);
-    toastOk('报告已生成');
+    toastOk('报告已生成，预览已刷新');
     selected.value = res;
     await load();
   } catch (e) {
     toastError(e);
   } finally {
-    generating.value = false;
+    generatingId.value = '';
   }
 }
 
 async function publish(r: WarnReport): Promise<void> {
+  publishingId.value = r.id;
   try {
     const res = await warnOpsApi.report.publish(r.id);
-    toastOk('报告已发布');
+    toastOk('报告已发布，订阅人将收到推送');
     selected.value = res;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    publishingId.value = '';
   }
+}
+
+function escHtml(v: string | number): string {
+  return String(v).replace(/[&<>"']/g, ch => {
+    const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return map[ch];
+  });
+}
+
+/** 构造可独立打开/打印的报告 HTML（演示态数据快照） */
+function buildReportHtml(r: WarnReport): string {
+  const dist = [
+    { label: '严重', value: r.critical, color: '#d03050' },
+    { label: '高', value: r.high, color: '#f0a020' },
+    { label: '中', value: r.medium, color: '#2080f0' },
+    { label: '低', value: r.low, color: '#18a058' }
+  ];
+  const distRows = dist
+    .map(d => {
+      const pct = r.total ? Math.round((d.value / r.total) * 100) : 0;
+      return `<tr><td>${d.label}</td><td>${d.value}</td><td>${pct}%</td></tr>`;
+    })
+    .join('');
+  const topRows = r.topIndicators.length
+    ? r.topIndicators
+        .map(t => `<tr><td>${escHtml(t.name)}</td><td>${t.count}</td><td>${escHtml(t.value)}</td></tr>`)
+        .join('')
+    : '<tr><td colspan="3">暂无 TOP 指标</td></tr>';
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${escHtml(r.title)}</title>
+<style>body{font-family:"Microsoft YaHei",Arial,sans-serif;color:#1f2329;margin:32px;line-height:1.7}
+h1{font-size:22px;margin:0 0 8px}.meta{color:#8a9099;font-size:12px;margin-bottom:20px}
+.kpis{display:flex;gap:16px;margin:16px 0}.kpi{border:1px solid #e5e6eb;border-radius:8px;padding:12px 20px;min-width:140px}
+.kpi b{font-size:24px;display:block}.kpi span{color:#8a9099;font-size:12px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}th,td{border:1px solid #e5e6eb;padding:8px 10px;text-align:left}
+th{background:#f7f8fa}h2{font-size:15px;margin-top:24px}.foot{margin-top:32px;color:#8a9099;font-size:12px;border-top:1px solid #e5e6eb;padding-top:12px}</style></head>
+<body><h1>${escHtml(r.title)}</h1>
+<div class="meta">编号 ${escHtml(r.code)} · 模板 ${escHtml(r.template)} · 周期 ${escHtml(r.period)} · 状态 ${STATUS_MAP[r.status]} · 生成时间 ${escHtml(r.generatedAt || '—')}</div>
+<div class="kpis"><div class="kpi"><b>${r.total}</b><span>事件总数</span></div><div class="kpi"><b>${r.handledRate}%</b><span>处置率</span></div>
+<div class="kpi"><b>${r.critical + r.high}</b><span>严重/高风险</span></div></div>
+<h2>分级分布</h2><table><thead><tr><th>级别</th><th>数量</th><th>占比</th></tr></thead><tbody>${distRows}</tbody></table>
+<h2>TOP 预警指标</h2><table><thead><tr><th>指标</th><th>触发次数</th><th>当前值</th></tr></thead><tbody>${topRows}</tbody></table>
+<div class="foot">本报告由 DDSOFT-OA 审计内控/GRC 演示环境生成，数据为前端演示内存态，不代表真实经营结果。</div>
+</body></html>`;
+}
+
+/** 真实下载报告 HTML 文件 */
+function exportReportHtml(): void {
+  if (!selected.value) {
+    toastError('请先选择报告');
+    return;
+  }
+  const html = buildReportHtml(selected.value);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `预警报告-${selected.value.code}-${selected.value.period}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('报告 HTML 已下载，可直接用浏览器打开或打印为 PDF');
+}
+
+/** 打开打印窗口并调用浏览器打印（可另存为 PDF） */
+function printReport(): void {
+  if (!selected.value) {
+    toastError('请先选择报告');
+    return;
+  }
+  const win = window.open('', '_blank');
+  if (!win) {
+    toastError('浏览器拦截了打印窗口，请允许弹出窗口后重试');
+    return;
+  }
+  win.document.open();
+  win.document.write(buildReportHtml(selected.value));
+  win.document.close();
+  win.focus();
+  window.setTimeout(() => {
+    win.print();
+  }, 350);
 }
 
 // ---------------- 订阅 ----------------
@@ -120,11 +207,15 @@ function openSubCreate(): void {
 }
 
 async function toggleSub(s: WarnSubscription): Promise<void> {
+  togglingId.value = s.id;
   try {
     await warnOpsApi.report.subToggle(s.id);
+    toastOk(s.enabled ? '订阅已停用' : '订阅已启用');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    togglingId.value = '';
   }
 }
 
@@ -193,21 +284,39 @@ const reportColumns = [
       h('div', { class: 'ops' }, [
         h(
           NButton,
-          { text: true, type: 'primary', size: 'tiny', loading: generating.value, onClick: () => generate(r) },
-          () => '生成'
-        ),
-        h(
-          NButton,
           {
             text: true,
-            type: 'success',
+            type: 'primary',
             size: 'tiny',
-            disabled: r.status !== 'GENERATED',
-            title: '仅已生成报告可发布',
-            onClick: () => publish(r)
+            loading: generatingId.value === r.id,
+            onClick: () => generate(r)
           },
-          () => '发布'
-        )
+          () => (r.status === 'DRAFT' ? '生成' : '重新生成')
+        ),
+        r.status === 'GENERATED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => publish(r) },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      text: true,
+                      type: 'success',
+                      size: 'tiny',
+                      loading: publishingId.value === r.id
+                    },
+                    () => '发布'
+                  ),
+                default: () => `确认发布报告「${r.title}」？发布后订阅人将收到推送。`
+              }
+            )
+          : h(
+              NButton,
+              { text: true, type: 'success', size: 'tiny', disabled: true, title: '仅已生成报告可发布' },
+              () => (r.status === 'PUBLISHED' ? '已发布' : '发布')
+            )
       ])
   }
 ];
@@ -227,7 +336,7 @@ function reportRowClass(r: WarnReport): string {
           size="small"
           placeholder="报告标题 / 编号 / 发布人"
           clearable
-          style="width: 220px"
+          class="f-keyword"
           @keyup.enter="search"
         />
         <NSelect
@@ -235,8 +344,8 @@ function reportRowClass(r: WarnReport): string {
           size="small"
           placeholder="报告模板"
           clearable
+          class="f-template"
           :options="TEMPLATE_OPTIONS"
-          style="width: 130px"
           @update:value="search"
         />
         <NSelect
@@ -244,8 +353,8 @@ function reportRowClass(r: WarnReport): string {
           size="small"
           placeholder="周期"
           clearable
+          class="f-period"
           :options="PERIOD_OPTIONS"
-          style="width: 100px"
           @update:value="search"
         />
         <NSelect
@@ -253,8 +362,8 @@ function reportRowClass(r: WarnReport): string {
           size="small"
           placeholder="状态"
           clearable
+          class="f-status"
           :options="STATUS_OPTIONS"
-          style="width: 110px"
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
@@ -289,7 +398,13 @@ function reportRowClass(r: WarnReport): string {
         <div class="card preview">
           <div class="panel-head">
             <span class="panel-title">报告预览</span>
-            <span class="panel-hint">{{ selected ? selected.period : '未选择报告' }}</span>
+            <span class="preview-actions">
+              <span class="panel-hint">{{ selected ? selected.period : '未选择报告' }}</span>
+              <NButton size="tiny" ghost type="primary" :disabled="!selected" @click="exportReportHtml">
+                下载 HTML
+              </NButton>
+              <NButton size="tiny" ghost type="primary" :disabled="!selected" @click="printReport">打印 / PDF</NButton>
+            </span>
           </div>
           <template v-if="selected">
             <div class="kpi-row">
@@ -350,7 +465,7 @@ function reportRowClass(r: WarnReport): string {
                 <div class="sub-name">{{ s.name }}</div>
                 <div class="sub-meta">{{ s.channel }} · {{ s.period }}</div>
               </div>
-              <NSwitch :value="s.enabled" size="small" @update:value="toggleSub(s)" />
+              <NSwitch :value="s.enabled" size="small" :loading="togglingId === s.id" @update:value="toggleSub(s)" />
             </div>
             <div v-if="!subs.length"><NEmpty description="暂无订阅" size="small" /></div>
           </div>
@@ -359,7 +474,7 @@ function reportRowClass(r: WarnReport): string {
     </div>
 
     <!-- 新增订阅 -->
-    <NModal v-model:show="subModal.show" preset="card" title="新增订阅" style="width: 480px">
+    <NModal v-model:show="subModal.show" preset="card" class="sub-modal" title="新增订阅">
       <div class="form-block">
         <label>订阅名称</label>
         <NInput v-model:value="subModal.name" size="small" placeholder="部门 / 岗位 / 负责人" />
@@ -384,6 +499,27 @@ function reportRowClass(r: WarnReport): string {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.f-keyword {
+  width: 220px;
+}
+.f-template {
+  width: 130px;
+}
+.f-period {
+  width: 100px;
+}
+.f-status {
+  width: 110px;
+}
+.sub-modal {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+}
+.preview-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .layout {
   display: grid;

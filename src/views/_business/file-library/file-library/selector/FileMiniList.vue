@@ -89,7 +89,7 @@ function handleEnter(file: FileItem) {
         :key="file.id"
         :file="file"
         :checked="isChecked(file)"
-        :disabled="file.isDisabled"
+        :disabled="(file as FileItem & { isDisabled?: boolean }).isDisabled"
         @click="handleClick(file)"
         @dblclick="handleDblClick(file)"
         @enter="handleEnter(file)"

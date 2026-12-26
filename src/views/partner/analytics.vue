@@ -2,7 +2,7 @@
 // 20261115-chenweihua：伙伴 360 深度分析页（规格书 ERM-D1：RFM 分层/贡献毛利/风险关系强度/关系历程/同类对标；含 M8.7 集中度预警）。
 // 依赖：demo/analytics（判定口径与派生数据）。被依赖：侧边栏入口 /partner/analytics。
 // 约束：比率由数据层返回 0–1，页面 ×100；阈值不在页面硬编码。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { type DataTableColumns, NButton, NProgress, NTag } from 'naive-ui';
 import {
   CONCENTRATION_ALERT,
@@ -62,7 +62,11 @@ const rows = computed(() =>
   )
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const statCards = computed(() => [
   {

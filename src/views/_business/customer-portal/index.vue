@@ -32,6 +32,9 @@ import NoticeCarousel from '@/components/common/notice-carousel.vue';
 
 defineOptions({ name: 'CustomerPortal' });
 
+// 模板表达式不直接暴露 window 全局，显式暴露同一全局对象供演示提示调用（运行时与 window 完全一致）
+const win = window;
+
 /*
  * 一、工具函数
  */
@@ -673,7 +676,7 @@ onUnmounted(() => {
                   class="cp-notice-item"
                   role="button"
                   tabindex="0"
-                  @click="window.$message?.info?.('演示环境：公告详情待接入')"
+                  @click="win.$message?.info?.('演示环境：公告详情待接入')"
                   @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                   @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >

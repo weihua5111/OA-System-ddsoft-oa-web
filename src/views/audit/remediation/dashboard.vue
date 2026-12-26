@@ -1,7 +1,8 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W05-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-I04 整改总览看板。
 // KPI（总数 / 整改中 / 待验收 / 已销号 / 逾期 / 完成率）；按单位整改率排名、按类别分布堆叠条、
-// 按月整改趋势折线；逾期清单可下钻整改跟踪；支持年度 / 单位筛选与模拟导出。
+// 按月整改趋势折线；逾期清单可下钻整改跟踪；支持年度 / 单位筛选与真实 CSV 导出。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
@@ -9,7 +10,7 @@ import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { remediationApi } from '../api/remediation-ext-api';
-import { errText, toastOk } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import { ISSUE_STATUS_MAP, issueStatusTagType } from '../demo/ext/remediation-ext';
 import type { Issue, IssueStatus } from '../demo/ext/remediation-ext';
 
@@ -19,31 +20,46 @@ const router = useRouter();
 const loading = ref(false);
 const err = ref('');
 const rows = ref<Issue[]>([]);
-const summary = reactive({ total: 0, fixing: 0, pendingAccept: 0, closed: 0, overdue: 0, completionRate: 0 });
 
-const query = reactive({ year: '2026', unit: null as string | null });
+const query = reactive({ year: '2026' as string, unit: null as string | null });
 const allUnits = ref<string[]>([]);
 
 const unitOptions = computed(() => allUnits.value.map(u => ({ label: u, value: u })));
 
+const yearOptions = computed(() => {
+  const years = [...new Set(rows.value.map(i => i.createdAt.slice(0, 4)))].sort().reverse();
+  return [{ label: '全部年度', value: 'ALL' }, ...years.map(y => ({ label: `${y} 年`, value: y }))];
+});
+
 const filtered = computed(() =>
   rows.value.filter(i => {
     if (query.unit && i.unit !== query.unit) return false;
-    if (query.year && !i.createdAt.startsWith(query.year)) return false;
+    if (query.year && query.year !== 'ALL' && !i.createdAt.startsWith(query.year)) return false;
     return true;
   })
 );
+
+// KPI 随年度 / 单位筛选从演示数据实时派生，避免与列表口径脱节
+const kpi = computed(() => {
+  const list = filtered.value;
+  const closed = list.filter(i => i.status === 'CLOSED' || i.status === 'ACCEPTED').length;
+  const overdue = list.filter(i => i.status === 'OVERDUE').length;
+  return {
+    total: list.length,
+    fixing: list.filter(i => i.status === 'FIXING').length,
+    pendingAccept: list.filter(i => i.status === 'PENDING_ACCEPT').length,
+    closed,
+    overdue,
+    completionRate: list.length ? Math.round((closed / list.length) * 100) : 0
+  };
+});
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [page, sum] = await Promise.all([
-      remediationApi.issue.page({ pageNum: 1, pageSize: 500 }),
-      remediationApi.remedy.summary()
-    ]);
+    const page = await remediationApi.issue.page({ pageNum: 1, pageSize: 500 });
     rows.value = page.rows || [];
-    Object.assign(summary, sum);
     allUnits.value = [...new Set(rows.value.map(i => i.unit))];
   } catch (e) {
     err.value = errText(e);
@@ -62,9 +78,9 @@ function reload(): void {
 // ---------------- 按单位整改率排名 ----------------
 
 const unitRank = computed(() => {
-  const map = new Map<string, { total: number; closed: number; rate: number }>();
+  const map = new Map<string, { unit: string; total: number; closed: number; rate: number }>();
   filtered.value.forEach(i => {
-    const cur = map.get(i.unit) || { total: 0, closed: 0, rate: 0 };
+    const cur = map.get(i.unit) || { unit: i.unit, total: 0, closed: 0, rate: 0 };
     cur.total += 1;
     if (i.status === 'CLOSED' || i.status === 'ACCEPTED') cur.closed += 1;
     map.set(i.unit, cur);
@@ -153,8 +169,72 @@ function goRemediation(id: string): void {
   router.push(`/audit/remediation/${id}`);
 }
 
-function exportMock(): void {
-  toastOk('整改看板数据已导出（模拟）');
+function csvCell(v: unknown): string {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportCsv(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选条件下暂无数据可导出');
+    return;
+  }
+  const header = [
+    '问题编号',
+    '问题标题',
+    '来源',
+    '被审计单位',
+    '业务类别',
+    '严重程度',
+    '责任人',
+    '责任部门',
+    '整改期限',
+    '状态',
+    '整改进度(%)',
+    '整改要求',
+    '创建时间'
+  ];
+  const sourceMap: Record<string, string> = {
+    AUDIT: '审计发现',
+    EVALUATION: '内控评价',
+    COMPLIANCE: '合规检查',
+    REGULATOR: '外部监管',
+    INSPECTION: '巡察'
+  };
+  const lines = [header.join(',')];
+  list.forEach(i => {
+    lines.push(
+      [
+        i.id,
+        i.title,
+        sourceMap[i.source] || i.source,
+        i.unit,
+        i.category,
+        i.severity,
+        i.owner,
+        i.dept,
+        i.deadline,
+        ISSUE_STATUS_MAP[i.status],
+        i.progress,
+        i.requirement,
+        i.createdAt
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+  });
+  // 前缀 \uFEFF 为 BOM 字符，保证 Excel 打开中文不乱码
+  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `整改看板清单-${dayjs().format('YYYYMMDD-HHmm')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${list.length} 条整改问题（CSV）`);
 }
 
 const overdueColumns = [
@@ -202,11 +282,8 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
       <NSelect
         v-model:value="query.year"
         size="small"
-        :options="[
-          { label: '2026 年', value: '2026' },
-          { label: '2025 年', value: '2025' }
-        ]"
-        style="width: 110px"
+        :options="yearOptions"
+        style="width: 120px"
         @update:value="reload"
       />
       <NSelect
@@ -219,7 +296,7 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
         @update:value="reload"
       />
       <NButton size="small" :loading="loading" @click="reload">刷新</NButton>
-      <NButton size="small" @click="exportMock">导出</NButton>
+      <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
     </template>
 
     <NSpin :show="loading">
@@ -227,27 +304,27 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
 
       <div class="kpis">
         <div class="kpi-card">
-          <span class="kpi-num">{{ summary.total }}</span>
+          <span class="kpi-num">{{ kpi.total }}</span>
           <span class="kpi-label">问题总数</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-num">{{ summary.fixing }}</span>
+          <span class="kpi-num">{{ kpi.fixing }}</span>
           <span class="kpi-label">整改中</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-num">{{ summary.pendingAccept }}</span>
+          <span class="kpi-num">{{ kpi.pendingAccept }}</span>
           <span class="kpi-label">待验收</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-num">{{ summary.closed }}</span>
+          <span class="kpi-num">{{ kpi.closed }}</span>
           <span class="kpi-label">已销号 / 已验收</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-num">{{ summary.overdue }}</span>
+          <span class="kpi-num">{{ kpi.overdue }}</span>
           <span class="kpi-label">已逾期</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-num">{{ summary.completionRate }}%</span>
+          <span class="kpi-num">{{ kpi.completionRate }}%</span>
           <span class="kpi-label">整改完成率</span>
         </div>
       </div>

@@ -28,6 +28,7 @@ import {
 import type { DataTableColumns, TreeOption } from 'naive-ui';
 import {
   type MenuExtendConfig,
+  type MenuType,
   VerifyType,
   fetchAddMenuType,
   fetchCopyMenuType,
@@ -52,16 +53,42 @@ const loading = ref(false);
 const saving = ref(false);
 const tableLoading = ref(false);
 
-// 表格数据
+// 表格数据（字段与 service MenuType 对齐，均为可选；行内操作处再做非空兜底）
 interface MenuItem {
-  id: string | number;
-  name: string;
+  id?: string | number;
+  name?: string;
   subNameOne?: string;
   level?: number;
   more?: string;
   createDate?: string;
   sortOrder?: number;
-  choose?: string;
+  choose?: string | number;
+}
+
+/**
+ * 验证/样式弹窗的本地表单视图模型。
+ * service 的 MenuExtendConfig 只声明了部分字段（verifyUsers 数字数组、selectedFontSize 数字等），
+ * 而本页表单实际使用逗号分隔 ID 串、字体/图标/微缩配置等字段，故在视图层显式声明完整形状，
+ * 与 service 边界处用精确断言转换，运行时提交对象保持不变。
+ */
+interface VerifyFormState {
+  menuId: string | number;
+  verifyType?: number | null;
+  verifyPassword?: string;
+  verifyCacheMinutes?: number | null;
+  verifyUserIds?: string;
+  verifyDeptIds?: string;
+  verifyRoleIds?: string;
+  selectedColor?: string;
+  selectedFontSize?: string;
+  selectedFontWeight?: string;
+  backgroundColor?: string;
+  fontSize?: string;
+  iconType?: string;
+  microscale?: string;
+  microscaleUrl?: string;
+  microscaleMethod?: string;
+  microscaleInterval?: number | null;
 }
 
 const tableData = ref<MenuItem[]>([]);
@@ -85,23 +112,23 @@ const columns: DataTableColumns<MenuItem> = [
   },
   {
     title: '创建时间',
-    dataIndex: 'createDate',
+    key: 'createDate',
     width: 180
   },
   {
     title: '副标题',
-    dataIndex: 'subNameOne',
+    key: 'subNameOne',
     width: 150,
     ellipsis: { tooltip: true }
   },
   {
     title: '展开级别',
-    dataIndex: 'level',
+    key: 'level',
     width: 100
   },
   {
     title: '更多设置',
-    dataIndex: 'more',
+    key: 'more',
     width: 100
   },
   {
@@ -176,8 +203,8 @@ const expandedKeys = ref<string[]>([]);
 // 验证配置弹窗
 const verifyModalVisible = ref(false);
 const verifyModalTitle = ref('验证配置');
-const verifyForm = reactive<MenuExtendConfig>({
-  menuId: '' as string | number,
+const verifyForm = reactive<VerifyFormState>({
+  menuId: '',
   verifyType: VerifyType.NONE,
   verifyPassword: '',
   verifyCacheMinutes: 30,
@@ -257,7 +284,7 @@ function handleAdd() {
 async function handleEdit(row: MenuItem) {
   mainModalTitle.value = '编辑菜单类型';
   try {
-    const res = await fetchGetMenu(row.id);
+    const res = await fetchGetMenu(row.id ?? '');
     if (res.data) {
       Object.assign(mainForm, res.data);
       mainModalVisible.value = true;
@@ -275,7 +302,8 @@ async function handleSaveMain() {
   }
   saving.value = true;
   try {
-    const res = await fetchAddMenuType(mainForm);
+    // mainForm.choose 以字符串 '0'/'1' 绑定开关，service 类型声明为 number；边界精确断言，运行时请求体不变
+    const res = await fetchAddMenuType(mainForm as unknown as MenuType);
     if (res.data) {
       message.success('保存成功');
       mainModalVisible.value = false;
@@ -288,7 +316,7 @@ async function handleSaveMain() {
 
 // 复制菜单类型
 function handleCopy(row: MenuItem) {
-  copyForm.id = row.id;
+  copyForm.id = row.id ?? '';
   copyForm.name = '';
   copyModalVisible.value = true;
 }
@@ -314,7 +342,7 @@ async function handleConfirmCopy() {
 
 // 删除菜单类型
 function handleDelete(row: MenuItem) {
-  deleteForm.id = row.id;
+  deleteForm.id = row.id ?? '';
   deletePassword.value = '';
   deleteModalVisible.value = true;
 }
@@ -340,8 +368,8 @@ async function handleConfirmDelete() {
 
 // 节点菜单类型
 async function handleNodeMenu(row: MenuItem) {
-  currentMenuId.value = row.id;
-  nodeModalTitle.value = `节点菜单类型 - ${row.name}`;
+  currentMenuId.value = row.id ?? '';
+  nodeModalTitle.value = `节点菜单类型 - ${row.name ?? ''}`;
   nodeForm.menuType = String(row.id);
   await loadNodeTree();
   nodeModalVisible.value = true;
@@ -352,7 +380,7 @@ async function loadNodeTree() {
   try {
     const res = await fetchGetMenuByMenuType(String(currentMenuId.value));
     if (res.data) {
-      nodeTreeData.value = buildTree(res.data);
+      nodeTreeData.value = buildTree(res.data.menuList ?? []);
     }
   } catch (error) {
     message.error('加载节点菜单类型失败');
@@ -436,7 +464,7 @@ function handleEditNode(node: TreeOption) {
 // 删除节点
 async function handleDeleteNode(node: TreeOption) {
   try {
-    const res = await fetchDeleteMenu(node.key);
+    const res = await fetchDeleteMenu(node.key as string | number);
     if (res.data) {
       message.success('删除成功');
       loadNodeTree();
@@ -470,14 +498,15 @@ async function handleSaveNode() {
 // 打开验证配置弹窗
 async function handleOpenVerifyConfig(node: TreeOption) {
   currentNode.value = node.data;
-  verifyForm.menuId = node.key;
+  verifyForm.menuId = (node.key ?? '') as string | number;
   verifyModalTitle.value = `验证配置 - ${(node.data as any)?.name || '节点'}`;
 
   // 加载现有配置
   try {
-    const res = await fetchGetMenuExtendConfig(node.key);
+    // service 签名把 menuId 声明为 number，但雪花 ID 运行时为字符串，URL 拼接不受影响，边界精确断言
+    const res = await fetchGetMenuExtendConfig(node.key as unknown as number);
     if (res.data) {
-      Object.assign(verifyForm, res.data);
+      Object.assign(verifyForm, res.data as unknown as Partial<VerifyFormState>);
     } else {
       // 重置为默认值
       verifyForm.verifyType = VerifyType.NONE;
@@ -506,7 +535,7 @@ async function handleOpenVerifyConfig(node: TreeOption) {
 async function handleSaveVerifyConfig() {
   saving.value = true;
   try {
-    const res = await fetchSaveMenuExtendConfig(verifyForm);
+    const res = await fetchSaveMenuExtendConfig(verifyForm as unknown as MenuExtendConfig);
     if (res.data) {
       message.success('保存成功');
       verifyModalVisible.value = false;
@@ -631,7 +660,7 @@ onMounted(() => {
         :data="tableData"
         :loading="tableLoading"
         :pagination="pagination"
-        :row-key="row => row.id"
+        :row-key="row => row.id ?? ''"
         :scroll-x="1000"
         striped
       />

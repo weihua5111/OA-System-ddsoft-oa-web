@@ -4,6 +4,7 @@
  * @description 流程定义列表的数据表格和操作列
  */
 import { computed, h } from 'vue';
+import type { VNode } from 'vue';
 import { NButton, NDataTable, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { FlowDefinition } from '@/service/api/workflow/types';
@@ -137,7 +138,7 @@ const columns = computed<DataTableColumns<FlowDefinition>>(() => [
     width: 400,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       // 属性设置
       buttons.push(h(NButton, { size: 'small', onClick: () => props.onPropertySettings(row) }, () => '属性'));

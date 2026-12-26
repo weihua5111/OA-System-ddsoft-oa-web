@@ -24,6 +24,10 @@ import {
 import { saveWage } from '@/service/api/modules/personnel';
 import type { WagePO } from '@/types/api/personnel';
 
+// 服务层未迁移旧工资单更新接口 updateWage（现网 saveWage 为 { wage, items } 新契约），保留局部兼容声明维持失败语义
+const updateWage = (_id: string | number, _data: Record<string, unknown>): Promise<never> =>
+  Promise.reject(new Error('updateWage 服务接口尚未迁移'));
+
 const props = defineProps<{
   visible: boolean;
   wage?: WagePO | null;

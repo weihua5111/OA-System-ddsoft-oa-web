@@ -2,6 +2,9 @@
 import { nextTick, ref } from 'vue';
 import { NAlert, NButton, NCard, NDivider, NIcon, NImage, NRadio, NRadioGroup, NSpace, NSpin, NUpload } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 defineOptions({
   name: 'WatermarkExtractor'
@@ -244,34 +247,34 @@ function extractByFrequency() {
     <NCard :bordered="false">
       <template #header>
         <NIcon aria-hidden="true"><i class="i-material-symbols:image-outline" /></NIcon>
-        {{ $t('page.tools.watermark.title') }}
+        {{ t('page.tools.watermark.title') }}
       </template>
 
-      <NAlert type="info" :title="$t('page.tools.watermark.usage')" class="mb-20px">
+      <NAlert type="info" :title="t('page.tools.watermark.usage')" class="mb-20px">
         <template #header>
-          {{ $t('page.tools.watermark.usage') }}
+          {{ t('page.tools.watermark.usage') }}
         </template>
         <div>
-          <p>{{ $t('page.tools.watermark.usageDesc') }}</p>
+          <p>{{ t('page.tools.watermark.usageDesc') }}</p>
           <p>
-            <b>{{ $t('page.tools.watermark.recommendedMethods') }}:</b>
+            <b>{{ t('page.tools.watermark.recommendedMethods') }}:</b>
           </p>
           <ul style="margin-bottom: 0">
             <li>
-              <b>{{ $t('page.tools.watermark.contrast') }}</b>
-              - {{ $t('page.tools.watermark.contrastTip') }}
+              <b>{{ t('page.tools.watermark.contrast') }}</b>
+              - {{ t('page.tools.watermark.contrastTip') }}
             </li>
             <li>
-              <b>{{ $t('page.tools.watermark.brightness') }}</b>
-              - {{ $t('page.tools.watermark.brightnessTip') }}
+              <b>{{ t('page.tools.watermark.brightness') }}</b>
+              - {{ t('page.tools.watermark.brightnessTip') }}
             </li>
             <li>
-              <b>{{ $t('page.tools.watermark.lsb') }}</b>
-              - {{ $t('page.tools.watermark.lsbTip') }}
+              <b>{{ t('page.tools.watermark.lsb') }}</b>
+              - {{ t('page.tools.watermark.lsbTip') }}
             </li>
             <li>
-              <b>{{ $t('page.tools.watermark.frequency') }}</b>
-              - {{ $t('page.tools.watermark.frequencyTip') }}
+              <b>{{ t('page.tools.watermark.frequency') }}</b>
+              - {{ t('page.tools.watermark.frequencyTip') }}
             </li>
           </ul>
         </div>
@@ -294,34 +297,34 @@ function extractByFrequency() {
       >
         <div class="upload-area">
           <NIcon aria-hidden="true"><i class="i-material-symbols:upload" /></NIcon>
-          <div class="text-gray-600">{{ $t('page.tools.watermark.uploadTip') }}</div>
-          <div class="mt-8px text-12px text-gray-400">{{ $t('page.tools.watermark.uploadFormat') }}</div>
+          <div class="text-gray-600">{{ t('page.tools.watermark.uploadTip') }}</div>
+          <div class="mt-8px text-12px text-gray-400">{{ t('page.tools.watermark.uploadFormat') }}</div>
         </div>
       </NUpload>
 
       <template v-if="imageUrl">
-        <NDivider>{{ $t('page.tools.watermark.originalImage') }}</NDivider>
+        <NDivider>{{ t('page.tools.watermark.originalImage') }}</NDivider>
         <div class="image-container">
           <NImage :src="imageUrl" width="300" object-fit="contain" />
         </div>
 
-        <NDivider>{{ $t('page.tools.watermark.extractMethod') }}</NDivider>
+        <NDivider>{{ t('page.tools.watermark.extractMethod') }}</NDivider>
         <NSpace vertical>
           <NRadioGroup v-model:value="extractMethod">
             <NSpace>
               <NRadio value="contrast">
                 <span class="cursor-pointer">
-                  {{ $t('page.tools.watermark.contrast') }} ({{ $t('page.tools.watermark.recommended') }})
+                  {{ t('page.tools.watermark.contrast') }} ({{ t('page.tools.watermark.recommended') }})
                 </span>
               </NRadio>
               <NRadio value="brightness">
-                <span class="cursor-pointer">{{ $t('page.tools.watermark.brightness') }}</span>
+                <span class="cursor-pointer">{{ t('page.tools.watermark.brightness') }}</span>
               </NRadio>
               <NRadio value="lsb">
-                <span class="cursor-pointer">{{ $t('page.tools.watermark.lsb') }}</span>
+                <span class="cursor-pointer">{{ t('page.tools.watermark.lsb') }}</span>
               </NRadio>
               <NRadio value="frequency">
-                <span class="cursor-pointer">{{ $t('page.tools.watermark.frequency') }}</span>
+                <span class="cursor-pointer">{{ t('page.tools.watermark.frequency') }}</span>
               </NRadio>
             </NSpace>
           </NRadioGroup>
@@ -329,19 +332,19 @@ function extractByFrequency() {
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-material-symbols:auto-awesome" /></NIcon>
             </template>
-            {{ $t('page.tools.watermark.extract') }}
+            {{ t('page.tools.watermark.extract') }}
           </NButton>
         </NSpace>
 
-        <NSpin :show="processing" :description="$t('page.tools.watermark.extracting')">
+        <NSpin :show="processing" :description="t('page.tools.watermark.extracting')">
           <template v-if="extractedImage">
-            <NDivider>{{ $t('page.tools.watermark.result') }}</NDivider>
+            <NDivider>{{ t('page.tools.watermark.result') }}</NDivider>
             <div class="image-container">
               <NImage :src="extractedImage" width="300" object-fit="contain" />
             </div>
 
             <div v-if="extractedText" class="mt-20px">
-              <NAlert type="success" :title="$t('page.tools.watermark.extractedInfo')">
+              <NAlert type="success" :title="t('page.tools.watermark.extractedInfo')">
                 <pre class="whitespace-pre-wrap">{{ extractedText }}</pre>
               </NAlert>
             </div>

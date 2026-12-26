@@ -41,7 +41,7 @@ const searchKeyword = ref('');
 async function loadData() {
   loading.value = true;
   try {
-    const res =
+    const flat =
       activeTab.value === 'public'
         ? await fetchWorkList({
             keyword: searchKeyword.value,
@@ -54,12 +54,14 @@ async function loadData() {
             pageNo: pageNo.value,
             pageSize: pageSize.value
           });
+    const page = flat.data;
+    const list = page?.list ?? [];
     if (pageNo.value === 1) {
-      workList.value = res.list;
+      workList.value = list;
     } else {
-      workList.value.push(...res.list);
+      workList.value.push(...list);
     }
-    total.value = res.total;
+    total.value = page?.total ?? 0;
   } finally {
     loading.value = false;
   }
@@ -116,10 +118,11 @@ function goToUserWorks(userId: string) {
 async function handleFavorite(work: CommunityCollectedWork, e: Event) {
   e.stopPropagation();
   try {
-    const res = await fetchWorkFavorite(work.id);
-    work.favorited = res.favorited;
-    work.collectCount = res.collectCount;
-    window.$message.success(res.favorited ? '收藏成功' : '取消收藏成功');
+    const { data, error } = await fetchWorkFavorite(work.id);
+    if (error || !data) throw error ?? new Error('收藏操作失败');
+    work.favorited = data.favorited;
+    work.collectCount = data.collectCount;
+    window.$message.success(data.favorited ? '收藏成功' : '取消收藏成功');
   } catch {
     window.$message.error('操作失败');
   }
@@ -127,7 +130,7 @@ async function handleFavorite(work: CommunityCollectedWork, e: Event) {
 
 async function handleDelete(work: CommunityCollectedWork, e: Event) {
   e.stopPropagation();
-  window.$dialog.warning({
+  window.$dialog?.warning({
     title: '确认删除',
     content: `确定要删除作品《${work.title}》吗？删除后无法恢复。`,
     positiveText: '删除',

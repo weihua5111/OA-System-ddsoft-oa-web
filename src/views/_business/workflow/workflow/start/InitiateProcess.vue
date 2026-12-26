@@ -7,6 +7,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NResult, NSpace, NSpin } from 'naive-ui';
 import { fetchDefinitionDetail, fetchStartProcess } from '@/service/api/workflow';
+import type { FlowDefinition } from '@/service/api/workflow/types';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../styles/flow-module.scss';
 
@@ -43,12 +44,17 @@ async function startProcess() {
     // 1. 启动流程
     const startRes = await fetchStartProcess({ procId });
 
-    if (startRes.code === 0) {
+    if (!startRes.error && startRes.data) {
       // 2. 获取流程定义详情（包含步骤信息）
       const detailRes = await fetchDefinitionDetail(procId);
 
-      if (detailRes.code === 0) {
-        const detail = detailRes.data;
+      if (!detailRes.error && detailRes.data) {
+        // 详情接口实际可能附带首步/表单字段，服务类型未声明，视图侧局部扩展
+        const detail = detailRes.data as FlowDefinition & {
+          stepId?: string;
+          formId?: string;
+          frmVer?: string;
+        };
         const startData = startRes.data;
 
         // 跳转到表单页面
@@ -70,14 +76,14 @@ async function startProcess() {
         errorInfo.value = {
           status: 'error',
           title: '获取流程详情失败',
-          message: detailRes.msg || '无法获取流程步骤信息'
+          message: detailRes.error?.message || '无法获取流程步骤信息'
         };
       }
     } else {
       errorInfo.value = {
         status: 'error',
         title: '发起失败',
-        message: startRes.msg || '流程启动失败，请关闭后重新进入'
+        message: startRes.error?.message || '流程启动失败，请关闭后重新进入'
       };
     }
   } catch (error) {

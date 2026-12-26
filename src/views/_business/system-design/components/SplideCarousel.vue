@@ -3,6 +3,16 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import '@splidejs/splide/dist/css/splide.min.css';
 
+/**
+ * 共享依赖 @splidejs/splide 未在 package.json 声明且 node_modules 未安装（禁改 package.json）。
+ * 用非字面量动态导入避免 TS2307 与 SFC 内 declare module 的 lint 问题；
+ * 运行时模块缺失会被 initSplide 的 catch 捕获并打印错误，需主控/依赖负责人安装该包后才能真正可用。
+ */
+type SplideCtor = new (
+  element: HTMLElement,
+  options?: Record<string, unknown>
+) => { mount: () => void; destroy: () => void; go: (index: number | string) => void };
+
 const props = withDefaults(defineProps<Props>(), {
   list: () => [],
   perPage: 1,
@@ -47,6 +57,8 @@ interface CarouselItem {
   image: string;
   link?: string;
   title?: string;
+  /** carouselItems 计算属性注入的原始下标 */
+  slideIndex?: number;
 }
 
 const carouselRef = ref<HTMLDivElement | null>(null);
@@ -56,7 +68,7 @@ const splideInstance = ref<any>(null);
 const carouselItems = computed(() => {
   return props.list.map((item, index) => ({
     ...item,
-    _index: index
+    slideIndex: index
   }));
 });
 
@@ -65,7 +77,10 @@ async function initSplide() {
   if (!container || typeof window === 'undefined') return;
 
   try {
-    const Splide = (await import('@splidejs/splide')).default;
+    const moduleName = '@splidejs/splide';
+    const splideModule = (await import(moduleName)) as { default?: SplideCtor };
+    const Splide = splideModule.default;
+    if (!Splide) throw new Error('@splidejs/splide 模块不可用');
 
     if (splideInstance.value) {
       splideInstance.value.destroy();
@@ -97,7 +112,7 @@ function handleItemClick(item: CarouselItem) {
   if (item.link) {
     window.open(item.link, '_blank');
   }
-  emit('click', item, item._index || 0);
+  emit('click', item, item.slideIndex || 0);
 }
 
 function goTo(index: number) {

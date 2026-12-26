@@ -8,6 +8,7 @@ import {
   NDrawer,
   NDrawerContent,
   NEmpty,
+  NInput,
   NModal,
   NPopconfirm,
   NSelect,
@@ -31,6 +32,7 @@ defineOptions({ name: 'AuditGrcControlMerge' });
 const loading = ref(false);
 const err = ref('');
 const rows = ref<MergeItem[]>([]);
+const mergedList = ref<MergeItem[]>([]);
 const total = ref(0);
 
 const query = reactive({
@@ -49,8 +51,6 @@ const rangeText = computed(() => {
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
 
-const mergedRows = computed(() => rows.value.filter(r => r.status === 'MERGED'));
-
 const suggestionTag: Record<MergeSuggestion, 'success' | 'default' | 'warning'> = {
   MERGE: 'success',
   KEEP: 'default',
@@ -66,19 +66,25 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await grcArchMainApi.merge.page({
-      suggestion: query.suggestion || undefined,
-      status: query.status || undefined,
-      keyword: query.keyword.trim() || undefined,
-      pageNum: query.pageNum,
-      pageSize: query.pageSize
-    });
+    const [page, mergedPage] = await Promise.all([
+      grcArchMainApi.merge.page({
+        suggestion: query.suggestion || undefined,
+        status: query.status || undefined,
+        keyword: query.keyword.trim() || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      // 「整合后控制清单」为独立全量视图，不能只取当前分页中的 MERGED 行
+      grcArchMainApi.merge.page({ status: 'MERGED', pageNum: 1, pageSize: 200 })
+    ]);
     rows.value = page.rows || [];
     total.value = page.total || 0;
+    mergedList.value = mergedPage.rows || [];
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
     total.value = 0;
+    mergedList.value = [];
   } finally {
     loading.value = false;
   }
@@ -255,13 +261,13 @@ const mergedColumns = [
           style="width: 120px"
           @update:value="search"
         />
-        <NSelect
+        <NInput
           v-model:value="query.keyword"
           size="small"
           placeholder="控制名称 / 编号"
           clearable
           style="width: 200px"
-          @update:value="search"
+          @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
@@ -297,11 +303,11 @@ const mergedColumns = [
         </div>
       </PanelCard>
 
-      <PanelCard title="整合后控制清单" :extra="`已整合 ${mergedRows.length} 项`">
+      <PanelCard title="整合后控制清单" :extra="`已整合 ${mergedList.length} 项`">
         <NDataTable
           class="dt"
           :columns="mergedColumns"
-          :data="mergedRows"
+          :data="mergedList"
           :bordered="false"
           size="small"
           :pagination="false"
@@ -359,18 +365,18 @@ const mergedColumns = [
           <NButton
             size="small"
             type="success"
-            :disabled="detail.status === 'MERGED'"
+            :disabled="String(detail.status) === 'MERGED'"
             @click="openDecide(detail, 'MERGE')"
           >
             合并
           </NButton>
-          <NButton size="small" :disabled="detail.status === 'MERGED'" @click="openDecide(detail, 'KEEP')">
+          <NButton size="small" :disabled="String(detail.status) === 'MERGED'" @click="openDecide(detail, 'KEEP')">
             保留独立
           </NButton>
           <NButton
             size="small"
             type="warning"
-            :disabled="detail.status === 'MERGED'"
+            :disabled="String(detail.status) === 'MERGED'"
             @click="openDecide(detail, 'REVIEW')"
           >
             待评估

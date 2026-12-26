@@ -21,6 +21,14 @@ import { errText, toastError, toastOk } from '../feedback';
 import { TRAINING_STATUS_MAP, TRAINING_TYPE_MAP, TRAINING_TYPE_OPTIONS } from '../demo/ext/talent-core';
 import type { TrainingClass, TrainingStatus, TrainingType } from '../demo/ext/talent-core';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'TalentTraining' });
 
 const STUDENT_STATUS_MAP = { ENROLLED: '已报名', ATTENDED: '已出勤', ABSENT: '缺勤' } as const;
@@ -168,6 +176,10 @@ async function submit(): Promise<void> {
     toastError('请填写开班时间');
     return;
   }
+  if (Number.isNaN(Number(modal.form.capacity)) || Number(modal.form.capacity) <= 0) {
+    toastError('名额必须为大于 0 的整数');
+    return;
+  }
   modal.saving = true;
   try {
     await talentCoreApi.training.create(modal.form);
@@ -222,12 +234,29 @@ const columns = [
       if (c.status === 'OPEN') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'info', size: 'tiny', disabled: c.enrolled >= c.capacity, onClick: () => register(c) },
-            () => '报名'
+            NPopconfirm,
+            { onPositiveClick: () => register(c) },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  { text: true, type: 'info', size: 'tiny', disabled: c.enrolled >= c.capacity },
+                  () => '报名'
+                ),
+              default: () => `确认报名「${c.name}」？报名后占用名额并记录出勤。`
+            }
           )
         );
-        btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => start(c) }, () => '开班'));
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => start(c) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '开班'),
+              default: () => `确认将「${c.name}」开班？开班后报名通道关闭，可进行结班操作。`
+            }
+          )
+        );
       }
       if (c.status === 'RUNNING') {
         btns.push(
@@ -432,7 +461,13 @@ const studentColumns = [
           </div>
           <div class="f-row">
             <label>名额</label>
-            <NInput v-model:value="modal.form.capacity" size="small" type="number" min="1" />
+            <NInput
+              :value="inputText(modal.form.capacity)"
+              size="small"
+              :type="numberInputType"
+              min="1"
+              @update:value="(v: string) => setInputValue(modal.form, 'capacity', v)"
+            />
           </div>
           <div class="f-row span2">
             <label>班次摘要</label>

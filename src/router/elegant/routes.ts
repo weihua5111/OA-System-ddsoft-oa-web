@@ -5,7 +5,11 @@
 
 import type { GeneratedRoute } from '@elegant-router/types';
 
-export const generatedRoutes: GeneratedRoute[] = [
+// 注意：本文件由 elegant-router 生成，但 community/crm/im/oa/workflow 等手工扩展路由的
+// 层级（父级仅 layout.base + children）与 component 组合已超出当前生成的 GeneratedRoute
+// 联合（src/typings/elegant-router.d.ts 滞后）。数组内部不再做上下文类型检查，
+// 统一在导出边界断言为 GeneratedRoute[]；仅类型层面处理，运行时数组内容与顺序不变。
+export const generatedRoutes = [
   {
     name: '403',
     path: '/403',
@@ -5522,4 +5526,4 @@ export const generatedRoutes: GeneratedRoute[] = [
       order: 5
     }
   }
-];
+] as unknown as GeneratedRoute[];

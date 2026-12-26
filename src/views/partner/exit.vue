@@ -2,7 +2,7 @@
 // 20261115-chenweihua：伙伴退出与承接页（退出案件全流程 + 承接方案 + 资产回收）。
 // 依赖：demo/exit（口径与门禁）、PvExitCaseModals（发起/审批/取消/完成）、PvExitSuccessor、PvExitRecovery。
 // 被依赖：路由 /partner/exit。约束：前置清单阻塞禁批、审批人≠发起人、完成须回收全结清+承接全覆盖，口径全在数据层。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -141,7 +141,11 @@ const filtered = computed(() => {
     .sort(compareExits);
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 表格
 const detailTarget = ref<ExitCase | null>(null);

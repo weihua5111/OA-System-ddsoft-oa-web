@@ -183,8 +183,8 @@ const timeRangeParams = computed(() => {
 async function loadAvailableSystems() {
   try {
     const res = await fetchSystemList();
-    if (res) {
-      availableSystems.value = res;
+    if (!res.error && res.data) {
+      availableSystems.value = res.data;
     }
   } catch {
     // API不可用时使用模拟数据
@@ -196,8 +196,8 @@ async function loadAvailableSystems() {
 async function loadSelectedSystems() {
   try {
     const res = await fetchSelectedSystems();
-    if (res) {
-      selectedSystems.value = res;
+    if (!res.error && res.data) {
+      selectedSystems.value = res.data;
     }
   } catch {
     // API不可用时使用空列表
@@ -208,8 +208,8 @@ async function loadSelectedSystems() {
 async function loadConfig() {
   try {
     const res = await fetchCompareConfig();
-    if (res) {
-      config.value = res;
+    if (!res.error && res.data) {
+      config.value = res.data;
     }
   } catch {
     // 使用默认值
@@ -220,8 +220,8 @@ async function loadConfig() {
 async function loadAlertThresholds() {
   try {
     const res = await fetchAlertThresholds();
-    if (res) {
-      alertThresholds.value = res;
+    if (!res.error && res.data) {
+      alertThresholds.value = res.data;
     }
   } catch {
     alertThresholds.value = getMockThresholds();
@@ -304,8 +304,8 @@ async function loadMetrics() {
   try {
     const systemIds = selectedSystems.value.map(s => s.id);
     const res = await fetchBatchSystemMetrics(systemIds);
-    if (res) {
-      res.forEach((metrics: SystemMetrics) => {
+    if (!res.error && Array.isArray(res.data)) {
+      res.data.forEach((metrics: SystemMetrics) => {
         systemMetrics.value.set(metrics.systemId, metrics);
       });
     }
@@ -363,15 +363,19 @@ async function handleExport(format: 'pdf' | 'excel' | 'csv') {
 
   exporting.value = true;
   try {
-    const blob = await fetchExportReport({
+    const res = await fetchExportReport({
       systemIds: selectedSystems.value.map(s => s.id),
       timeRange: timeRange.value,
       format,
       includeCharts: true
     });
 
+    if (res.error || !res.data) {
+      throw new Error('export failed');
+    }
+
     // 创建下载链接
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(res.data);
     const link = document.createElement('a');
     link.href = url;
     link.download = `系统对比报告_${new Date().toLocaleDateString(getLocale())}.${format}`;

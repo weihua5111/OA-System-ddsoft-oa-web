@@ -2,8 +2,7 @@
 // 20261115-mavis：报名与资格审查作业台（统计 / 筛选 / 资格预审 / 报名材料查看）。
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）、demo/store（提示）。被依赖：/partner/procurement/registrations。
 // 约束：状态推进只走 qualifyRegistration；否决必须写明理由；状态必须映射中文；颜色只用 --pv-*。
-import { computed, h, reactive, ref, watch } from 'vue';
-import type { VNode } from 'vue';
+import { type ComponentPublicInstance, type VNode, computed, h, reactive, ref, watch } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -110,7 +109,11 @@ watch(
   { deep: true }
 );
 // 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
-const { setTable } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 /** 详情抽屉 */
 const detailOpen = ref(false);

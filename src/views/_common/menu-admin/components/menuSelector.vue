@@ -4,6 +4,7 @@ import { computed, h, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NInput, NModal, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
 import type { TreeSelectOption } from 'naive-ui';
 import { type MenuItem, fetchGetMenuByMenuType, fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   /** 选中数量限制，0表示不限制 */
@@ -54,7 +55,7 @@ async function loadMenuTypes() {
     const res = await fetchGetMenuTypeList();
     if (res.data && res.data.length > 0) {
       menuTypeList.value = res.data;
-      currentType.value = menuTypeList.value[0].id;
+      currentType.value = menuTypeList.value[0].id ?? null;
       await loadMenuTree();
     }
   } catch (error) {
@@ -70,7 +71,7 @@ async function loadMenuTree() {
   try {
     const res = await fetchGetMenuByMenuType(String(currentType.value));
     if (res.data) {
-      menuTreeData.value = buildTree(res.data);
+      menuTreeData.value = buildTree(res.data.menuList ?? []);
       // 默认展开第一层
       if (menuTreeData.value.length > 0) {
         expandedKeys.value = menuTreeData.value.map(item => item.key as string);
@@ -101,8 +102,11 @@ async function handleTypeChange(typeId: string | number) {
 }
 
 // 处理节点选择
-function handleSelect(keys: string[], option: TreeSelectOption[]) {
-  const selected = option.map(opt => opt.data as MenuItem).filter(Boolean);
+function handleSelect(keys: Array<string | number>, option: Array<TreeSelectOption | null>) {
+  const selected = option
+    .filter((opt): opt is TreeSelectOption => Boolean(opt))
+    .map(opt => opt.data as MenuItem)
+    .filter(Boolean);
   selectedMenus.value = selected;
   selectedKeys.value = keys;
 }
@@ -183,7 +187,7 @@ watch(
       if (menuTypeList.value.length === 0) {
         loadMenuTypes();
       } else if (menuTypeList.value.length > 0 && !currentType.value) {
-        currentType.value = menuTypeList.value[0].id;
+        currentType.value = menuTypeList.value[0].id ?? null;
         loadMenuTree();
       }
     }
@@ -212,7 +216,7 @@ watch(
               :class="{ active: currentType === item.id }"
               role="button"
               tabindex="0"
-              @click="handleTypeChange(item.id)"
+              @click="handleTypeChange(item.id ?? '')"
               @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
               @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
             >
@@ -252,7 +256,7 @@ watch(
                 quaternary
                 type="error"
                 :aria-label="$t('common.ariaLabel.close')"
-                @click="handleRemove(menu.id)"
+                @click="handleRemove(menu.id ?? '')"
               >
                 <template #icon>
                   <span class="i-ant-design-close-outlined" />

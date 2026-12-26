@@ -40,6 +40,21 @@ import FlowPiePanel from './panels/FlowPiePanel.vue';
 import UserInfoPanel from './panels/UserInfoPanel.vue';
 import CustomLayoutPanel from './panels/CustomLayoutPanel.vue';
 
+/**
+ * 旧版门户布局接口（fetchHomePanelData/initUserLayout/saveLayoutConfig）在下线提交中移除，
+ * 共享 service 暂无对应导出；此处仅做类型桥（无运行时代码），保持原调用行为，待主控确认补 service。
+ */
+declare const fetchHomePanelData: (
+  userId: number | string | undefined,
+  layoutType: string
+) => Promise<{ panels?: PanelItem[] } | null>;
+declare const initUserLayout: (userId: number | string | undefined) => Promise<unknown>;
+declare const saveLayoutConfig: (
+  userId: number | string | undefined,
+  layoutType: string,
+  config: string
+) => Promise<unknown>;
+
 const message = useMessage();
 const authStore = useAuthStore();
 

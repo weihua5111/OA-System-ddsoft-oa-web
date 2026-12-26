@@ -3,7 +3,7 @@
 // 题目 / 领域 / 方法 / 难度 / 重要程度 / 状态；新增 / 编辑 / 启停；领域 / 方法 / 关键词筛选 + 分页；勾选题目批量生成 CSA 问卷。
 // 数据出口：rulebookApi.checklist。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NCheckbox, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NCheckbox, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { rulebookApi } from '../api/rulebook-ext-api';
@@ -313,8 +313,16 @@ const columns = [
     render: (c: ChecklistItem) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(c) }, () => '编辑'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => toggleStatus(c) }, () =>
-          c.status === 'ENABLE' ? '停用' : '启用'
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => toggleStatus(c) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                c.status === 'ENABLE' ? '停用' : '启用'
+              ),
+            default: () => `确认${c.status === 'ENABLE' ? '停用' : '启用'}检查项「${c.description || c.code}」？`
+          }
         )
       ])
   }

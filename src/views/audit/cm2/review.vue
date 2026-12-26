@@ -10,6 +10,9 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NSwitch,
@@ -17,6 +20,7 @@ import {
   NTabs,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
@@ -26,11 +30,77 @@ import type { CompReview, OpinionType, ReviewType, ScopeRule } from '../demo/ext
 
 defineOptions({ name: 'Cm2Review' });
 
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
+
 const loading = ref(false);
 const err = ref('');
 const reviews = ref<CompReview[]>([]);
 const scopeRules = ref<ScopeRule[]>([]);
 const activeTab = ref('重大决策');
+
+/** 审查台账 CSV（全量当前数据，含意见与回执） */
+function exportLedger(): void {
+  const header = [
+    '编号',
+    '标题',
+    '类型',
+    '单位',
+    '强制咨询',
+    '提交时间',
+    '状态',
+    '意见类型',
+    '意见正文',
+    '引用条款',
+    '风险点',
+    '回执编号'
+  ];
+  const rows = reviews.value.map(r =>
+    [
+      r.no,
+      r.title,
+      r.type,
+      r.unit,
+      r.mandatory ? '是' : '否',
+      r.submitAt,
+      r.status,
+      r.opinion || '',
+      r.opinionText || '',
+      r.clauseRef || '',
+      r.riskPoint || '',
+      r.receiptNo || ''
+    ]
+      .map(csvCell)
+      .join(',')
+  );
+  downloadBlob(
+    `合规审查台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+    `\uFEFF${header.join(',')}\n${rows.join('\n')}`,
+    'text/csv;charset=utf-8'
+  );
+  toastOk('审查台账 CSV 已开始下载');
+}
 
 const reviewTypes: ReviewType[] = ['重大决策', '规章制度', '重大合同', '境外项目'];
 
@@ -99,19 +169,87 @@ async function openDetail(r: CompReview): Promise<void> {
 
 async function submitOpinion(): Promise<void> {
   if (!detail.item) return;
+  if (!detail.opinion) {
+    toastError('请选择意见类型（通过 / 附条件 / 不通过）');
+    return;
+  }
+  if (!detail.opinionText.trim()) {
+    toastError(detail.opinion === '通过' ? '请填写意见正文后再出具' : '附条件 / 不通过必须填写理由与整改要求');
+    return;
+  }
+  if ((detail.opinion === '附条件' || detail.opinion === '不通过') && !detail.clauseRef.trim()) {
+    toastError('附条件 / 不通过意见必须填写引用条款，便于被审查单位整改');
+    return;
+  }
   try {
     await cm2CoreApi.review.saveOpinion(detail.item.id, {
-      opinion: detail.opinion,
-      opinionText: detail.opinionText,
-      clauseRef: detail.clauseRef,
-      riskPoint: detail.riskPoint
+      // 抽屉初始态允许为空字符串，提交前已做前端必填校验；此处仅做编译期收窄，运行时传参不变。
+      opinion: detail.opinion as OpinionType,
+      opinionText: detail.opinionText.trim(),
+      clauseRef: detail.clauseRef.trim(),
+      riskPoint: detail.riskPoint.trim()
     });
-    toastOk('合规意见已出具');
+    toastOk('合规意见已出具并留痕');
     detail.show = false;
     await load();
   } catch (e) {
     toastError(e);
   }
+}
+
+// ---------------- 意见书预览与导出 ----------------
+
+const previewShow = ref(false);
+
+/** 预览内容优先取已出具意见，其次取抽屉中未提交草稿 */
+const previewData = computed(() => {
+  const it = detail.item;
+  if (!it) return null;
+  return {
+    no: it.no,
+    title: it.title,
+    type: it.type,
+    unit: it.unit,
+    submitAt: it.submitAt,
+    opinion: (it.opinion || detail.opinion || '') as OpinionType | '',
+    opinionText: it.opinionText || detail.opinionText,
+    clauseRef: it.clauseRef || detail.clauseRef,
+    riskPoint: it.riskPoint || detail.riskPoint,
+    receiptNo: it.receiptNo || ''
+  };
+});
+
+function openPreview(): void {
+  if (!detail.item) return;
+  if (!previewData.value?.opinion) {
+    toastError('尚未选择意见类型并出具意见，无法预览正式意见书');
+    return;
+  }
+  previewShow.value = true;
+}
+
+function exportOpinionWord(): void {
+  const d = previewData.value;
+  if (!d) return;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>合规审查意见书 ${escapeHtml(d.no)}</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}td{border:1px solid #333;padding:6px;} .lbl{background:#f5f5f5;width:110px;}</style></head>
+<body>
+<h1>合规审查意见书</h1>
+<table>
+<tr><td class="lbl">意见书编号</td><td>${escapeHtml(d.no)}</td><td class="lbl">审查类型</td><td>${escapeHtml(d.type)}</td></tr>
+<tr><td class="lbl">审查事项</td><td colspan="3">${escapeHtml(d.title)}</td></tr>
+<tr><td class="lbl">报送单位</td><td>${escapeHtml(d.unit)}</td><td class="lbl">提交时间</td><td>${escapeHtml(d.submitAt)}</td></tr>
+<tr><td class="lbl">审查结论</td><td colspan="3"><b>${escapeHtml(d.opinion)}</b></td></tr>
+<tr><td class="lbl">引用条款</td><td colspan="3">${escapeHtml(d.clauseRef || '—')}</td></tr>
+<tr><td class="lbl">风险点</td><td colspan="3">${escapeHtml(d.riskPoint || '—')}</td></tr>
+<tr><td class="lbl">意见正文</td><td colspan="3">${escapeHtml(d.opinionText).replace(/\n/g, '<br/>')}</td></tr>
+<tr><td class="lbl">回执编号</td><td colspan="3">${escapeHtml(d.receiptNo || '未登记')}</td></tr>
+</table>
+<p style="margin-top:24px;">合规管理部（盖章）：____________&emsp;&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(`合规审查意见书-${d.no}.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('意见书 Word 文档已开始下载');
 }
 
 async function registerReceipt(): Promise<void> {
@@ -242,7 +380,10 @@ const scopeColumns = [
 
 <template>
   <AuditPage title="合规审查与强制咨询" desc="重大决策、规章制度、重大合同与境外项目合规审查及强制咨询范围管理">
-    <template #actions><NButton size="small" :loading="loading" @click="load">刷新</NButton></template>
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">审查台账（CSV）</NButton>
+    </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
@@ -311,10 +452,11 @@ const scopeColumns = [
                 :options="reviewTypes.map(t => ({ label: t, value: t }))"
                 style="width: 160px"
               />
-              <NInput
+              <NInputNumber
                 v-model:value="block.amount"
                 size="small"
-                type="number"
+                :min="0"
+                :step="100"
                 placeholder="金额（万元）"
                 style="width: 160px"
               />
@@ -388,14 +530,84 @@ const scopeColumns = [
 
         <template #footer>
           <div class="m-foot">
-            <NButton v-if="detail.item.status === '待受理'" size="small" @click="acceptReview">受理</NButton>
-            <NButton size="small" @click="toastOk('意见书预览已打开（脱敏水印）')">预览意见书</NButton>
-            <NButton size="small" @click="registerReceipt">回执登记</NButton>
-            <NButton size="small" type="primary" @click="submitOpinion">出具意见书</NButton>
+            <NPopconfirm v-if="detail.item.status === '待受理'" @positive-click="acceptReview">
+              <template #trigger>
+                <NButton size="small">受理</NButton>
+              </template>
+              确认受理该审查事项？受理后状态变更为「审查中」并开始计算 SLA。
+            </NPopconfirm>
+            <NButton size="small" @click="openPreview">预览意见书</NButton>
+            <NPopconfirm @positive-click="registerReceipt">
+              <template #trigger>
+                <NButton size="small" :disabled="!detail.item.opinion">回执登记</NButton>
+              </template>
+              确认登记被审查单位回执？未出具意见的事项不能登记回执。
+            </NPopconfirm>
+            <NPopconfirm @positive-click="submitOpinion">
+              <template #trigger>
+                <NButton size="small" type="primary">出具意见书</NButton>
+              </template>
+              确认提交合规意见？出具后将留痕并同步审查台账。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 意见书预览 -->
+    <NModal v-model:show="previewShow" preset="card" :style="{ width: '680px' }" title="合规审查意见书（预览）">
+      <div v-if="previewData" class="opinion-preview">
+        <h3 class="op-title">合规审查意见书</h3>
+        <table class="op-table">
+          <tbody>
+            <tr>
+              <td class="lbl">意见书编号</td>
+              <td>{{ previewData.no }}</td>
+              <td class="lbl">审查类型</td>
+              <td>{{ previewData.type }}</td>
+            </tr>
+            <tr>
+              <td class="lbl">审查事项</td>
+              <td colspan="3">{{ previewData.title }}</td>
+            </tr>
+            <tr>
+              <td class="lbl">报送单位</td>
+              <td>{{ previewData.unit }}</td>
+              <td class="lbl">提交时间</td>
+              <td>{{ previewData.submitAt }}</td>
+            </tr>
+            <tr>
+              <td class="lbl">审查结论</td>
+              <td colspan="3">
+                <LightTag :tone="opinionTone(previewData.opinion)" :text="previewData.opinion || '—'" />
+              </td>
+            </tr>
+            <tr>
+              <td class="lbl">引用条款</td>
+              <td colspan="3">{{ previewData.clauseRef || '—' }}</td>
+            </tr>
+            <tr>
+              <td class="lbl">风险点</td>
+              <td colspan="3">{{ previewData.riskPoint || '—' }}</td>
+            </tr>
+            <tr>
+              <td class="lbl">意见正文</td>
+              <td colspan="3" class="pre-wrap">{{ previewData.opinionText || '—' }}</td>
+            </tr>
+            <tr>
+              <td class="lbl">回执编号</td>
+              <td colspan="3">{{ previewData.receiptNo || '未登记' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="previewShow = false">关闭</NButton>
+          <NButton size="small" type="primary" @click="exportOpinionWord">下载 Word 意见书</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -574,5 +786,32 @@ const scopeColumns = [
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.opinion-preview .op-title {
+  text-align: center;
+  font-size: 16px;
+  margin: 0 0 12px;
+  color: var(--pv-text);
+}
+.op-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.op-table td {
+  border: 1px solid var(--pv-border-soft);
+  padding: 8px 10px;
+  color: var(--pv-text-2);
+  vertical-align: top;
+}
+.op-table .lbl {
+  width: 96px;
+  background: var(--pv-fill);
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.pre-wrap {
+  white-space: pre-wrap;
+  line-height: 1.7;
 }
 </style>

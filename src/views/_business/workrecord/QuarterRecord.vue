@@ -147,12 +147,12 @@ async function loadDataList() {
       pageNo: searchForm.pageNo,
       pageSize: searchForm.pageSize
     };
-    const result = await fetchQuarterWorkRecordList(params);
-    if (result.code === '0') {
-      dataList.value = result.data || [];
-      totalCount.value = result.totalCount || 0;
+    const { data, error } = await fetchQuarterWorkRecordList(params);
+    if (!error && data) {
+      dataList.value = data.data || [];
+      totalCount.value = data.totalCount || 0;
     } else {
-      message.error(result.msg || '加载数据失败');
+      message.error(error?.message || '加载数据失败');
     }
   } catch (error: any) {
     message.error(error.message || '加载数据失败');

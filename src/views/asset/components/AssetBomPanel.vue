@@ -248,7 +248,7 @@ const currentItems = computed(() => selected.value?.items ?? []);
         :columns="itemColumns"
         :data="currentItems"
         :scroll-x="1040"
-        row-key="partNo"
+        :row-key="(row: any) => row.partNo"
       />
     </div>
 

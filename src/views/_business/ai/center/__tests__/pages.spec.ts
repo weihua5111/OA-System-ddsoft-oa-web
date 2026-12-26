@@ -13,7 +13,9 @@ import type {
   AiCenterActionManifest,
   AiCenterActionStats,
   AiCenterMeshAgent,
-  AiCenterOntologyItem
+  AiCenterOntologyItem,
+  AiGovernanceDomain,
+  AiGovernanceScene
 } from '@/types/api/ai-center';
 import FdeDeliveryPage from '../FdeDeliveryPage.vue';
 import GovernancePanel from '../GovernancePanel.vue';
@@ -30,6 +32,8 @@ interface CenterState {
   agents: AiAgent[];
   skills: AiSkill[];
   governance: GovernanceSourceResult;
+  ledgerDomains: AiGovernanceDomain[];
+  ledgerScenes: AiGovernanceScene[];
 }
 
 const state = vi.hoisted<CenterState>(() => ({
@@ -41,7 +45,9 @@ const state = vi.hoisted<CenterState>(() => ({
   aclRules: [],
   agents: [],
   skills: [],
-  governance: { manifests: [], stats: null, ontology: [], meshAgents: [], errors: [] }
+  governance: { manifests: [], stats: null, ontology: [], meshAgents: [], errors: [] },
+  ledgerDomains: [],
+  ledgerScenes: []
 }));
 
 vi.mock('@/hooks/business/auth', () => ({
@@ -61,7 +67,13 @@ vi.mock('@/service/api/ai', () => ({
 }));
 
 vi.mock('@/service/api/ai-center', () => ({
-  fetchGovernanceSources: vi.fn(async () => state.governance)
+  fetchGovernanceSources: vi.fn(async () => state.governance),
+  fetchGovernanceDomains: vi.fn(async () => state.ledgerDomains),
+  createGovernanceDomain: vi.fn(async () => null),
+  updateGovernanceDomain: vi.fn(async () => null),
+  fetchGovernanceScenes: vi.fn(async () => state.ledgerScenes),
+  createGovernanceScene: vi.fn(async () => null),
+  updateGovernanceScene: vi.fn(async () => null)
 }));
 
 function manifest(code: string, patch: Partial<AiCenterActionManifest> = {}): AiCenterActionManifest {
@@ -149,6 +161,8 @@ const STATS: AiCenterActionStats = {
 function resetState(): void {
   state.allowed = new Set<string>();
   state.usageRejects = false;
+  state.ledgerDomains = [];
+  state.ledgerScenes = [];
   state.dashboard = {
     summary: {
       agentTotal: 3,

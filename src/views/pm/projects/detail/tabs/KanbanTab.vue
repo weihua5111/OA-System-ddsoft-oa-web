@@ -126,7 +126,9 @@ function onDragEnd(evt: KanbanDragEndEvent) {
   }
   // 20261206-chenweihua：配置里没有这条跃迁时，先给友好提示并回弹，不调后端
   const itemType = itemTypeOf(taskId);
-  if (!canTransition(fromStatus, toStatus, itemType)) {
+  // fromStatus/itemType 可能为 undefined（拖拽源非状态列或取不到类型），canTransition 形参为 string；
+  // 仅编译期断言，运行时仍原样透传 undefined，由 canTransition 内部按未命中处理
+  if (!canTransition(fromStatus as string, toStatus, itemType as string)) {
     message.warning(
       `当前工作流不允许从「${statusName(config.value, itemType, fromStatus)}」流转到「${statusName(
         config.value,

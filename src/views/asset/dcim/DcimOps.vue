@@ -2,7 +2,7 @@
 // 运维流程：变更单（提交审批）、值班排班、带外任务（执行登记），并直达维修工单 / 维保巡检。
 // 依赖：@/service/api/asset（dcimChange* / dcimDuty* / dcimOob*）、use-dcim-data、DcimFormModal。
 // 约束：审批状态由后端 changeSubmit 推进（审批中）；带外执行结果如实记录，网关未接入时按后端状态展示。
-import { computed, h, reactive, ref } from 'vue';
+import { type VNode, computed, h, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   type DataTableColumns,
@@ -272,7 +272,7 @@ const changeColumns: DataTableColumns<DcimChangeOrderVO> = [
     width: 180,
     fixed: 'right',
     render: (r: DcimChangeOrderVO) => {
-      const buttons = [];
+      const buttons: VNode[] = [];
       if (!r.status || r.status === '草稿' || r.status === '已驳回') {
         buttons.push(
           h(

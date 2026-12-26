@@ -1,0 +1,661 @@
+<script setup lang="ts">
+/**
+ * 业务模块级 AI 原生入口（20261226-chenweihua）：
+ * 在基础布局按当前路由匹配六个业务模块，提供悬浮入口 + 抽屉内的意图选择、自然语言匹配、
+ * 白名单 Schema 投影与 Action Gateway 执行闭环（待确认单批准/拒绝、失败重试、人工接手回经典页）。
+ * 约束：体验层零业务规则；写操作必须经网关确认与幂等闸门；关闭 AI 时经典页面 100% 可用。
+ */
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import AiNativeShell from './AiNativeShell.vue';
+import type { HandoffContext, PolicyDecision, RenderNode } from './contract';
+import { useActionExecutor } from './useActionExecutor';
+import {
+  type ModuleIntent,
+  buildIntentSchema,
+  buildResultSchema,
+  coerceIntentArgs,
+  resolveModuleIntent
+} from './moduleEntry';
+import { findModuleConfigByRoute } from './moduleRegistry';
+
+defineOptions({ name: 'ModuleAiNativeEntry' });
+
+const STORAGE_PREFIX = 'ai-native:entry:';
+const HANDOFF_STORAGE_PREFIX = 'ai-native:handoff:';
+
+function readEnabled(moduleId: string): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return true;
+    const saved = localStorage.getItem(STORAGE_PREFIX + moduleId);
+    return saved === null ? true : saved === '1';
+  } catch {
+    return true;
+  }
+}
+
+function writeEnabled(moduleId: string, value: boolean): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_PREFIX + moduleId, value ? '1' : '0');
+  } catch {
+    // 存储不可用时只保留内存态开关，不影响经典页面
+  }
+}
+
+const route = useRoute();
+const router = useRouter();
+const { executing, pending, receipt, execute, approvePending, rejectPending, reset } = useActionExecutor();
+
+const open = ref(false);
+const enabled = ref(true);
+const queryText = ref('');
+const selectedIntentId = ref('');
+const notice = ref('');
+const localError = ref('');
+const intentSchema = ref<Record<string, unknown> | null>(null);
+const resultSchema = ref<Record<string, unknown> | null>(null);
+const lastArgs = ref<Record<string, unknown> | null>(null);
+
+const config = computed(() => findModuleConfigByRoute(route.path));
+const availableIntents = computed(() => config.value?.intents ?? []);
+const selectedIntent = computed<ModuleIntent | null>(
+  () => availableIntents.value.find(intent => intent.id === selectedIntentId.value) ?? null
+);
+const schemaForShell = computed(() => resultSchema.value ?? intentSchema.value);
+const policyDecisions = computed<Record<string, PolicyDecision>>(() => {
+  const intent = selectedIntent.value;
+  if (!intent) return {};
+  return {
+    [intent.action]: {
+      requireConfirm: intent.riskLevel >= 3,
+      riskLevel: intent.riskLevel,
+      allowed: true
+    }
+  };
+});
+const pendingParameters = computed(() => {
+  const item = pending.value;
+  if (!item) return '';
+  const params = item.confirmCard?.parameters ?? item.args ?? {};
+  try {
+    return JSON.stringify(params, null, 2);
+  } catch {
+    return String(params);
+  }
+});
+const receiptTone = computed(() => {
+  const status = receipt.value?.status;
+  if (status === 'SUCCESS') return 'ok';
+  if (status === 'PENDING_CONFIRMATION' || status === 'PENDING_REVIEW') return 'warn';
+  return 'bad';
+});
+
+watch(
+  () => config.value?.moduleId,
+  moduleId => {
+    enabled.value = moduleId ? readEnabled(moduleId) : true;
+    open.value = false;
+    clearIntentState(true);
+  }
+);
+
+function clearIntentState(clearQuery = false): void {
+  selectedIntentId.value = '';
+  notice.value = '';
+  localError.value = '';
+  intentSchema.value = null;
+  resultSchema.value = null;
+  lastArgs.value = null;
+  if (clearQuery) queryText.value = '';
+  reset();
+}
+
+function selectIntent(intent: ModuleIntent, autoRun = false): void {
+  const current = config.value;
+  if (!current) return;
+  selectedIntentId.value = intent.id;
+  notice.value = '';
+  localError.value = '';
+  resultSchema.value = null;
+  lastArgs.value = null;
+  reset();
+  if (intent.handoffOnly) {
+    intentSchema.value = null;
+    return;
+  }
+  intentSchema.value = buildIntentSchema(current, intent);
+  // 无入参的只读意图点选即执行；有入参或写意图先展示表单/说明，由用户显式提交
+  if (autoRun && intent.riskLevel === 0 && (!intent.inputs || intent.inputs.length === 0)) {
+    runIntent(intent, { ...(intent.args ?? {}) }).catch(() => undefined);
+  }
+}
+
+async function runIntent(intent: ModuleIntent, args: Record<string, unknown>): Promise<void> {
+  const current = config.value;
+  if (!current) return;
+  localError.value = '';
+  notice.value = '';
+  lastArgs.value = args;
+  const res = await execute(intent.action, args);
+  if (res && res.status === 'SUCCESS' && res.result) {
+    resultSchema.value = buildResultSchema(current, intent, res.result);
+  }
+}
+
+function ask(): void {
+  const text = queryText.value.trim();
+  localError.value = '';
+  if (!text) {
+    notice.value = '请输入业务问题，或直接点击上方意图。';
+    return;
+  }
+  const matched = resolveModuleIntent(text, availableIntents.value);
+  if (!matched) {
+    notice.value = '未匹配到已登记的语义意图，请从上方选择或回到经典页面办理。';
+    return;
+  }
+  selectIntent(matched, true);
+}
+
+async function onShellAction(payload: {
+  action: string;
+  node: RenderNode;
+  formValues: Record<string, unknown>;
+}): Promise<void> {
+  const intent = selectedIntent.value;
+  if (!intent) return;
+  if (payload.action !== intent.action) {
+    localError.value = `动作 ${payload.action} 未绑定当前意图`;
+    return;
+  }
+  const { args, error } = coerceIntentArgs(intent, payload.formValues ?? {});
+  if (error) {
+    localError.value = error;
+    return;
+  }
+  await runIntent(intent, args);
+}
+
+function retry(): void {
+  const intent = selectedIntent.value;
+  if (!intent || !lastArgs.value) return;
+  runIntent(intent, lastArgs.value).catch(() => undefined);
+}
+
+async function onApprove(): Promise<void> {
+  const intent = selectedIntent.value;
+  const current = config.value;
+  const res = await approvePending();
+  if (intent && current && res && res.status === 'SUCCESS' && res.result) {
+    resultSchema.value = buildResultSchema(current, intent, res.result);
+  }
+}
+
+async function onReject(): Promise<void> {
+  await rejectPending();
+}
+
+function todayText(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/**
+ * 20261227-chenweihua：失败/关闭/人工接手时携带上下文回经典页面（v5 9.5 兜底门禁）。
+ * 携带：已填槽位、搜索词、日历视图日期、本次调用幂等键（即网关调用单 trace_id）与原因；
+ * 同时写入 sessionStorage（按模块覆盖）与路由 query，经典页面不读取也不受影响。
+ */
+const HANDOFF_QUERY_KEYS: Array<[string, string]> = [
+  ['action', 'aiAction'],
+  ['requestKey', 'aiTrace'],
+  ['viewDate', 'aiViewDate'],
+  ['query', 'aiQuery']
+];
+
+function argText(args: Record<string, unknown>, key: string): string {
+  const value = args[key];
+  return typeof value === 'string' ? value : '';
+}
+
+function calendarViewDate(moduleId: string, args: Record<string, unknown>): string {
+  if (moduleId !== 'rili-calendar') return '';
+  const window = argText(args, 'startDate') || argText(args, 'endDate');
+  return window || todayText();
+}
+
+function buildHandoffContext(reason: string): Record<string, string> {
+  const current = config.value;
+  const intent = selectedIntent.value;
+  return {
+    moduleId: current?.moduleId || '',
+    route: current?.classicRoute || '',
+    intentId: intent?.id || '',
+    action: intent?.action || '',
+    query: queryText.value.trim(),
+    viewDate: calendarViewDate(current?.moduleId || '', lastArgs.value ?? {}),
+    reason,
+    requestKey: receipt.value?.requestKey || '',
+    at: new Date().toISOString()
+  };
+}
+
+function handoffQuery(context: Record<string, string>): Record<string, string> {
+  const query: Record<string, string> = { aiHandoff: '1', aiModule: context.moduleId, aiReason: context.reason };
+  for (const [field, param] of HANDOFF_QUERY_KEYS) {
+    if (context[field]) query[param] = context[field];
+  }
+  return query;
+}
+
+function carryHandoffContext(reason: string): Record<string, string> {
+  const context = buildHandoffContext(reason);
+  try {
+    if (typeof sessionStorage !== 'undefined' && context.moduleId) {
+      sessionStorage.setItem(
+        HANDOFF_STORAGE_PREFIX + context.moduleId,
+        JSON.stringify({ ...context, formValues: lastArgs.value ?? {} })
+      );
+    }
+  } catch {
+    // 存储不可用时仍通过路由 query 携带上下文
+  }
+  return handoffQuery(context);
+}
+
+function goClassic(reason = '人工接手'): void {
+  const target = config.value?.classicRoute;
+  const query = carryHandoffContext(reason);
+  open.value = false;
+  if (target) router.push({ path: target, query }).catch(() => undefined);
+}
+
+function onHandoff(context: HandoffContext): void {
+  const reason = context.reason || '人工接手';
+  notice.value = `已转人工接手：${reason}`;
+  const target = context.classicRoute || config.value?.classicRoute;
+  const query = carryHandoffContext(reason);
+  open.value = false;
+  if (target) router.push({ path: target, query }).catch(() => undefined);
+}
+
+function onFallback(routePath: string): void {
+  const query = carryHandoffContext('回退经典页面');
+  open.value = false;
+  if (routePath) router.push({ path: routePath, query }).catch(() => undefined);
+}
+
+function onToggle(value: boolean): void {
+  enabled.value = value;
+  if (config.value) writeEnabled(config.value.moduleId, value);
+  if (!value) clearIntentState();
+}
+</script>
+
+<template>
+  <div v-if="config" class="mae-root">
+    <button
+      type="button"
+      class="mae-fab"
+      :class="{ 'mae-fab-off': !enabled }"
+      :aria-label="`${config.title} AI 助手`"
+      :title="`${config.title} AI 助手`"
+      @click="open = true"
+    >
+      <span class="mae-fab-mark">AI</span>
+      <span class="mae-fab-text">助手</span>
+    </button>
+
+    <NDrawer v-model:show="open" :width="520" placement="right" display-directive="show" class="max-w-95%">
+      <NDrawerContent :title="`${config.title} · AI 助手`" :native-scrollbar="false" closable>
+        <div class="mae-body">
+          <div class="mae-head">
+            <div class="mae-switch">
+              <span>AI 入口</span>
+              <NSwitch :value="enabled" size="small" @update:value="onToggle" />
+              <NTag size="small" :type="enabled ? 'success' : 'default'" :bordered="false">
+                {{ enabled ? '已开启' : '已关闭' }}
+              </NTag>
+            </div>
+            <NButton size="small" @click="goClassic('打开经典页面')">打开经典页面</NButton>
+          </div>
+
+          <p v-if="!enabled" class="mae-off" role="status">AI 入口已关闭，经典页面可完整办理全部业务。</p>
+
+          <template v-else>
+            <div class="mae-chips">
+              <button
+                v-for="intent in availableIntents"
+                :key="intent.id"
+                type="button"
+                class="mae-chip"
+                :class="{ 'mae-chip-active': selectedIntentId === intent.id }"
+                :aria-pressed="selectedIntentId === intent.id"
+                @click="selectIntent(intent, true)"
+              >
+                <span>{{ intent.label }}</span>
+                <span v-if="intent.riskLevel >= 2" class="mae-chip-risk">L{{ intent.riskLevel }}</span>
+              </button>
+            </div>
+
+            <div class="mae-ask">
+              <NInput
+                v-model:value="queryText"
+                size="small"
+                :placeholder="`输入业务问题，例如：${config.intents[0]?.utterance || '查询数据'}`"
+                @keyup.enter="ask"
+              />
+              <NButton size="small" type="primary" :loading="executing" @click="ask">语义查询</NButton>
+            </div>
+
+            <p v-if="notice" class="mae-notice" role="status">{{ notice }}</p>
+            <p v-if="localError" class="mae-error" role="alert">{{ localError }}</p>
+
+            <div v-if="selectedIntent?.handoffOnly" class="mae-handoff">
+              <strong>{{ selectedIntent.label }}</strong>
+              <p>{{ selectedIntent.handoffReason || '该操作需在经典页面办理。' }}</p>
+              <NButton size="small" type="primary" @click="goClassic('复杂写意图回经典页面')">去经典页面办理</NButton>
+            </div>
+
+            <template v-else-if="selectedIntent">
+              <div class="mae-intent-head">
+                <div>
+                  <strong>{{ selectedIntent.label }}</strong>
+                  <span class="mae-action-code">{{ selectedIntent.action }}</span>
+                </div>
+                <NButton size="tiny" quaternary @click="clearIntentState()">重置</NButton>
+              </div>
+
+              <div v-if="receipt" class="mae-receipt" :class="`mae-receipt-${receiptTone}`" role="status">
+                <span>{{ receipt.message }}</span>
+                <div class="mae-receipt-actions">
+                  <NButton v-if="receipt.status === 'FAILED' && lastArgs" size="tiny" @click="retry">重试</NButton>
+                  <NButton v-if="receipt.status === 'FAILED'" size="tiny" @click="goClassic('接口失败回退')">打开经典页面</NButton>
+                </div>
+              </div>
+
+              <div v-if="pending" class="mae-pending" role="alertdialog" aria-label="待确认操作">
+                <div class="mae-pending-head">
+                  <strong>需要人工确认</strong>
+                  <span>
+                    确认单 {{ pending.hitlId }}
+                    <template v-if="pending.risk">· 风险 {{ pending.risk }}</template>
+                  </span>
+                </div>
+                <p v-if="pending.confirmCard?.displayName" class="mae-pending-line">
+                  {{ pending.confirmCard.displayName }}
+                </p>
+                <p v-if="pending.confirmCard?.businessDefinition" class="mae-pending-line">
+                  {{ pending.confirmCard.businessDefinition }}
+                </p>
+                <pre v-if="pendingParameters" class="mae-pending-params">{{ pendingParameters }}</pre>
+                <p v-if="pending.dualReviewRequired" class="mae-pending-warn">
+                  高风险操作需双人复核：批准后进入待二级复核状态，不会立即写入业务数据。
+                </p>
+                <div class="mae-pending-actions">
+                  <NButton size="small" :disabled="executing" @click="onReject">拒绝</NButton>
+                  <NButton size="small" type="primary" :loading="executing" @click="onApprove">批准执行</NButton>
+                </div>
+              </div>
+
+              <AiNativeShell
+                v-if="schemaForShell"
+                :schema="schemaForShell"
+                :ai-available="enabled"
+                :policy-decisions="policyDecisions"
+                @action="onShellAction"
+                @handoff="onHandoff"
+                @fallback="onFallback"
+              />
+            </template>
+          </template>
+
+          <div class="mae-foot">
+            <span>只读摘要由 AI 投影，完整办理请回到经典页面；写操作以网关确认与幂等闸门为准。</span>
+            <NButton size="tiny" quaternary @click="goClassic('人工接手')">人工接手</NButton>
+          </div>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+  </div>
+</template>
+
+<style scoped>
+.mae-root {
+  --mae-line: var(--line-color);
+  --mae-surface: var(--surface-bg-color);
+  --mae-ink: var(--text-1);
+  --mae-muted: var(--text-2);
+  --mae-accent: rgb(var(--primary-color));
+  --mae-warn: var(--danger-text);
+  --mae-warn-soft: var(--danger-soft);
+  --mae-ok: var(--success-color, #18a058);
+}
+.mae-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--mae-accent);
+  border-radius: 18px;
+  background: var(--mae-surface);
+  color: var(--mae-accent);
+  font:
+    600 13px/1 -apple-system,
+    'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.mae-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 16%);
+}
+.mae-fab:focus-visible {
+  outline: 2px solid var(--mae-accent);
+  outline-offset: 2px;
+}
+.mae-fab-off {
+  border-color: var(--mae-line);
+  color: var(--mae-muted);
+}
+.mae-fab-mark {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+.mae-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mae-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--mae-line);
+}
+.mae-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--mae-ink);
+}
+.mae-off {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mae-muted);
+}
+.mae-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mae-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--mae-line);
+  border-radius: 14px;
+  background: var(--mae-surface);
+  color: var(--mae-ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.mae-chip:hover,
+.mae-chip-active {
+  border-color: var(--mae-accent);
+  color: var(--mae-accent);
+}
+.mae-chip-risk {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--mae-warn-soft);
+  color: var(--mae-warn);
+  font-size: 10px;
+}
+.mae-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mae-notice {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mae-accent);
+}
+.mae-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 5px;
+  background: var(--mae-warn-soft);
+  color: var(--mae-warn);
+  font-size: 12px;
+}
+.mae-intent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+.mae-action-code {
+  margin-left: 8px;
+  color: var(--mae-muted);
+  font-size: 11.5px;
+}
+.mae-handoff,
+.mae-pending {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--mae-line);
+  border-radius: 6px;
+  background: var(--mae-surface);
+}
+.mae-handoff p {
+  margin: 0;
+  color: var(--mae-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mae-receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--mae-line);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mae-receipt-ok {
+  border-color: var(--mae-ok);
+  color: var(--mae-ok);
+}
+.mae-receipt-warn {
+  border-color: var(--mae-warn);
+  color: var(--mae-warn);
+}
+.mae-receipt-bad {
+  border-color: var(--mae-warn);
+  background: var(--mae-warn-soft);
+  color: var(--mae-warn);
+}
+.mae-receipt-actions,
+.mae-pending-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.mae-pending {
+  border-color: var(--mae-warn);
+  background: var(--mae-warn-soft);
+}
+.mae-pending-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.mae-pending-head span {
+  color: var(--mae-muted);
+  font-size: 11.5px;
+}
+.mae-pending-line {
+  margin: 0;
+  color: var(--mae-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mae-pending-params {
+  margin: 0;
+  max-height: 120px;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--mae-surface);
+  color: var(--mae-muted);
+  font-size: 11.5px;
+}
+.mae-pending-warn {
+  margin: 0;
+  color: var(--mae-warn);
+  font-size: 12px;
+}
+.mae-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mae-line);
+  color: var(--mae-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mae-fab,
+  .mae-chip {
+    transition: none;
+  }
+}
+</style>

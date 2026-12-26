@@ -39,6 +39,19 @@ function isSuccessResponse(res: any) {
   return code === '200' || code === '0';
 }
 
+/**
+ * 旧版设计器按 R 信封（code/msg/message/data/records）读取响应，
+ * 而 request 扁平封装的静态类型是 { data, error, response }；
+ * 在调用边界断言为旧信封类型，运行时取值逻辑保持不变。
+ */
+interface ToolbarEnvelope<T = any> {
+  code?: string | number;
+  msg?: string;
+  message?: string;
+  data?: T;
+  records?: any[];
+}
+
 function getResponseVersion(data: any): number {
   return data?.formVersion ?? data?.version ?? 1;
 }
@@ -64,11 +77,11 @@ onMounted(async () => {
 // 加载版本列表
 async function loadVersions() {
   try {
-    const res = await getVersionHistory({
+    const res = (await getVersionHistory({
       formId: Number(props.formId),
       pageNo: 1,
       pageSize: 100
-    });
+    })) as unknown as ToolbarEnvelope<any>;
     if (isSuccessResponse(res) && res.data) {
       const records = Array.isArray(res.data) ? res.data : res.data.records || [];
       versions.value = records.map((r: any) => ({
@@ -94,11 +107,11 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
     let currentFormIdNum = formIdNum;
 
     if (!formIdNum) {
-      const saveRes = await saveFormDesignInfo({
+      const saveRes = (await saveFormDesignInfo({
         formName: formName.value,
         formGroup: '',
         description: ''
-      });
+      })) as unknown as ToolbarEnvelope<any>;
       const ok = saveRes.code === 200 || saveRes.code === '200' || saveRes.code === 0 || saveRes.code === '0';
       if (!ok) {
         throw new Error(saveRes.msg || saveRes.message || '创建表单失败');
@@ -119,11 +132,11 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
     }
 
     const version = saveAsNewVersion ? (currentVersion.value || 0) + 1 : 1;
-    const contentRes = await saveFormContentInfo({
+    const contentRes = (await saveFormContentInfo({
       formId: currentFormIdNum,
       formVersion: version,
       formContent: contentJson
-    });
+    })) as unknown as ToolbarEnvelope<any>;
 
     const contentSuccess =
       contentRes.code === 200 || contentRes.code === '200' || contentRes.code === 0 || contentRes.code === '0';

@@ -27,7 +27,7 @@ import {
   NUploadDragger,
   useMessage
 } from 'naive-ui';
-import type { SelectOption } from 'naive-ui';
+import type { SelectOption, UploadCustomRequestOptions } from 'naive-ui';
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
 import {
   DATA_SOURCE_TYPE_OPTIONS,

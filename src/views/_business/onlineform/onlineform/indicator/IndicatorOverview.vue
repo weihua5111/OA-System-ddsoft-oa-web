@@ -23,6 +23,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
+import { Heart as HeartFilledIcon, HeartOutline as HeartIcon } from '@vicons/ionicons5';
 import {
   type IndicatorCard,
   type TreeNode,
@@ -98,9 +99,9 @@ async function fetchData() {
       type: activeTab.value === 'follow' ? 2 : 1
     });
 
-    if (res?.data) {
-      const data = res.data;
-
+    // 服务层泛型声明载荷为 { data: IndicatorOverview }，flat 响应需再取一层 data
+    const data = res?.data?.data;
+    if (data) {
       // 更新统计
       stats.total = data.indicators?.length || 0;
       stats.followCount = data.followCount || 0;
@@ -176,9 +177,10 @@ async function handleToggleFollow(card: IndicatorCard) {
   followLoading.value = card.id;
   try {
     const res = await toggleIndicatorFollow(card.id);
-    if (res?.data !== undefined) {
-      card.isFollowed = res.data;
-      message.success(res.data ? '关注成功' : '取消关注');
+    const followed = res?.data?.data;
+    if (followed !== undefined) {
+      card.isFollowed = followed;
+      message.success(followed ? '关注成功' : '取消关注');
       // 如果在关注列表，刷新数据
       if (activeTab.value === 'follow') {
         fetchData();
@@ -340,7 +342,7 @@ function renderIndicatorCard(card: IndicatorCard) {
 
             <NTree
               v-model:expanded-keys="expandedKeys"
-              v-model:selected-keys="selectedCategoryId"
+              :selected-keys="selectedCategoryId ? [selectedCategoryId] : []"
               :data="treeData"
               :selectable="true"
               block-line

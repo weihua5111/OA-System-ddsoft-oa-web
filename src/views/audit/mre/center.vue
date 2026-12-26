@@ -11,6 +11,7 @@ import {
   NEmpty,
   NInput,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NStep,
@@ -22,8 +23,22 @@ import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { ClassifyHit, ClassifyInput, MreEvent, ReqLevel, RiskType } from '../demo/ext/mre-core';
+import type { ClassifyHit, ClassifyInput, EventStage, MreEvent, ReqLevel, RiskType } from '../demo/ext/mre-core';
 import { LEVEL_MAP, RISK_TYPE_MAP, STAGE_MAP } from '../demo/ext/mre-core';
+
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+// NSelect 的 value/options 仅声明 string | number，boolean 为运行时支持；
+// 用字符串适配层保持 wizard.classify.intlHit 布尔语义与提交行为不变。
+const boolSelectOptions = [
+  { label: '是', value: 'true' },
+  { label: '否', value: 'false' }
+];
 
 defineOptions({ name: 'MreCenter' });
 
@@ -104,13 +119,106 @@ async function openDetail(e: MreEvent): Promise<void> {
   }
 }
 
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const STAGE_ORDER: EventStage[] = ['DRAFT', 'SUBMITTED', 'HANDLING', 'CLOSED_APPLY', 'CLOSED', 'ARCHIVED'];
+const PREV_STAGE: Partial<Record<EventStage, EventStage>> = {
+  SUBMITTED: 'DRAFT',
+  HANDLING: 'SUBMITTED',
+  CLOSED_APPLY: 'HANDLING',
+  CLOSED: 'CLOSED_APPLY',
+  ARCHIVED: 'CLOSED'
+};
+
+/** 审核通过：本地推进阶段并向流转时间线追加记录（演示态，后端流转接口未提供） */
+function approveFlow(): void {
+  const e = detail.item;
+  if (!e) return;
+  const idx = STAGE_ORDER.indexOf(e.stage);
+  if (idx >= 0 && idx < STAGE_ORDER.length - 1) {
+    e.stage = STAGE_ORDER[idx + 1];
+  }
+  e.flow.push({
+    node: '审核通过',
+    role: '当前审核人',
+    dueAt: '',
+    actualAt: nowText(),
+    opinion: '会签 / 审核 / 签发通过（前端演示态操作，已追加流转轨迹）',
+    overdue: false
+  });
+  toastOk(`已完成审核通过，当前阶段：${STAGE_MAP[e.stage]}`);
+}
+
 function rejectFlow(): void {
+  const e = detail.item;
+  if (!e) return;
   if (!detail.rejectReason.trim()) {
     toastError('驳回必须填写原因');
     return;
   }
-  toastOk('已退回上一节点并记录原因');
-  detail.show = false;
+  const prev = PREV_STAGE[e.stage];
+  if (prev) e.stage = prev;
+  e.flow.push({
+    node: '驳回退回',
+    role: '当前审核人',
+    dueAt: '',
+    actualAt: nowText(),
+    opinion: detail.rejectReason.trim(),
+    overdue: false
+  });
+  toastOk(`已退回至「${STAGE_MAP[e.stage]}」并记录驳回原因`);
+  detail.rejectReason = '';
+}
+
+/** 真实导出事件报告单（Markdown，含基本信息、处置经过与流转轨迹） */
+function exportEventReport(): void {
+  const e = detail.item;
+  if (!e) return;
+  const lines: string[] = [
+    `# 重大经营风险事件报告单 · ${e.no}`,
+    '',
+    `- 事件名称：${e.name}`,
+    `- 事件类型：${RISK_TYPE_MAP[e.riskType]}`,
+    `- 报告级别：${LEVEL_MAP[e.reqLevel]}`,
+    `- 当前阶段：${STAGE_MAP[e.stage]}`,
+    `- 发生单位：${e.org}`,
+    `- 发生时间：${e.occurTime || '-'}`,
+    `- 发生地点：${e.occurPlace || '-'}`,
+    `- 损失金额（万元）：${e.lossAmount10k || '-'}`,
+    `- 责任单位 / 人：${e.respOrg || '-'} / ${e.respPerson || '-'}`,
+    `- 报告编号 / 回执：${e.reportNo || '待签发'} / ${e.receiptNo || '-'}`,
+    '',
+    '## 事件影响与处置经过',
+    '',
+    e.impactDesc || '（未填写）',
+    '',
+    '## 处置过程',
+    ''
+  ];
+  if (e.course.length) {
+    e.course.forEach(c => lines.push(`- ${c.at || ''}【${c.node}】${c.note || ''}${c.by ? `（${c.by}）` : ''}`));
+  } else {
+    lines.push('暂无处置过程记录。');
+  }
+  lines.push('', '## 流转时间线', '', '| 节点 | 角色 | 应办时间 | 实际时间 | 意见 |', '| --- | --- | --- | --- | --- |');
+  e.flow.forEach(f => {
+    lines.push(`| ${f.node} | ${f.role} | ${f.dueAt || '-'} | ${f.actualAt || '-'} | ${(f.opinion || '').replace(/\|/g, '/')} |`);
+  });
+  lines.push('', '---', '', `由 DDSOFT-OA 重大经营风险事件模块导出：${nowText()}`);
+  const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MRE事件报告单-${e.no}-${Date.now()}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('事件报告单已导出为 Markdown 文件');
 }
 
 // ---------------- 登记事件向导 ----------------
@@ -186,6 +294,15 @@ async function nextStep(): Promise<void> {
       toastError('请填写发生单位');
       return;
     }
+    if (!wizard.form.occurTime) {
+      toastError('请选择发生时间');
+      return;
+    }
+    const loss = Number(wizard.form.lossAmount10k);
+    if (Number.isNaN(loss) || loss < 0) {
+      toastError('损失金额必须为不小于 0 的数字（万元）');
+      return;
+    }
     wizard.step = 1;
     return;
   }
@@ -223,7 +340,49 @@ function submitQuick(): void {
     toastError('请填写报告时间与接报人');
     return;
   }
-  toastOk('特急即时报告已记录，书面报告须在 1 个工作日内补齐');
+  if (!quick.points.trim()) {
+    toastError('请填写即时报告要点，便于后续补报书面材料');
+    return;
+  }
+  // 演示态：即时报告作为特急事件草稿插入列表，并在流转轨迹留痕（刷新后以演示内存库为准）
+  const stamp = Date.now();
+  const ev: MreEvent = {
+    id: `EV-QUICK-${stamp}`,
+    no: `MR-Q-${String(stamp).slice(-6)}`,
+    name: `【特急即时报告】${quick.points.trim().slice(0, 40)}`,
+    riskType: 'OPINION',
+    reqLevel: 'REPORT',
+    org: quick.receiver,
+    occurTime: quick.reportTime,
+    occurPlace: '',
+    course: [],
+    impactDesc: quick.points.trim(),
+    lossAmount10k: 0,
+    respOrg: quick.receiver,
+    respPerson: '',
+    source: '特急即时报告',
+    sourceRefId: '',
+    stage: 'DRAFT',
+    specialFlag: true,
+    changeFlag: false,
+    dueAt: '',
+    overdue: false,
+    hoursOverdue: 0,
+    receiptNo: '',
+    reportNo: '',
+    flow: [
+      {
+        node: '特急即时报告',
+        role: '报告人',
+        dueAt: '',
+        actualAt: nowText(),
+        opinion: `报告方式：${quick.method || '电话'}；接报人：${quick.receiver}；要点：${quick.points.trim()}`,
+        overdue: false
+      }
+    ]
+  };
+  events.value.unshift(ev);
+  toastOk('特急即时报告已登记为事件草稿并留痕，书面报告须在 1 个工作日内补齐');
   quick.show = false;
 }
 
@@ -437,7 +596,12 @@ const flowColumns = [
           </div>
           <div class="f-row">
             <label>损失(万元)</label>
-            <NInput v-model:value="wizard.form.lossAmount10k" size="small" type="number" />
+            <NInput
+              :value="inputText(wizard.form.lossAmount10k)"
+              size="small"
+              :type="numberInputType"
+              @update:value="(v: string) => setInputValue(wizard.form, 'lossAmount10k', v)"
+            />
           </div>
           <div class="f-row">
             <label>责任单位</label>
@@ -454,11 +618,21 @@ const flowColumns = [
         <div class="form-grid">
           <div class="f-row">
             <label>净利润目标(万元)</label>
-            <NInput v-model:value="wizard.classify.profitTarget" size="small" type="number" />
+            <NInput
+              :value="inputText(wizard.classify.profitTarget)"
+              size="small"
+              :type="numberInputType"
+              @update:value="(v: string) => setInputValue(wizard.classify, 'profitTarget', v)"
+            />
           </div>
           <div class="f-row">
             <label>资产总额(万元)</label>
-            <NInput v-model:value="wizard.classify.assetTotal" size="small" type="number" />
+            <NInput
+              :value="inputText(wizard.classify.assetTotal)"
+              size="small"
+              :type="numberInputType"
+              @update:value="(v: string) => setInputValue(wizard.classify, 'assetTotal', v)"
+            />
           </div>
           <div class="f-row">
             <label>处罚级别</label>
@@ -475,12 +649,10 @@ const flowColumns = [
           <div class="f-row">
             <label>国际业务命中</label>
             <NSelect
-              v-model:value="wizard.classify.intlHit"
+              :value="wizard.classify.intlHit == null ? null : String(wizard.classify.intlHit)"
               size="small"
-              :options="[
-                { label: '是', value: true },
-                { label: '否', value: false }
-              ]"
+              :options="boolSelectOptions"
+              @update:value="(v) => (wizard.classify.intlHit = v === 'true')"
             />
           </div>
           <div class="f-row">
@@ -644,9 +816,14 @@ const flowColumns = [
 
         <template #footer>
           <div class="m-foot">
-            <NButton size="small" @click="toastOk('导出报告单 PDF（含水印）')">导出 PDF</NButton>
+            <NButton size="small" @click="exportEventReport">导出报告单（MD）</NButton>
             <NButton size="small" type="warning" @click="rejectFlow">驳回</NButton>
-            <NButton size="small" type="primary" @click="toastOk('已完成会签 / 审核 / 签发操作')">审核通过</NButton>
+            <NPopconfirm @positive-click="approveFlow">
+              <template #trigger>
+                <NButton size="small" type="primary">审核通过</NButton>
+              </template>
+              确认完成会签 / 审核 / 签发并推进至下一阶段？操作将追加到流转时间线。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>

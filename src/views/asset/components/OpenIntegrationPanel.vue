@@ -68,20 +68,46 @@ async function loadAll(): Promise<void> {
 onMounted(loadAll);
 watch(isBackendMode, loadAll);
 
-const keyStatusTone: Record<string, 'success' | 'default'> = { 启用: 'success', 禁用: 'default' };
-const hookStatusTone: Record<string, 'success' | 'default'> = { 启用: 'success', 停用: 'default' };
+const keyStatusTone: Record<string, 'success' | 'default'> = {
+  启用: 'success',
+  禁用: 'default'
+};
+const hookStatusTone: Record<string, 'success' | 'default'> = {
+  启用: 'success',
+  停用: 'default'
+};
 
 const keyColumns: DataTableColumns<ApiKey> = [
-  { title: '应用', key: 'appName', width: 160, render: (r: ApiKey) => `${r.appName} · ${r.keyName}` },
+  {
+    title: '应用',
+    key: 'appName',
+    width: 160,
+    render: (r: ApiKey) => `${r.appName} · ${r.keyName}`
+  },
   {
     title: 'Key 前缀',
     key: 'keyPrefix',
     width: 180,
     render: (r: ApiKey) => r.keyPrefix
   },
-  { title: '权限范围', key: 'scopes', minWidth: 180, ellipsis: { tooltip: true } },
-  { title: '调用次数', key: 'callCount', width: 100, render: (r: ApiKey) => r.callCount.toLocaleString('zh-CN') },
-  { title: '最近调用', key: 'lastUsedAt', width: 150, render: (r: ApiKey) => r.lastUsedAt ?? '—' },
+  {
+    title: '权限范围',
+    key: 'scopes',
+    minWidth: 180,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '调用次数',
+    key: 'callCount',
+    width: 100,
+    render: (r: ApiKey) => r.callCount.toLocaleString('zh-CN')
+  },
+  {
+    title: '最近调用',
+    key: 'lastUsedAt',
+    width: 150,
+    render: (r: ApiKey) => r.lastUsedAt ?? '—'
+  },
   {
     title: '状态',
     key: 'status',
@@ -94,8 +120,18 @@ const webhookColumns: DataTableColumns<Webhook> = [
   { title: '名称', key: 'name', width: 180 },
   { title: '推送地址', key: 'url', minWidth: 260, ellipsis: { tooltip: true } },
   { title: '订阅事件', key: 'events', width: 180, ellipsis: { tooltip: true } },
-  { title: '成功率', key: 'successRate', width: 96, render: (r: Webhook) => `${r.successRate}%` },
-  { title: '最近推送', key: 'lastPushAt', width: 150, render: (r: Webhook) => r.lastPushAt ?? '—' },
+  {
+    title: '成功率',
+    key: 'successRate',
+    width: 96,
+    render: (r: Webhook) => `${r.successRate}%`
+  },
+  {
+    title: '最近推送',
+    key: 'lastPushAt',
+    width: 150,
+    render: (r: Webhook) => r.lastPushAt ?? '—'
+  },
   {
     title: '状态',
     key: 'status',
@@ -114,7 +150,12 @@ const logStatusTone: Record<string, 'success' | 'warning' | 'error'> = {
 const logColumns: DataTableColumns<OpenApiLog> = [
   { title: '时间', key: 'time', width: 168 },
   { title: '应用', key: 'appName', width: 140 },
-  { title: '方法', key: 'method', width: 80, render: (r: OpenApiLog) => tagCell(r.method, 'info') },
+  {
+    title: '方法',
+    key: 'method',
+    width: 80,
+    render: (r: OpenApiLog) => tagCell(r.method, 'info')
+  },
   { title: '路径', key: 'path', minWidth: 220, ellipsis: { tooltip: true } },
   {
     title: '状态码',
@@ -123,7 +164,12 @@ const logColumns: DataTableColumns<OpenApiLog> = [
     render: (r: OpenApiLog) => tagCell(String(r.statusCode), toneFrom(logStatusTone, String(r.statusCode), 'error'))
   },
   { title: '来源 IP', key: 'ip', width: 130 },
-  { title: '耗时(ms)', key: 'costMs', width: 96, render: (r: OpenApiLog) => r.costMs }
+  {
+    title: '耗时(ms)',
+    key: 'costMs',
+    width: 96,
+    render: (r: OpenApiLog) => r.costMs
+  }
 ];
 
 async function toggleKey(row: ApiKey): Promise<void> {
@@ -141,10 +187,12 @@ async function toggleKey(row: ApiKey): Promise<void> {
   }
 }
 
-async function applyKeyStatus(row: ApiKey, next: string): Promise<void> {
+async function applyKeyStatus(row: ApiKey, next: '禁用' | '启用'): Promise<void> {
   if (isBackendMode()) {
     try {
-      await setApiKeyStatus(row.id, { status: next === '启用' ? 'ACTIVE' : 'DISABLED' });
+      await setApiKeyStatus(row.id, {
+        status: next === '启用' ? 'ACTIVE' : 'DISABLED'
+      });
       row.status = next;
       message.success(`API Key 已${next}（已同步后台）`);
     } catch {
@@ -184,7 +232,9 @@ async function toggleWebhook(row: Webhook): Promise<void> {
   const next = row.status === '启用' ? '停用' : '启用';
   if (isBackendMode()) {
     try {
-      await setWebhookStatus(row.id, { status: next === '启用' ? 'ACTIVE' : 'INACTIVE' });
+      await setWebhookStatus(row.id, {
+        status: next === '启用' ? 'ACTIVE' : 'INACTIVE'
+      });
       row.status = next;
       message.success(`Webhook 已${next}（已同步后台）`);
     } catch {
@@ -204,6 +254,15 @@ function resetKeyForm(): void {
 }
 function resetWebhookForm(): void {
   Object.assign(webhookForm, { name: '', url: '', events: '单据生效' });
+}
+// 模板内联赋值（webhookForm.url = $event）会被 Volar 模板类型代码生成标记为
+// dotValue 绑定，进而对 reactive 根对象追加 .value 访问（TS2339）。
+// 改为具名更新函数，运行时赋值行为与内联表达式完全一致。
+function updateWebhookUrl(value: string): void {
+  webhookForm.url = value;
+}
+function updateWebhookEvents(value: unknown): void {
+  webhookForm.events = value as string;
 }
 watch(keyShow, v => {
   if (v) resetKeyForm();
@@ -369,7 +428,12 @@ function blocked(): void {
         <NFormItem label="权限范围">
           <NSelect
             v-model:value="keyForm.scopes"
-            :options="['资产读', '资产写', '单据读', '折旧读'].map(v => ({ label: v, value: v }))"
+            :options="
+              ['资产读', '资产写', '单据读', '折旧读'].map(v => ({
+                label: v,
+                value: v
+              }))
+            "
           />
         </NFormItem>
       </NForm>
@@ -390,11 +454,19 @@ function blocked(): void {
     >
       <NForm label-placement="left" label-width="88" size="small">
         <NFormItem label="名称"><NInput v-model:value="webhookForm.name" placeholder="如：单据生效推送" /></NFormItem>
-        <NFormItem label="推送地址"><NInput v-model:value="webhookForm.url" placeholder="https://..." /></NFormItem>
+        <NFormItem label="推送地址">
+          <NInput :value="webhookForm.url" placeholder="https://..." @update:value="updateWebhookUrl" />
+        </NFormItem>
         <NFormItem label="订阅事件">
           <NSelect
-            v-model:value="webhookForm.events"
-            :options="['单据生效', '折旧过账', '预警触发', '资产变更'].map(v => ({ label: v, value: v }))"
+            :value="webhookForm.events"
+            :options="
+              ['单据生效', '折旧过账', '预警触发', '资产变更'].map(v => ({
+                label: v,
+                value: v
+              }))
+            "
+            @update:value="updateWebhookEvents"
           />
         </NFormItem>
       </NForm>

@@ -19,6 +19,8 @@ const preloadedResources = new Set<string>();
  */
 interface PreloadState {
   timerId: number | null;
+  /** mounted 内创建的防抖处理器，unmounted 时用于精确移除监听 */
+  handler?: () => void;
 }
 
 /**
@@ -78,7 +80,7 @@ function prefetchOnIdle(modulePath: string, timeout = 2000): void {
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(
       () => {
-        prefetchModule(modulePath);
+        preloadModule(modulePath);
         preloadedResources.add(key);
       },
       { timeout }
@@ -86,7 +88,7 @@ function prefetchOnIdle(modulePath: string, timeout = 2000): void {
   } else {
     // fallback: 使用 setTimeout 延迟 100ms 执行
     setTimeout(() => {
-      prefetchModule(modulePath);
+      preloadModule(modulePath);
       preloadedResources.add(key);
     }, 100);
   }
@@ -133,10 +135,7 @@ export const vPreload: Directive<HTMLElement, string> = {
     const state: PreloadState = { timerId: null };
 
     // 使用闭包保存状态
-    el._preloadState = state;
-
-    // 添加鼠标悬停事件监听
-    el.addEventListener('mouseenter', handlePreload);
+    el.preloadState = state;
 
     function handlePreload(): void {
       // 防抖：100ms 内重复触发只执行一次
@@ -147,14 +146,23 @@ export const vPreload: Directive<HTMLElement, string> = {
         state.timerId = null;
       }, 100); // 100ms 防抖
     }
+
+    // 保存处理器引用，供 unmounted 精确移除（原实现引用了 mounted 内的局部函数，卸载时不可见）
+    state.handler = handlePreload;
+
+    // 添加鼠标悬停事件监听
+    el.addEventListener('mouseenter', handlePreload);
   },
 
   /**
    * 元素卸载时清理
    */
   unmounted(el: HTMLElement): void {
-    el.removeEventListener('mouseenter', handlePreload);
-    delete el._preloadState;
+    const state = el.preloadState;
+    if (state?.handler) {
+      el.removeEventListener('mouseenter', state.handler);
+    }
+    delete el.preloadState;
   }
 };
 
@@ -190,10 +198,11 @@ function handlePrefetch(event: MouseEvent): void {
   }
 }
 
-// 类型声明 - 扩展 HTMLElement
-declare module '@vue/runtime-core' {
+// 类型声明 - 扩展全局 HTMLElement（HTMLElement 是 DOM 全局类型，
+// 不能通过 declare module '@vue/runtime-core' 合并，必须用 declare global）
+declare global {
   interface HTMLElement {
-    _preloadState?: PreloadState;
+    preloadState?: PreloadState;
     _vPrefetchBinding?: DirectiveBinding<string>;
   }
 }

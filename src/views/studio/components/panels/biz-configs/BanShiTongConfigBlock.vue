@@ -25,6 +25,10 @@ const cfg = computed(() => props.config as Partial<BanShiTongConfig>);
 const val = <K extends keyof BanShiTongConfig>(key: K): BanShiTongConfig[K] =>
   cfg.value[key] ?? banShiTongDefaults[key];
 
+// 模板静态属性里直接写含 “//” 的 URL 占位文案会触发 Volar 模板虚拟代码生成缺陷，
+// 导致同一 v-for 内后续节点丢失作用域（TS2304）；改为脚本常量绑定，渲染值不变。
+const API_URL_PLACEHOLDER = 'https://...';
+
 /** 顶层字段提交 */
 function commit(key: string, value: unknown) {
   emit('commit', { [key]: value });
@@ -659,7 +663,7 @@ async function onBgFile(ev: Event) {
           <NInput
             :value="stat.apiUrl"
             size="small"
-            placeholder="https://..."
+            :placeholder="API_URL_PLACEHOLDER"
             class="flex-1"
             @update:value="v => patchStat(idx, 'apiUrl', v)"
           />

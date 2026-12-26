@@ -57,8 +57,30 @@ const saving = ref(false);
 // 验证类型枚举
 const verifyTypeEnum = VerifyType;
 
+/**
+ * 权限配置表单视图模型。
+ * service MenuExtendConfig 仅声明部分字段（verifyUsers 数字数组、selectedFontSize 数字等），
+ * 本组件实际使用逗号分隔 ID 串、缓存分钟、字体/图标等表单字段，视图层显式声明完整形状，
+ * 与 service 边界用精确断言转换，运行时提交对象保持不变。
+ */
+interface JurisdictionFormState {
+  menuId: string | number;
+  verifyType?: number | null;
+  verifyPassword?: string;
+  verifyCacheMinutes?: number | null;
+  verifyUserIds?: string;
+  verifyDeptIds?: string;
+  verifyRoleIds?: string;
+  selectedColor?: string;
+  selectedFontSize?: string;
+  selectedFontWeight?: string;
+  backgroundColor?: string;
+  fontSize?: string;
+  iconType?: string;
+}
+
 // 权限配置表单
-const formData = reactive<MenuExtendConfig>({
+const formData = reactive<JurisdictionFormState>({
   menuId: '',
   verifyType: VerifyType.NONE,
   verifyPassword: '',
@@ -153,13 +175,15 @@ async function loadData() {
 
   loading.value = true;
   try {
-    const res = await fetchGetMenuExtendConfig(props.menuId);
-    if (res.data) {
-      Object.assign(formData, res.data);
+    // service 签名把 menuId 声明为 number，但雪花 ID 运行时为字符串，URL 拼接不受影响，边界精确断言
+    const res = await fetchGetMenuExtendConfig(props.menuId as unknown as number);
+    const config = res.data as unknown as JurisdictionFormState | undefined;
+    if (config) {
+      Object.assign(formData, config);
 
       // 解析用户ID列表
-      if (res.data.verifyUserIds) {
-        const userIds = res.data.verifyUserIds.split(',').filter((id: string) => id);
+      if (config.verifyUserIds) {
+        const userIds = config.verifyUserIds.split(',').filter((id: string) => id);
         // 模拟用户数据，实际应从API获取
         userList.value = userIds.map((id: string, index: number) => ({
           id,
@@ -169,8 +193,8 @@ async function loadData() {
       }
 
       // 解析部门ID列表
-      if (res.data.verifyDeptIds) {
-        const deptIds = res.data.verifyDeptIds.split(',').filter((id: string) => id);
+      if (config.verifyDeptIds) {
+        const deptIds = config.verifyDeptIds.split(',').filter((id: string) => id);
         deptList.value = deptIds.map((id: string, index: number) => ({
           id,
           name: `部门${index + 1}`
@@ -178,8 +202,8 @@ async function loadData() {
       }
 
       // 解析角色ID列表
-      if (res.data.verifyRoleIds) {
-        const roleIds = res.data.verifyRoleIds.split(',').filter((id: string) => id);
+      if (config.verifyRoleIds) {
+        const roleIds = config.verifyRoleIds.split(',').filter((id: string) => id);
         roleList.value = roleIds.map((id: string, index: number) => ({
           id,
           name: `角色${index + 1}`
@@ -290,7 +314,7 @@ async function handleSave() {
 
   saving.value = true;
   try {
-    const res = await fetchSaveMenuExtendConfig(formData);
+    const res = await fetchSaveMenuExtendConfig(formData as unknown as MenuExtendConfig);
     if (res.data) {
       message.success('保存成功');
       emit('saved');

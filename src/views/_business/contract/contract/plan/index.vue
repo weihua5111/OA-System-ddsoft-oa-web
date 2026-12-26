@@ -11,9 +11,15 @@ import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NSpin, NTabPane, NTabs, useM
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import { AlertOutline, CalendarOutline, DocumentTextOutline, RefreshOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
-import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';
+import type { ContractDashboardStatistics, ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';
 import { fetchContractDashboard, fetchContractList, fetchPaymentPlanList, fetchPaymentRecordList } from '../api';
 import { FollowupRecord, PlanList, ReminderSettings } from './components';
+
+/** 仪表盘接口额外下发的收/付款拼音字段，共享统计类型未声明，视图侧本地补全 */
+type PlanDashboardStatistics = ContractDashboardStatistics & {
+  daishou?: number;
+  yingfu?: number;
+};
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -71,11 +77,12 @@ async function loadStats() {
   try {
     const res = await fetchContractDashboard();
     if (res?.code === '0' || res?.code === 0) {
+      const dashboardData = res.data as PlanDashboardStatistics | undefined;
       statsData.value = {
-        pendingPayment: res.data?.daishou || 0,
-        pendingReceipt: res.data?.yingfu || 0,
-        expiringSoon: res.data?.expiringSoon || 0,
-        atRisk: res.data?.atRisk || 0
+        pendingPayment: dashboardData?.daishou || 0,
+        pendingReceipt: dashboardData?.yingfu || 0,
+        expiringSoon: dashboardData?.expiringSoon || 0,
+        atRisk: dashboardData?.atRisk || 0
       };
     }
   } catch (error) {

@@ -23,6 +23,14 @@ import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AdhocTrack, CloseReport, MreTrack } from '../demo/ext/mre-core';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'MreTrack' });
 
 const loading = ref(false);
@@ -30,10 +38,28 @@ const err = ref('');
 const tracks = ref<MreTrack[]>([]);
 const adhocs = ref<AdhocTrack[]>([]);
 const closes = ref<CloseReport[]>([]);
-const period = ref('2027Q1');
+function currentPeriod(): string {
+  const d = new Date();
+  return `${d.getFullYear()}Q${Math.floor(d.getMonth() / 3) + 1}`;
+}
+const period = ref(currentPeriod());
 const activeTab = ref('quarter');
 
-const periods = ['2026Q4', '2027Q1', '2027Q2', '2027Q3'];
+const periods = computed(() => {
+  const list: string[] = [];
+  const now = new Date();
+  let y = now.getFullYear();
+  let q = Math.floor(now.getMonth() / 3) + 1;
+  for (let i = 0; i < 6; i += 1) {
+    list.push(`${y}Q${q}`);
+    q -= 1;
+    if (q === 0) {
+      q = 4;
+      y -= 1;
+    }
+  }
+  return list;
+});
 const filteredTracks = computed(() => tracks.value.filter(t => t.period === period.value));
 
 const pendingCloses = computed(() => closes.value.filter(c => c.status !== 'CLOSED'));
@@ -73,6 +99,19 @@ function openFill(t: MreTrack): void {
 
 async function saveFill(): Promise<void> {
   if (!fill.item) return;
+  if (!fill.item.quarterProgress.trim()) {
+    toastError('请填写本季进度');
+    return;
+  }
+  if (!fill.item.measures.trim()) {
+    toastError('请填写应对措施');
+    return;
+  }
+  const loss = Number(fill.item.lossAmount10k);
+  if (fill.item.lossAmount10k != null && (Number.isNaN(loss) || loss < 0)) {
+    toastError('损失金额（万元）必须为不小于 0 的数字');
+    return;
+  }
   try {
     await mreCoreApi.track.save(fill.item.id, { ...fill.item });
     await mreCoreApi.track.submit(fill.item.id);
@@ -126,6 +165,94 @@ async function confirmClose(c: CloseReport): Promise<void> {
   }
 }
 
+// ---------------- 催报（演示态前端留痕） ----------------
+
+const urgeLogs = reactive<Record<string, { at: string; note: string }[]>>({});
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function urgeTrack(r: MreTrack): void {
+  (urgeLogs[r.id] ||= []).push({ at: nowText(), note: `催办责任单位 ${r.respDept} 按时反馈季度进展` });
+  toastOk(`已向 ${r.respDept} 发送催报提醒（第 ${urgeLogs[r.id].length} 次，留痕可查）`);
+}
+
+/** 真实生成附录 D/E/F 报告模板 Markdown 文件 */
+function downloadTemplates(): void {
+  const content = `# 重大经营风险事件报告模板汇编
+
+> 由 DDSOFT-OA 重大经营风险事件管理模块导出，包含附录 D 事件报告单、附录 E 不定期报告、附录 F 销号专项报告模板。
+
+## 附录 D：重大经营风险事件报告单
+
+| 字段 | 内容 |
+| --- | --- |
+| 事件编号 |  |
+| 报告单位 |  |
+| 报告时间 |  |
+| 事件名称 |  |
+| 事件类型 | 战略 / 财务 / 市场 / 运营 / 法律合规 / 其他 |
+| 发生时间 / 地点 |  |
+| 事件经过 |  |
+| 已造成 / 预计损失（万元） |  |
+| 影响范围 |  |
+| 已采取应急措施 |  |
+| 后续处置计划 |  |
+| 报告人 / 联系电话 |  |
+
+## 附录 E：重大经营风险事件不定期报告
+
+- 关联事件编号：
+- 报告时限：事件发生后 2 个工作日内
+- 重大变化事项：
+- 损失与影响变化：
+- 处置进展与下一步：
+- 报告单位 / 报告人 / 时间：
+
+## 附录 F：事件销号专项报告
+
+### 一、事件基本情况
+事件编号、名称、责任单位、发生时间、报告时间、损失金额。
+
+### 二、处置过程与措施
+1. 应急处置措施；
+2. 原因调查与责任认定；
+3. 整改措施与完成情况。
+
+### 三、处置结果与损失核定
+- 最终损失（万元）：
+- 挽回 / 追偿金额（万元）：
+- 风险是否解除：
+
+### 四、问责与复盘
+- 责任追究情况：
+- 管理改进与制度完善：
+- 改进项转入整改台账编号：
+
+### 五、三签字栏
+
+| 业务部门审核 | 法律合规备案 | 报送登记 / 确认销号 |
+| --- | --- | --- |
+| 签字： 日期： | 签字： 日期： | 签字： 日期： |
+
+---
+导出时间：${new Date().toLocaleString('zh-CN')}
+`;
+  const blob = new Blob([`\uFEFF${content}`], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MRE报告模板汇编-附录D-E-F-${Date.now()}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('附录 D/E/F 模板已导出为 Markdown 文件');
+}
+
 const closeStatusMap: Record<CloseReport['status'], string> = {
   DRAFT: '草稿',
   BIZ_REVIEW: '业务审核中',
@@ -174,10 +301,15 @@ const trackColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openFill(r) }, () => '填报'),
         h(
           NPopconfirm,
-          { onPositiveClick: () => toastOk('已发送催报提醒') },
+          { onPositiveClick: () => urgeTrack(r) },
           {
-            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '提醒'),
-            default: () => '确认催办责任单位？'
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'warning', size: 'tiny' },
+                () => (urgeLogs[r.id]?.length ? `催报(${urgeLogs[r.id].length})` : '提醒')
+              ),
+            default: () => `确认向 ${r.respDept} 发送催报提醒？催办记录将在本页留痕。`
           }
         )
       ])
@@ -231,9 +363,7 @@ const closedColumns = [
 <template>
   <AuditPage title="跟踪监测与销号" desc="季度跟踪填报、重大变化不定期报告与处置后专项报告销号">
     <template #actions>
-      <NButton size="small" @click="toastOk('附录 D 报告单 / 附录 E 不定期报告 / 附录 F 销号专项报告模板已下载')">
-        下载模板
-      </NButton>
+      <NButton size="small" @click="downloadTemplates">下载模板（附录 D/E/F · MD）</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -315,7 +445,12 @@ const closedColumns = [
               </div>
               <div class="close-ops">
                 <NButton size="small" @click="openClose(c)">查看专项报告</NButton>
-                <NButton size="small" :disabled="closeMissing(c)" @click="applyClose(c)">提交业务部门审核</NButton>
+                <NPopconfirm @positive-click="applyClose(c)">
+                  <template #trigger>
+                    <NButton size="small" :disabled="closeMissing(c)">提交业务部门审核</NButton>
+                  </template>
+                  确认提交「{{ c.eventName }}」销号专项报告至业务部门审核？提交后进入审核流转。
+                </NPopconfirm>
                 <NPopconfirm @positive-click="confirmClose(c)">
                   <template #trigger>
                     <NButton size="small" type="primary" :disabled="!c.signBiz || !c.signLegal || !c.signCompany">
@@ -353,7 +488,12 @@ const closedColumns = [
         <div class="form-grid">
           <div class="f-row">
             <label>可能 / 已造成损失(万元)</label>
-            <NInput v-model:value="fill.item.lossAmount10k" size="small" type="number" />
+            <NInput
+              :value="inputText(fill.item.lossAmount10k)"
+              size="small"
+              :type="numberInputType"
+              @update:value="(v: string) => { if (fill.item) setInputValue(fill.item, 'lossAmount10k', v); }"
+            />
           </div>
           <div class="f-row">
             <label>责任部门</label>

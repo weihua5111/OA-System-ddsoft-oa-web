@@ -47,7 +47,6 @@ import {
   fetchSaveCustomList,
   fetchSaveForbiddenSet,
   fetchSaveImMsgSetting,
-  fetchSaveImSize,
   fetchSaveJinyanSet,
   fetchSaveLeftCorner,
   fetchSaveMonitoringSet,
@@ -65,6 +64,11 @@ import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
+import type { DeptItem, RoleItem } from '@/components/selector';
+
+/** 角色选择器回传 RoleItem；旧 IM 配置提交体额外使用 cloumId 字段，二者兼容 */
+type ImRoleItem = RoleItem & { cloumId?: string | number };
+
 defineOptions({ name: 'ImConfig' });
 
 const message = useMessage();
@@ -86,8 +90,8 @@ const imMsgSetting = ref<
     xianshi: string;
     authorityManagement: {
       userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
-      deptList: Array<{ title: string; key: string | number }>;
-      roleList: Array<{ roleName: string; cloumId: string | number }>;
+      deptList: DeptItem[];
+      roleList: ImRoleItem[];
     };
   }>
 >([
@@ -215,8 +219,8 @@ const imCustomList = ref<
     urlContent: any;
     authorityManagement: {
       userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
-      deptList: Array<{ title: string; key: string | number }>;
-      roleList: Array<{ roleName: string; cloumId: string | number }>;
+      deptList: DeptItem[];
+      roleList: ImRoleItem[];
     };
   }>
 >([]);
@@ -235,8 +239,8 @@ const imTopLeftList = ref<
     overallArrangement: string;
     authorityManagement: {
       userList: Array<{ id?: string | number; userId?: string | number; name: string; photo?: string }>;
-      deptList: Array<{ title: string; key: string | number }>;
-      roleList: Array<{ roleName: string; cloumId: string | number }>;
+      deptList: DeptItem[];
+      roleList: ImRoleItem[];
     };
   }>
 >([]);
@@ -260,9 +264,9 @@ const userSelectorData = ref<Array<{ id?: string | number; userId?: string | num
   []
 );
 const deptSelectorVisible = ref(false);
-const deptSelectorData = ref<Array<{ title: string; key: string | number }>>([]);
+const deptSelectorData = ref<DeptItem[]>([]);
 const roleSelectorVisible = ref(false);
-const roleSelectorData = ref<Array<{ roleName: string; cloumId: string | number }>>([]);
+const roleSelectorData = ref<RoleItem[]>([]);
 const appSelectorVisible = ref(false);
 const appSelectorData = ref<Array<{ id?: string | number; name: string; webIcon?: string }>>([]);
 const menuSelectorVisible = ref(false);
@@ -346,7 +350,8 @@ function beforeUpload(file: File) {
 // 上传图片成功回调
 function handleUpload({ file }: { file: UploadFileInfo }, index: number, field: string) {
   if (file.status === 'finished') {
-    const url = (file.response as any)?.data?.relativeUrl || (file.response as any)?.data?.url;
+    const response = file as UploadFileInfo & { response?: { data?: { relativeUrl?: string; url?: string } } };
+    const url = response.response?.data?.relativeUrl || response.response?.data?.url;
     if (url) {
       if (field === 'custom') {
         imCustomList.value[index].photo = url;
@@ -391,7 +396,9 @@ function openUserSelector(type: string, index: number) {
       id: u.userId || u.id
     }));
   }
-  userSelectorRef.value?.show(userSelectorData.value);
+  userSelectorRef.value?.show(
+    userSelectorData.value.map(u => ({ ...u, id: (u.id ?? u.userId) as string | number }))
+  );
 }
 
 // 用户选择确认
@@ -451,7 +458,7 @@ function openDeptSelector(type: string, index: number) {
 }
 
 // 部门选择确认（与旧版旧tr对齐：使用title/key字段名）
-function onDeptConfirm(depts: Array<{ title: string; key: string | number }>) {
+function onDeptConfirm(depts: DeptItem[]) {
   if (currentSelectType.value === 'imMsgSetting') {
     imMsgSetting.value[currentSelectIndex.value].authorityManagement.deptList = depts;
   } else if (currentSelectType.value === 'custom') {
@@ -496,31 +503,38 @@ function openRoleSelector(type: string, index: number) {
 }
 
 // 角色选择确认（与旧版旧tr对齐：使用roleName/cloumId字段名）
-function onRoleConfirm(roles: Array<{ roleName: string; cloumId: string | number }>) {
+function onRoleConfirm(roles: RoleItem[]) {
+  // 选择器回传 RoleItem（id/roleName），旧提交体使用 cloumId；保留运行时可能携带的 cloumId，缺失时回退 id
+  const normalized: ImRoleItem[] = roles.map(r => ({
+    ...r,
+    cloumId: (r as ImRoleItem).cloumId ?? r.id
+  }));
   if (currentSelectType.value === 'imMsgSetting') {
-    imMsgSetting.value[currentSelectIndex.value].authorityManagement.roleList = roles;
+    imMsgSetting.value[currentSelectIndex.value].authorityManagement.roleList = normalized;
   } else if (currentSelectType.value === 'custom') {
-    imCustomList.value[currentSelectIndex.value].authorityManagement.roleList = roles;
+    imCustomList.value[currentSelectIndex.value].authorityManagement.roleList = normalized;
   } else if (currentSelectType.value === 'leftCorner') {
-    imTopLeftList.value[currentSelectIndex.value].authorityManagement.roleList = roles;
+    imTopLeftList.value[currentSelectIndex.value].authorityManagement.roleList = normalized;
   } else if (currentSelectType.value === 'msgSaveTime') {
-    msgSaveTime.value[currentSelectIndex.value].msgSaveTypeId = roles.map(r => r.cloumId).join(',');
-    msgSaveTime.value[currentSelectIndex.value].msgSaveTypeName = roles.map(r => r.roleName).join('、');
+    msgSaveTime.value[currentSelectIndex.value].msgSaveTypeId = normalized.map(r => r.cloumId).join(',');
+    msgSaveTime.value[currentSelectIndex.value].msgSaveTypeName = normalized.map(r => r.roleName).join('、');
   } else if (currentSelectType.value === 'recall') {
-    recallSet.value[currentSelectIndex.value].msgRecallTypeId = roles.map(r => r.cloumId).join(',');
-    recallSet.value[currentSelectIndex.value].msgRecallTypeName = roles.map(r => r.roleName).join('、');
+    recallSet.value[currentSelectIndex.value].msgRecallTypeId = normalized.map(r => r.cloumId).join(',');
+    recallSet.value[currentSelectIndex.value].msgRecallTypeName = normalized.map(r => r.roleName).join('、');
   } else if (currentSelectType.value === 'monitoring') {
-    monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeId = roles.map(r => r.cloumId).join(',');
-    monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeName = roles.map(r => r.roleName).join('、');
+    monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeId = normalized.map(r => r.cloumId).join(',');
+    monitoringSet.value[currentSelectIndex.value].msgMonitoringTypeName = normalized.map(r => r.roleName).join('、');
   } else if (currentSelectType.value === 'monitoringQuilt') {
-    monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeId = roles.map(r => r.cloumId).join(',');
-    monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeName = roles.map(r => r.roleName).join('、');
+    monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeId = normalized.map(r => r.cloumId).join(',');
+    monitoringSet.value[currentSelectIndex.value].msgQuiltMonitoringTypeName = normalized
+      .map(r => r.roleName)
+      .join('、');
   } else if (currentSelectType.value === 'jinyan') {
-    msgjinYanSet.value[currentSelectIndex.value].msgJinyanTypeId = roles.map(r => r.cloumId).join(',');
-    msgjinYanSet.value[currentSelectIndex.value].msgJinyanTypeName = roles.map(r => r.roleName).join('、');
+    msgjinYanSet.value[currentSelectIndex.value].msgJinyanTypeId = normalized.map(r => r.cloumId).join(',');
+    msgjinYanSet.value[currentSelectIndex.value].msgJinyanTypeName = normalized.map(r => r.roleName).join('、');
   } else if (currentSelectType.value === 'forbidden') {
-    forbiddenSet.value[currentSelectIndex.value].msgForbiddenTypeId = roles.map(r => r.cloumId).join(',');
-    forbiddenSet.value[currentSelectIndex.value].msgForbiddenTypeName = roles.map(r => r.roleName).join('、');
+    forbiddenSet.value[currentSelectIndex.value].msgForbiddenTypeId = normalized.map(r => r.cloumId).join(',');
+    forbiddenSet.value[currentSelectIndex.value].msgForbiddenTypeName = normalized.map(r => r.roleName).join('、');
   }
   roleSelectorVisible.value = false;
 }
@@ -541,10 +555,10 @@ function openAppSelector(index: number, type: string) {
 }
 
 // 应用选择确认
-function onAppConfirm(apps: Array<{ id?: string | number; name: string; appName?: string; webIcon?: string }>) {
+function onAppConfirm(apps: Array<{ id: string | number; appName?: string; name?: string; webIcon?: string }>) {
   const mappedApps = apps.map(app => ({
     id: app.id,
-    name: app.appName || app.name,
+    name: app.appName || app.name || '',
     webIcon: app.webIcon
   }));
 
@@ -1007,8 +1021,8 @@ async function onSaveImSize() {
 async function loadSimpleList() {
   try {
     const res = await fetchGetSimple();
-    if (res) {
-      simpleList.value = res;
+    if (res.data) {
+      simpleList.value = res.data;
     }
   } catch (error) {
     console.error('加载徽标接口列表失败', error);
@@ -1022,12 +1036,17 @@ async function loadAllData() {
   try {
     // 1. 获取首页设置ID（与旧版对齐，使用getFindIndexSetting获取indexSettingId）
     const indexRes = await getFindIndexSetting({ origin: window.location.origin });
-    if (indexRes && indexRes.data && indexRes.data[0]) {
-      indexSettingId.value = indexRes.data[0].id;
+    // 服务层泛型为 { data?: Array<...> }：拦截器解包 R.data 后，业务体仍含一层 data 数组
+    const indexPayload = indexRes.data;
+    const firstIndexSetting = indexPayload?.data?.[0];
+    if (firstIndexSetting) {
+      indexSettingId.value = firstIndexSetting.id ?? '';
       // 解析并设置IM尺寸（与旧版旧tr对齐：无try-catch，直接解析）
-      if (indexRes.data[0].imSize) {
+      if (firstIndexSetting.imSize) {
         const sizeObj =
-          typeof indexRes.data[0].imSize === 'string' ? JSON.parse(indexRes.data[0].imSize) : indexRes.data[0].imSize;
+          typeof firstIndexSetting.imSize === 'string'
+            ? JSON.parse(firstIndexSetting.imSize)
+            : firstIndexSetting.imSize;
         imSize.width = sizeObj.width || '';
         imSize.height = sizeObj.height || '';
       }
@@ -1035,10 +1054,11 @@ async function loadAllData() {
 
     // 2. 获取全部IM配置
     const res = await fetchGetImMsgSettingAll();
-    if (res) {
+    const data = res.data;
+    if (data) {
       // 窗体右边显示
-      if (res.imMsgSetting && res.imMsgSetting.length > 0) {
-        imMsgSetting.value = res.imMsgSetting.map((item: any) => ({
+      if (data.imMsgSetting && data.imMsgSetting.length > 0) {
+        imMsgSetting.value = data.imMsgSetting.map((item: any) => ({
           ...item,
           authorityManagement: item.authorityManagement
             ? typeof item.authorityManagement === 'string'
@@ -1048,31 +1068,31 @@ async function loadAllData() {
         }));
       }
       // 消息存储时长
-      if (res.imMsgSaveSettings && res.imMsgSaveSettings.length > 0) {
-        msgSaveTime.value = res.imMsgSaveSettings;
+      if (data.imMsgSaveSettings && data.imMsgSaveSettings.length > 0) {
+        msgSaveTime.value = data.imMsgSaveSettings as typeof msgSaveTime.value;
       }
       // 可撤回设置
-      if (res.imMsgRecallSettings && res.imMsgRecallSettings.length > 0) {
-        recallSet.value = res.imMsgRecallSettings;
+      if (data.imMsgRecallSettings && data.imMsgRecallSettings.length > 0) {
+        recallSet.value = data.imMsgRecallSettings as typeof recallSet.value;
       }
       // 聊天监控（与旧版旧tr对齐：msgMonitoringIsDalete转换为数字类型）
-      if (res.imMsgMonitoringSettings && res.imMsgMonitoringSettings.length > 0) {
-        monitoringSet.value = res.imMsgMonitoringSettings.map((item: any) => ({
+      if (data.imMsgMonitoringSettings && data.imMsgMonitoringSettings.length > 0) {
+        monitoringSet.value = data.imMsgMonitoringSettings.map((item: any) => ({
           ...item,
           msgMonitoringIsDalete: Number(item.msgMonitoringIsDalete)
         }));
       }
       // 全局禁言
-      if (res.imMsgJinyanSettings && res.imMsgJinyanSettings.length > 0) {
-        msgjinYanSet.value = res.imMsgJinyanSettings;
+      if (data.imMsgJinyanSettings && data.imMsgJinyanSettings.length > 0) {
+        msgjinYanSet.value = data.imMsgJinyanSettings as typeof msgjinYanSet.value;
       }
       // 禁用IM
-      if (res.imMsgForbiddeSettings && res.imMsgForbiddeSettings.length > 0) {
-        forbiddenSet.value = res.imMsgForbiddeSettings;
+      if (data.imMsgForbiddeSettings && data.imMsgForbiddeSettings.length > 0) {
+        forbiddenSet.value = data.imMsgForbiddeSettings as typeof forbiddenSet.value;
       }
       // 自定义列表（与旧版旧tr对齐：urlType!=3时从urlContent[0]取urlName）
-      if (res.imCustomLists && res.imCustomLists.length > 0) {
-        imCustomList.value = res.imCustomLists.map((item: any) => {
+      if (data.imCustomLists && data.imCustomLists.length > 0) {
+        imCustomList.value = data.imCustomLists.map((item: any) => {
           // 解析urlContent（可能是JSON字符串）
           let parsedUrlContent = null;
           if (item.urlContent) {
@@ -1098,8 +1118,8 @@ async function loadAllData() {
         });
       }
       // 左上角自定义（与旧版旧tr对齐：urlType!=3时从urlContent[0]取urlName）
-      if (res.imTopLeftCornerCustoms && res.imTopLeftCornerCustoms.length > 0) {
-        imTopLeftList.value = res.imTopLeftCornerCustoms.map((item: any) => {
+      if (data.imTopLeftCornerCustoms && data.imTopLeftCornerCustoms.length > 0) {
+        imTopLeftList.value = data.imTopLeftCornerCustoms.map((item: any) => {
           // 解析urlContent（可能是JSON字符串）
           let parsedUrlContent = null;
           if (item.urlContent) {
@@ -1258,7 +1278,12 @@ onMounted(() => {
                 </NGi>
                 <NGi>
                   <NFormItem label="存储时长">
-                    <NInputNumber v-model:value="item.msgSaveLongTime" :min="0" style="width: 100px" />
+                    <NInputNumber
+                      :value="item.msgSaveLongTime === '' || item.msgSaveLongTime == null ? null : Number(item.msgSaveLongTime)"
+                      :min="0"
+                      style="width: 100px"
+                      @update:value="v => (item.msgSaveLongTime = v == null ? '' : String(v))"
+                    />
                     <NSelect
                       v-model:value="item.msgSaveUnit"
                       :options="saveUnitOptions"
@@ -1344,7 +1369,12 @@ onMounted(() => {
                 </NGi>
                 <NGi>
                   <NFormItem label="可撤回时间">
-                    <NInputNumber v-model:value="item.msgRecallLongTime" :min="1" style="width: 100px" />
+                    <NInputNumber
+                      :value="item.msgRecallLongTime === '' || item.msgRecallLongTime == null ? null : Number(item.msgRecallLongTime)"
+                      :min="1"
+                      style="width: 100px"
+                      @update:value="v => (item.msgRecallLongTime = v == null ? '' : String(v))"
+                    />
                     <span style="margin-left: 8px">分钟</span>
                   </NFormItem>
                 </NGi>
@@ -1922,13 +1952,25 @@ onMounted(() => {
             <NGrid :cols="4" :x-gap="16">
               <NGi>
                 <NFormItem label="高度">
-                  <NInputNumber v-model:value="imSize.height" :min="0" placeholder="高度" style="width: 120px" />
+                  <NInputNumber
+                    :value="imSize.height === '' ? null : Number(imSize.height)"
+                    :min="0"
+                    placeholder="高度"
+                    style="width: 120px"
+                    @update:value="v => (imSize.height = v == null ? '' : String(v))"
+                  />
                   <span style="margin-left: 8px">px</span>
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem label="宽度">
-                  <NInputNumber v-model:value="imSize.width" :min="0" placeholder="宽度" style="width: 120px" />
+                  <NInputNumber
+                    :value="imSize.width === '' ? null : Number(imSize.width)"
+                    :min="0"
+                    placeholder="宽度"
+                    style="width: 120px"
+                    @update:value="v => (imSize.width = v == null ? '' : String(v))"
+                  />
                   <span style="margin-left: 8px">px</span>
                 </NFormItem>
               </NGi>

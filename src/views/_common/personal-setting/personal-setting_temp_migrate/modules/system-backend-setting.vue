@@ -125,7 +125,8 @@ const systemCapacityConfig = shallowReactive({
   enabled: true,
   sort: 2,
   name: '系统容量',
-  capacities: [] as Array<{ id?: string | number; name?: string; size?: string }>
+  // 与 capacityOptions 的 string value 对齐（该字段仅由多选框写入）
+  capacities: [] as string[]
 });
 
 // 信息栏配置
@@ -356,7 +357,7 @@ const selectedHeadAppValue = computed({
 });
 
 const selectedAppsValue = computed({
-  get: () => integratedAppConfig.apps.map(a => a.id),
+  get: () => integratedAppConfig.apps.map(a => a.id) as (string | number)[],
   set: val => {
     integratedAppConfig.apps = (val as (string | number)[]).map(
       id => applicationList.value.find(a => a.id === id) || { id }
@@ -365,7 +366,7 @@ const selectedAppsValue = computed({
 });
 
 const selectedNewFeatureAppsValue = computed({
-  get: () => newFeatureConfig.apps.map(a => a.id),
+  get: () => newFeatureConfig.apps.map(a => a.id) as (string | number)[],
   set: val => {
     newFeatureConfig.apps = (val as (string | number)[]).map(
       id => applicationList.value.find(a => a.id === id) || { id }
@@ -374,7 +375,7 @@ const selectedNewFeatureAppsValue = computed({
 });
 
 const selectedLimitedFreeAppsValue = computed({
-  get: () => limitedFreeConfig.apps.map(a => a.id),
+  get: () => limitedFreeConfig.apps.map(a => a.id) as (string | number)[],
   set: val => {
     limitedFreeConfig.apps = (val as (string | number)[]).map(
       id => applicationList.value.find(a => a.id === id) || { id }
@@ -383,7 +384,7 @@ const selectedLimitedFreeAppsValue = computed({
 });
 
 const selectedHelpCenterAppsValue = computed({
-  get: () => helpCenterConfig.apps.map(a => a.id),
+  get: () => helpCenterConfig.apps.map(a => a.id) as (string | number)[],
   set: val => {
     helpCenterConfig.apps = (val as (string | number)[]).map(
       id => applicationList.value.find(a => a.id === id) || { id }
@@ -424,7 +425,11 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem :label="$t('page.personalSetting.systemBackend.versionCode')">
-                  <NInputNumber v-model:value="pcVersionConfig.versionCode" :min="0" />
+                  <NInputNumber
+                    :value="pcVersionConfig.versionCode === '' ? null : Number(pcVersionConfig.versionCode)"
+                    @update:value="v => (pcVersionConfig.versionCode = v === null ? '' : String(v))"
+                    :min="0"
+                  />
                 </NFormItem>
               </NGi>
               <NGi :span="2">

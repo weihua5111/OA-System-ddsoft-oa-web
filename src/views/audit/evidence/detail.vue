@@ -4,7 +4,7 @@
 // 编辑描述、补充附件（内存）、确认入库、退回；返回列表。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
@@ -23,9 +23,55 @@ const err = ref('');
 const notFound = ref(false);
 const evidence = ref<Evidence | null>(null);
 
-const editModal = reactive({ show: false, description: '', matter: '', sourceMethod: '' });
-const attachModal = reactive({ show: false, name: '' });
-const returnModal = reactive({ show: false, opinion: '' });
+const editModal = reactive({ show: false, saving: false, description: '', matter: '', sourceMethod: '' });
+const attachModal = reactive({ show: false, saving: false, name: '' });
+const returnModal = reactive({ show: false, saving: false, opinion: '' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportJson(): void {
+  if (!evidence.value) return;
+  downloadBlob(`${evidence.value.code}-证据.json`, JSON.stringify(evidence.value, null, 2), 'application/json;charset=utf-8');
+  toastOk('已导出证据档案 JSON');
+}
+
+function exportMarkdown(): void {
+  const e = evidence.value;
+  if (!e) return;
+  const md = [
+    `# 审计证据 ${e.name}`,
+    '',
+    `- 证据编号：${e.code}`,
+    `- 类型：${EVIDENCE_TYPE_MAP[e.type]} 证明力：${EVIDENCE_LEVEL_MAP[e.level]} 状态：${EVIDENCE_STATUS_MAP[e.status]}`,
+    `- 所属项目：${e.projectName} 关联底稿：${e.workpaperId || '—'}`,
+    `- 来源单位：${e.sourceUnit} 收集人：${e.collector} 收集日期：${e.collectDate}`,
+    `- 取得方式：${e.sourceMethod || '—'} 保管信息：${e.custody || '—'}`,
+    '',
+    '## 证明事项',
+    e.matter || '—',
+    '',
+    '## 证据描述',
+    e.description || '—',
+    '',
+    '## 附件清单',
+    ...e.attachments.map(a => `- ${a.name}（${a.size}，${a.time}）`),
+    '',
+    '## 证据链时间线',
+    ...e.chain.map(c => `- [${c.time}] ${c.actor} ${c.action}`)
+  ].join('\n');
+  downloadBlob(`${e.code}-证据.md`, md, 'text/markdown;charset=utf-8');
+  toastOk('已导出证据档案 Markdown');
+}
 
 const readonly = computed(() => evidence.value?.status === 'ARCHIVED');
 
@@ -55,18 +101,21 @@ function openEdit(): void {
 }
 
 async function submitEdit(): Promise<void> {
-  if (!evidence.value) return;
+  if (!evidence.value || editModal.saving) return;
+  editModal.saving = true;
   try {
     await workpaperApi.evidence.update(evidence.value.id, {
-      description: editModal.description,
-      matter: editModal.matter,
-      sourceMethod: editModal.sourceMethod
+      description: editModal.description.trim(),
+      matter: editModal.matter.trim(),
+      sourceMethod: editModal.sourceMethod.trim()
     });
     toastOk('证据信息已更新');
     editModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    editModal.saving = false;
   }
 }
 
@@ -75,15 +124,22 @@ function openAttach(): void {
   attachModal.show = true;
 }
 
-async function submitAttach(): void {
-  if (!evidence.value) return;
+async function submitAttach(): Promise<void> {
+  if (!evidence.value || attachModal.saving) return;
+  if (!attachModal.name.trim()) {
+    toastError('请填写附件文件名');
+    return;
+  }
+  attachModal.saving = true;
   try {
-    await workpaperApi.evidence.addAttachment(evidence.value.id, attachModal.name);
-    toastOk('附件已补充');
+    await workpaperApi.evidence.addAttachment(evidence.value.id, attachModal.name.trim());
+    toastOk('附件已补充并写入证据链');
     attachModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    attachModal.saving = false;
   }
 }
 
@@ -103,19 +159,22 @@ function openReturn(): void {
   returnModal.show = true;
 }
 
-async function submitReturn(): void {
-  if (!evidence.value) return;
+async function submitReturn(): Promise<void> {
+  if (!evidence.value || returnModal.saving) return;
   if (!returnModal.opinion.trim()) {
     toastError('请填写退回原因');
     return;
   }
+  returnModal.saving = true;
   try {
-    await workpaperApi.evidence.return(evidence.value.id, returnModal.opinion);
-    toastOk('证据已退回');
+    await workpaperApi.evidence.return(evidence.value.id, returnModal.opinion.trim());
+    toastOk('证据已退回，退回原因已留痕');
     returnModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    returnModal.saving = false;
   }
 }
 
@@ -144,11 +203,21 @@ const attachmentColumns = [
   <AuditPage title="审计证据详情" desc="证据来源、证明事项、关联底稿与附件、证据链留痕">
     <template #actions>
       <NButton size="small" @click="router.push('/audit/evidence/list')">返回证据库</NButton>
+      <NButton size="small" :disabled="!evidence" @click="exportMarkdown">导出 MD</NButton>
+      <NButton size="small" :disabled="!evidence" @click="exportJson">导出 JSON</NButton>
       <NButton size="small" :disabled="readonly" @click="openEdit">编辑描述</NButton>
       <NButton size="small" :disabled="readonly" @click="openAttach">补充附件</NButton>
-      <NButton v-if="evidence?.status === 'PENDING'" size="small" type="primary" @click="confirmStore">
-        确认入库
-      </NButton>
+      <NPopconfirm
+        v-if="evidence?.status === 'PENDING'"
+        positive-text="确认入库"
+        negative-text="取消"
+        @positive-click="confirmStore"
+      >
+        <template #trigger>
+          <NButton size="small" type="primary">确认入库</NButton>
+        </template>
+        确认证据审核通过并入库？入库动作将写入证据链时间线。
+      </NPopconfirm>
       <NButton
         v-if="evidence && evidence.status !== 'ARCHIVED' && evidence.status !== 'RETURNED'"
         size="small"
@@ -308,7 +377,7 @@ const attachmentColumns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="editModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+            <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -329,7 +398,7 @@ const attachmentColumns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="attachModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitAttach">添加附件</NButton>
+            <NButton size="small" type="primary" :loading="attachModal.saving" @click="submitAttach">添加附件</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -355,7 +424,7 @@ const attachmentColumns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="returnModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitReturn">确认退回</NButton>
+            <NButton size="small" type="primary" :loading="returnModal.saving" @click="submitReturn">确认退回</NButton>
           </div>
         </template>
       </NDrawerContent>

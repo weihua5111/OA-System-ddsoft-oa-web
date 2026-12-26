@@ -2,7 +2,7 @@
 // 20261114-chenweihua：渠道库存与 POS 导入（防压货视角）。依赖：demo/incentive(idb)、demo/store(db)、Pv* 壳组件。
 // 被依赖：路由 /partner/channel-stock。约束：库存/动销口径只读 idb，页面不实现任何计提公式；
 // 库龄 > 90 天标红（滞销·防压货）、60–90 天标黄；指标卡与列表筛选联动。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { type DataTableColumns, NTag, NTooltip } from 'naive-ui';
 import type { StockSnapshot } from './demo/incentive';
 import { idb } from './demo/incentive';
@@ -46,7 +46,11 @@ const filteredStocks = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredStocks.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => filteredStocks.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 指标口径
 const stockValue = computed(() => idb.stocks.reduce((s, x) => s + x.value, 0));

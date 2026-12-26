@@ -369,7 +369,7 @@ export function fetchTaskStatistics() {
  * 获取执行日志导出接口
  */
 export function fetchExportTaskExecLog(params: TaskExecLogQuery) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/monitor/scheduler/log/export',
     method: 'get',
     params,

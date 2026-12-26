@@ -1005,6 +1005,12 @@ function exportTemplate() {
   }
 }
 
+/** 复制条款内容（模板表达式不能直接访问全局 navigator，统一收口到脚本方法） */
+async function copyClauseContent(content: string): Promise<void> {
+  await navigator.clipboard.writeText(content);
+  message.success('已复制');
+}
+
 /** 初始化 */
 loadData();
 </script>
@@ -1184,10 +1190,10 @@ loadData();
                         style="width: 100%"
                       />
 
+                      <!-- NInput 仅支持 text/password/textarea，原 type="date" 为非法值（运行时回退文本框），故移除 -->
                       <NInput
                         v-else-if="variable.type === 'date'"
                         v-model:value="variableValues[variable.key]"
-                        type="date"
                         size="small"
                       />
 
@@ -1280,16 +1286,7 @@ loadData();
                 <NIcon :component="StatsChartOutline" :size="12" aria-hidden="true" />
                 使用 {{ clause.useCount }} 次
               </span>
-              <NButton
-                size="tiny"
-                quaternary
-                @click="
-                  () => {
-                    navigator.clipboard.writeText(clause.content);
-                    message.success('已复制');
-                  }
-                "
-              >
+              <NButton size="tiny" quaternary @click="copyClauseContent(clause.content)">
                 <template #icon>
                   <NIcon :component="CopyOutline" :size="14" aria-hidden="true" />
                 </template>

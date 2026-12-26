@@ -21,6 +21,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, ref, watch } from 'vue';
+import type { VNodeChild } from 'vue';
 import { NLayout, NLayoutContent, NLayoutSider, NMenu, NModal, NSpin, useMessage } from 'naive-ui';
 import type { FlowDefinition } from '@/service/api/workflow/types';
 import Icon from '@/components/common/Icon.vue';
@@ -35,6 +36,12 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'FlowSetting' });
+
+/**
+ * NModal 透传 NCard 的 footer，类型仅声明渲染函数，但运行时传 null 表示不渲染底部区域。
+ * 这里以断言保留 null 运行时值，避免改变弹窗 DOM 结构。
+ */
+const noFooter = null as unknown as () => VNodeChild;
 
 interface Props {
   /** 控制弹窗显示 */
@@ -132,7 +139,7 @@ watch(showFlag, val => {
     :style="{ width: '100vw', height: '100vh', maxWidth: '100vw', maxHeight: '100vh' }"
     :bordered="false"
     :closable="true"
-    :footer="null"
+    :footer="noFooter"
     @after-leave="handleClose"
   >
     <NLayout has-sider class="flow-setting-layout">

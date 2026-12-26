@@ -149,7 +149,7 @@ function submit(): void {
       <NSelect
         class="okr-checkin-form__control"
         :value="planId"
-        :options="planOptions"
+        :options="planOptions as any"
         :disabled="disabled"
         filterable
         clearable
@@ -160,7 +160,7 @@ function submit(): void {
       <NSelect
         class="okr-checkin-form__control"
         :value="taskId"
-        :options="taskOptions"
+        :options="taskOptions as any"
         :disabled="disabled || !planId || taskOptions.length === 0"
         filterable
         clearable

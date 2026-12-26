@@ -2,8 +2,9 @@
 // 20261225-chenweihua：FE-W10-05 保密与密级配置。
 // 密级定义表（可编辑）、水印策略（开关 + 文本模板）、涉密项目清单、异常访问记录；保存走内存 API 与 toast。
 // 数据出口：qaCoreApi.secrecy。
-import { defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -20,6 +21,15 @@ const projects = ref<ClassifiedProject[]>([]);
 const abnormal = ref<AbnormalAccess[]>([]);
 const projectClassify = ref<Classify | null>(null);
 const projectKeyword = ref('');
+
+/** 水印实时预览：按模板占位符替换当前演示身份与真实时间，避免写死预览文案 */
+const watermarkPreview = computed(() => {
+  const tpl = watermark.template.trim() || '{用户} · {部门} · {时间}';
+  return tpl
+    .replaceAll('{用户}', '陈志远')
+    .replaceAll('{部门}', '审计与风控部')
+    .replaceAll('{时间}', dayjs().format('YYYY-MM-DD HH:mm'));
+});
 
 const CLASSIFY_OPTIONS = (Object.keys(CLASSIFY_MAP) as Classify[]).map(k => ({ label: CLASSIFY_MAP[k], value: k }));
 
@@ -49,6 +59,11 @@ async function load(): Promise<void> {
 }
 
 async function saveClasses(): Promise<void> {
+  const invalid = classes.value.find(c => !c.name.trim() || !c.desc.trim());
+  if (invalid) {
+    toastError('密级名称与适用说明不能为空');
+    return;
+  }
   try {
     await qaCoreApi.secrecy.saveClasses(classes.value.map(c => ({ code: c.code, name: c.name, desc: c.desc })));
     toastOk('密级定义已保存');
@@ -235,7 +250,7 @@ onMounted(load);
           </div>
           <div class="wm-preview">
             <span class="preview-label">预览：</span>
-            <span class="preview-text">陈志远 · 审计与风控部 · 2026-12-25 09:00</span>
+            <span class="preview-text">{{ watermarkPreview }}</span>
           </div>
           <p class="hint">支持占位符：{用户}、{部门}、{时间}；水印在报告查看、底稿查阅与导出件上叠加。</p>
         </section>

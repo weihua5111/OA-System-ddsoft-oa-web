@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue';
 import { NButton, NDataTable, NEmpty, NSelect, NSpace, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { fetchGetRoleList } from '@/service/api/system/role';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import type { RoleOption } from '../types';
 
 // 导入 h 函数用于渲染
@@ -40,12 +41,12 @@ const selectedRoleList = computed(() => {
 });
 
 /** 表格列定义 */
-const columns = [
+const columns: DataTableColumns<RoleOption> = [
   {
     title: '序号',
     key: 'index',
     width: 60,
-    render: (_row: any, index: number) => index + 1
+    render: (_row, index) => index + 1
   },
   {
     title: '角色名称',
@@ -61,7 +62,7 @@ const columns = [
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (_row: any, _index: number, row: RoleOption) => {
+    render: row => {
       return h(
         NButton,
         {
@@ -80,8 +81,9 @@ const columns = [
 async function loadRoles() {
   loading.value = true;
   try {
-    const res = await fetchGetRoleList({ page: 1, pageSize: 100 });
-    const list = res.data?.list || [];
+    const res = await fetchGetRoleList({ pageNum: 1, pageSize: 100 });
+    // 角色分页接口返回 { rows, total }（与 RoleSelector 一致）
+    const list = res.data?.rows || [];
     roleOptions.value = list.map((r: any) => ({
       label: r.roleName,
       value: r.roleId,

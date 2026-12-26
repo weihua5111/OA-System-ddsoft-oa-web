@@ -5,7 +5,8 @@ import { useMessage } from 'naive-ui';
 import { ArrowBackOutline } from '@vicons/ionicons5';
 import {
   fetchFormMarketDetail,
-  toggleFormMarketFavorite,
+  favoriteFormMarket,
+  unfavoriteFormMarket,
   useFormFromMarket
 } from '@/service/api/onlineform/formMarket';
 import type { FormMarketVo } from '@/service/api/onlineform/formMarket';
@@ -39,9 +40,16 @@ function handleBack() {
 async function handleFavorite() {
   if (!formData.id) return;
   try {
-    await toggleFormMarketFavorite(formData.id);
-    formData.isFavorited = !formData.isFavorited;
-    message.success(formData.isFavorited ? '已收藏' : '已取消收藏');
+    // service 层收藏/取消收藏是两个端点，按当前收藏状态分别调用
+    if (formData.isFavorited) {
+      await unfavoriteFormMarket(String(formData.id));
+      formData.isFavorited = false;
+      message.success('已取消收藏');
+    } else {
+      await favoriteFormMarket(String(formData.id));
+      formData.isFavorited = true;
+      message.success('已收藏');
+    }
   } catch {
     message.error('操作失败');
   }
@@ -122,7 +130,7 @@ const formatScore = (score?: number) => {
                 <NSpace align="center">
                   <NText depth="3">价格:</NText>
                   <NText strong type="error" style="font-size: 18px">
-                    {{ formData.price > 0 ? `¥${formData.price}` : '免费' }}
+                    {{ (formData.price ?? 0) > 0 ? `¥${formData.price}` : '免费' }}
                   </NText>
                 </NSpace>
 

@@ -27,7 +27,13 @@ export interface FormColumn {
   required?: boolean;
   rules?: Array<Record<string, unknown>>;
   multiple?: boolean;
-  selectData?: Array<{ id?: string | number; name?: string; title?: string; photo?: string; key?: string }>;
+  selectData?: Array<{
+    id?: string | number;
+    name?: string;
+    title?: string;
+    photo?: string;
+    key?: string | number;
+  }>;
   currentUser?: boolean;
   currentDept?: boolean;
   calFormula?: string;
@@ -35,6 +41,8 @@ export interface FormColumn {
   link?: unknown;
   dynamicRowDo?: unknown;
   secret?: string;
+  /** 运行时在 analyzeFormJson 中写入的列样式类名（如 `input0`） */
+  class?: string;
 }
 
 export interface FormDataJson {
@@ -488,7 +496,13 @@ export function setColumnSelectData(
 
   columnJson.forEach(column => {
     if (column.prop === prop) {
-      const value: Array<{ id?: string | number; name?: string; photo?: string; key?: string | number }> = [];
+      const value: Array<{
+        id?: string | number;
+        name?: string;
+        title?: string;
+        photo?: string;
+        key?: string | number;
+      }> = [];
       if (column.type === 'userSelector') {
         _data.forEach(d => {
           value.push({ id: d.id, name: d.name, photo: d.photo });

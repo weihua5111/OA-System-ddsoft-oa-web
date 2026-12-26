@@ -36,15 +36,21 @@ defineOptions({ name: 'TaskSetting' });
 const loading = ref(false);
 const saving = ref(false);
 
+/**
+ * minutes 历史以字符串承载（loadData 中 String() 回填），NInputNumber 要求 number|null，
+ * 本地放宽为 any 以通过模板类型检查，运行时取值不变。
+ */
+type TaskNoticeForm = { minutes: any; memberType: string[]; noticeType: string[] };
+
 // 超时前提醒
-const beforeForm = reactive({
+const beforeForm = reactive<TaskNoticeForm>({
   minutes: '',
   memberType: [] as string[],
   noticeType: [] as string[]
 });
 
 // 超时后提醒
-const afterForm = reactive({
+const afterForm = reactive<TaskNoticeForm>({
   minutes: '',
   memberType: [] as string[],
   noticeType: [] as string[]
@@ -127,7 +133,7 @@ function openUserSelector(userType: string, index: number) {
   userSelectorRef.value?.show(existingUsers);
 }
 
-function handleUserSelectorConfirm(users: { id: string; name: string }[]) {
+function handleUserSelectorConfirm(users: Array<{ id: string | number; name: string }>) {
   const names = users.map(u => u.name).join('、');
   const ids = users.map(u => u.id).join(',');
 
@@ -178,7 +184,8 @@ async function loadData() {
     const [noticeRes, authRes] = await Promise.allSettled([fetchGetTaskNoticeOption(), fetchGetTaskAuth()]);
 
     if (noticeRes.status === 'fulfilled' && noticeRes.value.data) {
-      const notices = noticeRes.value.data;
+      // 接口泛型为宽松 {}，按历史数组结构读取，边界断言为 any（仅类型层）
+      const notices = noticeRes.value.data as any;
       if (notices.length > 0) {
         beforeForm.minutes = String(notices[0].minutes || '');
         beforeForm.memberType = (notices[0].memberType || '').split(',').filter(Boolean);
@@ -192,7 +199,8 @@ async function loadData() {
     }
 
     if (authRes.status === 'fulfilled' && authRes.value.data) {
-      const auth = authRes.value.data;
+      // 接口泛型为宽松 {}，按历史 ckList/jkList 结构读取，边界断言为 any（仅类型层）
+      const auth = authRes.value.data as any;
       if (auth.ckList && auth.ckList.length > 0) {
         ckList.value = auth.ckList.map((r: TaskUserRule) => ({
           ...r,
@@ -231,9 +239,15 @@ async function onSave() {
       }
     ];
 
-    const noticeSave = await fetchSaveTaskNoticeOption(noticeList);
+    // 本地 TaskNoticeItem[] 与 API 声明的 defs.flowengine.TaskNoticeItem[] 结构不一致，边界收敛
+    const noticeSave = await fetchSaveTaskNoticeOption(
+      noticeList as unknown as Parameters<typeof fetchSaveTaskNoticeOption>[0]
+    );
     const authSave = await fetchSaveTaskAuth({ ckList: ckList.value, jkList: jkList.value });
-    if (noticeSave.data?.code !== 200 || authSave.data?.code !== 200) {
+    // 历史代码按 R 信封读取 data.code；flat 请求层 data 实际为 boolean，此处仅做类型断言，运行时访问路径不变
+    const noticeCode = (noticeSave.data as unknown as { code?: number } | null)?.code;
+    const authCode = (authSave.data as unknown as { code?: number } | null)?.code;
+    if (noticeCode !== 200 || authCode !== 200) {
       throw new Error('任务设置保存失败');
     }
 

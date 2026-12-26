@@ -7,6 +7,15 @@ import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NBadge, NButton, NEmpty, NInput, NModal, NSpin } from 'naive-ui';
 import type { CommunityFollow } from '@/service/api/community/types';
 
+/** 关注列表项：在社区关注关系类型外补充页面演示用的用户展示字段；
+ *  演示数据以 userId 表达目标用户，followUserId 放宽为可选（模板统一使用 userId）。 */
+type FollowUser = Omit<CommunityFollow, 'followUserId'> & {
+  followUserId?: string;
+  userName?: string;
+  photo?: string;
+  officeName?: string;
+};
+
 const emit = defineEmits<{
   (e: 'follow-change'): void;
 }>();
@@ -19,11 +28,11 @@ const activeTab = ref<'apply' | 'following' | 'followers'>('apply');
 const searchKeyword = ref('');
 
 // 关注申请列表
-const applyList = ref<CommunityFollow[]>([]);
+const applyList = ref<FollowUser[]>([]);
 // 我关注的列表
-const followingList = ref<CommunityFollow[]>([]);
+const followingList = ref<FollowUser[]>([]);
 // 关注我的列表
-const followersList = ref<CommunityFollow[]>([]);
+const followersList = ref<FollowUser[]>([]);
 
 // 统计
 const stats = computed(() => ({
@@ -123,7 +132,7 @@ function goToUserPage(userId: string) {
 }
 
 // 过滤后的列表
-function getFilteredList(list: CommunityFollow[]) {
+function getFilteredList(list: FollowUser[]) {
   if (!searchKeyword.value) return list;
   return list.filter(item => item.userName?.includes(searchKeyword.value));
 }

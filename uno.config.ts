@@ -1,7 +1,7 @@
 import path from 'node:path';
 import process from 'node:process';
 import { defineConfig } from '@unocss/vite';
-import { symbols } from '@unocss/core';
+import { type Arrayable, type SafeListContext, symbols } from '@unocss/core';
 import transformerDirectives from '@unocss/transformer-directives';
 import transformerVariantGroup from '@unocss/transformer-variant-group';
 import presetWind3 from '@unocss/preset-wind3';
@@ -29,7 +29,9 @@ export default defineConfig<Theme>({
       exclude: ['node_modules', 'dist', 'coverage', 'tests', 'scripts-check', 'scripts', 'target', '\\.md$']
     }
   },
-  safelist,
+  // uno.safelist 显式标注为 (string | RegExp)[]，当前版本配置类型仅声明 string/函数；
+  // 运行时原样透传（UnoCSS 实际支持 RegExp 条目），这里仅做编译期类型适配，不改变数组内容。
+  safelist: safelist as unknown as (string | ((context: SafeListContext<Theme>) => Arrayable<string>))[],
   theme: {
     ...themeVars,
     fontFamily: {

@@ -76,6 +76,69 @@ function getUserSelectorTree() {
   return userSelectorTreePending;
 }
 
+/**
+ * 历史 IM 接口响应多形态兼容类型。
+ * 统一请求层扁平返回 { data, error, response }，但旧 action 仍按后端信封
+ * （顶层 code/msg/message/list）或 { data: { list } } 读取。以下 helper 仅做
+ * 类型断言，运行时取值表达式与原代码逐字一致，不改变任何分支与兜底。
+ */
+interface LegacyEnvelope {
+  code?: number | string;
+  msg?: string;
+  message?: string;
+  list?: any[];
+  data?: any;
+}
+
+function asLegacyEnvelope(res: unknown): LegacyEnvelope {
+  return (res ?? {}) as LegacyEnvelope;
+}
+
+/** 复刻 `res?.data || res?.list || (Array.isArray(res) ? res : [])` 的运行时取值 */
+function pickLegacyList(res: unknown): any {
+  const env = res as LegacyEnvelope | null | undefined;
+  return env?.data || env?.list || (Array.isArray(res) ? res : []);
+}
+
+/** 复刻 `pickLegacyMsg(res)` 的运行时取值 */
+function pickLegacyMsg(res: unknown): string | undefined {
+  const env = res as LegacyEnvelope | null | undefined;
+  return env?.msg || env?.message;
+}
+
+/** addMsg 创建会话返回的会话数据（旧代码读取大量可选扩展字段） */
+interface ImCreatedSessionData {
+  toUserId?: string | number;
+  sessionId?: string | number;
+  id?: string | number;
+  type?: string;
+  toUserName?: string;
+  toUserPhoto?: string;
+  toUserSex?: string | number;
+  groupId?: string | number;
+  [key: string]: unknown;
+}
+
+/** sendMsg 成功/失败返回的消息 DTO（旧代码在 object 上读取大量可选字段） */
+interface ImMessageDTO {
+  msgId?: string | number;
+  id?: string | number;
+  fileUrl?: string;
+  url?: string;
+  content?: string;
+  fileName?: string;
+  fileSize?: number | string;
+  filesize?: number | string;
+  size?: number | string;
+  fileLength?: number | string;
+  file_length?: number | string;
+  duration?: number | string;
+  contentType?: string;
+  msg?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
 interface State {
   imModalVisible: boolean;
   websockState: boolean | null;
@@ -1008,7 +1071,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       // 私聊会话不存在，先调用后端 API 创建会话
       try {
         const res = await addMsg({ toUserId: targetId, type: data.type || 'friend' });
-        const sessionData = res?.data || res;
+        const sessionData = (res?.data || res) as unknown as ImCreatedSessionData;
         // 使用后端返回的完整会话数据
         const peerId = sessionData.toUserId || targetId;
         const newSession = {
@@ -1031,7 +1094,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           groupId: sessionData.groupId
         };
         this.messageList.unshift(newSession);
-        this.selectMsgIndex = newSession.sessionId;
+        // sessionId 运行时可能为 number，selectMsgIndex 历史声明为 string|null；断言保留原值不做 String 转换
+        this.selectMsgIndex = newSession.sessionId as string;
         this.selectMsgType = newSession.type;
         this.saveStateToStorage();
       } catch (e) {
@@ -1435,7 +1499,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const toUserId = String(getSessionTargetId(session) || payload.id);
         const res = await setNotDisturb({ toUserId, isDisturb: payload.isDisturb });
         const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '免打扰状态更新失败');
+        if (!ok) throw new Error(pickLegacyMsg(res) || '免打扰状态更新失败');
         return true;
       } catch (e) {
         session.notDisturb = prev;
@@ -1657,7 +1721,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       try {
         // 优先使用新的持久化接口
         const res = await getSessionList();
-        const serverList = res?.data || res?.list || (Array.isArray(res) ? res : []);
+        const serverList = pickLegacyList(res);
 
         imLog('[getMessageList] 后端返回原始数据:', res);
         imLog('[getMessageList] 解析后的会话列表:', serverList);
@@ -1726,7 +1790,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         // 如果新接口失败，尝试使用旧接口兜底
         try {
           const res = await getMsgList();
-          const serverList = res?.data || res?.list || (Array.isArray(res) ? res : []);
+          const serverList = pickLegacyList(res);
           this.setMessageList(serverList || []);
         } catch (fallbackError) {
           imError('旧接口也失败了', fallbackError);
@@ -1884,7 +1948,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     async getGroupChatList() {
       try {
         const res = await getGroupChatList();
-        const serverList = res?.data || res?.list || (Array.isArray(res) ? res : []);
+        const serverList = pickLegacyList(res);
         this.setGroupChatList(serverList || []);
       } catch (e) {
         console.error('获取群聊列表失败', e);
@@ -2180,7 +2244,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           atAll: params.atAll === true ? true : undefined
         });
         // 20260515-陈伟华-修复：请求拦截器 transform 可能返回包装对象 {data, error, response}，需要解构
-        const messageDTO = res?.data || res;
+        const messageDTO = (res?.data || res) as unknown as ImMessageDTO | undefined;
         // 20260511-修复：后端 R.ok() 返回 code=200，但 request transform 只返回 data 字段
         // 成功时 res 是 MessageDTO 对象，失败时 request 抛异常
         if (messageDTO && typeof messageDTO === 'object') {
@@ -2262,8 +2326,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
           return messageDTO;
         }
-        // 业务错误，抛出异常让调用方处理
-        throw new Error(messageDTO?.msg || messageDTO?.message || '发送消息失败');
+        // 业务错误，抛出异常让调用方处理。
+        // 此分支运行时对应 messageDTO 为空/非对象；TS 因 ImMessageDTO 为对象类型把该 const 收窄为 never，
+        // 经 unknown 读取历史信封字段 msg/message，运行时取值与原来一致。
+        const errorEnvelope = messageDTO as unknown as { msg?: string; message?: string } | undefined;
+        throw new Error(errorEnvelope?.msg || errorEnvelope?.message || '发送消息失败');
       } catch (e: any) {
         console.error('发送消息失败', e);
         // 上传失败时更新消息状态
@@ -2285,12 +2352,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     async recallMessageAction(msgId: string) {
       try {
         const res = await recallMessage({ msgId });
-        const code = res?.code;
+        const code = asLegacyEnvelope(res).code;
         const explicitFail = code === 500 || code === '500' || code === 400 || code === '400';
         const success = !explicitFail;
 
         if (!success) {
-          throw new Error(res?.msg || res?.message || '撤回失败');
+          throw new Error(pickLegacyMsg(res) || '撤回失败');
         }
 
         const currentSession = this.messageList.find(
@@ -2492,7 +2559,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         if (!toUserId) return false;
         const res = nextTop ? await setMsgTop({ toUserId }) : await cancelMsgTop({ toUserId });
         const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '置顶状态更新失败');
+        if (!ok) throw new Error(pickLegacyMsg(res) || '置顶状态更新失败');
         return true;
       } catch (e) {
         target.top = previousTop;
@@ -2529,7 +2596,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const chatType = session.type || session.sessionType || 'friend';
         const res = await setUnread({ toUserId, badge: 0, type: chatType });
         const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
+        if (!ok) throw new Error(pickLegacyMsg(res) || '标记已读失败');
         // 20260902-修复【已读回执】：
         // clearUnread 只清会话未读数，不落 im_message.is_read 也不推回执。
         // 这里补调 /fe/im/message/read，后端 markAsRead 会置 is_read 并向对方推 msg_state，
@@ -2616,7 +2683,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       const toUserId = String(getSessionTargetId(session) || sessionId);
       try {
         const res = await markMessageRead({ fromUserId: toUserId, type: chatType, msgIds: fresh });
-        if (!isOk(res)) throw new Error(res?.msg || res?.message || '可视已读回写失败');
+        if (!isOk(res)) throw new Error(pickLegacyMsg(res) || '可视已读回写失败');
         // 服务端按库口径算出剩余未读，直接覆盖本地角标，避免「减一」式的长期漂移。
         // 20261205-chenweihua：request 拦截器已把 R 解包成 data，res 本身就是剩余未读数字；
         // 但后端 data 为空时返回的是整个 R 对象。两种形态都要能读出数字，
@@ -2682,7 +2749,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           type: session.type || session.sessionType || 'friend'
         });
         const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '标记未读失败');
+        if (!ok) throw new Error(pickLegacyMsg(res) || '标记未读失败');
         return true;
       } catch (e) {
         session.badge = prevBadge;
@@ -2748,7 +2815,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         }
         const res = await delMsg({ toUserId: targetId });
         const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '删除会话失败');
+        if (!ok) throw new Error(pickLegacyMsg(res) || '删除会话失败');
         return true;
       } catch (e) {
         this.messageList.splice(index, 0, removed);

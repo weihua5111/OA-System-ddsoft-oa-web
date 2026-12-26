@@ -182,8 +182,9 @@ function hasBgStyle() {
 }
 
 function isSmallBgSort() {
-  const sort = currentSort.value;
-  return sort === '3' || sort === 3 || sort === '5' || sort === 5;
+  // currentSort 为字符串口径，统一归一化后比较，兼容后端可能回传数字的运行时情况
+  const sort = String(currentSort.value);
+  return sort === '3' || sort === '5';
 }
 
 // 处理背景颜色变化
@@ -217,35 +218,39 @@ function handleColor3Change(color: string | null) {
   emitUpdate();
 }
 
-// 处理标题变化
-function handleTitle1Change(e: Event) {
-  const target = e.target as HTMLInputElement;
-  localEditPage.value.title1 = target.value;
+// 处理标题变化（naive NInput 的 input 事件直接回传字符串值，而非 DOM Event）
+function handleTitle1Change(value: string) {
+  localEditPage.value.title1 = value;
   emitUpdate();
 }
 
-function handleTitle2Change(e: Event) {
-  const target = e.target as HTMLInputElement;
-  localEditPage.value.title2 = target.value;
+function handleTitle2Change(value: string) {
+  localEditPage.value.title2 = value;
   emitUpdate();
 }
 
-function handleTitle3Change(e: Event) {
-  const target = e.target as HTMLInputElement;
-  localEditPage.value.title3 = target.value;
+function handleTitle3Change(value: string) {
+  localEditPage.value.title3 = value;
   emitUpdate();
 }
 
 // 处理图片变化
 // 【对齐旧tr LoginPreview.vue: handlePictureChange】
-function handlePictureChange(info: { file: UploadFileInfo; fileList: UploadFileInfo[] }, picture: string) {
+// 图片字段均为可选字符串，限定键集合以避免联合键写入时属性类型交集退化为 undefined
+type PictureKey = 'backGroundPicture' | 'smallPicture' | 'logo';
+
+function handlePictureChange(info: { file: UploadFileInfo; fileList: UploadFileInfo[] }, picture: PictureKey) {
   const status = info.file.status;
   if (['', null, undefined].includes(status as any)) return;
-  if (info.file.response) {
-    if (localEditPage.value[picture as keyof typeof localEditPage.value]) {
-      props.delFileUrl?.push(localEditPage.value[picture as keyof typeof localEditPage.value] as string);
+  const response = (
+    info.file as UploadFileInfo & { response?: { data?: { relativeUrl?: string } } }
+  ).response;
+  if (response) {
+    const oldUrl = localEditPage.value[picture];
+    if (oldUrl) {
+      props.delFileUrl?.push(oldUrl);
     }
-    localEditPage.value[picture as keyof typeof localEditPage.value] = info.file.response.data.relativeUrl;
+    localEditPage.value[picture] = response.data?.relativeUrl || '';
     fileList.value = [];
     emitUpdate();
   } else {
@@ -445,7 +450,7 @@ function handlePreview() {
         >
           <!-- 背景颜色选择器（仅编辑模式，样式5） -->
           <!-- 【对齐旧tr LoginPreview.vue: bgColorRight picker】 -->
-          <div v-if="isEdit && (currentSort === '5' || currentSort === 5)" class="bg-color-picker-right">
+          <div v-if="isEdit && currentSort === '5'" class="bg-color-picker-right">
             <NColorPicker
               v-model:value="localEditPage.bgColorRight"
               :swatches="predefineColors"

@@ -3,18 +3,38 @@
 // 12 项 KPI 卡（点击跳转对应页）、5×5 风险热力、治理架构与职责、合规方针版本、SMART 目标与年度计划。
 import { defineOptions, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NDataTable, NEmpty, NSpin } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NSpin } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import RiskBar from '../components/RiskBar.vue';
 import LightTag from '../components/LightTag.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
-import { errText } from '../feedback';
+import { errText, toastOk } from '../feedback';
 import type { CompPlan, KpiItem, SmartGoal } from '../demo/ext/cm2-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
 defineOptions({ name: 'Cm2Cockpit' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const router = useRouter();
 const loading = ref(false);
@@ -55,6 +75,42 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
+/** 导出驾驶舱快照（Word 兼容 HTML，数据全部来自当前已加载数据源） */
+function exportSnapshot(): void {
+  const kpiRows = kpis.value
+    .map(k => `<tr><td>${escapeHtml(k.label)}</td><td>${escapeHtml(k.value)} ${escapeHtml(k.unit)}</td></tr>`)
+    .join('');
+  const goalRows = goals.value
+    .map(
+      g =>
+        `<tr><td>${escapeHtml(g.indicator)}</td><td>${escapeHtml(g.target)}</td><td>${g.progress}%</td><td>${escapeHtml(g.deadline)}</td><td>${escapeHtml(g.status)}</td></tr>`
+    )
+    .join('');
+  const planRows = plans.value
+    .map(
+      p =>
+        `<tr><td>${escapeHtml(p.type)}</td><td>${escapeHtml(p.title)}</td><td>${escapeHtml(p.owner)}</td><td>${escapeHtml(p.deadline)}</td><td>${p.progress}%</td></tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>合规管理驾驶舱快照</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;}h1{font-size:17pt;text-align:center;}table{border-collapse:collapse;width:100%;margin-bottom:12px;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}h3{margin:14px 0 6px;}</style></head>
+<body>
+<h1>合规管理驾驶舱快照</h1>
+<p>方针版本：${escapeHtml(policy.value.version)}&emsp;发布日期：${escapeHtml(policy.value.issueDate)}&emsp;导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+<h3>一、核心指标</h3><table><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody>${kpiRows || '<tr><td colspan="2">暂无数据</td></tr>'}</tbody></table>
+<h3>二、SMART 目标</h3><table><thead><tr><th>指标</th><th>目标值</th><th>进度</th><th>期限</th><th>状态</th></tr></thead><tbody>${goalRows || '<tr><td colspan="5">暂无数据</td></tr>'}</tbody></table>
+<h3>三、年度合规计划</h3><table><thead><tr><th>类型</th><th>计划</th><th>责任人</th><th>期限</th><th>进度</th></tr></thead><tbody>${planRows || '<tr><td colspan="5">暂无数据</td></tr>'}</tbody></table>
+<h3>四、合规方针</h3><p>${escapeHtml(policy.value.statement)}</p>
+</body></html>`;
+  downloadBlob(
+    `合规管理驾驶舱快照-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('驾驶舱快照 Word 文档已开始下载');
+}
+
 function toneClass(tone: string): string {
   return `tone-${tone}`;
 }
@@ -82,10 +138,15 @@ const goalColumns = [
 <template>
   <AuditPage title="合规管理驾驶舱" desc="合规方针目标、风险热力、治理职责与年度计划总览">
     <PageAiAdvice page-key="cm2/cockpit" />
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportSnapshot">导出驾驶舱快照（Word）</NButton>
+    </template>
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <NSpin :show="loading">
-      <div class="kpi-grid">
+      <NEmpty v-if="!loading && !kpis.length" description="暂无 KPI 数据" size="small" class="kpi-empty" />
+      <div v-else class="kpi-grid">
         <button
           v-for="k in kpis"
           :key="k.key"
@@ -146,6 +207,7 @@ const goalColumns = [
         </PanelCard>
 
         <PanelCard title="年度合规计划">
+          <NEmpty v-if="!plans.length" description="暂无年度计划" size="small" />
           <div v-for="p in plans" :key="p.id" class="plan-row">
             <div class="plan-head">
               <LightTag tone="neutral" :text="p.type" />
@@ -166,6 +228,9 @@ const goalColumns = [
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 16px;
+}
+.kpi-empty {
+  padding: 24px 0;
 }
 .kpi-card {
   display: flex;

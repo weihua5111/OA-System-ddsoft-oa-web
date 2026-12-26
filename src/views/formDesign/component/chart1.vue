@@ -77,7 +77,7 @@ function hasValueType(type: string) {
             <span
               :style="{
                 color:
-                  oneFieldData.yoyCurrentValue > 0
+                  Number(oneFieldData.yoyCurrentValue) > 0
                     ? chartObj.straight == 2
                       ? '#ff4d4f'
                       : '#52c41a'
@@ -94,7 +94,7 @@ function hasValueType(type: string) {
             <span
               :style="{
                 color:
-                  oneFieldData.qoqCurrentValue > 0
+                  Number(oneFieldData.qoqCurrentValue) > 0
                     ? chartObj.straight == 2
                       ? '#ff4d4f'
                       : '#52c41a'
@@ -113,7 +113,7 @@ function hasValueType(type: string) {
             <span
               :style="{
                 color:
-                  oneFieldData.yoyAccumulateValue > 0
+                  Number(oneFieldData.yoyAccumulateValue) > 0
                     ? chartObj.straight == 2
                       ? '#ff4d4f'
                       : '#52c41a'
@@ -130,7 +130,7 @@ function hasValueType(type: string) {
             <span
               :style="{
                 color:
-                  oneFieldData.qoqAccumulateValue > 0
+                  Number(oneFieldData.qoqAccumulateValue) > 0
                     ? chartObj.straight == 2
                       ? '#ff4d4f'
                       : '#52c41a'
@@ -149,7 +149,7 @@ function hasValueType(type: string) {
             <span
               :style="{
                 color:
-                  oneFieldData.yoyAverageValue > 0
+                  Number(oneFieldData.yoyAverageValue) > 0
                     ? chartObj.straight == 2
                       ? '#ff4d4f'
                       : '#52c41a'
@@ -166,7 +166,7 @@ function hasValueType(type: string) {
             <span
               :style="{
                 color:
-                  oneFieldData.qoqAverageValue > 0
+                  Number(oneFieldData.qoqAverageValue) > 0
                     ? chartObj.straight == 2
                       ? '#ff4d4f'
                       : '#52c41a'

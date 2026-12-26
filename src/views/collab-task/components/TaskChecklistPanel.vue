@@ -121,7 +121,7 @@ function todayStr(): string {
 }
 
 /** 到期：有下次检查日且不早于当天；ONCE 项完成后后端置空该列，自然不再提示 */
-const isDue = (c: CheckItem) => !c.done && Boolean(c.nextCheckDate) && c.nextCheckDate <= todayStr();
+const isDue = (c: CheckItem) => !c.done && Boolean(c.nextCheckDate) && c.nextCheckDate! <= todayStr();
 
 async function load() {
   if (!props.taskId) return;
@@ -155,7 +155,8 @@ async function addItem() {
   } else {
     await addCheckItem(props.taskId, lines[0], {
       subTaskId: form.value.subTaskId,
-      assigneeId: form.value.assigneeId,
+      // 表单 assigneeId 允许 null，接口类型为 string | undefined；仅编译期断言，运行时 null 原样传递
+      assigneeId: form.value.assigneeId as string | undefined,
       dueDate: form.value.dueDate,
       checkCycle: form.value.checkCycle,
       nextCheckDate: form.value.nextCheckDate

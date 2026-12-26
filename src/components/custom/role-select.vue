@@ -16,7 +16,7 @@ interface Props {
 
 const value = defineModel<CommonType.IdType[] | null>('value', { required: false });
 
-const attrs: SelectProps = useAttrs();
+const attrs = useAttrs() as SelectProps;
 
 const { loading: roleLoading, startLoading: startRoleLoading, endLoading: endRoleLoading } = useLoading();
 
@@ -29,8 +29,8 @@ async function getRoleOptions() {
 
   if (!error) {
     roleOptions.value = data.map(item => ({
-      label: item.roleName,
-      value: item.roleId
+      label: item.roleName!,
+      value: item.roleId!
     }));
   }
   endRoleLoading();

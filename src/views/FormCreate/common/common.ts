@@ -20,7 +20,8 @@ export function conversionArray<T = unknown>(o: string | T): T | null {
     }
     return o;
   } catch {
-    return o;
+    // JSON 解析失败时保持旧实现：原样返回入参（可能是字符串），类型上收敛为 T
+    return o as T;
   }
 }
 

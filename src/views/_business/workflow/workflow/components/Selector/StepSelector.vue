@@ -1283,7 +1283,7 @@ watch(selectedSponsor, (newSponsor, oldSponsor) => {
  *              3. 主办人变非主办人后（sponsor 清空），对应 checkbox 的 disabled 自动解除，
  *                 用户可以人为取消他的经办人位置 —— 这种情况 uniqueValues 不会包含原 sponsor，正常接受。
  */
-function handleParticipantChange(values: string[]) {
+function handleParticipantChange(values: Array<string | number>) {
   if (!Array.isArray(values)) {
     // 异常路径：values 不是数组。如果当前有主办人，仍保留他在经办人里。
     const sponsor = selectedSponsor.value;
@@ -1291,8 +1291,9 @@ function handleParticipantChange(values: string[]) {
     return;
   }
 
-  // 去重（过滤空字符串）
-  const uniqueValues = Array.from(new Set(values.filter(v => v && v !== '')));
+  // NCheckboxGroup 回传 (string|number)[]，统一转字符串后去重（过滤空字符串）
+  const stringValues = values.map(v => String(v));
+  const uniqueValues = Array.from(new Set(stringValues.filter(v => v && v !== '')));
 
   // 兜底：主办人 必是 经办人之一
   // ① 当前有主办人：强制把 sponsor 注入 uniqueValues（即使缺也不补回其他已删除项，保持用户意图）
@@ -1470,15 +1471,16 @@ function ensureUserInOfficeList(targetKey: 'sponsorsOffice' | 'participantsOffic
  * 处理抄送人选择变化
  * @description 抄送人允许与主办人、经办人重叠，不需要去重
  */
-function handleCopyUserChange(values: string[]) {
+function handleCopyUserChange(values: Array<string | number>) {
   // 20261121-chenweihua：勾选/取消即显式修改——即使全部取消（清空=不抄送）也要让最终选择生效
   copyUserTouched.value = true;
   if (!Array.isArray(values)) {
     selectedCopyUsers.value = [];
     return;
   }
-  // 去重
-  selectedCopyUsers.value = Array.from(new Set(values.filter(Boolean)));
+  // 去重（统一转字符串）
+  const stringValues = values.map(v => String(v));
+  selectedCopyUsers.value = Array.from(new Set(stringValues.filter(Boolean)));
 }
 
 /**

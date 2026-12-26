@@ -271,7 +271,7 @@ const columns = [
           <div class="d-name">{{ partyName(detail.item.counterpartyId) }}</div>
           <div class="d-meta">
             <NTag size="small" :bordered="false" type="info">
-              {{ RELATION_TYPE_MAP[parties.find(p => p.id === detail.item?.counterpartyId)?.relationType || ''] }}
+              {{ partyRelation(detail.item?.counterpartyId ?? '') }}
             </NTag>
             <span>编号 {{ detail.item.code }}</span>
           </div>

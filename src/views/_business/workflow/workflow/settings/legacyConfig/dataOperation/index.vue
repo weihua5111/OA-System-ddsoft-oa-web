@@ -28,7 +28,12 @@ const message = useMessage();
 const stepList = ref(props.stepList || []);
 const allFlowNodeData = ref(props.allFlowNodeData || {});
 const modelid = ref(props.modelid || '');
-const flowSet = ref(props.flowSet || []);
+/** 流程设置项：conditionList 明确为数组，保证模板 v-for 下标推断为 number；其余动态字段保留索引签名 */
+interface FlowSetItem {
+  conditionList: any[];
+  [key: string]: any;
+}
+const flowSet = ref<FlowSetItem[]>(props.flowSet || []);
 const stepAppendFunDefineList = ref(props.stepAppendFunDefineList || []);
 // 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion
 const procVersionVal = ref<number>(props.procVersion && props.procVersion >= 1 ? props.procVersion : 1);

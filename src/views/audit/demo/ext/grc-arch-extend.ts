@@ -488,7 +488,7 @@ const seedPilots: PilotProject[] = [
     name: '内控手册条目化落地试点',
     pilotUnit: '内控合规部',
     scope: '重点业务流程控制事项条目化管理',
-    stage: 'PAUSED',
+    stage: 'TRYING',
     progress: 40,
     status: 'PAUSED',
     result: '条目框架与责任分工初步形成，因业务流程调整暂缓推进。',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useLoading } from '@sa/hooks';
 import {
   type SysNoticeOptions,
@@ -10,6 +11,8 @@ import {
 const props = defineProps<Props>();
 
 const emit = defineEmits<Emits>();
+
+const { t } = useI18n();
 
 defineOptions({
   name: 'NotificationSettings'
@@ -151,7 +154,7 @@ function handleClose() {
                 circle
                 size="tiny"
                 :disabled="index === 0"
-                :aria-label="$t('common.ariaLabel.collapse')"
+                :aria-label="t('common.ariaLabel.collapse')"
                 @click="moveUp(index)"
               >
                 <template #icon>
@@ -163,7 +166,7 @@ function handleClose() {
                 circle
                 size="tiny"
                 :disabled="index === settingsList.length - 1"
-                :aria-label="$t('common.ariaLabel.expand')"
+                :aria-label="t('common.ariaLabel.expand')"
                 @click="moveDown(index)"
               >
                 <template #icon>

@@ -20,7 +20,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-import { QrCodeOutline } from '@vicons/ionicons5';
+import { CreateOutline, QrCodeOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -75,14 +75,21 @@ const backgroundStyle = computed(() => {
 const fontColor = computed(() => props.config?.fontColor || '#fff');
 
 // 用户信息
-const userInfo = computed<UserInfo>(() => ({
-  id: authStore.userInfo.user?.userId || '1',
-  name: authStore.userInfo.user?.name || authStore.userInfo.user?.username || '管理员',
-  photo: authStore.userInfo.user?.avatar || '',
-  position: authStore.userInfo.user?.position || '高级工程师',
-  office: authStore.userInfo.user?.deptName || '技术部',
-  company: authStore.userInfo.user?.companyName || 'FunNow科技'
-}));
+// 登录用户类型未声明 position/companyName（历史后端字段），在视图内做精确交叉扩展
+const userInfo = computed<UserInfo>(() => {
+  const user = authStore.userInfo.user as
+    | (NonNullable<typeof authStore.userInfo.user> & { position?: string; companyName?: string })
+    | null
+    | undefined;
+  return {
+    id: String(user?.userId ?? '1'),
+    name: user?.nickName || user?.userName || '管理员',
+    photo: user?.avatar || '',
+    position: user?.position || '高级工程师',
+    office: user?.deptName || '技术部',
+    company: user?.companyName || 'FunNow科技'
+  };
+});
 
 // 快捷应用
 const appList = ref([
@@ -203,7 +210,7 @@ onBeforeUnmount(() => {
           <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
           <NIcon
             v-if="showEdit"
-            :component="EditOutline"
+            :component="CreateOutline"
             class="header-icon edit-icon"
             aria-hidden="true"
             @click="editUser"
@@ -263,7 +270,7 @@ onBeforeUnmount(() => {
           <span class="edit-wrapper">
             <NIcon
               v-if="showEdit"
-              :component="EditOutline"
+              :component="CreateOutline"
               class="header-icon edit-icon"
               aria-hidden="true"
               @click="editUser"
@@ -393,7 +400,7 @@ onBeforeUnmount(() => {
           <NIcon :component="QrCodeOutline" class="header-icon" aria-hidden="true" @click="viewQrCode" />
           <NIcon
             v-if="showEdit"
-            :component="EditOutline"
+            :component="CreateOutline"
             class="header-icon edit-icon"
             aria-hidden="true"
             @click="editUser"

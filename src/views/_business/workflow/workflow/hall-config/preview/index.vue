@@ -88,8 +88,8 @@ function openShare() {
 }
 
 /** 选人确认（后端消息/IM 接口就绪后替换为真实调用） */
-function onUserConfirm(users: UserItem[]) {
-  message.success(`已分享给 ${users.map(u => u.name).join('、')}（内部消息通知）`);
+function onUserConfirm(users: Array<{ name?: string }>) {
+  message.success(`已分享给 ${users.map(u => u.name || '').join('、')}（内部消息通知）`);
 }
 
 /**

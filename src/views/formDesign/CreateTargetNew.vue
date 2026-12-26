@@ -30,7 +30,11 @@ import {
   useMessage,
   useMessage as useNaiveMessage
 } from 'naive-ui';
-import { getFormDesignList, getFormFields, saveFormDesignInfo } from '@/service/api/formDesign/formDesign';
+import {
+  getFormFields as fetchFormFields,
+  getFormDesignList,
+  saveFormDesignInfo
+} from '@/service/api/formDesign/formDesign';
 import { createFormImageUploadHandler } from './form-image-upload';
 
 const props = defineProps({
@@ -414,7 +418,7 @@ function handleCancel() {
 }
 
 // 上传前验证
-function beforeUpload(file: File) {
+function beforeUpload(file: any) {
   const isPicture = ['image/jpeg', 'image/png', 'image/bmp'].includes(file.type);
   if (!isPicture) {
     message.error('只能上传图片文件');
@@ -455,9 +459,9 @@ function deleteViewImg(idx: number) {
   if (idx === 2) viewImg3.value = '';
 }
 
-// 获取字段列表
+// 获取字段列表（局部包装函数与 API 同名，API 以 fetchFormFields 别名导入）
 function getFormFields(formId: string, version?: string) {
-  getFormFields({ formId, version }).then((res: any) => {
+  return fetchFormFields({ formId, version }).then((res: any) => {
     if (res.code === 200 || res.code === 0) {
       fieldsList.value = res.data || [];
     }

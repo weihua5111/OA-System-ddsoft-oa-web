@@ -36,6 +36,15 @@ const testQuery = reactive({
 
 const systemName = (id: string): string => systems.value.find(s => s.id === id)?.name || id;
 
+const filteredSystems = computed(() => {
+  const text = sysQuery.keyword.trim().toLowerCase();
+  return systems.value.filter(s => {
+    if (sysQuery.status && s.status !== sysQuery.status) return false;
+    if (text && ![s.name, s.owner, s.dept].some(v => v.toLowerCase().includes(text))) return false;
+    return true;
+  });
+});
+
 const filteredTests = computed(() => {
   const text = testQuery.keyword.trim().toLowerCase();
   return tests.value.filter(t => {
@@ -224,6 +233,13 @@ const snapColumns = [
           :options="IT_CONCLUSION_OPTIONS"
           style="width: 110px"
         />
+        <NInput
+          v-model:value="testQuery.keyword"
+          size="small"
+          placeholder="测试项 / 负责人"
+          clearable
+          style="width: 170px"
+        />
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -237,14 +253,14 @@ const snapColumns = [
           <NDataTable
             class="dt"
             :columns="sysColumns"
-            :data="systems"
+            :data="filteredSystems"
             :bordered="false"
             size="small"
             :pagination="false"
             :row-key="(r: ItSystem) => r.id"
           >
             <template #empty>
-              <NEmpty description="暂无系统清单" size="small" />
+              <NEmpty :description="systems.length ? '没有符合筛选条件的系统' : '暂无系统清单'" size="small" />
             </template>
           </NDataTable>
         </NSpin>

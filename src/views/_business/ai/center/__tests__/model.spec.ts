@@ -2,21 +2,34 @@ import { describe, expect, it } from 'vitest';
 import type { AiAclRule, AiAgent, AiSkill, AiTool, AiUsage, AiUsageRow } from '@/types/api/ai';
 import type { AiCenterActionManifest, AiCenterActionStats, AiCenterOntologyItem } from '@/types/api/ai-center';
 import {
+  accessModeLabel,
+  accessModesText,
   buildAssetReuseRanking,
   buildDeptCostRows,
   buildFdeSceneRows,
   buildRiskBuckets,
+  dataScopeLabel,
   deriveGovernanceKpis,
   domainLabel,
   domainOf,
+  domainStageLabel,
+  domainStageTone,
   groupActionsByDomain,
   groupOntologyByKind,
   isControlledAction,
   isHighRisk,
   kindLabel,
+  missingActionDomains,
+  parseOptionalInt,
   reuseRatio,
   riskLevelOf,
-  summarizeCapabilityHealth
+  riskLevelTone,
+  sceneStageLabel,
+  sceneStageTone,
+  sensitiveLevelLabel,
+  splitRefs,
+  summarizeCapabilityHealth,
+  unregisteredDerivedDomains
 } from '../model';
 
 function action(code: string, patch: Partial<AiCenterActionManifest> = {}): AiCenterActionManifest {
@@ -321,5 +334,67 @@ describe('ai-center model · 后端字符串数值归一', () => {
   it('网关统计为字符串时汇总为数值', () => {
     const stats = { calls: '128', denied: '3' } as unknown as AiCenterActionStats;
     expect(deriveGovernanceKpis([], [], stats)).toMatchObject({ gatewayCalls: 128, gatewayDenied: 3 });
+  });
+});
+
+describe('治理台账标签与派生（人工维护字段）', () => {
+  it('阶段/方式/范围/敏感级映射为中文，未知取值原样回显', () => {
+    expect(domainStageLabel('ONLINE')).toBe('已上线');
+    expect(domainStageLabel('SUSPENDED')).toBe('已停用');
+    expect(domainStageLabel('weird')).toBe('weird');
+    expect(domainStageLabel(undefined)).toBe('-');
+    expect(sceneStageLabel('PILOT')).toBe('试点中');
+    expect(sceneStageLabel('published')).toBe('已发布');
+    expect(accessModeLabel('ACTION_MANIFEST')).toBe('Action 契约');
+    expect(accessModeLabel('MCP')).toBe('MCP');
+    expect(dataScopeLabel('DEPT')).toBe('部门级');
+    expect(sensitiveLevelLabel('CONFIDENTIAL')).toBe('机密');
+    expect(accessModesText(['ACTION_MANIFEST', 'RPA'])).toBe('Action 契约、RPA');
+    expect(accessModesText([])).toBe('-');
+  });
+
+  it('阶段与风险徽章色调：上线/发布为成功，停用为告警，L3/L4 升级为告警与错误', () => {
+    expect(domainStageTone('ONLINE')).toBe('success');
+    expect(domainStageTone('SUSPENDED')).toBe('warning');
+    expect(domainStageTone('PLANNING')).toBe('info');
+    expect(domainStageTone('RETIRED')).toBe('default');
+    expect(sceneStageTone('PUBLISHED')).toBe('success');
+    expect(sceneStageTone('PILOT')).toBe('info');
+    expect(sceneStageTone('SUSPENDED')).toBe('warning');
+    expect(riskLevelTone('L4')).toBe('error');
+    expect(riskLevelTone('L3')).toBe('warning');
+    expect(riskLevelTone('L1')).toBe('info');
+    expect(riskLevelTone('L0')).toBe('default');
+  });
+
+  it('未登记域比对：契约已出现的域与人工台账互查', () => {
+    const derived = groupActionsByDomain([
+      action('crm.customer.query'),
+      action('okr.objective.list'),
+      action('okr.objective.create')
+    ]);
+    expect(unregisteredDerivedDomains(derived, [{ domainCode: 'crm' }])).toEqual(['OKR']);
+    expect(unregisteredDerivedDomains(derived, [{ domainCode: 'crm' }, { domainCode: 'okr' }])).toEqual([]);
+
+    const actions = [action('asset.record.query'), action('crm.customer.query')];
+    expect(missingActionDomains([{ domainCode: 'crm' }, { domainCode: 'hr' }], actions)).toEqual(['hr']);
+    expect(missingActionDomains([{ domainCode: 'crm' }], actions)).toEqual([]);
+  });
+
+  it('多值文本与可选整数解析：中文逗号/顿号/空白均按分隔符处理，非法数字回落 null', () => {
+    expect(splitRefs('skill.a, skill.b、asset.create；workflow.x   ')).toEqual([
+      'skill.a',
+      'skill.b',
+      'asset.create',
+      'workflow.x'
+    ]);
+    expect(splitRefs('')).toEqual([]);
+    expect(splitRefs(undefined)).toEqual([]);
+
+    expect(parseOptionalInt('300')).toBe(300);
+    expect(parseOptionalInt('')).toBeNull();
+    expect(parseOptionalInt(null)).toBeNull();
+    expect(parseOptionalInt('abc')).toBeNull();
+    expect(parseOptionalInt('95.9')).toBe(95);
   });
 });

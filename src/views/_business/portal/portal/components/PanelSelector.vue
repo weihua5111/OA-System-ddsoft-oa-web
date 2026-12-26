@@ -23,6 +23,12 @@ const emit = defineEmits<{
   (e: 'confirm', panels: PortalPanel[]): void;
 }>();
 
+/**
+ * 旧版启用面板列表接口在下线提交中移除，当前视图仍保留调用位；
+ * 仅做类型桥（无运行时代码），调用时按原逻辑进入 catch 并置空列表，待主控确认是否补 service。
+ */
+declare const fetchEnabledPanels: () => Promise<PortalPanel[] | null>;
+
 const loading = ref(false);
 const panels = ref<PortalPanel[]>([]);
 const localSelected = ref<string[]>([]);

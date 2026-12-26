@@ -1066,7 +1066,9 @@ onMounted(() => {
             <NButton
               type="warning"
               @click="
-                handleEdit(currentProduct);
+                if (currentProduct) {
+                  handleEdit(currentProduct);
+                }
                 closeDetail();
               "
             >

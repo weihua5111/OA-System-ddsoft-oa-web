@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue';
 import { NButton, NDataTable, NEmpty, NSelect, NSpace, NSwitch } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { fetchGetDeptTree } from '@/service/api/system/dept';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import type { DeptOption } from '../types';
 
 // 导入 h 函数用于渲染
@@ -51,12 +52,12 @@ interface DeptNode {
 }
 
 /** 表格列定义 */
-const columns = [
+const columns: DataTableColumns<DeptOption> = [
   {
     title: '序号',
     key: 'index',
     width: 60,
-    render: (_row: unknown, index: number) => index + 1
+    render: (_row, index) => index + 1
   },
   {
     title: '部门名称',
@@ -67,7 +68,7 @@ const columns = [
     title: '操作',
     key: 'actions',
     width: 80,
-    render: (_row: unknown, _index: number, row: DeptOption) => {
+    render: row => {
       return h(
         NButton,
         {
@@ -88,9 +89,10 @@ async function loadDepts() {
   try {
     // 不传 parentId 获取所有顶级部门
     const res = await fetchGetDeptTree();
-    const list = flattenTree(res.data || []);
+    // 接口树节点（CommonTreeRecord）与本页 DeptNode 字段结构兼容，边界断言后展平
+    const list = flattenTree((res.data || []) as unknown as DeptNode[]);
     deptOptions.value = list.map((d: DeptNode) => ({
-      label: d.deptName,
+      label: d.deptName ?? '',
       value: d.deptId,
       entry: {
         deptId: d.deptId,

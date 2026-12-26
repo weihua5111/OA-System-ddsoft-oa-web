@@ -26,6 +26,7 @@ import {
   fetchRejectableSteps,
   fetchStartProcess
 } from '@/service/api/workflow';
+import type { StepDefinition } from '@/service/api/workflow/types';
 import Icon from '@/components/common/Icon.vue';
 
 interface Props {
@@ -192,9 +193,12 @@ async function handleBackToInitiator() {
       const steps = res.data || [];
       const initiatorStep = steps.find((s: any) => s.isInitiator);
       if (initiatorStep) {
+        // 服务层 StepDefinition 主键为 id；旧接口 VO 可能额外回传 stepId，做兼容取值
+        const targetStepId =
+          (initiatorStep as StepDefinition & { stepId?: string }).stepId ?? initiatorStep.id;
         await fetchRejectToStep({
           taskId: props.taskId!,
-          targetStepId: initiatorStep.stepId,
+          targetStepId,
           opinion: '退回发起人'
         });
         message.success('退回成功');

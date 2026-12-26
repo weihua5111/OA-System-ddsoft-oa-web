@@ -1,5 +1,5 @@
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
-import type { ApiResult } from '../types';
 
 /**
  * 登录配置相关 API
@@ -7,6 +7,17 @@ import type { ApiResult } from '../types';
  */
 
 // 登录配置 API
+
+/** 登录配置聚合载荷（/admin/loginConfig/form） */
+export interface LoginConfigResult {
+  config: {
+    accountFlag: number;
+    mobileFlag: number;
+    wxLogin: number;
+    qqLogin: number;
+  };
+  styleList: LoginStyle[];
+}
 
 /**
  * 新增/更新登录模式配置
@@ -17,8 +28,8 @@ export function saveLoginConfig(data: {
   mobileFlag?: number;
   wxLogin?: number;
   qqLogin?: number;
-}): Promise<ApiResult<void>> {
-  return request({
+}): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/admin/loginConfig/saveConfig',
     method: 'post',
     data
@@ -29,18 +40,8 @@ export function saveLoginConfig(data: {
  * 获取登录配置(所有)
  * trunk: login.js getLoginConfig
  */
-export function getLoginConfig(): Promise<
-  ApiResult<{
-    config: {
-      accountFlag: number;
-      mobileFlag: number;
-      wxLogin: number;
-      qqLogin: number;
-    };
-    styleList: LoginStyle[];
-  }>
-> {
-  return request({
+export function getLoginConfig(): Promise<FlatResponseData<unknown, LoginConfigResult>> {
+  return request<LoginConfigResult>({
     url: '/admin/loginConfig/form',
     method: 'get'
   });
@@ -50,8 +51,8 @@ export function getLoginConfig(): Promise<
  * 保存登录样式配置
  * trunk: login.js saveLoginStyle
  */
-export function saveLoginStyle(data: LoginStyle): Promise<ApiResult<void>> {
-  return request({
+export function saveLoginStyle(data: LoginStyle): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/admin/loginConfig/saveStyle',
     method: 'post',
     data
@@ -62,8 +63,8 @@ export function saveLoginStyle(data: LoginStyle): Promise<ApiResult<void>> {
  * 样式生效
  * trunk: login.js toStyleWork
  */
-export function toStyleWork(params: { id: string | number }): Promise<ApiResult<void>> {
-  return request({
+export function toStyleWork(params: { id: string | number }): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/admin/loginConfig/styleWork',
     method: 'get',
     params
@@ -74,8 +75,8 @@ export function toStyleWork(params: { id: string | number }): Promise<ApiResult<
  * 获取生效的登录配置
  * trunk: login.js getInWorkConfig
  */
-export function getInWorkConfig(): Promise<ApiResult<any>> {
-  return request({
+export function getInWorkConfig(): Promise<FlatResponseData<unknown, any>> {
+  return request<any>({
     url: '/admin/loginConfig/getInWorkConfig',
     method: 'get'
   });

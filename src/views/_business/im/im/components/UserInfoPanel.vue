@@ -78,9 +78,10 @@ async function fetchUserDetail() {
     // 迁移到 V2：GET /fe/im/session/userInfo?userId（IM 场景拉取对端资料）。
     const res = await request({ url: '/fe/im/session/userInfo', method: 'get', params: { userId: props.userInfo.id } });
     if (isOk(res)) {
-      userDetail.value = res;
-      isFollowing.value = res.isFollow === 1;
-      isFav.value = res.isfav === 1;
+      const detail = res.data as { isFollow?: number; isfav?: number } | null;
+      userDetail.value = res.data ?? props.userInfo;
+      isFollowing.value = detail?.isFollow === 1;
+      isFav.value = detail?.isfav === 1;
     }
   } catch {
     userDetail.value = props.userInfo;

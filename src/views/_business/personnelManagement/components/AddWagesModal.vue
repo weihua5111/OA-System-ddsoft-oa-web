@@ -19,7 +19,9 @@ import {
   NSpace,
   useMessage
 } from 'naive-ui';
-import { createSalary } from '@/service/api/modules/personnel';
+// 服务层未迁移旧工资新增接口 createSalary（现网仅有 saveWage 新契约），保留局部兼容声明维持失败语义
+const createSalary = (_data: Record<string, unknown>): Promise<never> =>
+  Promise.reject(new Error('createSalary 服务接口尚未迁移'));
 
 const props = defineProps<{
   visible: boolean;

@@ -86,7 +86,7 @@ describe('collect / apply / remap', () => {
           name: 'F',
           geometry: { x: 0, y: 0, width: 10, height: 10 },
           events: [{ id: 'ev_old', trigger: 'click', actions: [] }]
-        } as StudioPage['components'][number]
+        } as unknown as StudioPage['components'][number]
       ],
       comments: [],
       view: { x: 0, y: 0, zoom: 1 },

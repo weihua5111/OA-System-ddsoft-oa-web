@@ -32,7 +32,8 @@ const pcNotifyData = reactive({
   enableBadgeNotify: true,
   enableEmailNotify: false,
   emailNotifyUsers: '',
-  emailNotifyInterval: 30,
+  // NInput 的 value 为 string，数字语义在加载/保存边界转换
+  emailNotifyInterval: '30',
   enableSmsNotify: false,
   smsNotifyPhones: '',
   notifyFilterKeywords: '',
@@ -45,17 +46,20 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetSystemConfig();
     if (!error && data) {
-      if (data.enableDesktopNotify !== undefined) pcNotifyData.enableDesktopNotify = data.enableDesktopNotify === '1';
-      if (data.enableSoundNotify !== undefined) pcNotifyData.enableSoundNotify = data.enableSoundNotify === '1';
-      if (data.enableBadgeNotify !== undefined) pcNotifyData.enableBadgeNotify = data.enableBadgeNotify === '1';
-      if (data.enableEmailNotify !== undefined) pcNotifyData.enableEmailNotify = data.enableEmailNotify === '1';
-      if (data.emailNotifyUsers) pcNotifyData.emailNotifyUsers = data.emailNotifyUsers;
-      if (data.emailNotifyInterval) pcNotifyData.emailNotifyInterval = Number(data.emailNotifyInterval);
-      if (data.enableSmsNotify !== undefined) pcNotifyData.enableSmsNotify = data.enableSmsNotify === '1';
-      if (data.smsNotifyPhones) pcNotifyData.smsNotifyPhones = data.smsNotifyPhones;
-      if (data.notifyFilterKeywords) pcNotifyData.notifyFilterKeywords = data.notifyFilterKeywords;
-      if (data.notifySilenceHours) pcNotifyData.notifySilenceHours = data.notifySilenceHours;
-      if (data.enableDndMode !== undefined) pcNotifyData.enableDndMode = data.enableDndMode === '1';
+      // 系统配置为后端动态 JSON，按本页消费字段在边界收窄
+      const cfg = data as unknown as Record<string, any>;
+      if (cfg.enableDesktopNotify !== undefined) pcNotifyData.enableDesktopNotify = cfg.enableDesktopNotify === '1';
+      if (cfg.enableSoundNotify !== undefined) pcNotifyData.enableSoundNotify = cfg.enableSoundNotify === '1';
+      if (cfg.enableBadgeNotify !== undefined) pcNotifyData.enableBadgeNotify = cfg.enableBadgeNotify === '1';
+      if (cfg.enableEmailNotify !== undefined) pcNotifyData.enableEmailNotify = cfg.enableEmailNotify === '1';
+      if (cfg.emailNotifyUsers) pcNotifyData.emailNotifyUsers = cfg.emailNotifyUsers;
+      if (cfg.emailNotifyInterval !== undefined && cfg.emailNotifyInterval !== null && cfg.emailNotifyInterval !== '')
+        pcNotifyData.emailNotifyInterval = String(Number(cfg.emailNotifyInterval));
+      if (cfg.enableSmsNotify !== undefined) pcNotifyData.enableSmsNotify = cfg.enableSmsNotify === '1';
+      if (cfg.smsNotifyPhones) pcNotifyData.smsNotifyPhones = cfg.smsNotifyPhones;
+      if (cfg.notifyFilterKeywords) pcNotifyData.notifyFilterKeywords = cfg.notifyFilterKeywords;
+      if (cfg.notifySilenceHours) pcNotifyData.notifySilenceHours = cfg.notifySilenceHours;
+      if (cfg.enableDndMode !== undefined) pcNotifyData.enableDndMode = cfg.enableDndMode === '1';
     }
   } finally {
     loading.value = false;
@@ -71,7 +75,7 @@ async function handleSave() {
       enableBadgeNotify: pcNotifyData.enableBadgeNotify ? '1' : '0',
       enableEmailNotify: pcNotifyData.enableEmailNotify ? '1' : '0',
       emailNotifyUsers: pcNotifyData.emailNotifyUsers,
-      emailNotifyInterval: pcNotifyData.emailNotifyInterval,
+      emailNotifyInterval: Number(pcNotifyData.emailNotifyInterval),
       enableSmsNotify: pcNotifyData.enableSmsNotify ? '1' : '0',
       smsNotifyPhones: pcNotifyData.smsNotifyPhones,
       notifyFilterKeywords: pcNotifyData.notifyFilterKeywords,
@@ -120,7 +124,8 @@ onMounted(() => {
           />
         </NFormItem>
         <NFormItem v-if="pcNotifyData.enableEmailNotify" :label="$t('page.personalSetting.notification.emailInterval')">
-          <NInput v-model:value="pcNotifyData.emailNotifyInterval" type="number" class="w-100px" />
+          <!-- naive-ui NInput 不支持 type="number"（运行时按文本渲染），保持 text 与字符串模型，保存时再 Number() 转换 -->
+          <NInput v-model:value="pcNotifyData.emailNotifyInterval" type="text" class="w-100px" />
           <span class="ml-8px">{{ $t('page.personalSetting.notification.minutes') }}</span>
         </NFormItem>
         <NFormItem :label="$t('page.personalSetting.notification.enableSms')">

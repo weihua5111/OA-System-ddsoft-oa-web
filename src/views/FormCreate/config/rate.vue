@@ -5,7 +5,7 @@ const props = defineProps<{
   data: any;
 }>();
 
-const validator = ref({
+const validator = ref<any>({
   type: null,
   required: null,
   pattern: null,
@@ -18,7 +18,8 @@ const colorVisible = ref(false);
 const colorValue = ref('');
 const iconVisible = ref(false);
 const iconValue = ref('');
-const textTagRef = ref<HTMLInputElement | null>(null);
+// 模板 ref 绑定的是 ElInput 组件实例（含 $el），按 any 保留旧访问方式
+const textTagRef = ref<any>(null);
 
 const generateRule = () => {
   const rules: any[] = [];
@@ -98,13 +99,13 @@ watch(
         ref="textTagRef"
         v-model="textValue"
         class="input-new-tag"
-        size="mini"
+        :size="'mini' as any"
         @keyup.enter="handleTextConfirm"
         @blur="handleTextConfirm"
       ></ElInput>
       <ElButton
         v-else
-        size="mini"
+        :size="'mini' as any"
         icon="el-icon-plus"
         circle
         style="margin-left: 5px"

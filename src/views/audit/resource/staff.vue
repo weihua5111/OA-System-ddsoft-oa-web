@@ -11,6 +11,15 @@ import { errText, toastError, toastOk } from '../feedback';
 import type { Staff, StaffStatus } from '../demo/ext/res-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number/date 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number|date" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const dateInputType = 'date' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditResourceStaff' });
 
 const loading = ref(false);
@@ -161,6 +170,15 @@ async function submit(): Promise<void> {
   const f = modal.form;
   if (!f.name.trim()) {
     toastError('请填写姓名');
+    return;
+  }
+  const rate = Number(f.availableRate);
+  if (Number.isNaN(rate) || rate < 0 || rate > 100) {
+    toastError('可投入率必须为 0-100 的数字');
+    return;
+  }
+  if (f.certExpiry && !/^\d{4}-\d{2}-\d{2}$/.test(f.certExpiry)) {
+    toastError('证书到期日格式不正确，请通过日期选择器填写');
     return;
   }
   modal.saving = true;
@@ -427,7 +445,14 @@ const columns = [
           </div>
           <div class="f-row">
             <label>可投入率</label>
-            <NInput v-model:value="modal.form.availableRate" size="small" type="number" :min="0" :max="100" />
+            <NInput
+              :value="inputText(modal.form.availableRate)"
+              size="small"
+              :type="numberInputType"
+              :min="0"
+              :max="100"
+              @update:value="(v: string) => setInputValue(modal.form, 'availableRate', v)"
+            />
           </div>
           <div class="f-row span2">
             <label>专业标签</label>
@@ -443,7 +468,7 @@ const columns = [
           </div>
           <div class="f-row">
             <label>到期日</label>
-            <NInput v-model:value="modal.form.certExpiry" size="small" type="date" />
+            <NInput v-model:value="modal.form.certExpiry" size="small" :type="dateInputType" />
           </div>
           <div class="f-row span2">
             <label>备注</label>

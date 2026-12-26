@@ -43,22 +43,52 @@ defineOptions({
   name: 'CarouselSetting'
 });
 
+// 轮播图明细（后端动态 JSON，按本页消费字段声明，额外字段保留索引签名）
+interface CarouselImageItem {
+  id?: string | number;
+  name?: string;
+  imgUrl?: string;
+  title?: string;
+  titleFontSize?: number;
+  titleColor?: string;
+  titlePosition?: string;
+  subtitle?: string;
+  sortOrder?: number;
+  [key: string]: any;
+}
+
+interface CarouselItem {
+  id?: string | number;
+  name: string;
+  carouselStyle: number;
+  carouselWidth: string;
+  broadcastColumnId: string;
+  informationColumnId: string;
+  selectedMenuOne: string;
+  selectedMenuTwo: string;
+  menuLayout: string;
+  selectedApp: string;
+  squareStyle: number;
+  imgList: CarouselImageItem[];
+  [key: string]: any;
+}
+
 const message = useMessage();
 const dialog = useDialog();
 
 // 状态
 const loading = ref(false);
 const saving = ref(false);
-const carouselList = shallowRef<defs.flowengine.Carousel[]>([]);
+const carouselList = shallowRef<CarouselItem[]>([]);
 const applicationList = shallowRef<defs.flowengine.Application[]>([]);
 
 // 模板框状态
 const modalVisible = ref(false);
-const modalTitle = computed(() => (editingCarousel.value.id ? $t('common.edit') : $t('common.add')));
-const isEdit = computed(() => Boolean(editingCarousel.value.id));
+const modalTitle = computed(() => (editingCarousel.id ? $t('common.edit') : $t('common.add')));
+const isEdit = computed(() => Boolean(editingCarousel.id));
 
 // 编辑中的轮播图数据
-const editingCarousel = shallowReactive<defs.flowengine.Carousel>({
+const editingCarousel = shallowReactive<CarouselItem>({
   id: undefined,
   name: '',
   carouselStyle: 0,
@@ -97,7 +127,7 @@ const squareStyleOptions = [
 ];
 
 // 轮播图表格列
-const columns: DataTableColumns<defs.flowengine.Carousel> = [
+const columns: DataTableColumns<CarouselItem> = [
   { title: $t('page.personalSetting.carousel.carouselName'), key: 'name', width: 150 },
   {
     title: $t('page.personalSetting.carousel.carouselStyle'),
@@ -105,7 +135,7 @@ const columns: DataTableColumns<defs.flowengine.Carousel> = [
     width: 120,
     render: row => {
       const styleMap: Record<number, string> = { 0: '左右展开', 1: '合并轮播', 2: '宫格' };
-      return styleMap[row.carouselStyle ?? 0] || '-';
+      return styleMap[Number(row.carouselStyle ?? 0)] || '-';
     }
   },
   { title: $t('page.personalSetting.carousel.carouselWidth'), key: 'carouselWidth', width: 100 },
@@ -263,7 +293,7 @@ async function loadData() {
     ]);
 
     if (carouselRes.status === 'fulfilled' && carouselRes.value.data) {
-      carouselList.value = carouselRes.value.data;
+      carouselList.value = carouselRes.value.data as CarouselItem[];
     }
 
     if (appRes.status === 'fulfilled' && appRes.value.data) {
@@ -293,15 +323,15 @@ function handleAdd() {
   modalVisible.value = true;
 }
 
-async function handleEdit(row: defs.flowengine.Carousel) {
+async function handleEdit(row: CarouselItem) {
   loading.value = true;
   try {
-    const res = await fetchGetCarouselDetail(row.id!);
+    const res = await fetchGetCarouselDetail(row.id as number);
     if (res.data) {
       Object.assign(editingCarousel, {
-        ...res.data,
-        selectedApp: res.data.selectedApp || '',
-        imgList: res.data.imgList || []
+        ...(res.data as CarouselItem),
+        selectedApp: (res.data.selectedApp as string) || '',
+        imgList: (res.data.imgList as CarouselImageItem[]) || []
       });
       modalVisible.value = true;
     }
@@ -322,13 +352,15 @@ async function handleSave() {
       ...editingCarousel,
       selectedApp: editingCarousel.selectedApp || undefined
     };
+    // 本地 CarouselItem.id 为 string|number（雪花 ID 字符串化），服务 defs.flowengine.Carousel 声明为 number，边界断言，运行时对象不变
+    const payload = submitData as unknown as Parameters<typeof fetchAddCarousel>[0];
 
     let error;
     if (editingCarousel.id) {
-      const res = await fetchUpdateCarousel(submitData);
+      const res = await fetchUpdateCarousel(payload);
       error = res.error;
     } else {
-      const res = await fetchAddCarousel(submitData);
+      const res = await fetchAddCarousel(payload);
       error = res.error;
     }
 
@@ -342,12 +374,12 @@ async function handleSave() {
   }
 }
 
-async function handleDelete(row: defs.flowengine.Carousel) {
+async function handleDelete(row: CarouselItem) {
   if (!row.id) return;
 
   saving.value = true;
   try {
-    const { error } = await fetchDeleteCarousel(row.id);
+    const { error } = await fetchDeleteCarousel(row.id as number);
     if (!error) {
       message.success($t('common.deleteSuccess'));
       loadData();
@@ -357,7 +389,7 @@ async function handleDelete(row: defs.flowengine.Carousel) {
   }
 }
 
-function handleCopyUrl(row: defs.flowengine.Carousel) {
+function handleCopyUrl(row: CarouselItem) {
   const url = `${window.location.origin}/project/Carousel?id=${row.id}`;
   navigator.clipboard
     .writeText(url)

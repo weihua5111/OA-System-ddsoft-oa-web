@@ -109,6 +109,7 @@ async function submitCreate(): Promise<void> {
 
 const reviewModal = reactive({
   show: false,
+  saving: false,
   id: '',
   action: 'PASSED' as 'PASSED' | 'AVOID_NEEDED' | 'AVOIDED',
   opinion: ''
@@ -117,7 +118,7 @@ const reviewModal = reactive({
 function openReview(d: Declaration, action: 'PASSED' | 'AVOID_NEEDED' | 'AVOIDED'): void {
   reviewModal.id = d.id;
   reviewModal.action = action;
-  reviewModal.opinion = d.note || '';
+  reviewModal.opinion = '';
   reviewModal.show = true;
 }
 
@@ -126,13 +127,16 @@ async function submitReview(): Promise<void> {
     toastError('请填写复核意见');
     return;
   }
+  reviewModal.saving = true;
   try {
-    await projectApi.declaration.review(reviewModal.id, reviewModal.action, reviewModal.opinion);
-    toastOk('复核已完成');
+    await projectApi.declaration.review(reviewModal.id, reviewModal.action, reviewModal.opinion.trim());
+    toastOk('复核已完成，结论与意见已留痕');
     reviewModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    reviewModal.saving = false;
   }
 }
 
@@ -181,8 +185,10 @@ const declarationColumns = [
     minWidth: 200,
     render: (d: Declaration) =>
       h('div', { class: 'cell-stack' }, [
-        h('div', { class: 'cell-text' }, d.note || '-'),
-        h('div', { class: 'cell-sub' }, d.reviewer || '待复核')
+        d.reviewStatus === 'PENDING_REVIEW' || d.reviewStatus === 'PENDING_DECLARE'
+          ? h('div', { class: 'cell-text' }, `声明说明：${d.note || '无'}`)
+          : h('div', { class: 'cell-text' }, `复核意见：${d.note || '-'}`),
+        h('div', { class: 'cell-sub' }, d.reviewer ? `复核人：${d.reviewer}` : '待复核')
       ])
   },
   {
@@ -260,7 +266,11 @@ const declarationColumns = [
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目" size="small">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目" size="small">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -368,7 +378,7 @@ const declarationColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="reviewModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitReview">确认复核</NButton>
+          <NButton size="small" type="primary" :loading="reviewModal.saving" @click="submitReview">确认复核</NButton>
         </div>
       </template>
     </NModal>
@@ -376,6 +386,18 @@ const declarationColumns = [
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

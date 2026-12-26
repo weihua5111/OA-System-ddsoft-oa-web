@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W19-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W19-07 战略研究。
 // 研究课题列表（研究领域 / 负责人 / 阶段 / 成果形态 / 状态），领域 / 状态 + 关键词筛选与分页；
 // 成果摘要抽屉、登记课题与提交成果弹窗内存操作。
@@ -16,6 +17,27 @@ import {
 } from '../demo/ext/strat-ops';
 
 defineOptions({ name: 'AuditStrategyResearch' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态课题处理轨迹（模块级响应式，会话内保留）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+function ensureTrail(id: string, seed: TrailEntry[]): TrailEntry[] {
+  if (!trailMap[id]) trailMap[id] = seed;
+  return trailMap[id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  const list = trailMap[id];
+  list.unshift({ at: nowText(), action, operator: '审计专员（演示）', note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -103,6 +125,12 @@ function reset(): void {
 const detail = reactive({ show: false, item: null as ResearchTopic | null });
 
 function openDetail(item: ResearchTopic): void {
+  ensureTrail(item.id, [
+    { at: item.startedAt, action: '课题登记立项', operator: item.ownerName || '审计组' },
+    ...(item.status === 'COMPLETED' && item.deliveredAt
+      ? [{ at: item.deliveredAt, action: '研究成果提交', operator: item.ownerName || '审计组' }]
+      : [])
+  ]);
   detail.item = item;
   detail.show = true;
 }
@@ -160,10 +188,15 @@ function openSubmit(item: ResearchTopic): void {
 
 async function submitResult(): Promise<void> {
   if (!submitModal.item) return;
+  if (!submitModal.summary.trim()) {
+    toastError('请填写研究成果摘要后再提交');
+    return;
+  }
   submitModal.saving = true;
   try {
     const updated = await stratOpsApi.research.submit(submitModal.item.id, submitModal.summary);
-    toastOk('研究成果已提交');
+    pushTrail(updated.id, '研究成果提交', `成果形态：${updated.outputForm}`);
+    toastOk('研究成果已提交，轨迹已记录');
     submitModal.show = false;
     await load();
     if (detail.item && detail.item.id === updated.id) detail.item = updated;
@@ -183,7 +216,7 @@ const researchColumns = [
     render: (r: ResearchTopic) =>
       h('div', { class: 'cell-stack' }, [
         h('button', { class: 'link', type: 'button', onClick: () => openDetail(r) }, () => r.name),
-        h('div', { class: 'sub-text' }, `${r.startAt} 启动${r.deliveredAt ? ` · ${r.deliveredAt} 交付` : ''}`)
+        h('div', { class: 'sub-text' }, `${r.startedAt} 启动${r.deliveredAt ? ` · ${r.deliveredAt} 交付` : ''}`)
       ])
   },
   { title: '研究领域', key: 'field', width: 100 },
@@ -319,7 +352,7 @@ const researchColumns = [
           </div>
           <div>
             <label>启动日期</label>
-            {{ detail.item.startAt }}
+            {{ detail.item.startedAt }}
           </div>
           <div>
             <label>交付日期</label>
@@ -333,6 +366,25 @@ const researchColumns = [
         <div class="d-block">
           <label>成果摘要</label>
           <p>{{ detail.item.summary || '待补充研究成果摘要' }}</p>
+        </div>
+        <div class="d-block">
+          <label>处理轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
         <div class="m-foot">
           <NButton
@@ -405,8 +457,19 @@ const researchColumns = [
           </div>
         </div>
         <div class="f-row span2">
-          <label>成果摘要</label>
-          <NInput v-model:value="submitModal.summary" type="textarea" size="small" :rows="5" />
+          <label>
+            成果摘要
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="submitModal.summary"
+            type="textarea"
+            size="small"
+            :rows="5"
+            maxlength="2000"
+            show-count
+            placeholder="请填写研究结论、主要发现与决策建议"
+          />
         </div>
         <template #footer>
           <div class="m-foot">
@@ -596,6 +659,55 @@ const researchColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .form-grid {

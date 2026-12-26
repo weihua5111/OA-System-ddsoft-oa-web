@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W22-07 法规库。
 // 法规列表（层级 / 效力状态 + 关键词筛选分页）；详情抽屉含条文目录、条文全文与关联审计事项；
-// 引用模拟（引用次数 +1）；新增法规弹窗。数据出口：talentKnowledgeApi.law。
+// 引用计数（引用次数 +1，经 API 双态）；新增法规弹窗。数据出口：talentKnowledgeApi.law。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDatePicker, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { talentKnowledgeApi } from '../api/talent-knowledge-ext-api';
@@ -127,6 +127,14 @@ function openCreate(): void {
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写法规名称');
+    return;
+  }
+  if (!modal.form.publishDate) {
+    toastError('请选择发布日期');
+    return;
+  }
+  if (!modal.form.articleContent.trim()) {
+    toastError('请填写条文内容，便于检索与引用');
     return;
   }
   modal.saving = true;
@@ -328,7 +336,14 @@ const columns: DataTableColumns<Law> = [
           </div>
           <div class="f-row">
             <label>发布日期</label>
-            <NInput v-model:value="modal.form.publishDate" size="small" placeholder="如：2026-12-25" />
+            <NDatePicker
+              v-model:formatted-value="modal.form.publishDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              size="small"
+              clearable
+              style="width: 100%"
+            />
           </div>
           <div class="f-row">
             <label>条文标题</label>

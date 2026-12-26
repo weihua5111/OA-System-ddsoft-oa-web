@@ -66,9 +66,11 @@ watch(
 );
 
 // 更新数据
-function updateExpireDay(val: number) {
-  localExpireDay.value = val;
-  emit('update:expireDay', val);
+function updateExpireDay(val: number | null) {
+  // NInputNumber 清空时回传 null，归一化为 0 以符合 number 契约
+  const day = val ?? 0;
+  localExpireDay.value = day;
+  emit('update:expireDay', day);
 }
 
 function updateExpireNumber(val: string) {

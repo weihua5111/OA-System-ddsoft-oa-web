@@ -13,6 +13,7 @@ import {
   NTabs,
   useMessage
 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import {
   createNote,
   deleteNote,
@@ -234,7 +235,7 @@ const getColorStyle = (colorTag?: string) => {
   return colorMap[colorTag || ''] || '#1890ff';
 };
 
-const columns = computed(() => [
+const columns = computed<DataTableColumns<Note>>(() => [
   {
     title: '',
     key: 'colorTag',
@@ -373,7 +374,7 @@ const columns = computed(() => [
             :columns="columns"
             :data="noteList"
             :pagination="pagination"
-            :row-key="(row: Note) => row.id"
+            :row-key="(row: Note) => row.id ?? ''"
             :scroll-x="900"
             @update:page="handlePageChange"
           />

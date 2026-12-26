@@ -16,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -76,7 +77,19 @@ const columns = [
   },
   { title: '报送机构', key: 'agency', width: 150 },
   { title: '报送类型', key: 'reportType', width: 100 },
-  { title: '截止日期', key: 'deadline', width: 110, render: (r: RegReport) => h('span', { class: 'num' }, r.deadline) },
+  {
+    title: '截止日期',
+    key: 'deadline',
+    width: 120,
+    render: (r: RegReport) => {
+      const overdue = r.status !== 'SUBMITTED' && dayjs(r.deadline).isBefore(dayjs().startOf('day'));
+      return h(
+        'span',
+        { class: overdue ? 'num deadline-overdue' : 'num' },
+        `${r.deadline}${overdue ? '（已逾期）' : ''}`
+      );
+    }
+  },
   {
     title: '状态',
     key: 'status',
@@ -152,6 +165,85 @@ function reset(): void {
   load();
 }
 
+// ---------------- 真实导出（CSV 台账 / Word 报送报告） ----------------
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await regCoreApi.report.page({
+      status: query.status,
+      agency: query.agency,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无报送任务可导出');
+      return;
+    }
+    const header = ['报送编号', '报送名称', '报送机构', '报送类型', '经办人', '截止日期', '状态', '报送内容'];
+    const lines = p.rows.map(r =>
+      [r.no, r.name, r.agency, r.reportType, r.owner, r.deadline, REPORT_STATUS_MAP[r.status], r.content]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `监管报送台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条报送任务`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportReportWord(r: RegReport): void {
+  const records = r.auditRecords
+    .map(
+      a =>
+        `<tr><td>${escapeHtml(a.time)}</td><td>${escapeHtml(a.action)}</td><td>${escapeHtml(a.actor)}</td><td>${escapeHtml(a.note)}</td></tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(r.name)} 监管报送报告</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;}h1{font-size:18pt;text-align:center;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:6px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>监管报送报告</h1>
+<p>编号：${escapeHtml(r.no)}&emsp;报送机构：${escapeHtml(r.agency)}&emsp;类型：${escapeHtml(r.reportType)}</p>
+<p>报送名称：${escapeHtml(r.name)}</p>
+<p>经办人：${escapeHtml(r.owner)}&emsp;截止日期：${escapeHtml(r.deadline)}&emsp;状态：${escapeHtml(REPORT_STATUS_MAP[r.status])}</p>
+<h3>一、报送内容</h3><p>${escapeHtml(r.content || '尚未填报')}</p>
+<h3>二、审核与流转记录（${r.auditRecords.length}）</h3>
+<table><thead><tr><th>时间</th><th>动作</th><th>操作人</th><th>备注</th></tr></thead><tbody>${records || '<tr><td colspan="4">暂无流转记录</td></tr>'}</tbody></table>
+<p style="margin-top:24px;">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+</body></html>`;
+  downloadBlob(`${r.no}-监管报送报告.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('监管报送报告 Word 文档已开始下载');
+}
+
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as RegReport | null });
@@ -201,7 +293,8 @@ async function submitFill(): Promise<void> {
 async function submitReport(item: RegReport): Promise<void> {
   try {
     await regCoreApi.report.submit(item.id);
-    toastOk('报送任务已提交');
+    toastOk('报送任务已提交，流转记录已更新');
+    if (detail.item?.id === item.id) await openDetail(item);
     await load();
   } catch (e) {
     toastError(e);
@@ -244,6 +337,7 @@ async function submitReport(item: RegReport): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出报送台账（CSV）</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -286,6 +380,9 @@ async function submitReport(item: RegReport): Promise<void> {
             </NTag>
             <span class="mono">{{ detail.item.no }}</span>
             <span>{{ detail.item.agency }}</span>
+          </div>
+          <div class="d-actions">
+            <NButton size="tiny" @click="exportReportWord(detail.item)">导出报送报告（Word）</NButton>
           </div>
         </div>
 
@@ -487,6 +584,13 @@ async function submitReport(item: RegReport): Promise<void> {
   margin-top: 8px;
   font-size: 12px;
   color: var(--pv-muted);
+}
+.d-actions {
+  margin-top: 10px;
+}
+.deadline-overdue {
+  color: var(--pv-error);
+  font-weight: 600;
 }
 .d-grid {
   display: grid;

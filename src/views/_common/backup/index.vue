@@ -29,6 +29,8 @@ interface BackupRow extends DatabaseBackupRecord {
   type: string;
   finishTime: string;
   createTime: string;
+  /** normalizeBackupRows 已兜底为数字，覆盖接口类型中的 number | null */
+  fileSize: number;
 }
 
 /**
@@ -68,6 +70,14 @@ const overview = ref<DatabaseBackupOverview>({
   databaseName: '',
   recordCount: 0,
   totalSize: 0,
+  latestBackup: null,
+  setting: {
+    databaseName: '',
+    enabled: '0',
+    cycle: 'daily',
+    executeTime: '02:30',
+    retentionCount: 7
+  },
   lastBackupTime: null,
   nextRunTime: null,
   running: false
@@ -92,14 +102,14 @@ let pollTimer: number | undefined;
 
 async function loadData() {
   try {
-    const [newOverview, records, config] = await Promise.all([
+    const [overviewRes, recordsRes, configRes] = await Promise.all([
       fetchBackupOverview(),
       fetchBackupRecords(),
       fetchBackupConfig()
     ]);
-    overview.value = newOverview;
-    backupList.value = normalizeBackupRows(records);
-    scheduled.value = config;
+    if (!overviewRes.error) overview.value = overviewRes.data;
+    backupList.value = normalizeBackupRows(recordsRes.data);
+    if (!configRes.error) scheduled.value = configRes.data;
     backupProgress.value = backingUp.value ? Math.min(95, backupProgress.value + 5) : 0;
   } catch (error: any) {
     showToast(error?.message || '读取真实备份数据失败');
@@ -110,8 +120,9 @@ async function startManualBackup() {
   if (backingUp.value) return;
   try {
     backupProgress.value = 10;
-    const result = await createManualBackup();
-    showToast(`已提交真实数据库备份：${result.backupName || result.name || ''}`);
+    const resultRes = await createManualBackup();
+    const result = resultRes.data;
+    showToast(`已提交真实数据库备份：${result?.backupName || result?.name || ''}`);
     await loadData();
   } catch (error: any) {
     backupProgress.value = 0;
@@ -121,23 +132,26 @@ async function startManualBackup() {
 
 async function saveScheduled() {
   try {
-    scheduled.value = await updateBackupConfig({
+    // 后端 PUT /config 仅接收四个可编辑字段；service 类型要求完整配置，这里做精确局部断言，运行时请求体不变
+    const payload = {
       enabled: scheduled.value.enabled,
       cycle: scheduled.value.cycle,
       time: scheduled.value.time,
       retention: scheduled.value.retention
-    });
+    } as DatabaseBackupConfig;
+    const configRes = await updateBackupConfig(payload);
+    if (!configRes.error) scheduled.value = configRes.data;
     overview.value.nextRunTime = scheduled.value.nextRunTime;
     savedTip.value = scheduled.value.enabled
       ? `已保存：${scheduled.value.cycle === 'daily' ? '每天' : scheduled.value.cycle === 'weekly' ? '每周一' : '每月1号'} ${scheduled.value.time} 自动执行全量备份`
       : '已保存：定时备份已关闭';
     showToast('定时备份设置已保存到后台');
-  } catch (error) {
+  } catch (error: any) {
     showToast(error?.message || '保存设置失败');
   }
 }
 
-async function restoreBackup(item: DatabaseBackupRecord) {
+async function restoreBackup(item: BackupRow) {
   if (!window.confirm(`确定用备份「${item.name}」恢复当前数据库吗？恢复期间请停止业务写入。`)) return;
   try {
     await restoreDatabaseBackup(item.id);
@@ -147,9 +161,14 @@ async function restoreBackup(item: DatabaseBackupRecord) {
   }
 }
 
-async function downloadBackup(item: DatabaseBackupRecord) {
+async function downloadBackup(item: BackupRow) {
   try {
-    const blob = await downloadDatabaseBackup(item.id);
+    const downloadRes = await downloadDatabaseBackup(item.id);
+    const blob = downloadRes.data;
+    if (!(blob instanceof Blob)) {
+      showToast('下载备份失败：响应不是文件流');
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
@@ -161,7 +180,7 @@ async function downloadBackup(item: DatabaseBackupRecord) {
   }
 }
 
-async function removeBackup(item: DatabaseBackupRecord) {
+async function removeBackup(item: BackupRow) {
   if (!window.confirm(`确定删除备份「${item.name}」吗？`)) return;
   try {
     await deleteDatabaseBackup(item.id);

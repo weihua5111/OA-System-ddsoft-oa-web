@@ -17,7 +17,11 @@ import { batchOperation, getFileInfo, operation } from '@/service/api/filemanage
 import { fetchGetAllRoleList as fetchRoles } from '@/service/api/system/role';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import type { DeptItem } from '@/components/DeptSelectorModal.vue';
 import { $t } from '@/locales';
+
+/** 授权对象统一的本地结构（id 兼容字符串雪花 ID） */
+type AuthTarget = { id: string | number; name: string };
 
 const props = defineProps<Props>();
 
@@ -104,15 +108,19 @@ const authList = reactive<Array<Array<{ id: string | number; name: string }>>>([
 
 // 用户选择器
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
-const selectedUsers = ref<Array<{ id: number; name: string }>>([]);
+const selectedUsers = ref<AuthTarget[]>([]);
 
 // 部门选择器
 const deptSelectorVisible = ref(false);
-const selectedDepts = ref<Array<{ id: number; name: string }>>([]);
+const selectedDepts = ref<AuthTarget[]>([]);
+/** DeptSelectorModal 的 model-value 需要完整 DeptItem（含 key/title），仅在绑定边界映射 */
+const selectedDeptModel = computed<DeptItem[]>(() =>
+  selectedDepts.value.map(d => ({ id: d.id, key: d.id, name: d.name, title: d.name }))
+);
 
 // 角色选择器
 const roleSelectorVisible = ref(false);
-const roleOptions = ref<Array<{ roleId: number; roleName: string }>>([]);
+const roleOptions = ref<Array<{ roleId: number | string; roleName: string }>>([]);
 const selectedRoleIds = ref<string[]>([]);
 
 // 级别选择器
@@ -122,7 +130,7 @@ const currentLevelType = ref(0);
 const selectedLevel = ref<number | null>(null);
 
 // 获取当前Tab对应的权限类型（1-6）
-const currentPermission = computed(() => tabList[activeTab.value].permission);
+const currentPermission = computed(() => tabList.value[activeTab.value]?.permission ?? 0);
 
 // 监听对话框打开
 watch(
@@ -211,8 +219,8 @@ function handleAddUser() {
   userSelectorRef.value?.show(selectedUsers.value);
 }
 
-// 用户选择确认
-function handleUserSelected(users: Array<{ id: number; name: string }>) {
+// 用户选择确认（UserSelector emit 的 UserItem 结构兼容 AuthTarget）
+function handleUserSelected(users: AuthTarget[]) {
   authList[0] = [...users];
 }
 
@@ -220,7 +228,8 @@ function handleUserSelected(users: Array<{ id: number; name: string }>) {
 async function handleAddRole() {
   try {
     const res = await fetchRoles();
-    roleOptions.value = res.data || [];
+    // RoleInfo 的 roleId/roleName 为可选，本页下拉按必填结构使用，边界断言保持运行时原样
+    roleOptions.value = (res.data || []) as Array<{ roleId: number | string; roleName: string }>;
     selectedRoleIds.value = authList[1].map(item => String(item.id));
     roleSelectorVisible.value = true;
   } catch (error) {
@@ -243,9 +252,9 @@ function handleAddDept() {
   deptSelectorVisible.value = true;
 }
 
-// 部门选择确认
-function handleDeptSelected(depts: Array<{ id: number; name: string }>) {
-  authList[2] = depts;
+// 部门选择确认（DeptSelectorModal 回传 DeptItem[]，直接透传同一数组引用，仅做类型收敛）
+function handleDeptSelected(depts: DeptItem[]) {
+  authList[2] = depts as unknown as AuthTarget[];
   deptSelectorVisible.value = false;
 }
 
@@ -653,7 +662,7 @@ function handleClose() {
   <!-- 部门选择器 -->
   <DeptSelectorModal
     v-model:visible="deptSelectorVisible"
-    :model-value="selectedDepts"
+    :model-value="selectedDeptModel"
     multiple
     @confirm="handleDeptSelected"
   />

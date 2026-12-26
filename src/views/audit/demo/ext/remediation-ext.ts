@@ -8,6 +8,16 @@
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+import {
+  type EscLevelCode,
+  dateDiffDays,
+  duplicateIssueCandidates,
+  escalationLevelByOverdue,
+  higherEscLevel,
+  measureEvidenceIssues,
+  remediationDefaultDays,
+  todayStr
+} from './rules-engine';
 
 // ---------------- 类型定义 ----------------
 
@@ -79,6 +89,8 @@ export interface Escalation {
   deadline: string;
   status: EscStatus;
   response: string;
+  /** 督办处理轨迹（演示态内存留痕；后端缺失时页面按空数组兜底） */
+  logs?: TimelineItem[];
 }
 
 export interface Accountability {
@@ -93,6 +105,10 @@ export interface Accountability {
   decisionDate: string;
   amount: number;
   status: AccStatus;
+  /** 审批意见（演示态内存留痕） */
+  approveOpinion?: string;
+  /** 问责处理轨迹（演示态内存留痕；后端缺失时页面按空数组兜底） */
+  logs?: TimelineItem[];
 }
 
 export interface Clue {
@@ -448,7 +464,7 @@ function seedIssues(): Issue[] {
       owner: '赵德柱',
       dept: '供应链中心',
       deadline: '2027-03-10',
-      status: 'PLANNING',
+      status: 'FIXING',
       progress: 20,
       facts:
         '本年度单一来源采购占采购总额 24%，高于内控评价基准 15%，部分项目缺少市场询价与唯一性论证材料，采购竞争性不足。',
@@ -542,7 +558,7 @@ function seedIssues(): Issue[] {
       owner: '孙丽华',
       dept: '营销中心',
       deadline: '2027-01-25',
-      status: 'MEASURE_SUBMITTED',
+      status: 'FIXING',
       progress: 50,
       facts:
         '巡察移交事项显示 9 份对外合同会签超过约定时限，3 份合同原件未归档至合同台账，合同审批与归档环节衔接不畅。',
@@ -561,7 +577,8 @@ function seedIssues(): Issue[] {
 }
 
 function seedMeasures(issues: Issue[]): Measure[] {
-  const rows: Array<[string, string, string, string[], RemedyStatus, number]> = [
+  // 20261226：元组多声明了一列 string，导致 attachments/status 整体错位；仅修正类型声明，数据与运行时不变
+  const rows: Array<[string, string, string[], RemedyStatus, number]> = [
     [
       '补全会议纪要与表决记录，建立决议归档台账',
       '已完成 8 份历史纪要补录，归档台账上线试运行。',
@@ -641,7 +658,7 @@ function seedMeasures(issues: Issue[]): Measure[] {
 }
 
 function seedEscalations(): Escalation[] {
-  return [
+  const rows: Escalation[] = [
     {
       id: 'ESC-2026-001',
       issueId: 'ISS-2026-02',
@@ -747,10 +764,38 @@ function seedEscalations(): Escalation[] {
       response: '库龄分析已完成，跌价测算底稿预计 1 月上旬提交。'
     }
   ];
+  // 20261226：补齐督办单处理轨迹（仅派生展示数据，不改既有 ID 与业务字段）
+  return rows.map(e => {
+    const logs: TimelineItem[] = [
+      { date: e.createdAt, action: `发起${ESC_LEVEL_MAP[e.level]}：${e.reason}`, operator: '审计部' }
+    ];
+    if (e.response) {
+      logs.push({
+        date: dayjs(e.createdAt).add(2, 'day').format('YYYY-MM-DD HH:mm:ss'),
+        action: `登记响应：${e.response}`,
+        operator: e.owner
+      });
+    }
+    if (e.status === 'ESCALATED' || e.status === 'CLOSED') {
+      logs.push({
+        date: dayjs(e.createdAt).add(5, 'day').format('YYYY-MM-DD HH:mm:ss'),
+        action: `级别升级为${ESC_LEVEL_MAP[e.level]}`,
+        operator: '审计部'
+      });
+    }
+    if (e.status === 'CLOSED') {
+      logs.push({
+        date: dayjs(e.createdAt).add(8, 'day').format('YYYY-MM-DD HH:mm:ss'),
+        action: '督办事项办结归档',
+        operator: '审计部'
+      });
+    }
+    return { ...e, logs };
+  });
 }
 
 function seedAccountabilities(): Accountability[] {
-  return [
+  const rows: Accountability[] = [
     {
       id: 'ACC-2026-001',
       refNo: 'ISS-2026-01',
@@ -882,6 +927,41 @@ function seedAccountabilities(): Accountability[] {
       status: 'CLOSED'
     }
   ];
+  // 20261226：补齐问责审批 / 执行 / 申诉 / 结案轨迹（仅派生展示数据，不改既有 ID 与业务字段）
+  return rows.map(a => {
+    const logs: TimelineItem[] = [
+      { date: `${a.decisionDate} 09:00:00`, action: '问责记录发起（拟问责）', operator: '审计部' }
+    ];
+    if (a.status !== 'DRAFT') {
+      logs.push({
+        date: `${a.decisionDate} 10:30:00`,
+        action: '问责审批通过：同意按规定问责方式执行',
+        operator: '审计委员会'
+      });
+    }
+    if (a.status === 'EXECUTED' || a.status === 'CLOSED' || a.status === 'APPEALED') {
+      logs.push({ date: `${a.decisionDate} 14:00:00`, action: '问责决定执行完毕', operator: '人力资源部' });
+    }
+    if (a.status === 'APPEALED') {
+      logs.push({
+        date: dayjs(a.decisionDate).add(2, 'day').format('YYYY-MM-DD HH:mm:ss'),
+        action: '被问责人提出申诉，申诉复核中',
+        operator: a.person
+      });
+    }
+    if (a.status === 'CLOSED') {
+      logs.push({
+        date: dayjs(a.decisionDate).add(5, 'day').format('YYYY-MM-DD HH:mm:ss'),
+        action: '问责事项结案归档',
+        operator: '审计部'
+      });
+    }
+    return {
+      ...a,
+      approveOpinion: a.status !== 'DRAFT' ? '同意，按规定方式执行问责。' : undefined,
+      logs
+    };
+  });
 }
 
 function seedClues(): Clue[] {
@@ -1155,6 +1235,13 @@ export function issueCreate(cmd: IssueCmd): string {
   const title = (cmd.title || '').trim();
   if (!title) throw new Error('AUD-REM-400 问题标题不能为空');
   if (!cmd.unit) throw new Error('AUD-REM-400 被审计单位不能为空');
+  // R-REM-001：未指定期限按等级默认（重大 90 / 较大 60 / 一般 30 天）；指定期限不得早于当日
+  const severity = cmd.severity || 'NORMAL';
+  const todayDate = todayStr();
+  if (cmd.deadline && dateDiffDays(cmd.deadline, todayDate) > 0) {
+    throw new Error(`R-REM-001 整改期限 ${cmd.deadline} 早于当日 ${todayDate}，不合法`);
+  }
+  const deadline = cmd.deadline || dayjs().add(remediationDefaultDays(severity), 'day').format('YYYY-MM-DD');
   const seqNo = String(remediationState.issues.length + 1).padStart(2, '0');
   const id = `ISS-2026-${seqNo}`;
   const issue: Issue = {
@@ -1163,17 +1250,17 @@ export function issueCreate(cmd: IssueCmd): string {
     source: cmd.source || 'AUDIT',
     unit: cmd.unit,
     category: cmd.category || '其他',
-    severity: cmd.severity || 'NORMAL',
+    severity,
     amount: Number(cmd.amount) || 0,
     owner: cmd.owner || '待指派',
     dept: cmd.dept || '-',
-    deadline: cmd.deadline || dayjs().add(30, 'day').format('YYYY-MM-DD'),
+    deadline,
     status: 'UNFIXED',
     progress: 0,
     facts: cmd.facts || '',
     basis: cmd.basis || '',
     requirement: cmd.requirement || '',
-    timeline: [{ date: now(), action: '问题登记立项', operator: '审计部' }],
+    timeline: [{ date: now(), action: `问题登记立项（默认整改期限 ${deadline}）`, operator: '审计部' }],
     evidence: [],
     acceptance: null,
     accountabilityNo: null,
@@ -1190,6 +1277,11 @@ export function issueCreate(cmd: IssueCmd): string {
     updatedAt: now()
   });
   return id;
+}
+
+/** R-REM-005：查询与指定单位 / 类别在 12 个月内重复的历史问题（供页面提示与规则扫描） */
+export function duplicateIssueHints(unit: string, category: string, excludeId?: string): Issue[] {
+  return duplicateIssueCandidates(remediationState.issues, { id: excludeId, unit, category });
 }
 
 export function issueUpdate(id: string, cmd: Partial<IssueCmd>): void {
@@ -1256,7 +1348,10 @@ export function measureUpdate(id: string, cmd: { measureText: string; progressNo
   const m = findMeasure(id);
   if (!m) throw new Error('AUD-REM-404 整改措施不存在');
   if (m.status === 'ACCEPTED') throw new Error('AUD-REM-409 已验收措施不可修改');
-  m.measureText = (cmd.measureText || '').trim();
+  const text = (cmd.measureText || '').trim();
+  // R-REM-003：整改措施内容不能为空（空措施不计入销号）
+  if (!text) throw new Error('R-REM-003 整改措施内容不能为空');
+  m.measureText = text;
   m.progressNote = (cmd.progressNote || '').trim();
   m.updatedAt = now();
   if (m.status === 'PLANNING') m.status = 'MEASURE_SUBMITTED';
@@ -1293,9 +1388,7 @@ export function remedySummary(): {
   completionRate: number;
 } {
   const all = remediationState.issues;
-  const fixing = all.filter(
-    i => i.status === 'FIXING' || i.status === 'MEASURE_SUBMITTED' || i.status === 'PLANNING'
-  ).length;
+  const fixing = all.filter(i => i.status === 'FIXING').length;
   const pendingAccept = all.filter(i => i.status === 'PENDING_ACCEPT').length;
   const closed = all.filter(i => i.status === 'CLOSED' || i.status === 'ACCEPTED').length;
   const overdue = all.filter(i => i.status === 'OVERDUE').length;
@@ -1326,8 +1419,50 @@ export function remedySubmitAcceptance(issueId: string): void {
   if (!i) throw new Error('AUD-REM-404 审计问题不存在');
   if (i.status === 'CLOSED' || i.status === 'ACCEPTED') throw new Error('AUD-REM-409 已验收 / 已销号问题不可重复提交');
   if (!i.evidence.length) throw new Error('AUD-REM-409 请先上传整改佐证材料再提交验收');
+  // R-REM-003：销号标准——每条已填报措施都须有佐证，且问题至少有一条佐证
+  const mIssues = measureEvidenceIssues(measureList(issueId));
+  if (mIssues.length) throw new Error(`R-REM-003 不满足销号标准：${mIssues.join('；')}`);
   i.status = 'PENDING_ACCEPT';
   i.timeline.push({ date: now(), action: '整改材料提交验收', operator: i.owner });
+}
+
+/**
+ * R-REM-004：整改回头看验证。结论为「虚假整改」时自动重开问题（已验收/已销号 → 整改中），
+ * 并生成一条拟问责记录（状态 DRAFT）；其他结论仅留痕。
+ */
+export type VerifyConclusion = '真实整改' | '部分整改' | '未整改' | '虚假整改';
+
+export function remedyVerify(issueId: string, conclusion: VerifyConclusion, opinion: string): void {
+  const i = findIssue(issueId);
+  if (!i) throw new Error('AUD-REM-404 审计问题不存在');
+  if (!opinion.trim()) throw new Error('AUD-REM-400 验证意见不能为空');
+  i.timeline.push({ date: now(), action: `回头看验证：${conclusion}（${opinion.trim()}）`, operator: '审计部' });
+  if (conclusion !== '虚假整改') return;
+  // 虚假整改：重开问题 + 生成问责草稿 + 通知 CAE（时间线留痕）
+  i.status = 'FIXING';
+  i.progress = 0;
+  i.acceptance = { date: now(), result: '退回', opinion: `虚假整改：${opinion.trim()}`, reviewer: '审计部' };
+  i.timeline.push({
+    date: now(),
+    action: '认定为虚假整改，问题重开并生成问责建议草稿，已通知总审计师',
+    operator: '审计部'
+  });
+  const seqNo = String(remediationState.accountabilities.length + 1).padStart(3, '0');
+  const accId = `ACC-2026-${seqNo}`;
+  remediationState.accountabilities.unshift({
+    id: accId,
+    refNo: i.id,
+    person: i.owner,
+    position: '-',
+    unit: i.unit,
+    reason: `问题「${i.title}」虚假整改：${opinion.trim()}`,
+    basis: 'R-REM-004 虚假整改问责',
+    method: 'NOTICE',
+    decisionDate: today(),
+    amount: 0,
+    status: 'DRAFT'
+  });
+  i.accountabilityNo = accId;
 }
 
 // ---------------- 督办升级 ----------------
@@ -1371,6 +1506,11 @@ export function escalationCreate(cmd: EscalationCmd): string {
   const issue = findIssue(cmd.issueId);
   if (!issue) throw new Error('AUD-REM-404 关联问题不存在');
   if (!cmd.reason.trim()) throw new Error('AUD-REM-400 督办原因不能为空');
+  // R-REM-002：按逾期天数定级（≥1 一级 / ≥15 二级 / ≥30 三级 / ≥60 四级），人工级别不得低于系统定级
+  const overdue = Math.max(0, dateDiffDays(issue.deadline, todayStr()));
+  const auto = escalationLevelByOverdue(overdue);
+  const chosen = ((cmd.level || 'LEVEL1') as EscLevelCode) || 'LEVEL1';
+  const level = higherEscLevel(chosen, auto);
   const seqNo = String(remediationState.escalations.length + 1).padStart(3, '0');
   const id = `ESC-2026-${seqNo}`;
   const esc: Escalation = {
@@ -1379,12 +1519,13 @@ export function escalationCreate(cmd: EscalationCmd): string {
     issueNo: issue.id,
     unit: issue.unit,
     owner: issue.owner,
-    level: cmd.level || 'LEVEL1',
+    level,
     reason: cmd.reason.trim(),
     createdAt: now(),
     deadline: cmd.deadline || dayjs().add(15, 'day').format('YYYY-MM-DD'),
     status: 'WAITING',
-    response: ''
+    response: '',
+    logs: [{ date: now(), action: `发起${ESC_LEVEL_MAP[level]}：${cmd.reason.trim()}`, operator: '审计部' }]
   };
   remediationState.escalations.unshift(esc);
   return id;
@@ -1397,6 +1538,8 @@ export function escalationRespond(id: string, opinion: string): void {
   if (!opinion.trim()) throw new Error('AUD-REM-400 响应说明不能为空');
   e.status = 'RESPONDED';
   e.response = opinion.trim();
+  e.logs ||= [];
+  e.logs.push({ date: now(), action: `登记响应：${opinion.trim()}`, operator: e.owner });
 }
 
 export function escalationEscalate(id: string, level: EscLevel): void {
@@ -1406,6 +1549,8 @@ export function escalationEscalate(id: string, level: EscLevel): void {
   if (order.indexOf(level) <= order.indexOf(e.level)) throw new Error('AUD-REM-409 升级级别须高于当前级别');
   e.level = level;
   e.status = 'ESCALATED';
+  e.logs ||= [];
+  e.logs.push({ date: now(), action: `督办级别升级为${ESC_LEVEL_MAP[level]}`, operator: '审计部' });
 }
 
 export function escalationClose(id: string): void {
@@ -1413,6 +1558,8 @@ export function escalationClose(id: string): void {
   if (!e) throw new Error('AUD-REM-404 督办单不存在');
   if (e.status === 'CLOSED') throw new Error('AUD-REM-409 督办单已办结');
   e.status = 'CLOSED';
+  e.logs ||= [];
+  e.logs.push({ date: now(), action: '督办事项办结归档', operator: '审计部' });
 }
 
 // ---------------- 问责台账 ----------------
@@ -1485,7 +1632,8 @@ export function accountabilityCreate(cmd: AccountabilityCmd): string {
     method: cmd.method || 'NOTICE',
     decisionDate: today(),
     amount: Number(cmd.amount) || 0,
-    status: 'DRAFT'
+    status: 'DRAFT',
+    logs: [{ date: now(), action: '问责记录发起（拟问责）', operator: '审计部' }]
   });
   return id;
 }
@@ -1496,6 +1644,9 @@ export function accountabilityApprove(id: string, opinion: string): void {
   if (a.status !== 'DRAFT') throw new Error('AUD-REM-409 仅拟问责记录可审批');
   if (!opinion.trim()) throw new Error('AUD-REM-400 审批意见不能为空');
   a.status = 'APPROVED';
+  a.approveOpinion = opinion.trim();
+  a.logs ||= [];
+  a.logs.push({ date: now(), action: `问责审批通过：${opinion.trim()}`, operator: '审计委员会' });
 }
 
 export function accountabilityExecute(id: string): void {
@@ -1503,6 +1654,8 @@ export function accountabilityExecute(id: string): void {
   if (!a) throw new Error('AUD-REM-404 问责记录不存在');
   if (a.status !== 'APPROVED') throw new Error('AUD-REM-409 仅已审批记录可执行');
   a.status = 'EXECUTED';
+  a.logs ||= [];
+  a.logs.push({ date: now(), action: '问责决定执行完毕', operator: '人力资源部' });
 }
 
 export function accountabilityAppeal(id: string): void {
@@ -1510,6 +1663,8 @@ export function accountabilityAppeal(id: string): void {
   if (!a) throw new Error('AUD-REM-404 问责记录不存在');
   if (a.status === 'CLOSED') throw new Error('AUD-REM-409 已结案记录不可申诉');
   a.status = 'APPEALED';
+  a.logs ||= [];
+  a.logs.push({ date: now(), action: '被问责人提出申诉，申诉复核中', operator: a.person });
 }
 
 // ---------------- 问题线索 ----------------
@@ -1594,6 +1749,10 @@ export function clueTransfer(id: string, opinion: string): void {
   if (!c) throw new Error('AUD-REM-404 问题线索不存在');
   if (c.status !== 'ACCEPTED' && c.status !== 'VERIFYING') throw new Error('AUD-REM-409 已受理 / 初核中线索可转办');
   if (!opinion.trim()) throw new Error('AUD-REM-400 转办意见不能为空');
+  // R-REM-007：线索移送双人经办——未受理、未明确承办人 / 承办部门的线索不得移送
+  if (!c.handler.trim() || !c.handlerDept.trim() || c.handlerDept.trim() === '-') {
+    throw new Error('R-REM-007 线索移送须双人经办：请先受理并明确承办人与承办部门');
+  }
   c.status = 'TRANSFERRED';
   c.opinion = opinion.trim();
   c.timeline.push({ date: now(), action: `线索转办：${opinion.trim()}`, operator: c.handler || '审计部' });

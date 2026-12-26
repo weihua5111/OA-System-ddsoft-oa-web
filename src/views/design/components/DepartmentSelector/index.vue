@@ -87,9 +87,13 @@ function filterTreeData(data: DeptItem[], keyword: string): DeptItem[] {
 async function loadTreeData() {
   try {
     loading.value = true;
-    const res = await setSystemApi.treeData({ isAll: true });
+    // request 运行时为 flat 信封，历史代码按 {code,data} 业务响应读取；边界补本地结构断言，保持运行时取值
+    const res = (await setSystemApi.treeData({ isAll: true })) as unknown as {
+      code?: number | string | null;
+      data?: unknown[];
+    };
     if (res.code === 0 || res.code === '0' || res.code === 200 || res.code === '200' || res.code == null) {
-      const transformed = transformTreeData(res.data || []);
+      const transformed = transformTreeData((res.data || []) as any[]);
       treeData.value = transformed;
       allTreeData.value = transformed;
       nextTick(() => {
@@ -306,7 +310,7 @@ defineExpose({ show });
               :expand-on-click-node="false"
               :show-checkbox="multiple"
               :check-strictly="true"
-              :current-node-key="currentNodeKey"
+              :current-node-key="currentNodeKey ?? undefined"
               @node-click="handleNodeClick"
               @check="handleCheck"
             >

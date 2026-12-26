@@ -585,7 +585,9 @@ const getProcessFormFieldList = async (formId: string, index: number) => {
   };
 
   try {
-    const { data } = await getFormFields(param);
+    const { data: rawData } = await getFormFields(param);
+    // 接口泛型未声明字段数组结构，运行时为字段对象数组，边界处局部断言
+    const data = rawData as any[];
     if (data && data.length > 0) {
       for (const i in data) {
         data[i].key = data[i].fieldId;

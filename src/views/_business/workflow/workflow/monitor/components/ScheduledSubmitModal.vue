@@ -11,6 +11,7 @@
  */
 import { computed, h, reactive, ref } from 'vue';
 import { watch } from 'vue';
+import type { VNode } from 'vue';
 import {
   NButton,
   NCard,
@@ -212,7 +213,7 @@ const columns = computed<DataTableColumns<ScheduledTask>>(() => [
     width: 180,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       if (row.status === 'pending') {
         buttons.push(

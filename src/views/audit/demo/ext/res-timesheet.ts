@@ -49,9 +49,21 @@ export interface TimesheetRecord {
 
 export const resTimesheetState = reactive({
   projects: [] as TimesheetProject[],
+  /** @deprecated 保留兼容；当前周草稿以 weekDrafts[0] 为准 */
   weekEntries: [] as WeekEntry[],
+  /** 按周偏移（0=本周，-1=上周，1=下周）隔离的填报草稿 */
+  weekDrafts: {} as Record<number, WeekEntry[]>,
   records: [] as TimesheetRecord[]
 });
+
+/** 取指定周偏移的草稿数组；本周首次访问时播种演示数据，其他周从空表开始 */
+function draftOf(offset: number): WeekEntry[] {
+  const key = Number(offset) || 0;
+  if (!resTimesheetState.weekDrafts[key]) {
+    resTimesheetState.weekDrafts[key] = key === 0 ? seedWeekEntries() : [];
+  }
+  return resTimesheetState.weekDrafts[key];
+}
 
 function now(): string {
   return dayjs().format('YYYY-MM-DD HH:mm:ss');
@@ -232,6 +244,7 @@ function weekLabelFromDate(d: dayjs.Dayjs): string {
 export function resetResTimesheetDemo(): void {
   resTimesheetState.projects = seedProjects();
   resTimesheetState.weekEntries = seedWeekEntries();
+  resTimesheetState.weekDrafts = { 0: seedWeekEntries() };
   resTimesheetState.records = seedRecords();
 }
 
@@ -254,50 +267,63 @@ export function projects(): TimesheetProject[] {
   return [...resTimesheetState.projects];
 }
 
-export function currentWeekEntries(): WeekEntry[] {
-  return JSON.parse(JSON.stringify(resTimesheetState.weekEntries)) as WeekEntry[];
+export function currentWeekEntries(offset = 0): WeekEntry[] {
+  return JSON.parse(JSON.stringify(draftOf(offset))) as WeekEntry[];
 }
 
 export function weekTotal(entry: WeekEntry): number {
   return entry.hours.reduce((a, b) => a + (Number(b) || 0), 0);
 }
 
-export function weekGrandTotal(): number {
-  return resTimesheetState.weekEntries.reduce((a, e) => a + weekTotal(e), 0);
+export function weekGrandTotal(offset = 0): number {
+  return draftOf(offset).reduce((a, e) => a + weekTotal(e), 0);
 }
 
-export function upsertWeekEntry(cmd: { projectId: string; task: string; hours: number[] }): void {
+export function upsertWeekEntry(cmd: { projectId: string; task: string; hours: number[] }, offset = 0): void {
   const p = resTimesheetState.projects.find(x => x.id === cmd.projectId);
   if (!p) throw new Error('AUD-TS-404 项目不存在');
   const hours = cmd.hours.map(h => Math.min(12, Math.max(0, Number(h) || 0)));
-  const idx = resTimesheetState.weekEntries.findIndex(e => e.projectId === cmd.projectId);
+  const draft = draftOf(offset);
+  const idx = draft.findIndex(e => e.projectId === cmd.projectId);
   if (idx >= 0) {
-    resTimesheetState.weekEntries[idx].task = cmd.task || p.task;
-    resTimesheetState.weekEntries[idx].hours = hours;
+    draft[idx].task = cmd.task || p.task;
+    draft[idx].hours = hours;
   } else {
-    resTimesheetState.weekEntries.push({ projectId: p.id, projectName: p.name, task: cmd.task || p.task, hours });
+    draft.push({ projectId: p.id, projectName: p.name, task: cmd.task || p.task, hours });
   }
 }
 
-export function removeWeekEntry(projectId: string): void {
-  resTimesheetState.weekEntries = resTimesheetState.weekEntries.filter(e => e.projectId !== projectId);
+export function removeWeekEntry(projectId: string, offset = 0): void {
+  const draft = draftOf(offset);
+  const idx = draft.findIndex(e => e.projectId === projectId);
+  if (idx >= 0) draft.splice(idx, 1);
 }
 
-export function fillWeekEntry(projectId: string, daily: number, includeWeekend: boolean): void {
-  const entry = resTimesheetState.weekEntries.find(e => e.projectId === projectId);
+export interface FillWeekEntryCmd {
+  projectId: string;
+  daily: number;
+  includeWeekend: boolean;
+  offset?: number;
+}
+
+export function fillWeekEntry(cmd: FillWeekEntryCmd): void {
+  const { projectId, daily, includeWeekend, offset = 0 } = cmd;
+  const entry = draftOf(offset).find(e => e.projectId === projectId);
   if (!entry) throw new Error('AUD-TS-404 填报记录不存在');
   const v = Math.min(12, Math.max(0, Number(daily) || 0));
   entry.hours = entry.hours.map((_, i) => (i >= 5 && !includeWeekend ? 0 : v));
 }
 
 export function submitWeek(weekOffset: number): TimesheetRecord {
-  if (!resTimesheetState.weekEntries.length) throw new Error('AUD-TS-400 本周尚无填报工时');
-  const grand = weekGrandTotal();
-  if (grand <= 0) throw new Error('AUD-TS-400 本周合计工时为 0，不能提交');
+  const offset = Number(weekOffset) || 0;
+  const draft = draftOf(offset);
+  if (!draft.length) throw new Error('AUD-TS-400 该周尚无填报工时');
+  const grand = weekGrandTotal(offset);
+  if (grand <= 0) throw new Error('AUD-TS-400 该周合计工时为 0，不能提交');
   if (grand > 60) throw new Error(`AUD-TS-422 周合计 ${grand} 小时，超过 60 小时上限，请核对`);
-  const start = weekStart(weekOffset);
+  const start = weekStart(offset);
   const label = `${start.format('YYYY-MM-DD')} ~ ${start.add(6, 'day').format('YYYY-MM-DD')}`;
-  const first = resTimesheetState.weekEntries[0];
+  const first = draft[0];
   const record: TimesheetRecord = {
     id: uid('TS-2026'),
     code: `TS-2026-${String(resTimesheetState.records.length + 1).padStart(3, '0')}`,
@@ -314,7 +340,8 @@ export function submitWeek(weekOffset: number): TimesheetRecord {
     appliedAt: now()
   };
   resTimesheetState.records.unshift(record);
-  resTimesheetState.weekEntries = [];
+  resTimesheetState.weekDrafts[offset] = [];
+  if (offset === 0) resTimesheetState.weekEntries = [];
   return record;
 }
 

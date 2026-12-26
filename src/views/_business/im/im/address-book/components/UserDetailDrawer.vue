@@ -105,7 +105,7 @@ function handleQrCode() {
           />
           <div class="user-name">{{ props.userInfo.name }}</div>
           <div class="user-position">
-            {{ positionMap[props.userInfo.position as string] || props.userInfo.positionName || '-' }}
+            {{ positionMap[props.userInfo.position?.id ?? ''] || props.userInfo.positionName || '-' }}
           </div>
 
           <!-- 快捷操作按钮 -->
@@ -170,7 +170,7 @@ function handleQrCode() {
           <div class="detail-item">
             <div class="detail-label">岗位</div>
             <div class="detail-value">
-              {{ positionMap[props.userInfo.position as string] || props.userInfo.positionName || '-' }}
+              {{ positionMap[props.userInfo.position?.id ?? ''] || props.userInfo.positionName || '-' }}
             </div>
           </div>
           <div class="detail-item">

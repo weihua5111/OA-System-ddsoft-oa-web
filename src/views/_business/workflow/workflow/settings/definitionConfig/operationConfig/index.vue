@@ -19,7 +19,8 @@ import { computed, ref, watch } from 'vue';
 import { NIcon } from 'naive-ui';
 import { AddOutline, PlayCircleOutline, RemoveOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { operators, stepAppendEvents } from '../common/dict';
+// stepAppendEvents 仅存在于 common/dict.js 且本文件未使用；dict.ts（类型解析优先）未导出它，故不导入
+import { operators } from '../common/dict';
 import { deepCloneOr } from '../common/deepClone';
 import StartProcessSet from '../components/StartProcessSet.vue';
 
@@ -286,7 +287,7 @@ function userSelectorFun(data: any[]) {
         <template v-for="(item, index) in safeLocalConfig.assignButton" :key="index">
           <div style="margin-left: 20px; margin-top: 10px">
             <!-- 待办详情显示 - 【对齐旧tr: a-checkbox :checked="item.detailShow" @change="setShowDetail(index)"】 -->
-            <NCheckbox style="margin-top: 5px" :checked="item.detailShow" @update:checked="setShowDetail(index)">
+            <NCheckbox style="margin-top: 5px" :checked="item.detailShow" @update:checked="setShowDetail(Number(index))">
               待办详情显示
             </NCheckbox>
 
@@ -302,7 +303,7 @@ function userSelectorFun(data: any[]) {
               placeholder="选择启动业务"
               style="width: 500px; margin-left: 5px"
               readonly
-              @click="changeStepAppendFunFlowModel('assignButton', index)"
+              @click="changeStepAppendFunFlowModel('assignButton', Number(index))"
             >
               <template #prefix>
                 <NIcon :component="PlayCircleOutline" aria-hidden="true" />
@@ -311,7 +312,7 @@ function userSelectorFun(data: any[]) {
                 <NIcon
                   :component="AddOutline"
                   aria-hidden="true"
-                  @click.stop="changeStepAppendFunFlowModel('assignButton', index)"
+                  @click.stop="changeStepAppendFunFlowModel('assignButton', Number(index))"
                 />
               </template>
             </NInput>
@@ -355,7 +356,7 @@ function userSelectorFun(data: any[]) {
               aria-hidden="true"
               :component="RemoveOutline"
               style="margin-left: 5px; color: red; cursor: pointer"
-              @click="deleteAssignButton(index)"
+              @click="deleteAssignButton(Number(index))"
             />
 
             <br />

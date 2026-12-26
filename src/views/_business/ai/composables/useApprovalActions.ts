@@ -48,13 +48,16 @@ export function useApprovalActions() {
       const useAdmin = hasAuth(AI_PERMS.approvalApprove.code);
       const updated = useAdmin ? await approveApproval(approval.id) : await myApprove(approval.id);
       applyReceipt(approval, updated);
-      if (approval.status === 'SUCCESS') {
+      // applyReceipt 会把后端最新状态回写到 card，但 TS 不会因函数调用失效此前的字面量收窄，
+      // 这里直接以接口返回的最新状态为准（缺失时回退卡片当前状态），运行时取值与回写后一致。
+      const latestStatus = updated?.status ?? approval.status;
+      if (latestStatus === 'SUCCESS') {
         return `审批通过并已执行「${approval.toolName || approval.toolCode}」${approval.resultText ? `：${approval.resultText}` : ''}`;
       }
-      if (approval.status === 'FAILED') {
+      if (latestStatus === 'FAILED') {
         return `审批通过但执行失败「${approval.toolName || approval.toolCode}」：${approval.errorMessage || '未知原因'}`;
       }
-      return `审批结果：${approval.status}`;
+      return `审批结果：${latestStatus}`;
     } finally {
       busyId.value = '';
     }

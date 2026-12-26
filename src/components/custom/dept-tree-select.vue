@@ -13,10 +13,10 @@ interface Props {
 }
 
 const value = defineModel<CommonType.IdType | null>('value', { required: false });
-const options = defineModel<Api.Common.CommonTreeRecord>('options', { required: false, default: [] });
-const expandedKeys = defineModel<CommonType.IdType[]>('expandedKeys', { required: false, default: [] });
+const options = defineModel<Api.Common.CommonTreeRecord>('options', { required: false, default: () => [] });
+const expandedKeys = defineModel<CommonType.IdType[]>('expandedKeys', { required: false, default: () => [] });
 
-const attrs: TreeSelectProps = useAttrs();
+const attrs = useAttrs() as TreeSelectProps;
 const { loading, startLoading, endLoading } = useLoading();
 
 async function getDeptList() {

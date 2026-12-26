@@ -132,14 +132,20 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetOaPlanning();
     if (!error && data) {
-      if (data.oaplanning?.length) {
-        oaPlanning.oaplanning = data.oaplanning;
+      // 服务层泛型声明为 OaPlanning[]，但后端实际返回 {oaplanning,fileplanning,userplanning} 聚合对象，按真实形状断言
+      const planning = data as unknown as {
+        oaplanning?: any[];
+        fileplanning?: any[];
+        userplanning?: any[];
+      };
+      if (planning.oaplanning?.length) {
+        oaPlanning.oaplanning = planning.oaplanning;
       }
-      if (data.fileplanning?.length) {
-        oaPlanning.fileplanning = data.fileplanning;
+      if (planning.fileplanning?.length) {
+        oaPlanning.fileplanning = planning.fileplanning;
       }
-      if (data.userplanning?.length) {
-        oaPlanning.userplanning = data.userplanning;
+      if (planning.userplanning?.length) {
+        oaPlanning.userplanning = planning.userplanning;
       }
     }
   } finally {

@@ -3,13 +3,13 @@
 // 对象 × 年度（2026/2027/2028）覆盖状态热力格矩阵 + 图例；三年覆盖率 / 必审覆盖卡片；
 // 单元格点击循环切换状态（未排期 → 已排期 → 已覆盖 → 超期未审）。
 import { computed, defineOptions, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OBJ_CATEGORY_MAP } from '../demo/ext/planning-ext';
-import type { RollingCell, RollingSummary } from '../demo/ext/planning-ext';
+import type { ObjCategory, RollingCell, RollingSummary } from '../demo/ext/planning-ext';
 
 defineOptions({ name: 'AuditPlanRolling' });
 
@@ -43,7 +43,15 @@ async function load(): Promise<void> {
   err.value = '';
   try {
     const [r, s] = await Promise.all([planningApi.rolling.rows(), planningApi.rolling.summary()]);
-    rows.value = r;
+    // 类型适配：后台态声明 category 为 string，视图层按 ObjCategory 收口；cells 缺失时兜底为空表，运行时数据不变。
+    rows.value = r.map(item => ({
+      objectId: item.objectId,
+      objectName: item.objectName,
+      category: item.category as ObjCategory,
+      required: item.required,
+      riskScore: item.riskScore,
+      cells: item.cells || {}
+    }));
     summary.value = s;
   } catch (e) {
     err.value = errText(e);
@@ -55,13 +63,51 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-async function toggle(objectId: string, year: string): Promise<void> {
+// 演示态会话级流转留痕（后端 rolling 仅切换状态，无轨迹字段）
+interface RollingTrail {
+  time: string;
+  objectName: string;
+  year: string;
+  from: string;
+  to: string;
+  actor: string;
+}
+const trail = ref<RollingTrail[]>([]);
+const trailShow = ref(false);
+const busyKeys = ref<Set<string>>(new Set());
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function nextCell(cell: RollingCell): RollingCell {
+  const cycle: RollingCell[] = ['NONE', 'PLANNED', 'COVERED', 'OVERDUE'];
+  return cycle[(cycle.indexOf(cell) + 1) % cycle.length];
+}
+
+async function toggle(row: RollingRow, year: string, from: RollingCell): Promise<void> {
+  const key = `${row.objectId}-${year}`;
+  if (busyKeys.value.has(key)) return;
+  busyKeys.value.add(key);
   try {
-    await planningApi.rolling.toggle(objectId, year);
-    toastOk('状态已切换');
+    await planningApi.rolling.toggle(row.objectId, year);
+    const to = nextCell(from);
+    trail.value.unshift({
+      time: nowText(),
+      objectName: row.objectName,
+      year,
+      from: CELL_MAP[from].label,
+      to: CELL_MAP[to].label,
+      actor: '当前审计人员'
+    });
+    toastOk(`「${row.objectName}」${year} 年状态已更新为${CELL_MAP[to].label}，并记录流转轨迹`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyKeys.value.delete(key);
   }
 }
 
@@ -95,15 +141,25 @@ const columns = [
     render: (r: RollingRow) => {
       const cell = r.cells[y] || 'NONE';
       const meta = CELL_MAP[cell];
-      return h(
+      const next = CELL_MAP[nextCell(cell)];
+      const key = `${r.objectId}-${y}`;
+      const btn = h(
         'button',
         {
           type: 'button',
           class: ['cell', meta.cls],
-          title: `点击切换：${meta.label}`,
-          onClick: () => toggle(r.objectId, y)
+          title: `点击切换：${meta.label} → ${next.label}`,
+          disabled: busyKeys.value.has(key)
         },
-        () => meta.label
+        () => (busyKeys.value.has(key) ? '更新中…' : meta.label)
+      );
+      return h(
+        NPopconfirm,
+        { onPositiveClick: () => toggle(r, y, cell) },
+        {
+          trigger: () => btn,
+          default: () => `确认将「${r.objectName}」${y} 年状态由「${meta.label}」切换为「${next.label}」？`
+        }
       );
     }
   }))
@@ -116,10 +172,14 @@ const columns = [
     desc="审计对象在 2026–2028 三年的排期与覆盖安排；点击单元格切换状态，支撑年度计划接续编排"
   >
     <template #actions>
+      <NButton size="small" @click="trailShow = true">流转记录（{{ trail.length }}）</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <section class="kpi-row">
@@ -169,6 +229,26 @@ const columns = [
         </NDataTable>
       </PanelCard>
     </NSpin>
+
+    <NDrawer v-model:show="trailShow" :width="460">
+      <NDrawerContent title="滚动计划流转记录" closable>
+        <NEmpty v-if="!trail.length" description="本次会话暂无状态切换记录" size="small" />
+        <ul v-else class="trail-list">
+          <li v-for="(t, i) in trail" :key="i">
+            <div class="trail-head">
+              <span class="mono">{{ t.time }}</span>
+              <span>{{ t.objectName }} · {{ t.year }}</span>
+            </div>
+            <div class="trail-body">
+              <NTag size="tiny" :bordered="false">{{ t.from }}</NTag>
+              <span class="arrow">→</span>
+              <NTag size="tiny" type="info" :bordered="false">{{ t.to }}</NTag>
+              <span class="sub-text">{{ t.actor }}</span>
+            </div>
+          </li>
+        </ul>
+      </NDrawerContent>
+    </NDrawer>
   </AuditPage>
 </template>
 
@@ -292,10 +372,46 @@ const columns = [
   border-color: var(--pv-primary);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trail-list li {
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  padding: 8px 10px;
+}
+.trail-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.trail-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.arrow {
+  color: var(--pv-muted);
 }
 </style>

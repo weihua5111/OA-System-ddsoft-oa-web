@@ -3,7 +3,6 @@ import { ref, watch } from 'vue';
 import { NIcon, useMessage } from 'naive-ui';
 import { AddOutline, PlayCircleOutline, RemoveOutline } from '@vicons/ionicons5';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { operators, stepAppendEvents } from '../../definitionConfig/common/dict.js';
 import StartProcessSet from '../../definitionConfig/components/StartProcessSet.vue';
 
 const props = defineProps<{
@@ -166,7 +165,7 @@ function userSelectorFun(data: any[]) {
   if (searchUserType.value.includes('assignButton-assignUser')) {
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
-      const idx = searchUserTypeArr[1];
+      const idx = Number(searchUserTypeArr[1]);
       props.operationSet.assignButton[idx].value = userName;
       props.operationSet.assignButton[idx].userList = userArr;
     }

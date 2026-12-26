@@ -155,7 +155,8 @@ function handleEdit(opinion: QuickOpinion) {
   editingOpinion.value = { ...opinion };
   opinionForm.value = {
     content: opinion.content,
-    type: opinion.type,
+    // QuickOpinion.type 含 cc/sign 等历史值，编辑表单仅支持 reject/custom/pass；运行时原值保留，边界断言
+    type: opinion.type as 'reject' | 'custom' | 'pass',
     sort: opinion.sort || 0
   };
   editModalVisible.value = true;

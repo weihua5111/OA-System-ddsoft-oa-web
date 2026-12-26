@@ -22,6 +22,21 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { request } from '@/service/request';
+
+/** 活动列表项（/fe/vote/activity 演示契约） */
+interface ActivityItem {
+  infoId: number | string;
+  articleTitle?: string;
+  activityStartDate?: string;
+  activityEndDate?: string;
+  status?: number;
+  applyList?: string[];
+}
+
+const message = useMessage();
+const loading = ref(false);
+const tableData = ref<ActivityItem[]>([]);
 
 const pagination = reactive({
   page: 1,
@@ -29,7 +44,7 @@ const pagination = reactive({
   pageSizes: [10, 20, 30, 50],
   showSizePicker: true,
   showQuickJumper: true,
-  prefix: ({ itemCount }: { itemCount: number }) => `共 ${itemCount} 条`
+  prefix: ({ itemCount }: { itemCount?: number }) => h('span', null, `共 ${itemCount ?? 0} 条`)
 });
 
 const searchForm = reactive({
@@ -47,7 +62,7 @@ const showDetailModal = ref(false);
 const currentDetail = ref<ActivityItem | null>(null);
 
 // 表格列定义
-const columns: DataTableColumns<ActivityItem>[] = [
+const columns: DataTableColumns<ActivityItem> = [
   {
     title: '活动名称',
     key: 'articleTitle',
@@ -131,16 +146,18 @@ const columns: DataTableColumns<ActivityItem>[] = [
 async function loadData() {
   loading.value = true;
   try {
-    const res = await request.post<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>(
-      '/fe/vote/activity/list',
-      {
+    const { data, error } = await request<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>({
+      url: '/fe/vote/activity/list',
+      method: 'post',
+      data: {
         keyword: searchForm.keyword || undefined,
         status: searchForm.status ?? undefined,
         pageNo: pagination.page,
         pageSize: pagination.pageSize
       }
-    );
-    tableData.value = res.rows || res.list || [];
+    });
+    if (error) throw error;
+    tableData.value = data?.rows ?? data?.list ?? [];
   } catch {
     message.error('加载数据失败');
   } finally {
@@ -180,9 +197,10 @@ function handleDetail(row: ActivityItem) {
 }
 
 // 结束
-async function handleEnd(id: number) {
+async function handleEnd(id: number | string) {
   try {
-    await request.post('/fe/vote/activity/over', { infoId: id });
+    const { error } = await request({ url: '/fe/vote/activity/over', method: 'post', data: { infoId: id } });
+    if (error) throw error;
     message.success('结束成功');
     loadData();
   } catch {
@@ -191,9 +209,10 @@ async function handleEnd(id: number) {
 }
 
 // 删除
-async function handleDelete(id: number) {
+async function handleDelete(id: number | string) {
   try {
-    await request.post('/fe/vote/activity/delete', { infoId: id });
+    const { error } = await request({ url: '/fe/vote/activity/delete', method: 'post', data: { infoId: id } });
+    if (error) throw error;
     message.success('删除成功');
     loadData();
   } catch {

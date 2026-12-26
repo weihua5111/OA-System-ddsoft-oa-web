@@ -6,14 +6,35 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { CommunityVoteStatistics } from '@/service/api/community/types';
+import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
 
+// 20261226 p04：service 层未导出 fetchVoteStatistics（见分区汇报），按
+// /community/vote/{id}/statistics 约定在视图内补类型化适配。
+async function fetchVoteStatistics(id: string | number): Promise<CommunityVoteStatistics> {
+  const { data, error } = await request<CommunityVoteStatistics>({
+    url: `/community/vote/${id}/statistics`,
+    method: 'get'
+  });
+  if (error || !data) throw error ?? new Error('投票统计加载失败');
+  return data;
+}
+
+// 进度条按选项顺序取色（模板引用了该方法但脚本缺失，属真实渲染缺陷，补齐确定性调色板）
+const PROGRESS_COLORS = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2'];
+function getProgressColor(index: number) {
+  return PROGRESS_COLORS[index % PROGRESS_COLORS.length];
+}
+
 defineOptions({ name: 'CommunityVoteData' });
+
+// 20261226 p04：同时支持路由页（route.params.id）与 VoteList 弹窗嵌入（voteId prop）
+const props = defineProps<{ voteId?: string | number }>();
 
 const route = useRoute();
 const router = useRouter();
 
-const voteId = computed(() => route.params.id as string);
+const voteId = computed(() => props.voteId ?? (route.params.id as string));
 const loading = ref(false);
 const data = ref<CommunityVoteStatistics | null>(null);
 

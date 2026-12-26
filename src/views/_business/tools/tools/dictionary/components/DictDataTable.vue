@@ -1,5 +1,6 @@
 <script setup lang="tsx">
-import { NButton, NDivider, NImage, NSpace, NTag } from 'naive-ui';
+import type { VNode } from 'vue';
+import { type DataTableColumns, NDivider, NImage, NSpace } from 'naive-ui';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
@@ -40,7 +41,7 @@ const checkedRowKeys = defineModel<number[]>('checkedRowKeys', {
   default: () => []
 });
 
-const columns = [
+const columns: DataTableColumns<DictionaryItem> = [
   {
     type: 'selection',
     align: 'center',
@@ -52,7 +53,7 @@ const columns = [
     title: $t('common.index'),
     align: 'center',
     width: 64,
-    render: (_: any, index: number) => {
+    render: (_row, index) => {
       const { page, pageSize } = props.pagination || { page: 1, pageSize: 10 };
       return (page - 1) * pageSize + index + 1;
     }
@@ -117,7 +118,7 @@ const columns = [
     width: 160,
     fixed: 'right' as const,
     render: (row: DictionaryItem) => {
-      const buttons: JSX.Element[] = [];
+      const buttons: VNode[] = [];
 
       if (hasAuth(DICTIONARY_PERMS.edit.code)) {
         buttons.push(

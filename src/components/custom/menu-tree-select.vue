@@ -18,10 +18,18 @@ interface Props {
   [key: string]: any;
 }
 
-const value = defineModel<CommonType.IdType | null>('value', { required: false });
-const options = defineModel<Api.System.MenuList>('options', { required: false, default: [] });
+/** 菜单树选择器节点（后端 /system/menu/list 载荷经 handleTree 组装后的树结构） */
+type MenuTreeNode = {
+  menuId: CommonType.IdType;
+  menuName: string;
+  icon?: string;
+  children?: MenuTreeNode[];
+};
 
-const attrs: TreeSelectProps = useAttrs();
+const value = defineModel<CommonType.IdType | null>('value', { required: false });
+const options = defineModel<MenuTreeNode[]>('options', { required: false, default: () => [] });
+
+const attrs = useAttrs() as TreeSelectProps;
 const { loading, startLoading, endLoading } = useLoading();
 
 async function getMenuList() {
@@ -36,7 +44,7 @@ async function getMenuList() {
       icon: 'material-symbols:home-outline-rounded',
       children: tree
     }
-  ] as Api.System.MenuList;
+  ] as MenuTreeNode[];
   endLoading();
 }
 

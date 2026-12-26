@@ -352,14 +352,15 @@ async function getFormFieldData(formIdParam: string | undefined, formVersionPara
 async function getTargetExcelName() {
   const fileNameVal = fileName.value;
   if (!fileNameVal) return;
-  const fileId = extractExcelId(fileNameVal);
-  if (!fileId) return;
+  // 注意：此处不能与外层 fileId ref 同名（历史代码遮蔽后执行 fileId.value 会抛 TypeError）
+  const excelId = extractExcelId(fileNameVal);
+  if (!excelId) return;
   try {
-    const rst: any = await getExcelNameAndSheetList(fileId);
+    const rst: any = await getExcelNameAndSheetList(excelId);
     if (rst && (rst.success || rst.code === '0' || rst.code === 0)) {
       const data = rst.data || {};
-      fileId.value = fileId;
-      fileName.value = `${data.name || ''}.${fileId}`;
+      fileId.value = excelId;
+      fileName.value = `${data.name || ''}.${excelId}`;
       const sheetListArr = data.sheetList;
       if (Array.isArray(sheetListArr) && sheetListArr.length > 0) {
         // 补 value：NSelect 取值字段是 valueField（默认 'value'），只写 key 会让所有选项
@@ -694,7 +695,7 @@ defineExpose({
                   aria-hidden="true"
                 />
               </template>
-              <template #content>
+              <template #default>
                 <div style="max-width: 400px">
                   <p>数据文件：指从哪个Excel文件获取数据，填写文件ID。</p>
                   <p style="margin-left: 20px">如果需要显示文件名称，输入文件ID后，还需要输入"!"号，如：F000030!；</p>
@@ -755,7 +756,7 @@ defineExpose({
                   aria-hidden="true"
                 />
               </template>
-              <template #content>
+              <template #default>
                 <div style="max-width: 500px">
                   <p>筛选值来源：</p>
                   <p style="margin-left: 20px">
@@ -904,7 +905,7 @@ defineExpose({
                   aria-hidden="true"
                 />
               </template>
-              <template #content>
+              <template #default>
                 <div style="max-width: 400px">
                   <p>传值组件：</p>
                   <p style="margin-left: 20px">指当前步骤的表单字段（组件），传递的值两种类型：组件值和组件名称</p>

@@ -2,6 +2,7 @@
  * 应用 API
  * @description 快捷应用、应用中心相关接口
  */
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 import { getCachedDict } from '@/utils/dict-cache';
 
@@ -91,7 +92,7 @@ export interface QuickDetailResponse {
  * 获取用户快捷应用列表
  * @param params - 请求参数 { type: 1 } type=1为快捷应用
  */
-export function getUserApp(params: { type: number }): Promise<{ code: number; data: AppItem[]; message: string }> {
+export function getUserApp(params: { type: number }): Promise<FlatResponseData<unknown, AppItem[]>> {
   return request<AppItem[]>({
     url: '/application/userApp',
     method: 'get',
@@ -105,7 +106,7 @@ export function getUserApp(params: { type: number }): Promise<{ code: number; da
  */
 export function getQuicklyDetail(params: {
   id: string | number;
-}): Promise<{ code: number; data: QuickDetailResponse; message: string }> {
+}): Promise<FlatResponseData<unknown, QuickDetailResponse>> {
   return request<QuickDetailResponse>({
     url: '/application/quicklyDetail',
     method: 'get',
@@ -119,7 +120,7 @@ export function getQuicklyDetail(params: {
  */
 export function getAppFindOne(params: {
   id: string | number;
-}): Promise<{ code: number; data: AppItem; message: string }> {
+}): Promise<FlatResponseData<unknown, AppItem>> {
   return request<AppItem>({
     url: '/application/findOne',
     method: 'get',
@@ -130,7 +131,7 @@ export function getAppFindOne(params: {
 /**
  * 获取应用中心列表
  */
-export function getAppList(): Promise<{ code: number; data: AppItem[]; message: string }> {
+export function getAppList(): Promise<FlatResponseData<unknown, AppItem[]>> {
   return request<AppItem[]>({
     url: '/application/list',
     method: 'get'
@@ -141,7 +142,7 @@ export function getAppList(): Promise<{ code: number; data: AppItem[]; message: 
  * 搜索应用
  * @param params - 请求参数 { keyword }
  */
-export function searchApp(params: { keyword: string }): Promise<{ code: number; data: AppItem[]; message: string }> {
+export function searchApp(params: { keyword: string }): Promise<FlatResponseData<unknown, AppItem[]>> {
   return request<AppItem[]>({
     url: '/application/search',
     method: 'get',
@@ -162,7 +163,7 @@ export interface DictValueItem {
  */
 export function getSubclassListValue(params: {
   value: string;
-}): Promise<{ code: number; data: DictValueItem[]; message: string }> {
+}): Promise<FlatResponseData<unknown, DictValueItem[]>> {
   return getCachedDict('admin-dict-type', params.value, () =>
     request<DictValueItem[]>({
       url: '/admin/dict/data/type/',
@@ -201,7 +202,7 @@ export interface SystemBackendItem {
  */
 export function getAppTypeList(
   params: Record<string, unknown>
-): Promise<{ code: number; data: SystemBackendItem[]; message: string }> {
+): Promise<FlatResponseData<unknown, SystemBackendItem[]>> {
   return request<SystemBackendItem[]>({
     url: '/application/getAppTypeList',
     method: 'get',
@@ -219,7 +220,7 @@ export function saveAppType(data: {
   isShow?: number;
   head?: string;
   select?: string;
-}): Promise<{ code: number; message: string }> {
+}): Promise<FlatResponseData<unknown, { code: number; message: string }>> {
   return request<{ code: number; message: string }>({
     url: '/application/saveAppType',
     method: 'post',

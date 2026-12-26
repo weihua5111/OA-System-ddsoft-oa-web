@@ -48,7 +48,8 @@ interface ProcessStep {
 }
 
 interface ConditionItem {
-  fieldId: string;
+  /** 新增条件时初始为 undefined，选择字段后回填 */
+  fieldId?: string;
   operator: string;
   valType: string;
   val1: string;
@@ -275,6 +276,8 @@ function getProcessFormValueFields() {
  */
 async function changeStepId() {
   processFormFields.value = [];
+  // processStepId 可能为 undefined（未选步骤），此时与原 obj[undefined] 取不到值等价，直接返回
+  if (!processStepId.value) return;
   const stepObj = processStepJson.value[processStepId.value];
   if (stepObj) {
     formId.value = stepObj.formId;

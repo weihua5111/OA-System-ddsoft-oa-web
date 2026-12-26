@@ -502,7 +502,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     // 3. 直接使用传入的 userInfo，避免重复 API 请求（SSO 回调场景）
     if (userInfoFromSSO) {
       const mappedInfo: Api.Auth.UserInfo = {
-        user: userInfoFromSSO as Api.System.User & { roles: Api.System.Role[] },
+        // SSO 回传 roles 为 string[]，与本地 Role[] 结构不同，先经 unknown 断言保留原对象
+        user: userInfoFromSSO as unknown as Api.System.User & { roles: Api.System.Role[] },
         roles: userInfoFromSSO.roles || [],
         permissions: (userInfoFromSSO as unknown as { perms?: string[] }).perms || []
       };

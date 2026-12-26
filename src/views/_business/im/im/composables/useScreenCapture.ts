@@ -152,8 +152,8 @@ export function useScreenCapture() {
         backgroundColor: '#ffffff',
         logging: false,
         ignoreElements: element => {
-          // 忽略已隐藏的元素
-          return element.style.display === 'none';
+          // 忽略已隐藏的元素（html2canvas 回调形参为 Element，style 仅 HTMLElement 具备）
+          return (element as HTMLElement).style.display === 'none';
         }
       });
 

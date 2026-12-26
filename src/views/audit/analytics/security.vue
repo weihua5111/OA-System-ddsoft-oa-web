@@ -119,36 +119,100 @@ async function submitMask(): Promise<void> {
 
 // ---------------- 导出审批 ----------------
 
+const busyId = ref('');
+
 async function approve(item: ExportApproval): Promise<void> {
+  busyId.value = item.id;
   try {
     await analyticsCoreApi.security.approve(item.id);
-    toastOk('已批准导出');
+    toastOk(`导出申请 ${item.code} 已批准，审批结果已留痕`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyId.value = '';
   }
 }
 
 async function reject(item: ExportApproval): Promise<void> {
+  busyId.value = item.id;
   try {
     await analyticsCoreApi.security.reject(item.id);
-    toastOk('已驳回导出');
+    toastOk(`导出申请 ${item.code} 已驳回，审批结果已留痕`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyId.value = '';
   }
 }
 
 // ---------------- 异常处置 ----------------
 
 async function resolve(anm: Anomaly): Promise<void> {
+  busyId.value = anm.id;
   try {
     await analyticsCoreApi.security.resolveAnomaly(anm.id);
-    toastOk('异常已标记处置');
+    toastOk(`异常 ${anm.code} 已标记处置，处置状态已更新`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    busyId.value = '';
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function downloadCsv(filename: string, header: string[], rows: Array<Array<string | number>>): void {
+  if (!rows.length) {
+    toastError('当前没有可导出的数据');
+    return;
+  }
+  const lines = [header.map(csvCell).join(','), ...rows.map(r => r.map(csvCell).join(','))];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${rows.length} 条记录`);
+}
+
+/** 导出当前筛选条件下的导出审批单（最多 500 条） */
+async function exportApprovals(): Promise<void> {
+  try {
+    const page = await analyticsCoreApi.security.exportPage({
+      keyword: exportQuery.keyword.trim() || undefined,
+      status: exportQuery.status || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    downloadCsv(
+      `数据导出审批单-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['单号', '申请人', '数据集', '导出条数', '用途', '状态'],
+      page.rows.map(r => [r.code, r.applicant, r.dataset, r.rowCount, r.purpose, EXPORT_STATUS_MAP[r.status]])
+    );
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出全部访问日志 */
+function exportLogs(): void {
+  downloadCsv(
+    `数据访问日志-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['时间', '用户', '数据集', '操作', '结果', '来源 IP'],
+    logs.value.map(r => [r.time, r.user, r.dataset, r.operation, r.result, r.ip])
+  );
 }
 
 const anomalyRiskType: Record<string, 'error' | 'warning' | 'default'> = { 高: 'error', 中: 'warning', 低: 'default' };
@@ -212,8 +276,28 @@ const exportColumns = [
     render: (r: ExportApproval) =>
       r.status === 'PENDING'
         ? h('div', { class: 'ops' }, [
-            h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => approve(r) }, () => '通过'),
-            h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => reject(r) }, () => '驳回')
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => approve(r), positiveText: '确认批准', negativeText: '取消' },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    { text: true, type: 'success', size: 'tiny', loading: busyId.value === r.id },
+                    () => '通过'
+                  ),
+                default: () => `确认批准 ${r.applicant} 对「${r.dataset}」的导出申请（${r.rowCount} 条）？`
+              }
+            ),
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => reject(r), positiveText: '确认驳回', negativeText: '取消' },
+              {
+                trigger: () =>
+                  h(NButton, { text: true, type: 'error', size: 'tiny', loading: busyId.value === r.id }, () => '驳回'),
+                default: () => `确认驳回 ${r.applicant} 对「${r.dataset}」的导出申请？驳回后申请人可重新提交。`
+              }
+            )
           ])
         : h('span', { class: 'ops-done' }, '已处理')
   }
@@ -268,10 +352,15 @@ const anomalyColumns = [
       r.status === 'OPEN'
         ? h(
             NPopconfirm,
-            { onPositiveClick: () => resolve(r) },
+            { onPositiveClick: () => resolve(r), positiveText: '确认处置', negativeText: '取消' },
             {
-              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '标记处置'),
-              default: () => '确认将该异常标记为已处置？'
+              trigger: () =>
+                h(
+                  NButton,
+                  { text: true, type: 'primary', size: 'tiny', loading: busyId.value === r.id },
+                  () => '标记处置'
+                ),
+              default: () => `确认将异常 ${r.code} 标记为已处置？处置记录将保留在异常台账中。`
             }
           )
         : h('span', { class: 'ops-done' }, '已处置')
@@ -308,6 +397,14 @@ const anomalyColumns = [
           @update:value="searchExport"
         />
         <NButton size="small" type="primary" @click="searchExport">查询</NButton>
+        <NButton size="small" ghost type="primary" :loading="loading" @click="exportApprovals">
+          导出审批单 CSV
+        </NButton>
+      </div>
+      <div v-if="activeTab === 'log'" class="filters">
+        <NButton size="small" ghost type="primary" :disabled="!logs.length" @click="exportLogs">
+          导出访问日志 CSV
+        </NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>

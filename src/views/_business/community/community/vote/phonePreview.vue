@@ -3,12 +3,10 @@
  * 手机端投票预览组件
  * @author chenweihua
  */
-import { computed, onMounted, ref } from 'vue';
-import { watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import type { FlatResponseData } from '@sa/axios';
 import { fetchVoteDetail } from '@/service/api/community';
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
-
-// 监听 visible 变化
 import { getLocale } from '@/utils/format';
 
 const props = defineProps<{
@@ -24,6 +22,15 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'CommunityVotePhonePreview' });
+
+// vote service mock 分支返回裸数据，就绪分支返回 flat 响应，统一解包
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
 
 const loading = ref(false);
 const vote = ref<CommunityVote | null>(null);
@@ -61,7 +68,7 @@ async function loadData() {
   if (!props.visible) return;
   loading.value = true;
   try {
-    vote.value = await fetchVoteDetail(props.voteId);
+    vote.value = unwrapVoteDetail(await fetchVoteDetail(props.voteId));
   } finally {
     loading.value = false;
   }

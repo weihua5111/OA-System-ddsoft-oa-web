@@ -35,6 +35,7 @@ import {
   fetchGetSystemDesignList,
   fetchUpdateSystemDesign
 } from '@/service/api/system-design';
+import type { SystemDesignApi } from '@/service/api/system-design';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
@@ -90,6 +91,16 @@ interface MenuItemConfig {
   children?: MenuItemConfig[];
 }
 
+/** 搜索表单参数（表单清空时为 null，service 查询契约为可选 string/number） */
+interface SystemDesignSearchParams {
+  pageNum: number;
+  pageSize: number;
+  name: string | null;
+  code: string | null;
+  type: number | null;
+  status: number | null;
+}
+
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
 const message = useMessage();
@@ -107,7 +118,7 @@ const designTypeMap: Record<number, { label: string; type: 'default' | 'info' | 
 const activeDesignType = ref<number>(1);
 
 // 搜索参数
-const searchParams = ref<Api.SystemDesign.SearchParams>({
+const searchParams = ref<SystemDesignSearchParams>({
   pageNum: 1,
   pageSize: 10,
   name: null,
@@ -119,11 +130,21 @@ const searchParams = ref<Api.SystemDesign.SearchParams>({
 // 表格列和数据
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchGetSystemDesignList({ ...searchParams.value, type: activeDesignType.value }),
-    transform: response => defaultTransform(response),
+    api: () =>
+      fetchGetSystemDesignList({
+        ...searchParams.value,
+        type: activeDesignType.value
+      } as SystemDesignApi.SearchParams),
+    transform: response =>
+      defaultTransform(
+        response as unknown as FlatResponseData<
+          any,
+          Api.Common.PaginatingQueryRecord<SystemDesignApi.SystemDesign>
+        >
+      ),
     onPaginationParamsChange: params => {
-      searchParams.value.pageNum = params.page;
-      searchParams.value.pageSize = params.pageSize;
+      searchParams.value.pageNum = params.page ?? 1;
+      searchParams.value.pageSize = params.pageSize ?? 10;
     },
     columns: () => [
       {
@@ -189,7 +210,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             v-model:value={row.status}
             disabled={!hasAuth('system:systemDesign:edit')}
             info={row.code}
-            onSubmitted={(value: number, callback: (success: boolean) => void) =>
+            onSubmitted={(value: Api.Common.EnableStatus, callback: (success: boolean) => void) =>
               handleStatusChange(row, value, callback)
             }
           />
@@ -215,7 +236,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
                 type="primary"
                 icon="material-symbols:drive-file-rename-outline-outline"
                 tooltipContent="编辑"
-                onClick={() => handleEdit(row)}
+                onClick={() => handleEdit(row as unknown as SystemDesignApi.SystemDesign)}
               />
             );
           };
@@ -253,7 +274,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
                 icon="material-symbols:delete-outline"
                 tooltipContent="删除"
                 popconfirmContent="确定要删除吗？"
-                onPositiveClick={() => handleDelete(row.id)}
+                onPositiveClick={() => {
+                  if (row.id) handleDelete(row.id);
+                }}
               />
             );
           };
@@ -283,6 +306,15 @@ const previewData = shallowRef<FlowDesignItem | null>(null);
 const designDrawerVisible = ref(false);
 const currentDesignData = shallowRef<FlowDesignItem | null>(null);
 
+// 子组件各自声明了同名但结构略有差异的 FlowDesignItem/PreviewData，
+// 这里按子组件 props 契约做精确边界转换（运行时对象不变）。
+type DesignConfigData = InstanceType<typeof DesignConfig>['$props']['data'];
+const designConfigData = computed(
+  () => currentDesignData.value as unknown as DesignConfigData
+);
+type PreviewModalData = InstanceType<typeof PreviewModal>['$props']['data'];
+const previewModalData = computed(() => previewData.value as unknown as PreviewModalData);
+
 function handleDesign(row: FlowDesignItem) {
   currentDesignData.value = row;
   designDrawerVisible.value = true;
@@ -293,14 +325,20 @@ function handlePreview(row: FlowDesignItem) {
   previewModalVisible.value = true;
 }
 
-async function handleStatusChange(row: FlowDesignItem, value: number, callback: (success: boolean) => void) {
+async function handleStatusChange(
+  row: FlowDesignItem,
+  value: Api.Common.EnableStatus,
+  callback: (success: boolean) => void
+) {
   if (!row.id) {
     callback(false);
     return;
   }
-  const { error } = await fetchUpdateSystemDesign(row.id, { status: value });
+  // StatusSwitch 产出 '0' | '1'，后端 SystemDesign.status 为 number，提交时归一为数字
+  const status = Number(value);
+  const { error } = await fetchUpdateSystemDesign(row.id, { status });
   if (!error) {
-    row.status = value;
+    row.status = status;
     message.success('状态更新成功');
     callback(true);
   } else {
@@ -316,7 +354,7 @@ async function handleDelete(id: number) {
 }
 
 async function handleBatchDelete() {
-  const { error } = await fetchBatchDeleteSystemDesign(checkedRowKeys.value);
+  const { error } = await fetchBatchDeleteSystemDesign(checkedRowKeys.value.map(Number));
   if (error) return;
   message.success('批量删除成功');
   onBatchDeleted();
@@ -435,7 +473,7 @@ function refreshData() {
         :scroll-x="scrollX"
         :loading="loading"
         remote
-        :row-key="(row: FlowDesignItem) => row.id"
+        :row-key="(row: FlowDesignItem) => row.id ?? ''"
         :pagination="mobilePagination"
         class="h-full"
       />
@@ -444,12 +482,12 @@ function refreshData() {
     <!-- 设计配置抽屉 -->
     <NDrawer v-model:show="designDrawerVisible" :width="1000" :mask-closable="false" show-bar>
       <NDrawerContent title="设计配置" closable>
-        <DesignConfig v-if="currentDesignData" :data="currentDesignData" @refresh="refreshData" />
+        <DesignConfig v-if="currentDesignData" :data="designConfigData" @refresh="refreshData" />
       </NDrawerContent>
     </NDrawer>
 
     <!-- 预览弹窗 -->
-    <PreviewModal v-model:visible="previewModalVisible" :data="previewData" />
+    <PreviewModal v-model:visible="previewModalVisible" :data="previewModalData" />
   </div>
 </template>
 

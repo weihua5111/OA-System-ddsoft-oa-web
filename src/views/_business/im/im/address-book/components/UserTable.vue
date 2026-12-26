@@ -4,7 +4,7 @@
  * 企业级通讯录-用户列表组件
  * @author chenweihua
  */
-import { computed, ref, watch } from 'vue';
+import { computed, h } from 'vue';
 import { NAvatar, NButton, NDataTable, NImage, NImageGroup, NPagination, NPopconfirm } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import type { UserInfo } from '../types';
@@ -54,29 +54,15 @@ const columns: DataTableColumns<UserInfo> = [
     key: 'name',
     width: 180,
     render(row) {
-      return {
-        type: 'div',
-        props: { class: 'user-name-cell' },
-        children: [
-          {
-            type: NAvatar,
-            props: {
-              src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
-              size: 36,
-              round: true,
-              style: { flexShrink: 0 },
-              onError: () => {
-                // 头像加载失败使用默认头像
-              }
-            }
-          },
-          {
-            type: 'span',
-            props: { class: 'user-name-text' },
-            children: row.name || '-'
-          }
-        ]
-      };
+      return h('div', { class: 'user-name-cell' }, [
+        h(NAvatar, {
+          src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
+          size: 36,
+          round: true,
+          style: { flexShrink: 0 }
+        }),
+        h('span', { class: 'user-name-text' }, row.name || '-')
+      ]);
     }
   },
   {
@@ -112,7 +98,7 @@ const columns: DataTableColumns<UserInfo> = [
     key: 'position',
     width: 100,
     render(row) {
-      return props.positionMap[row.position as string] || row.positionName || '-';
+      return props.positionMap[row.position?.id ?? ''] || row.positionName || '-';
     }
   },
   {
@@ -122,43 +108,39 @@ const columns: DataTableColumns<UserInfo> = [
     fixed: 'right',
     align: 'center',
     render(row) {
-      return {
-        type: 'div',
-        props: { class: 'action-buttons' },
-        children: [
+      return h('div', { class: 'action-buttons' }, [
+        h(
+          NButton,
           {
-            type: NButton,
-            props: {
-              text: true,
-              type: 'primary',
-              size: 'small',
-              onClick: (e: Event) => {
-                e.stopPropagation();
-                emit('edit', row);
-              }
-            },
-            children: '编辑'
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: (e: MouseEvent) => {
+              e.stopPropagation();
+              emit('edit', row);
+            }
           },
+          { default: () => '编辑' }
+        ),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => emit('delete', row) },
           {
-            type: NPopconfirm,
-            props: {
-              onPositiveClick: () => emit('delete', row)
-            },
-            children: [
-              {
-                type: NButton,
-                props: {
+            trigger: () =>
+              h(
+                NButton,
+                {
                   text: true,
                   type: 'error',
                   size: 'small',
-                  onClick: (e: Event) => e.stopPropagation()
+                  onClick: (e: MouseEvent) => e.stopPropagation()
                 },
-                children: '删除'
-              }
-            ]
+                { default: () => '删除' }
+              ),
+            default: () => '确认删除该用户？'
           }
-        ]
-      };
+        )
+      ]);
     }
   }
 ];

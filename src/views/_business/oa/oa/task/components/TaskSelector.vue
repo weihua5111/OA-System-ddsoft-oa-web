@@ -26,7 +26,8 @@ import {
   useMessage
 } from 'naive-ui';
 import { CheckmarkCircleOutline, SearchOutline } from '@vicons/ionicons5';
-import { type Task, type TaskStatus, fetchTaskList } from '../api';
+import type { TaskStatus } from '@/service/api/oa';
+import { type Task, fetchTaskList } from '../api';
 
 const props = withDefaults(
   defineProps<{
@@ -61,14 +62,19 @@ const expandedKeys = ref<string[]>([]);
 async function loadTasks() {
   loading.value = true;
   try {
-    const res = await fetchTaskList({
+    const { data, error } = await fetchTaskList({
       projectId: props.projectId,
       keyword: keyword.value || undefined,
       status: activeTab.value === 'all' ? undefined : (activeTab.value as unknown as TaskStatus)
     });
 
+    if (error || !data) {
+      taskList.value = [];
+      return;
+    }
+
     // 过滤排除的任务
-    taskList.value = res.filter(task => !props.excludeIds.includes(task.id!));
+    taskList.value = data.list.filter(task => !props.excludeIds.includes(task.id || ''));
   } catch (error) {
     message.error('加载任务列表失败');
   } finally {

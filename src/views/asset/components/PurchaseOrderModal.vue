@@ -101,7 +101,8 @@ async function submit(): Promise<void> {
     orderNo: `PO-20261220-${String(db.purchaseOrders.length + 1).padStart(3, '0')}`,
     supplier: payload.supplier,
     contractNo: payload.contractNo ?? '',
-    orderDate: payload.orderDate,
+    // 本地演示库 orderDate 必填 string，表单态可能为 undefined；仅编译期断言，运行时原样保留
+    orderDate: payload.orderDate as string,
     expectedDate: payload.expectedDate ?? '',
     totalQty,
     receivedQty: 0,

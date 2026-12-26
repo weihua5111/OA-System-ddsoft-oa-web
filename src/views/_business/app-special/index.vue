@@ -37,7 +37,11 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
-const { baseURL } = getServiceBaseURL(import.meta.env);
+const { baseURL } = getServiceBaseURL(
+  // 运行时入参就是 import.meta.env（createServiceConfig 直接读 VITE_*）；
+  // 工具函数形参类型声明为 Env.ImportMeta（import.meta 整体），这里做精确断言对齐。
+  import.meta.env as unknown as Parameters<typeof getServiceBaseURL>[0]
+);
 const uploadAction = `${baseURL}/fe/FileUploadServer/uploadFile`;
 const document = { direName: 'flow' };
 
@@ -147,7 +151,7 @@ function handleSelectRecommendApp() {
 }
 
 // 专题应用选择
-function handleSelectClassifyApp(index: number) {
+function handleSelectClassifyApp(index: number | string) {
   // TODO: 打开应用选择器
   message.info('请在组件中使用AppSelector组件');
 }
@@ -158,9 +162,10 @@ function addClassification() {
 }
 
 // 删除分类
-function removeClassification(index: number) {
+function removeClassification(index: number | string) {
+  const idx = Number(index);
   if (formData.classificationName.length > 1) {
-    formData.classificationName.splice(index, 1);
+    formData.classificationName.splice(idx, 1);
   }
 }
 
@@ -170,26 +175,31 @@ function handleRecommendChange(selectedIds: string[]) {
 }
 
 // 封面图片变化
-function handleCoverChange(options: { fileList: UploadFileInfo[] }) {
-  const urls = options.fileList
-    .filter(f => f.status === 'done')
-    .map(f => f.response?.data?.relativeUrl || f.url)
-    .join(',');
-  formData.coverImage = urls;
+function handleCoverChange(fileList: UploadFileInfo[]) {
+  formData.coverImage = extractUploadUrls(fileList);
 }
 
 // 背景图片变化
-function handleImageChange(options: { fileList: UploadFileInfo[] }) {
-  const urls = options.fileList
-    .filter(f => f.status === 'done')
-    .map(f => f.response?.data?.relativeUrl || f.url)
-    .join(',');
-  formData.image = urls;
+function handleImageChange(fileList: UploadFileInfo[]) {
+  formData.image = extractUploadUrls(fileList);
 }
 
 // 颜色设置
 function setColor() {
   // TODO: 打开颜色选择器
+}
+
+/** naive-ui 上传完成后会把后端响应挂在 file.response 上，但当前版本 UploadFileInfo 类型未声明该字段 */
+type UploadFileInfoWithResponse = UploadFileInfo & {
+  response?: { data?: { relativeUrl?: string } };
+};
+
+/** 从上传文件列表提取已完成文件的 relativeUrl（naive-ui 完成态状态值为 finished） */
+function extractUploadUrls(fileList: UploadFileInfo[]): string {
+  return fileList
+    .filter((f): f is UploadFileInfoWithResponse => f.status === 'finished')
+    .map(f => f.response?.data?.relativeUrl || f.url)
+    .join(',');
 }
 
 // 保存专题
@@ -216,12 +226,13 @@ async function handleSubmit() {
 
     const res = await saveAppSpecial(submitData);
 
-    if (res.msg === '操作成功' || res.code === 0) {
+    if (res.error) {
+      const backendMsg = (res.error.response?.data as { msg?: string } | undefined)?.msg;
+      message.error(backendMsg || '操作失败');
+    } else {
       message.success(editingId.value ? '编辑成功' : '新增成功');
       modalVisible.value = false;
       await fetchSpecialList();
-    } else {
-      message.error(res.msg || '操作失败');
     }
   } catch (error) {
     console.error('保存专题失败:', error);
@@ -280,11 +291,12 @@ async function handleDelete(row: any) {
   try {
     const res = await deleteAppSpecial(row.id);
 
-    if (res.msg === '操作成功' || res.code === 0) {
+    if (res.error) {
+      const backendMsg = (res.error.response?.data as { msg?: string } | undefined)?.msg;
+      message.error(backendMsg || '删除失败');
+    } else {
       message.success('删除成功');
       await fetchSpecialList();
-    } else {
-      message.error(res.msg || '删除失败');
     }
   } catch (error) {
     console.error('删除专题失败:', error);

@@ -233,12 +233,16 @@ async function loadContractDetail() {
 
   loading.value = true;
   try {
-    const res = await fetchContractDetail(contractId.value);
-    contractDetail.value = res;
+    const { data, error } = await fetchContractDetail(contractId.value);
+    if (error || !data) {
+      message.error('加载合同详情失败');
+      return;
+    }
+    contractDetail.value = data;
 
     // 如果有付款计划，加载付款计划列表
-    if (res.paymentPlanList && res.paymentPlanList.length > 0) {
-      paymentPlanList.value = res.paymentPlanList;
+    if (data.paymentPlanList && data.paymentPlanList.length > 0) {
+      paymentPlanList.value = data.paymentPlanList;
     } else {
       await loadPaymentPlan();
     }
@@ -257,8 +261,12 @@ async function loadPaymentPlan() {
   if (!contractId.value) return;
 
   try {
-    const res = await fetchContractPlanList(contractId.value);
-    paymentPlanList.value = res;
+    const { data, error } = await fetchContractPlanList(contractId.value);
+    // 服务层将 /oa/contract/plan/list 标为 ContractPlan[]，但该端点实际返回付款计划批次结构，
+    // 页面按 PaymentPlanItem 渲染；此处做边界精确断言，待主控协调修正 service 类型。
+    if (!error && data) {
+      paymentPlanList.value = data as unknown as PaymentPlanItem[];
+    }
   } catch (error) {
     console.error('Payment plan load error:', error);
   }

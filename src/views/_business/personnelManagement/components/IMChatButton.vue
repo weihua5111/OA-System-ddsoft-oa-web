@@ -36,8 +36,8 @@ async function handleOpenChat() {
     const currentUser = authStore.userInfo;
     const chatUserId = props.userId;
 
-    // 检查是否是自己
-    if (currentUser?.userId?.toString() === chatUserId) {
+    // 检查是否是自己（用户信息位于 userInfo.user 下）
+    if (currentUser?.user?.userId?.toString() === chatUserId) {
       message.warning('不能和自己聊天');
       return;
     }

@@ -10,6 +10,14 @@ import { talentKnowledgeApi } from '../api/talent-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AuditCase } from '../demo/ext/talent-knowledge';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'KnowledgeCase' });
 
 const loading = ref(false);
@@ -163,6 +171,10 @@ function openCreate(): void {
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写案例名称');
+    return;
+  }
+  if (Number.isNaN(Number(modal.form.amountWan)) || Number(modal.form.amountWan) < 0) {
+    toastError('涉及金额（万元）必须为不小于 0 的数字');
     return;
   }
   modal.saving = true;
@@ -359,7 +371,13 @@ const columns: DataTableColumns<AuditCase> = [
           </div>
           <div class="f-row">
             <label>金额(万元)</label>
-            <NInput v-model:value="modal.form.amountWan" size="small" type="number" min="0" />
+            <NInput
+              :value="inputText(modal.form.amountWan)"
+              size="small"
+              :type="numberInputType"
+              min="0"
+              @update:value="(v: string) => setInputValue(modal.form, 'amountWan', v)"
+            />
           </div>
           <div class="f-row span2">
             <label>案例背景</label>

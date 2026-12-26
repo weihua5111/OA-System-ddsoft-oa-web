@@ -8,10 +8,11 @@
  */
 
 // 类型定义
+import type { ThemeCommonVars } from 'naive-ui';
 
 /** Naive UI 主题配置类型 */
 export interface ThemeConfig {
-  common: CommonThemeVars;
+  common: ThemeCommonVars;
   components?: Record<string, Record<string, string>>;
 }
 

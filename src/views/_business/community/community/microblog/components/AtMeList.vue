@@ -10,9 +10,11 @@ import type { CommunityWeibo } from '@/service/api/community/types';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'AtMeList' });
 
+type AtMeItem = CommunityWeibo & { atUserName: string; articleTitle?: string };
+
 const visible = ref(false);
 const loading = ref(false);
-const atMeList = ref<(CommunityWeibo & { atUserName: string })[]>([]);
+const atMeList = ref<AtMeItem[]>([]);
 
 // 打开
 function open() {
@@ -40,7 +42,8 @@ async function loadData() {
         articleTitle: '工作分享',
         content: '@王五 今天的会议讨论了重要内容',
         createTime: '2026-04-07 10:30:00',
-        atUserName: '王五'
+        atUserName: '王五',
+        status: 'published'
       },
       {
         id: 2,
@@ -50,7 +53,8 @@ async function loadData() {
         articleTitle: '项目进展',
         content: '@王五 记得参加明天的评审',
         createTime: '2026-04-07 09:15:00',
-        atUserName: '王五'
+        atUserName: '王五',
+        status: 'published'
       }
     ];
   } finally {

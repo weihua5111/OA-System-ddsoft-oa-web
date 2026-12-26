@@ -47,7 +47,9 @@ function loadExcelJs(): Promise<ExcelJsModule> {
 export async function readExcelWorkbook(data: ArrayBuffer | Uint8Array): Promise<Workbook> {
   const ExcelJS = await loadExcelJs();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(data);
+  // exceljs 类型声明要求 Buffer，运行时同样接受 ArrayBuffer/Uint8Array（内部按视图分流），
+  // 这里仅做类型断言，不复制/转换数据，保持运行时入参不变。
+  await workbook.xlsx.load(data as unknown as Parameters<typeof workbook.xlsx.load>[0]);
   return workbook;
 }
 

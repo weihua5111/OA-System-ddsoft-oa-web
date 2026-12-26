@@ -1,9 +1,10 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-G1-06 审计方案。
 // 方案版本、目标、范围、重点内容、时间安排、人员分工、审批状态；编辑保存、提交审批、模拟批准 / 退回、版本记录。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -95,10 +96,58 @@ async function submitEdit(): Promise<void> {
   }
 }
 
+// ---------------- 新建版本 ----------------
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  form: { version: '', objective: '', scope: '', focus: '', schedule: '', staffing: '', note: '' }
+});
+
+function openCreate(): void {
+  const maxMinor = rows.value.reduce((m, s) => {
+    const mm = /^V?\d+\.(\d+)$/.exec(s.version);
+    return mm ? Math.max(m, Number(mm[1])) : m;
+  }, 0);
+  createModal.form = {
+    version: `V1.${maxMinor + 1}`,
+    objective: '',
+    scope: '',
+    focus: '',
+    schedule: '',
+    staffing: '',
+    note: ''
+  };
+  createModal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  if (!createModal.form.version.trim()) {
+    toastError('请填写版本号');
+    return;
+  }
+  if (!createModal.form.objective.trim()) {
+    toastError('请填写审计目标');
+    return;
+  }
+  createModal.saving = true;
+  try {
+    await projectApi.scheme.save({ projectId: pid, ...createModal.form });
+    toastOk('方案版本已创建（草稿），可继续编辑后提交审批');
+    createModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
 // ---------------- 提交 / 审批 ----------------
 
 const reviewModal = reactive({
   show: false,
+  saving: false,
   id: '',
   action: 'APPROVED' as 'APPROVED' | 'RETURNED',
   opinion: ''
@@ -107,7 +156,7 @@ const reviewModal = reactive({
 function openReview(s: SchemeVersion, action: 'APPROVED' | 'RETURNED'): void {
   reviewModal.id = s.id;
   reviewModal.action = action;
-  reviewModal.opinion = s.note || '';
+  reviewModal.opinion = '';
   reviewModal.show = true;
 }
 
@@ -116,25 +165,28 @@ async function submitReview(): Promise<void> {
     toastError('请填写审批意见');
     return;
   }
+  reviewModal.saving = true;
   try {
     if (reviewModal.action === 'APPROVED') {
-      await projectApi.scheme.approve(reviewModal.id, reviewModal.opinion);
-      toastOk('方案已批准');
+      await projectApi.scheme.approve(reviewModal.id, reviewModal.opinion.trim());
+      toastOk('方案已批准，审批意见与审批人已留痕');
     } else {
-      await projectApi.scheme.reject(reviewModal.id, reviewModal.opinion);
-      toastOk('方案已退回');
+      await projectApi.scheme.reject(reviewModal.id, reviewModal.opinion.trim());
+      toastOk('方案已退回，退回意见已留痕');
     }
     reviewModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    reviewModal.saving = false;
   }
 }
 
 async function submit(s: SchemeVersion): Promise<void> {
   try {
     await projectApi.scheme.submit(s.id);
-    toastOk('方案已提交审批');
+    toastOk('方案已提交审批，等待分管领导复核');
     await load();
   } catch (e) {
     toastError(e);
@@ -149,10 +201,15 @@ async function submit(s: SchemeVersion): Promise<void> {
   >
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建方案版本</NButton>
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -192,15 +249,17 @@ async function submit(s: SchemeVersion): Promise<void> {
               >
                 编辑保存
               </NButton>
-              <NButton
-                text
-                type="warning"
-                size="tiny"
-                :disabled="s.approveStatus !== 'DRAFT' && s.approveStatus !== 'RETURNED'"
-                @click="submit(s)"
+              <NPopconfirm
+                v-if="s.approveStatus === 'DRAFT' || s.approveStatus === 'RETURNED'"
+                positive-text="确认提交"
+                negative-text="取消"
+                @positive-click="submit(s)"
               >
-                提交审批
-              </NButton>
+                <template #trigger>
+                  <NButton text type="warning" size="tiny">提交审批</NButton>
+                </template>
+                提交后方案进入审批，审批通过前不可编辑，确认提交？
+              </NPopconfirm>
               <NButton
                 v-if="s.approveStatus === 'REVIEWING'"
                 text
@@ -249,7 +308,10 @@ async function submit(s: SchemeVersion): Promise<void> {
               {{ s.focus || '-' }}
             </div>
           </div>
-          <div class="sc-note">{{ s.note }}</div>
+          <div v-if="s.note" class="sc-note">
+            <span class="sc-note-label">{{ s.approveStatus === 'DRAFT' ? '编制备注：' : '审批意见：' }}</span>
+            {{ s.note }}
+          </div>
         </div>
       </template>
     </NSpin>
@@ -322,7 +384,53 @@ async function submit(s: SchemeVersion): Promise<void> {
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="reviewModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitReview">确认</NButton>
+          <NButton size="small" type="primary" :loading="reviewModal.saving" @click="submitReview">确认</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 新建方案版本 -->
+    <NModal v-model:show="createModal.show" preset="card" title="新建审计方案版本" style="width: 640px">
+      <div class="form">
+        <div class="f-row">
+          <label>
+            版本号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="createModal.form.version" size="small" placeholder="如 V1.1" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            审计目标
+            <i>*</i>
+          </label>
+          <NInput v-model:value="createModal.form.objective" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>审计范围</label>
+          <NInput v-model:value="createModal.form.scope" type="textarea" size="small" :rows="2" />
+        </div>
+        <div class="f-row span2">
+          <label>重点内容</label>
+          <NInput v-model:value="createModal.form.focus" type="textarea" size="small" :rows="2" />
+        </div>
+        <div class="f-row">
+          <label>时间安排</label>
+          <NInput v-model:value="createModal.form.schedule" size="small" placeholder="如 2026-03-02 ~ 2026-05-15" />
+        </div>
+        <div class="f-row">
+          <label>人员分工</label>
+          <NInput v-model:value="createModal.form.staffing" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>编制备注</label>
+          <NInput v-model:value="createModal.form.note" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">创建草稿</NButton>
         </div>
       </template>
     </NModal>
@@ -330,6 +438,18 @@ async function submit(s: SchemeVersion): Promise<void> {
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -415,6 +535,11 @@ async function submit(s: SchemeVersion): Promise<void> {
   border-top: 1px solid var(--pv-border-soft);
   font-size: 12px;
   color: var(--pv-muted);
+  line-height: 1.6;
+}
+.sc-note-label {
+  color: var(--pv-text-2);
+  font-weight: 600;
 }
 .empty {
   padding: 20px;

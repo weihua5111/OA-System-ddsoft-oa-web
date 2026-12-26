@@ -126,12 +126,13 @@ function handleDeptSelectorConfirm(depts: DeptItem[]) {
   authorityDrawerRef.value?.handleDeptSelectorResult(depts);
 }
 
-function handlePostSelectorConfirm(positions: PositionItem[]) {
-  authorityDrawerRef.value?.handlePostSelectorResult(positions);
+function handlePostSelectorConfirm(position: PositionItem) {
+  // PositionSelector 单选，confirm 回传单个对象；抽屉结果方法按数组接收，这里包一层
+  authorityDrawerRef.value?.handlePostSelectorResult([position]);
 }
 
-function handleRoleSelectorConfirm(roles: RoleItem[]) {
-  authorityDrawerRef.value?.handleRoleSelectorResult(roles);
+function handleRoleSelectorConfirm(role: RoleItem) {
+  authorityDrawerRef.value?.handleRoleSelectorResult([role]);
 }
 
 function openUserSelector(users: UserItem[]) {
@@ -139,15 +140,16 @@ function openUserSelector(users: UserItem[]) {
 }
 
 function openDeptSelector(dept: DeptItem | null) {
-  deptSelectorRef.value?.show(dept);
+  // DepartmentSelector.show 接收已选数组
+  deptSelectorRef.value?.show(dept ? [dept] : undefined);
 }
 
 function openPostSelector() {
-  postSelectorRef.value?.show(null);
+  postSelectorRef.value?.show(undefined);
 }
 
 function openRoleSelector() {
-  roleSelectorRef.value?.show(null);
+  roleSelectorRef.value?.show(undefined);
 }
 
 // 表格列
@@ -387,7 +389,10 @@ watch(tableData, () => measureActionColumn(), { flush: 'post' });
     </NModal>
 
     <!-- 选择器组件（放在权限设置弹框外部，确保层级最高） -->
-    <UserSelector ref="userSelectorRef" @confirm="handleUserSelectorConfirm" />
+    <UserSelector
+      ref="userSelectorRef"
+      @confirm="(users) => handleUserSelectorConfirm(users as unknown as UserItem[])"
+    />
     <DepartmentSelector ref="deptSelectorRef" @confirm="handleDeptSelectorConfirm" />
     <PositionSelector ref="postSelectorRef" @confirm="handlePostSelectorConfirm" />
     <RoleSelector ref="roleSelectorRef" @confirm="handleRoleSelectorConfirm" />

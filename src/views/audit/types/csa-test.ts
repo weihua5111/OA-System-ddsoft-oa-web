@@ -2,7 +2,7 @@
  * 20261225-chenweihua：CSA 内控自评价 + 控制测试（FE-W01-07 / FE-W01-08）前端类型。
  * 与后端契约 w1-csa-test.md 的领域模型字段一一对应；演示态内存库与后台接口共用同一套形状。
  */
-import type { PageData } from './types';
+import type { PageData } from '../types'; // 20261226：原 './types' 解析到 types/types，修正为 audit/types.ts
 
 // ---------------- 枚举 ----------------
 

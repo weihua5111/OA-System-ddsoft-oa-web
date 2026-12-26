@@ -6,7 +6,7 @@ import { NButton, NDataTable, NEmpty, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { cfgPlatformApi } from '../api/cfg-platform-ext-api';
-import { errText, toastOk } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { BackupRecord, HealthService, MetricRow, ReleaseRecord } from '../demo/ext/cfg-platform';
 
 defineOptions({ name: 'AuditConfigMonitor' });
@@ -51,6 +51,10 @@ onMounted(load);
 
 async function refresh(): Promise<void> {
   await load();
+  if (err.value) {
+    toastError('监控数据刷新失败，请稍后重试');
+    return;
+  }
   toastOk('监控数据已刷新');
 }
 

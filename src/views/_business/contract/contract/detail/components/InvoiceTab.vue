@@ -33,7 +33,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, FormRules } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 // 20261105-chenweihua 需求6：同步去掉 TimeOutline / AlertCircleOutline —— 它们只出现在统计卡的
@@ -174,7 +174,7 @@ const formData = ref<InvoiceFormData>({
  * 20261105-chenweihua 需求6：message 全部中文化。required/type/trigger 一字未动——
  * trigger 决定 naive 何时重算校验，改了就会让「填完不blur就不报错」这类既有行为漂移。
  */
-const formRules = {
+const formRules: FormRules = {
   title: { required: true, message: '请输入发票抬头', trigger: 'blur' },
   amount: { required: true, type: 'number', message: '请输入发票金额', trigger: 'blur' },
   invoiceNo: { required: true, message: '请输入发票号码', trigger: 'blur' }

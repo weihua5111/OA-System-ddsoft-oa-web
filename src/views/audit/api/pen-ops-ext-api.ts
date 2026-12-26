@@ -4,7 +4,18 @@
  */
 import { AUDIT_BASE as BASE, http, registerNumericKeys, via } from '../http-client';
 import * as demo from '../demo/ext/pen-ops';
-import type { PenLoop, PenSynergy, PenTransfer, SynergyCmd, TransferAction, TransferCmd } from '../demo/ext/pen-ops';
+import type {
+  LoopStage,
+  LoopStatus,
+  PenLoop,
+  PenSynergy,
+  PenTransfer,
+  SynergyCmd,
+  SynergyStatus,
+  TransferAction,
+  TransferCmd,
+  TransferStatus
+} from '../demo/ext/pen-ops';
 import type { PageData } from '../types';
 
 registerNumericKeys(['amountWan']);
@@ -12,8 +23,8 @@ registerNumericKeys(['amountWan']);
 export const penOpsApi = {
   loop: {
     page: (params: {
-      stage?: string | null;
-      status?: string | null;
+      stage?: LoopStage | null;
+      status?: LoopStatus | null;
       keyword?: string;
       pageNum?: number;
       pageSize?: number;
@@ -35,7 +46,7 @@ export const penOpsApi = {
   },
 
   synergy: {
-    page: (params: { status?: string | null; keyword?: string; pageNum?: number; pageSize?: number }) =>
+    page: (params: { status?: SynergyStatus | null; keyword?: string; pageNum?: number; pageSize?: number }) =>
       via(
         () => demo.synergyPage(params),
         () => http<PageData<PenSynergy>>({ url: `${BASE}/penetration/synergy/page`, method: 'get', params })
@@ -54,7 +65,7 @@ export const penOpsApi = {
 
   transfer: {
     page: (params: {
-      status?: string | null;
+      status?: TransferStatus | null;
       toParty?: string;
       keyword?: string;
       pageNum?: number;

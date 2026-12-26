@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { fetchGetUnreadTotal } from '@/service/api/notification';
+import { fetchUnReadTotal } from '@/service/api/notification';
 import { $t } from '@/locales';
 import NotificationPopup from './components/NotificationPopup.vue';
 import CalendarIntegration from './components/CalendarIntegration.vue';
@@ -68,7 +68,7 @@ function handleClick() {
 
 /** 获取未读数 */
 async function getUnreadCount() {
-  const { data, error } = await fetchGetUnreadTotal();
+  const { data, error } = await fetchUnReadTotal();
   if (!error && data) {
     totalUnreadCount.value = data.count || 0;
   }

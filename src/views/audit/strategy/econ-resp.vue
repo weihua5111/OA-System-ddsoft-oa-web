@@ -22,6 +22,49 @@ import { type EconResp, RESP_GRADE_MAP, RESP_GRADE_OPTIONS, type RespGrade } fro
 
 defineOptions({ name: 'AuditStrategyEconResp' });
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fileDate(): string {
+  const d = new Date();
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+}
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function escHtml(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// 演示态结论生成轨迹（模块级响应式，会话内保留）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+function ensureTrail(id: string, seed: TrailEntry[]): TrailEntry[] {
+  if (!trailMap[id]) trailMap[id] = seed;
+  return trailMap[id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  const list = trailMap[id];
+  list.unshift({ at: nowText(), action, operator: '审计专员（演示）', note });
+}
+
 const loading = ref(false);
 const err = ref('');
 const rows = ref<EconResp[]>([]);
@@ -43,7 +86,10 @@ const rangeText = computed(() => {
   return `第 ${s}-${e} 条 / 共 ${total.value} 条`;
 });
 
-const yearOptions = [2026, 2025].map(y => ({ label: `${y} 年`, value: y }));
+const yearOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [y, y - 1].map(v => ({ label: `${v} 年`, value: v }));
+});
 
 const summary = computed(() => {
   const avg = rows.value.length
@@ -106,6 +152,12 @@ function reset(): void {
 const detail = reactive({ show: false, item: null as EconResp | null });
 
 function openDetail(item: EconResp): void {
+  ensureTrail(item.id, [
+    { at: item.period || nowText().slice(0, 10), action: '考核记录建立', operator: '审计组' },
+    ...(item.conclusion && item.concludedAt
+      ? [{ at: item.concludedAt, action: '任期评价结论生成（演示初始状态）', operator: '审计组' }]
+      : [])
+  ]);
   detail.item = item;
   detail.show = true;
 }
@@ -113,12 +165,39 @@ function openDetail(item: EconResp): void {
 async function conclude(item: EconResp): Promise<void> {
   try {
     const updated = await stratOpsApi.econResp.conclude(item.id);
-    toastOk('评价结论已生成');
+    pushTrail(
+      item.id,
+      '生成任期评价结论',
+      `综合等级：${RESP_GRADE_MAP[updated.grade]}，综合得分 ${updated.totalScore}`
+    );
+    toastOk('评价结论已生成，轨迹已记录');
     await load();
     if (detail.item && detail.item.id === item.id) detail.item = updated;
   } catch (e) {
     toastError(e);
   }
+}
+
+/** 真实下载 Word 可打开的任期经济责任审计评价报告 */
+function exportConclusion(item: EconResp): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>任期经济责任审计评价报告</title>
+<style>body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;color:#222} h1{font-size:18px} h2{font-size:14px} table{border-collapse:collapse;width:100%} th,td{border:1px solid #999;padding:6px;text-align:left}</style></head>
+<body>
+<h1>任期经济责任审计评价报告</h1>
+<p>生成时间：${nowText()}（前端演示数据，仅用于审计演示）</p>
+<table>
+<tr><th>被审计领导人员</th><td>${escHtml(item.leaderName)}</td><th>所在单位</th><td>${escHtml(item.unit)}</td></tr>
+<tr><th>审计期间</th><td>${escHtml(item.period)}</td><th>考核年度</th><td>${item.year} 年</td></tr>
+<tr><th>综合等级</th><td>${escHtml(RESP_GRADE_MAP[item.grade])}</td><th>综合得分</th><td>${item.totalScore}</td></tr>
+<tr><th>战略指标得分</th><td>${item.strategyScore}</td><th>经营指标得分</th><td>${item.opsScore}</td></tr>
+<tr><th>结论生成日期</th><td colspan="3">${escHtml(item.concludedAt || '-')}</td></tr>
+</table>
+<h2>一、综合评价</h2><p>${escHtml(item.eval || '-')}</p>
+<h2>二、审计评价结论</h2><p>${escHtml(item.conclusion || '尚未生成评价结论')}</p>
+</body></html>`;
+  downloadBlob(`经济责任审计评价报告-${item.leaderName}-${fileDate()}.doc`, html, 'application/msword;charset=utf-8');
+  toastOk('评价报告已下载（Word HTML）');
 }
 
 function scoreTrack(score: number): number {
@@ -315,7 +394,35 @@ const respColumns = [
           <p v-else class="empty-inline">尚未生成评价结论</p>
           <div v-if="detail.item.concludedAt" class="concluded-at">结论生成日期：{{ detail.item.concludedAt }}</div>
         </div>
+        <div class="d-block">
+          <label>处理轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
+        </div>
         <div class="m-foot">
+          <NButton
+            v-if="detail.item.conclusion"
+            size="small"
+            type="primary"
+            ghost
+            @click="exportConclusion(detail.item)"
+          >
+            下载评价报告
+          </NButton>
           <NPopconfirm v-if="!detail.item.conclusion" @positive-click="conclude(detail.item)">
             <template #trigger>
               <NButton size="small" type="primary">生成评价结论</NButton>
@@ -542,6 +649,51 @@ const respColumns = [
   justify-content: flex-end;
   gap: 12px;
   margin-top: 12px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .score-grid {

@@ -56,7 +56,7 @@ import {
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
-import { useEcharts } from '@/hooks/common/echarts';
+import { type ECOption, useEcharts } from '@/hooks/common/echarts';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
 import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
@@ -232,7 +232,32 @@ const loginSearchParams = ref<Api.Monitor.LoginInforSearchParams>({
   params: {}
 });
 
-const loginPaginationRef = ref<{ itemCount: number } | null>(null);
+// defaultTransform 返回 PaginationData（data/pageNum/total），无 itemCount 字段
+const loginPaginationRef = ref<ReturnType<typeof defaultTransform> | null>(null);
+
+/**
+ * 登录日志搜索子组件仅维护 userName/ipaddr/status/loginTime 四个表单字段（status 为字符串），
+ * 与接口查询参数 Api.Monitor.LoginInforSearchParams（含分页、params、状态枚举）通过可写计算属性适配。
+ */
+const loginSearchFormModel = computed<{
+  userName?: string;
+  ipaddr?: string;
+  status?: string;
+  loginTime?: string;
+}>({
+  get: () => ({
+    userName: loginSearchParams.value.userName ?? undefined,
+    ipaddr: loginSearchParams.value.ipaddr ?? undefined,
+    status: loginSearchParams.value.status ?? undefined,
+    loginTime: (loginSearchParams.value as { loginTime?: string }).loginTime
+  }),
+  set: value => {
+    loginSearchParams.value = {
+      ...loginSearchParams.value,
+      ...(value as unknown as Partial<Api.Monitor.LoginInforSearchParams>)
+    };
+  }
+});
 
 const {
   columns: loginColumns,
@@ -432,7 +457,7 @@ async function handleUnlockLoginInfor(username: string) {
 
 // 统计数据
 const onlineCount = computed(() => onlineData.value?.length || 0);
-const loginCount = computed(() => loginPaginationRef.value?.itemCount || loginData.value?.length || 0);
+const loginCount = computed(() => loginPaginationRef.value?.total || loginData.value?.length || 0);
 
 // WebSocket 监控部分
 const wsLoading = ref(false);
@@ -458,7 +483,7 @@ const wsConnectionHistory = ref<
   }>
 >([]);
 
-const wsChartOptionsFactory = () => {
+const wsChartOptionsFactory = (): ECOption => {
   const labels = wsConnectionHistory.value.map(r => {
     const date = new Date(r.timestamp);
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -661,7 +686,7 @@ onUnmounted(() => {
 
           <!-- 登录日志内容 -->
           <div class="tab-content">
-            <LoginInforSearch v-model:model="loginSearchParams" @search="loginGetDataByPage" />
+            <LoginInforSearch v-model:model="loginSearchFormModel" @search="loginGetDataByPage" />
 
             <NCard :bordered="false" size="small" class="mt-4">
               <template #header-extra>

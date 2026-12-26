@@ -6,16 +6,19 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NSelect,
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
@@ -146,7 +149,13 @@ const modal = reactive({
 });
 
 function openCreate(): void {
-  modal.form = { name: '', audience: '', instructor: '', time: '', capacity: 30 };
+  modal.form = {
+    name: '',
+    audience: '',
+    instructor: '',
+    time: dayjs().add(7, 'day').format('YYYY-MM-DD HH:mm'),
+    capacity: 30
+  };
   modal.show = true;
 }
 
@@ -156,13 +165,17 @@ async function submitCreate(): Promise<void> {
     toastError('请填写班次名称');
     return;
   }
-  if (!f.time) {
-    toastError('请选择培训时间');
+  if (!f.time || !dayjs(f.time).isValid()) {
+    toastError('请选择有效的培训时间');
+    return;
+  }
+  if (!Number.isInteger(f.capacity) || f.capacity <= 0 || f.capacity > 100000) {
+    toastError('名额须为 1-100000 的整数');
     return;
   }
   modal.saving = true;
   try {
-    await grcOpsApi.training.create({ ...f, capacity: Number(f.capacity) || 30 });
+    await grcOpsApi.training.create({ ...f, capacity: f.capacity });
     toastOk('班次已创建');
     modal.show = false;
     await load();
@@ -224,9 +237,13 @@ const sessionColumns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(t) }, () => '详情'),
         h(
-          NButton,
-          { text: true, type: 'primary', size: 'tiny', disabled: t.status === 'ENDED', onClick: () => enroll(t) },
-          () => '报名'
+          NPopconfirm,
+          { onPositiveClick: () => enroll(t) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'primary', size: 'tiny', disabled: t.status === 'ENDED' }, () => '报名'),
+            default: () => `确认报名参加「${t.name}」？报名结果将记入班次学员名册。`
+          }
         ),
         h(
           NPopconfirm,
@@ -295,7 +312,7 @@ const studentColumns = [
     <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard :extra="rangeText">
+      <PanelCard title="" :extra="rangeText">
         <NDataTable
           class="dt"
           :columns="sessionColumns"
@@ -405,11 +422,19 @@ const studentColumns = [
         </div>
         <div class="f-row">
           <label>培训时间</label>
-          <NInput v-model:value="modal.form.time" size="small" placeholder="2027-01-10 09:30" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.time"
+            type="datetime"
+            value-format="yyyy-MM-dd HH:mm"
+            size="small"
+            clearable
+            placeholder="请选择培训时间"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>名额</label>
-          <NInput v-model:value="modal.form.capacity" size="small" />
+          <NInputNumber v-model:value="modal.form.capacity" size="small" :min="1" :max="100000" :show-button="false" style="width: 100%" />
         </div>
       </div>
       <template #footer>

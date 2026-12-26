@@ -247,9 +247,9 @@ export interface QuickAppConfig extends BusinessComponentConfig {
 }
 
 /** 轮播图配置 */
-export interface CarouselConfig extends BusinessComponentConfig {
+export interface CarouselConfig extends Omit<BusinessComponentConfig, 'style'> {
   type: 'carousel' | 'carouselPanel' | 'carouselBanner';
-  /** 渲染样式：carousel=横向轮播 / grid=多图并排 / list=图文列表 / cards=图文卡片 */
+  /** 渲染样式：carousel=横向轮播 / grid=多图并排 / list=图文列表 / cards=图文卡片（覆盖基类通用样式字典） */
   style?: 'carousel' | 'grid' | 'list' | 'cards';
   /** 图片列表 */
   images?: Array<{
@@ -278,7 +278,7 @@ export interface CarouselConfig extends BusinessComponentConfig {
 }
 
 /** 应用宫格配置 */
-export interface AppConfig extends BusinessComponentConfig {
+export interface AppConfig extends Omit<BusinessComponentConfig, 'style'> {
   type: 'app';
   /** 应用列表 */
   apps?: Array<{
@@ -389,7 +389,7 @@ export interface ArticleListConfig extends BusinessComponentConfig {
 }
 
 /** 搜索配置 */
-export interface SearchConfig extends BusinessComponentConfig {
+export interface SearchConfig extends Omit<BusinessComponentConfig, 'style'> {
   type: 'search';
   /** 搜索分类 */
   categories?: Array<{ label: string; value: string }>;
@@ -527,8 +527,8 @@ export interface PageConfig extends BusinessComponentConfig {
 
 /** 菜单文字样式 */
 export interface MenuTextStyleConfig {
-  /** 字号模式（default 跟随系统） */
-  mode?: 'default' | 'custom';
+  /** 字号/文字模式（default 跟随系统；hidden 隐藏文字，渲染透明色；custom 自定义） */
+  mode?: 'default' | 'hidden' | 'custom';
   fontSize?: number;
   color?: string;
 }

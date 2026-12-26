@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastOk } from '../feedback';
 import type { StatRow } from '../demo/ext/insight-core';
+import { downloadCsv, fileStamp } from './insight-common';
 
 defineOptions({ name: 'AuditInsightStatistics' });
 
@@ -78,7 +79,8 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    rows.value = await insightCoreApi.statistics.rows({ dimensions: selectedDims.value, metric: metric.value });
+    // 一次拉取全部维度，维度多选 / 指标切换均在前端 computed 内即时联动，避免筛选条件变更后缺维度数据
+    rows.value = await insightCoreApi.statistics.rows();
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -88,12 +90,23 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
-function onSearch(): void {
-  load();
-}
-
 function exportCsv(): void {
-  toastOk('统计结果已导出（模拟）');
+  if (!filtered.value.length) {
+    toastOk('当前筛选无统计数据可导出');
+    return;
+  }
+  const header = ['维度', '分组', '问题数', '涉及金额(万元)', '整改率(%)', '同比(%)', '环比(%)'];
+  const data = filtered.value.map(r => [
+    dimLabel(r.dimension),
+    r.label,
+    r.problemCount,
+    r.amount.toFixed(1),
+    r.rectifyRate.toFixed(1),
+    r.yoy.toFixed(1),
+    r.mom.toFixed(1)
+  ]);
+  downloadCsv(`审计多维统计-${fileStamp()}.csv`, header, data);
+  toastOk(`已导出 ${data.length} 条统计分组（CSV，可用 Excel 直接打开）`);
 }
 
 const columns = [
@@ -162,20 +175,17 @@ const columns = [
         </div>
         <div class="filter-item">
           <span class="filter-label">统计指标</span>
-          <NSelect
-            v-model:value="metric"
-            size="small"
-            :options="METRIC_OPTIONS"
-            style="width: 180px"
-            @update:value="onSearch"
-          />
+          <NSelect v-model:value="metric" size="small" :options="METRIC_OPTIONS" style="width: 180px" />
         </div>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="exportCsv">导出</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <section class="kpi-row">
@@ -192,7 +202,7 @@ const columns = [
         <div class="kpi">
           <div class="kpi-label">平均整改率</div>
           <div class="kpi-value">{{ summary.rate.toFixed(1) }}%</div>
-          <div class="kpi-sub">按当前分组加权平均</div>
+          <div class="kpi-sub">按当前分组算术平均</div>
         </div>
       </section>
 

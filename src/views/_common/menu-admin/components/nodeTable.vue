@@ -114,7 +114,7 @@ watch(searchKeyword, () => {
 });
 
 // 编辑状态
-const editingNodes = ref<Map<string, { editingName?: boolean }>>(new Map());
+const editingNodes = ref<Map<string, { editingName?: boolean; editingSort?: boolean }>>(new Map());
 
 // 编辑中的值
 const editingName = ref('');
@@ -277,7 +277,7 @@ function startEditSort(node: TreeOption) {
 }
 
 /** 设置编辑状态 */
-function setEditing(key: string, field: 'editingName', value: boolean) {
+function setEditing(key: string, field: 'editingName' | 'editingSort', value: boolean) {
   const node = editingNodes.value.get(key) || {};
   (node as any)[field] = value;
   editingNodes.value.set(key, node);

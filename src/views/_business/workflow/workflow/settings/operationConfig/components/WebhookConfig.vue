@@ -31,7 +31,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { AlertCircleOutline, CheckmarkCircleOutline, DocumentTextOutline, TimeOutline } from '@vicons/ionicons5';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 
 // 导入 h 函数用于渲染
 // Props & Emits
@@ -446,14 +446,18 @@ function handleLogPageChange(page: number) {
   loadLogs();
 }
 
+/** 提取模板变量名：与原实现一致，使用 replace 的 $2 捕获组替换模式 */
+const templateVarPattern = /\$\{([^:}]+)(?::([^}]+))?\}/g;
+const templateVarReplacement: string = '$2';
+
 /** 插入变量到光标位置 */
 function insertVariable(variable: string) {
   if (config.value.body) {
-    config.value.body += `\n"${variable.replace(/\$\{([^:}]+)(?::([^}]+))?\}/g, '$2' || '$1')}": "${variable}",`;
+    config.value.body += `\n"${variable.replace(templateVarPattern, templateVarReplacement)}": "${variable}",`;
   } else {
     config.value.body = JSON.stringify(
       {
-        [variable.replace(/\$\{([^:}]+)(?::([^}]+))?\}/g, '$2' || '$1')]: variable
+        [variable.replace(templateVarPattern, templateVarReplacement)]: variable
       },
       null,
       2
@@ -765,7 +769,7 @@ const formatPercent = (value?: number) => {
               :pagination="{
                 page: logPagination.page,
                 pageSize: logPagination.pageSize,
-                total: logTotal,
+                itemCount: logTotal,
                 onChange: handleLogPageChange
               }"
               :row-key="(row: WebhookLog) => row.id"

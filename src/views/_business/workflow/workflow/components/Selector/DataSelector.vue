@@ -31,7 +31,7 @@
  * @see 旧前端 tr/src/views/flow/DataSelector.vue
  * @see detail.vue onDataSelectorOk() 回调处理
  */
-import { computed, ref, watch } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import { NAlert, NButton, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { Icon } from '@iconify/vue';
@@ -126,10 +126,8 @@ const MODULE_REGISTRY: Record<
         pageNum: params.page || 1,
         pageSize: params.pageSize || 10
       } as any);
-      return {
-        list: (res?.data?.records || res?.data?.list || []) as SearchResultItem[],
-        totalCount: res?.data?.total || res?.data?.totalCount
-      };
+      const page = pickPage<SearchResultItem>(res?.data);
+      return { list: page.list, totalCount: page.total };
     },
     getId: item => String(item.id ?? ''),
     getLabel: item => item.title || item.name || `会议 #${item.id}`
@@ -149,10 +147,8 @@ const MODULE_REGISTRY: Record<
         pageNum: params.page || 1,
         pageSize: params.pageSize || 10
       } as any);
-      return {
-        list: (res?.data?.records || res?.data?.list || []) as SearchResultItem[],
-        totalCount: res?.data?.total || res?.data?.totalCount
-      };
+      const page = pickPage<SearchResultItem>(res?.data);
+      return { list: page.list, totalCount: page.total };
     },
     getId: item => String(item.noticeId ?? item.id ?? ''),
     getLabel: item => item.noticeTitle || item.title || `公告 #${item.id}`
@@ -197,10 +193,8 @@ const MODULE_REGISTRY: Record<
         pageNum: params.page || 1,
         pageSize: params.pageSize || 10
       } as any);
-      return {
-        list: (res?.data?.records || res?.data?.list || []) as SearchResultItem[],
-        totalCount: res?.data?.total || res?.data?.totalCount
-      };
+      const page = pickPage<SearchResultItem>(res?.data);
+      return { list: page.list, totalCount: page.total };
     },
     getId: item => String(item.taskId ?? item.id ?? ''),
     getLabel: item => item.taskName || item.name || `任务 #${item.id}`
@@ -220,10 +214,8 @@ const MODULE_REGISTRY: Record<
         pageNum: params.page || 1,
         pageSize: params.pageSize || 10
       } as any);
-      return {
-        list: (res?.data?.records || res?.data?.list || []) as SearchResultItem[],
-        totalCount: res?.data?.total || res?.data?.totalCount
-      };
+      const page = pickPage<SearchResultItem>(res?.data);
+      return { list: page.list, totalCount: page.total };
     },
     getId: item => String(item.contractId ?? item.id ?? ''),
     getLabel: item => item.contractName || item.name || `合同 #${item.id}`
@@ -243,10 +235,8 @@ const MODULE_REGISTRY: Record<
         pageNum: params.page || 1,
         pageSize: params.pageSize || 10
       } as any);
-      return {
-        list: (res?.data?.records || res?.data?.list || []) as SearchResultItem[],
-        totalCount: res?.data?.total || res?.data?.totalCount
-      };
+      const page = pickPage<SearchResultItem>(res?.data);
+      return { list: page.list, totalCount: page.total };
     },
     getId: item => String(item.id ?? ''),
     getLabel: item => item.name || item.employeeName || `人员 #${item.id}`
@@ -286,12 +276,20 @@ const currentModuleConfig = computed(() => {
 });
 
 // 数据表格列定义
-
-const columns: DataTableColumns<SearchResultItem> = [
+const columns = computed<DataTableColumns<SearchResultItem>>(() => [
   {
     title: '记录名称',
     key: 'name',
-    ellipsis: { tooltip: true }
+    ellipsis: { tooltip: true },
+    // naive-ui NDataTable 不支持按列名的具名插槽，统一用 render 实现原 #name 插槽逻辑
+    render: row =>
+      h(
+        'span',
+        { class: 'record-name' },
+        currentModuleConfig.value
+          ? currentModuleConfig.value.getLabel(row)
+          : row.name || row.title || `#${row.id}`
+      )
   },
   {
     title: '创建时间',
@@ -299,7 +297,24 @@ const columns: DataTableColumns<SearchResultItem> = [
     width: 160,
     ellipsis: { tooltip: true }
   }
-];
+]);
+
+/** 兼容数组 / {records|list|rows,total|totalCount} 等多种分页载荷 */
+function pickPage<T>(data: unknown): { list: T[]; total?: number } {
+  if (Array.isArray(data)) return { list: data as T[], total: data.length };
+  if (data && typeof data === 'object') {
+    const page = data as {
+      records?: T[];
+      list?: T[];
+      rows?: T[];
+      total?: number;
+      totalCount?: number;
+    };
+    const list = page.records ?? page.list ?? page.rows ?? [];
+    return { list, total: page.total ?? page.totalCount ?? list.length };
+  }
+  return { list: [] };
+}
 
 // 业务逻辑
 
@@ -554,10 +569,8 @@ watch(
                 pageSize: pageSize,
                 pageSizes: [5, 10, 20, 50],
                 itemCount: totalCount,
-                onUpdate: (p: number, ps: number) => {
-                  if (p !== currentPage) handlePageChange(p);
-                  if (ps !== pageSize) handlePageSizeChange(ps);
-                }
+                onChange: (p: number) => handlePageChange(p),
+                onUpdatePageSize: (ps: number) => handlePageSizeChange(ps)
               }"
               :row-class-name="
                 (_row: SearchResultItem, index: number) => {
@@ -567,12 +580,6 @@ watch(
               "
               @update:selected-row-keys="handleRowKeysChange"
             >
-              <!-- 自定义 name 列渲染 -->
-              <template #name="{ row }">
-                <span class="record-name">
-                  {{ currentModuleConfig ? currentModuleConfig.getLabel(row) : row.name || row.title || `#${row.id}` }}
-                </span>
-              </template>
             </NDataTable>
 
             <!-- 无数据提示 -->

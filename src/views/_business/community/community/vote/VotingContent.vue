@@ -5,11 +5,13 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NDivider, NEmpty, NIcon, NProgress, useMessage } from 'naive-ui';
-import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
-import { fetchVoteDetail, fetchVoteSubmit, fetchVoteUserSummary } from '@/service/api/community';
+import type { FlatResponseData } from '@sa/axios';
+import type { CommunityVote, CommunityVoteItem, CommunityVoteStatistics } from '@/service/api/community/types';
+import { fetchVoteDetail } from '@/service/api/community';
+import { request } from '@/service/request';
 
 const props = defineProps<{
-  voteId?: number;
+  voteId?: string | number;
   voteData?: CommunityVote;
 }>();
 
@@ -17,6 +19,30 @@ const emit = defineEmits<{
   (e: 'success'): void;
   (e: 'close'): void;
 }>();
+
+// 20261226 p04：service 层未导出 fetchVoteSubmit / fetchVoteUserSummary（见分区汇报），
+// 按 /community/vote/* 约定在视图内补类型化适配并解包 flat 响应。
+async function fetchVoteSubmit(data: { voteId: string | number; voteListIds: Array<string | number> }) {
+  const { error } = await request({ url: '/community/vote/submit', method: 'post', data });
+  if (error) throw error;
+}
+
+async function fetchVoteUserSummary(id: string | number): Promise<CommunityVoteStatistics> {
+  const { data, error } = await request<CommunityVoteStatistics>({
+    url: `/community/vote/${id}/user-summary`,
+    method: 'get'
+  });
+  if (error || !data) throw error ?? new Error('投票参与摘要加载失败');
+  return data;
+}
+
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
 
 defineOptions({ name: 'VotingContent' });
 
@@ -94,7 +120,7 @@ async function loadVoteData() {
   if (props.voteId) {
     try {
       const detail = await fetchVoteDetail(props.voteId);
-      localVoteData.value = detail;
+      localVoteData.value = unwrapVoteDetail(detail);
     } catch {
       // ignore
     }

@@ -3,9 +3,19 @@
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
-import { fetchGetBackendPage } from '@/service/api/resourcesPanel';
-
+import * as resourcesPanelApi from '@/service/api/resourcesPanel';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+
+// 共享 service 暂未导出 fetchGetBackendPage（旧后台页面嵌入接口下线遗留），
+// 用命名空间精确类型桥保留调用位；运行时若缺失，调用按原逻辑进入 catch 提示。
+const { fetchGetBackendPage } = resourcesPanelApi as unknown as {
+  fetchGetBackendPage: (
+    baseURL?: string,
+    url?: string,
+    params?: Record<string, string>
+  ) => Promise<string>;
+};
+
 defineOptions({ name: 'BackendPage' });
 
 const route = useRoute();

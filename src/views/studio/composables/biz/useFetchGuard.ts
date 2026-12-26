@@ -10,6 +10,7 @@
  *   1. 统一走项目 request，不直接用原生 fetch（编码规范 4.4）。
  *   2. 超时自动取消，避免接口挂起导致内存泄漏。
  */
+import type { CustomAxiosRequestConfig, ResponseType } from '@sa/axios';
 import { request } from '@/service/request';
 
 interface GuardOptions {
@@ -96,11 +97,14 @@ export function useGuard(options: GuardOptions = {}): GuardInstance {
  */
 export function useRequestGuard(options: GuardOptions = {}) {
   const guard = useGuard(options);
-  type ReqConfig = Parameters<typeof request>[0];
   return {
-    async request<T>(config: ReqConfig): Promise<[T | null, boolean]> {
+    // R 必须随 config.responseType 一起泛型传递：Parameters 取泛型约束会把
+    // responseType 宽化为整个 ResponseType 联合，导致与 request<T,R> 的默认 'json' 不兼容。
+    async request<T, R extends ResponseType = 'json'>(
+      config: CustomAxiosRequestConfig<R>
+    ): Promise<[T | null, boolean]> {
       return guard.run<T>(async signal => {
-        const res = await request<T>({ ...config, signal });
+        const res = await request<T, R>({ ...config, signal });
         return res as T;
       });
     },

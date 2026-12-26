@@ -1408,7 +1408,9 @@ const bizRuntimeContext = computed<StudioRuntimeContext>(() => ({
   node: props.node
 }));
 
-provide(STUDIO_RUNTIME_KEY, bizRuntimeContext);
+// InjectionKey 标注为纯上下文，但本组件实际提供响应式 ComputedRef（消费方用 unref 兼容）；
+// context.ts 不在本分区改动范围，边界处保持运行时对象不变，仅做类型收敛。
+provide(STUDIO_RUNTIME_KEY, bizRuntimeContext as unknown as StudioRuntimeContext);
 
 /** 形状的 SVG path d 字符串；节点尺寸异常时返回 null（模板按 v-if 跳过） */
 function shapeD(): string | null {
@@ -1515,7 +1517,7 @@ function authorChrome(): { text: string; kind: 'sticky' | 'comment' } | null {
   return { text, kind: type };
 }
 
-function mediaFit(): string {
+function mediaFit(): ReturnType<typeof readImageFit> {
   return readImageFit(props.node.props?.fit);
 }
 
@@ -1637,6 +1639,11 @@ function progressRingPath(type: 'circle' | 'dashboard'): string {
   const x2 = cx + r * Math.cos(end);
   const y2 = cy + r * Math.sin(end);
   return `M ${x1} ${y1} A ${r} ${r} 0 1 1 ${x2} ${y2}`;
+}
+
+/** 环形进度分支（模板 v-else 已排除 line）：与 progressRingPath/Len 的 else 口径一致，非 circle 即 dashboard */
+function progressRingKind(): 'circle' | 'dashboard' {
+  return progressView().type === 'circle' ? 'circle' : 'dashboard';
 }
 
 function progressRingLen(type: 'circle' | 'dashboard'): number {
@@ -2711,9 +2718,11 @@ function vectorPathD(): string | null {
   return d || null;
 }
 
-function vectorFillRule(): string {
+type SvgFillRule = 'inherit' | 'evenodd' | 'nonzero';
+
+function vectorFillRule(): SvgFillRule {
   if (props.node.type !== 'vector') return 'nonzero';
-  return (props.node as VectorNode).fillRule ?? 'nonzero';
+  return ((props.node as VectorNode).fillRule as SvgFillRule | undefined) ?? 'nonzero';
 }
 
 function connectorLocals() {
@@ -3407,8 +3416,8 @@ function onListSubEnter(index: number) {
           :stroke-dasharray="lineFigure().dash || undefined"
           stroke-linecap="round"
         />
-        <polygon v-if="lineFigure().start" :points="lineFigure().start" :fill="vectorStroke()" />
-        <polygon v-if="lineFigure().end" :points="lineFigure().end" :fill="vectorStroke()" />
+        <polygon v-if="lineFigure().start" :points="lineFigure().start ?? undefined" :fill="vectorStroke()" />
+        <polygon v-if="lineFigure().end" :points="lineFigure().end ?? undefined" :fill="vectorStroke()" />
       </svg>
       <div
         v-else-if="node.type === 'divider'"
@@ -3448,19 +3457,19 @@ function onListSubEnter(index: number) {
             preserveAspectRatio="xMidYMid meet"
           >
             <path
-              :d="progressRingPath(progressView().type)"
+              :d="progressRingPath(progressRingKind())"
               fill="none"
               :stroke="progressView().track"
               :stroke-width="progressView().strokeWidth"
               stroke-linecap="round"
             />
             <path
-              :d="progressRingPath(progressView().type)"
+              :d="progressRingPath(progressRingKind())"
               fill="none"
               :stroke="progressView().color"
               :stroke-width="progressView().strokeWidth"
               stroke-linecap="round"
-              :stroke-dasharray="`${(progressView().value / 100) * progressRingLen(progressView().type)} ${progressRingLen(progressView().type)}`"
+              :stroke-dasharray="`${(progressView().value / 100) * progressRingLen(progressRingKind())} ${progressRingLen(progressRingKind())}`"
             />
           </svg>
           <span v-if="progressView().showInfo" class="studio-node__progress-ring-info">
@@ -3989,7 +3998,7 @@ function onListSubEnter(index: number) {
           :placeholder="livePlaceholder()"
           :readonly="formReadonly()"
           :disabled="formDisabled()"
-          :maxlength="node.type === 'textarea' ? undefined : readMaxLength(node.props?.maxLength) || undefined"
+          :maxlength="readMaxLength(node.props?.maxLength) || undefined"
           @input="onLiveInput"
           @pointerdown.stop
           @click.stop
@@ -4071,7 +4080,7 @@ function onListSubEnter(index: number) {
         preserveAspectRatio="none"
         :style="{ fill: shapeFill(), ...shapeStrokeStyle() }"
       >
-        <path :d="vectorPathD()" :fill-rule="vectorFillRule()" />
+        <path :d="vectorPathD() ?? undefined" :fill-rule="vectorFillRule()" />
       </svg>
       <!-- 白板参数化形状：椭圆/三角/菱形/星形/云朵等 14 种，path 见 core/shapePath.ts -->
       <svg
@@ -4081,7 +4090,7 @@ function onListSubEnter(index: number) {
         preserveAspectRatio="none"
         :style="{ fill: shapeFill(), ...shapeStrokeStyle() }"
       >
-        <path :d="shapeD()" />
+        <path :d="shapeD() ?? undefined" />
       </svg>
       <!--
         禁止在整表上 pointerdown.stop：否则点格选不中节点，

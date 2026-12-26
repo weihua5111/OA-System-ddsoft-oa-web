@@ -20,7 +20,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFile } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
 import { resolveImStaticUrl } from '../../utils/media-url';
 import * as addressBookApi from '../api';
 
@@ -71,8 +71,12 @@ const idCardRules =
 /** 加载用户信息 */
 async function loadUserInfo() {
   try {
-    const res = await addressBookApi.fetchCurrentUserInfo();
-    if (res) {
+    const { data: res, error } = await addressBookApi.fetchCurrentUserInfo();
+    if (error || !res) {
+      message.error('获取用户信息失败');
+      return;
+    }
+    {
       Object.assign(formData, {
         id: res.id,
         name: res.name,
@@ -154,7 +158,7 @@ function beforeUpload(file: File) {
 }
 
 /** 头像上传成功 */
-function handleAvatarUpload({ file, event }: { file: UploadFile; event?: ProgressEvent }) {
+function handleAvatarUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
   uploadLoading.value = true;
   const response = (event?.target as XMLHttpRequest)?.response;
   if (response) {
@@ -176,7 +180,7 @@ function handleAvatarUpload({ file, event }: { file: UploadFile; event?: Progres
 }
 
 /** 签名上传成功 */
-function handleAutographUpload({ file, event }: { file: UploadFile; event?: ProgressEvent }) {
+function handleAutographUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
   uploadLoading.value = true;
   const response = (event?.target as XMLHttpRequest)?.response;
   if (response) {
@@ -198,7 +202,7 @@ function handleAutographUpload({ file, event }: { file: UploadFile; event?: Prog
 }
 
 /** 身份证正面上传成功 */
-function handleFrontCardUpload({ file, event }: { file: UploadFile; event?: ProgressEvent }) {
+function handleFrontCardUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
   uploadLoading.value = true;
   const response = (event?.target as XMLHttpRequest)?.response;
   if (response) {
@@ -220,7 +224,7 @@ function handleFrontCardUpload({ file, event }: { file: UploadFile; event?: Prog
 }
 
 /** 身份证反面上传成功 */
-function handleBackCardUpload({ file, event }: { file: UploadFile; event?: ProgressEvent }) {
+function handleBackCardUpload({ file, event }: { file: UploadFileInfo; event?: ProgressEvent }) {
   uploadLoading.value = true;
   const response = (event?.target as XMLHttpRequest)?.response;
   if (response) {

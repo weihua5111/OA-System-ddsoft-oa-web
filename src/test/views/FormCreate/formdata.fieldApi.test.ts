@@ -102,7 +102,8 @@ describe('退役/字段元数据 API —— 数字归一', () => {
     expect(res[0].formVersion).toBe(1);
     expect(res[0].recordCount).toBe(128);
     // 真正的算术必须成立（字符串 '1' + 1 会得到 '11'）
-    expect(res[0].formVersion + 1).toBe(2);
+    // formVersion 类型允许 null（后端缺省），算术处显式兜底
+    expect((res[0].formVersion ?? 0) + 1).toBe(2);
     expect(res[1].recordCount).toBe(0);
   });
 

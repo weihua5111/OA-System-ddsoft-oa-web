@@ -8,6 +8,15 @@ import type { ApiResult } from '@/types/api/project';
 import type { GridItemConfig, PanelDataResponse, PanelSaveRequest } from './types';
 
 /**
+ * 视图内历史 ApiResult 信封（{ code, data, message }）与全局 request 的 FlatResponseData 不一致。
+ * 仅在本视图 API 适配层做类型断言，运行时仍原样返回 request 结果，不改变请求与响应处理；
+ * 后续共享 service 契约统一后可移除。
+ */
+function requestApiResult(config: Parameters<typeof request>[0]): Promise<ApiResult<any>> {
+  return request(config) as unknown as Promise<ApiResult<any>>;
+}
+
+/**
  * 面板数据接口
  */
 
@@ -16,7 +25,7 @@ import type { GridItemConfig, PanelDataResponse, PanelSaveRequest } from './type
  * @param panelId 面板ID（可选）
  */
 export function fetchGridPanelData(panelId?: string): Promise<ApiResult<PanelDataResponse>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/getUserHomePanel',
     method: 'get',
     params: { panelId }
@@ -28,7 +37,7 @@ export function fetchGridPanelData(panelId?: string): Promise<ApiResult<PanelDat
  * @param panelId 面板ID
  */
 export function fetchPanelDataById(panelId: string): Promise<ApiResult<PanelDataResponse>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/getHomePanelById',
     method: 'get',
     params: { panelId }
@@ -40,7 +49,7 @@ export function fetchPanelDataById(panelId: string): Promise<ApiResult<PanelData
  * @param data 面板保存数据
  */
 export function saveGridLayout(data: PanelSaveRequest): Promise<ApiResult<void>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/saveHomePanel',
     method: 'post',
     data
@@ -52,7 +61,7 @@ export function saveGridLayout(data: PanelSaveRequest): Promise<ApiResult<void>>
  * @param panelId 面板ID
  */
 export function deleteGridPanel(panelId: string): Promise<ApiResult<void>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/deleteHomePanel',
     method: 'delete',
     params: { panelId }
@@ -72,7 +81,7 @@ export function fetchPanelList(): Promise<
     }>
   >
 > {
-  return request({
+  return requestApiResult({
     url: '/admin/task/getPanelList',
     method: 'get'
   });
@@ -84,7 +93,7 @@ export function fetchPanelList(): Promise<
  * @param targetPanelName 目标面板名称
  */
 export function copyGridLayout(sourcePanelId: string, targetPanelName: string): Promise<ApiResult<string>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/copyHomePanel',
     method: 'post',
     params: { sourcePanelId, targetPanelName }
@@ -97,7 +106,7 @@ export function copyGridLayout(sourcePanelId: string, targetPanelName: string): 
  * @param panelName 新名称
  */
 export function renameGridPanel(panelId: string, panelName: string): Promise<ApiResult<void>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/renameHomePanel',
     method: 'put',
     params: { panelId, panelName }
@@ -122,7 +131,7 @@ export function fetchPanelTemplates(): Promise<
     }>
   >
 > {
-  return request({
+  return requestApiResult({
     url: '/admin/task/getPanelTemplates',
     method: 'get'
   });
@@ -133,7 +142,7 @@ export function fetchPanelTemplates(): Promise<
  * @param templateId 模板ID
  */
 export function applyPanelTemplate(templateId: string): Promise<ApiResult<GridItemConfig[]>> {
-  return request({
+  return requestApiResult({
     url: '/admin/task/applyTemplate',
     method: 'post',
     params: { templateId }
@@ -158,7 +167,7 @@ export function fetchUserLayout(
     layoutId: string;
   }>
 > {
-  return request({
+  return requestApiResult({
     url: '/portal/layout/home',
     method: 'get',
     params: { userId, layoutType }
@@ -172,7 +181,7 @@ export function fetchUserLayout(
  * @param layoutConfig 布局配置JSON
  */
 export function saveUserLayout(userId: number, layoutType: string, layoutConfig: string): Promise<ApiResult<void>> {
-  return request({
+  return requestApiResult({
     url: '/portal/layout/config',
     method: 'put',
     params: { userId, layoutType },

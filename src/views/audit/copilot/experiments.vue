@@ -2,7 +2,22 @@
 // 20261225-chenweihua：FE-W25-05 实验与评测。
 // A/B 实验列表（状态 / 结论筛选 + 关键词 + 分页）+ 评测集列表；详情抽屉含指标对比条；新建实验弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { mgApi } from '../api/mg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -69,6 +84,36 @@ function conclusionTagType(c: ExperimentConclusion): 'success' | 'info' | 'error
   return CONCLUSION_TAG_TYPE[c];
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态审批/流转轨迹（模块级响应式，会话内保留；mg-core 演示库不在本次改动范围，状态在内存行对象上更新）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+function ensureTrail(row: AiExperiment): TrailEntry[] {
+  if (!trailMap[row.id]) {
+    trailMap[row.id] = [
+      {
+        at: row.startDate,
+        action: '实验创建',
+        operator: row.owner || '实验负责人',
+        note: `${row.variantA} vs ${row.variantB}`
+      },
+      { at: row.startDate, action: `初始状态：${STATUS_MAP[row.status]}`, operator: '系统（演示初始状态）' }
+    ];
+  }
+  return trailMap[row.id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  trailMap[id].unshift({ at: nowText(), action, operator: '模型治理负责人（演示）', note });
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
@@ -107,6 +152,7 @@ const detail = reactive({ show: false, item: null as AiExperiment | null });
 async function openDetail(row: AiExperiment): Promise<void> {
   try {
     detail.item = await mgApi.experiment.detail(row.id);
+    ensureTrail(detail.item);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -118,11 +164,19 @@ async function openDetail(row: AiExperiment): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { name: '', variantA: '', variantB: '', metric: '', sampleSize: 0, owner: '', desc: '' }
+  form: {
+    name: '',
+    variantA: '',
+    variantB: '',
+    metric: '',
+    sampleSize: null as number | null,
+    owner: '',
+    desc: ''
+  }
 });
 
 function openCreate(): void {
-  modal.form = { name: '', variantA: '', variantB: '', metric: '', sampleSize: 0, owner: '', desc: '' };
+  modal.form = { name: '', variantA: '', variantB: '', metric: '', sampleSize: null, owner: '', desc: '' };
   modal.show = true;
 }
 
@@ -135,9 +189,21 @@ async function submit(): Promise<void> {
     toastError('请填写对比版本 A 与 B');
     return;
   }
+  if (!modal.form.metric.trim()) {
+    toastError('请填写评测指标');
+    return;
+  }
+  if (modal.form.sampleSize === null || !Number.isFinite(modal.form.sampleSize) || modal.form.sampleSize <= 0) {
+    toastError('样本量须为大于 0 的整数');
+    return;
+  }
+  if (!modal.form.owner.trim()) {
+    toastError('请填写实验负责人');
+    return;
+  }
   modal.saving = true;
   try {
-    await mgApi.experiment.create({ ...modal.form });
+    await mgApi.experiment.create({ ...modal.form, sampleSize: Math.floor(Number(modal.form.sampleSize)) });
     toastOk('实验已创建，进入数据采集阶段');
     modal.show = false;
     await load();
@@ -146,6 +212,62 @@ async function submit(): Promise<void> {
   } finally {
     modal.saving = false;
   }
+}
+
+// ---------------- 实验审批与状态流转（演示态页面留痕） ----------------
+
+const approveModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  decision: 'APPROVED' as 'APPROVED' | 'REJECTED',
+  note: ''
+});
+
+function openApprove(row: AiExperiment): void {
+  approveModal.id = row.id;
+  approveModal.decision = 'APPROVED';
+  approveModal.note = '';
+  approveModal.show = true;
+}
+
+async function submitApprove(): Promise<void> {
+  const row =
+    rows.value.find(r => r.id === approveModal.id) ||
+    (detail.item && detail.item.id === approveModal.id ? detail.item : null);
+  if (!row) {
+    toastError('实验记录不存在，请刷新后重试');
+    return;
+  }
+  if (approveModal.decision === 'REJECTED' && !approveModal.note.trim()) {
+    toastError('驳回时必须填写审批意见');
+    return;
+  }
+  approveModal.saving = true;
+  try {
+    ensureTrail(row);
+    if (approveModal.decision === 'APPROVED') {
+      pushTrail(row.id, '审批通过', approveModal.note.trim() || '同意按实验结论推进');
+      if (row.status === 'RUNNING') {
+        row.status = 'DONE';
+        pushTrail(row.id, '状态流转：进行中 → 已结束', '审批通过后结项');
+      }
+      toastOk('审批通过，状态与轨迹已更新');
+    } else {
+      pushTrail(row.id, '审批驳回', approveModal.note.trim());
+      toastOk('已驳回，审批意见已记录');
+    }
+    approveModal.show = false;
+  } finally {
+    approveModal.saving = false;
+  }
+}
+
+function archive(row: AiExperiment): void {
+  const prev = STATUS_MAP[row.status];
+  row.status = 'ARCHIVED';
+  pushTrail(row.id, `状态流转：${prev} → 已归档`, '实验资料归档留存');
+  toastOk('实验已归档，轨迹已记录');
 }
 
 const experimentColumns = [
@@ -193,9 +315,12 @@ const experimentColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 90,
+    width: 150,
     render: (r: AiExperiment) =>
-      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openApprove(r) }, () => '审批')
+      ])
   }
 ];
 </script>
@@ -347,8 +472,81 @@ const experimentColumns = [
           <label>实验说明</label>
           <p>{{ detail.item.desc }}</p>
         </div>
+
+        <div class="d-block">
+          <label>审批与流转</label>
+          <div class="drawer-ops">
+            <NButton size="small" type="warning" @click="openApprove(detail.item)">审批实验</NButton>
+            <NPopconfirm v-if="detail.item.status === 'RUNNING'" @positive-click="archive(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="primary" ghost>直接结项归档</NButton>
+              </template>
+              确认将该进行中实验直接结项并归档？归档后不可再编辑。
+            </NPopconfirm>
+            <NPopconfirm v-if="detail.item.status === 'DONE'" @positive-click="archive(detail.item)">
+              <template #trigger>
+                <NButton size="small" type="primary" ghost>归档实验</NButton>
+              </template>
+              确认归档该已结束实验？
+            </NPopconfirm>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>审批/流转轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无审批轨迹" size="small" />
+        </div>
       </NDrawerContent>
     </NDrawer>
+
+    <!-- 实验审批弹窗 -->
+    <NModal v-model:show="approveModal.show" preset="card" title="实验审批" style="width: 480px">
+      <div class="approve-form">
+        <div class="f-row">
+          <label>审批结论</label>
+          <NRadioGroup v-model:value="approveModal.decision">
+            <NRadio value="APPROVED">通过（进行中实验将同步结项）</NRadio>
+            <NRadio value="REJECTED">驳回（继续运行）</NRadio>
+          </NRadioGroup>
+        </div>
+        <div class="f-row align-start">
+          <label>
+            审批意见
+            <i v-if="approveModal.decision === 'REJECTED'">*</i>
+          </label>
+          <NInput
+            v-model:value="approveModal.note"
+            type="textarea"
+            size="small"
+            :rows="3"
+            maxlength="200"
+            show-count
+            :placeholder="approveModal.decision === 'REJECTED' ? '驳回时必须填写意见' : '可填写审批意见（选填）'"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="approveModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="approveModal.saving" @click="submitApprove">提交审批</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <!-- 新建实验 -->
     <NDrawer v-model:show="modal.show" :width="620" placement="right">
@@ -376,15 +574,31 @@ const experimentColumns = [
             <NInput v-model:value="modal.form.variantB" size="small" placeholder="如：通义 v2.7" />
           </div>
           <div class="f-row">
-            <label>评测指标</label>
+            <label>
+              评测指标
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.metric" size="small" placeholder="如：准确率" />
           </div>
           <div class="f-row">
-            <label>样本量</label>
-            <NInput v-model:value="modal.form.sampleSize" type="number" size="small" placeholder="样本条数" />
+            <label>
+              样本量
+              <i>*</i>
+            </label>
+            <NInputNumber
+              v-model:value="modal.form.sampleSize"
+              size="small"
+              class="w-full"
+              :min="1"
+              :precision="0"
+              placeholder="样本条数"
+            />
           </div>
           <div class="f-row">
-            <label>负责人</label>
+            <label>
+              负责人
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.owner" size="small" placeholder="实验负责人" />
           </div>
           <div class="f-row span2">
@@ -700,6 +914,70 @@ const experimentColumns = [
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--pv-text);
+}
+.w-full {
+  width: 100%;
+}
+.drawer-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.approve-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.f-row.align-start {
+  align-items: flex-start;
+}
+.f-row.align-start label {
+  padding-top: 4px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .layout {

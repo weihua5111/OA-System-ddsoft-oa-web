@@ -15,7 +15,7 @@ import {
   ExpandOutline,
   RefreshOutline
 } from '@vicons/ionicons5';
-import type { TaskFile } from '../api';
+import type { TaskFile } from './api';
 
 const props = defineProps<{
   files: TaskFile[];

@@ -5,6 +5,9 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { NEmpty, NSpin, NTooltip, useMessage } from 'naive-ui';
 import type { FlowStep, StepStatus } from '@/service/api/workflow/types';
 
+/** 运行时步骤对象可能携带旧字段 stepId/stepName（服务端类型仅声明 id/name），本地交叉补齐读取面 */
+type DiagramFlowStep = FlowStep & { stepId?: string; stepName?: string };
+
 const props = withDefaults(defineProps<Props>(), {
   steps: () => [],
   currentStepId: '',
@@ -35,7 +38,7 @@ interface DiagramNode {
 
 interface Props {
   /** 步骤列表 */
-  steps?: FlowStep[];
+  steps?: DiagramFlowStep[];
   /** 当前步骤ID */
   currentStepId?: string;
   /** 流程定义ID */
@@ -67,7 +70,11 @@ const statusColors: Record<StepStatus, { bg: string; border: string; text: strin
   current: { bg: '#e6f7ff', border: '#1890ff', text: '#1890ff' },
   completed: { bg: '#f6ffed', border: '#52c41a', text: '#52c41a' },
   rejected: { bg: '#fff2e8', border: '#ff4d4f', text: '#ff4d4f' },
-  skipped: { bg: '#fff7e6', border: '#faad14', text: '#faad14' }
+  skipped: { bg: '#fff7e6', border: '#faad14', text: '#faad14' },
+  // 服务端 StepStatus 还包含 process/wait/finish 三个别名，补齐 Record 完整性，视觉沿用近似状态
+  process: { bg: '#e6f7ff', border: '#1890ff', text: '#1890ff' },
+  wait: { bg: '#f5f5f5', border: '#d9d9d9', text: '#8c8c8c' },
+  finish: { bg: '#f6ffed', border: '#52c41a', text: '#52c41a' }
 };
 
 // 状态图标
@@ -76,7 +83,10 @@ const statusIcons: Record<StepStatus, string> = {
   current: 'material-symbols:radio-button-checked',
   completed: 'material-symbols:check-circle',
   rejected: 'material-symbols:cancel',
-  skipped: 'material-symbols:skip-next'
+  skipped: 'material-symbols:skip-next',
+  process: 'material-symbols:radio-button-checked',
+  wait: 'material-symbols:radio-button-unchecked',
+  finish: 'material-symbols:check-circle'
 };
 
 // 状态文本
@@ -85,7 +95,10 @@ const statusText: Record<StepStatus, string> = {
   current: '进行中',
   completed: '已完成',
   rejected: '已驳回',
-  skipped: '已跳过'
+  skipped: '已跳过',
+  process: '进行中',
+  wait: '未到达',
+  finish: '已办'
 };
 
 // 转换步骤数据为节点
@@ -93,7 +106,7 @@ const nodes = computed<DiagramNode[]>(() => {
   return props.steps.map((step, index) => ({
     id: step.stepId || step.id,
     name: step.name || step.stepName || `步骤 ${index + 1}`,
-    status: getNodeStatus(step),
+    status: getNodeStatus(step, index),
     assigneeName: step.assigneeName,
     startTime: step.startTime,
     endTime: step.endTime,
@@ -103,7 +116,7 @@ const nodes = computed<DiagramNode[]>(() => {
 });
 
 // 获取节点状态
-function getNodeStatus(step: FlowStep): StepStatus {
+function getNodeStatus(step: DiagramFlowStep, index: number): StepStatus {
   if (step.status) return step.status;
 
   // 根据当前步骤ID判断

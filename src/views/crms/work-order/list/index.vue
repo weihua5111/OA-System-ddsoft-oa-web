@@ -6,6 +6,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, ref } from 'vue';
+import type { VNode } from 'vue';
 import {
   NAvatar,
   NButton,
@@ -1012,7 +1013,7 @@ const columns: DataTableColumns<WorkOrder> = [
     width: 230,
     fixed: 'right',
     render(row) {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       if (row.status === 'created') {
         buttons.push(
@@ -1515,7 +1516,7 @@ onMounted(() => {
                   v-model:file-list="uploadFileList"
                   multiple
                   :max="10"
-                  :on-finish="handleUploadFinish"
+                  :on-finish="handleUploadFinish as any"
                   :on-remove="handleUploadRemove"
                 >
                   <NButton quaternary size="small">
@@ -1562,8 +1563,8 @@ onMounted(() => {
     </NModal>
 
     <!-- 工单详情抽屉 -->
-    <NModal v-model:show="detailVisible" :width="drawerWidth" :title="`工单详情 - ${currentOrder.orderNo}`" closable preset="card" :mask-closable="false">
-        <div class="px-2">
+    <NModal v-model:show="detailVisible" :width="drawerWidth" :title="`工单详情 - ${currentOrder?.orderNo ?? ''}`" closable preset="card" :mask-closable="false">
+        <div v-if="currentOrder" class="px-2">
           <!-- 基本信息 -->
           <div class="mb-6">
             <h3 class="mb-3 border-b pb-2 text-base text-gray-800 font-semibold">基本信息</h3>
@@ -1695,7 +1696,7 @@ onMounted(() => {
         </div>
 
         <template #footer>
-          <div class="flex justify-end gap-3">
+          <div v-if="currentOrder" class="flex justify-end gap-3">
             <NButton @click="detailVisible = false">关闭</NButton>
             <NButton
               v-if="currentOrder.status === 'created'"

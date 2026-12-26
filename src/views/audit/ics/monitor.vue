@@ -4,13 +4,23 @@
 // 下区：9 个驾驶舱数据块（职责/周期日历/重大风险/缺陷分布/灯态/覆盖得分/监督闭环/考核排名/指数趋势），点击下钻。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NModal, NPopconfirm, NSelect, NSpin } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
-import LightTag from '../components/LightTag.vue';
 import { icsCoreApi } from '../api/ics-core-ext-api';
+import { controlDashboardApi } from '../api/control-dashboard-api';
 import { errText, toastError, toastOk } from '../feedback';
-import type { IcsDefect, Lamp, Nominee, QuarterTrack } from '../demo/ext/ics-core';
+import type {
+  Appraise,
+  CycleNode,
+  EvalRow,
+  IcsDefect,
+  Lamp,
+  Nominee,
+  QuarterTrack,
+  SupervisionItem
+} from '../demo/ext/ics-core';
+import type { TrendPoint } from '../types/control-dashboard';
 import { LAMP_MAP } from '../demo/ext/ics-core';
 
 defineOptions({ name: 'IcsMonitor' });
@@ -21,9 +31,35 @@ const err = ref('');
 const tracks = ref<QuarterTrack[]>([]);
 const defects = ref<IcsDefect[]>([]);
 const nominees = ref<Nominee[]>([]);
-const period = ref('2027Q1');
+const nodes = ref<CycleNode[]>([]);
+const supervision = ref<SupervisionItem[]>([]);
+const appraises = ref<Appraise[]>([]);
+const evals = ref<EvalRow[]>([]);
+const trendPoints = ref<TrendPoint[]>([]);
 
-const periods = ['2026Q4', '2027Q1', '2027Q2', '2027Q3'];
+function currentPeriod(): string {
+  const d = new Date();
+  return `${d.getFullYear()}Q${Math.floor(d.getMonth() / 3) + 1}`;
+}
+
+const period = ref(currentPeriod());
+
+/** 最近 6 个季度选项（含当前季度），避免写死期间 */
+const periods = computed(() => {
+  const list: string[] = [];
+  const now = new Date();
+  let y = now.getFullYear();
+  let q = Math.floor(now.getMonth() / 3) + 1;
+  for (let i = 0; i < 6; i += 1) {
+    list.push(`${y}Q${q}`);
+    q -= 1;
+    if (q === 0) {
+      q = 4;
+      y -= 1;
+    }
+  }
+  return list;
+});
 
 const filtered = computed(() => tracks.value.filter(t => t.period === period.value));
 
@@ -50,14 +86,24 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [tr, df, nm] = await Promise.all([
+    const [tr, df, nm, ns, sup, ap, ev, trend] = await Promise.all([
       icsCoreApi.quarterTrack.page({}),
       icsCoreApi.defect.page({ pageNum: 1, pageSize: 50 }),
-      icsCoreApi.nominee.list()
+      icsCoreApi.nominee.list(),
+      icsCoreApi.cycleNodes(),
+      icsCoreApi.supervision.page({}),
+      icsCoreApi.appraise.list(),
+      icsCoreApi.eval.list(),
+      controlDashboardApi.trend(12)
     ]);
     tracks.value = tr;
     defects.value = df.rows;
     nominees.value = nm;
+    nodes.value = ns;
+    supervision.value = sup;
+    appraises.value = ap;
+    evals.value = ev;
+    trendPoints.value = trend.points || [];
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -80,6 +126,10 @@ function openLamp(t: QuarterTrack): void {
 
 async function submitLamp(): Promise<void> {
   if (!lampDrawer.item) return;
+  if (!lampDrawer.reason.trim()) {
+    toastError('切换灯态必须填写原因，便于跟踪留痕');
+    return;
+  }
   try {
     await icsCoreApi.quarterTrack.setLamp(lampDrawer.item.id, { lamp: lampDrawer.lamp, reason: lampDrawer.reason });
     toastOk('灯态与原因已保存');
@@ -110,20 +160,42 @@ async function urge(t: QuarterTrack): Promise<void> {
   }
 }
 
+// 催报确认（页面级单一弹窗，替代逐行 NPopconfirm）
+const urgeItem = ref<QuarterTrack | null>(null);
+
+function askUrge(t: QuarterTrack): void {
+  urgeItem.value = t;
+}
+
+async function confirmUrge(): Promise<void> {
+  const item = urgeItem.value;
+  if (!item) return;
+  urgeItem.value = null;
+  await urge(item);
+}
+
 // ---------------- 驾驶舱数据块 ----------------
 
 const topRisks = computed(() => [...nominees.value].sort((a, b) => b.score - a.score).slice(0, 10));
 
-const trend = [72, 74, 75, 73, 76, 78, 77, 80, 81, 80, 83, 85];
+/** 近 12 个月控制测试执行量（来自内控看板 trend 接口，演示态为本地内存数据） */
+const trendValues = computed(() => trendPoints.value.map(p => Number(p.controlTest) || 0));
+const trendLabels = computed(() => trendPoints.value.map(p => p.period));
 const SVG_W = 320;
 const SVG_H = 120;
 const PAD = 16;
+const trendMin = computed(() => Math.min(0, ...trendValues.value));
+const trendMax = computed(() => Math.max(1, ...trendValues.value));
 function trendPoint(i: number): { x: number; y: number } {
-  const x = PAD + ((SVG_W - PAD * 2) * i) / (trend.length - 1);
-  const y = SVG_H - PAD - ((SVG_H - PAD * 2) * (trend[i] - 60)) / 30;
+  const n = trendValues.value.length;
+  const x = PAD + (n <= 1 ? 0 : ((SVG_W - PAD * 2) * i) / (n - 1));
+  const span = trendMax.value - trendMin.value || 1;
+  const y = SVG_H - PAD - ((SVG_H - PAD * 2) * (trendValues.value[i] - trendMin.value)) / span;
   return { x, y };
 }
-const trendPath = trend.map((_, i) => `${trendPoint(i).x.toFixed(1)},${trendPoint(i).y.toFixed(1)}`).join(' ');
+const trendPath = computed(() =>
+  trendValues.value.map((_, i) => `${trendPoint(i).x.toFixed(1)},${trendPoint(i).y.toFixed(1)}`).join(' ')
+);
 
 const drillLinks: Record<string, string> = {
   duty: '/audit/ics/workbench',
@@ -141,20 +213,51 @@ function drill(key: string): void {
   router.push(drillLinks[key]);
 }
 
+const defectConfirmed = computed(() => defects.value.filter(d => d.status === 'CONFIRMED').length);
+const nodeDist = computed(() => ({
+  DONE: nodes.value.filter(n => n.status === 'DONE').length,
+  DOING: nodes.value.filter(n => n.status === 'DOING').length,
+  DUE: nodes.value.filter(n => n.status === 'DUE').length,
+  OVERDUE: nodes.value.filter(n => n.status === 'OVERDUE').length
+}));
+const supervisionClosed = computed(() => supervision.value.filter(s => s.status === 'CLOSED').length);
+const evalAvgScore = computed(() => {
+  const scored = evals.value.filter(e => Number(e.score) > 0);
+  if (!scored.length) return 0;
+  return Math.round((scored.reduce((s, e) => s + Number(e.score), 0) / scored.length) * 10) / 10;
+});
+const appraiseDist = computed(() => ({
+  A: appraises.value.filter(a => a.grade === 'A').length,
+  B: appraises.value.filter(a => a.grade === 'B').length,
+  C: appraises.value.filter(a => a.grade === 'C').length,
+  D: appraises.value.filter(a => a.grade === 'D').length
+}));
+const trendTotal = computed(() => trendValues.value.reduce((s, v) => s + v, 0));
+
 const cockpitBlocks = computed(() => [
   {
     key: 'duty',
     title: '职责矩阵概要',
     main: `${defects.value.length} 项缺陷在案`,
-    sub: '三道防线职责已分解，1 项分离冲突待纠正'
+    sub: `已确认 ${defectConfirmed.value} 项 · 待确认 ${defects.value.length - defectConfirmed.value} 项`
   },
-  { key: 'cycle', title: '周期日历', main: '8 个节点', sub: '2 项完成、3 项进行中、2 项临期、1 项逾期' },
-  { key: 'risk', title: '重大风险 TOP10', main: `${topRisks.value.length} 项提名`, sub: '最高风险值 15 分' },
+  {
+    key: 'cycle',
+    title: '周期日历',
+    main: `${nodes.value.length} 个节点`,
+    sub: `完成 ${nodeDist.value.DONE} · 进行中 ${nodeDist.value.DOING} · 临期 ${nodeDist.value.DUE} · 逾期 ${nodeDist.value.OVERDUE}`
+  },
+  {
+    key: 'risk',
+    title: '重大风险 TOP10',
+    main: `${topRisks.value.length} 项提名`,
+    sub: `最高风险值 ${topRisks.value.length ? topRisks.value[0].score : 0} 分`
+  },
   {
     key: 'defect',
-    title: '缺陷分布 / 整改率',
+    title: '缺陷分布 / 确认率',
     main: `重大 ${defectDist.value.MAJOR} · 重要 ${defectDist.value.IMPORTANT} · 一般 ${defectDist.value.GENERAL}`,
-    sub: '整改及时率 82%'
+    sub: `等级确认率 ${defects.value.length ? Math.round((defectConfirmed.value / defects.value.length) * 100) : 0}%`
   },
   {
     key: 'lamp',
@@ -162,19 +265,44 @@ const cockpitBlocks = computed(() => [
     main: `红 ${lampDist.value.RED} · 黄 ${lampDist.value.YELLOW} · 绿 ${lampDist.value.GREEN}`,
     sub: `超期 ${overdueCount.value} 项，催报 ${urgeCount.value} 项`
   },
-  { key: 'coverage', title: '覆盖与得分', main: '8 家子企业', sub: '2 家三年未覆盖；平均评价得分 81 分' },
-  { key: 'supervision', title: '监督闭环', main: '8 条线索', sub: '1 条已闭环，其余已分发待反馈' },
-  { key: 'appraise', title: '考核排名', main: '4 个对象', sub: 'A级 1 家、B级 2 家、C级 1 家' },
-  { key: 'trend', title: '内控指数趋势', main: '12 个月', sub: '指数由 72 升至 85' }
+  {
+    key: 'coverage',
+    title: '评价覆盖与得分',
+    main: `${evals.value.length} 个评价对象`,
+    sub: `平均评价得分 ${evalAvgScore.value} 分（已登记评价）`
+  },
+  {
+    key: 'supervision',
+    title: '监督闭环',
+    main: `${supervision.value.length} 条线索`,
+    sub: `已闭环 ${supervisionClosed.value} 条，其余分发 / 反馈中`
+  },
+  {
+    key: 'appraise',
+    title: '考核排名',
+    main: `${appraises.value.length} 个对象`,
+    sub: `A ${appraiseDist.value.A} · B ${appraiseDist.value.B} · C ${appraiseDist.value.C} · D ${appraiseDist.value.D}`
+  },
+  {
+    key: 'trend',
+    title: '控制测试趋势',
+    main: `${trendPoints.value.length} 个月`,
+    sub: `累计测试 ${trendTotal.value} 项，期末 ${trendValues.value.at(-1) ?? 0} 项`
+  }
 ]);
 
 const objTypeLabelMap: Record<string, string> = { 缺陷整改: '缺陷', 重大风险: '风险' };
 const objTypeLabel = (t: QuarterTrack['objType']) => objTypeLabelMap[t] ?? '事件';
 
+// 20261226：行内徽章改为轻量 span（逐行 NTag/LightTag 组件实例是千行渲染主要开销）
+function toneClass(tone: 'red' | 'yellow' | 'green' | 'info' | 'neutral'): string {
+  return `sm-tag sm-${tone}`;
+}
+
 function trackStatusTag(r: QuarterTrack) {
-  if (r.status === 'CONFIRMED') return h(LightTag, { tone: 'green', text: '已确认' });
-  if (r.status === 'SUBMITTED') return h(LightTag, { tone: 'info', text: '已提交' });
-  return h(LightTag, { tone: 'neutral', text: '草稿' });
+  if (r.status === 'CONFIRMED') return h('span', { class: toneClass('green') }, '已确认');
+  if (r.status === 'SUBMITTED') return h('span', { class: toneClass('info') }, '已提交');
+  return h('span', { class: toneClass('neutral') }, '草稿');
 }
 
 function lampTone(lamp: QuarterTrack['lamp']): 'red' | 'yellow' | 'green' {
@@ -188,7 +316,7 @@ const trackColumns = [
     title: '对象类型',
     key: 'objType',
     width: 100,
-    render: (r: QuarterTrack) => h(NTag, { size: 'tiny', bordered: false }, () => objTypeLabel(r.objType))
+    render: (r: QuarterTrack) => h('span', { class: 'sm-tag sm-plain' }, objTypeLabel(r.objType))
   },
   { title: '跟踪事项', key: 'objTitle', minWidth: 180 },
   { title: '单位', key: 'org', width: 140 },
@@ -203,7 +331,7 @@ const trackColumns = [
     title: '灯态',
     key: 'lamp',
     width: 100,
-    render: (r: QuarterTrack) => h(LightTag, { tone: lampTone(r.lamp), text: LAMP_MAP[r.lamp] })
+    render: (r: QuarterTrack) => h('span', { class: toneClass(lampTone(r.lamp)) }, LAMP_MAP[r.lamp])
   },
   {
     title: '提交状态',
@@ -212,47 +340,97 @@ const trackColumns = [
     render: (r: QuarterTrack) =>
       h('div', { class: 'status-stack' }, [
         trackStatusTag(r),
-        r.overdue
-          ? h(NTag, { size: 'tiny', type: 'error', bordered: false }, () => `逾期 ${r.hoursOverdue} 小时`)
-          : null
+        r.overdue ? h('span', { class: 'sm-tag sm-red' }, `逾期 ${r.hoursOverdue} 小时`) : null
       ])
   },
   {
     title: '操作',
     key: 'ops',
     width: 170,
+    // 20261226：行内操作改为轻量 button（千行时 NButton 组件实例开销大），交互语义不变
     render: (r: QuarterTrack) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openLamp(r) }, () => '切灯态'),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'primary',
-            size: 'tiny',
-            disabled: r.status === 'CONFIRMED',
-            onClick: () => submitTrack(r)
-          },
-          () => '提交'
-        ),
-        h(
-          NPopconfirm,
-          { onPositiveClick: () => urge(r) },
-          {
-            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '催报'),
-            default: () => '确认向责任单位发送催报提醒？'
-          }
-        )
+        h('button', { type: 'button', class: 'op-btn', onClick: () => openLamp(r) }, '切灯态'),
+        r.status === 'CONFIRMED'
+          ? h('button', { type: 'button', class: 'op-btn', disabled: true }, '已提交')
+          : h(
+              NPopconfirm,
+              { onPositiveClick: () => submitTrack(r) },
+              {
+                trigger: () => h('button', { type: 'button', class: 'op-btn' }, '提交'),
+                default: () => `确认提交「${r.objTitle}」的季度跟踪？提交后进入确认环节。`
+              }
+            ),
+        h('button', { type: 'button', class: 'op-btn op-warn', onClick: () => askUrge(r) }, '催报')
       ])
   }
 ];
+
+// ---------------- 季度报告真实导出（Markdown，置于全部派生状态之后） ----------------
+
+function trackStatusText(s: QuarterTrack['status']): string {
+  if (s === 'CONFIRMED') return '已确认';
+  if (s === 'SUBMITTED') return '已提交';
+  return '草稿';
+}
+
+function exportReport(): void {
+  if (!filtered.value.length) {
+    toastError('当前季度暂无跟踪数据，无法导出报告');
+    return;
+  }
+  const now = new Date();
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const lines: string[] = [
+    `# 内控季度跟踪报告（${period.value}）`,
+    '',
+    `- 导出时间：${now.toLocaleString('zh-CN')}`,
+    `- 跟踪对象：${filtered.value.length} 项`,
+    `- 灯态分布：红 ${lampDist.value.RED} / 黄 ${lampDist.value.YELLOW} / 绿 ${lampDist.value.GREEN}`,
+    `- 超期：${overdueCount.value} 项；待催报：${urgeCount.value} 项`,
+    `- 缺陷在案：${defects.value.length} 项（已确认 ${defectConfirmed.value}）`,
+    `- 监督线索：${supervision.value.length} 条（已闭环 ${supervisionClosed.value}）`,
+    '',
+    '## 一、季度跟踪明细',
+    '',
+    '| 对象类型 | 跟踪事项 | 单位 | 进度 | 灯态 | 状态 | 超期小时 | 下季计划 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |'
+  ];
+  filtered.value.forEach(t => {
+    lines.push(
+      `| ${objTypeLabel(t.objType)} | ${t.objTitle.replace(/\|/g, '/')} | ${t.org} | ${t.progress}% | ${LAMP_MAP[t.lamp]} | ${trackStatusText(
+        t.status
+      )} | ${t.overdue ? t.hoursOverdue : 0} | ${(t.nextPlan || '-').replace(/\|/g, '/')} |`
+    );
+  });
+  lines.push('', '## 二、驾驶舱汇总', '');
+  cockpitBlocks.value.forEach(b => {
+    lines.push(`- **${b.title}**：${b.main}（${b.sub}）`);
+  });
+  lines.push('', '## 三、灯态原因记录', '');
+  filtered.value
+    .filter(t => t.lampReason)
+    .forEach(t => lines.push(`- ${t.objTitle}（${LAMP_MAP[t.lamp]}）：${t.lampReason}`));
+  lines.push('', '---', '', '由 DDSOFT-OA 内控审计子系统导出（前端演示态数据）。');
+  const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `内控季度跟踪报告-${period.value}-${stamp}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('季度跟踪报告已导出为 Markdown 文件');
+}
 </script>
 
 <template>
   <AuditPage title="季度跟踪监测与内控驾驶舱" desc="红黄绿灯跟踪、催报逾期提示与九大内控运营数据块下钻">
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="toastOk('季度跟踪报告已导出（含水印）')">导出季度报告</NButton>
+      <NButton size="small" type="primary" @click="exportReport">导出季度报告（Markdown）</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -321,18 +499,45 @@ const trackColumns = [
               <line :x1="PAD" :x2="SVG_W - PAD" :y1="SVG_H - PAD" :y2="SVG_H - PAD" class="grid-line" />
               <polyline :points="trendPath" class="trend-line" />
               <circle
-                v-for="(v, i) in trend"
+                v-for="(v, i) in trendValues"
                 :key="i"
                 :cx="trendPoint(i).x"
                 :cy="trendPoint(i).y"
                 r="2.5"
                 class="trend-dot"
               />
+              <text v-if="trendLabels.length" :x="PAD" :y="SVG_H - 2" class="trend-label">{{ trendLabels[0] }}</text>
+              <text
+                v-if="trendLabels.length > 1"
+                :x="SVG_W - PAD"
+                :y="SVG_H - 2"
+                text-anchor="end"
+                class="trend-label"
+              >
+                {{ trendLabels[trendLabels.length - 1] }}
+              </text>
             </svg>
           </button>
         </div>
       </PanelCard>
     </NSpin>
+
+    <!-- 催报确认（页面级单一弹窗，替代逐行 NPopconfirm） -->
+    <NModal
+      :show="!!urgeItem"
+      preset="card"
+      title="发送催报提醒"
+      :style="{ width: '420px' }"
+      @update:show="(v: boolean) => !v && (urgeItem = null)"
+    >
+      <div class="c-body">确认向责任单位发送催报提醒？</div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="urgeItem = null">取消</NButton>
+          <NButton size="small" type="primary" @click="confirmUrge">确认催报</NButton>
+        </div>
+      </template>
+    </NModal>
 
     <!-- 灯态抽屉 -->
     <NDrawer v-model:show="lampDrawer.show" :width="460" placement="right">
@@ -467,6 +672,65 @@ const trackColumns = [
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.dt :deep(.op-btn) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--primary-color));
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.dt :deep(.op-btn:hover) {
+  text-decoration: underline;
+}
+.dt :deep(.op-btn:disabled) {
+  color: var(--pv-muted);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.dt :deep(.op-warn) {
+  color: rgb(var(--warning-color));
+}
+.dt :deep(.sm-tag) {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--pv-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.dt :deep(.sm-plain) {
+  color: var(--pv-text-2);
+  border: 1px solid var(--pv-border-soft);
+}
+.dt :deep(.sm-red) {
+  color: rgb(var(--error-color));
+  background: rgb(var(--error-color) / 0.12);
+}
+.dt :deep(.sm-yellow) {
+  color: rgb(var(--warning-color));
+  background: rgb(var(--warning-color) / 0.12);
+}
+.dt :deep(.sm-green) {
+  color: rgb(var(--success-color));
+  background: rgb(var(--success-color) / 0.12);
+}
+.dt :deep(.sm-info) {
+  color: rgb(var(--info-color));
+  background: rgb(var(--info-color) / 0.12);
+}
+.dt :deep(.sm-neutral) {
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+}
+.c-body {
+  font-size: 13px;
+  color: var(--pv-text);
+  line-height: 1.6;
+}
 .dt :deep(.status-stack) {
   display: flex;
   flex-direction: column;
@@ -529,6 +793,10 @@ const trackColumns = [
 }
 .trend-dot {
   fill: rgb(var(--info-color));
+}
+.trend-label {
+  font-size: 9px;
+  fill: var(--pv-muted);
 }
 .form-block {
   display: flex;

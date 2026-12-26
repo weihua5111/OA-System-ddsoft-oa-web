@@ -3,13 +3,51 @@
 // 事件编号、发生时间、发生单位、风险类别、损失金额、事件描述、状态与定级；
 // 支持登记、定级、关闭、详情抽屉与筛选分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmEvent, EventGrade, EventStatus } from '../demo/ext/erm';
 
 defineOptions({ name: 'ErmEvent' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const STATUS_MAP: Record<EventStatus, string> = {
   REGISTER: '已登记',
@@ -187,6 +225,89 @@ function reset(): void {
   load();
 }
 
+/** 导出事件台账 CSV（当前筛选全量） */
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await ermApi.event.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      grade: query.grade || undefined,
+      category: query.category || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无事件可导出');
+      return;
+    }
+    const header = [
+      '编号',
+      '发生时间',
+      '发生单位',
+      '风险类别',
+      '损失(万元)',
+      '状态',
+      '定级',
+      '责任人',
+      '事件描述',
+      '处置意见',
+      '登记时间'
+    ];
+    const lines = list.map(e =>
+      [
+        e.code,
+        e.occurTime,
+        e.unitName,
+        e.category,
+        e.lossAmount,
+        STATUS_MAP[e.status],
+        e.grade ? GRADE_MAP[e.grade] : '',
+        e.ownerName,
+        e.desc,
+        e.opinion || '',
+        e.createdAt
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `风险事件台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 条事件（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出单起事件报告单 Word */
+function exportEventWord(e: ErmEvent): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>风险事件报告单 ${escapeHtml(e.code)}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>风险事件报告单</h1>
+<table>
+<tr><th>事件编号</th><td>${escapeHtml(e.code)}</td><th>状态</th><td>${escapeHtml(STATUS_MAP[e.status])}</td></tr>
+<tr><th>发生时间</th><td>${escapeHtml(e.occurTime)}</td><th>定级</th><td>${e.grade ? escapeHtml(GRADE_MAP[e.grade]) : '未定级'}</td></tr>
+<tr><th>发生单位</th><td>${escapeHtml(e.unitName)}</td><th>风险类别</th><td>${escapeHtml(e.category)}</td></tr>
+<tr><th>损失金额</th><td>${e.lossAmount} 万元</td><th>责任人</th><td>${escapeHtml(e.ownerName || '—')}</td></tr>
+<tr><th>事件描述</th><td colspan="3">${escapeHtml(e.desc).replace(/\n/g, '<br/>')}</td></tr>
+<tr><th>定级 / 处置意见</th><td colspan="3">${escapeHtml(e.opinion || '暂无').replace(/\n/g, '<br/>')}</td></tr>
+<tr><th>登记时间</th><td colspan="3">${escapeHtml(e.createdAt)}</td></tr>
+</table>
+<p style="margin-top:24px;">报告人：____________&emsp;审核人：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `风险事件报告单-${e.code}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('事件报告单 Word 已开始下载');
+}
+
 // ---------------- 详情 ----------------
 
 const detail = reactive({ show: false, item: null as ErmEvent | null });
@@ -219,8 +340,12 @@ function openGrade(item: ErmEvent): void {
 }
 
 async function submitGrade(): Promise<void> {
+  if (!gradeModal.opinion.trim()) {
+    toastError('请填写定级依据（损失规模、影响范围与定级理由）');
+    return;
+  }
   try {
-    await ermApi.event.grade(gradeModal.id, gradeModal.grade, gradeModal.opinion);
+    await ermApi.event.grade(gradeModal.id, gradeModal.grade, gradeModal.opinion.trim());
     toastOk('事件已定级');
     gradeModal.show = false;
     await load();
@@ -241,8 +366,12 @@ function openClose(item: ErmEvent): void {
 }
 
 async function submitClose(): Promise<void> {
+  if (!closeModal.opinion.trim()) {
+    toastError('请填写关闭意见（处置闭环情况与遗留事项）');
+    return;
+  }
   try {
-    await ermApi.event.close(closeModal.id, closeModal.opinion);
+    await ermApi.event.close(closeModal.id, closeModal.opinion.trim());
     toastOk('事件已关闭');
     closeModal.show = false;
     await load();
@@ -266,8 +395,28 @@ function openCreate(): void {
 }
 
 async function submitCreate(): Promise<void> {
+  if (!createModal.form.occurTime) {
+    toastError('请选择发生时间');
+    return;
+  }
   if (!createModal.form.unitName.trim()) {
     toastError('请填写发生单位');
+    return;
+  }
+  if (!createModal.form.category) {
+    toastError('请选择风险类别');
+    return;
+  }
+  if (
+    createModal.form.lossAmount === null ||
+    createModal.form.lossAmount === undefined ||
+    Number(createModal.form.lossAmount) < 0
+  ) {
+    toastError('请填写正确的损失金额（无损失可填 0）');
+    return;
+  }
+  if (!createModal.form.ownerName.trim()) {
+    toastError('请填写责任人');
     return;
   }
   if (!createModal.form.desc.trim()) {
@@ -332,6 +481,7 @@ async function submitCreate(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">事件台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记事件</NButton>
     </template>
 
@@ -430,6 +580,13 @@ async function submitCreate(): Promise<void> {
           <label>登记时间</label>
           <p>{{ detail.item.createdAt }}</p>
         </div>
+
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportEventWord(detail.item)">导出事件报告单（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -461,7 +618,12 @@ async function submitCreate(): Promise<void> {
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="gradeModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitGrade">确认定级</NButton>
+            <NPopconfirm @positive-click="submitGrade">
+              <template #trigger>
+                <NButton size="small" type="primary">确认定级</NButton>
+              </template>
+              确认提交事件定级结果？定级后将同步更新风险事件台账。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
@@ -483,7 +645,12 @@ async function submitCreate(): Promise<void> {
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="closeModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitClose">确认关闭</NButton>
+            <NPopconfirm @positive-click="submitClose">
+              <template #trigger>
+                <NButton size="small" type="primary">确认关闭</NButton>
+              </template>
+              确认关闭该风险事件？关闭后事件转入只读台账，遗留事项需在处置意见中说明。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
@@ -495,7 +662,15 @@ async function submitCreate(): Promise<void> {
         <div class="form-grid">
           <div class="f-row">
             <label>发生时间</label>
-            <NInput v-model:value="createModal.form.occurTime" size="small" placeholder="2026-12-25 10:00" />
+            <NDatePicker
+              v-model:formatted-value="createModal.form.occurTime"
+              type="datetime"
+              value-format="yyyy-MM-dd HH:mm"
+              size="small"
+              clearable
+              style="width: 100%"
+              placeholder="选择发生时间"
+            />
           </div>
           <div class="f-row">
             <label>发生单位</label>
@@ -511,7 +686,13 @@ async function submitCreate(): Promise<void> {
           </div>
           <div class="f-row">
             <label>损失金额（万元）</label>
-            <NInput v-model:value="createModal.form.lossAmount" type="number" size="small" />
+            <NInputNumber
+              v-model:value="createModal.form.lossAmount"
+              :min="0"
+              :step="1"
+              size="small"
+              class="full-input"
+            />
           </div>
           <div class="f-row">
             <label>责任人</label>
@@ -708,5 +889,8 @@ async function submitCreate(): Promise<void> {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.full-input {
+  width: 100%;
 }
 </style>

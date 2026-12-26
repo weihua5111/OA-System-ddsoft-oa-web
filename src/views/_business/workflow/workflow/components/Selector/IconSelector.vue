@@ -28,7 +28,8 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
+import { CheckmarkCircle } from '@vicons/ionicons5';
 import {
   addIconCollection,
   fetchIconCategories,
@@ -316,11 +317,14 @@ async function toggleFavorite() {
 }
 
 // 2026-06-08 从j前端旧tr迁移：上传图标
-async function handleUpload(options: { file: File }) {
+async function handleUpload(options: UploadCustomRequestOptions) {
+  // naive-ui 自定义上传回调的 file 是 UploadFileInfo，原生 File 在其 .file 上
+  const rawFile = options.file.file;
+  if (!rawFile) return;
   uploadLoading.value = true;
   try {
     // 20261123-chenweihua：上传统一走 file_upload/direct + 业务登记，不再走 multipart 直传
-    const res = await uploadIconFile(options.file, iconForm.type);
+    const res = await uploadIconFile(rawFile, iconForm.type);
     // uploadIconFile 返回 { data, error, response }，data 即后端返回的图标ID
     const iconId = res?.data;
     if (iconId != null) {
@@ -329,7 +333,7 @@ async function handleUpload(options: { file: File }) {
         id: Number(iconId),
         type: iconForm.type,
         color: iconForm.color,
-        url: options.file.name
+        url: rawFile.name
       });
       message.success('上传成功');
       // 刷新我的图标列表
@@ -444,7 +448,7 @@ watch(
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
                     <NImage :src="icon.image" :width="50" :height="50" object-fit="contain" />
-                    <NIcon v-if="icon.selected" class="check-icon" :component="CheckCircleFilled" aria-hidden="true" />
+                    <NIcon v-if="icon.selected" class="check-icon" :component="CheckmarkCircle" aria-hidden="true" />
                   </div>
                 </NGi>
               </NGrid>

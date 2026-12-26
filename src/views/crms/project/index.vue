@@ -61,7 +61,7 @@ interface Milestone {
   id: string;
   title: string;
   deadline: string;
-  status: 'pending' | 'completed' | 'overdue';
+  status: 'pending' | 'in_progress' | 'completed' | 'overdue';
   completedAt?: string;
 }
 
@@ -888,7 +888,7 @@ onMounted(() => {
           />
           <NSelect
             v-model:value="filterStatus"
-            :options="statusOptions"
+            :options="statusOptions as any"
             placeholder="项目状态"
             clearable
             style="width: 120px"
@@ -1139,12 +1139,24 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="开始日期">
-              <NDatePicker v-model:value="formData.startDate" type="date" style="width: 100%" placeholder="选择日期" />
+              <NDatePicker
+                v-model:formatted-value="formData.startDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+                placeholder="选择日期"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>
             <NFormItem label="截止日期">
-              <NDatePicker v-model:value="formData.endDate" type="date" style="width: 100%" placeholder="选择日期" />
+              <NDatePicker
+                v-model:formatted-value="formData.endDate"
+                value-format="yyyy-MM-dd"
+                type="date"
+                style="width: 100%"
+                placeholder="选择日期"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem>

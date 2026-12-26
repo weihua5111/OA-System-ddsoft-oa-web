@@ -342,7 +342,8 @@ const costFormData = reactive<CostFormData>({
 const detailDrawerVisible = ref(false);
 const detailDrawerTitle = ref('');
 const detailType = ref<'intent' | 'negotiation' | 'approval' | 'cost' | 'legal' | 'clause' | 'template'>('intent');
-const detailData = ref<Record<string, unknown>>({});
+type PresignDetailData = IntentLetter | NegotiationRecord | ClauseReview | LegalReview | TemplateReference | Record<string, unknown>;
+const detailData = ref<PresignDetailData>({});
 
 // 计算属性
 

@@ -37,7 +37,9 @@ const siteStore = useSiteSettingsStore();
 // 当前登录用户信息：合并 RuoYi userInfo.user 与 SSO sso_user，两者互补取真
 const userStore = useUserStore();
 const currentUserInfo = computed<Record<string, any>>(() => {
-  const u = userStore.userInfo?.user || {};
+  // userInfo 服务泛型为联合形态（部分聚合响应不含 user 字段），在读取边界精确断言
+  const u =
+    (userStore.userInfo as unknown as { user?: Record<string, any> } | null | undefined)?.user || {};
   return { ...(getLoginUser() || {}), ...u };
 });
 const accName = computed(

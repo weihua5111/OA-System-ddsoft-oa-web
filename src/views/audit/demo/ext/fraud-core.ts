@@ -8,6 +8,24 @@
 import { reactive } from 'vue';
 import type { PageData } from '../../types';
 
+/** 演示态操作时间取浏览器真实时间，新增/流转记录不写死日期 */
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function demoToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function demoNow(): string {
+  const d = new Date();
+  return `${demoToday()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function demoDateOffset(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
 // ---------------- 枚举与类型 ----------------
 
 export type FraudRiskLevel = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
@@ -686,7 +704,6 @@ function seedInvestigations(): FraudInvestigation[] {
   ): FraudInvestigation => ({
     id: `inv-${idx}`,
     code: nextCode('IV', idx),
-    evidenceCount: 0,
     ...patch
   });
   return [
@@ -960,7 +977,7 @@ export function riskCreate(cmd: RiskCreateCmd): string {
     level: cmd.level,
     unit: cmd.unit.trim() || '未指定单位',
     owner: cmd.owner.trim() || '未指定负责人',
-    assessDate: '2026-12-25',
+    assessDate: demoToday(),
     status: 'ACTIVE'
   };
   state.risks.unshift(risk);
@@ -970,7 +987,7 @@ export function riskCreate(cmd: RiskCreateCmd): string {
 export function riskReassess(id: string): void {
   const r = state.risks.find(x => x.id === id);
   if (!r) throw new Error('AUD-FRD-404 舞弊风险记录不存在');
-  r.assessDate = '2026-12-25';
+  r.assessDate = demoToday();
 }
 
 export function riskUnits(): string[] {
@@ -1078,7 +1095,7 @@ export function ticketAccept(id: string, handler: string, dept: string): void {
   t.dept = dept.trim() || t.dept;
   t.timeline.push({
     stage: '已受理',
-    at: '2026-12-25 10:00',
+    at: demoNow(),
     by: handler.trim() || t.handler,
     note: '工单已受理并分派承办人。'
   });
@@ -1090,7 +1107,7 @@ export function ticketReject(id: string, note: string): void {
   if (t.status === 'CLOSED' || t.status === 'REJECTED') throw new Error('AUD-FRD-409 已办结工单不可退回');
   if (!note.trim()) throw new Error('AUD-FRD-400 退回理由不能为空');
   t.status = 'REJECTED';
-  t.timeline.push({ stage: '已退回', at: '2026-12-25 10:00', by: '纪检监察部', note: note.trim() });
+  t.timeline.push({ stage: '已退回', at: demoNow(), by: '纪检监察部', note: note.trim() });
 }
 
 export function ticketAssign(id: string, handler: string, dept: string): void {
@@ -1101,7 +1118,7 @@ export function ticketAssign(id: string, handler: string, dept: string): void {
   t.dept = dept.trim() || t.dept;
   t.timeline.push({
     stage: '重新分办',
-    at: '2026-12-25 10:00',
+    at: demoNow(),
     by: '纪检监察部',
     note: `工单重新分办至 ${handler.trim()}。`
   });
@@ -1116,7 +1133,7 @@ export function ticketConclude(id: string, conclusion: string, feedback: string)
   t.status = 'FEEDBACK';
   t.timeline.push({
     stage: '已反馈',
-    at: '2026-12-25 10:00',
+    at: demoNow(),
     by: t.handler,
     note: '调查结论与反馈意见已提交并反馈举报人。'
   });
@@ -1150,11 +1167,11 @@ export function reportSubmit(cmd: ReportSubmitCmd): { ticketCode: string; queryC
     status: 'PENDING',
     handler: '待分派',
     dept: '纪检监察部',
-    acceptDate: '2026-12-25',
-    deadline: '2027-01-08',
+    acceptDate: demoToday(),
+    deadline: demoDateOffset(14),
     overdue: false,
     attachments: cmd.attachments,
-    timeline: [{ stage: '已受理', at: '2026-12-25 10:00', by: '举报平台', note: '线索已登记，等待分派承办人。' }],
+    timeline: [{ stage: '已受理', at: demoNow(), by: '举报平台', note: '线索已登记，等待分派承办人。' }],
     members: [],
     interviews: [],
     evidence: [],
@@ -1226,8 +1243,8 @@ export function investigationCreate(cmd: InvestigationCreateCmd): string {
     leader: cmd.leader.trim(),
     members: cmd.members.length ? cmd.members : [cmd.leader.trim()],
     ticketCode: cmd.ticketCode.trim() || '—',
-    startDate: '2026-12-25',
-    deadline: cmd.deadline || '2027-01-15',
+    startDate: demoToday(),
+    deadline: cmd.deadline || demoDateOffset(14),
     templates: ['访谈提纲', '取证清单', '调查报告模板'],
     evidenceCount: 0,
     report: '调查方案已编制，待组建调查组并推进阶段。',

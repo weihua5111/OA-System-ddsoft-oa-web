@@ -24,6 +24,7 @@ defineOptions({ name: 'AuditGovAi' });
 const loading = ref(false);
 const err = ref('');
 const rows = ref<AiSystem[]>([]);
+const allRows = ref<AiSystem[]>([]);
 const total = ref(0);
 
 const query = reactive({
@@ -43,27 +44,33 @@ const rangeText = computed(() => {
 });
 
 const stats = computed(() => ({
-  total: total.value,
-  high: rows.value.filter(r => r.riskLevel === 'HIGH').length,
-  running: rows.value.filter(r => r.status === 'RUNNING').length
+  total: allRows.value.length,
+  high: allRows.value.filter(r => r.riskLevel === 'HIGH').length,
+  running: allRows.value.filter(r => r.status === 'RUNNING').length
 }));
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await govDataAiApi.aiSystem.page({
-      riskLevel: query.riskLevel || undefined,
-      status: query.status || undefined,
-      keyword: query.keyword.trim() || undefined,
-      pageNum: query.pageNum,
-      pageSize: query.pageSize
-    });
+    const [page, allPage] = await Promise.all([
+      govDataAiApi.aiSystem.page({
+        riskLevel: query.riskLevel || undefined,
+        status: query.status || undefined,
+        keyword: query.keyword.trim() || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      // 顶部统计卡为全量口径，不能只统计当前分页
+      govDataAiApi.aiSystem.page({ pageNum: 1, pageSize: 500 })
+    ]);
     rows.value = page.rows || [];
     total.value = page.total || 0;
+    allRows.value = allPage.rows || [];
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
+    allRows.value = [];
     total.value = 0;
   } finally {
     loading.value = false;
@@ -119,6 +126,18 @@ function openCreate(): void {
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写系统名称');
+    return;
+  }
+  if (!modal.form.purpose.trim()) {
+    toastError('请填写系统用途');
+    return;
+  }
+  if (!modal.form.dept.trim()) {
+    toastError('请填写责任部门');
+    return;
+  }
+  if (!modal.form.ownerName.trim()) {
+    toastError('请填写负责人');
     return;
   }
   modal.saving = true;
@@ -358,7 +377,10 @@ const columns = [
           <NInput v-model:value="modal.form.name" size="small" maxlength="60" placeholder="如：合同智能审查助手" />
         </div>
         <div class="f-row span2">
-          <label>用途</label>
+          <label>
+            用途
+            <i>*</i>
+          </label>
           <NInput
             v-model:value="modal.form.purpose"
             size="small"
@@ -372,11 +394,17 @@ const columns = [
           <NSelect v-model:value="modal.form.riskLevel" size="small" :options="RISK_LEVEL_OPTIONS" />
         </div>
         <div class="f-row">
-          <label>责任部门</label>
+          <label>
+            责任部门
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.dept" size="small" placeholder="如：数字化与信息化部" />
         </div>
         <div class="f-row">
-          <label>负责人</label>
+          <label>
+            负责人
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.ownerName" size="small" placeholder="负责人姓名" />
         </div>
         <div class="f-row span2">

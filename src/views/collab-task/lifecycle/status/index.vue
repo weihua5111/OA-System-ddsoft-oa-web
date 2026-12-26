@@ -133,7 +133,7 @@ const columns = computed(() => [
     title: '状态操作',
     key: 'actions',
     width: 300,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: Task) =>
       h(
         NSpace,

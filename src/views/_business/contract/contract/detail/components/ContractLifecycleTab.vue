@@ -483,13 +483,17 @@ function renderTimelineEvent(event: LifecycleEvent) {
     ])
   ];
 
-  return h(NTimelineItem, {
-    key: event.id,
-    time: event.occurTime,
-    title: event.title,
-    type: event.status === 'completed' ? 'success' : 'default',
-    content: contentChildren
-  });
+  // NTimelineItem 的 content 属性仅接受字符串，VNode 列表需通过默认插槽渲染
+  return h(
+    NTimelineItem,
+    {
+      key: event.id,
+      time: event.occurTime,
+      title: event.title,
+      type: event.status === 'completed' ? 'success' : 'default'
+    },
+    { default: () => contentChildren }
+  );
 }
 
 /** 渲染文档卡片 */

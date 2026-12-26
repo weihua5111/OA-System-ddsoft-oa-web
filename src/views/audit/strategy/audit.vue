@@ -1,9 +1,21 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W19-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W19-01 战略审计。
 // 战略举措清单（责任部门 / 里程碑 / 进度 / 状态），状态 / 年度 + 关键词筛选与分页；
 // 战略目标达成度卡（纯 CSS 进度条）、战略风险提示、举措详情抽屉、「发起战略审计」弹窗内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -18,6 +30,24 @@ import {
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
 defineOptions({ name: 'AuditStrategyAudit' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+/** 本地时区当天 yyyy-MM-dd（演示表单默认值，禁止写死日期） */
+function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function dateToStr(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function parseDate(s?: string): number | null {
+  if (!s) return null;
+  const t = new Date(`${s}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -124,7 +154,7 @@ const modal = reactive({
     year: 2026,
     milestone: '',
     targetDesc: '',
-    dueAt: '2026-12-31',
+    dueAt: todayStr(),
     riskNote: ''
   }
 });
@@ -137,7 +167,7 @@ function openCreate(): void {
     year: 2026,
     milestone: '',
     targetDesc: '',
-    dueAt: '2026-12-31',
+    dueAt: todayStr(),
     riskNote: ''
   };
   modal.show = true;
@@ -151,6 +181,10 @@ async function submit(): Promise<void> {
   }
   if (!f.ownerDept.trim()) {
     toastError('请填写责任部门');
+    return;
+  }
+  if (!f.dueAt) {
+    toastError('请选择计划完成日期');
     return;
   }
   modal.saving = true;
@@ -406,7 +440,15 @@ const actionColumns = [
           </div>
           <div class="f-row">
             <label>计划完成</label>
-            <NInput v-model:value="modal.form.dueAt" size="small" placeholder="2026-12-31" />
+            <NDatePicker
+              :value="parseDate(modal.form.dueAt)"
+              type="date"
+              size="small"
+              clearable
+              class="w-full"
+              placeholder="选择计划完成日期"
+              @update:value="(v: number | null) => (modal.form.dueAt = v ? dateToStr(v) : '')"
+            />
           </div>
           <div class="f-row span2">
             <label>里程碑安排</label>
@@ -433,6 +475,9 @@ const actionColumns = [
 </template>
 
 <style scoped>
+.w-full {
+  width: 100%;
+}
 .goals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

@@ -28,7 +28,7 @@ defineOptions({
 });
 
 const isSelected = computed(() => {
-  return props.selectedVersions.some(v => v.id === props.version.id);
+  return props.selectedVersions.some((v: any) => v.id === props.version.id);
 });
 
 const actionOptions = computed(() => {
@@ -60,7 +60,7 @@ function toggleSelect() {
   emit('select', props.version);
 }
 
-function handleAction(key) {
+function handleAction(key: string | number) {
   switch (key) {
     case 'lock':
       emit('lock', props.version);
@@ -74,7 +74,7 @@ function handleAction(key) {
   }
 }
 
-function formatTime(time) {
+function formatTime(time: any) {
   if (!time) return '';
   const date = new Date(time);
   return date.toLocaleString('zh-CN', {
@@ -86,7 +86,7 @@ function formatTime(time) {
   });
 }
 
-function formatSize(bytes) {
+function formatSize(bytes: any) {
   if (!bytes) return '';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W15-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W16-01 合规检查（检查计划 / 任务、方式、被检查单位、检查人、进度、发现问题、状态流转）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -15,6 +17,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
@@ -31,7 +34,7 @@ const rows = ref<ComplianceCheck[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, ongoing: 0, reviewing: 0, issues: 0 });
 
-const query = reactive<CheckQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<CheckQuery & { keyword: string; pageNum: number; pageSize: number }>({
   method: undefined,
   status: undefined,
   keyword: '',
@@ -120,11 +123,25 @@ onMounted(async () => {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { title: '', method: 'SPECIAL' as CheckMethod, targetUnit: '', inspector: '', planEndDate: '', scope: '' }
+  form: {
+    title: '',
+    method: 'SPECIAL' as CheckMethod,
+    targetUnit: '',
+    inspector: '',
+    planEndDate: dayjs().format('YYYY-MM-DD'),
+    scope: ''
+  }
 });
 
 function openCreate(): void {
-  modal.form = { title: '', method: 'SPECIAL', targetUnit: '', inspector: '', planEndDate: '', scope: '' };
+  modal.form = {
+    title: '',
+    method: 'SPECIAL',
+    targetUnit: '',
+    inspector: '',
+    planEndDate: dayjs().format('YYYY-MM-DD'),
+    scope: ''
+  };
   modal.show = true;
 }
 
@@ -135,6 +152,10 @@ async function submit(): Promise<void> {
   }
   if (!modal.form.targetUnit.trim()) {
     toastError('请填写被检查单位');
+    return;
+  }
+  if (!modal.form.planEndDate || !/^\d{4}-\d{2}-\d{2}$/.test(modal.form.planEndDate)) {
+    toastError('请选择正确的计划完成日期');
     return;
   }
   modal.saving = true;
@@ -342,6 +363,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="检查任务清单">
         <NDataTable
@@ -404,7 +426,13 @@ const columns = [
         </div>
         <div class="f-row">
           <label>计划完成日期</label>
-          <NInput v-model:value="modal.form.planEndDate" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.planEndDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            class="date-picker-full"
+          />
         </div>
         <div class="f-row span2">
           <label>检查范围</label>
@@ -531,6 +559,16 @@ const columns = [
 </template>
 
 <style scoped>
+.date-picker-full {
+  width: 100%;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

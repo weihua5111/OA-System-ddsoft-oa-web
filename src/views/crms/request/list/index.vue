@@ -214,7 +214,8 @@ async function handleCreate(payload: CrmApprovalCmd): Promise<void> {
   try {
     await crmApprovalApi.create({
       ...payload,
-      applicantId: authStore.userInfo.user?.userId ?? undefined,
+      applicantId:
+        authStore.userInfo.user?.userId != null ? String(authStore.userInfo.user.userId) : undefined,
       applicantName: authStore.userInfo.user?.nickName ?? authStore.userInfo.user?.userName
     });
     message.success('申请已提交');

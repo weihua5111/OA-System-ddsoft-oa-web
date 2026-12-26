@@ -41,6 +41,13 @@ const emit = defineEmits<{
   (e: 'update:config', config: ConditionConfig): void;
 }>();
 
+// 父组件传入的是 { key, label } 结构，NSelect 需要 { label, value }，统一映射
+const stepOptions = computed(() => (props.stepList ?? []).map(item => ({ label: item.label, value: item.key })));
+const formOptions = computed(() => (props.formList ?? []).map(item => ({ label: item.label, value: item.key })));
+const formFieldOptions = computed(() =>
+  (props.formFieldList ?? []).map(item => ({ label: item.label, value: item.key }))
+);
+
 defineOptions({ name: 'FlowCondition' });
 
 /** 步骤项 */
@@ -304,7 +311,7 @@ function showSecondValue(operator: string): boolean {
             <NGridItem>
               <NSelect
                 v-model:value="condition.stepId"
-                :options="stepList"
+                :options="stepOptions"
                 placeholder="选择步骤"
                 style="width: 120px"
                 clearable
@@ -315,7 +322,7 @@ function showSecondValue(operator: string): boolean {
             <NGridItem v-if="condition.type === '1'">
               <NSelect
                 v-model:value="condition.formId"
-                :options="formList"
+                :options="formOptions"
                 placeholder="选择表单"
                 style="width: 100px"
                 clearable
@@ -326,7 +333,7 @@ function showSecondValue(operator: string): boolean {
             <NGridItem v-if="condition.type === '1'">
               <NSelect
                 v-model:value="condition.formFieldId"
-                :options="formFieldList"
+                :options="formFieldOptions"
                 placeholder="选择字段"
                 style="width: 100px"
                 clearable

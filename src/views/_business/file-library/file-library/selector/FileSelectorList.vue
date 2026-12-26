@@ -157,11 +157,12 @@ async function handleSearch() {
   listLoadingFlag.value = true;
   try {
     const res = await fetchSearchFile({ keyWord: keyWord.value });
-    if (res.code === 0 || res.code === '0') {
-      allFileList.value = res.data || [];
-      message.success(`文件检索成功，共找到 ${allFileList.value.length} 个文件`);
+    if (res.error) {
+      const backendData = res.error.response?.data as { msg?: string; message?: string } | undefined;
+      message.error(backendData?.msg || backendData?.message || '文件检索失败');
     } else {
-      message.error(res.msg || res.message || '文件检索失败');
+      allFileList.value = res.data ?? [];
+      message.success(`文件检索成功，共找到 ${allFileList.value.length} 个文件`);
     }
   } catch (err) {
     message.error('文件检索异常');

@@ -11,6 +11,7 @@
  * />
  */
 import { defineComponent, h, onMounted, reactive, ref } from 'vue';
+import type { VNodeChild } from 'vue';
 import { NButton, NDataTable, NDatePicker, NIcon, NInput, NPopconfirm, NTag, useDialog, useMessage } from 'naive-ui';
 import { fetchBackPrevStep, fetchDeleteProcess, fetchMyProcess } from '@/service/api/workflow';
 import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
@@ -172,8 +173,8 @@ export default defineComponent({
         key: 'urgency',
         width: 100,
         render: (row: MyApplyRecord) => {
-          const color = row.urgency === '一般' ? 'blue' : 'red';
-          return h(NTag, { type: color, size: 'small' }, () => row.urgency || '一般');
+          const tagType = row.urgency === '一般' ? 'info' : 'error';
+          return h(NTag, { type: tagType, size: 'small' }, () => row.urgency || '一般');
         }
       },
       {
@@ -222,7 +223,7 @@ export default defineComponent({
             '9': '已结束',
             '99': '已作废'
           };
-          const children = [statusMap[row.status] || '未知'];
+          const children: VNodeChild[] = [statusMap[row.status] || '未知'];
           if (row.deleteStatus === '1') {
             children.push(h('br'), h('span', { style: { color: 'red' } }, '已删除'));
           }
@@ -343,7 +344,9 @@ export default defineComponent({
       loading.value = true;
 
       try {
-        const res = await fetchMyProcess({
+        // 服务层查询参数类型未声明 name/sn/日期等筛选键，但函数原样转发 params 给后端，
+        // 这里用交叉类型保留全部查询键，避免删参改变请求。
+        const query = {
           page: qparams.pageNo,
           size: qparams.pageSize,
           name: qparams.name || undefined,
@@ -351,14 +354,20 @@ export default defineComponent({
           fromdate: qparams.fromdate || undefined,
           todate: qparams.todate || undefined,
           status: qparams.status || undefined
-        });
+        } as Parameters<typeof fetchMyProcess>[0] & Record<string, unknown>;
+        const res = await fetchMyProcess(query);
 
-        if (res && res.data) {
-          tableData.value = res.data || [];
-          total.value = res.totalCount || res.data.length || 0;
-        } else if (Array.isArray(res)) {
-          tableData.value = res;
-          total.value = res.length;
+        // 兼容分页对象 { list, total } 与旧数组两种载荷
+        const payload = res.data as unknown as
+          | MyApplyRecord[]
+          | { list?: MyApplyRecord[]; total?: number }
+          | null;
+        if (Array.isArray(payload)) {
+          tableData.value = payload;
+          total.value = payload.length;
+        } else if (payload && Array.isArray(payload.list)) {
+          tableData.value = payload.list;
+          total.value = Number(payload.total ?? payload.list.length) || 0;
         } else {
           tableData.value = [];
           total.value = 0;

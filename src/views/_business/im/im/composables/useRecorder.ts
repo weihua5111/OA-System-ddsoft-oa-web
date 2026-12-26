@@ -3,7 +3,8 @@
  * 使用 MediaRecorder API 实现语音录制
  * @author chenweihua
  */
-import { onUnmounted, ref, shallowRef } from 'vue';
+import { onUnmounted, shallowRef } from 'vue';
+import type { ShallowRef } from 'vue';
 
 export interface RecorderOptions {
   /** 最大录音时长（秒），默认 60 秒 */
@@ -26,7 +27,8 @@ export interface RecorderState {
 }
 
 export interface UseRecorderReturn {
-  state: RecorderState;
+  /** 响应式录音状态（shallowRef，组件内以 state.value 访问） */
+  state: ShallowRef<RecorderState>;
   /** 开始录音 */
   start: () => Promise<void>;
   /** 停止录音并返回音频 Blob */

@@ -190,8 +190,8 @@ loadData();
       </NCollapse>
     </NCard>
 
-    <!-- 批量操作提示 -->
-    <TableRowCheckAlert v-model:checked-row-keys="checkedRowKeys" />
+    <!-- 批量操作提示：共享组件仅支持 count prop（无 checkedRowKeys model），按真实契约传数量 -->
+    <TableRowCheckAlert :count="checkedRowKeys.length" />
 
     <!-- 表格卡片 -->
     <NCard

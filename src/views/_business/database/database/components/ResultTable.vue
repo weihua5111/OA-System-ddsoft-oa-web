@@ -45,6 +45,20 @@ interface Props {
   truncated?: boolean;
 }
 
+/**
+ * NDataTable 的 row-key 回调只接收 row（拿不到 index），且查询行通常无主键字段。
+ * 用 WeakMap 按行对象分配稳定 key，避免每行 key 为 undefined 导致虚拟滚动复用异常。
+ */
+const rowKeyMap = new WeakMap<object, number>();
+let rowKeySeq = 0;
+function getRowKey(row: Record<string, unknown>): number {
+  const cached = rowKeyMap.get(row);
+  if (cached !== undefined) return cached;
+  const key = ++rowKeySeq;
+  rowKeyMap.set(row, key);
+  return key;
+}
+
 /** 搜索关键字 */
 const searchKeyword = ref('');
 
@@ -84,6 +98,7 @@ const filteredRows = computed(() => {
   const keyword = searchKeyword.value.toLowerCase();
   return props.data.rows.filter(row => {
     return displayColumnNames.value.some(colName => {
+      if (!colName) return false;
       const value = row[colName];
       return value !== null && value !== undefined && String(value).toLowerCase().includes(keyword);
     });
@@ -295,7 +310,7 @@ const rowCountLabel = computed(() => {
           :data="pageRows"
           :pagination="false"
           :scroll-x="scrollX"
-          :row-key="(row: Record<string, any>, index: number) => index"
+          :row-key="getRowKey"
           size="small"
           striped
           virtual-scroll

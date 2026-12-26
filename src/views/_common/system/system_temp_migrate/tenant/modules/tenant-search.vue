@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toRaw } from 'vue';
 import { jsonClone } from '@sa/utils';
+import type { TenantSearchParams } from '@/service/api/system/types';
 import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
@@ -16,7 +17,19 @@ interface Emits {
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 
-const model = defineModel<Api.System.TenantSearchParams>('model', { required: true });
+// 与列表页搜索模型保持一致：控件清空使用 null
+type TenantSearchModel = Omit<
+  TenantSearchParams,
+  'companyName' | 'contactUserName' | 'contactPhone' | 'status'
+> & {
+  tenantId?: string | null;
+  companyName?: string | null;
+  contactUserName?: string | null;
+  contactPhone?: string | null;
+  status?: string | null;
+};
+
+const model = defineModel<TenantSearchModel>('model', { required: true });
 
 const defaultModel = jsonClone(toRaw(model.value));
 
@@ -43,7 +56,7 @@ async function search() {
         <NForm ref="formRef" :model="model" label-placement="left" :label-width="80">
           <NGrid responsive="screen" item-responsive>
             <NFormItemGi span="24 s:12 m:6" label="租户编号" path="tenantId" class="pr-24px">
-              <NInput v-model:value="model.tenantId as string" placeholder="请输入租户编号" />
+              <NInput v-model:value="model.tenantId" placeholder="请输入租户编号" />
             </NFormItemGi>
             <NFormItemGi span="24 s:12 m:6" label="联系人" path="contactUserName" class="pr-24px">
               <NInput v-model:value="model.contactUserName" placeholder="请输入联系人" />

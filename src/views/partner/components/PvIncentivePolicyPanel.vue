@@ -2,7 +2,7 @@
 // 20261114-chenweihua：统一激励台账·政策区（政策清单、计提基准/计算方式/预算使用率、新增编辑删除入口）。
 // 依赖：demo/incentive(idb/removePolicy/字典)、demo/governance(gdb 分层名)、demo/store(db 伙伴主档)。被依赖：incentive.vue。
 // 约束：删除只走 removePolicy（自带撤销 toast），本页不直接改数组；预算使用率只做汇总，提现金额一律由数据层产出。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
 import { baseTypeLabel, calcTypeLabel, idb, incentiveTypeLabel, removePolicy } from '../demo/incentive';
 import type { IncentivePolicy } from '../demo/incentive';
@@ -72,7 +72,11 @@ const rows = computed(() =>
 );
 
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 6, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const columns: DataTableColumns<IncentivePolicy> = [
   {

@@ -80,7 +80,8 @@ describe('物理表状态 API —— 数字归一', () => {
     expect(res!.totalColumns).toBe(7);
     expect(res!.recordCount).toBe(0);
     // 真正的算术必须成立（字符串 '2' + 1 会得到 '21'）
-    expect(res!.addedFields + 1).toBe(3);
+    // addedFields 归一化后类型为 number | null（无统计时为 null），算术处显式兜底
+    expect((res!.addedFields ?? 0) + 1).toBe(3);
     // 非数字字段保持原样
     expect(res!.status).toBe('SUCCESS');
     expect(res!.tableName).toBe('fe_frm_fd_6_v1');

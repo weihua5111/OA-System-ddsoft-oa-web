@@ -6,8 +6,8 @@
  */
 import { computed, h, onMounted, reactive, ref, resolveComponent } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
-import { useAuth } from '@/hooks/business/auth';
 import { createGovernanceDomain, fetchGovernanceDomains, updateGovernanceDomain } from '@/service/api/ai-center';
+import { useAuth } from '@/hooks/business/auth';
 import type { AiGovernanceDomain, AiGovernanceDomainDraft } from '@/types/api/ai-center';
 import { AI_PERMS } from '../perms';
 import {
@@ -28,15 +28,16 @@ import {
 } from './model';
 import type { DomainRow } from './model';
 
-defineOptions({ name: 'AiCenterDomainLedgerPanel' });
-
 const props = defineProps<{ derived?: DomainRow[] }>();
+
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
-interface SelectOption {
+defineOptions({ name: 'AiCenterDomainLedgerPanel' });
+
+type SelectOption = {
   label: string;
   value: string;
-}
+};
 
 interface DomainForm {
   domainCode: string;
@@ -113,6 +114,10 @@ const riskOptions = MAX_RISKS.map(risk => ({ label: risk, value: risk }));
 
 const hasFilter = computed(() => Boolean(stageFilter.value || (keyword.value || '').trim()));
 const unregistered = computed(() => unregisteredDerivedDomains(props.derived ?? [], rows.value));
+/** 未登记域可能多达几十个，横幅只列前 6 个，完整清单放进 title 提示 */
+const UNREGISTERED_PREVIEW = 6;
+const unregisteredPreview = computed(() => unregistered.value.slice(0, UNREGISTERED_PREVIEW).join('、'));
+const unregisteredMore = computed(() => unregistered.value.length > UNREGISTERED_PREVIEW);
 
 const filtered = computed<AiGovernanceDomain[]>(() => {
   const kw = (keyword.value || '').trim().toLowerCase();
@@ -120,7 +125,9 @@ const filtered = computed<AiGovernanceDomain[]>(() => {
     if (stageFilter.value && row.stage !== stageFilter.value) return false;
     if (!kw) return true;
     return [row.domainCode, row.systemName, row.deptName, row.bizOwner, row.techOwner].some(field =>
-      String(field ?? '').toLowerCase().includes(kw)
+      String(field ?? '')
+        .toLowerCase()
+        .includes(kw)
     );
   });
 });
@@ -209,7 +216,8 @@ function toDraft(): AiGovernanceDomainDraft {
 function validate(draft: AiGovernanceDomainDraft): string {
   if (!draft.domainCode) return '请填写域标识';
   if (!draft.systemName) return '请填写业务系统名称';
-  if (draft.effectiveFrom && draft.effectiveTo && draft.effectiveTo < draft.effectiveFrom) return '失效日期不能早于生效日期';
+  if (draft.effectiveFrom && draft.effectiveTo && draft.effectiveTo < draft.effectiveFrom)
+    return '失效日期不能早于生效日期';
   return '';
 }
 
@@ -241,7 +249,13 @@ const columns = computed<DataTableColumns<AiGovernanceDomain>>(() => {
     { title: '域标识', key: 'domainCode', width: 130, ellipsis: { tooltip: true } },
     { title: '业务系统', key: 'systemName', minWidth: 160, ellipsis: { tooltip: true } },
     { title: '所属部门', key: 'deptName', width: 110, ellipsis: { tooltip: true }, render: row => row.deptName || '-' },
-    { title: '业务负责人', key: 'bizOwner', width: 104, ellipsis: { tooltip: true }, render: row => row.bizOwner || '-' },
+    {
+      title: '业务负责人',
+      key: 'bizOwner',
+      width: 104,
+      ellipsis: { tooltip: true },
+      render: row => row.bizOwner || '-'
+    },
     {
       title: '技术对接人',
       key: 'techOwner',
@@ -271,7 +285,13 @@ const columns = computed<DataTableColumns<AiGovernanceDomain>>(() => {
           { default: () => row.maxRisk }
         )
     },
-    { title: '接入方式', key: 'accessModes', minWidth: 130, ellipsis: { tooltip: true }, render: row => accessModesText(row.accessModes) },
+    {
+      title: '接入方式',
+      key: 'accessModes',
+      minWidth: 130,
+      ellipsis: { tooltip: true },
+      render: row => accessModesText(row.accessModes)
+    },
     { title: '数据范围', key: 'dataScope', width: 90, render: row => dataScopeLabel(row.dataScope) },
     { title: '更新时间', key: 'updatedAt', width: 150, render: row => row.updatedAt || '-' }
   ];
@@ -281,7 +301,11 @@ const columns = computed<DataTableColumns<AiGovernanceDomain>>(() => {
       key: 'actions',
       width: 76,
       render: row =>
-        h(EditButton, { size: 'tiny', text: true, type: 'primary', onClick: () => openEdit(row) }, { default: () => '编辑' })
+        h(
+          EditButton,
+          { size: 'tiny', text: true, type: 'primary', onClick: () => openEdit(row) },
+          { default: () => '编辑' }
+        )
     });
   }
   return base;
@@ -298,8 +322,9 @@ onMounted(load);
       <NButton v-if="canEdit" class="ledger-action" size="small" type="primary" @click="openCreate">登记接入域</NButton>
     </div>
 
-    <p v-if="unregistered.length > 0" class="ledger-note">
-      契约中已出现 {{ unregistered.length }} 个业务域尚未登记：{{ unregistered.join('、') }}
+    <p v-if="unregistered.length > 0" class="ledger-note" :title="unregistered.join('、')">
+      契约中已出现 {{ unregistered.length }} 个业务域尚未登记：{{ unregisteredPreview
+      }}{{ unregisteredMore ? ' 等' : '' }}
     </p>
     <p v-if="loadError" class="ledger-error">台账加载失败：{{ loadError }}（只影响本页人工台账，上方汇总仍可用）</p>
 
@@ -329,9 +354,7 @@ onMounted(load);
       <template #empty>
         <NEmpty
           :description="
-            hasFilter
-              ? '当前筛选条件下没有登记的接入域'
-              : '尚未登记接入域，点击右上角「登记接入域」开始建档'
+            hasFilter ? '当前筛选条件下没有登记的接入域' : '尚未登记接入域，点击右上角「登记接入域」开始建档'
           "
         />
       </template>
@@ -353,7 +376,12 @@ onMounted(load);
             </div>
             <div class="ledger-field">
               <label class="ledger-label" for="ledger-system-name">业务系统名称</label>
-              <NInput id="ledger-system-name" v-model:value="form.systemName" size="small" placeholder="如 客户关系管理系统" />
+              <NInput
+                id="ledger-system-name"
+                v-model:value="form.systemName"
+                size="small"
+                placeholder="如 客户关系管理系统"
+              />
             </div>
             <div class="ledger-field">
               <label class="ledger-label" for="ledger-dept">所属部门</label>
@@ -381,15 +409,32 @@ onMounted(load);
             </div>
             <div class="ledger-field">
               <label class="ledger-label" for="ledger-sensitive">数据敏感级</label>
-              <NSelect id="ledger-sensitive" v-model:value="form.sensitiveLevel" size="small" :options="sensitiveOptions" />
+              <NSelect
+                id="ledger-sensitive"
+                v-model:value="form.sensitiveLevel"
+                size="small"
+                :options="sensitiveOptions"
+              />
             </div>
             <div class="ledger-field">
               <label class="ledger-label" for="ledger-qps">QPS 上限</label>
-              <NInput id="ledger-qps" v-model:value="form.qpsLimit" size="small" inputmode="numeric" placeholder="留空表示不限" />
+              <NInput
+                id="ledger-qps"
+                v-model:value="form.qpsLimit"
+                size="small"
+                inputmode="numeric"
+                placeholder="留空表示不限"
+              />
             </div>
             <div class="ledger-field">
               <label class="ledger-label" for="ledger-daily">日调用上限</label>
-              <NInput id="ledger-daily" v-model:value="form.dailyQuota" size="small" inputmode="numeric" placeholder="留空表示不限" />
+              <NInput
+                id="ledger-daily"
+                v-model:value="form.dailyQuota"
+                size="small"
+                inputmode="numeric"
+                placeholder="留空表示不限"
+              />
             </div>
             <div class="ledger-field">
               <label class="ledger-label" for="ledger-from">生效日期</label>

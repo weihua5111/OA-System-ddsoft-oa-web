@@ -8,6 +8,7 @@
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+import { evidenceHash, workpaperElementMissing, workpaperIsEmpty } from './rules-engine';
 
 // ---------------- 枚举与中文映射 ----------------
 
@@ -308,6 +309,7 @@ export interface EvidenceChainItem {
   time: string;
   actor: string;
   action: string;
+  opinion?: string;
 }
 
 export interface Evidence {
@@ -331,6 +333,8 @@ export interface Evidence {
   attachments: EvidenceAttachment[];
   chain: EvidenceChainItem[];
   custody: string;
+  /** R-EVD-001：登记时生成的证据指纹（FNV-1a，重算比对可发现篡改）；历史种子数据可为空 */
+  hash?: string;
 }
 
 export interface InterviewRecord {
@@ -750,7 +754,7 @@ function seedBorrows(): BorrowOrder[] {
     [
       'WP-BRW-001',
       'WP-2026-01',
-      '陈志远',
+      '货币资金实质性程序底稿',
       '周永康',
       'OTHER_PROJECT',
       'ONLINE',
@@ -836,7 +840,17 @@ function seedBorrows(): BorrowOrder[] {
       '已按期归还。'
     ]
   ];
-  return rows.map(([id, wpId, wpName, borrower, dept, purpose, method, applyDate, status, opinion]) => {
+  // 借阅人所属部门沿用项目成员与战略行动种子中的既有口径，未登记人员以 '-' 兜底（与借阅申请一致）
+  const borrowerDept: Record<string, string> = {
+    吴海燕: '人力资源部',
+    赵磊: '信息技术部',
+    孙丽华: '审计一部',
+    黄国强: '审计二部',
+    冯远鹏: '信息审计组',
+    马俊杰: '审计三部',
+    郑晓梅: '审计二部'
+  };
+  return rows.map(([id, wpId, wpName, borrower, purpose, method, applyDate, status, opinion]) => {
     const wp = workpaperState.workpapers.find(w => w.id === wpId);
     return {
       id,
@@ -844,7 +858,7 @@ function seedBorrows(): BorrowOrder[] {
       workpaperCode: wpId,
       workpaperName: wpName || wp?.name || wpId,
       borrower,
-      dept,
+      dept: borrowerDept[borrower] || '-',
       purpose,
       method,
       applyDate,
@@ -1541,7 +1555,11 @@ export function workpaperSubmitReview(id: string): void {
   const w = workpaperState.workpapers.find(x => x.id === id);
   if (!w) throw new Error('AUD-WP-404 底稿不存在');
   if (w.status === 'ARCHIVED') throw new Error('AUD-WP-409 已归档底稿不可提交复核');
-  if (!w.records.length) throw new Error('AUD-WP-409 尚无审计记录，不能提交复核');
+  // R-WP-002：空底稿校验（目标 / 审计过程 / 发现记录均空，且没有任何写了内容的审计记录）
+  if (workpaperIsEmpty(w)) throw new Error('R-WP-002 空底稿：审计目标、审计过程、发现记录均为空，不能提交复核');
+  // R-WP-001：底稿要素（编制人 / 编制日期 / 审计结论 / 审计记录）缺一不可提交复核
+  const missing = workpaperElementMissing(w);
+  if (missing.length) throw new Error(`R-WP-001 底稿要素不完整：${missing.join('、')}`);
   w.reviewStatus = 'REVIEWING';
   w.status = w.status === 'DRAFT' ? 'IN_PROGRESS' : w.status;
   w.timeline.push({ time: now(), actor: w.preparer, action: '提交复核', opinion: '底稿提交复核。' });
@@ -1552,6 +1570,9 @@ export function workpaperApprove(id: string, opinion: string): void {
   if (!w) throw new Error('AUD-WP-404 底稿不存在');
   if (!opinion.trim()) throw new Error('AUD-WP-400 复核意见不能为空');
   if (w.reviewStatus !== 'REVIEWING') throw new Error('AUD-WP-409 仅复核中底稿可通过复核');
+  // R-WP-001：复核通过同样要求编制要素完整（防止退回重编过程中结论被清空后直接通过）
+  const missing = workpaperElementMissing(w);
+  if (missing.length) throw new Error(`R-WP-001 底稿要素不完整，不能通过复核：${missing.join('、')}`);
   w.reviewStatus = 'REVIEWED';
   w.status = 'COMPLETED';
   w.timeline.push({ time: now(), actor: w.reviewer, action: '复核通过', opinion: opinion.trim() });
@@ -1775,6 +1796,10 @@ export function evidenceCreate(cmd: EvidenceCmd): string {
   const id = uid('EVD-2026');
   const code = `EVD-2026-${String(workpaperState.evidences.length + 1).padStart(2, '0')}`;
   const project = workpaperState.workpapers.find(w => w.projectId === cmd.projectId);
+  const collectDate = dayjs().format('YYYY-MM-DD');
+  const collector = cmd.collector || '当前审计人员';
+  // R-EVD-001：登记即生成内容指纹并写入证据链
+  const hash = evidenceHash([code, name, cmd.type, cmd.sourceUnit || '-', collector, collectDate]);
   workpaperState.evidences.unshift({
     id,
     code,
@@ -1784,8 +1809,8 @@ export function evidenceCreate(cmd: EvidenceCmd): string {
     projectName: project?.projectName || cmd.projectId,
     workpaperId: cmd.workpaperId || '',
     sourceUnit: cmd.sourceUnit || '-',
-    collector: cmd.collector || '当前审计人员',
-    collectDate: dayjs().format('YYYY-MM-DD'),
+    collector,
+    collectDate,
     level: cmd.level,
     scores: { sufficiency: 70, relevance: 70, reliability: 70 },
     status: 'PENDING',
@@ -1794,7 +1819,11 @@ export function evidenceCreate(cmd: EvidenceCmd): string {
     matter: cmd.matter || '',
     findingIds: [],
     attachments: [],
-    chain: [{ time: now(), actor: '当前审计人员', action: '证据收集登记' }],
+    hash,
+    chain: [
+      { time: now(), actor: '当前审计人员', action: '证据收集登记' },
+      { time: now(), actor: '系统', action: `哈希存证 ${hash}` }
+    ],
     custody: `审计档案柜 A 区 · 项目 ${cmd.projectId}`
   });
   return id;
@@ -1813,8 +1842,20 @@ export function evidenceConfirm(id: string): void {
   const e = workpaperState.evidences.find(x => x.id === id);
   if (!e) throw new Error('AUD-EVD-404 审计证据不存在');
   if (e.status !== 'PENDING') throw new Error('AUD-EVD-409 仅待整理证据可确认入库');
+  // R-EVD-001：确认入库前重算指纹，与登记时的哈希比对，不一致判为被篡改
+  if (e.hash && evidenceHash([e.code, e.name, e.type, e.sourceUnit, e.collector, e.collectDate]) !== e.hash) {
+    throw new Error(`R-EVD-001 证据 ${e.code} 哈希校验不一致，证据内容可能被篡改，不能确认入库`);
+  }
   e.status = 'STORED';
-  e.chain.push({ time: now(), actor: '审计组长', action: '确认入库', opinion: '' });
+  e.chain.push({ time: now(), actor: '审计组长', action: '确认入库' });
+}
+
+/** R-EVD-001：重算证据指纹并返回核对结果（供证据详情与规则扫描调用） */
+export function evidenceVerifyHash(id: string): { ok: boolean; stored: string; actual: string } {
+  const e = workpaperState.evidences.find(x => x.id === id);
+  if (!e) throw new Error('AUD-EVD-404 审计证据不存在');
+  const actual = evidenceHash([e.code, e.name, e.type, e.sourceUnit, e.collector, e.collectDate]);
+  return { ok: !e.hash || e.hash === actual, stored: e.hash || '', actual };
 }
 
 export function evidenceReturn(id: string, opinion: string): void {

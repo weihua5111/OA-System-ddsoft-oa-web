@@ -262,8 +262,20 @@ const yearOptions = computed(() => yearList.value.map(y => ({ label: `${y}年`, 
  */
 async function loadHomeStat() {
   try {
-    const res = await fetchContractHomeStat();
-    homeStat.value = res;
+    const { data, error } = await fetchContractHomeStat();
+    if (error || !data) {
+      // 失败时使用默认值
+      homeStat.value = {
+        myCreate: 0,
+        caosong: 0,
+        canyu: 0,
+        jiangdaoqi: 0,
+        fengxian: 0,
+        guidang: 0
+      };
+      return;
+    }
+    homeStat.value = data;
   } catch (error) {
     console.error('加载首页统计失败:', error);
     // 使用默认值
@@ -283,9 +295,19 @@ async function loadHomeStat() {
  */
 async function loadMoneyStat() {
   try {
-    const res = await fetchContractMoneyStat({ quarter: currentQuarter.value });
-    moneyStat.value = res;
-    currentQuarter.value = res.quarter;
+    const { data, error } = await fetchContractMoneyStat({ quarter: currentQuarter.value });
+    if (error || !data) {
+      moneyStat.value = {
+        daishou: 0,
+        yishou: 0,
+        daifu: 0,
+        yifu: 0,
+        quarter: currentQuarter.value
+      };
+      return;
+    }
+    moneyStat.value = data;
+    currentQuarter.value = data.quarter;
   } catch (error) {
     console.error('加载金额统计失败:', error);
     moneyStat.value = {
@@ -303,11 +325,11 @@ async function loadMoneyStat() {
  */
 async function loadHealthStat() {
   try {
-    const res = await fetchContractHealthStat({
+    const { data, error } = await fetchContractHealthStat({
       year: currentYear.value,
       quarter: currentQuarter.value
     });
-    healthStat.value = res;
+    healthStat.value = error || !data ? [] : data;
   } catch (error) {
     console.error('加载健康度统计失败:', error);
     healthStat.value = [];
@@ -319,9 +341,16 @@ async function loadHealthStat() {
  */
 async function loadYearStat() {
   try {
-    const res = await fetchContractYearStat({ year: currentYear.value });
-    yearStat.value = res;
-    currentYear.value = res.year;
+    const { data, error } = await fetchContractYearStat({ year: currentYear.value });
+    if (error || !data) {
+      yearStat.value = {
+        year: currentYear.value,
+        month: Array(12).fill(0)
+      };
+      return;
+    }
+    yearStat.value = data;
+    currentYear.value = data.year;
     // 等待DOM更新后渲染图表
     await nextTick();
     renderChart();
@@ -361,8 +390,8 @@ async function loadContractListData() {
         break;
     }
 
-    const res = await fetchContractList(params);
-    contractList.value = res.list;
+    const { data, error } = await fetchContractList(params);
+    contractList.value = error || !data ? [] : data.list;
   } catch (error) {
     console.error('加载合同列表失败:', error);
     contractList.value = [];
@@ -375,7 +404,7 @@ async function loadContractListData() {
  * 渲染年度合同量图表
  */
 function renderChart() {
-  const chartDom = document.getElementById('contractYearChart');
+  const chartDom = document.getElementById('contractYearChart') as HTMLCanvasElement | null;
   if (!chartDom) return;
 
   const ctx = chartDom.getContext('2d');

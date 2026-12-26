@@ -7,6 +7,11 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NCard, NGi, NGrid, NIcon, NStatistic, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
+import {
+  FolderOpenOutline as CategoryIcon,
+  AlbumsOutline as ItemIcon,
+  CubeOutline as ProductIcon
+} from '@vicons/ionicons5';
 import { $t } from '@/locales';
 import List from './List.vue';
 import Item from './Item.vue';

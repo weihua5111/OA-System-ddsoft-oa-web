@@ -3,7 +3,7 @@
 // 协同机制清单（与巡视 / 纪检 / 风控 / 财务 / 人力）；线索移送台账（编号 / 移送方 / 接收方 / 事项 / 状态）+ 筛选分页；
 // 联合检查记录；新建移送弹窗与移送状态流转。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
@@ -55,10 +55,17 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
+const CLUE_ACTION_TEXT: Record<ClueStatus, string> = {
+  PENDING: '待研判',
+  ACCEPTED: '接收',
+  FEEDBACK: '反馈处理结果',
+  CLOSED: '办结'
+};
+
 async function clueStatus(c: ClueTransfer, status: ClueStatus): Promise<void> {
   try {
     await assuranceOpsApi.synergy.clueStatus(c.id, status);
-    toastOk('状态已更新');
+    toastOk(`已${CLUE_ACTION_TEXT[status]}，流转记录已更新`);
     await load();
   } catch (e) {
     toastError(e);
@@ -79,8 +86,24 @@ function openCreate(): void {
 }
 
 async function submit(): Promise<void> {
+  if (!modal.form.fromParty.trim()) {
+    toastError('请选择移送方');
+    return;
+  }
+  if (!modal.form.toParty.trim()) {
+    toastError('请选择接收方');
+    return;
+  }
+  if (modal.form.fromParty === modal.form.toParty) {
+    toastError('移送方与接收方不能相同');
+    return;
+  }
   if (!modal.form.matter.trim()) {
     toastError('请填写移送事项');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(modal.form.deadline)) {
+    toastError('请选择办理截止日期');
     return;
   }
   modal.saving = true;
@@ -163,23 +186,32 @@ const clueColumns = [
       h('div', { class: 'ops' }, [
         r.status === 'PENDING'
           ? h(
-              NButton,
-              { text: true, type: 'info', size: 'tiny', onClick: () => clueStatus(r, 'ACCEPTED') },
-              () => '接收'
+              NPopconfirm,
+              { onPositiveClick: () => clueStatus(r, 'ACCEPTED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '接收'),
+                default: () => '确认接收该线索移送？接收后进入办理中。'
+              }
             )
           : null,
         r.status === 'ACCEPTED'
           ? h(
-              NButton,
-              { text: true, type: 'success', size: 'tiny', onClick: () => clueStatus(r, 'FEEDBACK') },
-              () => '反馈'
+              NPopconfirm,
+              { onPositiveClick: () => clueStatus(r, 'FEEDBACK') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '反馈'),
+                default: () => '确认已完成办理并反馈结果？'
+              }
             )
           : null,
         r.status === 'FEEDBACK'
           ? h(
-              NButton,
-              { text: true, type: 'primary', size: 'tiny', onClick: () => clueStatus(r, 'CLOSED') },
-              () => '办结'
+              NPopconfirm,
+              { onPositiveClick: () => clueStatus(r, 'CLOSED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '办结'),
+                default: () => '确认该线索已办结归档？'
+              }
             )
           : null
       ])
@@ -273,7 +305,9 @@ const clueColumns = [
     <NModal v-model:show="modal.show" preset="card" title="新建线索移送" style="width: 560px">
       <div class="form-grid">
         <div class="f-row">
-          <label>移送方</label>
+          <label>
+            移送方<i>*</i>
+          </label>
           <NSelect
             v-model:value="modal.form.fromParty"
             size="small"
@@ -281,7 +315,9 @@ const clueColumns = [
           />
         </div>
         <div class="f-row">
-          <label>接收方</label>
+          <label>
+            接收方<i>*</i>
+          </label>
           <NSelect
             v-model:value="modal.form.toParty"
             size="small"
@@ -296,8 +332,10 @@ const clueColumns = [
           <NInput v-model:value="modal.form.matter" type="textarea" size="small" :rows="3" />
         </div>
         <div class="f-row">
-          <label>办理截止</label>
-          <NInput v-model:value="modal.form.deadline" size="small" placeholder="2027-01-31" />
+          <label>
+            办理截止<i>*</i>
+          </label>
+          <input v-model="modal.form.deadline" type="date" class="date-native" />
         </div>
         <div class="f-row span2">
           <label>备注</label>
@@ -434,6 +472,21 @@ const clueColumns = [
 .f-row label i {
   color: var(--pv-error);
   font-style: normal;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .m-foot {
   display: flex;

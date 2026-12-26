@@ -91,7 +91,7 @@ function renderTreeLabel({ option }: { option: TreeOption }) {
 // 加载树形数据
 async function loadTreeData() {
   try {
-    const res = await getTreeData();
+    const res = (await getTreeData()) as any;
     if (res.code === 200) {
       treeData.value = convertToTreeOptions(res.data || []);
     } else {
@@ -126,7 +126,7 @@ async function handleSubmit() {
       sortNo: form.sortNo
     };
 
-    const res = await saveFormGroup(submitData);
+    const res = (await saveFormGroup(submitData)) as any;
 
     if (res.code === 200) {
       message.success(isEdit.value ? '编辑成功' : '新建成功');
@@ -169,7 +169,8 @@ watch(
       // 新增子分类模式
       form.id = undefined;
       form.name = '';
-      form.parentId = newVal?.parentId;
+      // 新增子分类模式：groupData 为空时无可继承的 parentId（原 newVal?.parentId 在此分支恒为 undefined）
+      form.parentId = undefined;
       form.sortNo = 1;
     }
   },

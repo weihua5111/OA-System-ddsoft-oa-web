@@ -11,7 +11,7 @@ const emit = defineEmits<{
   (e: 'changeCondition', value: any): void;
 }>();
 
-const validator = ref({
+const validator = ref<any>({
   type: null,
   required: null,
   pattern: null,
@@ -41,8 +41,8 @@ const generateRule = () => {
   props.data.rules = rules;
 };
 
-const handleRemoveFields = (index: number) => {
-  props.data.dicData.splice(index, 1);
+const handleRemoveFields = (index: number | string) => {
+  props.data.dicData.splice(Number(index), 1);
 };
 
 const handleAddFields = () => {
@@ -69,8 +69,8 @@ const copyCondition = () => {
   });
 };
 
-const delCondition = (index: number) => {
-  props.data.condition.splice(index, 1);
+const delCondition = (index: number | string) => {
+  props.data.condition.splice(Number(index), 1);
   forceUpdate();
 };
 
@@ -126,13 +126,18 @@ watch(
           <Draggable tag="ul" :list="data.dicData" :group="{ name: 'dic' }" ghost-class="ghost" handle=".drag-item">
             <li v-for="(item, index) in data.dicData" :key="index">
               <i class="drag-item el-icon-s-operation" style="font-size: 16px; margin: 0 5px; cursor: move"></i>
-              <ElInput v-model="item.label" style="margin-right: 5px" size="mini" placeholder="label"></ElInput>
-              <ElInput v-model="item.value" size="mini" placeholder="value"></ElInput>
+              <ElInput
+                v-model="item.label"
+                style="margin-right: 5px"
+                :size="'mini' as any"
+                placeholder="label"
+              ></ElInput>
+              <ElInput v-model="item.value" :size="'mini' as any" placeholder="value"></ElInput>
               <ElButton
                 circle
                 plain
                 type="danger"
-                size="mini"
+                :size="'mini' as any"
                 @click="handleRemoveFields(index)"
                 icon="el-icon-minus"
                 style="padding: 4px; margin-left: 5px"
@@ -155,7 +160,7 @@ watch(
       </ElTabs>
     </ElFormItem>
     <ElFormItem label="尺寸">
-      <ElRadioGroup v-model="data.size" size="mini">
+      <ElRadioGroup v-model="data.size" :size="'mini' as any">
         <ElRadioButton label="medium">正常</ElRadioButton>
         <ElRadioButton label="small">小</ElRadioButton>
         <ElRadioButton label="mini">超小</ElRadioButton>

@@ -3,11 +3,16 @@
  * 催办按钮组件
  * 支持催办单个审批人和催办所有待审批人
  */
-import { defineOptions } from 'vue';
-import { onMounted, ref } from 'vue';
+import { defineOptions, h, onMounted, ref } from 'vue';
 import { NButton, NDropdown, NIcon, NPopover, useMessage } from 'naive-ui';
-import { ChevronDownOutline, ListOutline, TimeOutline } from '@vicons/ionicons5';
+import { ChevronDownOutline, ListOutline, NotificationsOutline, TimeOutline } from '@vicons/ionicons5';
 import { type UrgeStatus, fetchUrgeStatus, fetchUrgent, fetchUrgentAll } from '@/service/api/workflow/tableFlowData';
+
+/** 视图层扩展：后端催办状态可能额外回传剩余秒数/提示文案，服务层类型暂未声明 */
+type UrgeStatusView = UrgeStatus & {
+  remainTime?: number;
+  remainTimeText?: string;
+};
 
 const props = withDefaults(defineProps<Props>(), {
   showUrgeAll: false,
@@ -46,7 +51,7 @@ const urgingSingle = ref(false);
 const urgingAll = ref(false);
 
 /** 催办状态 */
-const urgeStatus = ref<UrgeStatus | null>(null);
+const urgeStatus = ref<UrgeStatusView | null>(null);
 const loadingStatus = ref(false);
 
 /** 催办下拉菜单选项 */
@@ -54,7 +59,7 @@ const urgeOptions = [
   {
     label: '催办所有人',
     key: 'all',
-    icon: () => h(NIcon, null, { default: () => h(NotiOutline) })
+    icon: () => h(NIcon, null, { default: () => h(NotificationsOutline) })
   }
 ];
 
@@ -67,7 +72,7 @@ async function loadUrgeStatus() {
   loadingStatus.value = true;
   try {
     const res = await fetchUrgeStatus(props.dataId);
-    urgeStatus.value = res;
+    urgeStatus.value = (res.data ?? null) as UrgeStatusView | null;
   } catch {
     console.error('加载催办状态失败');
   } finally {
@@ -89,7 +94,8 @@ async function handleUrgeSingle() {
 
   urgingSingle.value = true;
   try {
-    await fetchUrgent(props.dataId, props.formId);
+    // 服务契约为 { instId, stepId? }；旧代码按 (dataId, formId) 位置传参，POST body 会是字符串
+    await fetchUrgent({ instId: props.dataId });
     message.success('催办成功');
     emit('success');
     await loadUrgeStatus();
@@ -115,7 +121,7 @@ async function handleUrgeAll() {
 
   urgingAll.value = true;
   try {
-    await fetchUrgentAll(props.dataId, props.formId);
+    await fetchUrgentAll({ instId: props.dataId });
     message.success('催办成功，已通知所有待审批人');
     emit('success');
     await loadUrgeStatus();
@@ -155,11 +161,15 @@ onMounted(() => {
 <template>
   <div class="urge-button-container">
     <!-- 催办状态提示 -->
-    <NPopover v-if="urgeStatus && !urgeStatus.canUrge && urgeStatus.remainTime > 0" trigger="hover" placement="top">
+    <NPopover
+      v-if="urgeStatus && !urgeStatus.canUrge && (urgeStatus.remainTime ?? 0) > 0"
+      trigger="hover"
+      placement="top"
+    >
       <template #trigger>
         <span class="urge-timer">
           <NIcon aria-hidden="true"><TimeOutline /></NIcon>
-          {{ formatRemainTime(urgeStatus.remainTime) }}
+          {{ formatRemainTime(urgeStatus.remainTime ?? 0) }}
         </span>
       </template>
       <span>催办过于频繁，请稍后再试</span>
@@ -173,7 +183,7 @@ onMounted(() => {
         type="warning"
         size="small"
         :loading="urgingAll"
-        :disabled="loadingStatus || (urgeStatus && !urgeStatus.canUrge)"
+        :disabled="loadingStatus || urgeStatus?.canUrge === false"
         @click="handleUrgeAll"
       >
         <template #icon>
@@ -188,15 +198,13 @@ onMounted(() => {
           type="warning"
           size="small"
           :loading="urgingSingle"
-          :disabled="loadingStatus || (urgeStatus && !urgeStatus.canUrge)"
+          :disabled="loadingStatus || urgeStatus?.canUrge === false"
         >
           <template #icon>
             <Icon icon="ion:-noti-outline" aria-hidden="true" />
           </template>
           催办
-          <template #arrow>
-            <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
-          </template>
+          <NIcon aria-hidden="true" style="margin-left: 2px"><ChevronDownOutline /></NIcon>
         </NButton>
       </NDropdown>
 

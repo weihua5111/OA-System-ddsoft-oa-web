@@ -2,7 +2,7 @@
 // 20261114-chenweihua：周期性复审面板（复审计划 + 完成复审）。
 // 依赖：demo/governance（gdb.reviews / completeReview）、demo/store（伙伴主档与 pushToast）、demo/finance（X4 财务健康度）。
 // 被依赖：compliance.vue。约束：逾期项置顶标红；结论必须落库后由数据层滚动下次复审日期，页面不自行推算。
-import { type Ref, computed, h, inject, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, type Ref, computed, h, inject, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NTag } from 'naive-ui';
 import type { ReviewPlan } from '../demo/governance';
@@ -72,7 +72,11 @@ const rows = computed(() =>
     })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const typeOptions = Object.keys(reviewTypeLabel).map(k => ({ label: reviewTypeLabel[k], value: k }));
 

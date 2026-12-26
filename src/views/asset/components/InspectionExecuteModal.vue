@@ -52,7 +52,11 @@ watch(
   () => props.show,
   v => {
     if (v) {
-      readings.value = defaultItems.map(i => ({ ...i, value: '', abnormal: false }));
+      readings.value = defaultItems.map(i => ({
+        ...i,
+        value: '',
+        abnormal: false
+      }));
       photoCount.value = 0;
       abnormalDesc.value = '';
       lastRecordId.value = '';
@@ -66,12 +70,18 @@ const selectedAsset = ref('');
 
 const readingColumns: DataTableColumns<ReadingRow> = [
   { title: '点检项', key: 'item', width: 140 },
-  { title: '标准', key: 'standard', minWidth: 180, ellipsis: { tooltip: true } },
+  {
+    title: '标准',
+    key: 'standard',
+    minWidth: 180,
+    ellipsis: { tooltip: true }
+  },
   {
     title: '实测读数',
     key: 'value',
     width: 180,
-    render: (_: ReadingRow, row: ReadingRow) => {
+    // naive DataTable render 签名为 (rowData, rowIndex)，行数据在第一个参数
+    render: (row: ReadingRow) => {
       return row.value || '—';
     }
   },
@@ -79,8 +89,7 @@ const readingColumns: DataTableColumns<ReadingRow> = [
     title: '判定',
     key: 'abnormal',
     width: 96,
-    render: (_: ReadingRow, row: ReadingRow) =>
-      tagCell(row.abnormal ? '异常' : '正常', row.abnormal ? 'error' : 'success')
+    render: (row: ReadingRow) => tagCell(row.abnormal ? '异常' : '正常', row.abnormal ? 'error' : 'success')
   }
 ];
 

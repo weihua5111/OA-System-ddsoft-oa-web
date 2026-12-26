@@ -7,9 +7,9 @@
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useActionExecutor } from '@/views/_business/ai-native-shell/useActionExecutor';
 import { useDocumentStore, useSelectionStore } from '../../stores';
-import { applyAiDraft, fetchAiModels, streamAiGenerate } from '../../core/ai/client';
-import { mapAiNodesToComponents } from '../../core/ai/mapNodes';
+import { fetchAiModels, streamAiGenerate } from '../../core/ai/client';
 import { studioRepository } from '../../repository';
 import type {
   AiCopyCandidate,
@@ -23,7 +23,12 @@ defineOptions({ name: 'StudioAIAssistantPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
+const executor = useActionExecutor();
+const { executing, pending } = executor;
 const { selectedIds } = storeToRefs(selection);
+
+/** 文案写入仅限文本承载节点；其余节点需转人工在属性面板修改 */
+const COPY_NODE_TYPES = new Set(['text', 'sticky', 'button', 'input', 'textarea']);
 
 const models = ref<AiProviderSummary[]>([]);
 const providerId = ref('');
@@ -36,6 +41,7 @@ const error = ref('');
 const busy = ref(false);
 const result = ref<AiGenerationResult | null>(null);
 const draftId = ref('');
+const appliedDraftId = ref('');
 const selectedCopy = ref(0);
 
 let abortFn: (() => void) | null = null;
@@ -178,69 +184,133 @@ function onStop() {
   stage.value = '已停止';
 }
 
+/** 以服务端权威页面回写画布，避免 Action 执行后本地 revision 与内容漂移 */
+async function reloadPageFromServer(pageId: string) {
+  const record = await studioRepository.getPage(pageId);
+  document.revertPageFromRecord(pageId, record);
+}
+
 async function onApply() {
-  if (!result.value) return;
+  if (!result.value || executing.value) return;
+  error.value = '';
   if (result.value.taskType === 'UI_GENERATION') {
-    if (draftId.value) {
-      const pageId = document.currentPage?.id;
-      if (!pageId) {
-        error.value = '当前没有可用页面，无法应用草稿';
-        return;
-      }
-      try {
-        await applyAiDraft(draftId.value, 'AI 应用：人工确认');
-        const record = await studioRepository.getPage(pageId);
-        document.revertPageFromRecord(pageId, record);
-        stage.value = '已应用到画布';
-        draftId.value = '';
-        result.value = null;
-        deltaText.value = '';
-        error.value = '';
-      } catch (e) {
-        error.value = e instanceof Error ? e.message : '应用草稿失败';
-      }
+    const pageId = document.currentPage?.id;
+    if (!pageId) {
+      error.value = '当前没有可用页面，无法应用草稿';
       return;
     }
-    const nodes = mapAiNodesToComponents(result.value.nodes);
-    if (nodes.length === 0) {
-      error.value = '没有可应用的节点';
+    if (!draftId.value) {
+      error.value = '缺少草稿编号，无法经 Action 网关应用；请在经典编辑器中手工绘制';
       return;
     }
-    // 超限整批拒绝：保留生成结果，用户删掉几个组件后可以直接再点一次应用
-    if (!document.addComponents(nodes, 'AI 生成')) return;
+    const args: Record<string, unknown> = {
+      draftId: draftId.value,
+      versionLabel: 'AI 应用：人工确认'
+    };
+    const revision = document.pageRevisions[pageId];
+    if (typeof revision === 'number') args.revision = revision;
+    const outcome = await executor.execute('studio.ai.draft.apply', args);
+    if (outcome?.status === 'PENDING_CONFIRMATION') {
+      stage.value = '待人工确认后应用';
+      return;
+    }
+    if (outcome?.status !== 'SUCCESS') {
+      error.value = outcome?.message || '应用草稿失败';
+      return;
+    }
+    appliedDraftId.value = draftId.value;
+    await reloadPageFromServer(pageId);
+    stage.value = `已应用到画布（调用单 ${outcome.invocationId ?? '-'}）`;
+    draftId.value = '';
     result.value = null;
     deltaText.value = '';
     return;
   }
-  applyCopy(result.value.copyCandidates[selectedCopy.value]);
+  await applyCopy(result.value.copyCandidates[selectedCopy.value]);
 }
 
-function applyCopy(candidate: AiCopyCandidate | undefined) {
+async function applyCopy(candidate: AiCopyCandidate | undefined) {
   if (!candidate) return;
+  const page = document.currentPage;
   const id = selectedIds.value[0];
-  if (!id) {
+  if (!page || !id) {
     error.value = '请先选中一个可写文案的节点';
     return;
   }
-  const node = document.currentPage?.components.find(item => item.id === id);
-  if (!node) {
-    error.value = '选中节点不存在';
+  const node = page.components.find(item => item.id === id);
+  if (!node || !COPY_NODE_TYPES.has(node.type)) {
+    error.value = '当前选中节点不支持写入文案';
     return;
   }
-  if (
-    node.type === 'text' ||
-    node.type === 'sticky' ||
-    node.type === 'button' ||
-    node.type === 'input' ||
-    node.type === 'textarea'
-  ) {
-    const key = node.type === 'button' ? 'label' : 'text';
-    document.setNodeProps([id], { [key]: candidate.text });
+  const key = node.type === 'button' ? 'label' : 'text';
+  const updated = {
+    ...node,
+    props: { ...(node.props as Record<string, unknown>), [key]: candidate.text }
+  };
+  const revision = document.pageRevisions[page.id] ?? (await studioRepository.getPage(page.id)).revision;
+  const outcome = await executor.execute('studio.page.patch', {
+    pageId: page.id,
+    revision,
+    upserts: [updated],
+    deletes: []
+  });
+  if (outcome?.status === 'PENDING_CONFIRMATION') {
+    stage.value = '待人工确认后写入文案';
+    return;
+  }
+  if (outcome?.status !== 'SUCCESS') {
+    error.value = outcome?.message || '写入文案失败';
+    return;
+  }
+  await reloadPageFromServer(page.id);
+  stage.value = `文案已写入（调用单 ${outcome.invocationId ?? '-'}）`;
+  result.value = null;
+  deltaText.value = '';
+}
+
+async function onConfirmApprove() {
+  error.value = '';
+  const action = pending.value?.action;
+  const appliedDraft = pending.value?.args.draftId;
+  const outcome = await executor.approvePending();
+  if (outcome?.status === 'SUCCESS' && action === 'studio.ai.draft.apply') {
+    const pageId = document.currentPage?.id;
+    if (appliedDraft !== undefined) appliedDraftId.value = String(appliedDraft);
+    if (pageId) await reloadPageFromServer(pageId);
+    draftId.value = '';
     result.value = null;
     deltaText.value = '';
+  } else if (outcome?.status === 'SUCCESS' && action === 'studio.page.patch') {
+    const pageId = document.currentPage?.id;
+    if (pageId) await reloadPageFromServer(pageId);
+    result.value = null;
+    deltaText.value = '';
+  }
+  stage.value = outcome?.message || '';
+}
+
+async function onConfirmReject() {
+  error.value = '';
+  const outcome = await executor.rejectPending();
+  stage.value = outcome?.message || '';
+}
+
+async function onRollback() {
+  if (!appliedDraftId.value || executing.value) return;
+  error.value = '';
+  const outcome = await executor.execute('studio.ai.draft.rollback', { draftId: appliedDraftId.value });
+  if (outcome?.status === 'PENDING_CONFIRMATION') {
+    stage.value = '待人工确认后回退';
     return;
   }
-  error.value = '当前选中节点不支持写入文案';
+  if (outcome?.status !== 'SUCCESS') {
+    error.value = outcome?.message || '回退草稿失败';
+    return;
+  }
+  const pageId = document.currentPage?.id;
+  if (pageId) await reloadPageFromServer(pageId);
+  stage.value = `已回退（调用单 ${outcome.invocationId ?? '-'}）`;
+  appliedDraftId.value = '';
 }
 
 function onDiscard() {
@@ -295,13 +365,36 @@ function onDiscard() {
       </label>
 
       <div class="studio-ai__actions">
-        <button type="button" class="studio-ai__btn is-primary" :disabled="busy || !prompt.trim()" @click="onGenerate">
+        <button
+          type="button"
+          class="studio-ai__btn is-primary"
+          :disabled="busy || executing || !prompt.trim()"
+          @click="onGenerate"
+        >
           {{ busy ? '生成中…' : '生成' }}
         </button>
         <button v-if="busy" type="button" class="studio-ai__btn" @click="onStop">停止</button>
         <button v-if="result" type="button" class="studio-ai__btn" @click="onDiscard">丢弃</button>
       </div>
     </template>
+
+    <section v-if="pending" class="studio-ai__preview">
+      <header class="studio-ai__preview-head">
+        <strong>人工确认{{ pending.risk ? ` · ${pending.risk}` : '' }}</strong>
+        <span class="studio-ai__meta">确认单 {{ pending.hitlId }}</span>
+      </header>
+      <p class="studio-ai__hint">{{ pending.confirmCard?.businessDefinition || pending.action }}</p>
+      <div class="studio-ai__actions">
+        <button type="button" class="studio-ai__btn is-primary" :disabled="executing" @click="onConfirmApprove">
+          确认执行
+        </button>
+        <button type="button" class="studio-ai__btn" :disabled="executing" @click="onConfirmReject">拒绝</button>
+      </div>
+    </section>
+
+    <div v-if="appliedDraftId && !pending" class="studio-ai__actions">
+      <button type="button" class="studio-ai__btn" :disabled="executing" @click="onRollback">回退本次应用</button>
+    </div>
 
     <p v-if="stage" class="studio-ai__stage">{{ stage }}</p>
     <p v-if="error" class="studio-ai__error">{{ error }}</p>
@@ -311,7 +404,7 @@ function onDiscard() {
     <section v-if="result?.taskType === 'UI_GENERATION'" class="studio-ai__preview">
       <header class="studio-ai__preview-head">
         <strong>预览节点 {{ result.nodes.length }}</strong>
-        <button type="button" class="studio-ai__btn is-primary" :disabled="!canApplyUi" @click="onApply">
+        <button type="button" class="studio-ai__btn is-primary" :disabled="!canApplyUi || executing" @click="onApply">
           确认应用到画布
         </button>
       </header>
@@ -327,7 +420,7 @@ function onDiscard() {
     <section v-else-if="result?.taskType === 'COPYWRITING'" class="studio-ai__preview">
       <header class="studio-ai__preview-head">
         <strong>文案候选</strong>
-        <button type="button" class="studio-ai__btn is-primary" :disabled="!canApplyCopy" @click="onApply">
+        <button type="button" class="studio-ai__btn is-primary" :disabled="!canApplyCopy || executing" @click="onApply">
           写入选中节点
         </button>
       </header>
@@ -390,8 +483,8 @@ function onDiscard() {
   cursor: pointer;
 }
 .studio-ai__btn.is-primary {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
   color: #fff;
 }
 .studio-ai__btn:disabled {

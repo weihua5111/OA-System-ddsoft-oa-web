@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-W08-08 法规智能问答。
 // 对话式界面（用户 / 回答气泡）+ 引用条文卡片（法规名、条号、原文片段、置信度）+ 点赞点踩 + 推荐问题 + 会话历史侧栏；规则匹配回答。
 import { defineOptions, onMounted, ref } from 'vue';
-import { NButton, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { resKnowledgeApi } from '../api/res-knowledge-ext-api';
@@ -121,7 +121,12 @@ function newSession(): void {
           >
             <div class="session-title">{{ s.title }}</div>
             <div class="session-time">{{ s.updatedAt }}</div>
-            <NButton text type="error" size="tiny" class="session-del" @click.stop="removeSession(s.id)">删除</NButton>
+            <NPopconfirm @positive-click="removeSession(s.id)">
+              <template #trigger>
+                <NButton text type="error" size="tiny" class="session-del" @click.stop>删除</NButton>
+              </template>
+              确认删除会话「{{ s.title }}」？删除后不可恢复。
+            </NPopconfirm>
           </div>
         </template>
       </PanelCard>

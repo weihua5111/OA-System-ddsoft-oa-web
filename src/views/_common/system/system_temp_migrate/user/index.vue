@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, h, ref } from 'vue';
 import { NAvatar, NButton, NDivider, NEllipsis } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import { fetchBatchDeleteUser, fetchGetDeptTree, fetchGetUserList, fetchUpdateUserStatus } from '@/service/api/system';
@@ -36,7 +37,14 @@ const { download } = useDownload();
 const { bool: importVisible, setTrue: openImportModal } = useBoolean();
 const { bool: passwordVisible, setTrue: openPasswordDrawer } = useBoolean();
 
-const searchParams = ref<Api.System.UserSearchParams>({
+// 搜索表单：保留 nickName/params（全局 UserSearchParams 暂未声明），deptId 允许树选择清空为 null/字符串
+type UserSearchModel = Omit<Api.System.UserSearchParams, 'deptId'> & {
+  deptId?: number | string | null;
+  nickName?: string | null;
+  params?: Record<string, unknown>;
+};
+
+const searchParams = ref<UserSearchModel>({
   pageNum: 1,
   pageSize: 10,
   deptId: null,
@@ -45,7 +53,7 @@ const searchParams = ref<Api.System.UserSearchParams>({
   phonenumber: null,
   status: null,
   params: {}
-});
+} as unknown as UserSearchModel);
 
 // 渲染用户名称单元格
 function renderUserName(row: any) {
@@ -66,11 +74,13 @@ function renderSex(row: any) {
 
 // 渲染状态单元格
 function renderStatus(row: any) {
+  // StatusSwitch 契约：value 属性 + submitted(value, callback) 事件（组件内部确认弹窗后回调）
   return h(StatusSwitch, {
-    modelValue: row.status,
+    value: row.status,
     disabled: row.userId === 1,
     info: row.userName,
-    'onUpdate:value': (value: any, callback: any) => handleStatusChange(row, value, callback)
+    onSubmitted: (value: Api.Common.EnableStatus, callback: (flag: boolean) => void) =>
+      handleStatusChange(row, value, callback)
   });
 }
 
@@ -131,7 +141,7 @@ function renderOperate(row: any) {
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchGetUserList(searchParams.value),
+    api: () => fetchGetUserList(searchParams.value as unknown as Api.System.UserSearchParams),
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
@@ -402,7 +412,7 @@ function handleResetSearch() {
         <UserSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
         <NDataTable
           v-model:checked-row-keys="checkedRowKeys"
-          :columns="columns"
+          :columns="columns as DataTableColumns<any>"
           :data="data"
           size="small"
           :flex-height="!appStore.isMobile"

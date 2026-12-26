@@ -368,7 +368,7 @@ onMounted(load);
 
     <div class="fp-center">
       <div class="fp-toolbar">
-        <NSpace size="4">
+        <NSpace :size="4">
           <NButton size="tiny" :type="tool === 'select' ? 'primary' : 'default'" @click="tool = 'select'">选择</NButton>
           <NButton size="tiny" :type="tool === 'pan' ? 'primary' : 'default'" @click="tool = 'pan'">平移</NButton>
           <NButton size="tiny" @click="fit">适应画布</NButton>
@@ -445,7 +445,7 @@ onMounted(load);
       <h4>图层</h4>
       <div v-for="layer in doc.layers" :key="layer.id" class="fp-layer-row">
         <span>{{ layer.name }}</span>
-        <NSpace size="2">
+        <NSpace :size="2">
           <NButton size="tiny" :type="layer.visible ? 'primary' : 'default'" @click="toggleLayer(layer.id, 'visible')">
             显
           </NButton>

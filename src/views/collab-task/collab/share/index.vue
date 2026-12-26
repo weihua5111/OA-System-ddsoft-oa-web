@@ -91,7 +91,12 @@ function toggleReveal(id: string) {
 }
 
 const columns = computed(() => [
-  { title: '任务', key: 'taskId', ellipsis: { tooltip: true }, render: (r: ShareLink) => taskName(r.taskId) },
+  {
+    title: '任务',
+    key: 'taskId',
+    ellipsis: { tooltip: true },
+    render: (r: ShareLink) => taskName(r.taskId)
+  },
   {
     title: '权限',
     key: 'perm',
@@ -99,7 +104,12 @@ const columns = computed(() => [
     render: (r: ShareLink) =>
       h(
         NTag,
-        { size: 'small', bordered: false, color: '#e8f3ff', 'text-color': '#2080f0' },
+        // naive-ui 2.45 的 NTag color 仅接受 TagColor 对象
+        {
+          size: 'small',
+          bordered: false,
+          color: { color: '#e8f3ff', textColor: '#2080f0' }
+        },
         { default: () => permLabel[r.perm] }
       )
   },
@@ -118,7 +128,12 @@ const columns = computed(() => [
             h('span', revealed ? r.password : '••••••'),
             h(
               NButton,
-              { size: 'tiny', text: true, type: 'primary', onClick: () => toggleReveal(r.id) },
+              {
+                size: 'tiny',
+                text: true,
+                type: 'primary',
+                onClick: () => toggleReveal(r.id)
+              },
               { default: () => (revealed ? '隐藏' : '显示') }
             )
           ]
@@ -126,8 +141,18 @@ const columns = computed(() => [
       );
     }
   },
-  { title: '水印', key: 'watermark', width: 70, render: (r: ShareLink) => (r.watermark ? '开启' : '关闭') },
-  { title: '有效期', key: 'expireAt', width: 110, render: (r: ShareLink) => r.expireAt || '永久' },
+  {
+    title: '水印',
+    key: 'watermark',
+    width: 70,
+    render: (r: ShareLink) => (r.watermark ? '开启' : '关闭')
+  },
+  {
+    title: '有效期',
+    key: 'expireAt',
+    width: 110,
+    render: (r: ShareLink) => r.expireAt || '永久'
+  },
   {
     title: '状态',
     key: 'revoked',
@@ -135,7 +160,11 @@ const columns = computed(() => [
     render: (r: ShareLink) =>
       h(
         NTag,
-        { size: 'small', bordered: false, type: r.revoked ? 'error' : 'success' },
+        {
+          size: 'small',
+          bordered: false,
+          type: r.revoked ? 'error' : 'success'
+        },
         { default: () => (r.revoked ? '已撤销' : '生效中') }
       )
   },
@@ -166,11 +195,17 @@ const columns = computed(() => [
     title: '操作',
     key: 'actions',
     width: 90,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: ShareLink) =>
       h(
         NButton,
-        { size: 'tiny', type: 'error', text: true, disabled: r.revoked, onClick: () => doRevoke(r.id) },
+        {
+          size: 'tiny',
+          type: 'error',
+          text: true,
+          disabled: r.revoked,
+          onClick: () => doRevoke(r.id)
+        },
         { default: () => (r.revoked ? '已撤销' : '撤销') }
       )
   }
@@ -208,12 +243,14 @@ const columns = computed(() => [
         <NInput v-model:value="form.password" placeholder="留空则无需密码" />
       </NFormItem>
       <NFormItem label="有效期">
+        <!-- naive DatePicker 的 value 类型为 number 时间戳，value-format 字符串模型在类型层未联动，边界断言 -->
         <NDatePicker
-          v-model:value="form.expireAt"
+          :value="form.expireAt as unknown as number | null"
           value-format="yyyy-MM-dd"
           type="date"
           placeholder="留空则永久有效"
           style="width: 100%"
+          @update:value="form.expireAt = $event as unknown as string | null"
         />
       </NFormItem>
       <NFormItem label="访问水印">

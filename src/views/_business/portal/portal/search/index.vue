@@ -26,7 +26,7 @@ const route = useRoute();
 // 说明：原实现把用户ID硬编码成 'admin'，导致所有登录用户共用同一份搜索历史和收藏，
 // 这里改为从登录态读取真实用户ID。
 const authStore = useAuthStore();
-const currentUserId = computed(() => authStore.userInfo.user?.userId || '');
+const currentUserId = computed(() => String(authStore.userInfo.user?.userId ?? ''));
 
 const keyword = ref('');
 const searchType = ref<string>('all');
@@ -147,7 +147,12 @@ async function handleSearch() {
       pageSize: 20
     };
     const res = await fetchSearch(params);
-    result.value = res;
+    // flat 响应：业务失败在 res.error，成功体在 res.data（旧代码把整个 flat 包赋给 result，分组恒为空）
+    if (res.error || !res.data) {
+      message.error('搜索失败');
+      return;
+    }
+    result.value = res.data;
     lastQueryKey.value = `${keyword.value.trim()}|${searchType.value}`;
   } catch {
     message.error('搜索失败');
@@ -177,7 +182,11 @@ async function loadMore() {
       pageNum: pageNum.value,
       pageSize: 20
     };
-    mergeResult(await fetchSearch(params));
+    const res = await fetchSearch(params);
+    if (res.error || !res.data) {
+      throw new Error('search failed');
+    }
+    mergeResult(res.data);
   } catch {
     message.error('加载更多失败');
     pageNum.value -= 1;
@@ -214,7 +223,7 @@ function mergeResult(next: SearchResult) {
   for (const field of RESULT_FIELDS) {
     const prev = (cur[field] ?? []) as unknown[];
     const added = (next[field] ?? []) as unknown[];
-    (cur as Record<string, unknown[]>)[field] = [...prev, ...added];
+    (cur as unknown as Record<string, unknown[]>)[field] = [...prev, ...added];
   }
 }
 

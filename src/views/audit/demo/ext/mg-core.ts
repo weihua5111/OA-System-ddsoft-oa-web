@@ -329,7 +329,7 @@ function seedModels(): AiModel[] {
         { item: '内容合规审查', status: 'PASS', note: '经营数据按密级隔离' },
         { item: '数据脱敏留存', status: 'PASS', note: '明细数据不出内网' },
         { item: '可解释性说明', status: 'PARTIAL', note: '异动归因说明待完善' },
-        { item: '公平性检测', status: 'REVIEW', note: '分部门样本偏差复核中' }
+        { item: '公平性检测', status: 'PARTIAL', note: '分部门样本偏差复核中' }
       ],
       trend: [6, 7, 8, 9, 10, 11, 10, 12, 13, 14, 14, 15]
     },

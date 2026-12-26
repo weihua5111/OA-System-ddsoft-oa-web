@@ -16,7 +16,7 @@ const rows = ref<ExternalAccess[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const err = ref('');
-const filters = reactive<AccessQuery & { keyword: string }>({
+const filters = reactive<AccessQuery & { keyword: string; pageNum: number; pageSize: number }>({
   keyword: '',
   status: '',
   orgId: '',
@@ -169,7 +169,12 @@ async function submit(): Promise<void> {
     .split(/[,，、]/)
     .map(s => s.trim())
     .filter(Boolean);
-  const cmd: AccessCmd = {
+  // 表单允许以 null 显式清空可空字段；API 契约类型仅声明 undefined，边界处做一次精确断言，运行时请求体不变。
+  const cmd: Omit<AccessCmd, 'resourceScope' | 'downloadLimit' | 'watermarkText'> & {
+    resourceScope?: string | null;
+    downloadLimit?: number | null;
+    watermarkText?: string | null;
+  } = {
     applicantName: f.applicantName.trim(),
     agencyName: f.agencyName,
     accountName: f.accountName,
@@ -184,8 +189,8 @@ async function submit(): Promise<void> {
   };
   modal.saving = true;
   try {
-    if (modal.id) await defEvalExtApi.external.accessUpdate(modal.id, cmd);
-    else await defEvalExtApi.external.accessCreate(cmd);
+    if (modal.id) await defEvalExtApi.external.accessUpdate(modal.id, cmd as AccessCmd);
+    else await defEvalExtApi.external.accessCreate(cmd as AccessCmd);
     toastOk('授权已保存');
     modal.show = false;
     await Promise.all([loadStats(), load()]);
@@ -309,14 +314,20 @@ function rowClassName(a: ExternalAccess): string {
           placeholder="状态"
           :options="STATUS_OPTIONS"
           style="width: 120px"
+          @update:value="search"
         />
         <NInput v-model:value="filters.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="openCheck">越范围校验演示</NButton>
-      <NButton size="small" type="warning" @click="expireScan">到期回收扫描</NButton>
+      <NButton size="small" @click="openCheck">越范围访问校验</NButton>
+      <NPopconfirm positive-text="执行扫描" negative-text="取消" @positive-click="expireScan">
+        <template #trigger>
+          <NButton size="small" type="warning">到期回收扫描</NButton>
+        </template>
+        将扫描全部已到期授权并自动回收账号，确认执行？
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新建授权</NButton>
     </template>
 
@@ -440,15 +451,15 @@ function rowClassName(a: ExternalAccess): string {
       </template>
     </NModal>
 
-    <!-- 越范围校验演示 -->
-    <NModal v-model:show="checkModal.show" preset="card" title="越范围访问校验演示（R-EXT-001）" style="width: 520px">
+    <!-- 越范围访问校验 -->
+    <NModal v-model:show="checkModal.show" preset="card" title="越范围访问校验（R-EXT-001）" style="width: 520px">
       <div class="form-stack">
         <div class="f-row">
           <label>授权记录</label>
           <NSelect
             v-model:value="checkModal.accessId"
             size="small"
-            :options="rows.value.map(a => ({ value: a.id, label: `${a.applicantName}（${a.accountName || a.id}）` }))"
+            :options="rows.map(a => ({ value: a.id, label: `${a.applicantName}（${a.accountName || a.id}）` }))"
           />
         </div>
         <div class="f-row">

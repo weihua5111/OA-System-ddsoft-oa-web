@@ -72,13 +72,15 @@ function handleSelectAll() {
   emit('selectAll', props.versionIndex);
 }
 
-function handleVersionChange(values: string[]) {
-  selectedVersions.value = values;
+function handleVersionChange(values: Array<string | number>) {
+  // NCheckboxGroup 回调值为 string|number 联合；复选框 value 实际为字符串 id，边界断言保持同一数组引用
+  const stringValues = values as string[];
+  selectedVersions.value = stringValues;
   emit('update', {
     versionIndex: props.versionIndex,
     itemIndex: props.itemIndex,
     field: `check${props.itemIndex}${props.versionIndex}`,
-    value: values
+    value: stringValues
   });
 }
 </script>

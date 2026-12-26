@@ -142,7 +142,7 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
               </NTag>
               <span class="message-text">{{ message.content }}</span>
             </div>
-            <span class="message-date">{{ formatDate(message.createDate) }}</span>
+            <span class="message-date">{{ formatDate(message.createDate || '') }}</span>
           </div>
         </div>
       </template>

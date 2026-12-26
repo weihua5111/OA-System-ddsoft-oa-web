@@ -73,7 +73,7 @@ async function save(): Promise<void> {
     const row = db.cables.find(c => c.id === form.id);
     if (row) Object.assign(row, payload);
   } else {
-    db.cables.unshift({ id: `CB${Date.now()}`, ...payload, status: '在用' });
+    db.cables.unshift({ id: `CB${Date.now()}`, ...payload, status: '在用' } as unknown as (typeof db.cables)[number]);
   }
   emit('saved');
   showProxy.value = false;

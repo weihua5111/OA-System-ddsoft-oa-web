@@ -24,7 +24,6 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { DownloadOutline } from '@vicons/ionicons5';
-import { getContractFilePreviewUrl } from '@/service/api/modules/personnel';
 import { type ContractPO } from '@/types/api/personnel';
 
 // 使用 h 函数

@@ -222,7 +222,15 @@ async function setupApp() {
   if (import.meta.env.DEV) {
     window.__IM_DEBUG__ = {
       getStore() {
-        const store = window.__pinia__(window.__VUE_DEVTOOLS_GLOBAL_HOOK__?.apps?.[0]);
+        // __pinia__ / __VUE_DEVTOOLS_GLOBAL_HOOK__ 由 Vue DevTools 注入，类型上为可选。
+        // 这两个历史全局名以下划线开头，dot-notation 与 no-underscore-dangle 规则冲突，
+        // 用 Reflect.get 读取（与 window[key] 的 [[Get]] 语义一致），并在调用前可选链兜底。
+        const pinia = Reflect.get(window, '__pinia__') as Window['__pinia__'];
+        const devtoolsHook = Reflect.get(
+          window,
+          '__VUE_DEVTOOLS_GLOBAL_HOOK__'
+        ) as Window['__VUE_DEVTOOLS_GLOBAL_HOOK__'];
+        const store = pinia?.(devtoolsHook?.apps?.[0]);
         return store?.systemDesignStore;
       },
       getStorage() {
@@ -240,7 +248,7 @@ async function setupApp() {
         const store = this.getStore();
         return store?.getPersistConfig();
       },
-      setConfig(config) {
+      setConfig(config: unknown) {
         const store = this.getStore();
         if (store) {
           store.updatePersistConfig(config);

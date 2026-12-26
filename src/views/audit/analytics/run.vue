@@ -148,6 +148,37 @@ async function openDetail(item: ModelRun): Promise<void> {
 
 type HitRow = ModelRun['hits'][number];
 
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出本次运行命中明细 CSV */
+function exportHits(): void {
+  const run = detail.item;
+  if (!run) return;
+  if (!run.hits.length) {
+    toastError('本次运行暂无命中明细可导出');
+    return;
+  }
+  const lines = [
+    ['运行编号', '命中对象', '涉及金额(万元)', '命中原因'].map(csvCell).join(','),
+    ...run.hits.map(hit => [run.code, hit.object, hit.amount, hit.reason].map(csvCell).join(','))
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `模型运行命中明细-${run.code}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${run.hits.length} 条命中明细`);
+}
+
 const columns = [
   { title: '运行编号', key: 'code', width: 120, render: (r: ModelRun) => h('span', { class: 'mono' }, r.code) },
   {
@@ -371,6 +402,9 @@ const hitColumns = [
         <div class="link-row">
           <NButton text type="primary" size="tiny" @click="router.push('/audit/analytics/doubt')">
             查看审计疑点列表
+          </NButton>
+          <NButton text type="primary" size="tiny" :disabled="!detail.item.hits.length" @click="exportHits">
+            导出命中明细 CSV
           </NButton>
         </div>
       </NDrawerContent>

@@ -12,7 +12,7 @@ import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NEmpty, NIcon, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import { type OpinionRecord, fetchOpinionUpdateRecord } from '@/service/api/workflow/tableFlowData';
+import { fetchOpinionUpdateRecord } from '@/service/api/workflow/tableFlowData';
 
 defineOptions({ name: 'WorkflowApprovalRecord' });
 
@@ -20,12 +20,23 @@ const route = useRoute();
 const router = useRouter();
 const message = useMessage();
 
+/** 旧端口径的意见修改记录行（oldOpinion/newOpinion/modifyUserName/modifyTime 等） */
+interface OpinionRecordRow {
+  id: string;
+  oldOpinion?: string;
+  newOpinion?: string;
+  modifyUserName?: string;
+  modifyTime?: string;
+  ipAddress?: string;
+  [key: string]: unknown;
+}
+
 // 状态
 const loading = ref(false);
-const tableData = ref<OpinionRecord[]>([]);
+const tableData = ref<OpinionRecordRow[]>([]);
 
 // 表格列定义
-const columns: DataTableColumns<OpinionRecord> = [
+const columns: DataTableColumns<OpinionRecordRow> = [
   {
     title: '序号',
     key: 'index',
@@ -78,7 +89,7 @@ async function loadData() {
     }
 
     const res = await fetchOpinionUpdateRecord(flowDataId);
-    tableData.value = res || [];
+    tableData.value = (res.data ?? []) as OpinionRecordRow[];
   } catch {
     message.error('加载数据失败');
   } finally {
@@ -116,7 +127,7 @@ onMounted(() => {
         <NDataTable
           :columns="columns"
           :data="tableData"
-          :row-key="(row: OpinionRecord) => row.id"
+          :row-key="(row: OpinionRecordRow) => row.id"
           :scroll-x="800"
           striped
         />

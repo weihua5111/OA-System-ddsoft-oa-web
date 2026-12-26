@@ -83,18 +83,44 @@ import { useStepSettingSse } from './composables/useStepSettingSse';
 // 20261013-chenweihua：诊断日志簇同样已抽出
 import { useStepSyncDebug } from './composables/useStepSyncDebug';
 // 类型定义
-import type {
-  BasicOptions,
-  ButtonFunctionConfig,
-  CustomLabelConfig,
-  OpinionConfig,
-  PcStepConfig,
-  ProcessDefConfig,
-  PublicAttAuthority,
-  StepInfo,
-  TimeLimitConfig,
-  VisibilityConfig
-} from './types';
+import type { BasicOptions, FullButtonFunctionConfig, OpinionConfig, StepInfo } from './types';
+
+/**
+ * 运行时配置聚合类型（仅本文件状态使用，不改动清单外的共享 types.ts）。
+ * 共享 BasicOptions/OpinionConfig/VisibilityConfig 滞后于实际后端 JSON 与旧 tr 字段
+ * （如 menuTypeId、pcStepShowPosition、opinionStyle、autoUser、stepShow 联合值等），
+ * 这里统一按动态 JSON 聚合承载（索引签名 any）；绑定到严格子组件 prop 时在模板处做精确断言。
+ * 后续应由共享类型统一收敛。
+ */
+type RuntimeBasicOptions = Record<string, any>;
+type RuntimeOpinionConfig = Record<string, any>;
+type RuntimeVisibilityConfig = Record<string, any>;
+
+/**
+ * BasicOptionsPanel 内部未导出的 publicAtt prop 契约镜像（与该组件本地
+ * FullPublicAttAuthority 结构保持一致；共享 types.ts 的同名类型 otherStep 形状不同，不能混用）。
+ * publicAtt 运行时为后端动态 JSON，仅在模板绑定边界做精确断言，不改变运行时行为。
+ */
+interface RuntimePublicAttAuthority {
+  userCrossAuthority: {
+    value: boolean;
+    attFun: { edit: boolean; read: boolean; download: boolean };
+  };
+  tempSignUser: Array<{
+    type: 'do' | 'done';
+    value: boolean;
+    attFun: { edit: boolean; read: boolean; download: boolean };
+  }>;
+  ccUser: {
+    value: boolean;
+    attFun: { edit: boolean; read: boolean; download: boolean };
+  };
+  otherStep: Array<{
+    stepIds: string[];
+    value?: boolean;
+    attFun: { edit: boolean; read: boolean; download: boolean };
+  }>;
+}
 // API
 // app store - 用于保存成功后整体刷新页面
 // 模型API - 用于获取BPMN XML 和步骤缓存
@@ -491,7 +517,7 @@ const menuList = ref<Array<{ id: string; name: string }>>([
 // 基本属性配置数据
 
 /** 基本选项 - 【对齐tr: curFlowNodeData.basic.options】 */
-const basicOptions = ref<BasicOptions>({
+const basicOptions = ref<RuntimeBasicOptions>({
   showQuick: true,
   showAgree: true,
   showEvaluate: false,
@@ -632,7 +658,7 @@ const startEventConfig = ref<StartEventConfig>(createDefaultStartEventConfig());
 const safeStartEventConfig = computed(() => startEventConfig.value || createDefaultStartEventConfig());
 
 /** 意见框配置 - 【对齐tr: opinionConfig相关字段】 */
-const opinionConfig = ref<OpinionConfig>({
+const opinionConfig = ref<RuntimeOpinionConfig>({
   customOpinionName: '',
   opinionTip: '请输入审批意见',
   feedbackCopywriting: '',
@@ -694,7 +720,7 @@ const opinionStyleList = [
 // 可见性配置数据
 
 /** 可见性配置 - 【对齐tr: stepShow/stepAttShow/opinionShow】 */
-const visibilityConfig = ref<VisibilityConfig>({
+const visibilityConfig = ref<RuntimeVisibilityConfig>({
   stepShow: 'allStep',
   showStepList: [],
   stepAttShow: 'allStep',
@@ -787,8 +813,11 @@ const getWeekDayExclude = computed(() => weekDayExclude.value);
 
 // 公共附件权限数据
 
-/** 公共附件权限 - 【对齐tr: publicAtt】 */
-const publicAtt = ref({
+/** 公共附件权限 - 【对齐tr: publicAtt】
+ * 运行时结构含 userCrossAuthority/tempSignUser/ccUser/otherStep 及后端扩展字段，
+ * 子组件 FullPublicAttAuthority 为严格类型，这里按动态配置聚合承载，绑定处可赋值给该 prop。
+ */
+const publicAtt = ref<Record<string, any>>({
   userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
   tempSignUser: [
     { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
@@ -876,7 +905,8 @@ interface UserItem {
   organize?: string;
   organizeId?: string;
   headIcon?: string;
-  gender?: number;
+  // 与 UserSelector 回传契约对齐：不同后端性别字段可能为字符串或数字
+  gender?: string | number;
   enabledMark?: number;
 }
 const autoUserList = ref<UserItem[]>([]);
@@ -1012,8 +1042,11 @@ const DEFAULT_BASIC = {
   stepIconList: { iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' }
 };
 
-/** 当前步骤节点数据 - 【对齐tr: curFlowNodeData】 */
-const curFlowNodeData = ref({
+/** 当前步骤节点数据 - 【对齐tr: curFlowNodeData】
+ * 运行时为后端步骤配置聚合 JSON（basic/stepUser/sign/form/flowkbSet/splicingSet/dataOperation 等
+ * 动态键），共享 ProcessDefConfig 未覆盖全部字段，故按 Record<string, any> 承载，避免窄推断漏字段。
+ */
+const curFlowNodeData = ref<Record<string, any>>({
   id: '',
   firstStep: 0,
   basic: { ...DEFAULT_BASIC },
@@ -1096,9 +1129,9 @@ const safeCurFlowNodeData = computed(
 // 步骤配置缓存
 
 /** 每步骤配置缓存（按旧stepSet结构读写） - 【对齐tr: opinionConfigs/basicOptionsMap/visibilityConfigs等】 */
-const opinionConfigs = ref<Record<string, OpinionConfig>>({});
-const basicOptionsMap = ref<Record<string, BasicOptions>>({});
-const visibilityConfigs = ref<Record<string, VisibilityConfig>>({});
+const opinionConfigs = ref<Record<string, RuntimeOpinionConfig>>({});
+const basicOptionsMap = ref<Record<string, RuntimeBasicOptions>>({});
+const visibilityConfigs = ref<Record<string, RuntimeVisibilityConfig>>({});
 const timeLimitConfigs = ref<Record<string, Record<string, any>>>({});
 const publicAttAuthorities = ref<Record<string, Record<string, any>>>({});
 const stepIconConfigs = ref<Record<string, Record<string, any>>>({});
@@ -3122,11 +3155,11 @@ function loadBasicOptions(stepKey: string) {
   // 但 NSelect label-in-value 期望 [{label, value}]
   if (savedVisibilityConfig) {
     stepShow.value = savedVisibilityConfig.stepShow || 'allStep';
-    showStepList.value = toLabeledStepList(savedVisibilityConfig.showStepList);
+    showStepList.value = toLabeledStepList(savedVisibilityConfig.showStepList ?? []);
     stepAttShow.value = savedVisibilityConfig.stepAttShow || 'allStep';
-    showAttStepList.value = toLabeledStepList(savedVisibilityConfig.showAttStepList);
+    showAttStepList.value = toLabeledStepList(savedVisibilityConfig.showAttStepList ?? []);
     opinionShow.value = savedVisibilityConfig.opinionShow || 'allStep';
-    showOpinionStepList.value = toLabeledStepList(savedVisibilityConfig.showOpinionStepList);
+    showOpinionStepList.value = toLabeledStepList(savedVisibilityConfig.showOpinionStepList ?? []);
   } else {
     stepShow.value = 'allStep';
     showStepList.value = [];
@@ -4219,9 +4252,9 @@ function applyTabDataToConfig(stepKey: string, tab: string, rawData: any) {
   }
 }
 
-/** 批量选择变化 */
-function onChangeStep(checkedValues: string[]) {
-  selectStep.value = checkedValues;
+/** 批量选择变化（NCheckboxGroup 回调值为 string|number 数组，统一归一化为 string[]） */
+function onChangeStep(checkedValues: Array<string | number>) {
+  selectStep.value = checkedValues.map(v => String(v));
 }
 
 /** 切换批量设置模式 */
@@ -6139,7 +6172,10 @@ async function handleSave(options: { silent?: boolean; stepIds?: string[] } = {}
     // 20260805-fix[致命 bug]: 后端返回的是 StepSettingSaveResponse { savedStepIds, latestUpdatedAt, newEtag }
     // 而非 { saved: true, msg: '...' }。原判断永远为 true（payload.saved === undefined !== true），
     // 导致保存成功仍提示"数据库未确认写入"。
-    const savedCount = payload?.savedStepIds?.length ?? payload?.savedSteps?.length;
+    // savedSteps 为旧版响应字段（当前类型仅声明 savedStepIds），保留兼容读取
+    const savedCount =
+      payload?.savedStepIds?.length ??
+      (payload as { savedSteps?: unknown[] } | null | undefined)?.savedSteps?.length;
     if (!payload || savedCount == null || savedCount === 0) {
       console.error('[handleSave] 后端未返回 savedStepIds:', payload);
       if (!silent) message.error('保存失败：返回数据格式异常');
@@ -7121,8 +7157,8 @@ async function loadConfig() {
           // 解析 stepSet 和 flowSet JSON
           // 【兜底】防御 model_step_json 历史脏数据：有时 stepSet 是字符串里有 \" 转义，
           // JSON.parse 一次后某个字段值仍是 JSON 字符串，再 parse 一次才到对象。
-          const stepSetJson = parseJson(stepSet.stepSet, {});
-          const flowSet = parseJson(stepSet.flowSet, {});
+          const stepSetJson = parseJson(stepSet.stepSet, {}) as Record<string, any>;
+          const flowSet = parseJson(stepSet.flowSet, {}) as Record<string, any>;
 
           // 加载各配置项到缓存（用于模板显示）
           opinionConfigs.value[stepId] = stepSetJson.opinion || { ...opinionConfig.value };
@@ -7992,8 +8028,8 @@ watch(
               <NTabPane v-if="!isSpecialStep && !isStartEvent" name="basic">
                 <template #tab>基本属性</template>
                 <BasicOptionsPanel
-                  :basic-options="basicOptions"
-                  :opinion-config="opinionConfig"
+                  :basic-options="basicOptions as unknown as BasicOptions"
+                  :opinion-config="opinionConfig as unknown as OpinionConfig"
                   :menu-list="menuList"
                   :menu-type-id="menuTypeId"
                   :pc-step-show-position="pcStepShowPosition"
@@ -8006,7 +8042,7 @@ watch(
                   :show-att-step-list="showAttStepList"
                   :show-opinion-step-list="showOpinionStepList"
                   :steps="steps"
-                  :public-att="publicAtt"
+                  :public-att="publicAtt as unknown as RuntimePublicAttAuthority"
                   :step-opinion-efficiency="stepOpinionEfficiency"
                   :step-icon-list="stepIconList"
                   :limit-time="limitTime"
@@ -8071,7 +8107,7 @@ watch(
               <NTabPane v-if="!isSpecialStep" name="buttonConfiguration">
                 <template #tab>按钮配置</template>
                 <ButtonConfigPanel
-                  :button-function-config="buttonConfigs[activeStepKey] || {}"
+                  :button-function-config="(buttonConfigs[activeStepKey] || {}) as unknown as FullButtonFunctionConfig"
                   :step-list="steps"
                   @update:button-function-config="val => updateButtonConfigs(activeStepKey, val)"
                 />
@@ -8274,7 +8310,7 @@ watch(
               <NTabPane v-if="!isStartEvent" name="ledgerConfig">
                 <template #tab>数据台账</template>
                 <LedgerConfig
-                  :proc-def-id="procId"
+                  :proc-def-id="procId || ''"
                   :step-id="activeStepKey"
                   :model-id="modelId"
                   :proc-version="selectedVersion || procVersion"

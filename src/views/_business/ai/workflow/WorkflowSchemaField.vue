@@ -109,7 +109,7 @@ function isArrayField(): boolean {
     'listOperations',
     'extractFields'
   ];
-  return arrayKeys.includes(props.field.key);
+  return arrayKeys.includes(props.field.key as keyof EditorNodeConfig);
 }
 
 function onListInput(value: string): void {

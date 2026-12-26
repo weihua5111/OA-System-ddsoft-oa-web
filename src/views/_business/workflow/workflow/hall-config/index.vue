@@ -726,19 +726,25 @@ watch(definitionId, () => {
               @update:value="v => changeBasisType(b, v as BasisLinkType)"
             />
             <div class="basis-source">
-              <template v-if="b.linkType === 'attachment'">
-                <!-- 同 ⑥：按钮显示文件名，点一下换文件，右侧「清除」删附件 -->
-                <button
-                  class="attach-btn"
-                  :class="{ 'attach-btn--file': b.attachment }"
-                  :title="b.attachment ? `${attachmentLabel(b)}（点击可重新上传）` : '上传附件'"
-                  @click="uploadAttachment(b)"
-                >
-                  {{ attachmentLabel(b) || '上传附件' }}
-                </button>
-                <button v-if="b.attachment" class="mini-btn danger" @click="clearAttachment(b)">清除</button>
-              </template>
-              <NInput v-else v-model:value="b.url" size="small" placeholder="https://..." />
+              <!-- 同 ⑥：按钮显示文件名，点一下换文件，右侧「清除」删附件。
+                   不使用 <template v-if> 片段，规避 Volar 对片段后兄弟节点 v-for 作用域的解析问题 -->
+              <button
+                v-if="b.linkType === 'attachment'"
+                class="attach-btn"
+                :class="{ 'attach-btn--file': b.attachment }"
+                :title="b.attachment ? `${attachmentLabel(b)}（点击可重新上传）` : '上传附件'"
+                @click="uploadAttachment(b)"
+              >
+                {{ attachmentLabel(b) || '上传附件' }}
+              </button>
+              <button
+                v-if="b.linkType === 'attachment' && b.attachment"
+                class="mini-btn danger"
+                @click="clearAttachment(b)"
+              >
+                清除
+              </button>
+              <NInput v-if="b.linkType !== 'attachment'" v-model:value="b.url" size="small" placeholder="https://..." />
             </div>
             <button class="mini-btn danger" @click="removeBasis(b.id)">删除</button>
           </div>
@@ -828,7 +834,11 @@ watch(definitionId, () => {
     </div>
 
     <!-- 咨询人选择器（limit=1 单选） -->
-    <UserSelector ref="consultSelectorRef" :limit="1" @confirm="onConsultUserConfirm" />
+    <UserSelector
+      ref="consultSelectorRef"
+      :limit="1"
+      @confirm="(users) => onConsultUserConfirm(users as unknown as UserItem[])"
+    />
   </div>
 </template>
 

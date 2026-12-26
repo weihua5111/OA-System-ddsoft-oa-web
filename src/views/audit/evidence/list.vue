@@ -1,10 +1,11 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W04-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-H07 审计证据库。
 // 证据编号 / 名称 / 类型 / 所属项目 / 关联底稿 / 来源单位 / 收集人与日期 / 证明力 / 状态；
 // 登记证据（弹窗模拟附件名）、编辑、退回、筛选分页、详情抽屉；点编号跳证据详情。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
@@ -47,6 +48,7 @@ const rangeText = computed(() => {
 
 const projectOptions = computed(() => {
   const map = new Map<string, string>();
+  workpapers.value.forEach(w => map.set(w.projectId, w.projectName));
   rows.value.forEach(e => map.set(e.projectId, e.projectName));
   return [...map.entries()].map(([value, label]) => ({ label, value }));
 });
@@ -64,7 +66,7 @@ async function load(): Promise<void> {
   err.value = '';
   try {
     const [page, wpPage] = await Promise.all([
-      workpaperApi.evidence.page({ ...query }),
+      workpaperApi.evidence.page({ ...query, projectId: query.projectId ?? undefined }),
       workpaperApi.workpaper.page({ pageNum: 1, pageSize: 500 })
     ]);
     rows.value = page.rows;
@@ -123,7 +125,7 @@ function openRegister(): void {
   modal.form = {
     name: '',
     type: 'CONTRACT',
-    projectId: 'PRJ-2026-01',
+    projectId: projectOptions.value[0]?.value || '',
     workpaperId: '',
     sourceUnit: '',
     collector: '',
@@ -137,6 +139,18 @@ function openRegister(): void {
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写证据名称');
+    return;
+  }
+  if (!modal.form.projectId) {
+    toastError('请选择所属项目');
+    return;
+  }
+  if (!modal.form.sourceUnit.trim()) {
+    toastError('请填写来源单位');
+    return;
+  }
+  if (!modal.form.collector.trim()) {
+    toastError('请填写收集人');
     return;
   }
   modal.saving = true;
@@ -165,7 +179,7 @@ async function openDetail(e: Evidence): Promise<void> {
   }
 }
 
-const returnModal = reactive({ show: false, id: '', opinion: '' });
+const returnModal = reactive({ show: false, saving: false, id: '', opinion: '' });
 
 function openReturn(e: Evidence): void {
   returnModal.id = e.id;
@@ -178,23 +192,86 @@ async function submitReturn(): Promise<void> {
     toastError('请填写退回原因');
     return;
   }
+  returnModal.saving = true;
   try {
-    await workpaperApi.evidence.return(returnModal.id, returnModal.opinion);
-    toastOk('证据已退回');
+    await workpaperApi.evidence.return(returnModal.id, returnModal.opinion.trim());
+    toastOk('证据已退回，退回原因已留痕');
     returnModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    returnModal.saving = false;
   }
 }
 
 async function confirmStore(e: Evidence): Promise<void> {
   try {
     await workpaperApi.evidence.confirm(e.id);
-    toastOk('已确认入库');
+    toastOk('已确认入库，入库状态已记录');
     await load();
   } catch (ex) {
     toastError(ex);
+  }
+}
+
+// ---------------- 导出证据台账 CSV ----------------
+
+const exporting = ref(false);
+
+function csvCell(v: unknown): string {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+async function exportCsv(): Promise<void> {
+  exporting.value = true;
+  try {
+    const page = await workpaperApi.evidence.page({
+      ...query,
+      projectId: query.projectId ?? undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的证据');
+      return;
+    }
+    const header = ['证据编号', '证据名称', '类型', '所属项目', '关联底稿', '来源单位', '收集人', '收集日期', '证明力', '状态'];
+    const lines = [
+      header.join(','),
+      ...list.map(e =>
+        [
+          e.code,
+          e.name,
+          EVIDENCE_TYPE_MAP[e.type],
+          e.projectName,
+          e.workpaperId || '',
+          e.sourceUnit,
+          e.collector,
+          e.collectDate,
+          EVIDENCE_LEVEL_MAP[e.level],
+          EVIDENCE_STATUS_MAP[e.status]
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `审计证据台账-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 份证据（CSV）`);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    exporting.value = false;
   }
 }
 
@@ -266,7 +343,14 @@ const columns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(e) }, () => '详情'),
         e.status === 'PENDING'
-          ? h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => confirmStore(e) }, () => '入库')
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => confirmStore(e) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '入库'),
+                default: () => `确认证据「${e.name}」审核通过并入库？`
+              }
+            )
           : null,
         e.status !== 'ARCHIVED' && e.status !== 'RETURNED'
           ? h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => openReturn(e) }, () => '退回')
@@ -329,6 +413,7 @@ const columns = [
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记证据</NButton>
     </template>
 
@@ -397,8 +482,8 @@ const columns = [
             <NSelect v-model:value="modal.form.type" size="small" :options="EVIDENCE_TYPE_OPTIONS" />
           </div>
           <div class="f-row">
-            <label>所属项目</label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" />
+            <label>所属项目<i>*</i></label>
+            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
           </div>
           <div class="f-row">
             <label>关联底稿</label>
@@ -414,11 +499,11 @@ const columns = [
             <NSelect v-model:value="modal.form.level" size="small" :options="levelOptions" />
           </div>
           <div class="f-row">
-            <label>来源单位</label>
-            <NInput v-model:value="modal.form.sourceUnit" size="small" />
+            <label>来源单位<i>*</i></label>
+            <NInput v-model:value="modal.form.sourceUnit" size="small" placeholder="如：财务部" />
           </div>
           <div class="f-row">
-            <label>收集人</label>
+            <label>收集人<i>*</i></label>
             <NInput v-model:value="modal.form.collector" size="small" />
           </div>
           <div class="f-row span2">
@@ -517,7 +602,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="returnModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitReturn">确认退回</NButton>
+            <NButton size="small" type="primary" :loading="returnModal.saving" @click="submitReturn">确认退回</NButton>
           </div>
         </template>
       </NDrawerContent>

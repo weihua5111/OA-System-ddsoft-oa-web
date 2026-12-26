@@ -42,6 +42,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
+import type { SelectOption as NSelectOption } from 'naive-ui';
 import {
   ArrowBackOutline,
   CheckmarkCircleOutline,
@@ -52,6 +53,25 @@ import {
 import { fetchExternalApply, fetchExternalStart } from '@/service/api/workflow';
 import type { ExternalApplyResp, ExternalStartDTO, FormField } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
+
+/** 视图实际使用、但服务类型尚未声明的表单字段扩展属性 */
+type ApplyFormField = FormField & {
+  fieldId?: string;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  precision?: number;
+};
+
+/** 外部申请详情：后端实际回传步骤/表单/字段与图标，服务类型暂未覆盖 */
+type ExternalApplyDetail = ExternalApplyResp & {
+  icon?: string;
+  stepId?: string;
+  taskId?: string;
+  formId?: string | number;
+  formVersion?: string | number;
+  formFields?: ApplyFormField[];
+};
 
 // 导入 Icon（用于模板中）
 
@@ -69,7 +89,7 @@ const submitSuccess = ref(false);
 const isPreviewMode = ref(false);
 
 // 申请信息
-const applyInfo = ref<ExternalApplyResp | null>(null);
+const applyInfo = ref<ExternalApplyDetail | null>(null);
 
 // 表单数据
 const formData = reactive<Record<string, any>>({});
@@ -81,7 +101,7 @@ const formRules = reactive<Record<string, any>>({});
 const requiredFields = ref<string[]>([]);
 
 // 动态表单字段定义
-const formFields = ref<FormField[]>([]);
+const formFields = ref<ApplyFormField[]>([]);
 
 // 步骤信息
 const currentStepInfo = reactive({
@@ -150,32 +170,34 @@ async function loadApplyInfo() {
   try {
     const res = await fetchExternalApply(procId);
     if (res.data) {
-      applyInfo.value = res.data;
+      // 服务类型 ExternalApplyResp 未覆盖后端实际回传的步骤/表单字段，按视图扩展类型收窄
+      const detail = res.data as ExternalApplyDetail;
+      applyInfo.value = detail;
 
       // 设置步骤信息
-      if (res.data.stepId) {
-        currentStepInfo.stepId = res.data.stepId;
+      if (detail.stepId) {
+        currentStepInfo.stepId = detail.stepId;
       }
-      if (res.data.taskId) {
-        currentStepInfo.taskId = res.data.taskId;
+      if (detail.taskId) {
+        currentStepInfo.taskId = detail.taskId;
       }
-      if (res.data.formId) {
-        currentStepInfo.formId = res.data.formId;
+      if (detail.formId) {
+        currentStepInfo.formId = String(detail.formId);
       }
-      if (res.data.formVersion) {
-        currentStepInfo.formVersion = res.data.formVersion;
+      if (detail.formVersion) {
+        currentStepInfo.formVersion = String(detail.formVersion);
       }
 
       // 处理表单字段
-      if (res.data.formFields) {
-        formFields.value = res.data.formFields;
-        initFormFields(res.data.formFields);
+      if (detail.formFields) {
+        formFields.value = detail.formFields;
+        initFormFields(detail.formFields);
       }
 
       // 处理必填字段
-      if (res.data.requiredFields) {
-        requiredFields.value = res.data.requiredFields;
-        initFormRules(res.data.requiredFields);
+      if (detail.requiredFields) {
+        requiredFields.value = detail.requiredFields;
+        initFormRules(detail.requiredFields);
       }
     } else {
       message.error('无法加载申请信息');
@@ -232,7 +254,7 @@ function initFormRules(requiredFields: string[]) {
 /**
  * 渲染动态表单字段
  */
-function renderFormField(field: FormField) {
+function renderFormField(field: ApplyFormField) {
   const commonProps = {
     placeholder: field.label + (field.required ? ' (必填)' : ''),
     disabled: isPreview.value,
@@ -285,7 +307,7 @@ function renderFormField(field: FormField) {
         'onUpdate:value': (val: any) => {
           formData[field.id] = val;
         },
-        options: field.options || [],
+        options: (field.options || []) as NSelectOption[],
         multiple: field.type === 'multiSelect',
         ...commonProps
       });

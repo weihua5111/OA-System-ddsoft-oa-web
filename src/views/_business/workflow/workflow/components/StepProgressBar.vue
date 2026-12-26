@@ -102,8 +102,15 @@ async function loadStepProgress() {
 
   loading.value = true;
   try {
-    const res = await fetchInstTypeDealList(props.instId);
-    const data = res.data || [];
+    const res = await fetchInstTypeDealList({ instId: props.instId, stepId: props.stepId });
+    // 服务层泛型为 Record<string, unknown>，后端稳定结构为 { data: [...] }；兼容直接数组
+    const wrapper = res.data as Record<string, unknown> | RawStepItem[] | null;
+    let data: RawStepItem[] = [];
+    if (Array.isArray(wrapper)) {
+      data = wrapper;
+    } else if (Array.isArray(wrapper?.data)) {
+      data = wrapper.data as RawStepItem[];
+    }
 
     stepList.value = data.map((item: RawStepItem) => ({
       stepId: item.stepId || item.id || '',
@@ -148,6 +155,11 @@ function getStepStatus(step: StepDealItem): 'finish' | 'process' | 'wait' {
   if (step.status === 2) return 'finish';
   if (step.status === 1) return 'process';
   return 'wait';
+}
+
+/** 步骤描述：办理人 + 办理时间（模板原引用但未定义，补齐展示逻辑） */
+function getStepDescription(step: StepDealItem): string {
+  return [step.assigneeName, step.dealTime].filter(Boolean).join(' · ');
 }
 
 /** 获取状态标签 */
@@ -215,7 +227,7 @@ onMounted(() => {
             <Icon v-else icon="ant-design:clock-circle-outlined" class="text-gray-400" aria-hidden="true" />
           </template>
 
-          <template #footer>
+          <template #default>
             <div class="step-footer">
               <NTag :type="getStatusTag(step).type" size="small">
                 {{ getStatusTag(step).text }}

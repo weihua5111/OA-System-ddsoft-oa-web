@@ -1,11 +1,16 @@
 <script setup lang="tsx">
 import { computed, ref, shallowRef } from 'vue';
 import { NButton, NCard, NDataTable, NDivider, NPopconfirm, NSpace, NTag, NTooltip } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteContextMenu,
   fetchDeleteContextMenu,
   fetchGetContextMenuList
+} from '@/service/api/system/context-menu';
+import type {
+  ContextMenuOperateParams,
+  ContextMenuSearchParams as ServiceContextMenuSearchParams
 } from '@/service/api/system/context-menu';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -28,6 +33,8 @@ const { hasAuth } = useAuth();
 
 useDict('sys_normal_disable');
 
+// 搜索表单沿用全局查询模型（status 为 EnableStatus 联合，清空用 null）；
+// 服务层查询类型 status 为 number|null，仅在 api 调用边界断言。
 const searchParams = ref<Api.System.ContextMenuSearchParams>({
   pageNum: 1,
   pageSize: 10,
@@ -38,7 +45,8 @@ const searchParams = ref<Api.System.ContextMenuSearchParams>({
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchGetContextMenuList(searchParams.value),
+    api: () =>
+      fetchGetContextMenuList(searchParams.value as unknown as ServiceContextMenuSearchParams),
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
@@ -126,7 +134,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
               v-model:value={row.status}
               disabled={!hasAuth('system:contextMenu:edit')}
               info={row.code}
-              onSubmitted={(value: number, callback: Function) => handleStatusChange(row, value, callback)}
+              onSubmitted={(value: Api.Common.EnableStatus, callback: (flag: boolean) => void) =>
+                handleStatusChange(row, value, callback)
+              }
             />
           );
         }
@@ -209,9 +219,17 @@ function handlePreview(row: any) {
   previewModalVisible.value = true;
 }
 
-async function handleStatusChange(row: any, value: number, callback: Function) {
+async function handleStatusChange(
+  row: any,
+  value: Api.Common.EnableStatus,
+  callback: (flag: boolean) => void
+) {
   const { fetchUpdateContextMenu } = await import('@/service/api/system/context-menu');
-  const { error } = await fetchUpdateContextMenu(row.id, { status: value });
+  // 状态切换仅提交 status（服务层操作类型要求 name/code 等完整字段），按真实局部更新在边界断言
+  const { error } = await fetchUpdateContextMenu(
+    row.id,
+    { status: value } as unknown as ContextMenuOperateParams
+  );
   if (!error) {
     row.status = value;
     window.$message?.success('状态更新成功');
@@ -229,7 +247,7 @@ async function handleDelete(id: number) {
 }
 
 async function handleBatchDelete() {
-  const { error } = await fetchBatchDeleteContextMenu(checkedRowKeys.value);
+  const { error } = await fetchBatchDeleteContextMenu(checkedRowKeys.value as unknown as number[]);
   if (error) return;
   window.$message?.success('批量删除成功');
   onBatchDeleted();
@@ -283,7 +301,7 @@ function handleReset() {
 
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
-        :columns="columns"
+        :columns="columns as DataTableColumns<any>"
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"

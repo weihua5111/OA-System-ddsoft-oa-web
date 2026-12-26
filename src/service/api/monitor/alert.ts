@@ -5,10 +5,17 @@
  * 技术栈: Vue 3 Composition API + TypeScript
  */
 import { request } from '@/service/request';
-import type { ProjectType } from '@/service/api/monitor';
+
+/**
+ * 告警模块支持的监控项目键。
+ * monitor/index.ts 的 ProjectType 目前只登记了 flowengine，而本模块历史上使用
+ * srjeeping / flowsvc 两套项目配置；这里按本文件 projectConfig 的真实键本地收敛，
+ * 不修改 monitor/index.ts 的既有导出语义。
+ */
+export type AlertProjectKey = 'srjeeping' | 'flowsvc';
 
 /** 项目配置映射 */
-const projectConfig: Record<ProjectType, { baseUrl: string; apiPrefix: string }> = {
+const projectConfig: Record<AlertProjectKey, { baseUrl: string; apiPrefix: string }> = {
   srjeeping: {
     baseUrl: '',
     apiPrefix: '/monitor'
@@ -137,7 +144,7 @@ export interface LogFile {
 /**
  * 获取告警配置
  */
-export function fetchAlertConfig(project: ProjectType = 'srjeeping') {
+export function fetchAlertConfig(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ config: AlertConfig }>(`${config.baseUrl}${config.apiPrefix}/leak/alertConfig`);
 }
@@ -145,7 +152,7 @@ export function fetchAlertConfig(project: ProjectType = 'srjeeping') {
 /**
  * 设置自动清理
  */
-export function setAutoCleanup(project: ProjectType, enabled: boolean) {
+export function setAutoCleanup(project: AlertProjectKey, enabled: boolean) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/setAutoCleanup`, { enabled });
 }
@@ -153,7 +160,7 @@ export function setAutoCleanup(project: ProjectType, enabled: boolean) {
 /**
  * 忽略告警
  */
-export function ignoreAlert(project: ProjectType, alertType: string, duration: number) {
+export function ignoreAlert(project: AlertProjectKey, alertType: string, duration: number) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/ignoreAlert`, null, {
     params: { alertType, duration }
@@ -163,7 +170,7 @@ export function ignoreAlert(project: ProjectType, alertType: string, duration: n
 /**
  * 重置基线
  */
-export function resetBaseline(project: ProjectType) {
+export function resetBaseline(project: AlertProjectKey) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/resetBaseline`);
 }
@@ -171,7 +178,7 @@ export function resetBaseline(project: ProjectType) {
 /**
  * 清除所有告警
  */
-export function clearAlerts(project: ProjectType) {
+export function clearAlerts(project: AlertProjectKey) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/clearAlerts`);
 }
@@ -193,7 +200,7 @@ export function cleanupWebSocketConnections() {
 /**
  * 获取连接池统计
  */
-export function fetchConnectionPoolStats(project: ProjectType = 'srjeeping') {
+export function fetchConnectionPoolStats(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ stats: ConnectionPoolStats }>(`${config.baseUrl}${config.apiPrefix}/connectionPool/stats`);
 }
@@ -201,7 +208,7 @@ export function fetchConnectionPoolStats(project: ProjectType = 'srjeeping') {
 /**
  * 清理连接池
  */
-export function cleanupConnectionPool(project: ProjectType) {
+export function cleanupConnectionPool(project: AlertProjectKey) {
   const config = projectConfig[project];
   return request.post<{ result: ConnectionPoolCleanupResult }>(
     `${config.baseUrl}${config.apiPrefix}/connectionPool/cleanup`
@@ -211,7 +218,7 @@ export function cleanupConnectionPool(project: ProjectType) {
 /**
  * 获取智能线程清理器统计
  */
-export function fetchSmartCleanerStats(project: ProjectType = 'srjeeping') {
+export function fetchSmartCleanerStats(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ stats: SmartCleanerStats }>(`${config.baseUrl}${config.apiPrefix}/smartCleaner/stats`);
 }
@@ -219,7 +226,7 @@ export function fetchSmartCleanerStats(project: ProjectType = 'srjeeping') {
 /**
  * 获取智能连接池清理器统计
  */
-export function fetchSmartConnectionPoolCleanerStats(project: ProjectType = 'srjeeping') {
+export function fetchSmartConnectionPoolCleanerStats(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ stats: SmartCleanerStats }>(
     `${config.baseUrl}${config.apiPrefix}/smartConnectionPoolCleaner/stats`
@@ -229,7 +236,7 @@ export function fetchSmartConnectionPoolCleanerStats(project: ProjectType = 'srj
 /**
  * 触发智能清理
  */
-export function triggerSmartCleanup(project: ProjectType, isDeepCleanup: boolean) {
+export function triggerSmartCleanup(project: AlertProjectKey, isDeepCleanup: boolean) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/smartCleaner/trigger`, null, {
     params: { isDeepCleanup }
@@ -239,7 +246,7 @@ export function triggerSmartCleanup(project: ProjectType, isDeepCleanup: boolean
 /**
  * 触发智能连接池清理
  */
-export function triggerSmartConnectionPoolCleanup(project: ProjectType, isDeepCleanup: boolean) {
+export function triggerSmartConnectionPoolCleanup(project: AlertProjectKey, isDeepCleanup: boolean) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/smartConnectionPoolCleaner/trigger`, null, {
     params: { isDeepCleanup }
@@ -249,7 +256,7 @@ export function triggerSmartConnectionPoolCleanup(project: ProjectType, isDeepCl
 /**
  * 获取内存详情
  */
-export function fetchMemoryDetails(project: ProjectType = 'srjeeping') {
+export function fetchMemoryDetails(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ details: MemoryDetail[] }>(`${config.baseUrl}${config.apiPrefix}/leak/memoryDetails`);
 }
@@ -257,7 +264,7 @@ export function fetchMemoryDetails(project: ProjectType = 'srjeeping') {
 /**
  * 获取日志文件列表
  */
-export function fetchLogFiles(project: ProjectType, path?: string) {
+export function fetchLogFiles(project: AlertProjectKey, path?: string) {
   const config = projectConfig[project];
   return request.get<{ files: LogFile[]; logsPath: string; currentPath: string }>(
     `${config.baseUrl}${config.apiPrefix}/leak/listLogs`,
@@ -268,7 +275,7 @@ export function fetchLogFiles(project: ProjectType, path?: string) {
 /**
  * 下载日志文件
  */
-export function downloadLogFile(project: ProjectType, fileName: string) {
+export function downloadLogFile(project: AlertProjectKey, fileName: string) {
   const config = projectConfig[project];
   return request.get(`${config.baseUrl}${config.apiPrefix}/leak/downloadLog`, {
     params: { fileName },
@@ -279,7 +286,7 @@ export function downloadLogFile(project: ProjectType, fileName: string) {
 /**
  * 线程清理
  */
-export function cleanupThreads(project: ProjectType) {
+export function cleanupThreads(project: AlertProjectKey) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/cleanup`);
 }
@@ -287,7 +294,7 @@ export function cleanupThreads(project: ProjectType) {
 /**
  * 触发检测
  */
-export function triggerDetection(project: ProjectType) {
+export function triggerDetection(project: AlertProjectKey) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/trigger`);
 }
@@ -295,7 +302,7 @@ export function triggerDetection(project: ProjectType) {
 /**
  * 生成报告
  */
-export function generateReport(project: ProjectType) {
+export function generateReport(project: AlertProjectKey) {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/generateReport`);
 }
@@ -303,7 +310,7 @@ export function generateReport(project: ProjectType) {
 /**
  * 获取资源监测报告
  */
-export function fetchMonitorReport(project: ProjectType = 'srjeeping') {
+export function fetchMonitorReport(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get(`${config.baseUrl}${config.apiPrefix}/report`);
 }
@@ -311,7 +318,7 @@ export function fetchMonitorReport(project: ProjectType = 'srjeeping') {
 /**
  * 获取资源监测状态
  */
-export function fetchMonitorStatus(project: ProjectType = 'srjeeping') {
+export function fetchMonitorStatus(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get(`${config.baseUrl}${config.apiPrefix}/status`);
 }
@@ -319,7 +326,7 @@ export function fetchMonitorStatus(project: ProjectType = 'srjeeping') {
 /**
  * 获取线程分析
  */
-export function fetchThreadAnalysis(project: ProjectType = 'srjeeping') {
+export function fetchThreadAnalysis(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get(`${config.baseUrl}${config.apiPrefix}/thread/analysis`);
 }
@@ -329,7 +336,7 @@ export function fetchThreadAnalysis(project: ProjectType = 'srjeeping') {
 /**
  * 获取泄漏记录
  */
-export function fetchLeakRecords(project: ProjectType = 'srjeeping') {
+export function fetchLeakRecords(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ recentLeaks: LeakRecord[]; records: LeakRecord[] }>(
     `${config.baseUrl}${config.apiPrefix}/leak/report`
@@ -339,7 +346,7 @@ export function fetchLeakRecords(project: ProjectType = 'srjeeping') {
 /**
  * 清除泄漏记录
  */
-export function clearLeakRecords(project: ProjectType = 'srjeeping') {
+export function clearLeakRecords(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/clearAlerts`);
 }
@@ -347,7 +354,7 @@ export function clearLeakRecords(project: ProjectType = 'srjeeping') {
 /**
  * 触发泄漏检测
  */
-export function triggerLeakDetection(project: ProjectType = 'srjeeping') {
+export function triggerLeakDetection(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/trigger`);
 }
@@ -355,7 +362,7 @@ export function triggerLeakDetection(project: ProjectType = 'srjeeping') {
 /**
  * 获取清理历史
  */
-export function fetchCleanupHistory(project: ProjectType = 'srjeeping') {
+export function fetchCleanupHistory(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{
     history: Array<{ timestamp: number; beforeThreadCount: number; afterThreadCount: number; cleanedCount: number }>;
@@ -365,7 +372,7 @@ export function fetchCleanupHistory(project: ProjectType = 'srjeeping') {
 /**
  * 获取连接池详情
  */
-export function fetchConnectionPoolInfo(project: ProjectType = 'srjeeping') {
+export function fetchConnectionPoolInfo(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.get<{ pool: Record<string, any> }>(`${config.baseUrl}${config.apiPrefix}/leak/connectionPool`);
 }
@@ -373,7 +380,7 @@ export function fetchConnectionPoolInfo(project: ProjectType = 'srjeeping') {
 /**
  * 清理数据库连接
  */
-export function cleanupConnections(project: ProjectType = 'srjeeping') {
+export function cleanupConnections(project: AlertProjectKey = 'srjeeping') {
   const config = projectConfig[project];
   return request.post(`${config.baseUrl}${config.apiPrefix}/leak/cleanupConnections`);
 }

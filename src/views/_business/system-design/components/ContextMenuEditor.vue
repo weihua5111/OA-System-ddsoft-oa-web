@@ -2,7 +2,7 @@
 /**
  * 右键菜单编辑器组件
  */
-import { computed, ref, watch } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -62,6 +62,14 @@ const iconOptions = [
   { label: '刷新', value: 'material-symbols:refresh', icon: 'material-symbols:refresh' },
   { label: '设置', value: 'material-symbols:settings', icon: 'material-symbols:settings' }
 ];
+
+/** NSelect 2.45 无 #option 插槽类型，用 render-label 渲染图标+文案 */
+function renderIconLabel(info: { option: { label?: string; icon?: string } }) {
+  const option = info.option as { label?: string; icon?: string };
+  return h(NSpace, { align: 'center', size: 8 }, {
+    default: () => [h('i', { class: option.icon || '' }), h('span', null, option.label || '')]
+  });
+}
 
 // 操作类型选项
 const actionOptions = [
@@ -218,14 +226,12 @@ function moveDown(index: number) {
         </NGridItem>
         <NGridItem>
           <NFormItem label="图标" path="icon">
-            <NSelect v-model:value="editingItem.icon" :options="iconOptions" placeholder="请选择图标">
-              <template #option="{ option }">
-                <NSpace>
-                  <i :class="option.icon" />
-                  <span>{{ option.label }}</span>
-                </NSpace>
-              </template>
-            </NSelect>
+            <NSelect
+              v-model:value="editingItem.icon"
+              :options="iconOptions"
+              :render-label="renderIconLabel"
+              placeholder="请选择图标"
+            />
           </NFormItem>
         </NGridItem>
         <NGridItem>

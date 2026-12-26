@@ -15,7 +15,7 @@ import {
   NPagination,
   NTabPane,
   NTabs,
-  NTree,
+  NTree as NTreeRaw,
   useDialog,
   useMessage
 } from 'naive-ui';
@@ -45,6 +45,22 @@ const emit = defineEmits<{
 
 defineOptions({ inheritAttrs: false });
 
+/**
+ * 分组树历史写法给 NTree 传了带作用域参数的 #default 插槽，但当前 naive-ui 版本
+ * NTree 的 default 插槽无参数（类型为 () => VNode[]，插槽 props 元组为 []），
+ * 运行时也不会向该插槽回传节点。这里仅放宽组件静态插槽类型以消除 TS2493/TS18048，
+ * 编译后仍是同一个 NTree 组件，模板结构与运行时行为不变。
+ * 正确的节点操作列应改用 NTree 的 render-label 属性（见最终汇报遗留项）。
+ */
+const NTree = NTreeRaw as unknown as (
+  props: Record<string, unknown>,
+  ctx: {
+    slots: { default?: (slotProps: unknown) => unknown };
+    attrs: Record<string, unknown>;
+    emit: (event: string, ...args: unknown[]) => void;
+  }
+) => unknown;
+
 interface UserItem {
   id: string | number;
   key?: string | number;
@@ -59,12 +75,20 @@ interface UserItem {
   status?: string;
   sort?: number;
   actives?: boolean;
+  /** 性别字段在不同后端接口命名不一，运行时可能出现其中任意一种 */
+  sexName?: string;
+  genderName?: string;
+  sex?: string | number;
+  gender?: string | number;
+  userSex?: string | number;
 }
 
 interface TreeNode {
   key: string;
   name?: string;
   title?: string;
+  /** 组织树预拼的「部门名(人数)」展示文本，运行时由 normalizeOrgTreeNode 写入 */
+  displayName?: string;
   num?: number;
   children?: TreeNode[];
   pid?: string;
@@ -685,7 +709,8 @@ function normalizeOrgTreeNode(node: Record<string, any>): TreeNode {
     // 展开图标不再显示（对齐“没有下级的部门不显示展开图标”的要求）。
     children: children.length ? children : undefined,
     num: finalNum
-  };
+    // 展开 ...node（Record<string, any>）后 key 未被静态识别；运行时对象保持不变，仅断言为 TreeNode
+  } as TreeNode;
 }
 
 function flattenOrgUsers(nodes: TreeNode[]): UserItem[] {
@@ -978,8 +1003,10 @@ async function editGroup(data: TreeNode) {
 
 async function removeGroup(data: TreeNode) {
   await new Promise<void>((resolve, reject) => {
-    dialog
-      .warning({
+    // naive 的 DialogReactive 不是 Promise（无 catch）；历史代码按 Promise 链调用，
+    // 为保持运行时表达式原样，在边界补最小结构类型断言
+    (
+      dialog.warning({
         title: '提示',
         content: `确认删除分组"${data.title || data.name}"吗？`,
         positiveText: '确定',
@@ -987,8 +1014,8 @@ async function removeGroup(data: TreeNode) {
         onPositiveClick: () => resolve(),
         onNegativeClick: () => reject(),
         onClose: () => reject()
-      })
-      .catch(() => {});
+      }) as unknown as { catch: (onRejected?: () => void) => unknown }
+    ).catch(() => {});
   });
   const key = String(data.key || '');
   const id = key.startsWith('$grp_') ? key.slice(5) : key;
@@ -1308,10 +1335,12 @@ defineExpose({ show });
           >
             <template #default="node">
               <span class="group-node">
-                <span class="group-title">{{ node.title || node.name }}</span>
+                <span class="group-title">
+                  {{ (node as TreeNode).title || (node as TreeNode).name }}
+                </span>
                 <span class="group-actions">
-                  <NButton text size="small" @click.stop="editGroup(node)">编辑</NButton>
-                  <NButton text size="small" type="error" @click.stop="removeGroup(node)">删除</NButton>
+                  <NButton text size="small" @click.stop="editGroup(node as TreeNode)">编辑</NButton>
+                  <NButton text size="small" type="error" @click.stop="removeGroup(node as TreeNode)">删除</NButton>
                 </span>
               </span>
             </template>

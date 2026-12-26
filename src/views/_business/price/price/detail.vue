@@ -21,14 +21,16 @@ const loadData = async () => {
   try {
     const res = await fetchPriceDetail(priceId);
     if (res) {
-      priceData.value = res;
+      // 历史代码直接把 flat 响应对象赋给详情模型（运行时实际取的是信封对象，属存量缺陷）；
+      // 本次仅做类型收敛，不改变赋值路径，修复需另开任务。
+      priceData.value = res as unknown as PriceDetail;
     }
   } catch {
     message.error('加载商品详情失败');
   }
 };
 
-const formatDate = (date: string) => {
+const formatDate = (date?: string | null) => {
   if (!date) return '-';
   return date.replace('T', ' ').substring(0, 19);
 };
@@ -97,7 +99,7 @@ onMounted(() => {
       <!-- 操作 -->
       <div class="action-bar">
         <NSpace>
-          <NButton @click="$router.back()">返回</NButton>
+          <NButton @click="router.back()">返回</NButton>
           <NButton type="primary" @click="goToProduct">查看产品</NButton>
         </NSpace>
       </div>

@@ -56,7 +56,9 @@ export function useWorkflow() {
     loading.value = true;
     error.value = null;
     try {
-      const res = await fetchStartProcess(dto);
+      // StartProcessDTO(definitionId) 与 API 形参 StartProcessParams(procId) 字段名不同，
+      // 历史调用原样透传，仅做类型断言，不做字段映射以保持运行时语义。
+      const res = await fetchStartProcess(dto as unknown as Parameters<typeof fetchStartProcess>[0]);
       return res.data;
     } catch (e) {
       error.value = '启动流程失败';

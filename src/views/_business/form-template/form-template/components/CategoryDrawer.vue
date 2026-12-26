@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { h, reactive, ref, watch } from 'vue';
 import {
   NButton,
+  NDataTable,
   NDrawer,
   NForm,
   NFormItem,
@@ -13,12 +14,12 @@ import {
   NPopconfirm,
   NSpace,
   NSpin,
-  NTable,
   NText,
   NTree,
   NTreeSelect,
   useMessage
 } from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption } from 'naive-ui';
 import {
   deleteFormCategory,
   fetchFormCategoryPage,
@@ -82,8 +83,8 @@ const formData = reactive({
 const loadCategoryTree = async () => {
   try {
     const res = await fetchFormCategoryTree();
-    if (res) {
-      categoryTree.value = (res as any[]) || [];
+    if (!res.error) {
+      categoryTree.value = res.data ?? [];
     }
   } catch {
     /* ignore */
@@ -100,9 +101,9 @@ const loadCategoryPage = async () => {
       name: searchName.value || undefined,
       parentId: selectedKeys.value[0] || undefined
     });
-    if (res) {
-      tableData.value = (res as any).data || [];
-      totalCount.value = (res as any).totalCount || 0;
+    if (!res.error && res.data) {
+      tableData.value = res.data.data || [];
+      totalCount.value = res.data.totalCount || 0;
     }
   } catch {
     message.error('加载分类列表失败');
@@ -190,7 +191,54 @@ const handleDelete = async (row: FormCategoryItem) => {
 };
 
 // 渲染树节点
-const renderTreeLabel = ({ label }: { label: string }) => label;
+const columns: DataTableColumns<FormCategoryItem> = [
+  { title: '分类名称', key: 'name', render: row => row.name ?? '' },
+  { title: '排序', key: 'sortNo', width: 100, render: row => row.sortNo ?? 0 },
+  {
+    title: '操作',
+    key: 'action',
+    width: 220,
+    // naive-ui 2.45 的 NDataTable 不支持 #action 具名插槽，改用 render 保持原操作列
+    render: row =>
+      h(NSpace, null, {
+        default: () => [
+          h(
+            NButton,
+            { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openCreateModal(row) },
+            { default: () => '编辑' }
+          ),
+          h(
+            NButton,
+            {
+              size: 'tiny',
+              quaternary: true,
+              type: 'primary',
+              onClick: () => openCreateModal(undefined, row.id)
+            },
+            { default: () => '新增子分类' }
+          ),
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => handleDelete(row) },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  { size: 'tiny', quaternary: true, type: 'error' },
+                  { default: () => '删除' }
+                ),
+              default: () => `确定要删除分类 [${row.name}] 吗？删除分类的同时也会删除子分类。`
+            }
+          )
+        ]
+      })
+  }
+];
+
+/** NTreeSelect 的 render-label 入参为 { option }，标签挂在 option.label 上 */
+function renderTreeLabel({ option }: { option: TreeSelectOption }) {
+  return option.label ?? '';
+}
 </script>
 
 <template>
@@ -243,22 +291,7 @@ const renderTreeLabel = ({ label }: { label: string }) => label;
         </div>
 
         <NSpin :show="loading">
-          <NTable :columns="columns" :data="tableData" :bordered="false" size="small">
-            <template #action="{ row }">
-              <NSpace>
-                <NButton size="tiny" quaternary type="primary" @click="openCreateModal(row)">编辑</NButton>
-                <NButton size="tiny" quaternary type="primary" @click="openCreateModal(undefined, row.id)">
-                  新增子分类
-                </NButton>
-                <NPopconfirm @positive-click="handleDelete(row)">
-                  <template #trigger>
-                    <NButton size="tiny" quaternary type="error">删除</NButton>
-                  </template>
-                  确定要删除分类 [{{ row.name }}] 吗？删除分类的同时也会删除子分类。
-                </NPopconfirm>
-              </NSpace>
-            </template>
-          </NTable>
+          <NDataTable :columns="columns" :data="tableData" :bordered="false" size="small" />
           <div class="pagination-wrapper">
             <NPagination
               v-model:page="pageNo"

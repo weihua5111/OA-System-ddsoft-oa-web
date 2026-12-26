@@ -71,6 +71,17 @@ const advancedConfig = ref({
   responsive: true
 });
 
+/**
+ * NSelect 的 value 类型不接受 boolean；用字符串值代理选择器，
+ * 写回时仍转换为 advancedConfig.responsive 的布尔值，业务状态与提交结构不变。
+ */
+const responsiveValue = computed<string | number | null>({
+  get: () => (advancedConfig.value.responsive ? 'true' : 'false'),
+  set: val => {
+    advancedConfig.value.responsive = val === 'true';
+  }
+});
+
 // 目标窗口选项
 const targetOptions = [
   { label: '当前窗口', value: '_self' },
@@ -292,10 +303,10 @@ onMounted(() => {
           <NGi>
             <NFormItem label="响应式布局">
               <NSelect
-                v-model:value="advancedConfig.responsive"
+                v-model:value="responsiveValue"
                 :options="[
-                  { label: '启用', value: true },
-                  { label: '禁用', value: false }
+                  { label: '启用', value: 'true' },
+                  { label: '禁用', value: 'false' }
                 ]"
                 @update:value="handleUpdate"
               />

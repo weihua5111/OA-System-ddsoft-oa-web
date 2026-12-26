@@ -173,7 +173,7 @@ function openCreate(): void {
   createModal.show = true;
 }
 
-async function submitCreate(): void {
+async function submitCreate(): Promise<void> {
   if (!createModal.form.name.trim()) {
     toastError('请填写模板名称');
     return;

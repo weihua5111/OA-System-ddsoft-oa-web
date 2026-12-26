@@ -32,6 +32,8 @@ interface DeptNode {
 
 interface AddressBookConfig {
   title?: string;
+  /** 是否显示内置标题栏（默认 true），与全局 BusinessComponentConfig 契约对齐 */
+  showBuiltinTitle?: boolean;
   contacts?: Contact[];
   depts?: DeptNode[];
   pageSize?: number;
@@ -70,7 +72,7 @@ const defaultDepts: DeptNode[] = [
 // 20261013-chenweihua：改用 core/data/bizData 统一口径（见该文件头的说明）。
 // 旧写法 `props.config?.pageSize || 6` 有实质 bug：配 0 会被当成「没配」而显示 6，
 // 用户在配置面板里怎么调都不生效，且没有任何报错。0 在这里是合法值（不分页）。
-const title = computed(() => resolveBizValue(props.config, 'title', { mock: '通讯录' }));
+const title = computed(() => resolveBizValue(props.config, 'title', { mock: '通讯录' }) ?? '');
 const moreConfig = computed(() => ({ enabled: false }));
 const contacts = computed(() => resolveBizList<Contact>(props.config, 'contacts', { mock: defaultContacts }));
 // 这里原先读的是 config.depts，但类型里声明的字段名是 departments

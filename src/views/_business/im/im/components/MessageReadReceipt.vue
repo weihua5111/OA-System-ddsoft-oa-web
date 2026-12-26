@@ -38,7 +38,7 @@ const isRead = computed(() => {
     // 归一化时写入 readState=1 / isRead=true）；读记录接口只作补充，
     // 否则对方早已阅读、接口还没查到记录时会一直显示「未读」。
     const state = String(props.message.readState ?? '');
-    if (state === '1' || props.message.isRead === true) return true;
+    if (state === '1' || (props.message as Message & { isRead?: boolean }).isRead === true) return true;
     // 单聊：对方是否已读（列表里出现非自己的读者）
     return readers.value.some(r => String(r.userId || '') !== currentUserId.value);
   }

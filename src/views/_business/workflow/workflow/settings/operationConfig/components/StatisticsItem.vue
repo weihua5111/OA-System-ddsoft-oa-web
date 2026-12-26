@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NButton, NCard, NCheckbox, NColorPicker, NForm, NFormItem, NInput, NInputNumber, NSelect } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
+import { $t } from '@/locales';
 
 interface StatItem {
   dataSource?: string;
@@ -43,16 +44,25 @@ interface LightUpItemConfig {
   [key: string]: unknown;
 }
 
+/** 流程节点表单字段 */
+interface FormFieldNode {
+  fieldId?: string;
+  fieldName?: string;
+}
+
+/** 流程节点表单 */
+interface FormNode {
+  formId?: string;
+  formVersion?: string;
+  formName?: string;
+  defaultForm?: boolean;
+  fields?: FormFieldNode[];
+}
+
 /** 流程节点数据 */
 interface FlowNodeData {
   form?: {
-    formList?: Array<{
-      formId?: string;
-      formVersion?: string;
-      formName?: string;
-      defaultForm?: boolean;
-      fields?: Array<{ fieldId?: string; fieldName?: string }>;
-    }>;
+    formList?: FormNode[];
   };
   [key: string]: unknown;
 }
@@ -126,18 +136,19 @@ const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', 
 
 // 步骤变更 - 更新表单列表
 function handleStepChange() {
-  const flowNodeData = props.allFlowNodeData?.[props.item.stepId];
+  const stepId = props.item.stepId;
+  if (!stepId) return;
+  const flowNodeData = props.allFlowNodeData?.[stepId];
   if (!flowNodeData) return;
 
   const formArr = flowNodeData?.form?.formList;
   if (formArr && formArr.length > 0) {
     const formList: Array<{ label: string; key: string }> = [];
-    const formFieldList: Array<{ label: string; key: string }> = [];
 
-    formArr.forEach((formItem: FlowNodeData['form']['formList'] extends Array<infer T> ? T : never) => {
+    formArr.forEach((formItem: FormNode) => {
       if (formItem.defaultForm) {
         const key = `${formItem.formId}.${formItem.formVersion}`;
-        formList.push({ label: formItem.formName, key });
+        formList.push({ label: formItem.formName ?? '', key });
       }
     });
 
@@ -150,20 +161,23 @@ function handleStepChange() {
 
 // 表单变更 - 更新字段列表
 function handleFormChange() {
-  const flowNodeData = props.allFlowNodeData?.[props.item.stepId];
+  const stepId = props.item.stepId;
+  if (!stepId) return;
+  const flowNodeData = props.allFlowNodeData?.[stepId];
   if (!flowNodeData) return;
 
   const formArr = flowNodeData?.form?.formList;
   if (formArr && formArr.length > 0) {
-    formArr.forEach((formItem: FlowNodeData['form']['formList'] extends Array<infer T> ? T : never) => {
+    formArr.forEach((formItem: FormNode) => {
       const key = `${formItem.formId}.${formItem.formVersion}`;
       if (key === props.item.formId && formItem.fields) {
-        props.item.formFieldList = formItem.fields.map((field: { fieldId?: string; fieldName?: string }) => ({
-          label: field.fieldName,
-          key: field.fieldId
+        const fieldList = formItem.fields.map((field: FormFieldNode) => ({
+          label: field.fieldName ?? '',
+          key: field.fieldId ?? ''
         }));
-        if (props.item.formFieldList.length > 0 && !props.item.formFieldId) {
-          props.item.formFieldId = props.item.formFieldList[0].key;
+        props.item.formFieldList = fieldList;
+        if (fieldList.length > 0 && !props.item.formFieldId) {
+          props.item.formFieldId = fieldList[0].key;
         }
       }
     });

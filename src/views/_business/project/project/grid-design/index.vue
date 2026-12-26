@@ -271,7 +271,8 @@ function exitPreview() {
 
 /** 创建新面板 */
 function createNewPanel() {
-  dialog.confirm({
+  // naive-ui 的 useDialog 无 confirm 方法，确认类弹窗统一用 warning 预设（支持 positive/negative 回调）
+  dialog.warning({
     title: '新建面板',
     content: () => (
       <div style={{ padding: '16px' }}>

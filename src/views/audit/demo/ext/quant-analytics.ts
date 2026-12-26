@@ -884,7 +884,7 @@ export function resetQuantAnalyticsDemo(): void {
   seedDeviations();
   state.bottlenecks = [];
   seedBottlenecks();
-  state.models = MODEL_SEED.map(m => ({ ...m }));
+  state.models = MODEL_SEED.map(m => ({ ...m, id: m.code }));
   state.runs = [];
   state.hits = [];
   seedRunsAndHits();

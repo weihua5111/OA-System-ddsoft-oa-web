@@ -17,12 +17,23 @@ export interface RoleItem {
   sysData?: string;
 }
 
+/**
+ * 分页查询参数（Api.Common 命名空间未导出 PagingParams，
+ * 按 Api.Common.CommonSearchParams 结构在本模块本地声明）
+ */
+export interface PagingParams {
+  pageNum?: number | null;
+  pageSize?: number | null;
+  orderByColumn?: string | null;
+  isAsc?: 'asc' | 'desc' | null;
+  params?: { [key: string]: any } | null;
+}
+
 /** 角色搜索参数 */
-export interface RoleSearchParams extends Api.Common.PagingParams {
-  roleName?: string;
-  roleKey?: string;
+export interface RoleSearchParams extends PagingParams {
+  roleName?: string | null;
+  roleKey?: string | null;
   status?: Api.Common.EnableStatus | null;
-  params?: Record<string, string>;
 }
 
 /** 用户数据 */

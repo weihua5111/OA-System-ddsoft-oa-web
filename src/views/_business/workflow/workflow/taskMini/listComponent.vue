@@ -36,6 +36,9 @@ import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 
+/** 列表行：在 TaskMini 上补充前端勾选态 checkFlag（运行时由列表映射生成） */
+type TaskMiniRow = TaskMini & { checkFlag?: boolean };
+
 // 属性
 
 const props = defineProps<{
@@ -59,7 +62,7 @@ const taskMiniStore = useTaskMiniStore();
 const dataLoading = ref(false);
 
 /** 数据列表 */
-const data = ref<TaskMini[]>([]);
+const data = ref<TaskMiniRow[]>([]);
 
 /** 总数 */
 const total = ref(0);
@@ -122,7 +125,7 @@ function handlePageChange(page: number) {
 }
 
 /** 切换完成状态 */
-async function handleCheckChange(item: TaskMini) {
+async function handleCheckChange(item: TaskMiniRow) {
   dataLoading.value = true;
   try {
     if (item.checkFlag) {
@@ -182,7 +185,8 @@ function filterHandleUsersWithStatus(workers: any[]): any[] {
 
 /** 检查是否可点击完成 */
 function canCheckDone(workers: any[], createUserId: string): boolean {
-  const userId = taskMiniStore.config?.userId || '';
+  // 门店配置类型未声明 userId，运行时由后端配置下发，局部扩展读取
+  const userId = (taskMiniStore.config as { userId?: string } | null | undefined)?.userId || '';
   if (createUserId === userId) return false;
 
   const handleUserIds = workers?.filter(w => w.type === 1).map(w => w.teamWorker?.id) || [];
@@ -247,7 +251,7 @@ function getStatusText(status: string): string {
       <NList>
         <NListItem v-for="item in data" :key="item.id" class="task-item">
           <!-- 操作区域 -->
-          <template #extra>
+          <template #suffix>
             <div class="task-actions">
               <!-- 收藏按钮 -->
               <NButton text @click="handleToggleFav(item)">
@@ -356,7 +360,12 @@ function getStatusText(status: string): string {
 
             <!-- 标签 -->
             <div v-if="taskMiniStore.config?.listShowTag === '1'" class="task-tags">
-              <NTag v-for="(tag, idx) in formatLabel(item.label)" :key="idx" type="pink">
+              <NTag
+                v-for="(tag, idx) in formatLabel(item.label)"
+                :key="idx"
+                type="default"
+                :color="{ color: '#fff0f6', textColor: '#eb2f96', borderColor: '#ffadd2' }"
+              >
                 {{ tag }}
               </NTag>
             </div>

@@ -41,6 +41,23 @@ import type {
 } from '@/types/api/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
+/**
+ * 模板控件模型与后端松散类型的本地适配（仅类型层，运行时数据原样透传）：
+ * - scope 历史可能是字符串米数，NInputNumber 仅接受 number|null，边界放宽为 any；
+ * - 时间选择器 formatted-value 仅接受字符串，后端时间戳可能为 number，本地收窄为 string|null；
+ * - 提醒分钟数 NInputNumber 仅接受 number|null，本地覆盖后端 string|number 联合。
+ */
+type ClockLocationItem = Omit<CheckInLocationItem, 'scope'> & { scope?: any };
+type ClockTimeSlot = Omit<CheckInTimeGroup, 'startDate' | 'endDate'> & {
+  startDate?: string | null;
+  endDate?: string | null;
+};
+type ClockUserItem = Omit<CheckInUserItem, 'timeList'> & { timeList?: ClockTimeSlot[] };
+type ClockRemindModel = Omit<CheckInRemind, 'beforeMinutes' | 'afterMinutes'> & {
+  beforeMinutes?: number | null;
+  afterMinutes?: number | null;
+};
+
 defineOptions({ name: 'ClockSetting' });
 
 // 常量定义
@@ -77,7 +94,7 @@ const loading = ref(false);
 const saving = ref(false);
 
 /** 位置考勤人列表 - 对齐j前端 locList */
-const locList = ref<CheckInLocationItem[]>([
+const locList = ref<ClockLocationItem[]>([
   {
     locInfos: '',
     position: { formattedAddress: '', longitude: '', latitude: '' },
@@ -99,7 +116,7 @@ const pcUserName = ref('');
 const checkInGroupOption = reactive({ flag: false as boolean | number | null });
 
 /** 打卡按钮人员设置列表 - 对齐j前端 setList */
-const setList = ref<CheckInUserItem[]>([
+const setList = ref<ClockUserItem[]>([
   { timeList: [{ startDate: null, endDate: null }], userList: [], userName: '' }
 ]);
 
@@ -108,7 +125,7 @@ const freeUserList = ref<{ user: { id: number | string; name?: string } }[]>([])
 const freeUserName = ref('');
 
 /** 打卡提醒 - 对齐j前端 checkInRemind */
-const checkInRemind = reactive<CheckInRemind>({
+const checkInRemind = reactive<ClockRemindModel>({
   beforeMinutes: null,
   beforeText: '打卡时间到了，请记得按时打卡哦',
   afterMinutes: null,
@@ -315,7 +332,8 @@ async function loadData() {
   try {
     const res = await fetchGetCheckInOption();
     if (res.data) {
-      const d = res.data;
+      // 接口泛型为宽松 {}，本页按历史结构读取，边界断言为 any（仅类型层）
+      const d = res.data as any;
 
       // 对齐j前端：位置考勤人列表
       if (d.locList && d.locList.length > 0) {
@@ -467,7 +485,8 @@ async function onSave() {
       addrList: addrList.value
     };
 
-    await fetchSaveCheckInOption(params);
+    // 本地 CheckInOption 与 API 声明的 defs.flowengine.CheckInOption 结构不一致，按入参类型边界收敛
+    await fetchSaveCheckInOption(params as unknown as Parameters<typeof fetchSaveCheckInOption>[0]);
     window.$message?.success('保存成功');
     await loadData();
   } catch {

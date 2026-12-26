@@ -15,6 +15,7 @@
  * - 缓存分类树
  */
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import {
   NButton,
   NCard,
@@ -102,8 +103,8 @@ async function checkDeptLeader(): Promise<void> {
 }
 
 /** 下拉选项 */
-const scopeOptions = computed<SelectOption<ViewScope>[]>(() => {
-  const base: SelectOption<ViewScope>[] = [{ label: '我的业务', value: 'my' }];
+const scopeOptions = computed<SelectOption[]>(() => {
+  const base: SelectOption[] = [{ label: '我的业务', value: 'my' }];
   if (canViewDept.value) {
     base.push({ label: '部门业务', value: 'dept' });
   }
@@ -156,7 +157,7 @@ function transformTreeData(data: FlowCategory[]): TreeOption[] {
         key: String(item.id),
         label: item.name || (item as any).categoryName || '未命名',
         isLeaf: !hasChildren,
-        ...(hasChildren && { children: transformTreeData(item.children) })
+        ...(hasChildren && { children: transformTreeData(item.children ?? []) })
       };
     });
 }
@@ -327,7 +328,7 @@ const columns = computed<DataTableColumns<any>>(() => [
     width: actionColWidth.value,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       if (viewScope.value !== 'dept') {
         // 我的业务视图下：收回
@@ -470,8 +471,8 @@ async function loadData() {
 }
 
 /** 分类树选择 */
-function handleTreeSelect(keys: string[], _option: TreeOption[]) {
-  selectedCategoryId.value = keys[0] || null;
+function handleTreeSelect(keys: Array<string | number>, _option: Array<TreeOption | null>) {
+  selectedCategoryId.value = keys[0] != null ? String(keys[0]) : null;
   searchForm.name = '';
   searchForm.sn = '';
   searchForm.startDateFrom = null;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W04-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-H01 底稿模板库。
 // 模板编号 / 名称 / 适用业务循环 / 底稿类型 / 版本 / 使用次数 / 状态；筛选 + 分页；新建模板、启用停用、复制版本、详情抽屉（结构与字段清单）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';

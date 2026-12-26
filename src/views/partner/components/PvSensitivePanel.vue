@@ -3,7 +3,7 @@
 // 依赖：demo/governance（gdb.sensitive / addSensitive / approveSensitive / rejectSensitive / maskSensitiveValue / sensitiveStatusLabel）、demo/store。
 // 被依赖：compliance.vue。约束：敏感字段不可直接编辑，只能走变更申请——没有申请入口，双人复核与冷静期就是空规则。
 //       敏感值默认脱敏，明文查看需二次确认且只在组件内生效、不落库；审批须双人复核（提交人 ≠ 审批人）与冷静期，驳回必须写明理由。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton } from 'naive-ui';
 import type { SensitiveChange, SensitiveChangeStatus } from '../demo/governance';
@@ -71,7 +71,11 @@ const rows = computed(() =>
     .sort((a, b) => statusWeight(a) - statusWeight(b) || b.submitTime.localeCompare(a.submitTime))
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 变更申请入口（规则的上游：没有申请单，审批与冷静期无从触发）
 

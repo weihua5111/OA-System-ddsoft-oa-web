@@ -9,6 +9,7 @@
  * 4. Signing Records - Signatory, time, IP address records
  */
 import { computed, h, reactive, ref } from 'vue';
+import type { Component } from 'vue';
 import {
   NAlert,
   NAvatar,
@@ -24,6 +25,7 @@ import {
   NFormItem,
   NIcon,
   NInput,
+  NInputNumber,
   NModal,
   NPopconfirm,
   NProgress,
@@ -168,7 +170,7 @@ const emit = defineEmits<{
 /** Signatory Status Map */
 const STATUS_MAP: Record<
   SignatoryStatus,
-  { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; icon: unknown }
+  { label: string; type: 'default' | 'info' | 'success' | 'error' | 'warning'; icon: Component }
 > = {
   pending: { label: '待处理', type: 'default', icon: TimeOutline },
   current: { label: '当前', type: 'info', icon: PencilOutline },
@@ -1023,7 +1025,7 @@ function moveSignatoryDown(index: number) {
           </NFormItem>
 
           <NFormItem label="签署顺序" path="signingOrder">
-            <NInput v-model:value="signatoryFormData.signingOrder" type="number" placeholder="请输入签署顺序" />
+            <NInputNumber v-model:value="signatoryFormData.signingOrder" placeholder="请输入签署顺序" style="width: 100%" />
           </NFormItem>
 
           <NDivider />

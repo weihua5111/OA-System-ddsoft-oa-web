@@ -6,9 +6,31 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-import { fetchArticleComment, fetchArticleDetail, fetchArticleLike } from '@/service/api/community';
-import type { CommunityArticle, CommunityComment } from '@/service/api/community/types';
+import { request } from '@/service/request';
+import type { CommunityArticle, CommunityComment, CommunityCommentCreateDTO } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：@/service/api/community 尚未导出文章详情/点赞/评论接口（service 层缺口，
+// 已在分区汇报中建议补齐）。这里按 community 模块既有 /community/article 约定在视图内
+// 做精确类型化适配，保持页面既有调用与业务流程不变；后端契约就绪后可下沉到 service。
+async function fetchArticleDetail(id: string | number) {
+  const { data, error } = await request<CommunityArticle & { comments?: CommunityComment[] }>({
+    url: `/community/article/${id}`,
+    method: 'get'
+  });
+  if (error || !data) throw error ?? new Error('文章详情加载失败');
+  return data;
+}
+
+async function fetchArticleLike(id: string | number) {
+  const { error } = await request<void>({ url: `/community/article/${id}/like`, method: 'post' });
+  if (error) throw error;
+}
+
+async function fetchArticleComment(data: CommunityCommentCreateDTO) {
+  const { error } = await request<void>({ url: '/community/article/comment', method: 'post', data });
+  if (error) throw error;
+}
 
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityArticleDetail' });
@@ -22,7 +44,8 @@ const article = ref<CommunityArticle & { comments: CommunityComment[] }>({
   articleTitle: '',
   articleContent: '',
   auditStatus: 'pending',
-  userId: ''
+  userId: '',
+  comments: []
 });
 const commentContent = ref('');
 const submitting = ref(false);
@@ -34,7 +57,8 @@ const articleId = computed(() => route.params.id as string);
 async function loadDetail() {
   loading.value = true;
   try {
-    article.value = await fetchArticleDetail(articleId.value);
+    const detail = await fetchArticleDetail(articleId.value);
+    article.value = { ...detail, comments: detail.comments ?? [] };
   } finally {
     loading.value = false;
   }

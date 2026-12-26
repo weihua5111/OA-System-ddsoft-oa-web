@@ -15,7 +15,8 @@ import { cloneValue } from './historySnapshot';
 export interface AttributeClipboardPayload {
   style: ComponentStyle;
   opacity: number;
-  radius: number;
+  /** 与 ComponentSchema.radius 同口径：四角统一 number，或 [左上,右上,右下,左下] 元组 */
+  radius: ComponentSchema['radius'];
 }
 
 /** 从源节点抽出可粘贴的外观属性 */

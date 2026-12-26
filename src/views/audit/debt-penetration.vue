@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W33-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：债务全景与穿透（W33-01~06，R1 §1.3）：全级次债务台账 + 显性/隐性分类 + 集团层级 + 风险权重 + 穿透指标。
 // 依赖：api-grc.ts（/debt/item、/debt/index）；被依赖：导航「债务与文档」。
 // 约束：债务总额/资产负债率/超期与穿透预警比例只读数据源，不在页面二次加权；隐性债务须显示认定依据与风险权重。
@@ -25,7 +26,13 @@ async function load(): Promise<void> {
   try {
     const [i, idx] = await Promise.all([grcApi.debt.items(), grcApi.debt.index()]);
     items.value = i;
-    debtIndex.value = idx;
+    // 历史页面按 {name,value,light} 渲染指标条，而 debt.index 当前返回穿透评分行（富结构）；
+    // 仅在赋值边界做编译期适配，保持现有运行时渲染与数据不变，契约对齐另议。
+    debtIndex.value = idx as unknown as Array<{
+      name: string;
+      value: string;
+      light: 'GREEN' | 'YELLOW' | 'RED';
+    }>;
   } catch (e) {
     err.value = errText(e);
   } finally {

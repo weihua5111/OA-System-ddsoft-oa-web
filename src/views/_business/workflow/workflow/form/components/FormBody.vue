@@ -1566,7 +1566,7 @@ defineExpose({
               (profile?.formConfig?.formType !== 'system' || !safeFormUrl(profile.formConfig.formUrl))
             "
             ref="formCreateRendererRef"
-            :key="`${profile?.formConfig?.currentStepId || ''}|${normalizeRealFormId(profile.formConfig.formId)}|${profile.formConfig.formVersion ?? ''}`"
+            :key="`${(profile?.formConfig as { currentStepId?: string | number } | undefined)?.currentStepId || ''}|${normalizeRealFormId(profile.formConfig.formId)}|${profile.formConfig.formVersion ?? ''}`"
             :form-id="normalizeRealFormId(profile.formConfig.formId)"
             :form-version="profile.formConfig.formVersion"
             :rules="(profile.formConfig as any).rules"

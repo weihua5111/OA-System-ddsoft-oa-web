@@ -130,7 +130,7 @@ function renderChart(metrics: TrendMetrics[]) {
     nameTextStyle: {
       fontSize: 10
     },
-    position: index === 0 ? 'left' : 'right',
+    position: (index === 0 ? 'left' : 'right') as 'left' | 'right',
     offset: index > 1 ? (index - 1) * 60 : 0,
     axisLabel: {
       fontSize: 10
@@ -166,7 +166,7 @@ function renderChart(metrics: TrendMetrics[]) {
     },
     grid: {
       left: '3%',
-      right: props.data?.metrics?.length > 1 ? '8%' : '4%',
+      right: (props.data?.metrics?.length ?? 0) > 1 ? '8%' : '4%',
       bottom: '3%',
       top: props.showLegend !== false ? '25px' : '3%',
       containLabel: true

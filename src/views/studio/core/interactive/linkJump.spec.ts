@@ -33,7 +33,7 @@ describe('linkJump · 按钮 href 跳转判定', () => {
   it('编辑态 Alt+点跳转，与改动前行为一致', () => {
     const r = resolveButtonLinkJump(btn, { readonly: false, altKey: true });
     expect(r.open).toBe(true);
-    expect(r.url).toBe('https://example.com');
+    if (r.open) expect(r.url).toBe('https://example.com');
   });
 
   it('预览态 Alt+点不跳 —— 已在新标签打开，再开一次是重复动作', () => {

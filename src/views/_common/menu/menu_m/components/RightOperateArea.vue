@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NBadge, NButton, NDropdown, NIcon, NSpace, useMessage } from 'naive-ui';
 import { AppsOutline, LanguageOutline, PersonOutline } from '@vicons/ionicons5';
 import { useAuthStore } from '@/store/modules/auth';
+import { $t } from '@/locales';
 
 const props = defineProps<{
   roleButton?: string;
@@ -42,7 +43,10 @@ const currentLanguageLabel = computed(() => {
 });
 
 // 用户信息
-const userName = computed(() => authStore.userInfo.user?.name || authStore.userInfo.user?.username || '用户');
+// 登录用户契约字段为 nickName/userName（无 name/username），按真实契约取展示名
+const userName = computed(
+  () => authStore.userInfo.user?.nickName || authStore.userInfo.user?.userName || '用户'
+);
 const userAvatar = computed(() => authStore.userInfo.user?.avatar || '');
 
 // 是否显示按钮

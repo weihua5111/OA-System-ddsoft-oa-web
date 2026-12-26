@@ -47,12 +47,27 @@ const { createRequiredRule, patternRules } = useFormRules();
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: $t('page.system.user.addUser'),
-    edit: $t('page.system.user.editUser')
+    edit: $t('page.system.user.editUser'),
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });
 
-type Model = Api.System.UserOperateParams;
+/**
+ * 用户表单模型：全局 UserOperateParams 暂未声明 remark，且部门/级别/主岗部门清空时为 null，
+ * 这里在视图内补齐并放宽，提交时在边界断言为服务层参数。
+ */
+type UserFormModel = Omit<
+  Api.System.UserOperateParams,
+  'deptId' | 'userLevel' | 'mainPostDeptId'
+> & {
+  deptId?: number | null;
+  userLevel?: number | null;
+  mainPostDeptId?: number | null;
+  remark?: string;
+};
+
+type Model = UserFormModel;
 
 const model = ref<Model>(createDefaultModel());
 
@@ -84,7 +99,7 @@ const educationOptions = [
   { label: '博士', value: '博士' }
 ];
 
-function getDefaultAvatarBySex(sex: CommonType.StrAny) {
+function getDefaultAvatarBySex(sex: string | number | null | undefined) {
   const sexValue = Number(sex ?? -1);
   if (sexValue === 1) return defaultMaleAvatar;
   if (sexValue === 0) return defaultFemaleAvatar;
@@ -136,14 +151,24 @@ const rules: Record<RuleKey, App.Global.FormRule[]> = {
   roleIds: [{ ...createRequiredRule('请选择角色'), type: 'array' }]
 };
 
+/**
+ * GET /system/user/{id} 实际返回用户详情聚合（含 roleIds/postIds/roles/user），
+ * 服务层泛型暂声明为 UserInfo，这里按真实契约在边界收窄。
+ */
+// 与全局 Api.System.AuthRole 同构（roles.roleKey 可选），额外承接 postIds；不再 extends UserInfo 以避免 roles 收窄冲突
+interface UserInfoDetail extends Api.System.AuthRole {
+  postIds?: number[];
+}
+
 async function getUserInfo(id: CommonType.IdType = '') {
   startLoading();
   const { error, data } = await fetchGetUserInfo(id);
   if (!error) {
-    model.value.roleIds = data.roleIds;
-    model.value.postIds = data.postIds;
-    avatarDisplayUrl.value = data.user?.avatar || getDefaultAvatarBySex(model.value.sex);
-    roleOptions.value = data.roles.map(role => ({
+    const detail = data as unknown as UserInfoDetail;
+    model.value.roleIds = detail.roleIds;
+    model.value.postIds = detail.postIds;
+    avatarDisplayUrl.value = detail.user?.avatar || getDefaultAvatarBySex(model.value.sex);
+    roleOptions.value = detail.roles.map(role => ({
       label: role.roleName,
       value: role.roleId
     }));
@@ -156,7 +181,8 @@ function handleUpdateModelWhenEdit() {
 
   if (props.operateType === 'add') {
     getUserInfo();
-    model.value.deptId = props.deptId;
+    // 全局 UserOperateParams.deptId 声明为 number，实际雪花 ID 为 string，编译期断言，运行时值不变
+    model.value.deptId = props.deptId as number | null | undefined;
     avatarDisplayUrl.value = getDefaultAvatarBySex(model.value.sex);
     return;
   }
@@ -263,7 +289,7 @@ async function handleSubmit() {
       extUserType,
       mainPostDeptId,
       otherPostDeptIds
-    });
+    } as unknown as Api.System.UserOperateParams);
     if (error) return;
   }
 
@@ -295,7 +321,7 @@ async function handleSubmit() {
       extUserType,
       mainPostDeptId,
       otherPostDeptIds
-    });
+    } as unknown as Api.System.UserOperateParams);
     if (error) return;
   }
 

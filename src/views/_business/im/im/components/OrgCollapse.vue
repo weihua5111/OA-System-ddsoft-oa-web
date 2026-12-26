@@ -398,7 +398,7 @@ onMounted(() => {
             :src="getAvatarUrl(user)"
             width="28"
             height="28"
-            :img-props="{ style: 'border-radius: 4px;', onerror: handleAvatarError }"
+            :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
           />
           <span v-if="isOnline(user)" class="online-dot" />
         </div>
@@ -447,7 +447,7 @@ onMounted(() => {
                 :src="getAvatarUrl(user)"
                 width="28"
                 height="28"
-                :img-props="{ style: 'border-radius: 4px;', onerror: handleAvatarError }"
+                :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
               />
               <span v-if="isOnline(user)" class="online-dot" />
             </div>
@@ -487,7 +487,7 @@ onMounted(() => {
                 :src="getAvatarUrl(user)"
                 width="28"
                 height="28"
-                :img-props="{ style: 'border-radius: 4px;', onerror: handleAvatarError }"
+                :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
               />
               <span v-if="isOnline(user)" class="online-dot" />
             </div>
@@ -543,7 +543,7 @@ onMounted(() => {
                     :src="getAvatarUrl(user)"
                     width="28"
                     height="28"
-                    :img-props="{ style: 'border-radius: 4px;', onerror: handleAvatarError }"
+                    :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
                   />
                   <span v-if="isOnline(user)" class="online-dot" />
                 </div>

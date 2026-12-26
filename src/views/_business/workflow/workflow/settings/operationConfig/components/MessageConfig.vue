@@ -20,7 +20,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchTestMessage } from '@/service/api/workflow';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 
 const props = defineProps<{
   modelValue?: MessageConfig;
@@ -159,15 +159,16 @@ async function testMessage() {
             ? { title: config.value.emailTitle, content: config.value.emailContent }
             : undefined,
         internal: config.value.internalTemplate,
-        wechat: config.value.wechatTemplate,
-        dingtalk: config.value.dingtalkTemplate
+        wechat: config.value.wechatTemplateId,
+        dingtalk: config.value.dingtalkTemplateId
       }
     });
 
-    if (result.success) {
+    // flat request 信封：业务结果在 data 上（{ success, message }）
+    if (result.data?.success) {
       message.success('消息测试成功');
     } else {
-      message.error(`消息测试失败: ${result.message || '未知错误'}`);
+      message.error(`消息测试失败: ${result.data?.message || '未知错误'}`);
     }
   } catch (error) {
     message.error(`消息测试失败: ${(error as Error).message}`);

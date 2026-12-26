@@ -232,9 +232,12 @@ onMounted(load);
         </div>
         <template #footer>
           <div class="m-foot">
-            <NButton v-if="detail.status !== 'PASS'" size="small" type="warning" @click="createRemediation(detail)">
-              生成整改事项
-            </NButton>
+            <NPopconfirm v-if="detail.status !== 'PASS'" @positive-click="createRemediation(detail)">
+              <template #trigger>
+                <NButton size="small" type="warning">生成整改事项</NButton>
+              </template>
+              确认依据本次检查结果生成整改事项？将同步至整改跟踪台账。
+            </NPopconfirm>
             <NButton size="small" @click="detail = null">关闭</NButton>
           </div>
         </template>

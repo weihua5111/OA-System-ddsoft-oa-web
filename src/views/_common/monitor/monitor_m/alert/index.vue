@@ -29,8 +29,6 @@ import {
   useNotification
 } from 'naive-ui';
 import { AlertCircleOutline, CheckmarkCircleOutline, RefreshOutline, ServerOutline } from '@vicons/ionicons5';
-import type { ProjectType } from '@/service/api/monitor';
-import { type AlertConfig, type AlertStatistics } from '@/service/api/monitor/alert';
 import WebSocketMonitor from '../components/WebSocketMonitor.vue';
 import ConnectionPoolMonitor from './components/ConnectionPoolMonitor.vue';
 
@@ -39,9 +37,55 @@ defineOptions({ name: 'AlertIndex' });
 const message = useMessage();
 const notification = useNotification();
 
+/** 视图层项目联合：service ProjectType 当前仅声明 flowengine，本页切换器运行时支持 srjeeping/flowsvc */
+type MonitorProject = 'srjeeping' | 'flowsvc' | 'flowengine';
+
+/** 告警规则列表项（本页规则/演示形状，区别于 service alert.ts 的阈值配置 AlertConfig） */
+interface AlertConfigItem {
+  id: string;
+  name: string;
+  type: string;
+  metric: string;
+  threshold: number;
+  operator?: string;
+  enabled: boolean;
+  notifyTypes?: string[];
+  alertCount: number;
+  lastAlertTime: number | null;
+}
+
+/** 告警统计（service 尚未导出 AlertStatistics，按页面展示字段在视图层声明） */
+interface AlertStatistics {
+  totalConfigs: number;
+  enabledConfigs: number;
+  disabledConfigs: number;
+  alertCount: number;
+  criticalCount: number;
+  warningCount: number;
+  infoCount: number;
+}
+
+/**
+ * 告警规则列表/统计/启停接口在 service 层尚未提供（已列入 p08-service 协作项）。
+ * 以类型化本地占位承接，保持既有「调用失败/无数据 → useMockData」与启停失败提示的运行时行为；
+ * 待 service 导出正式 API 后替换为 request 封装。
+ */
+async function fetchAlertConfigs(_project: MonitorProject): Promise<null> {
+  return null;
+}
+async function fetchAlertStatistics(_project: MonitorProject): Promise<null> {
+  return null;
+}
+async function enableAlertConfig(_project: MonitorProject, _id: string): Promise<never> {
+  throw new Error('告警规则启停接口尚未提供');
+}
+async function disableAlertConfig(_project: MonitorProject, _id: string): Promise<never> {
+  throw new Error('告警规则启停接口尚未提供');
+}
+
 // 状态
 const loading = ref(false);
-const currentProject = ref<ProjectType>('srjeeping');
+const currentProject = ref<MonitorProject>('srjeeping');
 const autoRefresh = ref(true);
 let refreshTimer: number | null = null;
 
@@ -55,7 +99,7 @@ const statistics = ref<AlertStatistics>({
   infoCount: 0
 });
 
-const alertConfigs = ref<AlertConfig[]>([]);
+const alertConfigs = ref<AlertConfigItem[]>([]);
 
 // 计算属性
 const healthStatus = computed(() => {
@@ -173,7 +217,7 @@ function handleRefresh() {
 }
 
 /** 切换项目 */
-function handleProjectChange(project: ProjectType) {
+function handleProjectChange(project: MonitorProject) {
   currentProject.value = project;
   message.info(`切换到${project === 'flowsvc' ? '流程服务' : 'OA主系统'}`);
   loadAlertConfigs();
@@ -181,7 +225,7 @@ function handleProjectChange(project: ProjectType) {
 }
 
 /** 切换告警开关 */
-async function handleToggleAlert(config: AlertConfig) {
+async function handleToggleAlert(config: AlertConfigItem) {
   const action = config.enabled ? disableAlertConfig : enableAlertConfig;
   try {
     await action(currentProject.value, config.id);
@@ -368,7 +412,7 @@ onUnmounted(() => {
         <NCard :bordered="false">
           <NTabs type="line">
             <NTabPane name="websocket" tab="WebSocket监控">
-              <WebSocketMonitor :project="currentProject" />
+              <WebSocketMonitor :current-project="currentProject" />
             </NTabPane>
             <NTabPane name="pool" tab="连接池监控">
               <ConnectionPoolMonitor :project="currentProject" />

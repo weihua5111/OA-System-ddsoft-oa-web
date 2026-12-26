@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { ElMessage, type UploadFile } from 'element-plus';
-import { flowInstApi } from '@/service/api/flowInstApi';
 import { useAuthStore } from '@/store/modules/auth';
-import { getFileType } from '@/utils/common';
 import { type FormCreateFileInfo, createElUploadRequest } from '../form-create-upload';
 import ScanUploadEntry from '../scan-upload/ScanUploadEntry.vue';
 import type { ScanUploadedFile } from '../scan-upload/api';
@@ -125,8 +123,8 @@ const dynamicColumns = computed(() => {
   return option.column.filter((col: any) => col.prop !== 'index');
 });
 
-function userInfo() {
-  return authStore.userInfo;
+function userInfo(): any {
+  return authStore.userInfo as any;
 }
 
 function initialize() {
@@ -140,16 +138,18 @@ function initialize() {
   }
 
   const keyArr = ['disabled', 'showSummary', 'sumColumnList'];
+  const columnRecord = props.column as Record<string, unknown>;
   keyArr.forEach(key => {
-    if (props.column[key] !== undefined) {
-      (option as any)[key] = props.column[key];
+    if (columnRecord[key] !== undefined) {
+      (option as any)[key] = columnRecord[key];
     }
   });
 
   // 初始化分页配置
-  if (props.column.page) {
-    Object.keys(props.column.page).forEach(key => {
-      page[key] = props.column.page[key];
+  const pageConfig = props.column.page;
+  if (pageConfig) {
+    Object.keys(pageConfig).forEach(key => {
+      page[key] = pageConfig[key];
     });
   }
 
@@ -238,7 +238,7 @@ function getValueIndex(row: any): number {
   return 0;
 }
 
-function handleRowClick(row: any, event: Event) {
+function handleRowClick(row: any) {
   const valIndex = getValueIndex(row);
   clickRowData.value = {
     dynamicProp: props.column.prop,
@@ -522,7 +522,7 @@ onMounted(() => {
               placeholder="选择日期"
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
-              @change="val => handleCellChange(val, row, $index, col)"
+              @change="(val: any) => handleCellChange(val, row, $index, col)"
             />
 
             <!-- 开关 -->

@@ -3,7 +3,18 @@
 // 投资项目台账（投资额 / 领域 / 阶段 / 状态），领域 / 状态 + 关键词筛选与分页；
 // 预算 vs 实际偏差分析（偏差红标）、项目详情抽屉、新增投资弹窗内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -18,6 +29,23 @@ import {
 } from '../demo/ext/strat-ops';
 
 defineOptions({ name: 'AuditStrategyInvestment' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function dateToStr(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function parseDate(s?: string): number | null {
+  if (!s) return null;
+  const t = new Date(`${s}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -139,10 +167,10 @@ const modal = reactive({
     name: '',
     field: '',
     stage: 'INIT' as InvestStage,
-    budget: 0,
-    actual: 0,
+    budget: 0 as number | null,
+    actual: 0 as number | null,
     ownerName: '',
-    startAt: '2026-01-01',
+    startAt: todayStr(),
     note: ''
   }
 });
@@ -155,7 +183,7 @@ function openCreate(): void {
     budget: 0,
     actual: 0,
     ownerName: '',
-    startAt: '2026-01-01',
+    startAt: todayStr(),
     note: ''
   };
   modal.show = true;
@@ -171,9 +199,21 @@ async function submit(): Promise<void> {
     toastError('请填写投资领域');
     return;
   }
+  if (!f.startAt) {
+    toastError('请选择启动日期');
+    return;
+  }
+  if (f.budget === null || f.budget === undefined || Number.isNaN(f.budget) || f.budget <= 0) {
+    toastError('预算投资必须为大于 0 的数字');
+    return;
+  }
+  if (f.actual === null || f.actual === undefined || Number.isNaN(f.actual) || f.actual < 0) {
+    toastError('已投实际必须为不小于 0 的数字');
+    return;
+  }
   modal.saving = true;
   try {
-    await stratOpsApi.invest.create(f);
+    await stratOpsApi.invest.create({ ...f, budget: Number(f.budget), actual: Number(f.actual) });
     toastOk('投资项目已登记');
     modal.show = false;
     await load();
@@ -455,7 +495,15 @@ const investColumns = [
           </div>
           <div class="f-row">
             <label>启动日期</label>
-            <NInput v-model:value="modal.form.startAt" size="small" placeholder="2026-01-01" />
+            <NDatePicker
+              :value="parseDate(modal.form.startAt)"
+              type="date"
+              size="small"
+              clearable
+              class="w-full"
+              placeholder="选择启动日期"
+              @update:value="(v: number | null) => (modal.form.startAt = v ? dateToStr(v) : '')"
+            />
           </div>
           <div class="f-row span2">
             <label>项目说明</label>
@@ -474,6 +522,9 @@ const investColumns = [
 </template>
 
 <style scoped>
+.w-full {
+  width: 100%;
+}
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

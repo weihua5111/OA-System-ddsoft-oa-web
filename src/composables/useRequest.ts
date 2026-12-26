@@ -30,12 +30,12 @@ export interface UseRequestOptions<TData, TResponse = unknown> {
 export interface UseRequestReturn<TData, TResponse = unknown> {
   /** 响应数据 */
   data: Ref<TData | null>;
-  /** 加载状态 */
-  loading: ComputedRef<boolean>;
+  /** 加载状态（实现经 readonly() 包装，类型为只读 Ref） */
+  loading: Readonly<Ref<boolean>>;
   /** 错误信息 */
-  error: ComputedRef<Error | null>;
+  error: Readonly<Ref<Error | null>>;
   /** 请求状态 */
-  status: ComputedRef<RequestStatus>;
+  status: Readonly<Ref<RequestStatus>>;
   /** 是否成功 */
   isSuccess: ComputedRef<boolean>;
   /** 是否错误 */

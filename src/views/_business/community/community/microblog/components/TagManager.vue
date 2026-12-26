@@ -5,7 +5,6 @@
  */
 import { onMounted, ref } from 'vue';
 import { NButton, NColorPicker, NEmpty, NInput, NModal, NSpin } from 'naive-ui';
-import type { Color } from 'naive-ui';
 
 const emit = defineEmits<{
   (e: 'change', selectedTags: TagItem[]): void;

@@ -4,6 +4,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NDataTable, NGi, NGrid, NIcon, NInput, NModal, NSpace, NSpin, NTree, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { SearchOutline } from '@vicons/ionicons5';
 import { fetchCategoryDeployTree, fetchLoadProcs } from '@/service/api/workflow';
 
@@ -61,7 +62,7 @@ const categoryTree = ref<CategoryTreeNode[]>([]);
 const flowList = ref<FlowItem[]>([]);
 
 // Table columns
-const columns = [
+const columns: DataTableColumns<FlowItem> = [
   {
     type: 'selection',
     width: 55
@@ -133,8 +134,14 @@ async function fetchFlows() {
       size: 9999
     });
 
-    if (res.data && res.data.list) {
-      flowList.value = res.data.list.map((item: any) => ({
+    // fetchLoadProcs 的 data 可能是数组，也可能是 { list } / { records } 分页结构，按真实联合形状收窄
+    type FlowPagePayload =
+      | Array<Record<string, unknown>>
+      | { list?: Array<Record<string, unknown>>; records?: Array<Record<string, unknown>> };
+    const payload = res.data as unknown as FlowPagePayload;
+
+    if (!Array.isArray(payload) && payload.list) {
+      flowList.value = payload.list.map((item: any) => ({
         id: item.id || item.flowId,
         modelid: item.id || item.flowId, // 添加 modelid 字段
         name: item.name || item.flowName,
@@ -142,8 +149,8 @@ async function fetchFlows() {
         categoryName: item.catename || item.categoryName,
         categoryId: item.cateId || item.categoryId
       }));
-    } else if (res.data && res.data.records) {
-      flowList.value = res.data.records.map((item: any) => ({
+    } else if (!Array.isArray(payload) && payload.records) {
+      flowList.value = payload.records.map((item: any) => ({
         id: item.id || item.flowId,
         modelid: item.id || item.flowId, // 添加 modelid 字段
         name: item.name || item.flowName,
@@ -151,8 +158,8 @@ async function fetchFlows() {
         categoryName: item.catename || item.categoryName,
         categoryId: item.cateId || item.categoryId
       }));
-    } else if (Array.isArray(res.data)) {
-      flowList.value = res.data.map((item: any) => ({
+    } else if (Array.isArray(payload)) {
+      flowList.value = payload.map((item: any) => ({
         id: item.id || item.flowId,
         modelid: item.id || item.flowId, // 添加 modelid 字段
         name: item.name || item.flowName,
@@ -221,9 +228,11 @@ const handleFlowSearch = (value: string) => {
   fetchFlows();
 };
 
-const handleSelectionChange = (rowKeys: string[]) => {
-  checkedRowKeys.value = rowKeys;
-  selectedFlows.value = flowList.value.filter(flow => rowKeys.includes(flow.id));
+const handleSelectionChange = (rowKeys: Array<string | number>) => {
+  // NDataTable 勾选键类型为 (string|number)[]，本弹窗 FlowItem.id 均为 string，统一归一化
+  const keys = rowKeys.map(key => String(key));
+  checkedRowKeys.value = keys;
+  selectedFlows.value = flowList.value.filter(flow => keys.includes(flow.id));
 };
 
 const handleClose = () => {

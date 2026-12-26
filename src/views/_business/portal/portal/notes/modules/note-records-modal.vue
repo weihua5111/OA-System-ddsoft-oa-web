@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, ref, watch } from 'vue';
 import { NButton, NDataTable, NModal, NSpace, NTag, useMessage } from 'naive-ui';
-import type { ColumnsType } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { fetchNoteRecords } from '@/service/api/notes';
 import type { NoteRecord } from '@/types/api/note';
 const props = defineProps<{
@@ -28,7 +28,7 @@ const operateTypeMap: Record<string, { label: string; type: string }> = {
   comment: { label: '评论', type: 'info' }
 };
 
-const columns: ColumnsType<NoteRecord> = [
+const columns: DataTableColumns<NoteRecord> = [
   {
     title: '操作类型',
     key: 'operateType',
@@ -98,7 +98,7 @@ async function loadRecords() {
       :columns="columns"
       :data="records"
       :loading="loading"
-      :row-key="(row: NoteRecord) => row.id"
+      :row-key="(row: NoteRecord) => row.id ?? ''"
       :pagination="{ pageSize: 10 }"
     />
 

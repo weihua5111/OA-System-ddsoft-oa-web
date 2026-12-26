@@ -1,7 +1,8 @@
 <script setup lang="tsx">
 import { NTime } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
-import { fetchGetOnlineDeviceList, fetchKickOutCurrentDevice } from '@/service/api/monitor';
+// 这两个在线设备接口定义在 monitor/online.ts，monitor barrel 未 re-export，按实际模块路径引入
+import { fetchGetOnlineDeviceList, fetchKickOutCurrentDevice } from '@/service/api/monitor/online';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';

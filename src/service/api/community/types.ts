@@ -1053,6 +1053,110 @@ export interface CommunityQuestionnairePreviewData {
   questionList: CommunityQuestionnaireQuestionPreview[];
 }
 
+// 社区分类 / 帖子 / 公告 / 评论查询类型（补全 index.ts 已引用但缺失的导出）
+
+/** 社区分类 */
+export interface CommunityCategory {
+  id: string | number;
+  categoryName?: string;
+  name?: string;
+  parentId?: string | number;
+  sort?: number;
+  status?: string | number;
+  createTime?: string;
+  [key: string]: unknown;
+}
+
+/** 社区分类查询参数 */
+export interface CommunityCategoryQuery {
+  keyword?: string;
+  parentId?: string | number;
+  status?: string | number;
+  pageNo?: number;
+  pageSize?: number;
+  [key: string]: unknown;
+}
+
+/** 社区帖子 */
+export interface CommunityPost {
+  id: string | number;
+  title: string;
+  content?: string;
+  categoryId?: string | number;
+  categoryName?: string;
+  userId?: string | number;
+  userName?: string;
+  userPhoto?: string;
+  viewCount?: number;
+  likeCount?: number;
+  commentCount?: number;
+  shareCount?: number;
+  isTop?: string | number;
+  isEssence?: string | number;
+  status?: string | number;
+  createTime?: string;
+  [key: string]: unknown;
+}
+
+/** 社区帖子查询参数 */
+export interface CommunityPostQuery {
+  keyword?: string;
+  categoryId?: string | number;
+  userId?: string | number;
+  status?: string | number;
+  isTop?: string | number;
+  isEssence?: string | number;
+  pageNo?: number;
+  pageSize?: number;
+  [key: string]: unknown;
+}
+
+/** 创建社区帖子 DTO */
+export interface CommunityPostCreateDTO {
+  title: string;
+  content?: string;
+  categoryId?: string | number;
+  categoryName?: string;
+  isTop?: string | number;
+  isEssence?: string | number;
+  [key: string]: unknown;
+}
+
+/** 社区评论查询参数 */
+export interface CommunityCommentQuery {
+  articleId?: string | number;
+  postId?: string | number;
+  parentId?: string | number;
+  userId?: string | number;
+  pageNo?: number;
+  pageSize?: number;
+  [key: string]: unknown;
+}
+
+/** 社区公告 */
+export interface CommunityNotice {
+  id: string | number;
+  title: string;
+  content?: string;
+  noticeType?: string;
+  status?: string | number;
+  publishTime?: string;
+  createBy?: string | number;
+  createByName?: string;
+  createTime?: string;
+  [key: string]: unknown;
+}
+
+/** 社区公告查询参数 */
+export interface CommunityNoticeQuery {
+  keyword?: string;
+  noticeType?: string;
+  status?: string | number;
+  pageNo?: number;
+  pageSize?: number;
+  [key: string]: unknown;
+}
+
 /** 问卷题目预览 */
 export interface CommunityQuestionnaireQuestionPreview {
   /** 题目ID */

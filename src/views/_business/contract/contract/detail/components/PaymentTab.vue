@@ -31,7 +31,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import { AddOutline, AlertCircleOutline, CashOutline, TimeOutline } from '@vicons/ionicons5';
@@ -69,8 +69,8 @@ const emit = defineEmits<{
 
 // 常量定义
 
-/** 付款方式选项 */
-const PAYMENT_METHOD_OPTIONS: SelectOption[] = [
+/** 付款方式选项（label 声明为纯字符串，避免 SelectOption.label 的渲染函数联合污染列 render 返回类型） */
+const PAYMENT_METHOD_OPTIONS: Array<{ label: string; value: string }> = [
   { label: '银行转账', value: 'bank' },
   { label: '现金', value: 'cash' },
   { label: '支票', value: 'cheque' },
@@ -93,8 +93,15 @@ const drawerVisible = ref(false);
 const drawerTitle = ref('');
 const drawerType = ref<'plan' | 'record'>('plan');
 
+/**
+ * 表单态日期字段同时承载后端下发的字符串与 NDatePicker 写入的时间戳，
+ * 共享类型只声明了 string，这里在视图侧放宽为 number | string | null，运行时取值不变。
+ */
+type PlanFormState = Omit<Partial<PaymentPlanItem>, 'taskTime'> & { taskTime?: number | string | null };
+type RecordFormState = Omit<Partial<PaymentRecord>, 'paymentTime'> & { paymentTime?: number | string | null };
+
 /** 付款计划表单 */
-const planForm = ref<Partial<PaymentPlanItem>>({
+const planForm = ref<PlanFormState>({
   batchNo: 1,
   sequenceNo: 1,
   ratio: 0,
@@ -107,13 +114,31 @@ const planForm = ref<Partial<PaymentPlanItem>>({
 });
 
 /** 付款记录表单 */
-const recordForm = ref<Partial<PaymentRecord>>({
+const recordForm = ref<RecordFormState>({
   amount: 0,
   paymentTime: Date.now(),
   paymentMethod: '',
   payer: '',
   payee: '',
   remarks: ''
+});
+
+/**
+ * NDatePicker 的 v-model 只接受 number | null（时间戳）。
+ * 表单态历史上混存字符串/时间戳，这里做零转换透传桥接：get/set 不改写实际存储值，
+ * 仅在组件边界完成类型收窄，避免改动既有提交数据形态。
+ */
+const planTaskTimePicker = computed<number | null>({
+  get: () => (typeof planForm.value.taskTime === 'number' ? planForm.value.taskTime : null),
+  set: value => {
+    planForm.value.taskTime = value as number | null;
+  }
+});
+const recordPaymentTimePicker = computed<number | null>({
+  get: () => (typeof recordForm.value.paymentTime === 'number' ? recordForm.value.paymentTime : null),
+  set: value => {
+    recordForm.value.paymentTime = value as number | null;
+  }
 });
 
 /** 当前编辑的记录ID */
@@ -326,94 +351,94 @@ const recordColumns: DataTableColumns<PaymentRecord> = [
 
 // 可编辑表格列
 
+/** 付款计划操作列（显式标注列类型，避免 fixed 宽化为 string、render row 隐式 any） */
+const planActionColumn: DataTableColumns<PaymentPlanItem>[number] = {
+  title: '操作',
+  key: 'actions',
+  width: 150,
+  fixed: 'right',
+  render(row: PaymentPlanItem) {
+    return h(
+      NSpace,
+      { size: 'small' },
+      {
+        default: () => [
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => handleEditPlan(row)
+            },
+            { default: () => '编辑' }
+          ),
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleDeletePlan(row.id)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+              default: () => '确定删除该计划？'
+            }
+          )
+        ]
+      }
+    );
+  }
+};
+
 /** 带操作列的付款计划表格列 */
-const planColumnsWithActions = computed(() => {
+const planColumnsWithActions = computed<DataTableColumns<PaymentPlanItem>>(() => {
   if (!props.editable) return planColumns;
 
-  return [
-    ...planColumns,
-    {
-      title: '操作',
-      key: 'actions',
-      width: 150,
-      fixed: 'right',
-      render(row) {
-        return h(
-          NSpace,
-          { size: 'small' },
-          {
-            default: () => [
-              h(
-                NButton,
-                {
-                  size: 'small',
-                  type: 'primary',
-                  text: true,
-                  onClick: () => handleEditPlan(row)
-                },
-                { default: () => '编辑' }
-              ),
-              h(
-                NPopconfirm,
-                {
-                  onPositiveClick: () => handleDeletePlan(row.id)
-                },
-                {
-                  trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-                  default: () => '确定删除该计划？'
-                }
-              )
-            ]
-          }
-        );
-      }
-    }
-  ];
+  return [...planColumns, planActionColumn];
 });
 
+/** 付款记录操作列（显式标注列类型，避免 fixed 宽化为 string、render row 隐式 any） */
+const recordActionColumn: DataTableColumns<PaymentRecord>[number] = {
+  title: '操作',
+  key: 'actions',
+  width: 120,
+  fixed: 'right',
+  render(row: PaymentRecord) {
+    return h(
+      NSpace,
+      { size: 'small' },
+      {
+        default: () => [
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              text: true,
+              onClick: () => handleEditRecord(row)
+            },
+            { default: () => '编辑' }
+          ),
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleDeleteRecord(row.id)
+            },
+            {
+              trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+              default: () => '确定删除该记录？'
+            }
+          )
+        ]
+      }
+    );
+  }
+};
+
 /** 带操作列的付款记录表格列 */
-const recordColumnsWithActions = computed(() => {
+const recordColumnsWithActions = computed<DataTableColumns<PaymentRecord>>(() => {
   if (!props.editable) return recordColumns;
 
-  return [
-    ...recordColumns,
-    {
-      title: '操作',
-      key: 'actions',
-      width: 120,
-      fixed: 'right',
-      render(row) {
-        return h(
-          NSpace,
-          { size: 'small' },
-          {
-            default: () => [
-              h(
-                NButton,
-                {
-                  size: 'small',
-                  type: 'primary',
-                  text: true,
-                  onClick: () => handleEditRecord(row)
-                },
-                { default: () => '编辑' }
-              ),
-              h(
-                NPopconfirm,
-                {
-                  onPositiveClick: () => handleDeleteRecord(row.id)
-                },
-                {
-                  trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-                  default: () => '确定删除该记录？'
-                }
-              )
-            ]
-          }
-        );
-      }
-    }
-  ];
+  return [...recordColumns, recordActionColumn];
 });
 
 // 方法定义
@@ -840,7 +865,7 @@ const formatDiff = (diff: number) => {
 
           <NFormItem label="计划时间" path="taskTime">
             <NDatePicker
-              v-model:value="planForm.taskTime"
+              v-model:value="planTaskTimePicker"
               type="date"
               placeholder="请选择计划时间"
               style="width: 100%"
@@ -867,7 +892,7 @@ const formatDiff = (diff: number) => {
 
           <NFormItem label="付款时间" path="paymentTime">
             <NDatePicker
-              v-model:value="recordForm.paymentTime"
+              v-model:value="recordPaymentTimePicker"
               type="datetime"
               placeholder="请选择付款时间"
               style="width: 100%"

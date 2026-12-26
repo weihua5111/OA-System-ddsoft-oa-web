@@ -613,16 +613,17 @@ function buildPortalSeeds(): PortalDomain[] {
   const statusMap = ['生效中', '生效中', '整改中', '复核中'];
   const riskStatusMap = ['已评估', '已评估', '复核中', '监控中', '已关闭'];
   const defectStatusMap = ['整改中', '待整改', '已关闭', '整改中', '待复核'];
-  const kindOf: Record<string, string> = { HB: '条目', RSK: '风险', CTL: '控制', DEF: '缺陷' };
   return DOMAIN_SEED.map((d, idx) => {
-    const build = (prefix: string, statusPool: string[], base: number): PortalEntry[] =>
-      [1, 2, 3, 4, 5].map((n, k) => ({
+    const build = (prefix: string, ...args: [kind: string, statusPool: string[], base: number]): PortalEntry[] => {
+      const [kind, statusPool, base] = args;
+      return [1, 2, 3, 4, 5].map((n, k) => ({
         code: `${prefix}-2026-${String(base + n).padStart(prefix === 'HB' ? 3 : 4, '0')}`,
-        name: `${d.name}${kindOf[prefix]}事项${n}`,
+        name: `${d.name}${kind}事项${n}`,
         grade: levelMap[(idx + k) % 3],
         status: statusPool[k % statusPool.length],
         ownerName: d.ownerName
       }));
+    };
     const items = build('HB', '条目', statusMap, idx * 5);
     const risks = build('RSK', '风险', riskStatusMap, idx * 5);
     const controls = build('CTL', '控制', statusMap, idx * 5);

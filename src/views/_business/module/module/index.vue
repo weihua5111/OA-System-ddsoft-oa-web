@@ -2,6 +2,11 @@
 import { markRaw, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NAvatar, NBadge, NButton, NCard, NGi, NGrid, NIcon } from 'naive-ui';
+import {
+  SchoolOutline as SchoolIcon,
+  ChatboxOutline as ChatboxIcon,
+  PeopleOutline as PeopleIcon
+} from '@vicons/ionicons5';
 
 const router = useRouter();
 

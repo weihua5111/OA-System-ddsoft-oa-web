@@ -626,7 +626,7 @@ export function fetchIterationFileVersionNum(fileId: string | number) {
  * @param fileId 文件ID
  */
 export function fetchSmartPreview(fileId: string | number) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/admin/file_manager/smartPreview',
     method: 'get',
     params: { fileId },

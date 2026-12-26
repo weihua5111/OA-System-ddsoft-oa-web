@@ -3,7 +3,7 @@
 // 依赖：demo/sample（口径与动作）、PvSampleModals（送检/验收/结论/取消）、PvSampleStats（合格率面板）。
 // 被依赖：路由 /partner/samples。约束：验收人≠送检人、报告附件必填、不合格原因必填，口径全在数据层；
 //       比率数据层返回 0–1，页面 ×100 展示；写操作只走动作函数，校验失败点名提示且弹窗不关。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -141,7 +141,11 @@ const filtered = computed(() => {
     });
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 表格
 const detailTarget = ref<SampleCheck | null>(null);

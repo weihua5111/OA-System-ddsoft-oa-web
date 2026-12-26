@@ -12,6 +12,14 @@ import { errText, toastError, toastOk } from '../feedback';
 import { CONTRIB_STATUS_MAP, CONTRIB_TYPE_MAP, CONTRIB_TYPE_OPTIONS } from '../demo/ext/talent-knowledge';
 import type { ContribRecord, ContribStatus, ContribType, LeaderboardRow } from '../demo/ext/talent-knowledge';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'KnowledgeContrib' });
 
 const loading = ref(false);
@@ -190,7 +198,14 @@ const columns: DataTableColumns<ContribRecord> = [
     render: (r: ContribRecord) => {
       if (r.status !== 'PENDING') return h('span', { class: 'muted' }, '—');
       return h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => approve(r) }, () => '通过'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => approve(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '通过'),
+            default: () => `确认审核通过贡献「${r.title}」？通过后积分计入贡献人排行榜。`
+          }
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => reject(r) },
@@ -317,7 +332,13 @@ const columns: DataTableColumns<ContribRecord> = [
           </div>
           <div class="f-row">
             <label>积分</label>
-            <NInput v-model:value="modal.form.points" size="small" type="number" min="1" />
+            <NInput
+              :value="inputText(modal.form.points)"
+              size="small"
+              :type="numberInputType"
+              min="1"
+              @update:value="(v: string) => setInputValue(modal.form, 'points', v)"
+            />
           </div>
           <div class="f-row span2">
             <label>

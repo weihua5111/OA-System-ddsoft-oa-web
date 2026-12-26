@@ -3,7 +3,7 @@
  * 20260919-chenweihua / 20260930-chenweihua / 20261001-chenweihua
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioPage } from '../../types';
 import type { StudioVersionMeta } from '../../repository/remote/studioVersionHttp';
 import { studioVersionHttp } from '../../repository/remote/studioVersionHttp';

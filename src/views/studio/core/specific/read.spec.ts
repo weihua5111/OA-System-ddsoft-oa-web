@@ -609,7 +609,8 @@ describe('core/specific optionIconRender 查表缓存', () => {
     expect(() => {
       (first as { className: string }).className = 'tampered';
     }).toThrow();
-    expect(optionIconRender('fa fa-lock').className).toBe('fa fa-lock');
+    const lockedIcon = optionIconRender('fa fa-lock');
+    expect(lockedIcon.kind === 'class' ? lockedIcon.className : '').toBe('fa fa-lock');
   });
 });
 

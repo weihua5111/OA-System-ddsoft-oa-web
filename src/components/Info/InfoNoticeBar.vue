@@ -12,6 +12,7 @@ import type { InfoNotice } from '@/service/api/info/types';
 import { useAuth } from '@/hooks/business/auth';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { activateByKeyboard, formatTime, settleRequest } from '@/utils/info';
+import { $t } from '@/locales';
 
 defineProps<Props>();
 

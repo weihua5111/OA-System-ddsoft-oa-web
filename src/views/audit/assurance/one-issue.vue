@@ -4,7 +4,7 @@
 // 状态流转（整改中 / 待验证 / 已销号）；详情抽屉含整改记录与关联问题；新增问题。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -102,7 +102,7 @@ const detail = reactive({ show: false, item: null as OneIssue | null });
 
 async function openDetail(id: string): Promise<void> {
   try {
-    detail.item = await assuranceOpsApi.issueGet(id);
+    detail.item = await assuranceOpsApi.issue.get(id);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -165,6 +165,26 @@ async function submit(): Promise<void> {
   const f = modal.form;
   if (!f.title.trim()) {
     toastError('请填写问题标题');
+    return;
+  }
+  if (!f.unit.trim()) {
+    toastError('请填写责任单位');
+    return;
+  }
+  if (!f.category.trim()) {
+    toastError('请填写问题类别');
+    return;
+  }
+  if (!f.dept.trim()) {
+    toastError('请填写责任部门');
+    return;
+  }
+  if (!f.owner.trim()) {
+    toastError('请填写责任人');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.deadline)) {
+    toastError('请选择整改截止日期');
     return;
   }
   modal.saving = true;
@@ -233,16 +253,22 @@ const issueColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r.id) }, () => '详情'),
         r.status === 'FIXING'
           ? h(
-              NButton,
-              { text: true, type: 'info', size: 'tiny', onClick: () => changeStatus(r, 'TO_VERIFY') },
-              () => '提交验证'
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'TO_VERIFY') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '提交验证'),
+                default: () => '确认整改已完成并提交验证？状态将更新为待验证。'
+              }
             )
           : null,
         r.status === 'TO_VERIFY'
           ? h(
-              NButton,
-              { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(r, 'CLOSED') },
-              () => '销号'
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'CLOSED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '销号'),
+                default: () => '确认验证通过并对该问题销号？销号后状态不可回退。'
+              }
             )
           : null
       ])
@@ -406,28 +432,38 @@ const issueColumns = [
           />
         </div>
         <div class="f-row">
-          <label>责任单位</label>
+          <label>
+            责任单位<i>*</i>
+          </label>
           <NInput v-model:value="modal.form.unit" size="small" />
         </div>
         <div class="f-row">
-          <label>问题类别</label>
-          <NInput v-model:value="modal.form.category" size="small" />
+          <label>
+            问题类别<i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.category" size="small" placeholder="如：资金管理 / 采购招标" />
         </div>
         <div class="f-row">
-          <label>责任部门</label>
+          <label>
+            责任部门<i>*</i>
+          </label>
           <NInput v-model:value="modal.form.dept" size="small" />
         </div>
         <div class="f-row">
-          <label>责任人</label>
+          <label>
+            责任人<i>*</i>
+          </label>
           <NInput v-model:value="modal.form.owner" size="small" />
         </div>
         <div class="f-row">
           <label>涉及金额（万元）</label>
-          <NInput v-model:value="modal.form.amount" size="small" type="number" />
+          <NInputNumber v-model:value="modal.form.amount" size="small" :min="0" :show-button="false" style="width: 100%" />
         </div>
         <div class="f-row">
-          <label>整改截止</label>
-          <NInput v-model:value="modal.form.deadline" size="small" placeholder="2027-03-31" />
+          <label>
+            整改截止<i>*</i>
+          </label>
+          <input v-model="modal.form.deadline" type="date" class="date-native" />
         </div>
         <div class="f-row span2">
           <label>问题事实</label>
@@ -653,6 +689,21 @@ const issueColumns = [
 .f-row label i {
   color: var(--pv-error);
   font-style: normal;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .m-foot {
   display: flex;

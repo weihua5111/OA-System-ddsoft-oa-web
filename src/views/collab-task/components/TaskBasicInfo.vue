@@ -74,7 +74,12 @@ const { can, canField } = usePerms();
 const isOwner = computed(() => props.task.assigneeId === getCurrentUserId());
 
 /** 风险等级整数在映射层已转枚举，这里只做中文展示 */
-const RISK_TEXT: Record<string, string> = { NONE: '无', LOW: '低', MID: '中', HIGH: '高' };
+const RISK_TEXT: Record<string, string> = {
+  NONE: '无',
+  LOW: '低',
+  MID: '中',
+  HIGH: '高'
+};
 
 const attachments = ref<TaskAttachment[]>([]);
 const goalNames = ref<string[]>([]);
@@ -92,7 +97,11 @@ const pmWatcherNames = ref<string[]>([]);
  * 故与目标/KR/计划三级同一入口（`fileSize` 一并传，超限文件由预览层降级为只下载）。
  */
 function previewAttachment(att: TaskAttachment): void {
-  openFilePreview({ fileName: att.fileName, fileHref: att.fileUrl, fileSize: att.fileSize ?? null });
+  openFilePreview({
+    fileName: att.fileName,
+    fileHref: att.fileUrl,
+    fileSize: att.fileSize ?? null
+  });
 }
 
 /**
@@ -210,7 +219,11 @@ async function saveProgress() {
 
 // 实际投入（20261120 从详情页底部卡片移入表格，仅负责人可编辑，自动保存）
 
-const actualForm = ref<{ actualStart: string | null; actualEnd: string | null; actualHours?: number }>({
+const actualForm = ref<{
+  actualStart: string | null;
+  actualEnd: string | null;
+  actualHours?: number;
+}>({
   actualStart: null,
   actualEnd: null
 });
@@ -219,7 +232,11 @@ const actualForm = ref<{ actualStart: string | null; actualEnd: string | null; a
 watch(
   () => [props.task.actualStart, props.task.actualEnd, props.task.actualHours] as const,
   ([s, e, h]) => {
-    actualForm.value = { actualStart: s ?? null, actualEnd: e ?? null, actualHours: h };
+    actualForm.value = {
+      actualStart: s ?? null,
+      actualEnd: e ?? null,
+      actualHours: h
+    };
   },
   { immediate: true }
 );
@@ -428,7 +445,7 @@ watch(() => props.task?.id, load, { immediate: true });
             <NTag size="small" :bordered="false" type="info">{{ a.fileName }}</NTag>
           </a>
           <!-- 项目任务附件可删除（原 PM 详情附件面板的能力） -->
-          <NButton v-if="isPm" size="tiny" text type="error" @click="removePmAttachment(a.id)">删除</NButton>
+          <NButton v-if="isPm" size="tiny" text type="error" @click="removePmAttachment(a.id as string)">删除</NButton>
         </template>
         <NUpload v-if="isPm" :custom-request="onPmUpload" :show-file-list="false" :disabled="pmUploading">
           <NButton size="tiny" text type="primary" :loading="pmUploading">上传附件</NButton>

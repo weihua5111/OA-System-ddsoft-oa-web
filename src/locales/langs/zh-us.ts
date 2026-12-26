@@ -1582,6 +1582,8 @@ const local: App.I18n.Schema = {
         fileSuffix: '文件后缀',
         url: '文件地址',
         createTime: '创建时间',
+        // 与 en-us.ts 的 oss.service 对齐（App.I18n.Schema 要求该键必填）
+        service: '服务提供商',
         form: {
           file: {
             required: '请选择文件',

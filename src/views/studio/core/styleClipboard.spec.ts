@@ -9,7 +9,7 @@ import { cloneAttributes, extractAttributes } from './styleClipboard';
 
 function node(partial: Partial<ComponentSchema> & Pick<ComponentSchema, 'id'>): ComponentSchema {
   return {
-    id: partial.id,
+    // id 由末尾 ...partial 提供（partial 必含 id），此处不再显式声明，避免 TS2783 重复覆盖
     type: partial.type ?? 'rect',
     name: partial.name ?? '框',
     left: partial.left ?? 0,

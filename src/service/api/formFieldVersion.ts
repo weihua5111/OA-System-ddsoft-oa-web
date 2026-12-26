@@ -5,9 +5,12 @@
  */
 import { axios } from '@/plugins/axios';
 
+/** 松散查询/写入参数（历史接口透传） */
+type VersionParams = Record<string, unknown>;
+
 export default {
   // 保存版本
-  saveVersion(params) {
+  saveVersion(params: VersionParams) {
     return axios({
       url: '/admin/formdesign/fieldVersion/save',
       method: 'post',
@@ -16,7 +19,7 @@ export default {
   },
 
   // 获取版本列表
-  getVersionList(params) {
+  getVersionList(params: VersionParams) {
     return axios({
       url: '/admin/formdesign/fieldVersion/list',
       method: 'get',
@@ -25,7 +28,7 @@ export default {
   },
 
   // 获取指定版本
-  getVersion(params) {
+  getVersion(params: VersionParams) {
     return axios({
       url: '/admin/formdesign/fieldVersion/get',
       method: 'get',
@@ -34,7 +37,7 @@ export default {
   },
 
   // 删除版本
-  deleteVersion(id) {
+  deleteVersion(id: string | number) {
     return axios({
       url: '/admin/formdesign/fieldVersion/delete',
       method: 'post',

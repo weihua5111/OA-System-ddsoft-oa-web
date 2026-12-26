@@ -5,9 +5,40 @@
  */
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchVoteHomeMyCreate, fetchVoteHomeMyParticipate, fetchVoteHomeTotalNum } from '@/service/api/community';
-import type { CommunityVote, CommunityVoteHomeTotalNum } from '@/service/api/community/types';
+import type { CommunityVote, CommunityVoteHomeTotalNum, CommunityVoteListResp } from '@/service/api/community/types';
+import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出投票首页三个统计/列表函数（见分区汇报），
+// 按 /community/vote/home/* 约定在视图内补类型化适配并解包 flat 响应。
+async function fetchVoteHomeTotalNum(): Promise<CommunityVoteHomeTotalNum> {
+  const { data, error } = await request<CommunityVoteHomeTotalNum>({
+    url: '/community/vote/home/totalNum',
+    method: 'get'
+  });
+  if (error || !data) throw error ?? new Error('投票首页统计加载失败');
+  return data;
+}
+
+async function fetchVoteHomeMyParticipate(params: { pageNo: number; pageSize: number }): Promise<CommunityVoteListResp> {
+  const { data, error } = await request<CommunityVoteListResp>({
+    url: '/community/vote/home/my/participate',
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('我参与的投票加载失败');
+  return data;
+}
+
+async function fetchVoteHomeMyCreate(params: { pageNo: number; pageSize: number }): Promise<CommunityVoteListResp> {
+  const { data, error } = await request<CommunityVoteListResp>({
+    url: '/community/vote/home/my/create',
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('我发起的投票加载失败');
+  return data;
+}
 
 defineOptions({ name: 'CommunityVoteBackLog' });
 

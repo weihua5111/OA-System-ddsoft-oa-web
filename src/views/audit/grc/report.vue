@@ -1,8 +1,21 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W31-07 GRC 综合报告。
-// 报告列表（状态 / 关键词 + 分页）+ 详情抽屉（五域评分条 + 摘要）+ 生成报告弹窗 + 导出模拟。
+// 报告列表（状态 / 关键词 + 分页）+ 详情抽屉（五域评分条 + 摘要）+ 生成报告弹窗 + 真实 HTML 报告导出。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -100,8 +113,72 @@ async function publish(item: GrcReport): Promise<void> {
   }
 }
 
+function escapeHtml(text: string): string {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** 真实导出：生成可直接用 Word/浏览器打开的独立 HTML 报告并触发下载 */
 function exportReport(item: GrcReport): void {
-  toastOk(`报告「${item.name}」已导出（模拟）`);
+  const scoreRows = DOMAIN_SCORES.map(
+    d =>
+      `<tr><td>${d.label}评分</td><td style="text-align:right">${
+        item.domainScores[d.key] > 0 ? item.domainScores[d.key] : '待评分'
+      }</td></tr>`
+  ).join('');
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(item.name)} - ${escapeHtml(item.code)}</title>
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #1f2937; margin: 32px; line-height: 1.7; }
+  h1 { font-size: 20px; text-align: center; margin-bottom: 4px; }
+  .sub { text-align: center; color: #6b7280; font-size: 12px; margin-bottom: 24px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13px; }
+  th, td { border: 1px solid #d1d5db; padding: 8px 12px; text-align: left; }
+  th { background: #f3f4f6; width: 160px; }
+  .score { font-size: 28px; font-weight: 700; color: #1d4ed8; text-align: center; margin: 16px 0; }
+  .summary { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; white-space: pre-wrap; }
+  .foot { margin-top: 28px; color: #9ca3af; font-size: 12px; text-align: right; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(item.name)}</h1>
+  <div class="sub">报告编号：${escapeHtml(item.code)} | 报告期次：${escapeHtml(item.period)} | 状态：${
+    REPORT_STATUS_MAP[item.status]
+  }</div>
+  <div class="score">综合评分：${item.score > 0 ? item.score : '待评分'}</div>
+  <table>
+    <thead><tr><th>评价维度</th><th style="text-align:right">得分</th></tr></thead>
+    <tbody>${scoreRows}</tbody>
+  </table>
+  <h3>报告摘要</h3>
+  <div class="summary">${escapeHtml(item.summary)}</div>
+  <div class="foot">生成时间：${escapeHtml(item.generatedAt)} | 导出时间：${dayjs().format(
+    'YYYY-MM-DD HH:mm:ss'
+  )} | DDSOFT-OA 内控审计演示态</div>
+</body>
+</html>`;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `GRC综合报告-${item.code}-${dayjs().format('YYYYMMDDHHmm')}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`报告「${item.name}」已导出为 HTML 文件`);
+}
+
+function currentPeriod(): string {
+  const d = dayjs();
+  return `${d.year()} 年第 ${Math.floor(d.month() / 3) + 1} 季度`;
 }
 
 // ---------------- 生成报告 ----------------
@@ -109,13 +186,17 @@ function exportReport(item: GrcReport): void {
 const modal = reactive({ show: false, saving: false, form: { name: '', period: '' } });
 
 function openCreate(): void {
-  modal.form = { name: '', period: '' };
+  modal.form = { name: '', period: currentPeriod() };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写报告名称');
+    return;
+  }
+  if (!modal.form.period.trim()) {
+    toastError('请填写报告期次');
     return;
   }
   modal.saving = true;
@@ -165,7 +246,14 @@ const columns = [
       ];
       if (item.status === 'DRAFT' && item.score > 0) {
         btns.push(
-          h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => publish(item) }, () => '发布')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => publish(item) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '发布'),
+              default: () => '确认发布该综合报告？发布后状态将变更为已发布。'
+            }
+          )
         );
       }
       btns.push(
@@ -265,15 +353,13 @@ const columns = [
         </div>
 
         <div class="d-actions">
-          <NButton
-            v-if="detail.status === 'DRAFT' && detail.score > 0"
-            type="success"
-            size="small"
-            @click="publish(detail)"
-          >
-            发布报告
-          </NButton>
-          <NButton size="small" @click="exportReport(detail)">导出 PDF（模拟）</NButton>
+          <NPopconfirm v-if="detail.status === 'DRAFT' && detail.score > 0" @positive-click="publish(detail)">
+            <template #trigger>
+              <NButton type="success" size="small">发布报告</NButton>
+            </template>
+            确认发布该综合报告？发布后状态将变更为已发布。
+          </NPopconfirm>
+          <NButton size="small" @click="exportReport(detail)">导出报告（HTML）</NButton>
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -288,7 +374,10 @@ const columns = [
           <NInput v-model:value="modal.form.name" size="small" placeholder="如：2026 年第四季度 GRC 运行报告" />
         </div>
         <div class="f-row span2">
-          <label>报告期次</label>
+          <label>
+            报告期次
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.period" size="small" placeholder="如：2026 年第四季度" />
         </div>
       </div>

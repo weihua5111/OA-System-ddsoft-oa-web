@@ -27,7 +27,9 @@ const APP_NAV_KEY = 'flowengine:app-nav-activated';
 /** 页面加载时恢复/清除应用内导航标记（仅执行一次，模块加载时调用） */
 function restoreAppNavOnLoad(): boolean {
   try {
-    const navType = performance.getEntriesByType?.('navigation')?.[0]?.type;
+    // getEntriesByType 返回基类 PerformanceEntry[]，navigation 条目的 type 在 PerformanceNavigationTiming 上
+    const navType = (performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined)
+      ?.type;
     if (navType === 'navigate') {
       // 地址栏输入/外部链接进入：视为直接访问，清除历史标记
       sessionStorage.removeItem(APP_NAV_KEY);

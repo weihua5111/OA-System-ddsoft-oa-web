@@ -16,7 +16,7 @@ import {
   NSwitch,
   NText
 } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 
 const props = defineProps<{
   modelValue?: AutoTaskConfig;

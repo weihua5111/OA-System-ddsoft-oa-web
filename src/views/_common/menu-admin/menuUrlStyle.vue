@@ -117,7 +117,7 @@ async function loadMenuData() {
 
     // 处理菜单数据
     if (menuRes.data) {
-      menuList.value = optimizedRefactorMenuList(menuRes.data);
+      menuList.value = optimizedRefactorMenuList(menuRes.data.menuList ?? []);
     }
   } catch (error) {
     console.error('菜单加载失败:', error);

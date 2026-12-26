@@ -290,8 +290,10 @@ async function loadContractDetail() {
   if (!contractId.value) return;
 
   try {
-    const res = await fetchContractDetail(contractId.value);
-    contractDetail.value = res;
+    const { data, error } = await fetchContractDetail(contractId.value);
+    if (!error && data) {
+      contractDetail.value = data;
+    }
   } catch (error) {
     console.error('Load contract detail error:', error);
   }
@@ -305,8 +307,11 @@ async function loadPaymentPlanList() {
 
   loading.value = true;
   try {
-    const res = await fetchContractPlanList(contractId.value);
-    paymentPlanList.value = res;
+    const { data, error } = await fetchContractPlanList(contractId.value);
+    // 服务层将该端点标为 ContractPlan[]，实际返回付款计划批次结构，页面按 PaymentPlanItem 渲染
+    if (!error && data) {
+      paymentPlanList.value = data as unknown as PaymentPlanItem[];
+    }
   } catch (error) {
     console.error('Load payment plan error:', error);
   } finally {
@@ -578,7 +583,7 @@ onMounted(async () => {
           :columns="paymentPlanColumns"
           :data="paymentPlanList"
           :pagination="false"
-          :row-key="(row: PaymentPlanItem, index: number) => row.id || `new-${index}`"
+          :row-key="(row: PaymentPlanItem) => row.id || `new-${paymentPlanList.indexOf(row)}`"
           :scroll-x="1500"
           bordered
           size="small"

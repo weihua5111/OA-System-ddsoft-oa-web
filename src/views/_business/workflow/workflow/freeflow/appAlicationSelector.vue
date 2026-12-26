@@ -82,7 +82,7 @@ const columns = computed<DataTableColumns<Application>>(() => [
           title: '选择',
           key: 'selection',
           width: 60,
-          render: row =>
+          render: (row: Application) =>
             h(NCheckbox, {
               checked: selectedAppIds.value.includes(row.id!),
               onUpdateChecked: (checked: boolean) => {
@@ -188,7 +188,7 @@ async function loadAppList() {
  */
 async function loadGroupList() {
   try {
-    const res = await fetchAppGroupTree({ typeStatus: 1 });
+    const res = await fetchAppGroupTree({ typeStatus: 1 } as Parameters<typeof fetchAppGroupTree>[0] & { typeStatus?: number });
     groupList.value = res.data || [];
   } catch {
     console.error('加载分类列表失败');
@@ -297,7 +297,7 @@ watch(
       <NDataTable
         :columns="columns"
         :data="filteredAppList"
-        :row-key="(row: Application) => row.id"
+        :row-key="(row: Application) => row.id ?? ''"
         :row-props="
           (row: Application) => ({
             style: 'cursor: pointer',

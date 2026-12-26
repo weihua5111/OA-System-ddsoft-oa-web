@@ -1,8 +1,8 @@
 /** * KanbanConfig - 看板配置主组件 * @description 工作流看板配置入口 */
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NCheckbox, NCollapse, NCollapseItem, NSwitch, useMessage } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import TabStepConfig from './components/TabStepConfig.vue';
 import ListStepConfig from './components/ListStepConfig.vue';
 import StatisticsItem from './components/StatisticsItem.vue';
@@ -63,6 +63,15 @@ const listStepIdList = ref<Array<{ key: string; label: string; value: boolean }>
 
 // 统计字段
 const statisticsFlag = ref(false);
+
+/**
+ * 传给 Tab/ListStepConfig 的步骤列表：子组件 StepItem 声明了必填 value，
+ * 但父级原始步骤仅含 key/label（子组件实际只按 key/label 渲染）。
+ * 仅做类型边界断言，保持运行时数组引用与内容不变。
+ */
+const stepListForConfig = computed(
+  () => props.stepList as unknown as Array<{ key: string; label: string; value: boolean }>
+);
 
 // 方法
 
@@ -208,7 +217,7 @@ watch(
       v-model:show-tab-flag="showTabFlag"
       v-model:tab-step-style="tabStepStyle"
       v-model:tab-step-id-list="tabStepIdList"
-      :step-list="stepList"
+      :step-list="stepListForConfig"
     />
 
     <!-- 列表步骤条配置 -->
@@ -218,7 +227,7 @@ watch(
       v-model:badge-style="badgeStyle"
       v-model:list-position="listPosition"
       v-model:list-step-id-list="listStepIdList"
-      :step-list="stepList"
+      :step-list="stepListForConfig"
     />
 
     <!-- 统计字段配置 -->

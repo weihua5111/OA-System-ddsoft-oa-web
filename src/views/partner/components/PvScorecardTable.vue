@@ -2,7 +2,7 @@
 // 20261114-chenweihua：绩效记分卡列表表（五维得分与权重、加权总分、等级、环比趋势、分层建议）。
 // 依赖：demo/performance（视图模型与字典，只读）、demo/store（伙伴主档简称）。被依赖：scorecard.vue。
 // 约束：表内不重算任何口径，全部取自数据层 scorecardView 的派生结果；页面通过 select 事件切换右侧详情。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import type { ScorecardView, TrendDirection } from '../demo/performance';
 import { dimensionLabel, partnerNameOf, scorecardStatusLabel as statusLabel, trendLabel } from '../demo/performance';
@@ -11,7 +11,11 @@ import { useFitPageSize } from './useFitPageSize';
 const props = defineProps<{ rows: ScorecardView[]; selectedId?: string }>();
 const emit = defineEmits<{ (e: 'select', id: string): void }>();
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => props.rows.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => props.rows.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 /** 环比方向箭头 */
 const TREND_ARROW: Record<TrendDirection, string> = { up: '↑', flat: '→', down: '↓' };
 

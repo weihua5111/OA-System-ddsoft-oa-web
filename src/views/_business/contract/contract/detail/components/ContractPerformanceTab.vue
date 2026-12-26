@@ -520,7 +520,7 @@ const passedAcceptanceCount = computed(() => props.acceptances.filter(a => a.sta
 // 计算属性 - 替换模板中的toFixed方法调用
 const qualityScoreDisplay = computed(() => props.stats.qualityScore.toFixed(1));
 const achievementRateDisplay = computed(() =>
-  (((props.latestEvaluation?.totalScore || 0) / (props.latestEvaluation?.maxScore || 1)) * 100).toFixed(0)
+  (((latestEvaluation.value?.totalScore || 0) / (latestEvaluation.value?.maxScore || 1)) * 100).toFixed(0)
 );
 const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 </script>
@@ -702,7 +702,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
               <NTimelineItem
                 v-for="record in records"
                 :key="record.id"
-                :type="RECORD_TYPE_MAP[record.type].color"
+                :color="RECORD_TYPE_MAP[record.type].color"
                 :title="RECORD_TYPE_MAP[record.type].label"
                 :content="record.content"
               >

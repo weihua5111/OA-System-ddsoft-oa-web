@@ -2,7 +2,7 @@
 // 20261114-chenweihua：价格保护（申请 → 审批 → 兑付；六要素齐全 + 敞口统计）。
 // 依赖：demo/incentive(idb/settleProtection/protectionStatusLabel)、demo/store(db)、components/Pv*。被依赖：路由 /partner/price-protection。
 // 约束：原价/现价/库存量/差额/保护期/适用库存范围六要素必须同时可见；驳回与批准均走数据层动作并有反馈。
-import { type VNode, computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, type VNode, computed, h, reactive, ref } from 'vue';
 import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
 import { idb, protectionStatusLabel, settleProtection } from './demo/incentive';
 import type { PriceProtection } from './demo/incentive';
@@ -105,7 +105,11 @@ const rows = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function resetAll(): void {
   keyword.value = '';

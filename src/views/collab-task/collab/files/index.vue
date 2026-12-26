@@ -91,7 +91,7 @@ const columns = computed(() => [
     title: '操作',
     key: 'actions',
     width: 150,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: (typeof demoFiles.value)[number]) =>
       h(
         NSpace,

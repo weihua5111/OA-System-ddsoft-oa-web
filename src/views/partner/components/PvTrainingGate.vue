@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261115-chenweihua：认证门禁面板（只读）——金牌门禁与合规门禁以培训事实为准，风险伙伴排最前。
 // 依赖：demo/training（gateRows / 门禁口径）、demo/opportunity（认证字典）。被依赖：training.vue。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { certStatusLabel, certStatusTagType } from '../demo/opportunity';
@@ -30,7 +30,11 @@ const rows = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function renderCert(r: GateRow) {
   return h('div', [

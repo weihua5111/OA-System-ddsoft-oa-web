@@ -163,7 +163,7 @@ export function fetchHotThreads(limit: number = 10) {
 
 /** 导出线程Dump（纯文本） */
 export function fetchThreadDump() {
-  return request<string>({
+  return request<string, 'text'>({
     url: '/monitor/thread/dump',
     method: 'get',
     responseType: 'text'

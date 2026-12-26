@@ -5,7 +5,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { WarnBenchmarkRow } from '../demo/ext/warn-ops';
 
 defineOptions({ name: 'AuditWarnBenchmark' });
@@ -61,6 +61,65 @@ function reset(): void {
   query.keyword = '';
   query.mode = null;
   load();
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 按当前筛选导出对标差距 CSV（最多 500 条） */
+async function exportRows(): Promise<void> {
+  try {
+    const page = await warnOpsApi.benchmark.list({
+      keyword: query.keyword.trim() || undefined,
+      mode: query.mode || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的对标记录');
+      return;
+    }
+    const lines = [
+      ['编号', '对标方案', '对象单位', '类型', '指标', '本组织值', '标杆值', '单位', '差距', '排名', '总样本', '榜单']
+        .map(csvCell)
+        .join(','),
+      ...list.map(r =>
+        [
+          r.code,
+          r.name,
+          r.orgName,
+          MODE_MAP[r.mode] || r.mode,
+          r.metricName,
+          r.selfValue,
+          r.benchmarkValue,
+          r.unit,
+          r.gap,
+          r.rank,
+          r.total,
+          BADGE_MAP[r.badge] || r.badge
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `预警对标差距-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 条对标记录`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 const gapText = computed(() => (row: WarnBenchmarkRow): string => {
@@ -131,7 +190,7 @@ const columns = [
           size="small"
           placeholder="方案 / 对象 / 指标"
           clearable
-          style="width: 220px"
+          class="f-keyword"
           @keyup.enter="search"
         />
         <NSelect
@@ -139,12 +198,13 @@ const columns = [
           size="small"
           placeholder="对标类型"
           clearable
+          class="f-mode"
           :options="MODE_OPTIONS"
-          style="width: 120px"
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportRows">导出 CSV</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -217,6 +277,12 @@ const columns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.f-keyword {
+  width: 220px;
+}
+.f-mode {
+  width: 120px;
 }
 .layout {
   display: grid;

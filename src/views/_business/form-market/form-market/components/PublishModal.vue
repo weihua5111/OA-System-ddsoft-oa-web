@@ -4,10 +4,22 @@ import { useMessage } from 'naive-ui';
 import { fetchApplicationList } from '@/service/api/onlineform/application';
 import { publishFormToMarket } from '@/service/api/onlineform/formMarket';
 import type { FormApplication } from '@/service/api/onlineform/application-types';
-import type { FormMarketPublishParams } from '@/service/api/onlineform/formMarket';
 
 interface Props {
   visible: boolean;
+}
+
+/**
+ * 弹窗内复选框使用 boolean 模型；提交时再按 FormMarketPublishParams 转成 '0' | '1'。
+ * 不直接用发布契约类型作为 reactive 模型，避免 boolean 与字符串枚举互相污染。
+ */
+interface PublishFormState {
+  formId: string;
+  price: number;
+  recommend: boolean;
+  boutique: boolean;
+  selected: boolean;
+  description: string;
 }
 
 const props = defineProps<Props>();
@@ -24,7 +36,7 @@ const formRef = ref();
 const formOptions = ref<{ label: string; value: string }[]>([]);
 const selectedForm = ref<FormApplication | null>(null);
 
-const formData = reactive<FormMarketPublishParams>({
+const formData = reactive<PublishFormState>({
   formId: '',
   price: 0,
   recommend: false,

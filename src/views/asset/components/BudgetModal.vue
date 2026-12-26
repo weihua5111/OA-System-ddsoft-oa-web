@@ -74,7 +74,7 @@ async function save(): Promise<void> {
       totalAmount: payload.totalAmount,
       usedAmount: 0,
       status: '执行中'
-    });
+    } as unknown as (typeof db.budgets)[number]);
   }
   emit('saved');
   showProxy.value = false;

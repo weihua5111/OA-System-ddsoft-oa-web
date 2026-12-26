@@ -38,6 +38,16 @@ const STATUS_MAP: Record<string, string> = {
 };
 const STATUS_OPTIONS = Object.keys(STATUS_MAP).map(v => ({ value: v, label: STATUS_MAP[v] }));
 
+function currentPeriod(): string {
+  const now = new Date();
+  return `${now.getFullYear()}H${now.getMonth() < 6 ? 1 : 2}`;
+}
+
+const periodOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [`${y - 1}H1`, `${y - 1}H2`, `${y}H1`, `${y}H2`].map(v => ({ label: v, value: v }));
+});
+
 function levelTagType(level: string): 'error' | 'warning' | 'info' | 'default' {
   if (level === 'MAJOR') return 'error';
   if (level === 'IMPORTANT') return 'warning';
@@ -57,7 +67,18 @@ const rows = ref<Deficiency[]>([]);
 const total = ref(0);
 const kpis = ref({ major: 0, important: 0, general: 0, rectifying: 0, overdue: 0 });
 
-const query = reactive<DeficiencyQuery & { overdue: string }>({
+// 页面筛选态以 null 表示“未选择”，且 overdue 在 UI 上为字符串开关；这里用 Omit 覆盖接口可选字段，避免交叉成 never。
+const query = reactive<
+  Omit<DeficiencyQuery, 'keyword' | 'level' | 'source' | 'status' | 'overdue' | 'pageNum' | 'pageSize'> & {
+    keyword: string;
+    level: string | null;
+    source: string | null;
+    status: string | null;
+    overdue: string | null;
+    pageNum: number;
+    pageSize: number;
+  }
+>({
   keyword: '',
   level: null,
   source: null,
@@ -155,7 +176,7 @@ const modal = reactive({
     title: '',
     level: null as string | null,
     source: 'MANUAL',
-    period: '2026H1',
+    period: currentPeriod(),
     impactAmount: null as number | null,
     natureScore: null as number | null,
     likelihoodScore: null as number | null,
@@ -175,7 +196,7 @@ function openCreate(): void {
     title: '',
     level: null,
     source: 'MANUAL',
-    period: '2026H1',
+    period: currentPeriod(),
     impactAmount: null,
     natureScore: null,
     likelihoodScore: null,
@@ -434,6 +455,7 @@ const candidateColumns = [
           clearable
           :options="LEVEL_OPTIONS"
           style="width: 110px"
+          @update:value="search"
         />
         <NSelect
           v-model:value="query.source"
@@ -442,6 +464,7 @@ const candidateColumns = [
           clearable
           :options="SOURCE_OPTIONS"
           style="width: 120px"
+          @update:value="search"
         />
         <NSelect
           v-model:value="query.status"
@@ -450,6 +473,7 @@ const candidateColumns = [
           clearable
           :options="STATUS_OPTIONS"
           style="width: 110px"
+          @update:value="search"
         />
         <NInput v-model:value="query.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
         <NSelect
@@ -459,6 +483,7 @@ const candidateColumns = [
           clearable
           :options="[{ value: '1', label: '仅看超期' }]"
           style="width: 110px"
+          @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
@@ -561,7 +586,7 @@ const candidateColumns = [
         </div>
         <div class="f-row">
           <label>评价期间</label>
-          <NInput v-model:value="modal.form.period" size="small" placeholder="2026H1" />
+          <NSelect v-model:value="modal.form.period" size="small" :options="periodOptions" />
         </div>
         <div class="f-row">
           <label>影响金额（元）</label>

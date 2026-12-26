@@ -314,7 +314,7 @@ async function onImportPicked(ev: Event) {
         }"
         size="small"
         :checked-row-keys="checkedIds"
-        @update:checked-row-keys="keys => (checkedIds = keys)"
+        @update:checked-row-keys="keys => (checkedIds = keys as string[])"
         @update:sorter="onSorterChange"
       />
     </NCard>

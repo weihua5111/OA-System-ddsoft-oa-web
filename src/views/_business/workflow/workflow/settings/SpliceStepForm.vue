@@ -86,17 +86,15 @@ const stepList = ref<Step[]>([]);
 const allStepData = ref<Record<string, StepConfig>>({});
 const currentStepId = ref('');
 const spliceStepList = ref<SpliceStep[]>([]);
-const expandedRowKeys = ref<number[]>([]);
+// 行键使用 stepId（字符串），与 rowKey 保持一致
+const expandedRowKeys = ref<string[]>([]);
 const selectedSteps = ref<string[]>([]);
 const selectedForm = ref<string | null>(null);
 const formOptions = ref<FormOption[]>([]);
 const allFormFields = ref<Record<string, FormField[]>>({});
 
-// 表单字段子组件引用
-const formFieldsRef = ref();
-
-// 拼接模块选项
-const spliceModels = [
+// 拼接模块选项（key 限定为 SpliceModule 的字段，避免字符串索引报错）
+const spliceModels: Array<{ name: string; key: keyof SpliceModule }> = [
   { name: '公共附件', key: 'attachment' },
   { name: '相关数据', key: 'relatedData' },
   { name: '办理意见', key: 'opinion' }
@@ -129,8 +127,8 @@ const columns: DataTableColumns<SpliceStep> = [
   }
 ];
 
-// 行Key
-const rowKey = (row: SpliceStep, index: number) => index;
+// 行Key：naive-ui 仅以 row 调用，使用稳定的 stepId
+const rowKey = (row: SpliceStep) => row.stepId;
 
 // 可展开配置
 const expandable = {
@@ -217,7 +215,7 @@ function handleStepChange(values: string[]) {
         const key = `${form.formId}#${form.formVersion}#${form.formName}`;
         formOptions.value.push({
           key,
-          label: form.formName
+          label: form.formName ?? ''
         });
         if (form.fields) {
           allFormFields.value[key] = form.fields;
@@ -300,11 +298,10 @@ function handleAddSpliceStep() {
 
   if (existIdx >= 0) {
     spliceStepList.value.splice(existIdx, 1, stepObj);
-    expandedRowKeys.value = [existIdx];
   } else {
     spliceStepList.value.push(stepObj);
-    expandedRowKeys.value = [spliceStepList.value.length - 1];
   }
+  expandedRowKeys.value = [stepObj.stepId];
 }
 
 // 获取拼接内容
@@ -338,8 +335,8 @@ function handleFormFieldsUpdate(index: number, fields: FormField[]) {
 }
 
 // 展开变更
-function handleExpandChange(keys: number[]) {
-  expandedRowKeys.value = keys;
+function handleExpandChange(keys: Array<string | number>) {
+  expandedRowKeys.value = keys.map(key => String(key));
 }
 
 // 移除步骤
@@ -438,7 +435,7 @@ defineExpose({
       </NSpace>
     </template>
   </NModal>
-  <SpliceFormFields ref="formFieldsRef" @update="handleFormFieldsUpdate" />
+  <!-- SpliceFormFields 仅在表格 expandedRowRender 中按行渲染（见 expandable 配置），此处不再保留无 props 的孤立实例 -->
 </template>
 
 <style scoped>

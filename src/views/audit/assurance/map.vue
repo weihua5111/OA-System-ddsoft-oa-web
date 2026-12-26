@@ -27,29 +27,47 @@ const STATUS_TAG: Record<MapStatus, 'success' | 'warning' | 'error'> = {
 
 const loading = ref(false);
 const err = ref('');
-const rows = ref<MapDomain[]>([]);
-const stats = reactive({ coverageRate: 0, partialCount: 0, missingCount: 0, totalCells: 0 });
+const allRows = ref<MapDomain[]>([]);
 
-const query = reactive({ year: 2026 as number | null, org: null as string | null });
+// 矩阵数据无年度维度，年度筛选不做展示；责任单位筛选在前端派生
+const query = reactive({ org: null as string | null });
 
-const orgOptions = computed(() => [...new Set(rows.value.map(r => r.ownerOrg))].map(o => ({ label: o, value: o })));
+const orgOptions = computed(() => [...new Set(allRows.value.map(r => r.ownerOrg))].map(o => ({ label: o, value: o })));
+
+const rows = computed(() =>
+  query.org ? allRows.value.filter(r => r.ownerOrg === query.org) : allRows.value
+);
+
+// KPI 与当前筛选矩阵保持一致，避免静态统计与表格脱节
+const stats = computed(() => {
+  let covered = 0;
+  let partial = 0;
+  let missing = 0;
+  rows.value.forEach(d => {
+    (Object.keys(d.cells) as MapLine[]).forEach(line => {
+      const s = d.cells[line].status;
+      if (s === 'COVERED') covered += 1;
+      else if (s === 'PARTIAL') partial += 1;
+      else missing += 1;
+    });
+  });
+  const total = covered + partial + missing;
+  return {
+    coverageRate: total ? Math.round((covered / total) * 100) : 0,
+    partialCount: partial,
+    missingCount: missing,
+    totalCells: total
+  };
+});
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [list, s] = await Promise.all([
-      assuranceCoreApi.map.list({ year: query.year, org: query.org }),
-      assuranceCoreApi.map.stats()
-    ]);
-    rows.value = list;
-    stats.coverageRate = s.coverageRate;
-    stats.partialCount = s.partialCount;
-    stats.missingCount = s.missingCount;
-    stats.totalCells = s.totalCells;
+    allRows.value = await assuranceCoreApi.map.list();
   } catch (e) {
     err.value = errText(e);
-    rows.value = [];
+    allRows.value = [];
   } finally {
     loading.value = false;
   }
@@ -107,25 +125,12 @@ const mapColumns = [
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
-          v-model:value="query.year"
-          size="small"
-          placeholder="年度"
-          clearable
-          :options="[
-            { label: '2026 年度', value: 2026 },
-            { label: '2027 年度', value: 2027 }
-          ]"
-          style="width: 140px"
-          @update:value="load"
-        />
-        <NSelect
           v-model:value="query.org"
           size="small"
           placeholder="责任单位"
           clearable
           :options="orgOptions"
           style="width: 200px"
-          @update:value="load"
         />
         <div class="legend">
           <span class="legend-item">

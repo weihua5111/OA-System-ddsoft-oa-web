@@ -10,6 +10,15 @@ import { errText, toastError, toastOk } from '../feedback';
 import type { ExternalEval, ExternalHire, HeatLevel, HeatRow, ResourceConflict } from '../demo/ext/res-core';
 import { EXTERNAL_STATUS_MAP, HEAT_LEVEL_MAP } from '../demo/ext/res-core';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number/date 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number|date" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const dateInputType = 'date' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditResourcePlan' });
 
 const loading = ref(false);
@@ -62,7 +71,7 @@ const actionModal = reactive({
   mode: 'approve' as 'approve' | 'reject' | 'eval' | 'create',
   hire: null as ExternalHire | null,
   opinion: '',
-  score: 80,
+  score: 80 as number | null,
   conclusion: '',
   evaluator: '',
   evals: [] as ExternalEval[],
@@ -112,6 +121,11 @@ async function submitAction(): Promise<void> {
       actionModal.saving = false;
     }
   } else if (actionModal.mode === 'eval') {
+    const score = Number(actionModal.score);
+    if (actionModal.score === null || actionModal.score === undefined || Number.isNaN(score) || score < 0 || score > 100) {
+      toastError('考核评分必须为 0-100 的数字');
+      return;
+    }
     if (!actionModal.conclusion.trim()) {
       toastError('请填写考核结论');
       return;
@@ -156,6 +170,18 @@ async function submitCreate(): Promise<void> {
   }
   if (!f.startDate || !f.endDate) {
     toastError('请选择起止日期');
+    return;
+  }
+  if (f.endDate < f.startDate) {
+    toastError('结束日期不能早于开始日期');
+    return;
+  }
+  if (Number.isNaN(Number(f.days)) || Number(f.days) < 0) {
+    toastError('人天数必须为不小于 0 的数字');
+    return;
+  }
+  if (Number.isNaN(Number(f.dailyFee)) || Number(f.dailyFee) < 0) {
+    toastError('日费必须为不小于 0 的数字（元）');
     return;
   }
   createModal.saving = true;
@@ -362,7 +388,14 @@ const extColumns = [
         <template v-if="actionModal.mode === 'eval'">
           <div class="f-row">
             <label>考核评分</label>
-            <NInput v-model:value="actionModal.score" size="small" type="number" :min="0" :max="100" />
+            <NInput
+              :value="inputText(actionModal.score)"
+              size="small"
+              :type="numberInputType"
+              :min="0"
+              :max="100"
+              @update:value="(v: string) => setInputValue(actionModal, 'score', v)"
+            />
           </div>
           <div class="f-row">
             <label>考核人</label>
@@ -414,19 +447,31 @@ const extColumns = [
         </div>
         <div class="f-row">
           <label>开始日期</label>
-          <NInput v-model:value="createModal.form.startDate" size="small" type="date" />
+          <NInput v-model:value="createModal.form.startDate" size="small" :type="dateInputType" />
         </div>
         <div class="f-row">
           <label>结束日期</label>
-          <NInput v-model:value="createModal.form.endDate" size="small" type="date" />
+          <NInput v-model:value="createModal.form.endDate" size="small" :type="dateInputType" />
         </div>
         <div class="f-row">
           <label>人天数</label>
-          <NInput v-model:value="createModal.form.days" size="small" type="number" :min="0" />
+          <NInput
+            :value="inputText(createModal.form.days)"
+            size="small"
+            :type="numberInputType"
+            :min="0"
+            @update:value="(v: string) => setInputValue(createModal.form, 'days', v)"
+          />
         </div>
         <div class="f-row">
           <label>日费（元）</label>
-          <NInput v-model:value="createModal.form.dailyFee" size="small" type="number" :min="0" />
+          <NInput
+            :value="inputText(createModal.form.dailyFee)"
+            size="small"
+            :type="numberInputType"
+            :min="0"
+            @update:value="(v: string) => setInputValue(createModal.form, 'dailyFee', v)"
+          />
         </div>
         <div class="f-row span2">
           <label>申请说明</label>

@@ -119,6 +119,8 @@ function useMockData() {
     description: '系统管理员账号'
   };
 
+  // 历史 mock 数据含 platform 字段（SocialAccount 类型未声明，模板仅用 platformName），
+  // 用交叉类型断言保留运行时对象原样，不删除字段。
   socialAccounts.value = [
     {
       id: '1',
@@ -144,7 +146,7 @@ function useMockData() {
       bindTime: '',
       bound: false
     }
-  ];
+  ] as Array<SocialAccount & { platform: string }>;
 }
 
 /** 更新用户信息 */

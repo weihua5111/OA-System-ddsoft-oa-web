@@ -5,12 +5,33 @@
  * @author chenweihua
  */
 import { computed, ref } from 'vue';
-import { fetchWorkChapterDelete, fetchWorkChapterList, fetchWorkChapterSave } from '@/service/api/community';
+import {
+  fetchWorkChapterCreate,
+  fetchWorkChapterDelete,
+  fetchWorkChapterList,
+  fetchWorkChapterUpdate
+} from '@/service/api/community';
 import type {
   CommunityCollectedWorkChapter,
   CommunityCollectedWorkChapterCreateDTO
 } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出 fetchWorkChapterSave（创建/更新分离），
+// 视图内按是否带 id 分流到既有 create/update，保持保存语义不变。
+type ChapterForm = Partial<CommunityCollectedWorkChapterCreateDTO> & {
+  id?: string | number;
+  workId?: string | number;
+  title: string;
+};
+
+async function fetchWorkChapterSave(form: ChapterForm, fallbackWorkId: string | number) {
+  const workId = form.workId ?? fallbackWorkId;
+  if (form.id !== undefined && form.id !== null) {
+    return fetchWorkChapterUpdate(workId, form.id, { ...form });
+  }
+  return fetchWorkChapterCreate(workId, { ...form });
+}
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false
@@ -35,8 +56,7 @@ const dialogVisible = ref(false);
 const submitting = ref(false);
 const editingChapter = ref<CommunityCollectedWorkChapter | null>(null);
 
-const chapterForm = ref<CommunityCollectedWorkChapterCreateDTO>({
-  workId: undefined as any,
+const chapterForm = ref<ChapterForm>({
   title: '',
   content: '',
   sortOrder: 0,
@@ -61,8 +81,9 @@ async function loadChapters() {
   if (!props.workId) return;
   loading.value = true;
   try {
-    const res = await fetchWorkChapterList(props.workId);
-    chapters.value = res.list.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    const { data } = await fetchWorkChapterList(props.workId);
+    const list = (data?.list ?? []) as CommunityCollectedWorkChapter[];
+    chapters.value = list.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
   } finally {
     loading.value = false;
   }
@@ -107,7 +128,7 @@ async function handleSaveChapter() {
   }
   submitting.value = true;
   try {
-    await fetchWorkChapterSave(chapterForm.value as any);
+    await fetchWorkChapterSave(chapterForm.value, props.workId);
     window.$message.success(editingChapter.value ? '章节更新成功' : '章节创建成功');
     dialogVisible.value = false;
     await loadChapters();
@@ -123,14 +144,14 @@ async function handleDeleteChapter(chapter: CommunityCollectedWorkChapter, e: Ev
   e.stopPropagation();
   if (props.readonly) return;
 
-  window.$dialog.warning({
+  window.$dialog?.warning({
     title: '确认删除',
     content: `确定要删除章节《${chapter.title}》吗？删除后无法恢复。`,
     positiveText: '删除',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await fetchWorkChapterDelete(chapter.id);
+        await fetchWorkChapterDelete(props.workId, chapter.id);
         window.$message.success('删除成功');
         chapters.value = chapters.value.filter(c => c.id !== chapter.id);
         emit('refresh');

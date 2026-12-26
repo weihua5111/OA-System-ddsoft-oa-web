@@ -18,7 +18,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+import type { DataTableColumns, UploadCustomRequestOptions } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { CloudUploadOutline, ReloadOutline, SearchOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
@@ -92,17 +92,25 @@ const columns = computed<DataTableColumns<ExcelRow>>(() => {
 });
 
 // 方法
-function handleUpload(file: UploadFileInfo) {
-  if (!file.file) return false;
+// naive-ui custom-request 回调入参为 UploadCustomRequestOptions（旧实现误把 options 当 UploadFileInfo，
+// 运行时取 name 必抛错）；按真实契约修正，保持本地模拟解析、不发起真实上传的业务语义。
+function handleUpload(options: UploadCustomRequestOptions) {
+  const uploadFile = options.file;
+  const nativeFile = uploadFile.file;
+  if (!nativeFile) {
+    options.onError?.();
+    return;
+  }
 
-  const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
+  const isExcel = uploadFile.name.endsWith('.xlsx') || uploadFile.name.endsWith('.xls');
   if (!isExcel) {
     message.error('只能上传 Excel 文件');
-    return false;
+    options.onError?.();
+    return;
   }
 
   const formData = new FormData();
-  formData.append('file', file.file as any);
+  formData.append('file', nativeFile);
 
   loading.value = true;
   // 模拟上传和解析
@@ -110,9 +118,8 @@ function handleUpload(file: UploadFileInfo) {
     loading.value = false;
     message.success('Excel数据导入成功');
     loadMockData();
+    options.onFinish?.();
   }, 1000);
-
-  return false;
 }
 
 function loadMockData() {
@@ -199,8 +206,8 @@ function handlePageSizeChange(pageSize: number) {
   pagination.value.page = 1;
 }
 
-function handleSelectionChange(keys: string[], rows: ExcelRow[]) {
-  selectedRows.value = rows;
+function handleSelectionChange(_keys: Array<string | number>, rows: unknown[]) {
+  selectedRows.value = rows as ExcelRow[];
 }
 
 function handleRefresh() {

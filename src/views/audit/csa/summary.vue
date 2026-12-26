@@ -20,6 +20,12 @@ const candidates = ref<CsaItem[]>([]);
 
 const DIM_ORDER = ['CE', 'RA', 'CA', 'IC', 'MO'];
 
+const ITEM_STATUS_MAP: Record<string, { label: string; type: 'warning' | 'success' | 'default' }> = {
+  PENDING_DEFICIENCY: { label: '待转化缺陷', type: 'warning' },
+  CONVERTED: { label: '已转化缺陷', type: 'success' },
+  CLOSED: { label: '已关闭', type: 'default' }
+};
+
 async function loadSchemes(): Promise<void> {
   const res = await csaTestApi.csa.schemePage({ pageNum: 1, pageSize: 50 });
   schemes.value = res.rows || [];
@@ -120,7 +126,16 @@ const columns = [
     title: '状态',
     key: 'status',
     width: 120,
-    render: () => h(NTag, { size: 'small', bordered: false, type: 'warning' }, () => '待转化')
+    render: (c: CsaItem) => {
+      const meta = ITEM_STATUS_MAP[c.status] || { label: c.status || '未知', type: 'default' as const };
+      return h(NTag, { size: 'small', bordered: false, type: meta.type }, () => meta.label);
+    }
+  },
+  {
+    title: '缺陷编号',
+    key: 'deficiencyId',
+    width: 150,
+    render: (c: CsaItem) => c.deficiencyId || '-'
   }
 ];
 </script>
@@ -139,7 +154,10 @@ const columns = [
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="panel err-panel">加载失败：{{ err }}</div>
+    <div v-if="err" class="panel err-panel">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading && !summary">
       <div v-if="summary" class="dash">
@@ -316,6 +334,10 @@ const columns = [
   border-radius: var(--pv-radius);
 }
 .err-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   color: var(--pv-error);
   border-color: var(--pv-error);
 }

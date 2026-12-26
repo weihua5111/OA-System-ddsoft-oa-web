@@ -176,7 +176,7 @@ async function loadData() {
     if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
       // 【对齐旧tr FaAppSetting.vue: addFocusedProp - 给每个item添加_focused属性用于控制z-index】
       // 【对齐旧tr FaAppSetting.vue: 将字符串转换为数组（支持多选）】
-      const addFocusedProp = (list: any[], isSingleValue = false) => {
+      const addFocusedProp = (list: any[] | undefined, isSingleValue = false) => {
         return (list || []).map((item: any) => ({
           ...item,
           effectPage: item.effectPage ? item.effectPage.split(',') : [],

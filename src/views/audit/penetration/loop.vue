@@ -72,6 +72,19 @@ const statusCounts = computed(() => ({
   CLOSED: all.value.filter(l => l.status === 'CLOSED').length
 }));
 
+/** 流程条高亮到当前已出现的最深阶段，避免写死前三步 */
+const reachedStageIndex = computed(() => {
+  let max = -1;
+  all.value.forEach(l => {
+    const idx = LOOP_STAGE_ORDER.indexOf(l.stage);
+    if (idx > max) max = idx;
+  });
+  return max;
+});
+
+const advancingId = ref('');
+const detailLoading = ref(false);
+
 function stageTagType(s: LoopStage): 'info' | 'warning' | 'success' | 'default' {
   if (s === 'DISCOVER') return 'info';
   if (s === 'CLUE') return 'default';
@@ -110,25 +123,76 @@ function reset(): void {
   query.pageNum = 1;
 }
 
+const drawer = reactive({ show: false, item: null as PenLoop | null });
+
 async function advance(l: PenLoop): Promise<void> {
+  advancingId.value = l.id;
   try {
-    await penOpsApi.loop.advance(l.id);
-    toastOk('阶段已推进');
+    const res = await penOpsApi.loop.advance(l.id);
+    toastOk(`「${l.target}」已推进至${LOOP_STAGE_MAP[res.stage]}`);
+    if (drawer.item?.id === l.id) drawer.item = res;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    advancingId.value = '';
   }
 }
 
-const drawer = reactive({ show: false, item: null as PenLoop | null });
-
 async function openDrawer(l: PenLoop): Promise<void> {
+  detailLoading.value = true;
   try {
     drawer.item = await penOpsApi.loop.detail(l.id);
     drawer.show = true;
   } catch (e) {
     toastError(e);
+  } finally {
+    detailLoading.value = false;
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前筛选结果闭环台账 CSV */
+function exportRows(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出数据');
+    return;
+  }
+  const lines = [
+    ['编号', '来源', '穿透对象', '摘要', '当前阶段', '状态', '责任人', '期限', '金额(万元)'].map(csvCell).join(','),
+    ...list.map(l =>
+      [
+        l.code,
+        l.source,
+        l.target,
+        l.summary,
+        LOOP_STAGE_MAP[l.stage],
+        LOOP_STATUS_MAP[l.status],
+        l.ownerName,
+        l.dueDate,
+        l.amountWan
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `穿透闭环台账-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${list.length} 条闭环记录`);
 }
 
 const loopColumns = [
@@ -181,7 +245,13 @@ const loopColumns = [
             trigger: () =>
               h(
                 NButton,
-                { text: true, type: 'success', size: 'tiny', disabled: l.status === 'CLOSED' },
+                {
+                  text: true,
+                  type: 'success',
+                  size: 'tiny',
+                  disabled: l.status === 'CLOSED',
+                  loading: advancingId.value === l.id
+                },
                 () => '推进阶段'
               ),
             default: () => `确认将「${l.target}」推进至下一阶段？`
@@ -203,30 +273,31 @@ onMounted(load);
           v-model:value="query.stage"
           size="small"
           clearable
+          class="f-stage"
           placeholder="当前阶段"
           :options="STAGE_OPTIONS"
-          style="width: 140px"
           @update:value="search"
         />
         <NSelect
           v-model:value="query.status"
           size="small"
           clearable
+          class="f-status"
           placeholder="状态"
           :options="STATUS_OPTIONS"
-          style="width: 130px"
           @update:value="search"
         />
         <NInput
           v-model:value="query.keyword"
           size="small"
           clearable
+          class="f-keyword"
           placeholder="对象 / 编号 / 来源"
-          style="width: 200px"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportRows">导出 CSV</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -245,14 +316,18 @@ onMounted(load);
 
       <div class="flow">
         <template v-for="(s, i) in LOOP_STAGE_ORDER" :key="s">
-          <div class="flow-step" :class="{ active: i <= 2 }">{{ LOOP_STAGE_MAP[s] }}</div>
+          <div class="flow-step" :class="{ active: i <= reachedStageIndex }">{{ LOOP_STAGE_MAP[s] }}</div>
           <div v-if="i < LOOP_STAGE_ORDER.length - 1" class="flow-arrow">→</div>
         </template>
       </div>
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard title="闭环记录列表" :extra="`共 ${filtered.length} 条`">
+      <PanelCard title="闭环记录列表">
+        <template #extra>
+          <span class="pc-note">共 {{ filtered.length }} 条</span>
+          <NButton size="tiny" ghost type="primary" @click="exportRows">导出 CSV</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="loopColumns"
@@ -277,55 +352,57 @@ onMounted(load);
 
       <NDrawer v-model:show="drawer.show" :width="600" placement="right">
         <NDrawerContent v-if="drawer.item" :title="`${drawer.item.code} · ${drawer.item.target}`" closable>
-          <div class="d-grid">
-            <div>
-              <label>当前阶段</label>
-              {{ LOOP_STAGE_MAP[drawer.item.stage] }}
-            </div>
-            <div>
-              <label>状态</label>
-              {{ LOOP_STATUS_MAP[drawer.item.status] }}
-            </div>
-            <div>
-              <label>责任人</label>
-              {{ drawer.item.ownerName }}
-            </div>
-            <div>
-              <label>期限</label>
-              {{ drawer.item.dueDate }}
-            </div>
-            <div>
-              <label>金额(万元)</label>
-              {{ drawer.item.amountWan.toLocaleString() }}
-            </div>
-            <div>
-              <label>来源</label>
-              {{ drawer.item.source }}
-            </div>
-          </div>
-          <div class="d-block">
-            <label>线索说明</label>
-            <p>{{ drawer.item.summary }}</p>
-          </div>
-          <div class="d-block">
-            <label>阶段时间线</label>
-            <div v-if="drawer.item.timeline.length" class="timeline">
-              <div v-for="t in drawer.item.timeline" :key="t.stage + t.at" class="tl-item">
-                <div class="tl-dot" />
-                <div class="tl-body">
-                  <div class="tl-head">
-                    <NTag size="tiny" :bordered="false" :type="stageTagType(t.stage)">
-                      {{ LOOP_STAGE_MAP[t.stage] }}
-                    </NTag>
-                    <span class="tl-at">{{ t.at }}</span>
-                    <span class="tl-op">{{ t.operator }}</span>
-                  </div>
-                  <p class="tl-note">{{ t.note }}</p>
-                </div>
+          <NSpin :show="detailLoading">
+            <div class="d-grid">
+              <div>
+                <label>当前阶段</label>
+                {{ LOOP_STAGE_MAP[drawer.item.stage] }}
+              </div>
+              <div>
+                <label>状态</label>
+                {{ LOOP_STATUS_MAP[drawer.item.status] }}
+              </div>
+              <div>
+                <label>责任人</label>
+                {{ drawer.item.ownerName }}
+              </div>
+              <div>
+                <label>期限</label>
+                {{ drawer.item.dueDate }}
+              </div>
+              <div>
+                <label>金额(万元)</label>
+                {{ drawer.item.amountWan.toLocaleString() }}
+              </div>
+              <div>
+                <label>来源</label>
+                {{ drawer.item.source }}
               </div>
             </div>
-            <NEmpty v-else description="暂无阶段时间线" size="small" />
-          </div>
+            <div class="d-block">
+              <label>线索说明</label>
+              <p>{{ drawer.item.summary }}</p>
+            </div>
+            <div class="d-block">
+              <label>阶段时间线</label>
+              <div v-if="drawer.item.timeline.length" class="timeline">
+                <div v-for="t in drawer.item.timeline" :key="t.stage + t.at" class="tl-item">
+                  <div class="tl-dot" />
+                  <div class="tl-body">
+                    <div class="tl-head">
+                      <NTag size="tiny" :bordered="false" :type="stageTagType(t.stage)">
+                        {{ LOOP_STAGE_MAP[t.stage] }}
+                      </NTag>
+                      <span class="tl-at">{{ t.at }}</span>
+                      <span class="tl-op">{{ t.operator }}</span>
+                    </div>
+                    <p class="tl-note">{{ t.note }}</p>
+                  </div>
+                </div>
+              </div>
+              <NEmpty v-else description="暂无阶段时间线" size="small" />
+            </div>
+          </NSpin>
         </NDrawerContent>
       </NDrawer>
     </NSpin>
@@ -389,6 +466,20 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+.f-stage {
+  width: 140px;
+}
+.f-status {
+  width: 130px;
+}
+.f-keyword {
+  width: 200px;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

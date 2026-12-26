@@ -268,7 +268,13 @@ function accept(row: PurchaseOrder): void {
           <NDescriptionsItem label="验收时间">{{ detail.acceptDate ?? '—' }}</NDescriptionsItem>
         </NDescriptions>
         <div class="block-title">采购明细（{{ detail.items.length }}）</div>
-        <NDataTable size="small" :bordered="false" :columns="itemColumns" :data="detail.items" row-key="assetName" />
+        <NDataTable
+          size="small"
+          :bordered="false"
+          :columns="itemColumns"
+          :data="detail.items"
+          :row-key="(row: any) => row.assetName"
+        />
         <template #footer>
           <NSpace>
             <NButton

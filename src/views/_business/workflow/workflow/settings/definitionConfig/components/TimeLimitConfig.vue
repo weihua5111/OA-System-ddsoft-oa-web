@@ -48,7 +48,8 @@ interface UserItem {
   organize?: string;
   organizeId?: string;
   headIcon?: string;
-  gender?: number;
+  // 与 UserSelector 回传契约对齐：不同后端性别字段可能为字符串或数字
+  gender?: string | number;
   enabledMark?: number;
 }
 
@@ -68,8 +69,13 @@ const assignUserList = ref<UserItem[]>([]);
 
 // 状态
 
-/** 指定步骤列表 */
-const assignStepUserModel = ref<Array<{ label: string; value: string }>>([]);
+/** 指定步骤列表：直接绑定配置中的步骤 key 数组（历史本地 model 从未回填，导致已选步骤不回显） */
+const assignStepUserModel = computed<string[]>(() => props.timeLimitConfig.assignStepUserList || []);
+
+/** NSelect 选项：StepInfo 与 naive SelectMixedOption 结构不完全兼容，显式映射为纯选项对象 */
+const stepOptions = computed(() =>
+  props.steps.map(s => ({ label: s.label, value: s.key, key: s.key }))
+);
 
 // 星期选项
 
@@ -129,8 +135,9 @@ function updateRemindUser(key: keyof TimeLimitConfig) {
 }
 
 /** 设置指定步骤办理人 */
-function setAssignStepUser(value: (string | { value: string })[]) {
-  const stepIds = value.map((v: string | { value: string }) => (typeof v === 'string' ? v : v.value));
+function setAssignStepUser(value: Array<string | number>) {
+  // value-field="key"，回调值即步骤 key，统一归一化为 string[]
+  const stepIds = value.map(v => String(v));
   updateConfig('assignStepUserList', stepIds);
 }
 
@@ -160,8 +167,9 @@ function handleUserConfirm(users: UserItem[]) {
 }
 
 /** 设置排除周日期 */
-function setWeekDayExclude(values: number[]) {
-  updateConfig('weekDayExclude', values);
+function setWeekDayExclude(values: Array<string | number>) {
+  // NCheckboxGroup 回调为 (string|number)[]，选项均为数字，归一化为 number[]
+  updateConfig('weekDayExclude', values.map(v => Number(v)));
 }
 </script>
 
@@ -262,7 +270,7 @@ function setWeekDayExclude(values: number[]) {
           placeholder="请选择指定步骤"
           style="width: 300px; margin-left: 8px"
           :value="assignStepUserModel"
-          :options="steps"
+          :options="stepOptions"
           @update:value="setAssignStepUser"
         />
       </div>

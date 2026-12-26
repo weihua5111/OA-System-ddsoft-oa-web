@@ -2329,3 +2329,17 @@ export interface StepSettingSaveResponse {
   latestUpdatedAt: number;
   newEtag: string;
 }
+
+/**
+ * 流程设计器扩展类型的真实定义位于 ./index（历史上与 API 函数同文件维护）。
+ * 适配器与其他分区统一从 `@/service/api/workflow/types` 引用，这里做类型再导出，
+ * 避免重复定义；`export type` 在编译期擦除，不产生运行时循环依赖。
+ */
+export type {
+  ConditionExpression,
+  DataOperationItem,
+  FlowButtonConfig,
+  FormFieldAttriLink,
+  GuideConfigStep,
+  SerialNumberConfig
+} from './index';

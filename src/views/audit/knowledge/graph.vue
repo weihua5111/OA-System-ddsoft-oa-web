@@ -11,6 +11,10 @@ import { errText, toastError } from '../feedback';
 import { GRAPH_TYPE_MAP } from '../demo/ext/talent-knowledge';
 import type { GraphEdge, GraphNode, GraphNodeType } from '../demo/ext/talent-knowledge';
 
+// NTag 的 color 类型声明为 TagColor 对象，运行时同样接受颜色字符串；仅做类型适配，传入值保持不变。
+const asTagColor = (color: string): { color?: string; borderColor?: string; textColor?: string } =>
+  color as unknown as { color?: string; borderColor?: string; textColor?: string };
+
 defineOptions({ name: 'KnowledgeGraph' });
 
 const router = useRouter();
@@ -193,7 +197,7 @@ function relatedNodes(n: GraphNode): GraphNode[] {
         <div class="d-head">
           <div class="d-name">{{ selected.label }}</div>
           <div class="d-meta">
-            <NTag size="small" :bordered="false" :color="TYPE_COLOR[selected.type]" text-color="#fff">
+            <NTag size="small" :bordered="false" :color="asTagColor(TYPE_COLOR[selected.type])" text-color="#fff">
               {{ GRAPH_TYPE_MAP[selected.type] }}
             </NTag>
             <span class="mono">{{ selected.id }}</span>

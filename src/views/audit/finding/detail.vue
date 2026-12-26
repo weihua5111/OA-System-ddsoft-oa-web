@@ -4,7 +4,7 @@
 // 编辑要点弹窗、确认 / 下发整改 / 销号；记录不存在 NEmpty + 返回列表。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -24,6 +24,7 @@ const finding = ref<Finding | null>(null);
 
 const editModal = reactive({
   show: false,
+  saving: false,
   form: { facts: '', impact: '', cause: '', suggestion: '', basis: '', deadline: '' }
 });
 
@@ -72,13 +73,24 @@ function openEdit(): void {
 
 async function saveEdit(): Promise<void> {
   if (!finding.value) return;
+  if (!editModal.form.facts.trim()) {
+    toastError('请填写问题事实描述');
+    return;
+  }
+  if (editModal.form.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(editModal.form.deadline)) {
+    toastError('整改时限格式应为 YYYY-MM-DD');
+    return;
+  }
+  editModal.saving = true;
   try {
-    await findingReportApi.finding.update(finding.value.id, editModal.form);
-    toastOk('要点已保存');
+    await findingReportApi.finding.update(finding.value.id, { ...editModal.form, facts: editModal.form.facts.trim() });
+    toastOk('要点已保存，变更已写入流转记录');
     editModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    editModal.saving = false;
   }
 }
 
@@ -253,20 +265,32 @@ const evidenceColumns = [
 
         <div class="ops-bar">
           <NButton size="small" @click="openEdit">编辑要点</NButton>
-          <NButton
-            size="small"
-            type="warning"
-            :disabled="finding.status !== 'PENDING_CONFIRM' && finding.status !== 'DRAFT'"
-            @click="confirm"
+          <NPopconfirm
+            v-if="finding.status === 'PENDING_CONFIRM' || finding.status === 'DRAFT'"
+            positive-text="确认"
+            negative-text="取消"
+            @positive-click="confirm"
           >
-            确认发现
-          </NButton>
-          <NButton size="small" type="warning" :disabled="finding.status !== 'CONFIRMED'" @click="issue">
-            下发整改
-          </NButton>
-          <NButton size="small" type="success" :disabled="finding.status !== 'RECTIFIED'" @click="close">
-            问题销号
-          </NButton>
+            <template #trigger>
+              <NButton size="small" type="warning">确认发现</NButton>
+            </template>
+            确认后发现进入已确认状态并写入流转记录，确认无误？
+          </NPopconfirm>
+          <NButton v-else size="small" type="warning" disabled>确认发现</NButton>
+          <NPopconfirm v-if="finding.status === 'CONFIRMED'" positive-text="下发" negative-text="取消" @positive-click="issue">
+            <template #trigger>
+              <NButton size="small" type="warning">下发整改</NButton>
+            </template>
+            下发后整改要求将通知被审计单位，确认下发？
+          </NPopconfirm>
+          <NButton v-else size="small" type="warning" disabled>下发整改</NButton>
+          <NPopconfirm v-if="finding.status === 'RECTIFIED'" positive-text="销号" negative-text="取消" @positive-click="close">
+            <template #trigger>
+              <NButton size="small" type="success">问题销号</NButton>
+            </template>
+            销号后发现关闭，确认整改证据齐备并销号？
+          </NPopconfirm>
+          <NButton v-else size="small" type="success" disabled>问题销号</NButton>
         </div>
       </div>
     </NSpin>
@@ -297,13 +321,13 @@ const evidenceColumns = [
           </div>
           <div class="f-row">
             <label>整改时限</label>
-            <NInput v-model:value="editModal.form.deadline" size="small" />
+            <input v-model="editModal.form.deadline" type="date" class="date-native" />
           </div>
         </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="editModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="saveEdit">保存</NButton>
+            <NButton size="small" type="primary" :loading="editModal.saving" @click="saveEdit">保存</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -312,6 +336,21 @@ const evidenceColumns = [
 </template>
 
 <style scoped>
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
+}
 .missing {
   padding: 32px 0;
   display: flex;

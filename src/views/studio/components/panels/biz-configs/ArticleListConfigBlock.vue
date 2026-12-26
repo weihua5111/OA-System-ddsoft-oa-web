@@ -13,7 +13,7 @@
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { NButton, NColorPicker, NInputNumber, NSelect, NSwitch, NTreeSelect } from 'naive-ui';
+import { NButton, NColorPicker, NInputNumber, NSelect, NSwitch, NTreeSelect, type SelectOption } from 'naive-ui';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import type { InfoArticle } from '@/service/api/info/types';
 import type { BusinessComponentConfig } from '../../../types/business';
@@ -37,11 +37,11 @@ const TYPE_LIST = [
   { id: '5', name: '活动' }
 ] as const;
 
-const DIVIDER_STYLES = [
+const DIVIDER_STYLES: SelectOption[] = [
   { value: 'solid', label: '实线' },
   { value: 'dashed', label: '虚线' },
   { value: 'dotted', label: '点线' }
-] as const;
+];
 
 type FilterRow = { id: string; columnId?: string; typeId?: string };
 

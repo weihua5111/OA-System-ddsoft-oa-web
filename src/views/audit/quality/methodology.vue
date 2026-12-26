@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W21-09 审计方法论：组件卡片（分类筛选）+ 详情抽屉（用途/场景/版本/引用次数）+ 新增组件 / 发布版本 / 停用。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
-import { NButton, NDrawer, NDrawerContent, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDrawer, NDrawerContent, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -184,9 +184,12 @@ onMounted(load);
             <NButton v-if="row.status !== 'DEPRECATED'" text type="primary" size="tiny" @click="openPublish(row)">
               发布版本
             </NButton>
-            <NButton v-if="row.status !== 'DEPRECATED'" text type="error" size="tiny" @click="deprecate(row)">
-              停用
-            </NButton>
+            <NPopconfirm v-if="row.status !== 'DEPRECATED'" @positive-click="deprecate(row)">
+              <template #trigger>
+                <NButton text type="error" size="tiny">停用</NButton>
+              </template>
+              确认停用组件「{{ row.name }}」？停用后不再用于新审计项目。
+            </NPopconfirm>
           </div>
         </div>
       </div>
@@ -239,7 +242,12 @@ onMounted(load);
         </div>
         <div v-if="detail.status !== 'DEPRECATED'" class="d-actions">
           <NButton size="small" type="primary" @click="openPublish(detail)">发布版本</NButton>
-          <NButton size="small" @click="deprecate(detail)">停用组件</NButton>
+          <NPopconfirm @positive-click="deprecate(detail)">
+            <template #trigger>
+              <NButton size="small">停用组件</NButton>
+            </template>
+            确认停用组件「{{ detail.name }}」？停用后不再用于新审计项目。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>

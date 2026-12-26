@@ -2,6 +2,7 @@
 import { computed, shallowRef, watch } from 'vue';
 import { NButton, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace, NSwitch } from 'naive-ui';
 import type { BadgeConfig } from '@/service/api/system/menu-badge';
+import { $t } from '@/locales';
 
 interface Props {
   /** 红标配置 */

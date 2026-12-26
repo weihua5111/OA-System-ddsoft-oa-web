@@ -106,8 +106,13 @@ function resetQuery(): void {
 
 // ---------------- 处置 / 忽略 ----------------
 
-const disposeModal = reactive({ show: false, id: '', note: '' });
-const ignoreModal = reactive({ show: false, id: '', reason: '' });
+const disposeModal = reactive({ show: false, id: '', note: '', saving: false });
+const ignoreModal = reactive({ show: false, id: '', reason: '', saving: false });
+
+/** 仅待处理 / 处置中预警允许再次处置或忽略，终态按钮禁用 */
+function canHandle(item: Alert): boolean {
+  return item.status === 'PENDING' || item.status === 'PROCESSING';
+}
 
 function openDispose(item: Alert): void {
   disposeModal.id = item.id;
@@ -116,13 +121,20 @@ function openDispose(item: Alert): void {
 }
 
 async function submitDispose(): Promise<void> {
+  if (!disposeModal.note.trim()) {
+    toastError('请填写处置说明');
+    return;
+  }
+  disposeModal.saving = true;
   try {
-    await analyticsCoreApi.alert.dispose(disposeModal.id, disposeModal.note);
-    toastOk('预警已处置');
+    await analyticsCoreApi.alert.dispose(disposeModal.id, disposeModal.note.trim());
+    toastOk('预警已处置，处置记录已留痕');
     disposeModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    disposeModal.saving = false;
   }
 }
 
@@ -133,13 +145,20 @@ function openIgnore(item: Alert): void {
 }
 
 async function submitIgnore(): Promise<void> {
+  if (!ignoreModal.reason.trim()) {
+    toastError('忽略预警必须填写原因');
+    return;
+  }
+  ignoreModal.saving = true;
   try {
-    await analyticsCoreApi.alert.ignore(ignoreModal.id, ignoreModal.reason);
-    toastOk('预警已忽略');
+    await analyticsCoreApi.alert.ignore(ignoreModal.id, ignoreModal.reason.trim());
+    toastOk('预警已忽略，忽略原因已留痕');
     ignoreModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    ignoreModal.saving = false;
   }
 }
 
@@ -204,8 +223,16 @@ const columns = [
     render: (r: Alert) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => openDispose(r) }, () => '处置'),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openIgnore(r) }, () => '忽略')
+        h(
+          NButton,
+          { text: true, type: 'info', size: 'tiny', disabled: !canHandle(r), onClick: () => openDispose(r) },
+          () => '处置'
+        ),
+        h(
+          NButton,
+          { text: true, type: 'warning', size: 'tiny', disabled: !canHandle(r), onClick: () => openIgnore(r) },
+          () => '忽略'
+        )
       ])
   }
 ];
@@ -293,7 +320,9 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="disposeModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitDispose">确认处置</NButton>
+            <NButton size="small" type="primary" :loading="disposeModal.saving" @click="submitDispose">
+              确认处置
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -312,7 +341,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="ignoreModal.show = false">取消</NButton>
-            <NButton size="small" type="warning" @click="submitIgnore">确认忽略</NButton>
+            <NButton size="small" type="warning" :loading="ignoreModal.saving" @click="submitIgnore">确认忽略</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -352,11 +381,11 @@ const columns = [
           <p>{{ detail.item.content }}</p>
         </div>
         <div v-if="detail.item.disposeNote" class="d-block">
-          <label>处置说明</label>
+          <label>处置说明{{ detail.item.disposeAt ? `（${detail.item.disposeAt}）` : '' }}</label>
           <p>{{ detail.item.disposeNote }}</p>
         </div>
         <div v-if="detail.item.ignoreReason" class="d-block">
-          <label>忽略原因</label>
+          <label>忽略原因{{ detail.item.ignoreAt ? `（${detail.item.ignoreAt}）` : '' }}</label>
           <p>{{ detail.item.ignoreReason }}</p>
         </div>
         <div class="link-row">

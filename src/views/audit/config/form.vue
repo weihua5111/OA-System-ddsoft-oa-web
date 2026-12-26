@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// 20261225-chenweihua：W11 表单与自定义字段设计器。左侧字段类型面板，中间画布字段（上移/下移/删除按钮模拟），
+// 20261225-chenweihua：W11 表单与自定义字段设计器。左侧字段类型面板，中间画布字段（上移/下移/删除均走接口持久化），
 // 右侧属性区（标签、必填、校验、宽度）；预览与保存最小表单渲染。
 import { computed, defineOptions, onMounted, ref } from 'vue';
-import { NButton, NCheckbox, NEmpty, NInput, NModal, NSelect, NSpin } from 'naive-ui';
+import { NButton, NCheckbox, NDatePicker, NEmpty, NInput, NModal, NSelect, NSpin, NUpload } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { cfgDesignApi } from '../api/cfg-design-ext-api';
@@ -56,11 +56,15 @@ onMounted(load);
 
 async function selectForm(id: string): Promise<void> {
   currentId.value = id;
-  const detail = await cfgDesignApi.form.detail(id);
-  formName.value = detail.name;
-  formBiz.value = detail.bizObject;
-  draftFields.value = JSON.parse(JSON.stringify(detail.fields)) as DesignerField[];
-  selectedIdx.value = draftFields.value.length ? 0 : -1;
+  try {
+    const detail = await cfgDesignApi.form.detail(id);
+    formName.value = detail.name;
+    formBiz.value = detail.bizObject;
+    draftFields.value = JSON.parse(JSON.stringify(detail.fields)) as DesignerField[];
+    selectedIdx.value = draftFields.value.length ? 0 : -1;
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 function addField(type: FieldType): void {
@@ -114,6 +118,18 @@ function onOptionsInput(v: string): void {
 async function save(): Promise<void> {
   if (!formName.value.trim()) {
     toastError('请填写表单名称');
+    return;
+  }
+  const emptyLabel = draftFields.value.find(f => !f.label.trim());
+  if (emptyLabel) {
+    selectedIdx.value = draftFields.value.indexOf(emptyLabel);
+    toastError('存在未填写标签的字段，请补全后再保存');
+    return;
+  }
+  const badOptions = draftFields.value.find(f => f.type === 'SELECT' && f.options.length === 0);
+  if (badOptions) {
+    selectedIdx.value = draftFields.value.indexOf(badOptions);
+    toastError(`下拉选择字段「${badOptions.label}」至少需要配置一个选项`);
     return;
   }
   try {
@@ -256,7 +272,16 @@ async function save(): Promise<void> {
             :placeholder="f.placeholder"
           />
           <NInput v-else-if="f.type === 'NUMBER'" size="small" placeholder="请输入数字" />
-          <NInput v-else-if="f.type === 'DATE'" size="small" placeholder="选择日期" />
+          <NDatePicker
+            v-else-if="f.type === 'DATE'"
+            size="small"
+            type="date"
+            placeholder="选择日期"
+            style="width: 100%"
+          />
+          <NUpload v-else-if="f.type === 'ATTACH'" size="small" :default-upload="false" multiple>
+            <NButton size="small">选择附件</NButton>
+          </NUpload>
           <NInput v-else size="small" :placeholder="f.placeholder" />
         </div>
         <div v-if="!draftFields.length"><NEmpty description="暂无字段可预览" size="small" /></div>

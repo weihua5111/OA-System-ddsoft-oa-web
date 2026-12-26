@@ -42,6 +42,14 @@ interface ComponentConfig {
   style?: Record<string, string>;
 }
 
+/** 组件拖拽面板抛出/接收的组件项（与 ComponentDrag.vue 本地契约对齐） */
+interface ComponentItem {
+  id: string;
+  name: string;
+  icon: string;
+  type: string;
+}
+
 /** 配置数据 */
 interface ConfigData {
   name: string;
@@ -170,7 +178,10 @@ const styleConfig = ref({
 onMounted(() => {
   if (props.data) {
     configData.value = {
-      ...props.data,
+      name: props.data.name,
+      code: props.data.code,
+      description: props.data.description ?? '',
+      type: props.data.type,
       config: props.data.config || {
         layout: 'single',
         components: [],
@@ -187,7 +198,10 @@ watch(
   newVal => {
     if (newVal) {
       configData.value = {
-        ...newVal,
+        name: newVal.name,
+        code: newVal.code,
+        description: newVal.description ?? '',
+        type: newVal.type,
         config: newVal.config || {
           layout: 'single',
           components: [],
@@ -229,7 +243,7 @@ function moveComponent(index: number, direction: 'up' | 'down') {
 
 // 更新样式
 function updateStyle(key: string, value: string) {
-  styleConfig.value[key] = value;
+  (styleConfig.value as Record<string, string>)[key] = value;
   configData.value.config.styles = { ...styleConfig.value };
 }
 
@@ -282,7 +296,7 @@ function resetConfig() {
         <NTabPane name="componentDrag" tab="组件拖拽">
           <ComponentDrag
             :component-list="componentList"
-            :selected-components="configData.config.components"
+            :selected-components="configData.config.components as unknown as ComponentItem[]"
             @add="addComponent"
             @remove="removeComponent"
             @move="moveComponent"

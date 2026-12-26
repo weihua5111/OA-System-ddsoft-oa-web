@@ -190,7 +190,7 @@ export function fetchUserTypeOptions() {
  * 前端后端 /personnel/archive/{userId}/qrcode
  */
 export function fetchUserQrCode(userId: string | number) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: `/personnel/archive/${userId}/qrcode`,
     method: 'get',
     responseType: 'blob'

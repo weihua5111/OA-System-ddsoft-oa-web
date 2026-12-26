@@ -60,7 +60,28 @@ describe('WEB-AI-01-01 UI Schema 白名单契约', () => {
       'task.query',
       'none'
     ]);
-    expect(ACTION_WHITELIST).toHaveLength(59);
+    // 20261226-chenweihua：59 条既有动作 + 六业务模块新增 18 条已注册 Action
+    expect(ACTION_WHITELIST).toHaveLength(77);
+    expect(ACTION_WHITELIST.slice(59)).toEqual([
+      'file.list',
+      'file.detail',
+      'file.folder.create',
+      'file.rename',
+      'file.move',
+      'file.delete',
+      'calendar.event.list',
+      'calendar.event.create',
+      'helpdocs.config.get',
+      'helpdocs.doc.list',
+      'helpdocs.config.save',
+      'infoportal.article.list',
+      'infoportal.article.detail',
+      'infoportal.article.publish',
+      'dataquery.config.list',
+      'dataquery.config.detail',
+      'dataquery.query.run',
+      'dataquery.config.status'
+    ]);
     expect(new Set(ACTION_WHITELIST).size).toBe(ACTION_WHITELIST.length);
   });
 

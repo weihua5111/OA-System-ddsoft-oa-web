@@ -337,7 +337,8 @@ function handleAppCategoryChange(value: number | null, option: TreeSelectOption 
 
 // 信息栏目多选
 const informationCategoryValue = computed({
-  get: () => editingItem.informationCategories.map(c => c.id),
+  // 编辑态分类 id 可能为可选字段，多选组件值仅接受 string|number，这里按既有数据形状精确断言
+  get: () => editingItem.informationCategories.map(c => c.id) as (string | number)[],
   set: val => {
     editingItem.informationCategories = (val as number[]).map(id => ({
       id,

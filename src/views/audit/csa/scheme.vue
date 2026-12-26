@@ -170,6 +170,15 @@ function openEdit(s: CsaScheme): void {
   editModal.show = true;
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDateText(v: string): boolean {
+  if (!v) return true;
+  if (!DATE_RE.test(v)) return false;
+  const d = new Date(`${v}T00:00:00`);
+  return !Number.isNaN(d.getTime());
+}
+
 async function submitEdit(): Promise<void> {
   const f = editModal.form;
   if (!f.name.trim()) {
@@ -178,6 +187,30 @@ async function submitEdit(): Promise<void> {
   }
   if (!(f.assessYear >= 2000 && f.assessYear <= 2100)) {
     toastError('评价年度须在 2000~2100');
+    return;
+  }
+  if (!f.ownerName.trim()) {
+    toastError('请填写方案负责人');
+    return;
+  }
+  if (!f.periodStart || !f.periodEnd) {
+    toastError('请完整填写评价期间起止日期');
+    return;
+  }
+  if (!isValidDateText(f.periodStart) || !isValidDateText(f.periodEnd)) {
+    toastError('评价期间日期格式应为 YYYY-MM-DD');
+    return;
+  }
+  if (f.periodEnd < f.periodStart) {
+    toastError('评价期间结束日期不能早于开始日期');
+    return;
+  }
+  if (!isValidDateText(f.plannedStart) || !isValidDateText(f.plannedEnd)) {
+    toastError('计划日期格式应为 YYYY-MM-DD');
+    return;
+  }
+  if (f.plannedStart && f.plannedEnd && f.plannedEnd < f.plannedStart) {
+    toastError('计划结束日期不能早于计划开始日期');
     return;
   }
   const cmd: CsaSchemeCmd = {
@@ -292,6 +325,10 @@ function openQuestionEdit(q: CsaQuestion): void {
 
 async function submitQuestion(): Promise<void> {
   const f = qModal.form;
+  if (!f.code.trim()) {
+    toastError('请填写题目编号');
+    return;
+  }
   if (!f.title.trim()) {
     toastError('请填写题面');
     return;
@@ -394,14 +431,28 @@ async function confirmLaunch(): Promise<void> {
 
 // ---------------- 状态流转 ----------------
 
+const statusBusy = ref<Set<string>>(new Set());
+
 async function changeStatus(s: CsaScheme, status: string): Promise<void> {
+  const key = `${s.id}-${status}`;
+  if (statusBusy.value.has(key)) return;
+  statusBusy.value.add(key);
   try {
     await csaTestApi.csa.schemeStatus(s.id, status);
-    toastOk(`方案状态已调整为「${CSA_SCHEME_STATUS_MAP[status] || status}」`);
+    toastOk(`方案状态已调整为「${CSA_SCHEME_STATUS_MAP[status] || status}」，流转记录已留痕`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    statusBusy.value.delete(key);
   }
+}
+
+function statusConfirmText(status: string): string {
+  if (status === 'IN_PROGRESS') return '确认启动该方案？启动后可进行批量派单与问卷填报。';
+  if (status === 'COMPLETED') return '确认将方案标记为完成？完成后将停止新增派单。';
+  if (status === 'CLOSED') return '确认关闭该方案？关闭后仅可查看，不可再编辑或派单。';
+  return '确认调整方案状态？';
 }
 
 const columns = [
@@ -482,23 +533,62 @@ const columns = [
       if (s.status === 'DRAFT') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(s, 'IN_PROGRESS') },
-            () => '启动'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(s, 'IN_PROGRESS') },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    text: true,
+                    type: 'success',
+                    size: 'tiny',
+                    loading: statusBusy.value.has(`${s.id}-IN_PROGRESS`)
+                  },
+                  () => '启动'
+                ),
+              default: () => statusConfirmText('IN_PROGRESS')
+            }
           )
         );
       }
       if (s.status === 'IN_PROGRESS') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(s, 'COMPLETED') },
-            () => '完成'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(s, 'COMPLETED') },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    text: true,
+                    type: 'success',
+                    size: 'tiny',
+                    loading: statusBusy.value.has(`${s.id}-COMPLETED`)
+                  },
+                  () => '完成'
+                ),
+              default: () => statusConfirmText('COMPLETED')
+            }
           ),
           h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => changeStatus(s, 'CLOSED') },
-            () => '关闭'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(s, 'CLOSED') },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  {
+                    text: true,
+                    type: 'warning',
+                    size: 'tiny',
+                    loading: statusBusy.value.has(`${s.id}-CLOSED`)
+                  },
+                  () => '关闭'
+                ),
+              default: () => statusConfirmText('CLOSED')
+            }
           )
         );
       }
@@ -582,7 +672,7 @@ const questionColumns = [
           size="small"
           placeholder="方案状态"
           clearable
-          :options="CSA_SCHEME_STATUS_OPTIONS"
+          :options="CSA_SCHEME_STATUS_OPTIONS as { label: string; value: string }[]"
           style="width: 130px"
         />
         <NInputNumber
@@ -601,7 +691,10 @@ const questionColumns = [
       <NButton size="small" type="primary" @click="openCreate">新建方案</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -665,23 +758,31 @@ const questionColumns = [
         </div>
         <div class="f-row">
           <label>自评方法</label>
-          <NSelect v-model:value="editModal.form.method" size="small" :options="CSA_METHOD_OPTIONS" />
+          <NSelect
+            v-model:value="editModal.form.method"
+            size="small"
+            :options="CSA_METHOD_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row">
-          <label>评价期间起</label>
-          <NInput v-model:value="editModal.form.periodStart" size="small" placeholder="YYYY-MM-DD" maxlength="10" />
+          <label>
+            评价期间起<i>*</i>
+          </label>
+          <input v-model="editModal.form.periodStart" type="date" class="date-native" />
         </div>
         <div class="f-row">
-          <label>评价期间止</label>
-          <NInput v-model:value="editModal.form.periodEnd" size="small" placeholder="YYYY-MM-DD" maxlength="10" />
+          <label>
+            评价期间止<i>*</i>
+          </label>
+          <input v-model="editModal.form.periodEnd" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>计划开始</label>
-          <NInput v-model:value="editModal.form.plannedStart" size="small" placeholder="YYYY-MM-DD" maxlength="10" />
+          <input v-model="editModal.form.plannedStart" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>计划结束</label>
-          <NInput v-model:value="editModal.form.plannedEnd" size="small" placeholder="YYYY-MM-DD" maxlength="10" />
+          <input v-model="editModal.form.plannedEnd" type="date" class="date-native" />
         </div>
         <div class="f-row span2">
           <label>覆盖单位</label>
@@ -704,7 +805,9 @@ const questionColumns = [
           <NInput v-model:value="editModal.form.workGroup" size="small" placeholder="如：内控自评工作组" />
         </div>
         <div class="f-row">
-          <label>负责人</label>
+          <label>
+            负责人<i>*</i>
+          </label>
           <NInput v-model:value="editModal.form.ownerName" size="small" placeholder="部门-姓名" />
         </div>
         <div class="f-row span2">
@@ -786,7 +889,11 @@ const questionColumns = [
         </div>
         <div class="f-row">
           <label>维度</label>
-          <NSelect v-model:value="qModal.form.dimension" size="small" :options="CSA_DIMENSION_OPTIONS" />
+          <NSelect
+            v-model:value="qModal.form.dimension"
+            size="small"
+            :options="CSA_DIMENSION_OPTIONS as { label: string; value: string }[]"
+          />
         </div>
         <div class="f-row span2">
           <label>
@@ -1007,11 +1114,30 @@ const questionColumns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .form-grid {
   display: grid;

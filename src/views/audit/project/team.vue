@@ -1,9 +1,10 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-G1-03 项目团队。
 // 成员角色 / 分工板块 / 投入工时 / 状态筛选；添加成员、编辑角色、移出成员；人员与工时统计。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -97,14 +98,33 @@ async function submit(): Promise<void> {
     toastError('请填写成员姓名');
     return;
   }
+  if (modal.mode === 'create') {
+    if (!modal.form.empNo.trim()) {
+      toastError('请填写工号');
+      return;
+    }
+    if (!modal.form.dept.trim()) {
+      toastError('请填写所属部门');
+      return;
+    }
+  }
+  if (!Number.isFinite(Number(modal.form.hours)) || Number(modal.form.hours) < 0) {
+    toastError('投入工时须为不小于 0 的数字');
+    return;
+  }
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
       await projectApi.member.add(pid, modal.form);
       toastOk('成员已加入项目组');
     } else {
-      await projectApi.member.update(modal.id, modal.form);
-      toastOk('成员信息已更新');
+      // 契约仅允许更新角色 / 分工 / 工时，身份字段（姓名 / 工号 / 部门）在编辑态只读
+      await projectApi.member.update(modal.id, {
+        role: modal.form.role,
+        section: modal.form.section,
+        hours: Number(modal.form.hours)
+      });
+      toastOk('成员分工与工时已更新并留痕');
     }
     modal.show = false;
     await load();
@@ -224,7 +244,11 @@ const memberColumns = [
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目" size="small">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目" size="small">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -275,15 +299,21 @@ const memberColumns = [
             姓名
             <i>*</i>
           </label>
-          <NInput v-model:value="modal.form.name" size="small" />
+          <NInput v-model:value="modal.form.name" size="small" :disabled="modal.mode === 'edit'" />
         </div>
         <div class="f-row">
-          <label>工号</label>
-          <NInput v-model:value="modal.form.empNo" size="small" />
+          <label>
+            工号
+            <i v-if="modal.mode === 'create'">*</i>
+          </label>
+          <NInput v-model:value="modal.form.empNo" size="small" :disabled="modal.mode === 'edit'" />
         </div>
         <div class="f-row">
-          <label>部门</label>
-          <NInput v-model:value="modal.form.dept" size="small" />
+          <label>
+            部门
+            <i v-if="modal.mode === 'create'">*</i>
+          </label>
+          <NInput v-model:value="modal.form.dept" size="small" :disabled="modal.mode === 'edit'" />
         </div>
         <div class="f-row">
           <label>项目角色</label>
@@ -295,7 +325,13 @@ const memberColumns = [
         </div>
         <div class="f-row">
           <label>投入工时</label>
-          <NInput v-model:value="modal.form.hours" size="small" placeholder="小时" />
+          <NInputNumber
+            v-model:value="modal.form.hours"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 180px"
+          />
         </div>
       </div>
       <template #footer>
@@ -309,6 +345,18 @@ const memberColumns = [
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

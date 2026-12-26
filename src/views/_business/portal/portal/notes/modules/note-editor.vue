@@ -14,7 +14,9 @@ const emit = defineEmits<{
 
 const title = ref(props.note?.noteTitle || '');
 const content = ref(props.note?.noteContent || '');
-const labels = ref<string[]>(props.note?.noteLabelList?.map(l => l.labelName) || []);
+const labels = ref<string[]>(
+  props.note?.noteLabelList?.map(l => (l as typeof l & { labelName?: string }).labelName || l.name) || []
+);
 const newLabel = ref('');
 
 function addLabel() {

@@ -61,9 +61,8 @@ export interface ImMessage {
   replyContent: string;
   replyInfo: any;
   isWithdrawn: string;
-  /** 兼容字段 */
+  /** 兼容字段（content 已在上方声明为必填 string，不再重复声明） */
   fromid?: string;
-  content?: string;
   id?: string;
 }
 

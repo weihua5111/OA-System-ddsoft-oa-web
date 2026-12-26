@@ -34,7 +34,7 @@ const rows = ref<ComplianceRiskPoint[]>([]);
 const total = ref(0);
 const top = ref<ComplianceRiskPoint[]>([]);
 
-const query = reactive<RiskPointQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<RiskPointQuery & { keyword: string; pageNum: number; pageSize: number }>({
   category: undefined,
   level: undefined,
   keyword: '',
@@ -299,6 +299,7 @@ onMounted(load);
       <NButton size="small" type="primary" @click="openCreate">新增风险点</NButton>
     </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div class="layout">
         <PanelCard title="风险点清单">
@@ -467,6 +468,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

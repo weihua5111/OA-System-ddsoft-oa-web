@@ -206,23 +206,22 @@ const menuOptions = computed<MenuOption[]>(() => [
   }
 ]);
 
-// 图标渲染函数
+// 图标渲染函数（直接返回 VNode，供菜单项 icon  getter 调用）
 function renderIcon(path: string) {
-  return () =>
-    h(NIcon, null, {
-      default: () =>
-        h(
-          'svg',
-          {
-            viewBox: '0 0 24 24',
-            fill: 'currentColor',
-            style: { width: '18px', height: '18px' }
-          },
-          {
-            default: () => h('path', { d: path })
-          }
-        )
-    });
+  return h(NIcon, null, {
+    default: () =>
+      h(
+        'svg',
+        {
+          viewBox: '0 0 24 24',
+          fill: 'currentColor',
+          style: { width: '18px', height: '18px' }
+        },
+        {
+          default: () => h('path', { d: path })
+        }
+      )
+  });
 }
 
 // 监听路由变化，更新激活的菜单

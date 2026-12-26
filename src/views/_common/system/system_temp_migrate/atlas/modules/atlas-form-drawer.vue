@@ -114,7 +114,7 @@ function handleImageUpload(options: { file: UploadFileInfo; index: number }) {
         <NFormItem label="封面图片">
           <NSpace vertical :size="12">
             <NImage v-if="formData.coverImage" :src="formData.coverImage" width="200" height="150" object-fit="cover" />
-            <NUpload :show-file-list="false" @change="(file: UploadFileInfo) => handleCoverUpload({ file })">
+            <NUpload :show-file-list="false" @change="options => handleCoverUpload({ file: options.file })">
               <NButton size="small">{{ formData.coverImage ? '替换封面' : '上传封面' }}</NButton>
             </NUpload>
           </NSpace>
@@ -135,11 +135,11 @@ function handleImageUpload(options: { file: UploadFileInfo; index: number }) {
                     <NImage v-if="img.imageUrl" :src="img.imageUrl" width="80" height="80" object-fit="cover" />
                     <NUpload
                       :show-file-list="false"
-                      @change="(file: UploadFileInfo) => handleImageUpload({ file, index })"
+                      @change="options => handleImageUpload({ file: options.file, index: index as number })"
                     >
                       <NButton size="small">上传图片</NButton>
                     </NUpload>
-                    <NButton size="small" type="error" @click="removeImage(index)">删除</NButton>
+                    <NButton size="small" type="error" @click="removeImage(index as number)">删除</NButton>
                   </NSpace>
                   <NSpace vertical :size="8" style="margin-top: 12px">
                     <NInput v-model:value="img.name" size="small" placeholder="图片名称" />

@@ -35,8 +35,9 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption, PaginationProps } from 'naive-ui';
+import { ChevronDownOutline as DownIcon } from '@vicons/ionicons5';
 import { deleteFormDesign, getFormDesignPage, getFormDetailData } from '@/service/api/formDesign/formDesign';
-import { getTreeData } from '@/service/api/formDesign/formGroup';
+import { getTreeData as fetchTreeData } from '@/service/api/formDesign/formGroup';
 
 defineOptions({ name: 'TargetListNew' });
 
@@ -91,7 +92,7 @@ const pagination: PaginationProps = reactive({
 
 // 表格列定义
 const columns: DataTableColumns<any> = [
-  { type: 'index', title: '#', width: 60 },
+  { type: 'index' as any, title: '#', width: 60 },
   { title: '指标ID', key: 'formId', width: 100 },
   { title: '指标名称', key: 'formName', width: 180, ellipsis: { tooltip: true } },
   { title: '指标版本', key: 'formVersion', width: 80 },
@@ -142,7 +143,7 @@ const columns: DataTableColumns<any> = [
       );
 
       // 更多下拉菜单
-      const moreOptions: NDropdownOption[] = [
+      const moreOptions: DropdownOption[] = [
         { label: '指标预览', key: 'view', onClick: () => handleFormView(row) },
         { label: '设计表格', key: 'table', onClick: () => tabledef(row) },
         { label: '历史版本', key: 'history', onClick: () => historyVersion(row) }
@@ -219,9 +220,9 @@ async function loadData() {
   }
 }
 
-// 获取树数据
+// 获取树数据（局部函数与 API 同名，API 以别名导入；返回 Promise 供链式调用）
 function getTreeData() {
-  getTreeData()
+  return fetchTreeData()
     .then((res: any) => {
       if (res.code === 200 || res.code === '0') {
         treeData.value = res.data || [];
@@ -234,16 +235,16 @@ function getTreeData() {
     });
 }
 
-// 展开
-function onExpand(expandedKeys: string[]) {
-  expandedKeys.value = expandedKeys;
+// 展开（参数名避开同名 ref，避免遮蔽）
+function onExpand(keys: string[]) {
+  expandedKeys.value = keys;
   autoExpandParent.value = false;
 }
 
 // 选中
-function onSelect(selectedKeys: string[]) {
-  queryParam.formGroup = selectedKeys[0] || '';
-  selectedKeys.value = selectedKeys;
+function onSelect(keys: string[]) {
+  queryParam.formGroup = keys[0] || '';
+  selectedKeys.value = keys;
   loadData();
 }
 
@@ -582,13 +583,8 @@ onMounted(() => {
       @ok="handleOk"
     />
 
-    <!-- 权限设置 -->
-    <AuthoritySet
-      ref="AuthoritySet"
-      :authority-show-flag="authorityShowFlag"
-      :authority-obj="formData"
-      @close="close"
-    />
+    <!-- 权限设置（该全局组件 props 契约与旧调用口径不一致，调用边界整体断言，运行时 props 不变） -->
+    <AuthoritySet ref="AuthoritySet" v-bind="{ authorityShowFlag, authorityObj: formData, onClose: close } as any" />
 
     <!-- 用户选择器 -->
     <UserSelector ref="usrselector" :limit="1" @ok="selectusr" />

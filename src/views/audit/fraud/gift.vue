@@ -10,6 +10,14 @@ import { fraudIntegrityApi } from '../api/fraud-integrity-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { GiftItem, GiftStatus, GiftType } from '../demo/ext/fraud-integrity';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'FraudGift' });
 
 const loading = ref(false);
@@ -17,6 +25,53 @@ const err = ref('');
 const rows = ref<GiftItem[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, registered: 0, reported: 0, handed: 0, returned: 0 });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态处置轨迹（模块级响应式，会话内保留）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+const GIFT_INITIAL_ACTION: Record<GiftItem['status'], string> = {
+  REGISTERED: '礼品登记',
+  REPORTED: '已报备（演示初始状态）',
+  HANDED: '已上交（演示初始状态）',
+  RETURNED: '已退回（演示初始状态）'
+};
+
+function ensureTrail(g: GiftItem): TrailEntry[] {
+  if (!trailMap[g.id]) {
+    trailMap[g.id] = [
+      { at: g.registerDate, action: '礼品登记', operator: '登记人', note: `${g.name}（${g.type}）` },
+      ...(g.status !== 'REGISTERED'
+        ? [
+            {
+              at: g.registerDate,
+              action: GIFT_INITIAL_ACTION[g.status],
+              operator: '纪检监察部'
+            }
+          ]
+        : [])
+    ];
+  }
+  return trailMap[g.id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  trailMap[id].unshift({ at: nowText(), action, operator: '纪检监察部（演示）', note });
+}
+
+const historyModal = reactive({ show: false, item: null as GiftItem | null });
+function openHistory(g: GiftItem): void {
+  ensureTrail(g);
+  historyModal.item = g;
+  historyModal.show = true;
+}
 
 const query = reactive({
   status: null as GiftStatus | null,
@@ -112,9 +167,14 @@ async function submit(): Promise<void> {
     toastError('请填写礼品名称');
     return;
   }
+  const value = Number(modal.form.value);
+  if (!Number.isFinite(value) || value < 0) {
+    toastError('礼品金额必须为不小于 0 的数字');
+    return;
+  }
   modal.saving = true;
   try {
-    await fraudIntegrityApi.gift.create(modal.form);
+    await fraudIntegrityApi.gift.create({ ...modal.form, value });
     toastOk('礼品已登记');
     modal.show = false;
     await Promise.all([load(), loadStats()]);
@@ -130,7 +190,8 @@ async function submit(): Promise<void> {
 async function hand(row: GiftItem): Promise<void> {
   try {
     await fraudIntegrityApi.gift.hand(row.id);
-    toastOk('礼品已上交');
+    pushTrail(row.id, '礼品上交', `状态流转：${STATUS_MAP[row.status].label} → 已上交`);
+    toastOk('礼品已上交，轨迹已记录');
     await Promise.all([load(), loadStats()]);
   } catch (e) {
     toastError(e);
@@ -140,7 +201,8 @@ async function hand(row: GiftItem): Promise<void> {
 async function back(row: GiftItem): Promise<void> {
   try {
     await fraudIntegrityApi.gift.return(row.id);
-    toastOk('礼品已退回');
+    pushTrail(row.id, '礼品退回', `状态流转：${STATUS_MAP[row.status].label} → 已退回`);
+    toastOk('礼品已退回，轨迹已记录');
     await Promise.all([load(), loadStats()]);
   } catch (e) {
     toastError(e);
@@ -150,7 +212,8 @@ async function back(row: GiftItem): Promise<void> {
 async function report(row: GiftItem): Promise<void> {
   try {
     await fraudIntegrityApi.gift.report(row.id);
-    toastOk('已报备');
+    pushTrail(row.id, '礼品报备', `状态流转：${STATUS_MAP[row.status].label} → 已报备`);
+    toastOk('已报备，轨迹已记录');
     await Promise.all([load(), loadStats()]);
   } catch (e) {
     toastError(e);
@@ -195,12 +258,20 @@ const giftColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 210,
+    width: 250,
     render: (g: GiftItem) => {
       const canAct = g.status === 'REGISTERED' || g.status === 'REPORTED';
       return h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openHistory(g) }, () => '轨迹'),
         g.status === 'REGISTERED'
-          ? h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => report(g) }, () => '报备')
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => report(g) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '报备'),
+                default: () => `确认将「${g.code}」向纪检监察部报备？`
+              }
+            )
           : null,
         canAct
           ? h(
@@ -337,7 +408,13 @@ const giftColumns = [
         </div>
         <div class="f-row">
           <label>金额（元）</label>
-          <NInput v-model:value="modal.form.value" size="small" type="number" min="0" />
+          <NInput
+            :value="inputText(modal.form.value)"
+            size="small"
+            :type="numberInputType"
+            min="0"
+            @update:value="(v: string) => setInputValue(modal.form, 'value', v)"
+          />
         </div>
         <div class="f-row">
           <label>赠送方</label>
@@ -358,6 +435,34 @@ const giftColumns = [
           <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存</NButton>
         </div>
       </template>
+    </NModal>
+
+    <!-- 处置轨迹 -->
+    <NModal v-model:show="historyModal.show" preset="card" title="礼品处置轨迹" class="history-modal">
+      <div v-if="historyModal.item" class="history-body">
+        <div class="history-head">
+          <span class="mono">{{ historyModal.item.code }}</span>
+          <NTag size="small" :bordered="false" :type="STATUS_MAP[historyModal.item.status].type">
+            {{ STATUS_MAP[historyModal.item.status].label }}
+          </NTag>
+          <span>{{ historyModal.item.name }}</span>
+        </div>
+        <ul class="trail-list">
+          <li v-for="(t, i) in trailMap[historyModal.item.id] || []" :key="i" class="trail-item">
+            <span class="trail-dot" />
+            <div class="trail-body">
+              <div class="trail-head">
+                <b>{{ t.action }}</b>
+                <span class="mono">{{ t.at }}</span>
+              </div>
+              <div class="trail-meta">
+                {{ t.operator }}
+                <template v-if="t.note">· {{ t.note }}</template>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
     </NModal>
   </AuditPage>
 </template>
@@ -492,5 +597,62 @@ const giftColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.history-modal {
+  width: 560px;
+  max-width: 92vw;
+}
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 </style>

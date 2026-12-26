@@ -4,27 +4,11 @@
  * 通讯录用户表格展示组件
  * @author chenweihua
  */
-import { computed } from 'vue';
+import { h } from 'vue';
 import { NAvatar, NButton, NDataTable, NDropdown, NIcon, NImage, NPagination, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
 import { resolveImStaticUrl } from '../../utils/media-url';
-
-interface AddressUser {
-  id: string;
-  name: string;
-  photo?: string;
-  mobile?: string;
-  phone?: string;
-  email?: string;
-  wechatId?: string;
-  officeName?: string;
-  viceOfficeName?: string;
-  companyName?: string;
-  roleName?: string;
-  position?: { name?: string };
-  address?: string;
-  post?: { name?: string };
-}
+import type { UserInfo as AddressUser } from '../types';
 
 interface Props {
   users: AddressUser[];
@@ -63,32 +47,23 @@ const columns: DataTableColumns<AddressUser> = [
     key: 'name',
     width: 200,
     render(row) {
-      return {
-        type: 'component',
-        component: {
-          type: 'div',
-          props: { style: 'display: flex; align-items: center; gap: 12px; cursor: pointer;' },
-          onClick: () => emit('view', row),
-          children: [
-            {
-              type: 'component',
-              component: NImage,
-              props: {
-                src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
-                width: 36,
-                height: 36,
-                round: true,
-                'img-props': { onerror: handleAvatarError }
-              }
-            },
-            {
-              type: 'text',
-              text: row.name,
-              props: { style: 'font-weight: 600; color: var(--text-1);' }
-            }
-          ]
-        }
-      };
+      return h(
+        'div',
+        {
+          style: 'display: flex; align-items: center; gap: 12px; cursor: pointer;',
+          onClick: () => emit('view', row)
+        },
+        [
+          h(NImage, {
+            src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
+            width: 36,
+            height: 36,
+            round: true,
+            imgProps: { onError: handleAvatarError }
+          }),
+          h('span', { style: 'font-weight: 600; color: var(--text-1);' }, row.name)
+        ]
+      );
     }
   },
   {
@@ -139,15 +114,11 @@ const columns: DataTableColumns<AddressUser> = [
     width: 150,
     fixed: 'right',
     render(row) {
-      return {
-        type: 'component',
-        component: NSpace,
-        props: { size: 'small' },
-        children: [
-          {
-            type: 'component',
-            component: NButton,
-            props: {
+      return h(NSpace, { size: 'small' }, {
+        default: () => [
+          h(
+            NButton,
+            {
               size: 'small',
               type: 'primary',
               onClick: (e: Event) => {
@@ -155,24 +126,22 @@ const columns: DataTableColumns<AddressUser> = [
                 emit('chat', row);
               }
             },
-            children: [{ type: 'text', text: '发起聊天' }]
-          },
-          {
-            type: 'component',
-            component: NButton,
-            props: {
+            { default: () => '发起聊天' }
+          ),
+          h(
+            NButton,
+            {
               size: 'small',
               onClick: (e: Event) => {
                 e.stopPropagation();
                 emit('edit', row);
               }
             },
-            children: [{ type: 'text', text: '编辑' }]
-          },
-          {
-            type: 'component',
-            component: NButton,
-            props: {
+            { default: () => '编辑' }
+          ),
+          h(
+            NButton,
+            {
               size: 'small',
               type: 'error',
               onClick: (e: Event) => {
@@ -180,10 +149,10 @@ const columns: DataTableColumns<AddressUser> = [
                 emit('delete', row);
               }
             },
-            children: [{ type: 'text', text: '删除' }]
-          }
+            { default: () => '删除' }
+          )
         ]
-      };
+      });
     }
   }
 ];

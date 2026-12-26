@@ -28,7 +28,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { ProjectType } from '@/service/api/monitor';
-import type { MemoryDetail } from '@/service/api/monitor/alert';
+import type { AlertProjectKey, MemoryDetail } from '@/service/api/monitor/alert';
 import { fetchMemoryDetails } from '@/service/api/monitor/alert';
 import * as echarts from '@/utils/echarts';
 
@@ -56,6 +56,10 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'MemoryDetailModal' });
+
+/** alert.ts 仅支持 srjeeping/flowsvc；父级可能传入 monitor 项目键，未知值按 service 默认 srjeeping 归一 */
+const asMonitorProject = (project: string | undefined): AlertProjectKey =>
+  project === 'flowsvc' ? 'flowsvc' : 'srjeeping';
 
 const message = useMessage();
 
@@ -141,7 +145,7 @@ async function loadMemoryDetails() {
 
   loading.value = true;
   try {
-    const res = await fetchMemoryDetails(props.currentProject || 'srjeeping');
+    const res = await fetchMemoryDetails(asMonitorProject(props.currentProject));
     if (res) {
       const data = res as any;
       if (data.details) {

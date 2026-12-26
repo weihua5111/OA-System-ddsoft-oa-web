@@ -40,6 +40,10 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
+// 模板静态属性里直接写含 “//” 的 URL 会触发当前 Volar 虚拟代码生成缺陷，
+// 导致同一 v-for 内后续节点丢失作用域（TS2304）；改为脚本常量绑定，渲染值不变。
+const DEFAULT_AVATAR_FALLBACK = 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg';
+
 // 状态
 const loading = ref(false);
 const submitting = ref(false);
@@ -57,8 +61,10 @@ const commentForm = reactive({
 async function loadComments() {
   loading.value = true;
   try {
-    const res = await fetchTaskCommentList({ orderId: props.taskId, pageSize: 100 });
-    commentList.value = res;
+    const { data, error } = await fetchTaskCommentList({ orderId: props.taskId, pageSize: 100 });
+    if (!error && data) {
+      commentList.value = data;
+    }
   } catch (error) {
     message.error('加载评论失败');
   } finally {
@@ -182,7 +188,7 @@ onMounted(() => {
               :src="comment.user?.photo"
               :size="36"
               round
-              fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+              :fallback-src="DEFAULT_AVATAR_FALLBACK"
             />
 
             <div class="comment-content">
@@ -235,7 +241,7 @@ onMounted(() => {
                     :src="child.user?.photo"
                     :size="28"
                     round
-                    fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                    :fallback-src="DEFAULT_AVATAR_FALLBACK"
                   />
                   <div class="child-content">
                     <div class="child-header">

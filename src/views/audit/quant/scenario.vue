@@ -12,6 +12,14 @@ import { quantCoreApi } from '../api/quant-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { RiskScenario, ScenarioResultRow, ScenarioType } from '../demo/ext/quant-core';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'QuantScenario' });
 
 const loading = ref(false);
@@ -144,6 +152,40 @@ async function submitCreate(): Promise<void> {
   }
 }
 
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出压力测试结果 CSV */
+function exportResult(): void {
+  if (!result.value.length) {
+    toastError('请先运行压力测试');
+    return;
+  }
+  const lines = [
+    ['情景', active.value?.name || ''].map(csvCell).join(','),
+    ['类型', active.value ? TYPE_MAP[active.value.type].text : ''].map(csvCell).join(','),
+    [],
+    ['冲击因子', '影响指标', '冲击幅度(%)', '基准值', '压力值', 'P50', 'P90'].map(csvCell).join(','),
+    ...result.value.map(r =>
+      [r.factorName, r.indicator, r.shockPct, r.baselineValue, r.stressedValue, r.p50, r.p90].map(csvCell).join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `压力测试结果-${active.value?.name || 'scenario'}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${result.value.length} 个因子的压力测试结果`);
+}
+
 // ---------------- 对比图 ----------------
 
 const chart = computed(() => {
@@ -180,12 +222,21 @@ const factorColumns = [
     title: '冲击幅度',
     key: 'shockPct',
     width: 120,
-    render: (f: ScenarioFactor) =>
-      h('span', { class: ['num', f.shockPct < 0 ? 'neg' : 'pos'] }, `${f.shockPct}%`)
+    render: (f: ScenarioFactor) => h('span', { class: ['num', f.shockPct < 0 ? 'neg' : 'pos'] }, `${f.shockPct}%`)
   },
   { title: '影响指标', key: 'impactIndicator', width: 140 },
-  { title: '基准值', key: 'baselineValue', width: 120, render: (f: ScenarioFactor) => h('span', { class: 'num' }, String(f.baselineValue)) },
-  { title: '说明', key: 'description', minWidth: 160, render: (f: ScenarioFactor) => h('div', { class: 'ellipsis' }, f.description) }
+  {
+    title: '基准值',
+    key: 'baselineValue',
+    width: 120,
+    render: (f: ScenarioFactor) => h('span', { class: 'num' }, String(f.baselineValue))
+  },
+  {
+    title: '说明',
+    key: 'description',
+    minWidth: 160,
+    render: (f: ScenarioFactor) => h('div', { class: 'ellipsis' }, f.description)
+  }
 ];
 
 const resultColumns = [
@@ -195,13 +246,32 @@ const resultColumns = [
     title: '冲击幅度',
     key: 'shockPct',
     width: 110,
-    render: (r: ScenarioResultRow) =>
-      h('span', { class: ['num', r.shockPct < 0 ? 'neg' : 'pos'] }, `${r.shockPct}%`)
+    render: (r: ScenarioResultRow) => h('span', { class: ['num', r.shockPct < 0 ? 'neg' : 'pos'] }, `${r.shockPct}%`)
   },
-  { title: '基准值', key: 'baselineValue', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.baselineValue.toFixed(2)) },
-  { title: '压力值', key: 'stressedValue', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.stressedValue.toFixed(2)) },
-  { title: 'P50', key: 'p50', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.p50.toFixed(2)) },
-  { title: 'P90', key: 'p90', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.p90.toFixed(2)) }
+  {
+    title: '基准值',
+    key: 'baselineValue',
+    width: 110,
+    render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.baselineValue.toFixed(2))
+  },
+  {
+    title: '压力值',
+    key: 'stressedValue',
+    width: 110,
+    render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.stressedValue.toFixed(2))
+  },
+  {
+    title: 'P50',
+    key: 'p50',
+    width: 110,
+    render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.p50.toFixed(2))
+  },
+  {
+    title: 'P90',
+    key: 'p90',
+    width: 110,
+    render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.p90.toFixed(2))
+  }
 ];
 </script>
 
@@ -266,6 +336,9 @@ const resultColumns = [
           <NButton size="small" type="primary" :disabled="!active" :loading="running" @click="runStress">
             运行压力测试
           </NButton>
+          <NButton size="small" ghost type="primary" :disabled="!result.length" @click="exportResult">
+            导出结果 CSV
+          </NButton>
           <span v-if="active" class="run-hint">当前情景：{{ active.name }}（{{ TYPE_MAP[active.type].text }}）</span>
         </div>
 
@@ -301,7 +374,7 @@ const resultColumns = [
     </NSpin>
 
     <!-- 新增情景弹窗 -->
-    <NModal v-model:show="createModal.show" preset="card" :style="{ width: '640px' }" title="新增压力测试情景">
+    <NModal v-model:show="createModal.show" preset="card" class="scn-modal" title="新增压力测试情景">
       <div class="form-grid">
         <div class="f-row">
           <label>情景名称</label>
@@ -313,7 +386,12 @@ const resultColumns = [
         </div>
         <div class="f-row">
           <label>概率（%）</label>
-          <NInput v-model:value="createModal.form.probability" size="small" type="number" />
+          <NInput
+            :value="inputText(createModal.form.probability)"
+            size="small"
+            :type="numberInputType"
+            @update:value="(v: string) => setInputValue(createModal.form, 'probability', v)"
+          />
         </div>
         <div class="f-row">
           <label>责任人</label>
@@ -331,9 +409,21 @@ const resultColumns = [
       </div>
       <div v-for="(f, idx) in createModal.form.factors" :key="idx" class="factor-row">
         <NInput v-model:value="f.name" size="small" placeholder="因子名称" />
-        <NInput v-model:value="f.shockPct" size="small" type="number" placeholder="冲击幅度 %" />
+        <NInput
+          :value="inputText(f.shockPct)"
+          size="small"
+          :type="numberInputType"
+          placeholder="冲击幅度 %"
+          @update:value="(v: string) => setInputValue(f, 'shockPct', v)"
+        />
         <NInput v-model:value="f.impactIndicator" size="small" placeholder="影响指标" />
-        <NInput v-model:value="f.baselineValue" size="small" type="number" placeholder="基准值" />
+        <NInput
+          :value="inputText(f.baselineValue)"
+          size="small"
+          :type="numberInputType"
+          placeholder="基准值"
+          @update:value="(v: string) => setInputValue(f, 'baselineValue', v)"
+        />
         <NInput v-model:value="f.description" size="small" placeholder="说明" />
         <NButton text type="error" size="tiny" @click="removeFactor(idx)">移除</NButton>
       </div>
@@ -353,6 +443,10 @@ const resultColumns = [
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.scn-modal {
+  width: 640px;
+  max-width: calc(100vw - 32px);
 }
 .scn-item {
   display: flex;

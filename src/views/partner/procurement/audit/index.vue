@@ -5,7 +5,7 @@
 // 约束：① 只读审计台账，不在此改写或删除留痕；
 //       ② 结果与阶段一律映射中文，不渲染英文枚举；
 //       ③ IP 与链路号属内部字段，仅对有审计查看权限的身份展示。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { auditResultLabel, lotOf, pdb, projectOf, projectStatusLabel } from '../../demo/procurement';
@@ -178,7 +178,11 @@ const filtered = computed(() =>
   rows.value.filter(row => matchKeyword(row) && matchResult(row) && matchStage(row) && matchTarget(row))
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 15 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 15, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 15, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function onFilter(key: string, value: string | null): void {
   if (key === 'result') resultFilter.value = value;

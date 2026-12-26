@@ -179,7 +179,8 @@ function formatFileSize(bytes?: number): string {
  */
 async function handleUpload(options: UploadCustomRequestOptions) {
   const { file, onProgress, onFinish, onError } = options;
-  const fileInfo = file as File;
+  // naive 的 UploadFileInfo 与原生 File 类型不重叠，运行时该字段即原生 File，边界经 unknown 精确断言
+  const fileInfo = file as unknown as File;
 
   // 检查大小
   const maxBytes = props.maxSize * 1024 * 1024;
@@ -230,7 +231,8 @@ async function handleUpload(options: UploadCustomRequestOptions) {
 
     // 步骤 3：推到本地列表
     const attachment: FlowAttachment = {
-      id: attachmentId,
+      // 落库 id 可能为 number，FlowAttachment 历史声明为 string；运行时原样保留，边界断言
+      id: attachmentId as string,
       instanceId: props.instId,
       stepId: props.stepId,
       fileName: fileInfo.name,
@@ -274,9 +276,11 @@ async function handleUpload(options: UploadCustomRequestOptions) {
 /** 预览 */
 function handlePreview(attachment: FlowAttachment) {
   if (!attachment) return;
+  // 运行时附件对象可能携带旧字段 name/url/fileHref，本地交叉类型补齐读取面
+  const legacy = attachment as FlowAttachment & { name?: string; url?: string; fileHref?: string };
   openFilePreview({
-    fileName: attachment.fileName || attachment.name || '文件',
-    fileHref: attachment.fileUrl || attachment.url || attachment.fileHref || '',
+    fileName: attachment.fileName || legacy.name || '文件',
+    fileHref: attachment.fileUrl || legacy.url || legacy.fileHref || '',
     // 勿把流程附件表主键当 filemanager fileId
     fileId: (attachment as any).fileId ?? (attachment as any).file_id ?? null,
     fileSize: (attachment as any).fileSize ?? (attachment as any).size ?? null
@@ -460,7 +464,7 @@ defineExpose({
             type="line"
             :percentage="item.progress"
             :show-indicator="false"
-            status="primary"
+            :status="'primary' as unknown as 'default'"
             class="upload-progress"
           />
           <NTag v-else-if="item.status === 'success'" type="success" size="small">上传成功</NTag>

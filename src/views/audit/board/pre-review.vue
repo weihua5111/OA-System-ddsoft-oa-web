@@ -4,6 +4,7 @@
 // 预审意见弹窗（通过 / 附条件 / 不通过，附条件须列出具体条件）。数据出口：boardCoreApi.preReview。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +12,71 @@ import { PRE_REVIEW_OPINION_MAP, PRE_REVIEW_STATUS_MAP } from '../demo/ext/board
 import type { PreReviewOpinion, PreReviewStatus, PreReviewTask } from '../demo/ext/board-core';
 
 defineOptions({ name: 'AuditBoardPreReview' });
+
+const query = reactive({
+  status: null as PreReviewStatus | null,
+  opinion: null as PreReviewOpinion | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+/** 导出预审台账 CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await boardCoreApi.preReview.page({
+      status: query.status,
+      opinion: query.opinion,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无预审任务可导出');
+      return;
+    }
+    const header = ['议题', '会议届次', '提交部门', '预审人', '预审意见', '状态', '提交时间', '预审意见正文', '附条件'];
+    const lines = p.rows.map(r =>
+      [
+        r.topic,
+        r.meetingNo,
+        r.dept,
+        r.reviewer,
+        r.opinion ? PRE_REVIEW_OPINION_MAP[r.opinion] : '',
+        PRE_REVIEW_STATUS_MAP[r.status],
+        r.submittedAt,
+        r.comment,
+        r.conditions.join('；')
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `董事会会前预审台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条预审记录`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 const OPINION_OPTIONS = [
   { label: '通过', value: 'PASS' },
@@ -27,14 +93,6 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<PreReviewTask[]>([]);
 const total = ref(0);
-
-const query = reactive({
-  status: null as PreReviewStatus | null,
-  opinion: null as PreReviewOpinion | null,
-  keyword: '',
-  pageNum: 1,
-  pageSize: 8
-});
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -181,29 +239,49 @@ function openReview(item: PreReviewTask): void {
   modal.show = true;
 }
 
-async function submitReview(): Promise<void> {
+function parseConditions(): string[] {
+  return modal.form.conditionsText
+    .split(/[、,，\n]/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+const confirmState = reactive({ show: false, saving: false, conditions: [] as string[] });
+
+/** 提交前校验，通过后弹出二次确认（通过/附条件/不通过均为正式评审结论） */
+function submitReview(): void {
   if (!modal.form.comment.trim()) {
     toastError('请填写预审意见');
     return;
   }
-  const conditions = modal.form.conditionsText
-    .split(/[、,，\n]/)
-    .map(s => s.trim())
-    .filter(Boolean);
+  const conditions = parseConditions();
+  if (modal.form.opinion === 'CONDITIONAL' && !conditions.length) {
+    toastError('附条件通过时必须列出至少一项具体条件');
+    return;
+  }
+  confirmState.conditions = conditions;
+  confirmState.show = true;
+}
+
+async function confirmReview(): Promise<void> {
   modal.saving = true;
+  confirmState.saving = true;
   try {
     await boardCoreApi.preReview.review(modal.id, {
       opinion: modal.form.opinion,
       comment: modal.form.comment.trim(),
-      conditions
+      conditions: confirmState.conditions
     });
-    toastOk('预审意见已提交');
+    toastOk('预审意见已提交并留痕');
+    confirmState.show = false;
     modal.show = false;
+    if (detail.item?.id === modal.id) await openDetail(detail.item);
     await load();
   } catch (e) {
     toastError(e);
   } finally {
     modal.saving = false;
+    confirmState.saving = false;
   }
 }
 </script>
@@ -243,6 +321,7 @@ async function submitReview(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出预审台账（CSV）</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -345,13 +424,16 @@ async function submitReview(): Promise<void> {
           <NInput v-model:value="modal.form.comment" type="textarea" size="small" :rows="3" />
         </div>
         <div class="f-row span2">
-          <label>附条件事项</label>
+          <label>
+            附条件事项
+            <i v-if="modal.form.opinion === 'CONDITIONAL'">*</i>
+          </label>
           <NInput
             v-model:value="modal.form.conditionsText"
             type="textarea"
             size="small"
             :rows="2"
-            placeholder="附条件通过时填写，多项以顿号或换行分隔"
+            placeholder="附条件通过时必填，多项以顿号或换行分隔"
           />
         </div>
       </div>
@@ -359,6 +441,31 @@ async function submitReview(): Promise<void> {
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submitReview">提交意见</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 预审结论二次确认 -->
+    <NModal
+      :show="confirmState.show"
+      preset="card"
+      title="确认提交预审结论"
+      :style="{ width: '460px' }"
+      @update:show="(v: boolean) => !v && (confirmState.show = false)"
+    >
+      <div class="c-body">
+        <p>
+          结论：
+          <b>{{ OPINION_OPTIONS.find(o => o.value === modal.form.opinion)?.label }}</b>
+        </p>
+        <p>意见：{{ modal.form.comment }}</p>
+        <p v-if="confirmState.conditions.length">附条件：{{ confirmState.conditions.join('；') }}</p>
+        <p class="c-tip">提交后该议题预审任务将标记为已预审，不可重复提交。</p>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="confirmState.show = false">返回修改</NButton>
+          <NButton size="small" type="primary" :loading="confirmState.saving" @click="confirmReview">确认提交</NButton>
         </div>
       </template>
     </NModal>
@@ -490,6 +597,18 @@ async function submitReview(): Promise<void> {
 }
 .plain {
   color: var(--pv-text);
+  font-size: 12px;
+}
+.c-body {
+  font-size: 13px;
+  color: var(--pv-text);
+  line-height: 1.7;
+}
+.c-body p {
+  margin: 0 0 8px;
+}
+.c-tip {
+  color: var(--pv-muted);
   font-size: 12px;
 }
 .m-foot {

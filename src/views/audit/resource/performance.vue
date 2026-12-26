@@ -29,7 +29,10 @@ const query = reactive({
   pageSize: 8
 });
 
-const yearOptions = [2026, 2025].map(y => ({ label: `${y} 年度`, value: y }));
+const yearOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [y, y - 1, y - 2].map(v => ({ label: `${v} 年度`, value: v }));
+});
 const gradeOptions = (['A', 'B', 'C', 'D'] as PerfGrade[]).map(g => ({ label: `${g} 档`, value: g }));
 
 const stageTagType: Record<string, 'default' | 'info' | 'warning' | 'success'> = {
@@ -106,6 +109,19 @@ function openScore(item: PerfReview): void {
 
 async function submitScore(): Promise<void> {
   if (!scoreModal.item) return;
+  const score = Number(scoreModal.score);
+  if (scoreModal.score === null || scoreModal.score === undefined || Number.isNaN(score)) {
+    toastError('请填写 0-100 的评分');
+    return;
+  }
+  if (score < 0 || score > 100) {
+    toastError('评分必须在 0-100 之间');
+    return;
+  }
+  if (!scoreModal.summary.trim()) {
+    toastError('请填写考核说明，作为评分依据留痕');
+    return;
+  }
   scoreModal.saving = true;
   try {
     await resCoreApi.perf.score(scoreModal.item.id, {

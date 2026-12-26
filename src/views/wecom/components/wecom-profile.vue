@@ -38,7 +38,8 @@ const userStore = useUserStore();
  * - SSO：  name / username / avatar
  */
 const current = computed<Record<string, any>>(() => {
-  const u = userStore.userInfo?.user || {};
+  // userInfo 联合类型的部分分支未声明 user（运行时存在），按本地结构断言
+  const u = (userStore.userInfo as { user?: Record<string, any> } | undefined)?.user || {};
   const s = getLoginUser() || {};
   return { ...s, ...u };
 });

@@ -93,7 +93,8 @@ watch(
         await loadDetail();
       } else if (props.initialData) {
         formData.value = {
-          id: props.initialData.id,
+          // HomeCarousel.id 运行时可能是字符串，保存契约声明 number；保留原值做精确断言
+          id: props.initialData.id as number | undefined,
           title: props.initialData.title || '',
           imageUrl: props.initialData.imageUrl || '',
           linkUrl: props.initialData.linkUrl || '',
@@ -118,7 +119,7 @@ async function loadDetail() {
   try {
     const res = await fetchCarouselById(props.id!);
     formData.value = {
-      id: res.id,
+      id: res.id as number | undefined,
       title: res.title || '',
       imageUrl: res.imageUrl || '',
       linkUrl: res.linkUrl || '',
@@ -202,6 +203,8 @@ function getImageUrl(url: string) {
 
 // 合并保存数据
 function getSaveData(): CarouselSaveParams {
+  // displayConfig/styleId 等为抽屉扩展字段，共享 CarouselSaveParams 尚未声明；
+  // 运行时仍原样提交，这里仅做精确断言，不改请求体
   return {
     ...formData.value,
     // 添加展示配置到保存数据中
@@ -212,7 +215,7 @@ function getSaveData(): CarouselSaveParams {
     autoPlay: displayConfig.value.playSettings.autoPlay,
     displayTime: displayConfig.value.playSettings.displayTime * 1000,
     transitionSpeed: displayConfig.value.playSettings.transitionSpeed
-  };
+  } as CarouselSaveParams;
 }
 
 function handleSave() {

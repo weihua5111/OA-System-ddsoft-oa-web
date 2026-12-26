@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-G1-01 审计项目列表。
 // 状态 / 类型 / 年度 / 关键词筛选；分页；详情抽屉；新建项目；进入项目工作台；进度条与状态标签。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
@@ -198,6 +199,10 @@ async function submit(): Promise<void> {
     toastError('请选择计划起止日期');
     return;
   }
+  if (modal.form.planEnd < modal.form.planStart) {
+    toastError('计划结束日期不能早于开始日期');
+    return;
+  }
   modal.saving = true;
   try {
     const id = await projectApi.project.create(modal.form);
@@ -392,9 +397,9 @@ async function submit(): Promise<void> {
         <div class="f-row">
           <label>计划周期</label>
           <div class="date-pair">
-            <NInput v-model:value="modal.form.planStart" size="small" placeholder="2026-03-02" />
+            <input v-model="modal.form.planStart" type="date" class="date-native" />
             <span>至</span>
-            <NInput v-model:value="modal.form.planEnd" size="small" placeholder="2026-05-15" />
+            <input v-model="modal.form.planEnd" type="date" class="date-native" />
           </div>
         </div>
         <div class="f-row span2">
@@ -596,6 +601,22 @@ async function submit(): Promise<void> {
 .date-pair span {
   color: var(--pv-muted);
   white-space: nowrap;
+}
+.date-native {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .d-head {
   margin-bottom: 12px;

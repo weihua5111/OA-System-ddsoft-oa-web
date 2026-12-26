@@ -10,16 +10,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Import after mocks
-import {
-  fetchBannerList,
-  fetchCreateService,
-  fetchPlatformList,
-  fetchServiceDetail,
-  fetchServiceList,
-  fetchServiceReviews,
-  fetchServiceWorkOrders
-} from '@/service/api/service';
+// 注意：@/service/api/service 模块在当前仓库已删除，运行时由下方 vi.mock 工厂提供；
+// 不能再写静态 import（TS2307），改为在 mock 注册后用 vi.importMock 取 mock 导出（见下）。
 import { getLocale } from '@/utils/format';
 
 // Mock API
@@ -35,6 +27,18 @@ vi.mock('@/service/api/service', () => ({
   fetchPlatformDetail: vi.fn(),
   fetchBannerList: vi.fn()
 }));
+
+// 取上方工厂注册的 mock 模块（无真实类型，按 any 使用）
+const serviceApi: any = await vi.importMock('@/service/api/service');
+const {
+  fetchBannerList,
+  fetchCreateService,
+  fetchPlatformList,
+  fetchServiceDetail,
+  fetchServiceList,
+  fetchServiceReviews,
+  fetchServiceWorkOrders
+} = serviceApi;
 
 vi.mock('@/service/request', () => ({
   request: vi.fn(),
@@ -631,7 +635,7 @@ describe('服务管理模块 - 路由参数测试', () => {
   });
 
   it('应该正确处理错误的路由参数', () => {
-    const routeParams = {};
+    const routeParams: { id?: string } = {};
     const serviceId = routeParams.id ? Number(routeParams.id) : null;
 
     expect(serviceId).toBeNull();
@@ -771,7 +775,8 @@ describe('服务管理模块 - 评价功能测试', () => {
 describe('服务管理模块 - 表单验证测试', () => {
   it('应该正确验证必填字段', () => {
     const validateRequired = (value: string): boolean => {
-      return value && value.trim().length > 0;
+      // 保留原表达式运行时返回（空串时为 ''），仅在类型层断言为 boolean
+      return (value && value.trim().length > 0) as boolean;
     };
 
     expect(validateRequired('测试服务')).toBe(true);

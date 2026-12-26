@@ -36,13 +36,26 @@ import {
   DownloadOutline,
   TrashOutline
 } from '@vicons/ionicons5';
-import {
-  type CommunityContract,
-  fetchContractDelete,
-  fetchContractDetail,
-  fetchContractSubmit
-} from '@/service/api/community';
+import { fetchContractDelete, fetchContractDetail } from '@/service/api/community';
+import { request } from '@/service/request';
+import type { ContractDetail } from '@/service/api/contract-types';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出 CommunityContract 类型与 fetchContractSubmit。
+// 视图侧在 contract-types.ContractDetail 上补齐社区页面使用的扩展字段；
+// 提交审批按 /oa/contract/submit 约定补类型化适配，契约待 service/后端确认。
+interface CommunityContractDetail extends ContractDetail {
+  startDate?: string;
+  responsiblePersons?: string[];
+  members?: string[];
+  copyPersons?: string[];
+  attachmentUrls?: string[];
+}
+
+async function fetchContractSubmit(id: string | number) {
+  const { error } = await request<void>({ url: `/oa/contract/submit/${id}`, method: 'post' });
+  if (error) throw error;
+}
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -57,7 +70,7 @@ const message = useMessage();
 const dialog = useDialog();
 
 const loading = ref(false);
-const contractData = ref<CommunityContract | null>(null);
+const contractData = ref<CommunityContractDetail | null>(null);
 const submitting = ref(false);
 
 // 计算合同状态样式
@@ -120,7 +133,9 @@ async function loadDetail() {
   }
   loading.value = true;
   try {
-    contractData.value = await fetchContractDetail(id);
+    const { data, error } = await fetchContractDetail(id);
+    if (error || !data) throw error ?? new Error('合同详情加载失败');
+    contractData.value = data as unknown as CommunityContractDetail;
   } catch (e) {
     message.error('加载合同详情失败');
   } finally {
@@ -169,7 +184,8 @@ function handleDelete() {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await fetchContractDelete(route.params.id as string);
+        const { error } = await fetchContractDelete(route.params.id as string);
+        if (error) throw error;
         message.success('删除成功');
         router.push({ path: '/community/contract/list' });
       } catch (e: any) {

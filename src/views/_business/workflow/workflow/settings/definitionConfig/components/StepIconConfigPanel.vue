@@ -23,7 +23,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadCustomRequestOptions, UploadFileInfo, useUpload } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 import { uploadToHref } from '@/service/api/unified-upload';
 import type { StepIconConfig } from '../types';
 

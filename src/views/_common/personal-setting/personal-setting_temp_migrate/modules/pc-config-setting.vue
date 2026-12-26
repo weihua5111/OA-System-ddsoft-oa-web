@@ -117,36 +117,38 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetSystemConfig();
     if (!error && data) {
-      if (data.modeList) modeData.modeList = data.modeList;
-      if (data.infoBar !== undefined) layoutData.infoBar = data.infoBar === '1';
-      if (data.infoBarHeight) layoutData.infoBarHeight = data.infoBarHeight;
-      if (data.infoBarBgColor) layoutData.infoBarBgColor = data.infoBarBgColor;
-      if (data.logo !== undefined) layoutData.logo = data.logo;
-      if (data.logoHeight) layoutData.logoHeight = data.logoHeight;
-      if (data.avatar !== undefined) layoutData.avatar = data.avatar === '1';
-      if (data.search !== undefined) layoutData.search = data.search === '1';
-      if (data.maxBtn !== undefined) layoutData.maxBtn = data.maxBtn === '1';
-      if (data.refreshBtn !== undefined) layoutData.refreshBtn = data.refreshBtn === '1';
-      if (data.addBtn !== undefined) layoutData.addBtn = data.addBtn === '1';
-      if (data.sidebarBgColor) sidebarData.bgColor = data.sidebarBgColor;
-      if (data.sidebarGradientStart) sidebarData.gradientStart = data.sidebarGradientStart;
-      if (data.sidebarGradientEnd) sidebarData.gradientEnd = data.sidebarGradientEnd;
-      if (data.textColor) sidebarData.textColor = data.textColor;
-      if (data.activeTextColor) sidebarData.activeTextColor = data.activeTextColor;
-      if (data.collapsedWidth) sidebarData.collapsedWidth = data.collapsedWidth;
-      if (data.expandedWidth) sidebarData.expandedWidth = data.expandedWidth;
-      if (data.enableToolbar !== undefined) toolbarData.enableToolbar = data.enableToolbar === '1';
-      if (data.toolbarPosition) toolbarData.toolbarPosition = data.toolbarPosition;
-      if (data.showTabs !== undefined) toolbarData.showTabs = data.showTabs === '1';
-      if (data.tabStyle) toolbarData.tabStyle = data.tabStyle;
-      if (data.homeIcon !== undefined) toolbarData.homeIcon = data.homeIcon === '1';
-      if (data.maximizedIcon !== undefined) toolbarData.maximizedIcon = data.maximizedIcon === '1';
-      if (data.refreshIcon !== undefined) toolbarData.refreshIcon = data.refreshIcon === '1';
-      if (data.fullscreenIcon !== undefined) toolbarData.fullscreenIcon = data.fullscreenIcon === '1';
-      if (data.lockScreenIcon !== undefined) toolbarData.lockScreenIcon = data.lockScreenIcon === '1';
-      if (data.logoutIcon !== undefined) toolbarData.logoutIcon = data.logoutIcon === '1';
-      if (data.ipWhitelist) ipWhitelistData.whitelist = data.ipWhitelist;
-      if (data.ipBlacklist) ipWhitelistData.blacklist = data.ipBlacklist;
+      // 系统配置为后端动态 JSON，按本页消费字段在边界收窄
+      const cfg = data as unknown as Record<string, any>;
+      if (cfg.modeList) modeData.modeList = cfg.modeList;
+      if (cfg.infoBar !== undefined) layoutData.infoBar = cfg.infoBar === '1';
+      if (cfg.infoBarHeight) layoutData.infoBarHeight = String(cfg.infoBarHeight);
+      if (cfg.infoBarBgColor) layoutData.infoBarBgColor = cfg.infoBarBgColor;
+      if (cfg.logo !== undefined) layoutData.logo = cfg.logo;
+      if (cfg.logoHeight) layoutData.logoHeight = String(cfg.logoHeight);
+      if (cfg.avatar !== undefined) layoutData.avatar = cfg.avatar === '1';
+      if (cfg.search !== undefined) layoutData.search = cfg.search === '1';
+      if (cfg.maxBtn !== undefined) layoutData.maxBtn = cfg.maxBtn === '1';
+      if (cfg.refreshBtn !== undefined) layoutData.refreshBtn = cfg.refreshBtn === '1';
+      if (cfg.addBtn !== undefined) layoutData.addBtn = cfg.addBtn === '1';
+      if (cfg.sidebarBgColor) sidebarData.bgColor = cfg.sidebarBgColor;
+      if (cfg.sidebarGradientStart) sidebarData.gradientStart = cfg.sidebarGradientStart;
+      if (cfg.sidebarGradientEnd) sidebarData.gradientEnd = cfg.sidebarGradientEnd;
+      if (cfg.textColor) sidebarData.textColor = cfg.textColor;
+      if (cfg.activeTextColor) sidebarData.activeTextColor = cfg.activeTextColor;
+      if (cfg.collapsedWidth) sidebarData.collapsedWidth = String(cfg.collapsedWidth);
+      if (cfg.expandedWidth) sidebarData.expandedWidth = String(cfg.expandedWidth);
+      if (cfg.enableToolbar !== undefined) toolbarData.enableToolbar = cfg.enableToolbar === '1';
+      if (cfg.toolbarPosition) toolbarData.toolbarPosition = cfg.toolbarPosition;
+      if (cfg.showTabs !== undefined) toolbarData.showTabs = cfg.showTabs === '1';
+      if (cfg.tabStyle) toolbarData.tabStyle = cfg.tabStyle;
+      if (cfg.homeIcon !== undefined) toolbarData.homeIcon = cfg.homeIcon === '1';
+      if (cfg.maximizedIcon !== undefined) toolbarData.maximizedIcon = cfg.maximizedIcon === '1';
+      if (cfg.refreshIcon !== undefined) toolbarData.refreshIcon = cfg.refreshIcon === '1';
+      if (cfg.fullscreenIcon !== undefined) toolbarData.fullscreenIcon = cfg.fullscreenIcon === '1';
+      if (cfg.lockScreenIcon !== undefined) toolbarData.lockScreenIcon = cfg.lockScreenIcon === '1';
+      if (cfg.logoutIcon !== undefined) toolbarData.logoutIcon = cfg.logoutIcon === '1';
+      if (cfg.ipWhitelist) ipWhitelistData.whitelist = cfg.ipWhitelist;
+      if (cfg.ipBlacklist) ipWhitelistData.blacklist = cfg.ipBlacklist;
     }
   } finally {
     loading.value = false;
@@ -316,7 +318,13 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.infoBarHeight')">
-                <NInputNumber v-model:value="layoutData.infoBarHeight" :min="30" :max="100" class="w-100px" />
+                <NInputNumber
+                  :value="layoutData.infoBarHeight === '' ? null : Number(layoutData.infoBarHeight)"
+                  @update:value="v => (layoutData.infoBarHeight = v === null ? '' : String(v))"
+                  :min="30"
+                  :max="100"
+                  class="w-100px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -351,12 +359,24 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.logoHeight')">
-                <NInputNumber v-model:value="layoutData.logoHeight" :min="20" :max="80" class="w-100px" />
+                <NInputNumber
+                  :value="layoutData.logoHeight === '' ? null : Number(layoutData.logoHeight)"
+                  @update:value="v => (layoutData.logoHeight = v === null ? '' : String(v))"
+                  :min="20"
+                  :max="80"
+                  class="w-100px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.topMenuWidth')">
-                <NInputNumber v-model:value="layoutData.topMenuWidth" :min="100" :max="400" class="w-100px" />
+                <NInputNumber
+                  :value="layoutData.topMenuWidth === '' ? null : Number(layoutData.topMenuWidth)"
+                  @update:value="v => (layoutData.topMenuWidth = v === null ? '' : String(v))"
+                  :min="100"
+                  :max="400"
+                  class="w-100px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
@@ -404,12 +424,24 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.collapsedWidth')">
-                <NInputNumber v-model:value="sidebarData.collapsedWidth" :min="48" :max="120" class="w-100px" />
+                <NInputNumber
+                  :value="sidebarData.collapsedWidth === '' ? null : Number(sidebarData.collapsedWidth)"
+                  @update:value="v => (sidebarData.collapsedWidth = v === null ? '' : String(v))"
+                  :min="48"
+                  :max="120"
+                  class="w-100px"
+                />
               </NFormItem>
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.pcConfig.expandedWidth')">
-                <NInputNumber v-model:value="sidebarData.expandedWidth" :min="150" :max="400" class="w-100px" />
+                <NInputNumber
+                  :value="sidebarData.expandedWidth === '' ? null : Number(sidebarData.expandedWidth)"
+                  @update:value="v => (sidebarData.expandedWidth = v === null ? '' : String(v))"
+                  :min="150"
+                  :max="400"
+                  class="w-100px"
+                />
               </NFormItem>
             </NGi>
             <NGi>

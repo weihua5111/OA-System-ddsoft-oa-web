@@ -3,7 +3,7 @@
 // DQ 规则列表与执行结果；质量评分 SVG 环形仪表；问题清单；问题一键生成预警工单（内存生成并跳转）。
 import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -33,6 +33,7 @@ const loading = ref(false);
 const err = ref('');
 const rules = ref<WarnDqRule[]>([]);
 const selectedId = ref<string | null>(null);
+const ticketLoadingId = ref('');
 
 const selected = computed(() => rules.value.find(r => r.id === selectedId.value) || null);
 
@@ -77,13 +78,59 @@ async function pickRule(r: WarnDqRule): Promise<void> {
 
 async function createTicket(issue: WarnDqIssue): Promise<void> {
   if (!selected.value) return;
+  ticketLoadingId.value = issue.id;
   try {
     const ticket = await warnOpsApi.dq.generateTicket(selected.value.id, issue.id);
-    toastOk(`已生成工单 ${ticket.code}`);
+    toastOk(`已生成整改工单 ${ticket.code}，可在工单台账跟踪处置`);
     router.push('/audit/warn/ticket');
   } catch (e) {
     toastError(e);
+  } finally {
+    ticketLoadingId.value = '';
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出全部 DQ 规则下的质量问题清单 CSV */
+function exportIssues(): void {
+  const rows = rules.value.flatMap(rule => rule.issues.map(issue => ({ rule, issue })));
+  if (!rows.length) {
+    toastError('当前没有可导出的质量问题');
+    return;
+  }
+  const lines = [
+    ['规则编号', '规则名称', '数据集', '质量维度', '问题编号', '级别', '关联对象', '问题描述'].map(csvCell).join(','),
+    ...rows.map(({ rule, issue }) =>
+      [
+        rule.code,
+        rule.name,
+        rule.dataset,
+        rule.dimension,
+        issue.id,
+        LEVEL_MAP[issue.level] || issue.level,
+        issue.refCode,
+        issue.desc
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `数据质量问题清单-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${rows.length} 条质量问题`);
 }
 
 const ruleColumns = [
@@ -123,6 +170,7 @@ function ruleRowClass(r: WarnDqRule): string {
 <template>
   <AuditPage title="数据质量监控" desc="预警指标与业务主数据质量规则执行结果、评分仪表与问题整改工单联动">
     <template #actions>
+      <NButton size="small" ghost type="primary" @click="exportIssues">导出问题 CSV</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -227,7 +275,12 @@ function ruleRowClass(r: WarnDqRule): string {
                   </div>
                   <p class="issue-desc">{{ issue.desc }}</p>
                 </div>
-                <NButton size="small" type="primary" @click="createTicket(issue)">生成工单</NButton>
+                <NPopconfirm @positive-click="createTicket(issue)">
+                  <template #trigger>
+                    <NButton size="small" type="primary" :loading="ticketLoadingId === issue.id">生成工单</NButton>
+                  </template>
+                  确认将该数据质量问题生成预警整改工单？生成后可在工单台账跟踪。
+                </NPopconfirm>
               </div>
             </div>
             <NEmpty v-else description="未发现质量问题" size="small" />

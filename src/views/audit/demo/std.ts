@@ -55,11 +55,12 @@ export const stdState = reactive({
 // ---------------- 播种 / 复位 ----------------
 
 export function resetStdDemo(): void {
-  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-  stdState.bizDomains = clone(SRC.bizDomains) as BizDomainNode[];
-  stdState.handbooks = clone(SRC.handbooks) as StdHandbook[];
-  stdState.handbookItems = clone(SRC.handbookItems) as StdHandbookItem[];
-  stdState.riskMapNodes = clone(SRC.riskMapNodes) as RiskMapNode[];
+  // 20261226：种子 JSON 类型为 Record<string, unknown>[]，clone 改为 unknown 入参 + 显式目标类型（仍为深拷贝）
+  const clone = <T>(v: unknown): T => JSON.parse(JSON.stringify(v)) as T;
+  stdState.bizDomains = clone<BizDomainNode[]>(SRC.bizDomains);
+  stdState.handbooks = clone<StdHandbook[]>(SRC.handbooks);
+  stdState.handbookItems = clone<StdHandbookItem[]>(SRC.handbookItems);
+  stdState.riskMapNodes = clone<RiskMapNode[]>(SRC.riskMapNodes);
   // 演示种子缺省值补齐，避免页面误显空态 / 枚举 undefined
   stdState.bizDomains.forEach(n => {
     n.itemCount ||= 0;
@@ -244,7 +245,10 @@ export function bizDomainMove(id: string, parentId: string): void {
     if (x.parentId !== '0' && map.has(x.parentId)) visit(map.get(x.parentId)!);
     ordered.push(x);
   };
-  subtree.forEach(x => visit(map.get(x.id)!));
+  subtree.forEach(sid => {
+    const node = map.get(sid);
+    if (node) visit(node);
+  });
   ordered.forEach(x => recomputeBizMeta(x, map));
   if (parent && n.level > 4) throw new Error('AUD-STD-422 移动后子树超过 4 级');
 }
@@ -607,7 +611,10 @@ export function riskMapMove(id: string, parentId: string): void {
     if (x.parentId !== '0' && map.has(x.parentId)) visit(map.get(x.parentId)!);
     ordered.push(x);
   };
-  subtree.forEach(x => visit(map.get(x.id)!));
+  subtree.forEach(sid => {
+    const node = map.get(sid);
+    if (node) visit(node);
+  });
   ordered.forEach(x => recomputeRiskMeta(x, map));
   if (parent && n.level > 4) throw new Error('AUD-STD-422 移动后子树超过 4 级');
 }

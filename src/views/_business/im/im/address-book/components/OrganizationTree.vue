@@ -4,7 +4,7 @@
  * 企业级通讯录-部门树组件
  * @author chenweihua
  */
-import { computed, ref, watch } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import { NSpin, NTree } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
 import type { DeptTreeNode } from '../types';
@@ -33,8 +33,8 @@ const emit = defineEmits<{
   (e: 'load', parentId: string): Promise<DeptTreeNode[]>;
 }>();
 
-/** 内部选中的keys */
-const internalSelectedKeys = ref<string[]>([]);
+/** 内部选中的keys（NTree key 支持 string | number） */
+const internalSelectedKeys = ref<Array<string | number>>([]);
 
 /** 监听外部selectedKeys变化 */
 watch(
@@ -61,6 +61,24 @@ function transformToTreeOptions(nodes: DeptTreeNode[]): TreeOption[] {
 /** 树选项 */
 const treeOptions = computed(() => transformToTreeOptions(props.data));
 
+/** 部门节点附加字段 */
+type DeptTreeOption = TreeOption & { userCount?: number };
+
+/**
+ * 自定义节点标签。
+ * 注意：naive-ui 2.45 的 NTree 默认插槽不提供 option（类型为无参插槽），
+ * 节点内容定制必须通过 render-label 完成，原 #default="{ option }" 在运行时也会取到 undefined。
+ */
+function renderLabel({ option }: { option: TreeOption }) {
+  const deptOption = option as DeptTreeOption;
+  return h('div', { class: 'tree-node-label' }, [
+    h('span', { class: 'node-name', title: String(option.label ?? '') }, option.label as string),
+    deptOption.userCount && deptOption.userCount > 0
+      ? h('span', { class: 'user-count' }, `(${deptOption.userCount})`)
+      : null
+  ]);
+}
+
 /** 懒加载子节点 */
 async function handleLoad(option: TreeOption) {
   if (!props.lazyLoad || !option.raw) {
@@ -75,10 +93,11 @@ async function handleLoad(option: TreeOption) {
 }
 
 /** 处理选择 */
-function handleSelect(keys: string[], option: TreeOption[]) {
+function handleSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
   internalSelectedKeys.value = keys;
-  if (option.length > 0 && option[0].raw) {
-    emit('select', option[0].raw as DeptTreeNode);
+  const first = option[0];
+  if (first?.raw) {
+    emit('select', first.raw as DeptTreeNode);
   } else {
     emit('select', null);
   }
@@ -111,16 +130,10 @@ defineExpose({
         block-line
         virtual-scroll
         class="dept-tree"
+        :render-label="renderLabel"
         @load="handleLoad"
         @update:selected-keys="handleSelect"
-      >
-        <template #label="{ option }">
-          <div class="tree-node-label">
-            <span class="node-name" :title="option.label as string">{{ option.label }}</span>
-            <span v-if="(option.userCount as number) > 0" class="user-count">({{ option.userCount }})</span>
-          </div>
-        </template>
-      </NTree>
+      />
     </NSpin>
   </div>
 </template>

@@ -1663,7 +1663,7 @@ function getColumnsWithRender(items: any, idx: number) {
           clearable
           filterable
           :filter="filterOption"
-          @update:value="(val: string) => changeStep(val, index, idx)"
+          @update:value="(val: string) => changeStep(val, Number(index), Number(idx))"
         />
         <!-- 表单层 NSelect：选表单后通过 updateConfig 保存（字段列表由 changeStep 提前拉好） -->
         <NSelect
@@ -1696,7 +1696,7 @@ function getColumnsWithRender(items: any, idx: number) {
           clearable
           filterable
           :filter="filterOption"
-          @update:value="changeOperators('stepRouter', item.operator, index)"
+          @update:value="changeOperators('stepRouter', item.operator, Number(index))"
         />
         <template v-if="item.operator == 'BETWEEN'"><span>值1：</span></template>
         <NSelect
@@ -1707,7 +1707,7 @@ function getColumnsWithRender(items: any, idx: number) {
           clearable
           filterable
           :filter="filterOption"
-          @update:value="changeValueTypes('stepRouter', item.valType, index, idx)"
+          @update:value="changeValueTypes('stepRouter', item.valType, Number(index), Number(idx))"
         />
         <NInput
           v-if="item.valType == 'fixedVal'"
@@ -1733,7 +1733,7 @@ function getColumnsWithRender(items: any, idx: number) {
             placeholder="输入表达式"
             style="width: 120px"
             readonly
-            @click="showLinkExpression(index, 'condition', idx)"
+            @click="showLinkExpression(Number(index), 'condition', Number(idx))"
           ></NInput>
         </template>
         <template v-if="item.valType == 'formComponent'">
@@ -1745,7 +1745,7 @@ function getColumnsWithRender(items: any, idx: number) {
             clearable
             filterable
             :filter="filterOption"
-            @update:value="(val: string) => changeStepValTwo(val, index, idx)"
+            @update:value="(val: string) => changeStepValTwo(val, Number(index), Number(idx))"
           />
           <!-- 表单层 NSelect -->
           <NSelect
@@ -1796,7 +1796,7 @@ function getColumnsWithRender(items: any, idx: number) {
               placeholder="输入表达式"
               style="width: 120px"
               readonly
-              @click="showLinkExpression(index, 'expressionTwo', idx)"
+              @click="showLinkExpression(Number(index), 'expressionTwo', Number(idx))"
             ></NInput>
           </template>
           <template v-if="item.valType == 'formComponent'">
@@ -1808,7 +1808,7 @@ function getColumnsWithRender(items: any, idx: number) {
               clearable
               filterable
               :filter="filterOption"
-              @update:value="(val: string) => changeStepValBetween(val, index, idx)"
+              @update:value="(val: string) => changeStepValBetween(val, Number(index), Number(idx))"
             />
             <!-- 表单层 NSelect -->
             <NSelect
@@ -1838,14 +1838,14 @@ function getColumnsWithRender(items: any, idx: number) {
           :component="AddOutline"
           style="cursor: pointer; font-size: 18px"
           aria-hidden="true"
-          @click="copyOperation(idx, index)"
+          @click="copyOperation(Number(idx), Number(index))"
         />
         <NIcon
           v-if="items.conditionList.length > 1"
           aria-hidden="true"
           :component="RemoveOutline"
           style="cursor: pointer; font-size: 18px; color: red"
-          @click="deleteStepRouter(idx, index)"
+          @click="deleteStepRouter(Number(idx), Number(index))"
         />
       </div>
 
@@ -1940,25 +1940,12 @@ function getColumnsWithRender(items: any, idx: number) {
           :pagination="false"
           :max-height="500"
           scroll-x="1600"
-        >
-          <!-- action列自定义渲染 -->
-          <template #action="{ row, index }">
-            <div>
-              <NIcon
-                :component="AddOutline"
-                style="margin-right: 8px; cursor: pointer; font-size: 18px"
-                aria-hidden="true"
-                @click="copyTableData(idx, index)"
-              />
-              <NIcon
-                :component="RemoveOutline"
-                style="cursor: pointer; font-size: 18px; color: red"
-                aria-hidden="true"
-                @click="deleteTableData(idx, index)"
-              />
-            </div>
-          </template>
-        </NDataTable>
+        />
+        <!--
+          历史上此处有 <template #action> 插槽，但 naive-ui NDataTable 仅支持
+          default/empty/loading 插槽，action 列实际由 getColumnsWithRender 的 renderAction 渲染，
+          该插槽运行时从不被调用，故移除这段死模板（按钮功能以 renderAction 为准）。
+        -->
       </div>
 
       <!-- 数据库连接配置组件 -->

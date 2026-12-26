@@ -38,8 +38,14 @@ const NButtonStub = defineComponent({
   name: 'NButton',
   inheritAttrs: false,
   setup(_props, { slots, attrs }) {
-    const dom = domAttrs(attrs, ['size', 'loading', 'text', 'quaternary', 'type']);
-    return () => h('button', { type: 'button', ...dom }, slots.default?.() ?? []);
+    // 20261226-chenweihua：attrs 必须在每次渲染时读取（如 :disabled 随数据加载变化），
+    // 不能在 setup 里快照，否则视图更新后按钮状态仍是首帧值
+    return () =>
+      h(
+        'button',
+        { type: 'button', ...domAttrs(attrs, ['size', 'loading', 'text', 'quaternary', 'type']) },
+        slots.default?.() ?? []
+      );
   }
 });
 
@@ -110,9 +116,9 @@ const NSelectStub = defineComponent({
   },
   emits: ['update:value'],
   setup(props, { attrs, emit }) {
-    const dom = domAttrs(attrs, ['size', 'clearable']);
-    return () =>
-      h(
+    return () => {
+      const dom = domAttrs(attrs, ['size', 'clearable']);
+      return h(
         'select',
         {
           ...dom,
@@ -124,6 +130,7 @@ const NSelectStub = defineComponent({
           h('option', { value: option.value, selected: option.value === props.value }, option.label)
         )
       );
+    };
   }
 });
 
@@ -133,14 +140,15 @@ const NInputStub = defineComponent({
   props: { value: { type: String, default: '' } },
   emits: ['update:value'],
   setup(props, { attrs, emit }) {
-    const dom = domAttrs(attrs, ['size', 'clearable']);
-    return () =>
-      h('input', {
+    return () => {
+      const dom = domAttrs(attrs, ['size', 'clearable']);
+      return h('input', {
         ...dom,
         class: ['stub-input', dom.class],
         value: props.value,
         onInput: (event: Event) => emit('update:value', (event.target as HTMLInputElement).value)
       });
+    };
   }
 });
 
@@ -150,14 +158,15 @@ const NSwitchStub = defineComponent({
   props: { value: { type: Boolean, default: false } },
   emits: ['update:value'],
   setup(props, { attrs, emit }) {
-    const dom = domAttrs(attrs, ['size']);
-    return () =>
-      h('input', {
+    return () => {
+      const dom = domAttrs(attrs, ['size']);
+      return h('input', {
         ...dom,
         type: 'checkbox',
         checked: props.value,
         onChange: (event: Event) => emit('update:value', (event.target as HTMLInputElement).checked)
       });
+    };
   }
 });
 
@@ -165,9 +174,48 @@ const NSwitchStub = defineComponent({
 const NTabsStub = slotContainer('NTabs');
 const NTabPaneStub = slotContainer('NTabPane');
 
+/** 抽屉：仅 show 为真时渲染内容，便于断言表单是否打开 */
+const NDrawerStub = defineComponent({
+  name: 'NDrawer',
+  inheritAttrs: false,
+  props: { show: { type: Boolean, default: false } },
+  setup(props, { slots }) {
+    return () => (props.show ? h('div', { class: 'stub-drawer' }, slots.default?.() ?? []) : null);
+  }
+});
+const NDrawerContentStub = defineComponent({
+  name: 'NDrawerContent',
+  inheritAttrs: false,
+  props: { title: { type: String, default: '' } },
+  setup(props, { slots }) {
+    return () => h('div', { class: 'stub-drawer-content' }, [h('h4', props.title), slots.default?.() ?? []]);
+  }
+});
+
+const NCheckboxStub = defineComponent({
+  name: 'NCheckbox',
+  inheritAttrs: false,
+  props: { checked: { type: Boolean, default: false } },
+  emits: ['update:checked'],
+  setup(props, { emit, slots }) {
+    return () =>
+      h('label', { class: 'stub-checkbox' }, [
+        h('input', {
+          type: 'checkbox',
+          checked: props.checked,
+          onChange: (event: Event) => emit('update:checked', (event.target as HTMLInputElement).checked)
+        }),
+        slots.default?.() ?? []
+      ]);
+  }
+});
+
 export const centerStubs: Record<string, Component> = {
   NButton: NButtonStub,
+  NCheckbox: NCheckboxStub,
   NDataTable: NDataTableStub,
+  NDrawer: NDrawerStub,
+  NDrawerContent: NDrawerContentStub,
   NEmpty: NEmptyStub,
   NInput: NInputStub,
   NResult: NResultStub,

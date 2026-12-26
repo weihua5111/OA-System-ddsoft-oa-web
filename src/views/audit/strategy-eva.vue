@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W35-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：战略—预算—投资量化联动（W35-01~09，R3 slide 15、33–42）：EVA 模拟、目标节点限额、投资风险调整、预算预测与目标—预算—投资贯通。
 // 依赖：api-grc.ts（/strategy/eva、/objective、/invest/project、/budget/forecast、/forecast/calibrate）；
 // 被依赖：导航「战略与投资」。

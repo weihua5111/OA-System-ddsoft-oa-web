@@ -412,7 +412,11 @@ function convertDiagramInfoToXml(childShapes: FlowableShape[]): string {
 
   childShapes.forEach(shape => {
     const resourceId = shape.resourceId || '';
-    const bounds = shape.bounds || {};
+    // shape.bounds 历史类型为宽松 {}，按实际 OMG 坐标结构补本地接口（仅类型，运行时不变）
+    const bounds = (shape.bounds || {}) as {
+      upperLeft?: { x?: number; y?: number };
+      lowerRight?: { x?: number; y?: number };
+    };
     const stencilId = shape.stencil?.id || '';
 
     if (stencilId === 'SequenceFlow') {

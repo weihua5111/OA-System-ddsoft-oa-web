@@ -25,7 +25,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { FormRules, UploadFileInfo } from 'naive-ui';
 import {
   fetchCreateAddressBookUser,
   fetchGetDeptTree,
@@ -39,6 +39,7 @@ import {
 import type { AddressBookUser } from '@/service/api/address-book';
 import { $t } from '@/locales';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import type { DeptItem } from '@/components/DeptSelectorModal.vue';
 
 const props = defineProps<Props>();
 
@@ -120,7 +121,7 @@ const formData = ref<Partial<AddressBookUser>>({
 });
 
 /** 表单验证规则 */
-const rules = {
+const rules: FormRules = {
   name: [{ required: true, message: '请输入用户名称', trigger: 'blur' }],
   nickName: [{ required: true, message: '请输入用户昵称', trigger: 'blur' }],
   loginName: [{ required: true, message: '请输入登录账号', trigger: 'blur' }],
@@ -132,10 +133,13 @@ const rules = {
   deptId: [{ required: true, message: '请选择部门', trigger: 'change' }]
 };
 
-/** 部门选项 */
-const deptOptions = ref<Array<{ value: number; label: string; children?: Array<{ value: number; label: string }> }>>(
-  []
-);
+/** 部门选项（value 兼容后端字符串雪花 ID） */
+interface DeptOptionNode {
+  value: number | string;
+  label: string;
+  children?: DeptOptionNode[];
+}
+const deptOptions = ref<DeptOptionNode[]>([]);
 
 /** 岗位选项 */
 const positionOptions = ref<Array<{ value: string; label: string }>>([]);
@@ -164,37 +168,41 @@ async function loadOptions() {
       deptOptions.value = transformDeptOptions(deptData);
     }
 
-    // 加载岗位
-    const { data: positionData } = await fetchGetUserPositions();
-    if (positionData) {
-      positionOptions.value = positionData.map((item: any) => ({
+    // 加载岗位（API 泛型声明为 R 信封，flat 解包后运行时为字典数组，边界处按实际载荷收敛类型）
+    const { data: positionBody } = await fetchGetUserPositions();
+    if (positionBody) {
+      const positionData = positionBody as unknown as Array<{ value: string; name: string }>;
+      positionOptions.value = positionData.map(item => ({
         value: item.value,
         label: item.name
       }));
     }
 
     // 加载岗位级别
-    const { data: postLevelData } = await fetchGetPostLevels();
-    if (postLevelData) {
-      postLevelOptions.value = postLevelData.map((item: any) => ({
+    const { data: postLevelBody } = await fetchGetPostLevels();
+    if (postLevelBody) {
+      const postLevelData = postLevelBody as unknown as Array<{ value: string; name: string }>;
+      postLevelOptions.value = postLevelData.map(item => ({
         value: item.value,
         label: item.name
       }));
     }
 
     // 加载用户类型
-    const { data: userTypeData } = await fetchGetUserTypes();
-    if (userTypeData) {
-      userTypeOptions.value = userTypeData.map((item: any) => ({
+    const { data: userTypeBody } = await fetchGetUserTypes();
+    if (userTypeBody) {
+      const userTypeData = userTypeBody as unknown as Array<{ value: string; name: string }>;
+      userTypeOptions.value = userTypeData.map(item => ({
         value: item.value,
         label: item.name
       }));
     }
 
     // 加载政治面貌
-    const { data: politicalData } = await fetchGetPoliticalList();
-    if (politicalData) {
-      politicalOptions.value = politicalData.map((item: any) => ({
+    const { data: politicalBody } = await fetchGetPoliticalList();
+    if (politicalBody) {
+      const politicalData = politicalBody as unknown as Array<{ value: string; name: string }>;
+      politicalOptions.value = politicalData.map(item => ({
         value: item.value,
         label: item.name
       }));
@@ -213,7 +221,7 @@ async function loadOptions() {
 }
 
 /** 转换部门选项 - 适配 Hutool Tree 格式 */
-function transformDeptOptions(data: any[]): Array<{ value: number | string; label: string; children?: any[] }> {
+function transformDeptOptions(data: any[]): DeptOptionNode[] {
   return (data || []).map(item => {
     const nodeId = item.id || item.deptId;
     // 优先使用 label（Hutool Tree 格式），其次 name 或 deptName
@@ -300,19 +308,21 @@ async function handleSubmit() {
       // 已经是字符串值
     }
 
-    let result;
+    // 历史代码按 R 信封（code/msg）读取返回值；flat 请求的静态类型为信封包装，
+    // 这里仅在调用边界做类型收敛，运行时访问路径保持不变。
+    let result: { code: number; msg?: string } | undefined;
     if (isEdit.value) {
-      result = await fetchUpdateAddressBookUser(data);
+      result = (await fetchUpdateAddressBookUser(data)) as unknown as { code: number; msg?: string };
     } else {
-      result = await fetchCreateAddressBookUser(data);
+      result = (await fetchCreateAddressBookUser(data)) as unknown as { code: number; msg?: string };
     }
 
-    if (result.code === 200 || result.code === 0) {
+    if (result?.code === 200 || result?.code === 0) {
       message.success(isEdit.value ? '修改成功' : '新增成功');
       emit('submitted');
       handleClose();
     } else {
-      message.error(result.msg || '操作失败');
+      message.error(result?.msg || '操作失败');
     }
   } catch (err) {
     console.error('提交失败', err);
@@ -343,8 +353,13 @@ function beforeAvatarUpload(options: { file: File }) {
   return true;
 }
 
-/** 头像上传成功 */
-function handleAvatarSuccess(result: { code: number; msg?: string; data?: { relativeUrl?: string; url?: string } }) {
+/** 头像上传成功（NUpload finish 回调入参为 { file, event }，历史实现按响应体读取，保持原访问方式） */
+function handleAvatarSuccess(finishOptions: unknown) {
+  const result = finishOptions as {
+    code: number;
+    msg?: string;
+    data?: { relativeUrl?: string; url?: string };
+  };
   if (result.code === 200 || result.code === 0) {
     formData.value.photo = result.data?.relativeUrl || result.data?.url || '';
     message.success('上传成功');
@@ -352,6 +367,11 @@ function handleAvatarSuccess(result: { code: number; msg?: string; data?: { rela
     message.error(result.msg || '上传失败');
   }
   avatarLoading.value = false;
+}
+
+/** 上传请求头：在脚本中访问 window，避免模板类型检查取不到全局变量 */
+function getUploadHeaders(): Record<string, string> {
+  return { Authorization: `Bearer ${window.localStorage?.getItem('token') || ''}` };
 }
 
 /** 删除头像 */
@@ -366,11 +386,13 @@ function handleOpenDeptSelector() {
 }
 
 /** 部门选择回调 */
-function handleDeptSelect(depts: Array<{ id: number; name: string }>) {
+function handleDeptSelect(depts: DeptItem[]) {
   if (depts.length > 0) {
-    formData.value.deptId = depts[0].id;
+    // AddressBookUser 历史声明为 number，部门树主键实际可能是字符串雪花 ID；
+    // 仅在赋值边界收敛类型，原样透传不做 Number 转换以免丢精度。
+    formData.value.deptId = depts[0].id as number;
     formData.value.deptName = depts[0].name;
-    formData.value.officeId = depts[0].id;
+    formData.value.officeId = depts[0].id as number;
     formData.value.officeName = depts[0].name;
   }
   deptSelectorVisible.value = false;
@@ -668,7 +690,7 @@ watch(
           <div class="avatar-upload-wrapper">
             <NUpload
               action="/api/common/upload?direName=userAvatar"
-              :headers="{ Authorization: `Bearer ${window.localStorage?.getItem('token') || ''}` }"
+              :headers="getUploadHeaders()"
               :show-file-list="false"
               :before-upload="beforeAvatarUpload"
               @finish="handleAvatarSuccess"
@@ -703,7 +725,18 @@ watch(
     <DeptSelectorModal
       v-model:visible="deptSelectorVisible"
       :single="true"
-      :model-value="formData.deptId ? [{ id: formData.deptId, name: formData.deptName || '' }] : []"
+      :model-value="
+        formData.deptId
+          ? [
+              {
+                id: formData.deptId,
+                key: formData.deptId,
+                name: formData.deptName || '',
+                title: formData.deptName || ''
+              }
+            ]
+          : []
+      "
       @confirm="handleDeptSelect"
     />
   </NModal>

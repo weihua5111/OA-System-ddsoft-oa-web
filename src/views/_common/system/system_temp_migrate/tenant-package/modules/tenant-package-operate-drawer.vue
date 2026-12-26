@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { useLoading } from '@sa/hooks';
 import { fetchCreateTenantPackage, fetchUpdateTenantPackage } from '@/service/api/system/tenant-package';
+import type { MenuList, TenantPackage, TenantPackageOperateParams } from '@/service/api/system/types';
 import { fetchGetTenantPackageMenuTreeSelect } from '@/service/api/system/menu';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import MenuTree from '@/components/custom/menu-tree.vue';
@@ -20,7 +21,7 @@ interface Props {
   /** the type of operation */
   operateType: NaiveUI.TableOperateType;
   /** the edit row data */
-  rowData?: Api.System.TenantPackage | null;
+  rowData?: TenantPackage | null;
 }
 
 interface Emits {
@@ -29,7 +30,7 @@ interface Emits {
 
 const menuTreeRef = ref<InstanceType<typeof MenuTree> | null>(null);
 
-const menuOptions = ref<Api.System.MenuList>([]);
+const menuOptions = ref<MenuList>([]);
 
 const { loading: menuLoading, startLoading: startMenuLoading, endLoading: stopMenuLoading } = useLoading();
 
@@ -43,12 +44,13 @@ const { createRequiredRule } = useFormRules();
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: $t('page.system.tenantPackage.addTenantPackage'),
-    edit: $t('page.system.tenantPackage.editTenantPackage')
+    edit: $t('page.system.tenantPackage.editTenantPackage'),
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });
 
-type Model = Api.System.TenantPackageOperateParams;
+type Model = TenantPackageOperateParams;
 
 const model = ref<Model>(createDefaultModel());
 
@@ -77,7 +79,7 @@ async function handleUpdateModelWhenEdit() {
     const { data, error } = await fetchGetTenantPackageMenuTreeSelect(0);
     if (error) return;
     model.value.menuIds = data.checkedKeys || [];
-    menuOptions.value = data.menus;
+    menuOptions.value = data.menus ?? [];
     return;
   }
 
@@ -87,7 +89,7 @@ async function handleUpdateModelWhenEdit() {
     const { data, error } = await fetchGetTenantPackageMenuTreeSelect(model.value.packageId!);
     if (error) return;
     model.value.menuIds = data.checkedKeys || [];
-    menuOptions.value = data.menus;
+    menuOptions.value = data.menus ?? [];
     stopMenuLoading();
   }
 }

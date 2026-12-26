@@ -331,7 +331,7 @@ function formatDate(timestamp: number): string {
 }
 
 /** 处理导出 */
-async function handleExport(format: string): void {
+async function handleExport(format: string): Promise<void> {
   message.info(`正在导出${format === 'excel' ? 'Excel' : 'PDF'}报表...`);
   // TODO: 调用导出API
   setTimeout(() => {
@@ -403,9 +403,7 @@ function handleExportSelect(key: string): void {
                   <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
                 </template>
                 导出
-                <template #arrow>
-                  <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
-                </template>
+                <NIcon aria-hidden="true" class="export-arrow-icon"><ChevronDownOutline /></NIcon>
               </NButton>
             </NDropdown>
           </NSpace>

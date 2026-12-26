@@ -12,7 +12,9 @@ import {
   NPopconfirm,
   NSelect,
   NSpin,
-  NTag
+  NTag,
+  NTimeline,
+  NTimelineItem
 } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
@@ -21,11 +23,20 @@ import { errText, toastError, toastOk } from '../feedback';
 import { TRANSFER_STATUS_MAP } from '../demo/ext/pen-ops';
 import type { PenTransfer, TransferStatus } from '../demo/ext/pen-ops';
 
+// 类型适配：NInput 的 value 声明为 string，数字表单字段在视图层做等价收口；
+// 显示与赋值行为和原 v-model 完全一致（NInput 运行时始终回传字符串）。
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditPenTransfer' });
 
 const loading = ref(false);
 const err = ref('');
 const all = ref<PenTransfer[]>([]);
+const drawer = reactive({ show: false, item: null as PenTransfer | null });
+const drawerLoading = ref(false);
 const query = reactive({
   status: null as TransferStatus | null,
   toParty: null as string | null,
@@ -77,6 +88,14 @@ function statusTagType(s: TransferStatus): 'warning' | 'info' | 'success' | 'def
   return 'default';
 }
 
+function flowActionText(action: string): string {
+  if (action === 'CREATE') return '登记移送';
+  if (action === 'ACCEPT') return '接收线索';
+  if (action === 'FEEDBACK') return '反馈意见';
+  if (action === 'DONE') return '办结归档';
+  return action;
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
@@ -101,14 +120,66 @@ function reset(): void {
   query.pageNum = 1;
 }
 
+const flowId = ref('');
+
 async function flow(t: PenTransfer, action: 'ACCEPT' | 'FEEDBACK' | 'DONE'): Promise<void> {
+  flowId.value = t.id;
   try {
-    await penOpsApi.transfer.flow(t.id, action);
-    toastOk('线索状态已更新');
+    const res = await penOpsApi.transfer.flow(t.id, action);
+    toastOk('线索状态已更新，流转记录已留痕');
+    if (drawer.item?.id === t.id) drawer.item = res;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    flowId.value = '';
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前筛选移送台账 CSV */
+function exportRows(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出移送线索');
+    return;
+  }
+  const lines = [
+    ['编号', '移送方', '接收方', '线索摘要', '金额(万元)', '状态', '经办人', '移送日期', '办理备注']
+      .map(csvCell)
+      .join(','),
+    ...list.map(t =>
+      [
+        t.code,
+        t.fromParty,
+        t.toParty,
+        t.summary,
+        t.amountWan,
+        TRANSFER_STATUS_MAP[t.status],
+        t.ownerName,
+        t.createdAt,
+        t.note
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `线索移送台账-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${list.length} 条移送线索`);
 }
 
 const modal = reactive({ show: false, saving: false, form: { toParty: '', summary: '', amountWan: 0, note: '' } });
@@ -127,13 +198,18 @@ async function submitCreate(): Promise<void> {
     toastError('请填写线索摘要');
     return;
   }
+  const amountWan = Number(modal.form.amountWan);
+  if (!Number.isFinite(amountWan) || amountWan < 0) {
+    toastError('涉案金额须为不小于 0 的数字（万元）');
+    return;
+  }
   modal.saving = true;
   try {
     await penOpsApi.transfer.create({
       toParty: modal.form.toParty.trim(),
       summary: modal.form.summary.trim(),
-      amountWan: Number(modal.form.amountWan) || 0,
-      note: modal.form.note
+      amountWan,
+      note: modal.form.note.trim()
     });
     toastOk('移送线索已提交');
     modal.show = false;
@@ -145,14 +221,15 @@ async function submitCreate(): Promise<void> {
   }
 }
 
-const drawer = reactive({ show: false, item: null as PenTransfer | null });
-
 async function openDrawer(t: PenTransfer): Promise<void> {
+  drawerLoading.value = true;
   try {
     drawer.item = await penOpsApi.transfer.detail(t.id);
     drawer.show = true;
   } catch (e) {
     toastError(e);
+  } finally {
+    drawerLoading.value = false;
   }
 }
 
@@ -196,8 +273,9 @@ const transferColumns = [
             NPopconfirm,
             { onPositiveClick: () => flow(t, 'ACCEPT') },
             {
-              trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '接收'),
-              default: () => `确认接收线索「${t.code}」？`
+              trigger: () =>
+                h(NButton, { text: true, type: 'info', size: 'tiny', loading: flowId.value === t.id }, () => '接收'),
+              default: () => `确认接收线索「${t.code}」？接收后进入办理中并记录留痕。`
             }
           )
         );
@@ -207,8 +285,9 @@ const transferColumns = [
             NPopconfirm,
             { onPositiveClick: () => flow(t, 'FEEDBACK') },
             {
-              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '反馈'),
-              default: () => `确认反馈办理意见「${t.code}」？`
+              trigger: () =>
+                h(NButton, { text: true, type: 'warning', size: 'tiny', loading: flowId.value === t.id }, () => '反馈'),
+              default: () => `确认反馈办理意见「${t.code}」？反馈内容将写入流转记录。`
             }
           )
         );
@@ -218,8 +297,9 @@ const transferColumns = [
             NPopconfirm,
             { onPositiveClick: () => flow(t, 'DONE') },
             {
-              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '办结'),
-              default: () => `确认办结线索「${t.code}」？`
+              trigger: () =>
+                h(NButton, { text: true, type: 'success', size: 'tiny', loading: flowId.value === t.id }, () => '办结'),
+              default: () => `确认办结线索「${t.code}」？办结后不可再流转。`
             }
           )
         );
@@ -243,7 +323,7 @@ onMounted(load);
           clearable
           placeholder="状态"
           :options="STATUS_OPTIONS"
-          style="width: 130px"
+          class="f-status"
           @update:value="search"
         />
         <NSelect
@@ -252,7 +332,7 @@ onMounted(load);
           clearable
           placeholder="接收方"
           :options="toPartyOptions"
-          style="width: 170px"
+          class="f-party"
           @update:value="search"
         />
         <NInput
@@ -260,13 +340,14 @@ onMounted(load);
           size="small"
           clearable
           placeholder="摘要 / 编号 / 移送方"
-          style="width: 220px"
+          class="f-keyword"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" secondary :disabled="loading || !filtered.length" @click="exportRows">导出台账</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建移送</NButton>
     </template>
 
@@ -315,7 +396,7 @@ onMounted(load);
         </div>
       </PanelCard>
 
-      <NModal v-model:show="modal.show" preset="card" :style="{ width: '560px' }" title="新建线索移送">
+      <NModal v-model:show="modal.show" preset="card" class="transfer-modal" title="新建线索移送">
         <div class="form-grid">
           <div class="f-row">
             <label>
@@ -332,7 +413,12 @@ onMounted(load);
           </div>
           <div class="f-row">
             <label>金额(万元)</label>
-            <NInput v-model:value="modal.form.amountWan" size="small" placeholder="0" />
+            <NInput
+              :value="inputText(modal.form.amountWan)"
+              size="small"
+              placeholder="非负数字，如 1280.50"
+              @update:value="(v: string) => setInputValue(modal.form, 'amountWan', v)"
+            />
           </div>
           <div class="f-row span2">
             <label>
@@ -372,40 +458,60 @@ onMounted(load);
           :title="`${drawer.item.code} · ${TRANSFER_STATUS_MAP[drawer.item.status]}`"
           closable
         >
-          <div class="d-grid">
-            <div>
-              <label>移送方</label>
-              {{ drawer.item.fromParty }}
+          <NSpin :show="drawerLoading">
+            <div class="d-grid">
+              <div>
+                <label>移送方</label>
+                {{ drawer.item.fromParty }}
+              </div>
+              <div>
+                <label>接收方</label>
+                {{ drawer.item.toParty }}
+              </div>
+              <div>
+                <label>金额(万元)</label>
+                {{ drawer.item.amountWan.toLocaleString() }}
+              </div>
+              <div>
+                <label>经办人</label>
+                {{ drawer.item.ownerName }}
+              </div>
+              <div>
+                <label>移送日期</label>
+                {{ drawer.item.createdAt }}
+              </div>
+              <div>
+                <label>状态</label>
+                {{ TRANSFER_STATUS_MAP[drawer.item.status] }}
+              </div>
             </div>
-            <div>
-              <label>接收方</label>
-              {{ drawer.item.toParty }}
+            <div class="d-block">
+              <label>线索摘要</label>
+              <p>{{ drawer.item.summary }}</p>
             </div>
-            <div>
-              <label>金额(万元)</label>
-              {{ drawer.item.amountWan.toLocaleString() }}
+            <div class="d-block">
+              <label>最新办理备注</label>
+              <p>{{ drawer.item.note || '暂无备注' }}</p>
             </div>
-            <div>
-              <label>经办人</label>
-              {{ drawer.item.ownerName }}
+            <div class="d-block">
+              <label>流转留痕（{{ (drawer.item.flowLogs || []).length }}）</label>
+              <NTimeline v-if="drawer.item.flowLogs && drawer.item.flowLogs.length">
+                <NTimelineItem
+                  v-for="(log, i) in drawer.item.flowLogs"
+                  :key="`${log.at}-${i}`"
+                  :type="log.status === 'DONE' ? 'success' : log.status === 'WAIT' ? 'default' : 'info'"
+                >
+                  <div class="flow-head">
+                    <span class="flow-action">{{ flowActionText(log.action) }}</span>
+                    <span class="flow-time">{{ log.at }}</span>
+                  </div>
+                  <div class="flow-meta">{{ log.operator }} · {{ TRANSFER_STATUS_MAP[log.status] }}</div>
+                  <div class="flow-note">{{ log.note }}</div>
+                </NTimelineItem>
+              </NTimeline>
+              <NEmpty v-else description="暂无流转记录" size="small" />
             </div>
-            <div>
-              <label>移送日期</label>
-              {{ drawer.item.createdAt }}
-            </div>
-            <div>
-              <label>状态</label>
-              {{ TRANSFER_STATUS_MAP[drawer.item.status] }}
-            </div>
-          </div>
-          <div class="d-block">
-            <label>线索摘要</label>
-            <p>{{ drawer.item.summary }}</p>
-          </div>
-          <div class="d-block">
-            <label>办理备注</label>
-            <p>{{ drawer.item.note || '暂无备注' }}</p>
-          </div>
+          </NSpin>
         </NDrawerContent>
       </NDrawer>
     </NSpin>
@@ -444,6 +550,56 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+.f-status {
+  width: 130px;
+}
+.f-party {
+  width: 170px;
+}
+.f-keyword {
+  width: 220px;
+}
+.transfer-modal {
+  width: 560px;
+  max-width: calc(100vw - 32px);
+}
+.flow-title {
+  margin: 16px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.flow-action {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.flow-time {
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.flow-meta {
+  margin: 2px 0;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.flow-note {
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.flow-empty {
+  padding: 12px 0;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

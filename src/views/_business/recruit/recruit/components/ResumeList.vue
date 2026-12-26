@@ -27,6 +27,19 @@ import { SvgIcon } from '@/components/common';
 
 defineOptions({ name: 'ResumeList' });
 
+/**
+ * 历史 R 信封视图模型：flat 请求层运行时成功 resolve { data, error, response }，
+ * 旧代码仍按 res.code/res.data.list 读取；仅在 await 边界做类型收敛，不改变访问路径。
+ */
+type LegacyEnvelope<T = any> = {
+  code?: number;
+  msg?: string;
+  data?: T;
+  rows?: any[];
+  total?: number;
+  totalCount?: number;
+};
+
 const { t } = useI18n();
 const message = useMessage();
 const dialog = useDialog();
@@ -210,7 +223,14 @@ async function loadData() {
       ...queryParams
     };
 
-    const res = isMyList.value ? await fetchMyResumeList(params) : await fetchResumeList(params);
+    const res = (isMyList.value ? await fetchMyResumeList(params) : await fetchResumeList(
+      params
+    )) as unknown as LegacyEnvelope<{
+      list?: Resume[];
+      rows?: Resume[];
+      total?: number;
+      totalCount?: number;
+    }>;
 
     if (res.code === 200 && res.data) {
       dataList.value = res.data.list || res.data.rows || [];
@@ -231,7 +251,7 @@ function handleView(row: Resume) {
 /** 取消投递 */
 async function handleCancel(row: Resume) {
   try {
-    const res = await fetchCancelApply(row.id);
+    const res = (await fetchCancelApply(row.id)) as unknown as LegacyEnvelope;
     if (res.code === 200) {
       message.success('取消投递成功');
       loadData();

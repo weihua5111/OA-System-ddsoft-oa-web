@@ -18,7 +18,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NIcon, NInput, NModal, NSelect, NSwitch, NUpload, NUploadDragger, useMessage } from 'naive-ui';
-import type { SelectOption } from 'naive-ui';
+import type { SelectOption, UploadCustomRequestOptions } from 'naive-ui';
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
 import {
   type ContextMenuConfig,

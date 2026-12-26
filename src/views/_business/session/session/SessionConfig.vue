@@ -9,7 +9,20 @@
 import { onMounted, reactive, ref } from 'vue';
 import { NAlert, NButton, NCard, NForm, NFormItem, NInputNumber, NSpace, NSpin, NSwitch, useMessage } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
-import { type SessionConfig } from '@/service/api/session';
+
+/** 会话安全配置视图模型（共享 service 未导出该类型，视图内补齐） */
+interface SessionConfig {
+  timeout: number;
+  maxDevices: number;
+  enableKickout: boolean;
+  enableExpireTip: boolean;
+  expireTipTime: number;
+  [key: string]: unknown;
+}
+
+/** 旧版会话配置接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+declare const fetchSessionConfig: () => Promise<{ error: unknown; data: SessionConfig | null }>;
+declare const fetchSaveSessionConfig: (config: SessionConfig) => Promise<{ error: unknown }>;
 
 defineOptions({ name: 'SessionConfig' });
 

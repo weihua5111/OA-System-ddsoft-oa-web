@@ -30,6 +30,8 @@ const err = ref('');
 const rows = ref<WarnRule[]>([]);
 const indicators = ref<WarnIndicator[]>([]);
 const total = ref(0);
+const testingId = ref('');
+const togglingId = ref('');
 
 const query = reactive({
   indicatorId: null as string | null,
@@ -65,7 +67,7 @@ async function load(): Promise<void> {
   err.value = '';
   try {
     const page = await warnCoreApi.rule.page({
-      indicatorId: query.indicatorId,
+      indicatorId: query.indicatorId ?? undefined,
       ruleType: query.ruleType,
       severity: query.severity,
       status: query.status,
@@ -89,8 +91,12 @@ async function load(): Promise<void> {
 }
 
 onMounted(async () => {
-  await loadIndicators();
-  await load();
+  try {
+    await loadIndicators();
+    await load();
+  } catch (e) {
+    err.value = errText(e);
+  }
 });
 
 function search(): void {
@@ -197,6 +203,8 @@ function openEdit(rule: WarnRule): void {
   modal.show = true;
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 async function submit(): Promise<void> {
   const f = modal.form;
   if (!f.name.trim()) {
@@ -205,6 +213,30 @@ async function submit(): Promise<void> {
   }
   if (!f.indicatorId) {
     toastError('请选择关联指标');
+    return;
+  }
+  if (!f.conditionExpr.trim()) {
+    toastError('请填写条件表达式');
+    return;
+  }
+  if (f.ownerName && !f.ownerName.trim()) {
+    toastError('责任人格式不正确');
+    return;
+  }
+  if (f.effectiveFrom && !DATE_RE.test(f.effectiveFrom.trim())) {
+    toastError('生效起始日期格式应为 YYYY-MM-DD');
+    return;
+  }
+  if (f.effectiveTo && !DATE_RE.test(f.effectiveTo.trim())) {
+    toastError('生效截止日期格式应为 YYYY-MM-DD');
+    return;
+  }
+  if (f.effectiveFrom && f.effectiveTo && f.effectiveFrom > f.effectiveTo) {
+    toastError('生效起始日期不能晚于截止日期');
+    return;
+  }
+  if (!Number.isFinite(Number(f.dedupWindowMinutes)) || Number(f.dedupWindowMinutes) < 0) {
+    toastError('去重窗口须为不小于 0 的分钟数');
     return;
   }
   modal.saving = true;
@@ -229,10 +261,86 @@ async function submit(): Promise<void> {
 
 async function toggleStatus(rule: WarnRule): Promise<void> {
   const next: RuleStatus = rule.status === 'ENABLE' ? 'DISABLE' : 'ENABLE';
+  togglingId.value = rule.id;
   try {
     await warnCoreApi.rule.status(rule.id, next);
     toastOk(next === 'ENABLE' ? '规则已启用' : '规则已停用');
     await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    togglingId.value = '';
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 按当前筛选导出预警规则 CSV（最多 500 条） */
+async function exportRules(): Promise<void> {
+  try {
+    const page = await warnCoreApi.rule.page({
+      indicatorId: query.indicatorId ?? undefined,
+      ruleType: query.ruleType,
+      severity: query.severity,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的规则');
+      return;
+    }
+    const lines = [
+      [
+        '规则编号',
+        '规则名称',
+        '关联指标',
+        '规则类型',
+        '条件表达式',
+        '严重等级',
+        '状态',
+        '责任人',
+        '生效起始',
+        '生效截止',
+        '去重窗口(分)'
+      ]
+        .map(csvCell)
+        .join(','),
+      ...list.map(r =>
+        [
+          r.code,
+          r.name,
+          indicatorName(r.indicatorId),
+          RULE_TYPE_MAP[r.ruleType],
+          r.conditionExpr,
+          RULE_SEVERITY_MAP[r.severity],
+          r.status === 'ENABLE' ? '启用' : '停用',
+          r.ownerName,
+          r.effectiveFrom,
+          r.effectiveTo,
+          r.dedupWindowMinutes
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `预警规则清单-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 条预警规则`);
   } catch (e) {
     toastError(e);
   }
@@ -243,12 +351,15 @@ async function toggleStatus(rule: WarnRule): Promise<void> {
 const test = reactive({ show: false, result: null as RuleTestResult | null, ruleName: '' });
 
 async function runTest(rule: WarnRule): Promise<void> {
+  testingId.value = rule.id;
   try {
     test.result = await warnCoreApi.rule.testRun(rule.id);
     test.ruleName = rule.name;
     test.show = true;
   } catch (e) {
     toastError(e);
+  } finally {
+    testingId.value = '';
   }
 }
 
@@ -312,15 +423,32 @@ const ruleColumns = [
     width: 220,
     render: (r: WarnRule) =>
       h('div', { class: 'ops' }, [
-        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => runTest(r) }, () => '试运行'),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'tiny',
+            loading: testingId.value === r.id,
+            onClick: () => runTest(r)
+          },
+          () => '试运行'
+        ),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         h(
           NPopconfirm,
           { onPositiveClick: () => toggleStatus(r) },
           {
             trigger: () =>
-              h(NButton, { text: true, type: r.status === 'ENABLE' ? 'warning' : 'success', size: 'tiny' }, () =>
-                toggleActionText(r)
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: r.status === 'ENABLE' ? 'warning' : 'success',
+                  size: 'tiny',
+                  loading: togglingId.value === r.id
+                },
+                () => toggleActionText(r)
               ),
             default: () => `确认${toggleActionText(r)}规则「${r.name}」？`
           }
@@ -341,8 +469,8 @@ const ruleColumns = [
           size="small"
           placeholder="关联指标"
           clearable
+          class="f-indicator"
           :options="indicatorOptions"
-          style="width: 240px"
           @update:value="search"
         />
         <NSelect
@@ -350,8 +478,8 @@ const ruleColumns = [
           size="small"
           placeholder="规则类型"
           clearable
+          class="f-type"
           :options="RULE_TYPE_OPTIONS"
-          style="width: 130px"
           @update:value="search"
         />
         <NSelect
@@ -359,8 +487,8 @@ const ruleColumns = [
           size="small"
           placeholder="严重等级"
           clearable
+          class="f-severity"
           :options="RULE_SEVERITY_OPTIONS"
-          style="width: 120px"
           @update:value="search"
         />
         <NSelect
@@ -368,11 +496,11 @@ const ruleColumns = [
           size="small"
           placeholder="状态"
           clearable
+          class="f-status"
           :options="[
             { label: '启用', value: 'ENABLE' },
             { label: '停用', value: 'DISABLE' }
           ]"
-          style="width: 100px"
           @update:value="search"
         />
         <NInput
@@ -380,11 +508,12 @@ const ruleColumns = [
           size="small"
           placeholder="规则名 / 表达式 / 责任人"
           clearable
-          style="width: 210px"
+          class="f-keyword"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportRules">导出 CSV</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增规则</NButton>
@@ -424,8 +553,8 @@ const ruleColumns = [
     <NModal
       v-model:show="modal.show"
       preset="card"
+      class="rule-modal"
       :title="modal.mode === 'create' ? '新增预警规则' : '编辑预警规则'"
-      style="width: 680px"
     >
       <div class="form-grid">
         <div class="f-row span2">
@@ -436,7 +565,10 @@ const ruleColumns = [
           <NInput v-model:value="modal.form.name" size="small" maxlength="120" placeholder="如：应收账款逾期率超阈值" />
         </div>
         <div class="f-row">
-          <label>关联指标</label>
+          <label>
+            关联指标
+            <i>*</i>
+          </label>
           <NSelect v-model:value="modal.form.indicatorId" size="small" :options="indicatorOptions" />
         </div>
         <div class="f-row">
@@ -469,7 +601,10 @@ const ruleColumns = [
           <NInputNumber v-model:value="modal.form.dedupWindowMinutes" size="small" :min="0" :show-button="false" />
         </div>
         <div class="f-row span2">
-          <label>条件表达式</label>
+          <label>
+            条件表达式
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.conditionExpr" type="textarea" size="small" :rows="3" maxlength="300" />
         </div>
         <div class="f-row span2 hint">
@@ -497,7 +632,7 @@ const ruleColumns = [
     </NModal>
 
     <!-- 试运行结果 -->
-    <NModal v-model:show="test.show" preset="card" title="规则试运行结果" style="width: 520px">
+    <NModal v-model:show="test.show" preset="card" class="test-modal" title="规则试运行结果">
       <template v-if="test.result">
         <div class="test-note">
           <NTag size="small" :bordered="false" :type="test.result.hit ? 'error' : 'success'">
@@ -539,6 +674,29 @@ const ruleColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.f-indicator {
+  width: 240px;
+}
+.f-type {
+  width: 130px;
+}
+.f-severity {
+  width: 120px;
+}
+.f-status {
+  width: 100px;
+}
+.f-keyword {
+  width: 210px;
+}
+.rule-modal {
+  width: 680px;
+  max-width: calc(100vw - 32px);
+}
+.test-modal {
+  width: 520px;
+  max-width: calc(100vw - 32px);
 }
 .card {
   background: var(--pv-surface);

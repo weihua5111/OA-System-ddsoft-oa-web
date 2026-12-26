@@ -33,13 +33,33 @@ import Icon from '@/components/common/Icon.vue';
 // 选择器组件 - 【对接选择器组件 - 使用完整版】
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import type { ButtonConfigItem, CustomButtonConfig, FullButtonFunctionConfig } from '../types';
+import type {
+  AssignUserConfig,
+  ButtonConfigItem,
+  ButtonPosition,
+  CustomButtonConfig,
+  FullButtonFunctionConfig
+} from '../types';
 // 20261110-chenweihua：默认按钮配置的唯一来源（面板与保存初始化共用）
 import {
   ROLE_CONFIG_ENABLED_DEFAULTS,
   fillDefaultButtonConfig,
   isUnconfiguredButtonConfig
 } from './buttonConfigDefaults';
+
+/**
+ * 运行时指定人员配置：
+ * types.ts 中 AssignUserConfig.userList 声明为 string[]，但本面板历史实现实际写入
+ * { id, name } 人员对象数组，并额外落库 userIds（逗号分隔 ID）。
+ * 共享类型不在本分区可改范围，故仅在本组件内按真实数据形状局部扩展。
+ */
+type RuntimeAssignUserConfig = Omit<AssignUserConfig, 'userList'> & {
+  userList: Array<{ id: string | number; name: string }>;
+  userIds?: string;
+};
+
+/** 自定义按钮运行时额外携带应用选择器回填的 appId（共享类型未声明） */
+type RuntimeCustomButtonConfig = CustomButtonConfig & { appId?: string | number };
 
 const props = withDefaults(defineProps<Props>(), {
   stepList: () => []
@@ -452,10 +472,10 @@ function getUserApp(role: RoleConfig, index: number) {
  */
 function handleAppConfirm(apps: Array<{ id?: string | number; appName?: string }>) {
   const config = props.buttonFunctionConfig;
-  const list = config[selectType.value as keyof FullButtonFunctionConfig] as CustomButtonConfig[];
+  const list = config[selectType.value as keyof FullButtonFunctionConfig] as RuntimeCustomButtonConfig[];
   if (apps.length > 0) {
     list[selectIndex.value].appName = apps[0].appName;
-    list[selectIndex.value].appId = apps[0].id as string;
+    list[selectIndex.value].appId = apps[0].id;
     emitChange();
   }
 }
@@ -468,7 +488,12 @@ function handleAppConfirm(apps: Array<{ id?: string | number; appName?: string }
  *   this.$refs.userSelectorModel.show(this.funConfig.assignUser.userList);
  */
 function setFunConfigAssignUser() {
-  userSelectorRef.value?.show(props.buttonFunctionConfig.assignUser?.userList || []);
+  // 历史数据 userList 可能是人员对象数组（见 RuntimeAssignUserConfig），按选择器契约局部断言
+  const selectedUsers = (props.buttonFunctionConfig.assignUser?.userList || []) as unknown as Array<{
+    id: string | number;
+    name: string;
+  }>;
+  userSelectorRef.value?.show(selectedUsers);
 }
 
 /**
@@ -480,17 +505,22 @@ function setFunConfigAssignUser() {
  */
 function handleUserConfirm(users: Array<{ id: string | number; name: string }>) {
   const config = props.buttonFunctionConfig;
-  if (!config.assignUser) {
-    config.assignUser = { do: [], done: [], userList: [], userName: '', userIds: '' };
-  }
+  // 按运行时真实形状操作局部扩展类型，最后以断言写回共享契约字段（结构在运行时一致）
+  const assignUser = (config.assignUser ?? {
+    do: [],
+    done: [],
+    userList: [],
+    userName: ''
+  }) as unknown as RuntimeAssignUserConfig;
+  config.assignUser = assignUser as unknown as AssignUserConfig;
 
   const userArr = users.map(u => ({ id: u.id, name: u.name }));
   const userName = users.map(u => u.name).join('、');
   const userIds = users.map(u => u.id).join(',');
 
-  config.assignUser.userList = userArr;
-  config.assignUser.userName = userName;
-  config.assignUser.userIds = userIds;
+  assignUser.userList = userArr;
+  assignUser.userName = userName;
+  assignUser.userIds = userIds;
   emitChange();
 }
 
@@ -505,7 +535,8 @@ function handleUserConfirm(users: Array<{ id: string | number; name: string }>) 
 function setCustomFunConfig(role: RoleConfig, index: number, key: string, value: any) {
   const config = props.buttonFunctionConfig;
   const list = config[role.btnListKey] as CustomButtonConfig[];
-  list[index][key] = value;
+  // key 来自模板动态字段名，按字符串索引写回，运行时行为与原实现一致
+  (list[index] as unknown as Record<string, unknown>)[key] = value;
 
   // 【对齐旧tr foldFlag/value 联动逻辑】
   if (key === 'foldFlag') {
@@ -531,7 +562,8 @@ function setCustomFunConfig(role: RoleConfig, index: number, key: string, value:
 function setCustomPositionConfig(role: RoleConfig, index: number, value: string) {
   const config = props.buttonFunctionConfig;
   const list = config[role.btnListKey] as CustomButtonConfig[];
-  list[index].position = value;
+  // 模板位置选项值为 '1'/'2'，与 ButtonPosition 字面量契约一致，局部断言保持运行时不变
+  list[index].position = value as ButtonPosition;
   emitChange();
 }
 

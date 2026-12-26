@@ -296,11 +296,13 @@ async function handleSsoLoginCallback(token: string, userStr: string | null, bac
 
   if (user) {
     // 20260325-陈伟华：【统一登录】写入双地存储（SSO 统一 + app 本地），并直接写入 userInfo（避免重复 API 请求）
-    const loginToken: Api.Auth.LoginToken = {
+    // 保留 SSO 回调历史字段名 expires_in（LoginToken 类型声明为 expire_in），
+    // 仅在编译期断言为 LoginToken，运行时对象键不变。
+    const loginToken = {
       access_token: token,
       refresh_token: '',
       expires_in: 7200
-    };
+    } as Api.Auth.LoginToken;
     await authStore.loginByTokenWithUserInfo(loginToken, user, backend || undefined);
 
     // 20260430-修复：恢复原始 redirect 参数（从 SSO 跳转前保存）

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261114-chenweihua：门户产品目录与询价——目录复用价盘生效行，提货价=促销期内促销价否则渠道价；询价实时预检，接受报价即生成订单闭环。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import type { PriceItem } from '../demo/pricebook';
@@ -38,10 +38,14 @@ const filteredCatalog = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+const { setTable: setTableARaw, pagination: paginationA } = useFitPageSize({
   fallback: 8,
   count: () => filteredCatalog.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableA = (el: Element | ComponentPublicInstance | null): void => {
+  setTableARaw(el as unknown as Parameters<typeof setTableARaw>[0]);
+};
 
 const catalogColumns: DataTableColumns<PriceItem> = [
   {
@@ -100,10 +104,14 @@ const filteredInquiries = computed(() =>
   })
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 8,
   count: () => filteredInquiries.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
 
 function inqStatusCell(x: PortalInquiry) {
   if (isQuoteExpired(x)) return h(NTag, { size: 'small', type: 'error', bordered: false }, () => '报价已过期');

@@ -4,17 +4,17 @@
  * 组件卸载时自动取消所有进行中的请求
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/AbortController}
  */
-import { type Ref, type UnwrapRef, onUnmounted, readonly, ref } from 'vue';
+import { type Ref, onUnmounted, readonly, ref } from 'vue';
 
 /** 请求取消令牌 */
 export type RequestCancelToken = AbortSignal;
 
 /** 请求取消器接口 */
 export interface RequestCancellator {
-  /** 当前取消信号 */
-  readonly signal: UnwrapRef<RequestCancelToken | null>;
+  /** 当前取消信号（实现以 ref 持有，经 readonly 暴露） */
+  readonly signal: Readonly<Ref<RequestCancelToken | null>>;
   /** 是否已取消 */
-  readonly isCancelled: Ref<boolean>;
+  readonly isCancelled: Readonly<Ref<boolean>>;
   /** 创建新的取消令牌 */
   createToken: () => RequestCancelToken;
   /** 取消当前请求 */
@@ -63,7 +63,7 @@ export function useRequestCancellator(): RequestCancellator {
    * 创建新的取消令牌
    * 会先取消之前的请求，再创建新的 AbortController
    */
-  function createToken(): RequestCancelSignal {
+  function createToken(): RequestCancelToken {
     cancel();
     controller.value = new AbortController();
     signal.value = controller.value.signal;
@@ -97,8 +97,8 @@ export function useRequestCancellator(): RequestCancellator {
   });
 
   return {
-    signal: readonly(signal) as Ref<AbortSignal | null>,
-    isCancelled: readonly(isCancelled) as Ref<boolean>,
+    signal: readonly(signal),
+    isCancelled: readonly(isCancelled),
     createToken,
     cancel,
     reset

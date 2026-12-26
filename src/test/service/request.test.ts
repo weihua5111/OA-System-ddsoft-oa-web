@@ -102,7 +102,7 @@ describe('Request 封装测试', () => {
       const mockData = { list: [1, 2, 3], total: 3 };
       mock.onGet('/api/list').reply(200, { code: 0, data: mockData, msg: '操作成功' });
 
-      const response = await request.get('/api/list');
+      const response: any = await request.get('/api/list');
 
       expect(response).toEqual(mockData);
     });
@@ -116,7 +116,8 @@ describe('Request 封装测试', () => {
       };
       mock.onPost('/api/page').reply(200, { code: 200, data: pageData });
 
-      const response = await request.post('/api/page');
+      // 响应拦截器已返回业务 data，axios 静态类型仍为 AxiosResponse，测试内按解包结果使用
+      const response: any = await request.post('/api/page');
 
       expect(response).toEqual(pageData);
       expect(response.total).toBe(100);
@@ -201,7 +202,7 @@ describe('Request 封装测试', () => {
         return [200, { code: 200, data: { authorized: Boolean(config.headers?.Authorization) } }];
       });
 
-      const response = await request.get('/api/protected');
+      const response: any = await request.get('/api/protected');
 
       expect(response.authorized).toBe(true);
     });
@@ -213,7 +214,7 @@ describe('Request 封装测试', () => {
         return [200, { code: 200, data: { hasToken: Boolean(config.headers?.Authorization) } }];
       });
 
-      const response = await request.get('/api/no-auth');
+      const response: any = await request.get('/api/no-auth');
 
       expect(response.hasToken).toBe(false);
     });
@@ -223,7 +224,7 @@ describe('Request 封装测试', () => {
         return [200, { code: 200, data: { contentType: config.headers?.['Content-Type'] } }];
       });
 
-      const response = await request.post('/api/json', { data: 'test' });
+      const response: any = await request.post('/api/json', { data: 'test' });
 
       expect(response.contentType).toContain('application/json');
     });
@@ -258,7 +259,7 @@ describe('Request 封装测试', () => {
       const listData = [{ id: 1 }, { id: 2 }, { id: 3 }];
       mock.onGet('/api/list').reply(200, { code: 200, data: listData });
 
-      const response = await request.get('/api/list');
+      const response: any = await request.get('/api/list');
 
       expect(response).toEqual(listData);
       expect(Array.isArray(response)).toBe(true);
@@ -289,7 +290,7 @@ describe('Request 封装测试', () => {
         return [200, { code: 200, data: config.params }];
       });
 
-      const response = await request.get('/api/search', {
+      const response: any = await request.get('/api/search', {
         params: { keyword: 'test', page: 1 }
       });
 
@@ -303,7 +304,7 @@ describe('Request 封装测试', () => {
         return [200, { code: 200, data: config.data }];
       });
 
-      const response = await request.post('/api/create', postData);
+      const response: any = await request.post('/api/create', postData);
 
       expect(JSON.parse(response)).toEqual(postData);
     });
@@ -314,7 +315,7 @@ describe('Request 封装测试', () => {
         return [200, { code: 200, data: config.data }];
       });
 
-      const response = await request.put('/api/update', updateData);
+      const response: any = await request.put('/api/update', updateData);
 
       expect(JSON.parse(response)).toEqual(updateData);
     });
@@ -338,7 +339,7 @@ describe('Request 封装测试', () => {
         ];
       });
 
-      const response = await request.post(
+      const response: any = await request.post(
         '/api/custom-header',
         {},
         {

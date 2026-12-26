@@ -2,7 +2,21 @@
 // 20261225-chenweihua：FE-W31-13 GRC 文化活动。
 // 活动列表（类型 / 状态 + 分页）+ 详情抽屉 + 登记活动弹窗 + 活动归档 / 发布操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -120,13 +134,23 @@ const modal = reactive({
 });
 
 function openCreate(): void {
-  modal.form = { name: '', type: 'TRAINING', date: '2026-12-25', organizer: '内控合规部', desc: '' };
+  modal.form = {
+    name: '',
+    type: 'TRAINING',
+    date: dayjs().format('YYYY-MM-DD'),
+    organizer: '内控合规部',
+    desc: ''
+  };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   if (!modal.form.name.trim()) {
     toastError('请填写活动名称');
+    return;
+  }
+  if (!modal.form.date) {
+    toastError('请选择活动日期');
     return;
   }
   modal.saving = true;
@@ -198,18 +222,24 @@ const columns = [
       if (item.status === 'PLANNED') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(item, 'HELD') },
-            () => '发布'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(item, 'HELD') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '发布'),
+              default: () => '确认发布该活动并标记为已开展？'
+            }
           )
         );
       }
       if (item.status !== 'ARCHIVED') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => changeStatus(item, 'ARCHIVED') },
-            () => '归档'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(item, 'ARCHIVED') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '归档'),
+              default: () => '确认归档该活动？归档后不可再变更状态。'
+            }
           )
         );
       }
@@ -341,7 +371,15 @@ const columns = [
         </div>
         <div class="f-row">
           <label>活动日期</label>
-          <NInput v-model:value="modal.form.date" size="small" placeholder="2026-12-25" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.date"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="请选择活动日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>组织方</label>

@@ -62,13 +62,14 @@ function init(stepListData: StepItem[], flowNodeData: Record<string, any>, data:
 defineExpose({ init });
 
 // 过滤选项
-function filterOption(input: string, option: { label: string }) {
-  return option.label.toLowerCase().includes(input.toLowerCase());
+function filterOption(input: string, option: any) {
+  return String(option.label || '').toLowerCase().includes(input.toLowerCase());
 }
 
 // 选择步骤后填表单 / 默认字段
-function changeStep(stepId: string, index: number) {
-  const step = allFlowNodeData.value[stepId];
+function changeStep(stepId: string | undefined, index: number) {
+  // stepId 未选择时索引为 undefined，按无步骤处理（后续 !step 分支与原逻辑一致）
+  const step = stepId ? allFlowNodeData.value[stepId] : undefined;
   const row = list.value[index];
   if (!row) return;
   // 清旧值
@@ -114,7 +115,7 @@ function changeStep(stepId: string, index: number) {
 }
 
 // 切表单后同步字段列表
-function changeForm(formKey: string, index: number) {
+function changeForm(formKey: string | undefined, index: number) {
   const row = list.value[index];
   const step = row?.stepId ? allFlowNodeData.value[row.stepId] : null;
   if (!row || !step) return;

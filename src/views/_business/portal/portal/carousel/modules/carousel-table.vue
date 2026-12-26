@@ -22,8 +22,9 @@ const emit = defineEmits<{
 const columns = computed<DataTableColumns<HomeCarousel>>(() => [
   {
     title: $t('common.index'),
-    type: 'index',
-    width: 60
+    key: '__index',
+    width: 60,
+    render: (_row, index) => (index ?? 0) + 1
   },
   {
     title: $t('portal.carousel.titleLabel'),
@@ -148,7 +149,7 @@ function handlePageSizeChange(pageSize: number) {
     :data="data"
     :pagination="pagination"
     :scroll-x="1100"
-    :row-key="(row: HomeCarousel) => row.id"
+    :row-key="(row: HomeCarousel) => row.id ?? ''"
     @update:page="handlePageChange"
     @update:page-size="handlePageSizeChange"
   />

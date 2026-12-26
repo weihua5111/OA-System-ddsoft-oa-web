@@ -20,7 +20,7 @@
  * PanelHeader 统一标题栏
  */
 
-import { computed } from 'vue';
+import { type CSSProperties, computed } from 'vue';
 import { hasPanelTitleContent } from './panelHeader';
 
 export interface MoreAction {
@@ -73,7 +73,7 @@ const emit = defineEmits<{
  * 按 value 扣减 ⇒ 标题栏比预留高约 25px，把内容区压扁/顶出可视区
  * （配置「高度」确实写进去了，但表现是错的）。
  */
-const headerHeightStyle = computed(() => {
+const headerHeightStyle = computed<CSSProperties>(() => {
   const cfg = props.config;
   if (!cfg) return {};
   const height = cfg.height as { mode?: string; value?: number } | undefined;
@@ -104,7 +104,7 @@ const headerBackgroundStyle = computed(() => {
     | undefined;
   if (bg?.mode !== 'custom') return {};
 
-  const style: Record<string, string> = {};
+  const style: CSSProperties = {};
   if (bg.type === 'color' && bg.color) {
     style.background = bg.color;
   } else if (bg.type === 'gradient' && bg.gradientStart && bg.gradientEnd) {
@@ -142,14 +142,20 @@ const headerBorderStyle = computed(() => {
     | undefined;
   if (!border?.enabled) return {};
 
-  const style: Record<string, string> = {};
+  const style: CSSProperties = {};
   if (border.mode === 'all') {
     style.border = `${border.width ?? 1}px ${border.style ?? 'solid'} ${border.color ?? '#BBBBBB'}`;
   } else {
     const sides = ['top', 'right', 'bottom', 'left'] as const;
+    const borderProp = {
+      top: 'borderTop',
+      right: 'borderRight',
+      bottom: 'borderBottom',
+      left: 'borderLeft'
+    } as const satisfies Record<(typeof sides)[number], keyof CSSProperties>;
     for (const side of sides) {
       const sideCfg = border[side];
-      style[`border${capitalize(side)}`] = sideCfg?.enabled
+      style[borderProp[side]] = sideCfg?.enabled
         ? `${sideCfg.width ?? 1}px ${sideCfg.style ?? 'solid'} ${sideCfg.color ?? '#BBBBBB'}`
         : 'none';
     }
@@ -171,7 +177,7 @@ const headerRadiusStyle = computed(() => {
     | undefined;
   if (!radius?.enabled) return {};
 
-  const style: Record<string, string> = {};
+  const style: CSSProperties = {};
   if (radius.topLeft !== undefined) {
     style.borderTopLeftRadius = `${radius.topLeft}px`;
   }
@@ -201,17 +207,13 @@ const headerShadowStyle = computed(() => {
 });
 
 /** 合并标题栏样式 */
-const headerStyle = computed(() => ({
+const headerStyle = computed<CSSProperties>(() => ({
   ...headerHeightStyle.value,
   ...headerBackgroundStyle.value,
   ...headerBorderStyle.value,
   ...headerRadiusStyle.value,
   ...headerShadowStyle.value
 }));
-
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 /** 计算标题文字动态样式 */
 const titleStyle = computed(() => {

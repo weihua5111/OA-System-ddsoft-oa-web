@@ -24,7 +24,7 @@ const SEGMENTS: { type: 'apply' | 'service' | 'review'; name: string }[] = [
 onMounted(async () => {
   try {
     const res = await serviceApi.page({ pageNum: 1, pageSize: 200 });
-    const rows = (res.data as { rows?: Array<Record<string, unknown>> } | undefined)?.rows ?? [];
+    const rows = (res.data as unknown as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? [];
     services.value = rows.map(s => ({
       label: (s.serviceName as string) || (s.name as string) || String(s.id),
       value: Number(s.id)

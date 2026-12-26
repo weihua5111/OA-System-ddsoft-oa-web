@@ -3,7 +3,7 @@
  * @author chenweihua
  * @date 2026-04-23
  */
-import type { CrmInvoice, CrmInvoiceQuery, CrmInvoiceStatistics } from './types';
+import type { CrmInvoice, CrmInvoiceQuery, CrmInvoiceStatistics, CrmTaxRate } from './types';
 
 // 模拟客户数据
 const mockCustomers = [

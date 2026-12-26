@@ -29,6 +29,14 @@ import type { ControlMatrixRow, DefectLevel, EmbedRule, IcsDefect, IsScan, Walkt
 import { DEFECT_LEVEL_MAP } from '../demo/ext/ics-core';
 import type { AiAdviceData } from '../types-grc';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'IcsDefect' });
 
 const loading = ref(false);
@@ -128,6 +136,16 @@ async function submitConfirm(): Promise<void> {
   if (!detail.confirmLevel) {
     toastError('请选择确认等级');
     return;
+  }
+  if (detail.confirmLevel !== detail.item.suggestLevel && !detail.reason.trim()) {
+    toastError('确认等级与 AI 建议不一致时，必须填写偏离理由');
+    return;
+  }
+  if (detail.confirmLevel === 'MAJOR') {
+    if (!detail.meetingNo.trim() || !detail.meetingAt.trim() || !detail.meetingBy.trim()) {
+      toastError('重大缺陷必须登记决策机构会议号、认定时间与决策人');
+      return;
+    }
   }
   try {
     await icsCoreApi.defect.confirm(detail.item.id, {
@@ -252,6 +270,91 @@ function openTrial(r: EmbedRule): void {
   ruleTrial.show = true;
 }
 
+interface TrialRecord {
+  id: string;
+  ruleCode: string;
+  bizDesc: string;
+  hit: boolean;
+  matched: string[];
+  at: string;
+}
+const trialRecords = ref<TrialRecord[]>([]);
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** 规则试算：基于规则条件要素对示例文本做确定性匹配，并在当前会话留痕 */
+function runTrial(): void {
+  const rule = ruleTrial.rule;
+  if (!rule) return;
+  const desc = ruleTrial.bizDesc.trim();
+  if (!desc) {
+    toastError('请先填写单据 / 事项示例');
+    return;
+  }
+  const stopWords = new Set(['规则', '条件', '必须', '应当', '以及', '或者', '的', '与', '和', '且', '或', '时']);
+  const tokens = Array.from(new Set(rule.condition.match(/[一-龥A-Za-z0-9]{2,}/g) || [])).filter(t => !stopWords.has(t));
+  const matched = tokens.filter(t => desc.includes(t));
+  const hit = matched.length > 0;
+  trialRecords.value.unshift({
+    id: `TR-${Date.now()}`,
+    ruleCode: rule.code,
+    bizDesc: desc,
+    hit,
+    matched,
+    at: nowText()
+  });
+  toastOk(hit ? `试算完成：命中 ${matched.length} 个条件要素，记录已留存` : '试算完成：未命中规则条件要素，记录已留存');
+}
+
+const currentTrialRecords = computed(() =>
+  ruleTrial.rule ? trialRecords.value.filter(r => r.ruleCode === ruleTrial.rule?.code) : []
+);
+
+// ---------------- 排查异常生成缺陷草稿（前端演示数据更新） ----------------
+
+const generatedScanIds = ref<string[]>([]);
+
+function generateDefectFromScan(s: IsScan): void {
+  if (generatedScanIds.value.includes(s.id)) return;
+  const code = `DEF-IS-${Date.now().toString().slice(-6)}`;
+  const defect: IcsDefect = {
+    id: `def-is-${Date.now()}`,
+    code,
+    level: 'GENERAL',
+    source: '信息系统排查',
+    org: s.org,
+    title: `${s.systemName} · ${s.checkItem}`,
+    desc: s.problem || `信息系统排查发现异常：${s.checkItem}（检查人 ${s.checker}，${s.checkAt}）`,
+    anchors: [],
+    suggestLevel: 'GENERAL',
+    confirmLevel: '',
+    confidence: 55,
+    deviationReason: '',
+    decisionMeetingNo: '',
+    decisionAt: '',
+    decisionBy: '',
+    status: 'PENDING'
+  };
+  defects.value.unshift(defect);
+  generatedScanIds.value.push(s.id);
+  toastOk(`已生成缺陷草稿 ${code}，可在“缺陷认定”页签处理`);
+}
+
+// ---------------- 穿行测试底稿提交（前端状态流转 + 轨迹） ----------------
+
+const submittedWalkIds = ref<string[]>([]);
+
+function submitWalkthrough(w: Walkthrough): void {
+  if (submittedWalkIds.value.includes(w.id)) return;
+  submittedWalkIds.value.push(w.id);
+  w.trail.push({ node: '底稿提交', at: nowText(), by: '当前审计人员' });
+  toastOk(`穿行测试底稿 ${w.code} 已提交，轨迹已记录`);
+}
+
 const defectColumns = [
   { title: '编号', key: 'code', width: 130, render: (r: IcsDefect) => h('span', { class: 'mono' }, r.code) },
   {
@@ -327,15 +430,18 @@ const scanColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => toggleScan(r) }, () => '切换结果')
       ];
       if (r.result === 'NG') {
+        const generated = generatedScanIds.value.includes(r.id);
         btns.push(
-          h(
-            NPopconfirm,
-            { onPositiveClick: () => toastOk('已生成缺陷草稿并回写') },
-            {
-              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '生成缺陷'),
-              default: () => '确认将该异常生成缺陷草稿？'
-            }
-          )
+          generated
+            ? h(NButton, { text: true, type: 'success', size: 'tiny', disabled: true }, () => '已生成缺陷')
+            : h(
+                NPopconfirm,
+                { onPositiveClick: () => generateDefectFromScan(r) },
+                {
+                  trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '生成缺陷'),
+                  default: () => '确认将该异常生成缺陷草稿？生成后可在“缺陷认定”页签补充认定。'
+                }
+              )
         );
       }
       return h('div', { class: 'ops' }, btns);
@@ -474,11 +580,12 @@ const ruleColumns = [
                   @update:value="runCalc"
                 />
                 <NInput
-                  v-model:value="sampleCalc.annualCount"
+                  :value="inputText(sampleCalc.annualCount)"
                   size="small"
-                  type="number"
+                  :type="numberInputType"
                   placeholder="全年次数"
                   style="width: 120px"
+                  @update:value="(v: string) => setInputValue(sampleCalc, 'annualCount', v)"
                   @keyup.enter="runCalc"
                 />
                 <NButton size="small" type="primary" @click="runCalc">计算样本量</NButton>
@@ -518,14 +625,22 @@ const ruleColumns = [
               <div class="walk-foot">
                 <span>设计结论：{{ w.designResult }}</span>
                 <span>执行结论：{{ w.execResult }}</span>
-                <NButton
-                  size="tiny"
-                  :disabled="!missingAttachments(w)"
-                  title="底稿不齐时提交置灰"
-                  @click="toastOk('底稿齐备后可提交穿行测试底稿')"
+                <NPopconfirm
+                  v-if="!submittedWalkIds.includes(w.id)"
+                  @positive-click="submitWalkthrough(w)"
                 >
-                  提交底稿
-                </NButton>
+                  <template #trigger>
+                    <NButton
+                      size="tiny"
+                      :disabled="!missingAttachments(w)"
+                      title="底稿不齐时提交置灰"
+                    >
+                      提交底稿
+                    </NButton>
+                  </template>
+                  确认提交穿行测试底稿「{{ w.code }}」？提交后追加测试轨迹并进入复核。
+                </NPopconfirm>
+                <NButton v-else size="tiny" type="success" disabled>已提交</NButton>
               </div>
             </div>
           </div>
@@ -682,10 +797,23 @@ const ruleColumns = [
           <div class="box-title">缺失材料项</div>
           <div v-for="m in ruleTrial.rule.missing" :key="m" class="missing-item">{{ m }}</div>
         </div>
+        <div v-if="currentTrialRecords.length" class="trial-records">
+          <div class="box-title">本次会话试算记录（{{ currentTrialRecords.length }}）</div>
+          <div v-for="rec in currentTrialRecords" :key="rec.id" class="trial-record">
+            <div class="tr-head">
+              <NTag size="tiny" :type="rec.hit ? 'error' : 'success'" :bordered="false">
+                {{ rec.hit ? '命中' : '未命中' }}
+              </NTag>
+              <span class="tr-time">{{ rec.at }}</span>
+            </div>
+            <p class="tr-desc">{{ rec.bizDesc }}</p>
+            <p v-if="rec.matched.length" class="tr-match">命中要素：{{ rec.matched.join('、') }}</p>
+          </div>
+        </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="ruleTrial.show = false">关闭</NButton>
-            <NButton size="small" type="primary" @click="toastOk('试算结果已记录（不入库）')">记录试算</NButton>
+            <NButton size="small" type="primary" @click="runTrial">记录试算</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -990,6 +1118,39 @@ const ruleColumns = [
   padding: 12px 16px;
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
+}
+.trial-records {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trial-record {
+  padding: 8px 10px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.tr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tr-time {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.tr-desc {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.6;
+}
+.tr-match {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--pv-primary);
 }
 .m-foot {
   display: flex;

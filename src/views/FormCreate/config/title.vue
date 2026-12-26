@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import config from '@/config/defaultSettings';
-
 const props = defineProps<{ data: any }>();
 
-const predefineColors = config.predefineColors;
+// 旧版 @/config/defaultSettings 模块已移除，按项目通用预定义色板本地化（与 workflow 配置页一致）
+const predefineColors = ['#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#1e90ff', '#c71585'];
 const titleName = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
 const setStyleValue = (key: string, val: string) => {

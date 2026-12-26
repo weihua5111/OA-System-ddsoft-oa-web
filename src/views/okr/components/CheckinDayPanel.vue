@@ -287,7 +287,7 @@ const columns: DataTableColumns<OkrCheckin> = [
             <span class="okr-day__label">支撑计划</span>
             <NSelect
               :value="formPlanId"
-              :options="planOptions"
+              :options="planOptions as any"
               size="small"
               class="okr-day__kr"
               placeholder="今天的推进支撑的是哪一项计划（必填）"
@@ -299,7 +299,7 @@ const columns: DataTableColumns<OkrCheckin> = [
             <span class="okr-day__label">支撑任务</span>
             <NSelect
               :value="formTaskId"
-              :options="taskOptions"
+              :options="taskOptions as any"
               size="small"
               clearable
               class="okr-day__kr"

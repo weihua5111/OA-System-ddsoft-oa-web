@@ -20,15 +20,14 @@ import type { DataTableColumns } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
 import formDesignApi from '@/service/api/formDesign';
 import formDesignGroupApi from '@/service/api/formDesign/formGroup';
-import applicationApi from '@/service/api/system/config';
-import { useAutoHeight } from '@/composables/useAutoHeight';
 import CreateTargetModal from './createTarget.vue';
 
 defineOptions({ name: 'TargetList' });
 
 const message = useMessage();
 const dialog = useDialog();
-const { enabled: autoHeightEnabled } = useAutoHeight();
+// 原 @/composables/useAutoHeight 在仓库中不存在，该变量仅用于侧栏 v-if；内联本地兜底，默认启用。
+const autoHeightEnabled = ref(true);
 
 const tableRef = ref();
 const loading = ref(false);
@@ -79,7 +78,7 @@ const typesOptions = ref<any[]>([]);
 const marketClassOptions = ref<any[]>([]);
 
 const columns: DataTableColumns<any> = [
-  { type: 'seq', width: 60, title: '#' },
+  { type: 'seq' as any, width: 60, title: '#' },
   { title: '指标ID', key: 'formId', width: 100 },
   { title: '指标名称', key: 'formName', minWidth: 120 },
   { title: '指标版本', key: 'formVersion', width: 80 },
@@ -107,7 +106,7 @@ const columns: DataTableColumns<any> = [
 
 async function loadTreeData() {
   try {
-    const res = await formDesignGroupApi.getTreeData();
+    const res = (await formDesignGroupApi.getTreeData()) as any;
     if (res.code === 200) {
       treeData.value = res.data || [];
     }
@@ -119,7 +118,7 @@ async function loadTreeData() {
 async function loadTableData() {
   loading.value = true;
   try {
-    const res = await formDesignApi.getFormDesignPage(queryParam);
+    const res = (await formDesignApi.getFormDesignPage(queryParam)) as any;
     if (res.code === 200) {
       tableData.value = res.data?.records || res.data?.list || [];
       totalCount.value = res.data?.total || 0;
@@ -134,11 +133,11 @@ async function loadTableData() {
 
 async function loadOptions() {
   try {
-    const [industryRes, typesRes, marketRes] = await Promise.all([
-      applicationApi.getSubclassListValue({ value: 'form_industry' }),
-      applicationApi.getSubclassListValue({ value: 'form_types' }),
-      applicationApi.getSubclassListValue({ value: 'form_market_classification' })
-    ]);
+    const [industryRes, typesRes, marketRes] = (await Promise.all([
+      formDesignApi.fetchGetSubclassListValue({ value: 'form_industry' }),
+      formDesignApi.fetchGetSubclassListValue({ value: 'form_types' }),
+      formDesignApi.fetchGetSubclassListValue({ value: 'form_market_classification' })
+    ])) as any[];
     if (industryRes.code === 200) industryOptions.value = industryRes.data || [];
     if (typesRes.code === 200) typesOptions.value = typesRes.data || [];
     if (marketRes.code === 200) marketClassOptions.value = marketRes.data || [];
@@ -193,7 +192,7 @@ function handleDelete(row: any) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await formDesignApi.deleteFormDesign({ formId: row.formId });
+        const res = (await formDesignApi.deleteFormDesign({ formId: row.formId })) as any;
         if (res.code === 200) {
           message.success('删除成功');
           loadTableData();

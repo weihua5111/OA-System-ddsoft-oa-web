@@ -384,7 +384,13 @@ async function submitCat(): Promise<void> {
   >
     <template #actions>
       <NButton v-if="hasAuth(ASSET_PERMS.categoryAdd.code)" size="small" @click="openAttrModal">＋ 新增属性</NButton>
-      <NButton v-if="hasAuth(ASSET_PERMS.categoryAdd.code)" size="small" type="primary" @click="openCatModal">
+      <!-- openCatModal 首参为可选分类；模板事件会传入 MouseEvent，按原运行时透传并在编译期断言 -->
+      <NButton
+        v-if="hasAuth(ASSET_PERMS.categoryAdd.code)"
+        size="small"
+        type="primary"
+        @click="openCatModal($event as unknown as AssetCategory)"
+      >
         ＋ 新增分类
       </NButton>
     </template>

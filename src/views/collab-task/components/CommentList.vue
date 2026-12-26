@@ -106,7 +106,7 @@ function toggleScope() {
       <NSpace align="center" style="margin-top: 8px">
         <NTag
           :bordered="false"
-          :color="scope === 'INTERNAL' ? '#e8f3ff' : '#f5efe0'"
+          :color="scope === 'INTERNAL' ? { color: '#e8f3ff' } : { color: '#f5efe0' }"
           style="cursor: pointer"
           @click="toggleScope"
         >
@@ -145,7 +145,7 @@ function toggleScope() {
           @{{ m.type === 'USER' ? nameOf(m.id) : m.id }}
         </NTag>
       </NSpace>
-      <NSpace size="12" style="margin-top: 4px">
+      <NSpace :size="12" style="margin-top: 4px">
         <NButton v-if="allowLike" size="tiny" text type="primary" @click="emit('like', c.id)">
           点赞({{ c.likes }})
         </NButton>

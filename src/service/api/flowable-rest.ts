@@ -1,5 +1,5 @@
 import { request } from '@/service/request';
-import type { ApiResult } from '#/global';
+import type { ApiResult } from '@/service/api/types';
 
 /**
  * Flowable 官方 REST API 封装。

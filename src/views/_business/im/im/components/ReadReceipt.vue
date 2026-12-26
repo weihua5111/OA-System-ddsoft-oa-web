@@ -46,7 +46,7 @@ async function loadReadRecords() {
   loading.value = true;
   try {
     const res = await imApi.fetchMsgReadInfo({ msgId: props.msgId });
-    readRecords.value = res || [];
+    readRecords.value = res.data || [];
   } catch {
     readRecords.value = [];
   } finally {
@@ -120,9 +120,9 @@ watch(
                 width="40"
                 height="40"
                 round
-                :img-props="{ onerror: handleAvatarError }"
+                :img-props="{ onError: handleAvatarError }"
               >
-                <template #fallback>
+                <template #error>
                   <img src="/image/touxiang.svg" alt="" width="40" height="40" />
                 </template>
               </NImage>

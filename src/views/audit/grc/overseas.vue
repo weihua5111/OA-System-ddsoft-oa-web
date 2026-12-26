@@ -114,6 +114,10 @@ function openCreate(): void {
 }
 
 async function submit(): Promise<void> {
+  if (!modal.form.country.trim()) {
+    toastError('请填写国家/地区');
+    return;
+  }
   if (!modal.form.orgName.trim()) {
     toastError('请填写机构名称');
     return;
@@ -331,7 +335,10 @@ const ledgerColumns = [
           <NSelect v-model:value="modal.form.region" size="small" :options="REGION_OPTIONS" />
         </div>
         <div class="f-row">
-          <label>国家/地区</label>
+          <label>
+            国家/地区
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.country" size="small" placeholder="如：新加坡" />
         </div>
         <div class="f-row span2">

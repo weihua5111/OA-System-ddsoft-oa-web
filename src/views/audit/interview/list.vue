@@ -1,9 +1,10 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W04-05（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-H09 审计访谈记录。
 // 访谈编号 / 主题 / 所属项目 / 被访谈人职务单位 / 访谈人 / 日期 / 方式 / 时长 / 要点 / 确认状态；
 // 新建访谈、编辑要点、登记被访谈人确认 / 异议、详情抽屉（要点列表与确认记录）、筛选分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
@@ -12,6 +13,15 @@ import { INTERVIEW_CONFIRM_MAP, INTERVIEW_CONFIRM_OPTIONS, INTERVIEW_METHOD_MAP 
 import type { Interview, InterviewMethod } from '../demo/ext/workpaper-ext';
 
 defineOptions({ name: 'AuditInterviewList' });
+
+function todayText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// 访谈日期由后端/演示存储在保存时自动记为当天，表单仅展示真实今天
+const TODAY = todayText();
 
 const loading = ref(false);
 const err = ref('');
@@ -48,7 +58,11 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await workpaperApi.interview.page({ ...query });
+    const page = await workpaperApi.interview.page({
+      ...query,
+      // API 查询类型 projectId 仅声明 string | undefined；运行时保留 null 原值，仅做类型收口
+      projectId: query.projectId as string | undefined
+    });
     rows.value = page.rows;
     total.value = page.total;
     const all = await workpaperApi.interview.page({ pageNum: 1, pageSize: 500 });
@@ -88,7 +102,7 @@ const modal = reactive({
   saving: false,
   form: {
     topic: '',
-    projectId: 'PRJ-2026-01',
+    projectId: '',
     interviewee: '',
     title: '',
     unit: '',
@@ -102,7 +116,7 @@ const modal = reactive({
 function openCreate(): void {
   modal.form = {
     topic: '',
-    projectId: 'PRJ-2026-01',
+    projectId: projectOptions.value[0]?.value || '',
     interviewee: '',
     title: '',
     unit: '',
@@ -119,8 +133,24 @@ async function submit(): Promise<void> {
     toastError('请填写访谈主题');
     return;
   }
+  if (!modal.form.projectId) {
+    toastError('请选择所属项目');
+    return;
+  }
   if (!modal.form.interviewee.trim()) {
     toastError('请填写被访谈人');
+    return;
+  }
+  if (!modal.form.unit.trim()) {
+    toastError('请填写被访谈人所在单位');
+    return;
+  }
+  if (!modal.form.interviewer.trim()) {
+    toastError('请填写访谈人');
+    return;
+  }
+  if (!modal.form.durationMin || modal.form.durationMin <= 0) {
+    toastError('请填写正确的访谈时长（分钟）');
     return;
   }
   modal.saving = true;
@@ -133,7 +163,7 @@ async function submit(): Promise<void> {
       unit: modal.form.unit,
       interviewer: modal.form.interviewer,
       method: modal.form.method,
-      durationMin: Number(modal.form.durationMin) || 30,
+      durationMin: modal.form.durationMin,
       points: modal.form.pointsText
         .split(/[\n,，、]/)
         .map(s => s.trim())
@@ -162,7 +192,7 @@ async function openDetail(i: Interview): Promise<void> {
   }
 }
 
-const editModal = reactive({ show: false, id: '', topic: '', pointsText: '' });
+const editModal = reactive({ show: false, saving: false, id: '', topic: '', pointsText: '' });
 
 function openEdit(i: Interview): void {
   editModal.id = i.id;
@@ -172,23 +202,30 @@ function openEdit(i: Interview): void {
 }
 
 async function submitEdit(): Promise<void> {
+  if (!editModal.topic.trim()) {
+    toastError('请填写访谈主题');
+    return;
+  }
   const points = editModal.pointsText
     .split(/[\n,，、]/)
     .map(s => s.trim())
     .filter(Boolean);
+  editModal.saving = true;
   try {
-    await workpaperApi.interview.updatePoints(editModal.id, points, editModal.topic);
-    toastOk('访谈要点已更新');
+    await workpaperApi.interview.updatePoints(editModal.id, points, editModal.topic.trim());
+    toastOk('访谈要点已更新并留痕');
     editModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    editModal.saving = false;
   }
 }
 
 // ---------------- 确认 / 异议 ----------------
 
-const confirmModal = reactive({ show: false, id: '', mode: 'confirm' as 'confirm' | 'object', note: '' });
+const confirmModal = reactive({ show: false, saving: false, id: '', mode: 'confirm' as 'confirm' | 'object', note: '' });
 
 function openConfirm(i: Interview, mode: 'confirm' | 'object'): void {
   confirmModal.id = i.id;
@@ -202,18 +239,21 @@ async function submitConfirm(): Promise<void> {
     toastError('请填写异议说明');
     return;
   }
+  confirmModal.saving = true;
   try {
     if (confirmModal.mode === 'confirm') {
-      await workpaperApi.interview.confirm(confirmModal.id, confirmModal.note);
-      toastOk('已登记被访谈人确认');
+      await workpaperApi.interview.confirm(confirmModal.id, confirmModal.note.trim());
+      toastOk('已登记被访谈人确认，确认记录已留痕');
     } else {
-      await workpaperApi.interview.object(confirmModal.id, confirmModal.note);
-      toastOk('已登记异议');
+      await workpaperApi.interview.object(confirmModal.id, confirmModal.note.trim());
+      toastOk('已登记异议，异议说明已留痕');
     }
     confirmModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    confirmModal.saving = false;
   }
 }
 
@@ -378,12 +418,21 @@ const columns = [
             <NInput v-model:value="modal.form.topic" size="small" />
           </div>
           <div class="f-row">
-            <label>所属项目</label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" />
+            <label>
+              所属项目
+              <i>*</i>
+            </label>
+            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
           </div>
           <div class="f-row">
             <label>访谈方式</label>
             <NSelect v-model:value="modal.form.method" size="small" :options="methodOptions" />
+          </div>
+          <div class="f-row">
+            <label>
+              访谈日期
+            </label>
+            <input class="date-native" type="date" :value="TODAY" disabled />
           </div>
           <div class="f-row">
             <label>
@@ -394,19 +443,28 @@ const columns = [
           </div>
           <div class="f-row">
             <label>职务</label>
-            <NInput v-model:value="modal.form.title" size="small" />
+            <NInput v-model:value="modal.form.title" size="small" placeholder="如：财务经理" />
           </div>
           <div class="f-row">
-            <label>所在单位</label>
+            <label>
+              所在单位
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.unit" size="small" />
           </div>
           <div class="f-row">
-            <label>访谈人</label>
+            <label>
+              访谈人
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.interviewer" size="small" />
           </div>
           <div class="f-row">
-            <label>时长(分钟)</label>
-            <NInput v-model:value="modal.form.durationMin" type="number" size="small" :min="1" />
+            <label>
+              时长(分钟)
+              <i>*</i>
+            </label>
+            <NInputNumber v-model:value="modal.form.durationMin" size="small" :min="1" :max="600" :show-button="false" style="width: 100%" />
           </div>
           <div class="f-row span2">
             <label>访谈要点</label>
@@ -510,7 +568,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="editModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitEdit">保存</NButton>
+            <NButton size="small" type="primary" :loading="editModal.saving" @click="submitEdit">保存</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -531,7 +589,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="confirmModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitConfirm">提交</NButton>
+            <NButton size="small" type="primary" :loading="confirmModal.saving" @click="submitConfirm">提交</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -683,6 +741,21 @@ const columns = [
 .f-row label i {
   color: var(--pv-error);
   font-style: normal;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 .m-foot {
   display: flex;

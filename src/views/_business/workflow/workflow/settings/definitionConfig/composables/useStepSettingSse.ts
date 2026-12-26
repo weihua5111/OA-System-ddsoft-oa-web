@@ -49,7 +49,11 @@ export function useStepSettingSse(ctx: StepSettingSseContext) {
    */
   let sseDesired = false;
 
-  const sseBaseURL = getServiceBaseURL(import.meta.env).baseURL;
+  // getServiceBaseURL 形参声明为 Env.ImportMeta（import.meta 形态），而全仓调用均传 import.meta.env，
+  // 与 backend-watch.ts 等既有调用点一致，按真实运行时形状做精确断言
+  const sseBaseURL = getServiceBaseURL(
+    import.meta.env as unknown as Parameters<typeof getServiceBaseURL>[0]
+  ).baseURL;
 
   /** 启动 SSE 订阅（每次连接含重连都会重新换票） */
   async function start(): Promise<void> {

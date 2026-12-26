@@ -5,6 +5,7 @@
  * @author chenweihua
  */
 import { computed, ref, watch } from 'vue';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import {
   NButton,
   NDatePicker,
@@ -168,8 +169,9 @@ async function loadDepts(companyId: string) {
 }
 
 // 上传头像
-async function handleUploadAvatar(options: { file: File }) {
-  const { file } = options;
+async function handleUploadAvatar(options: UploadCustomRequestOptions) {
+  const file = options.file.file;
+  if (!file) return;
   avatarLoading.value = true;
   try {
     const formDataUpload = new FormData();
@@ -213,6 +215,8 @@ async function handleSubmit() {
   try {
     const submitData = {
       ...formData.value,
+      // 视图 UserEditForm.onTheJob 为 string，提交时将表单数字值归一化
+      onTheJob: String(formData.value.onTheJob),
       company: { id: formData.value.companyId },
       office: { id: formData.value.officeId },
       roleList: formData.value.userRoles.map(id => ({ id }))

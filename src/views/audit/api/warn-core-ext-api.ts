@@ -13,6 +13,7 @@ import type {
   RuleStatus,
   RuleTestResult,
   RuleType,
+  WarnCategory,
   WarnIndicator,
   WarnRule
 } from '../demo/ext/warn-core';
@@ -23,7 +24,7 @@ registerNumericKeys(['thresholdMin', 'thresholdMax', 'warnValue', 'currentValue'
 export const warnCoreApi = {
   indicator: {
     page: (params: {
-      category?: string | null;
+      category?: WarnCategory | null;
       keyword?: string;
       status?: IndicatorStatus | null;
       pageNum?: number;

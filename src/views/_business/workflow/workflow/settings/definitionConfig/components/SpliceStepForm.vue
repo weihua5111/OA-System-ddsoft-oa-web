@@ -39,11 +39,7 @@ interface SpliceStepItem {
   stepId: string;
   stepName: string;
   content: string;
-  spliceModel: {
-    attachment: boolean;
-    relatedData: boolean;
-    opinion: boolean;
-  };
+  spliceModel: Record<string, boolean>;
   form: {
     formId: string;
     formName: string;
@@ -62,6 +58,8 @@ interface SpliceFormField {
 interface FormItem {
   key: string;
   label: string;
+  /** NSelect multiple 模式依赖 value 做选中匹配 */
+  value?: string;
 }
 
 // 状态定义（100%对齐旧tr字段名）
@@ -93,8 +91,21 @@ const allStepList = ref<any[]>([]);
 // 所有表单字段（旧tr字段名：allFormFields）
 const allFormFields = ref<Record<string, any[]>>({});
 
-// 展开行keys（旧tr字段名：expandedRowKeys）
-const expandedRowKeys = ref<number[]>([]);
+// 展开行keys（旧tr字段名：expandedRowKeys；naive 键类型为 string|number）
+const expandedRowKeys = ref<Array<string | number>>([]);
+
+/** 表格行稳定 key：naive rowKey 只回传 row，历史 index 签名运行时拿不到 index，用 WeakMap 分配 */
+const spliceRowKeyMap = new WeakMap<SpliceStepItem, number>();
+let spliceRowKeySeq = 0;
+function getSpliceRowKey(row: SpliceStepItem): number {
+  let key = spliceRowKeyMap.get(row);
+  if (key === undefined) {
+    spliceRowKeySeq += 1;
+    key = spliceRowKeySeq;
+    spliceRowKeyMap.set(row, key);
+  }
+  return key;
+}
 
 // 拼接模块选项（旧tr字段名：spliceModels）
 const spliceModels = [
@@ -118,8 +129,8 @@ const columns: DataTableColumns<SpliceStepItem> = [
     width: 60,
     render: (_rowData: SpliceStepItem, rowIndex: number) => rowIndex + 1
   },
-  { title: '拼接步骤', dataIndex: 'stepName', key: 'stepName' },
-  { title: '拼接内容', dataIndex: 'content', key: 'content' },
+  { title: '拼接步骤', key: 'stepName' },
+  { title: '拼接内容', key: 'content' },
   {
     title: '操作',
     key: 'action',
@@ -338,8 +349,8 @@ function addSpliceStep() {
     return;
   }
 
-  // 如果步骤存在，则不增加
-  let existIdx = -1;
+  // 如果步骤存在，则不增加（for...in 下标为 string，保留联合类型，使用处转 number）
+  let existIdx: number | string = -1;
   let spliceModelArr = null;
   for (const i in data.value) {
     for (const k in stepVal.value) {
@@ -402,7 +413,7 @@ function addSpliceStep() {
     };
 
     if (existIdx != -1) {
-      data.value.splice(existIdx, 1, stepObj);
+      data.value.splice(Number(existIdx), 1, stepObj);
       expandedRowKeys.value = [existIdx];
     } else {
       data.value.push(stepObj);
@@ -573,11 +584,11 @@ defineExpose({
         :data="data"
         :pagination="pagination"
         :expanded-row-keys="expandedRowKeys"
-        :row-key="(row: SpliceStepItem, index: number) => index"
+        :row-key="getSpliceRowKey"
         :expandable="{ expandedRowRender }"
         bordered
         size="small"
-        @update:expanded-row-keys="(keys: number[]) => (expandedRowKeys = keys)"
+        @update:expanded-row-keys="(keys: Array<string | number>) => (expandedRowKeys = keys)"
       />
     </NSpin>
 

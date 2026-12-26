@@ -4,6 +4,7 @@
 // 详情抽屉（摘要、原文要点、影响分析、关联制度）；标记已读；新增资讯弹窗。数据出口：regCoreApi.news。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -12,6 +13,22 @@ import type { NewsImportance, RegNews } from '../demo/ext/reg-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
 defineOptions({ name: 'AuditRegNews' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
 
 const AGENCY_OPTIONS = [
   { label: '国务院国资委', value: '国务院国资委' },
@@ -141,6 +158,46 @@ function reset(): void {
   load();
 }
 
+/** 按当前筛选导出监管资讯台账 CSV */
+async function exportCsv(): Promise<void> {
+  try {
+    const p = await regCoreApi.news.page({
+      agency: query.agency,
+      importance: query.importance,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无资讯可导出');
+      return;
+    }
+    const header = ['标题', '发布机构', '领域', '发布日期', '重要程度', '阅读状态', '摘要', '影响分析'];
+    const lines = p.rows.map(n =>
+      [
+        n.title,
+        n.agency,
+        n.domain,
+        n.publishDate,
+        NEWS_IMPORTANCE_MAP[n.importance],
+        n.read ? '已读' : '未读',
+        n.summary,
+        n.impactAnalysis
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `监管资讯台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条资讯`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, item: null as RegNews | null });
@@ -200,6 +257,18 @@ async function submit(): Promise<void> {
     toastError('请填写资讯标题');
     return;
   }
+  if (!modal.form.domain.trim()) {
+    toastError('请填写业务领域');
+    return;
+  }
+  if (!modal.form.summary.trim()) {
+    toastError('请填写资讯摘要');
+    return;
+  }
+  if (!modal.form.impactAnalysis.trim()) {
+    toastError('请填写影响分析');
+    return;
+  }
   modal.saving = true;
   try {
     await regCoreApi.news.create(modal.form);
@@ -250,6 +319,7 @@ async function submit(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增资讯</NButton>
     </template>
 
@@ -304,7 +374,7 @@ async function submit(): Promise<void> {
         <div class="d-block">
           <label>原文要点</label>
           <ul class="bullet">
-            <li v-for="h in detail.item.highlights" :key="h">{{ h }}</li>
+            <li v-for="hl in detail.item.highlights" :key="hl">{{ hl }}</li>
           </ul>
         </div>
 

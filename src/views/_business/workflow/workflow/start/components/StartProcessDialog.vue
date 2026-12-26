@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { NButton, NCard, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NSpin, useMessage } from 'naive-ui';
-import { getTimeUUID } from '@/utils';
+import { getTimeUUID } from '@/service/api/dateUtil';
 
 const props = defineProps<{
   /** 流程定义信息 */

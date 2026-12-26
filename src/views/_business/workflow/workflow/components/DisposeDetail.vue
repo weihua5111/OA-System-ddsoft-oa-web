@@ -718,7 +718,6 @@ watch(
     :mask-closable="false"
     preset="card"
     :on-close="handleCancel"
-    :title="null"
     size="huge"
   >
     <template #header>
@@ -858,14 +857,14 @@ watch(
                       style="cursor: pointer"
                       role="button"
                       tabindex="0"
-                      @click="press(setpItem, item, setpIndex)"
+                      @click="press(setpItem, item, Number(setpIndex))"
                       @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                       @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                     >
                       <a
                         :style="{
                           textDecoration: 'underline',
-                          color: forbidden.includes(setpIndex) ? '#ccc' : undefined
+                          color: forbidden.includes(Number(setpIndex)) ? '#ccc' : undefined
                         }"
                       >
                         催办

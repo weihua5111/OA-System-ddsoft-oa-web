@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'item-click', item: ContractListItem): void;
+  (e: 'type-change', key: string): void;
 }>();
 
 defineOptions({ name: 'ContractTodoList' });
@@ -20,8 +21,11 @@ interface Props {
   type: 'todo' | 'performing' | 'expiring' | 'risk';
 }
 
+/** 演示数据的合同分类使用中文标签，视图行类型放宽 type 为字符串 */
+type TodoRow = Omit<ContractListItem, 'type'> & { type?: string };
+
 const loading = ref(false);
-const dataList = ref<ContractListItem[]>([]);
+const dataList = ref<TodoRow[]>([]);
 
 const columns = [
   { title: '合同名称', key: 'name', width: 200, ellipsis: true },

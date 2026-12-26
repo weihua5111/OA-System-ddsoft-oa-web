@@ -24,8 +24,9 @@ const opinionList = ref<any[]>([]);
 const dialogVisible = ref(false);
 const optionValue = ref('');
 
-function userInfo() {
-  return authStore.userInfo;
+function userInfo(): any {
+  // 旧版用户信息同时存在顶层 id/name/autographPhoto 与 user 嵌套两种形态，按 any 保留运行时访问
+  return authStore.userInfo as any;
 }
 
 function hasNoSignature(signature: any) {
@@ -230,7 +231,7 @@ onMounted(() => {
           v-if="!column.readonly && opinionIndex == index"
           class="opinion-action-change"
           type="info"
-          size="mini"
+          :size="'mini' as any"
           @click="handleOpinionChange(-1, '')"
         >
           <i class="el-icon-loading"></i>
@@ -241,7 +242,7 @@ onMounted(() => {
           class="opinion-action-change"
           type="success"
           icon="el-icon-edit"
-          size="mini"
+          :size="'mini' as any"
           title="修改"
           circle
           @click="handleOpinionChange(index, d.value)"
@@ -251,7 +252,7 @@ onMounted(() => {
           class="opinion-action-delete"
           type="danger"
           icon="el-icon-delete"
-          size="mini"
+          :size="'mini' as any"
           title="删除"
           circle
           @click="handleOpinionDelete(index)"

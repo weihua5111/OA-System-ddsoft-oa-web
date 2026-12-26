@@ -309,11 +309,11 @@ function childRowProps(c: BizDomainNode): Record<string, unknown> {
         size="small"
         placeholder="状态"
         clearable
-        :options="BIZ_DOMAIN_STATUS_OPTIONS"
+        :options="BIZ_DOMAIN_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
         style="width: 110px"
         @update:value="search"
       />
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" :loading="loading" @click="() => load()">刷新</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

@@ -273,7 +273,8 @@ async function handleSubmit() {
       const store = (window as any).$store;
       store?.dispatch?.('systemDesign/getGroupChatList');
     } else {
-      message.error(res?.msg || res?.message || '创建群聊失败');
+      const errData = res.error?.response?.data as { msg?: string; message?: string } | undefined;
+      message.error(errData?.msg || errData?.message || res.error?.message || '创建群聊失败');
     }
   } catch (err: any) {
     message.error(err?.message || '创建群聊失败');

@@ -177,7 +177,7 @@ const currentComponent = computed(() => componentMap[activeKey.value] || SystemS
         <!-- 左侧菜单 -->
         <div class="border-br w-240px flex-shrink-0 border-r px-8px">
           <NScrollbar class="h-full pr-8px">
-            <NMenu v-model:value="activeKey" :options="menuOptions" :indent="24" root-indent="0" />
+            <NMenu v-model:value="activeKey" :options="menuOptions" :indent="24" :root-indent="0" />
           </NScrollbar>
         </div>
 

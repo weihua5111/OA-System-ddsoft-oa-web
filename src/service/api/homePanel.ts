@@ -2,6 +2,7 @@
  * 首页面板 API
  * @description 首页面板模板管理接口
  */
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 
 /** 面板项 */
@@ -41,7 +42,7 @@ export interface SavePanelRequest {
 /**
  * 获取所有首页模板列表
  */
-export function getHomePanelList(): Promise<{ data: HomePanel[] }> {
+export function getHomePanelList(): Promise<FlatResponseData<unknown, HomePanel[]>> {
   return request<HomePanel[]>({
     url: '/fe/home/panel/list',
     method: 'get'
@@ -51,7 +52,7 @@ export function getHomePanelList(): Promise<{ data: HomePanel[] }> {
 /**
  * 获取指定模板详情(按ID)
  */
-export function getHomePanelById(id: number): Promise<{ data: HomePanel }> {
+export function getHomePanelById(id: number): Promise<FlatResponseData<unknown, HomePanel>> {
   return request<HomePanel>({
     url: `/fe/home/panel/detail/${id}`,
     method: 'get'
@@ -61,7 +62,7 @@ export function getHomePanelById(id: number): Promise<{ data: HomePanel }> {
 /**
  * 获取指定模板详情(按代码)
  */
-export function getHomePanelByCode(panelCode: string): Promise<{ data: HomePanel }> {
+export function getHomePanelByCode(panelCode: string): Promise<FlatResponseData<unknown, HomePanel>> {
   return request<HomePanel>({
     url: `/fe/home/panel/detail/code/${panelCode}`,
     method: 'get'
@@ -71,7 +72,7 @@ export function getHomePanelByCode(panelCode: string): Promise<{ data: HomePanel
 /**
  * 保存首页模板
  */
-export function saveHomePanel(data: SavePanelRequest): Promise<{ data: HomePanel }> {
+export function saveHomePanel(data: SavePanelRequest): Promise<FlatResponseData<unknown, HomePanel>> {
   return request<HomePanel>({
     url: '/fe/home/panel',
     method: 'post',
@@ -82,7 +83,7 @@ export function saveHomePanel(data: SavePanelRequest): Promise<{ data: HomePanel
 /**
  * 删除首页模板
  */
-export function delHomePanel(id: number): Promise<void> {
+export function delHomePanel(id: number): Promise<FlatResponseData<unknown, unknown>> {
   return request({
     url: `/fe/home/panel/${id}`,
     method: 'delete'
@@ -92,7 +93,7 @@ export function delHomePanel(id: number): Promise<void> {
 /**
  * 获取用户首页模板
  */
-export function getUserHomePanel(): Promise<{ data: HomePanel }> {
+export function getUserHomePanel(): Promise<FlatResponseData<unknown, HomePanel>> {
   return request<HomePanel>({
     url: '/fe/home/panel/user',
     method: 'get'

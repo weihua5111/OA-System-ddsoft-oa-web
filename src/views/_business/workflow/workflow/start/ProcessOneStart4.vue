@@ -31,7 +31,6 @@ import {
 import {
   type FlowDefinitionDetail,
   type FlowDefinitionLoadQuery,
-  type StartProcessResp,
   fetchCancelFavoriteProcess,
   fetchCategoryDeployTree,
   fetchFavoriteProcess,
@@ -40,11 +39,17 @@ import {
   fetchProcessStartForm,
   fetchStartProcess
 } from '@/service/api/workflow';
-import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { getFormJson } from '@/service/api/workflow/form';
+import type { FlowCategory, FlowDefinition, StartProcessResp } from '@/service/api/workflow/types';
 import Icon from '@/components/common/Icon.vue';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
-import { formDesignApi } from '@/views/_business/form-designer/form-designer/api/formDesign';
-import type { FormField } from '@/views/_business/form-designer/form-designer/types/field.types';
+
+/** 表单设计器字段最小本地结构（原 @/views/_business/form-designer 模块在本仓库不存在，仅用于渲染透传） */
+interface FormField {
+  field?: string;
+  label?: string;
+  [key: string]: unknown;
+}
 
 // 使用 defineComponent 设置组件名称
 defineComponent({ name: 'ProcessOneStart4' });
@@ -128,13 +133,14 @@ async function loadData() {
     const cateRes = await fetchCategoryDeployTree();
     procates.value = (cateRes.data || []).sort((a, b) => (a.sort || 0) - (b.sort || 0));
     if (procates.value.length > 0) {
-      selectedCate.value = procates.value[0].id;
+      selectedCate.value = String(procates.value[0].id);
     }
 
     const promises = procates.value.map(cate =>
-      fetchLoadProcs({ cateId: cate.id, kind: 'query', page: 1, size: 100 })
+      fetchLoadProcs({ cateId: String(cate.id), kind: 'query', page: 1, size: 100 })
         .then(res => {
-          categoryProcessMap.value[cate.id] = res.data || [];
+          const payload = res.data as FlowDefinition[] | { list?: FlowDefinition[] } | null | undefined;
+          categoryProcessMap.value[String(cate.id)] = Array.isArray(payload) ? payload : (payload?.list ?? []);
         })
         .catch(() => {
           categoryProcessMap.value[cate.id] = [];
@@ -149,7 +155,7 @@ async function loadData() {
 }
 
 function selectCategory(cate: FlowCategory) {
-  selectedCate.value = cate.id;
+  selectedCate.value = String(cate.id);
   searchKeyword.value = '';
 }
 
@@ -222,9 +228,12 @@ async function handleStartFlow(flow: FlowDefinition) {
 async function loadFormConfig(formId: string | number) {
   formLoading.value = true;
   try {
-    const res = await formDesignApi.getFormJson(formId);
-    if (res.data) {
-      const formJson = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+    const numericId = Number(formId);
+    if (!Number.isFinite(numericId)) return;
+    const res = await getFormJson(numericId);
+    const rawJson = res.data?.json;
+    if (rawJson) {
+      const formJson = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
       formConfig.value = {
         fields: formJson.fields || formJson.column || []
       };
@@ -407,6 +416,12 @@ function handleConsult(flow: FlowDefinition) {
       );
     }
   });
+}
+
+/** 模板内咨询弹窗确认：脚本内访问 window/CustomEvent，避免模板类型检查报组件实例无 window */
+function handleConsultConfirm() {
+  consultModalVisible.value = false;
+  window.dispatchEvent(new CustomEvent('open-im-chat', { detail: { userId: consultUserId.value } }));
 }
 
 /**
@@ -610,12 +625,7 @@ onMounted(() => {
       positive-text="确认"
       negative-text="取消"
       style="width: 400px"
-      @positive-click="
-        () => {
-          consultModalVisible = false;
-          window.dispatchEvent(new CustomEvent('open-im-chat', { detail: { userId: consultUserId } }));
-        }
-      "
+      @positive-click="handleConsultConfirm"
     >
       <NAlert type="info">
         确定向【

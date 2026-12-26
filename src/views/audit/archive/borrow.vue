@@ -38,11 +38,27 @@ const query = reactive({
 const detail = reactive({ show: false, item: null as ArchiveItem | null, borrows: [] as BorrowRecord[] });
 const applyModal = reactive({
   show: false,
+  saving: false,
   archiveId: '',
   form: { borrower: '', dept: '', purpose: '', expectedReturn: '' }
 });
 
-const TODAY = '2026-12-25';
+function dateText(d: Date): string {
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// 真实当前日期；临期阈值为今天起 14 天
+const TODAY = dateText(new Date());
+const SOON_DATE = dateText(new Date(Date.now() + 14 * 24 * 3600 * 1000));
+
+const approveModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  decision: 'APPROVED' as 'APPROVED' | 'REJECTED',
+  opinion: ''
+});
 
 const CLASSIFY_OPTIONS = (Object.keys(CLASSIFY_MAP) as Classify[]).map(k => ({ label: CLASSIFY_MAP[k], value: k }));
 const STATUS_OPTIONS = (Object.keys(ARCHIVE_STATUS_MAP) as ArchiveStatus[]).map(k => ({
@@ -87,45 +103,75 @@ async function openDetail(a: ArchiveItem): Promise<void> {
 
 function openApply(a: ArchiveItem): void {
   applyModal.archiveId = a.id;
-  applyModal.form = { borrower: '', dept: '', purpose: '', expectedReturn: '2027-01-10' };
+  applyModal.form = { borrower: '', dept: '', purpose: '', expectedReturn: '' };
   applyModal.show = true;
 }
 
 async function submitApply(): Promise<void> {
   if (!applyModal.form.borrower.trim()) {
-    toastError('借阅人不能为空');
+    toastError('请填写借阅人');
     return;
   }
+  if (!applyModal.form.dept.trim()) {
+    toastError('请填写所属部门');
+    return;
+  }
+  if (!applyModal.form.purpose.trim()) {
+    toastError('请填写借阅用途');
+    return;
+  }
+  if (!applyModal.form.expectedReturn) {
+    toastError('请选择应还日期');
+    return;
+  }
+  if (applyModal.form.expectedReturn < TODAY) {
+    toastError('应还日期不能早于今天');
+    return;
+  }
+  applyModal.saving = true;
   try {
     await qaCoreApi.archive.apply({ archiveId: applyModal.archiveId, ...applyModal.form });
-    toastOk('借阅申请已提交，待审批');
+    toastOk('借阅申请已提交，待审批，申请信息已留痕');
     applyModal.show = false;
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
     toastError(e);
+  } finally {
+    applyModal.saving = false;
   }
 }
 
-async function approve(b: BorrowRecord, decision: 'APPROVED' | 'REJECTED'): Promise<void> {
+function openApprove(b: BorrowRecord, decision: 'APPROVED' | 'REJECTED'): void {
+  approveModal.id = b.id;
+  approveModal.decision = decision;
+  approveModal.opinion = decision === 'APPROVED' ? '同意借阅，按期归还。' : '';
+  approveModal.show = true;
+}
+
+async function submitApprove(): Promise<void> {
+  if (approveModal.decision === 'REJECTED' && !approveModal.opinion.trim()) {
+    toastError('驳回时必须填写审批意见');
+    return;
+  }
+  approveModal.saving = true;
   try {
-    await qaCoreApi.archive.approve(
-      b.id,
-      decision,
-      decision === 'APPROVED' ? '同意借阅，按期归还。' : '非工作需要，不予借阅。'
-    );
-    toastOk(decision === 'APPROVED' ? '已批准借阅' : '已驳回');
+    await qaCoreApi.archive.approve(approveModal.id, approveModal.decision, approveModal.opinion.trim());
+    toastOk(approveModal.decision === 'APPROVED' ? '已批准借阅，审批意见已留痕' : '已驳回，驳回意见已留痕');
+    approveModal.show = false;
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
     toastError(e);
+  } finally {
+    approveModal.saving = false;
   }
 }
 
 async function returnBook(b: BorrowRecord): Promise<void> {
   try {
     await qaCoreApi.archive.return(b.id);
-    toastOk('已登记归还');
+    toastOk('已登记归还，归还记录已留痕');
     await load();
     if (detail.item) await openDetail(detail.item);
   } catch (e) {
@@ -159,7 +205,7 @@ function archiveStatusType(s: ArchiveStatus): 'default' | 'warning' | 'info' {
 function dueTag(b: BorrowRecord): { text: string; type: 'warning' | 'error' | 'default' } | null {
   if (b.status === 'RETURNED') return null;
   if (b.expectedReturn < TODAY) return { text: '已超期', type: 'error' };
-  if (b.expectedReturn <= '2026-12-31') return { text: '临期', type: 'warning' };
+  if (b.expectedReturn <= SOON_DATE) return { text: '临期', type: 'warning' };
   return null;
 }
 
@@ -329,11 +375,16 @@ onMounted(load);
               </div>
               <div v-if="b.opinion" class="borrow-opinion">审批意见：{{ b.opinion }}</div>
               <div v-if="b.status === 'APPROVING'" class="borrow-ops">
-                <NButton size="tiny" type="success" @click="approve(b, 'APPROVED')">批准</NButton>
-                <NButton size="tiny" type="error" @click="approve(b, 'REJECTED')">驳回</NButton>
+                <NButton size="tiny" type="success" @click="openApprove(b, 'APPROVED')">批准</NButton>
+                <NButton size="tiny" type="error" @click="openApprove(b, 'REJECTED')">驳回</NButton>
               </div>
               <div v-if="b.status === 'APPROVED'" class="borrow-ops">
-                <NButton size="tiny" @click="returnBook(b)">登记归还</NButton>
+                <NPopconfirm @positive-click="returnBook(b)">
+                  <template #trigger>
+                    <NButton size="tiny">登记归还</NButton>
+                  </template>
+                  确认该档案已实物归还并登记？
+                </NPopconfirm>
               </div>
             </div>
           </div>
@@ -354,22 +405,63 @@ onMounted(load);
             <NInput v-model:value="applyModal.form.borrower" size="small" />
           </div>
           <div class="f-row">
-            <label>所属部门</label>
+            <label>
+              所属部门
+              <i>*</i>
+            </label>
             <NInput v-model:value="applyModal.form.dept" size="small" />
           </div>
           <div class="f-row">
-            <label>应还日期</label>
-            <NInput v-model:value="applyModal.form.expectedReturn" size="small" />
+            <label>
+              应还日期
+              <i>*</i>
+            </label>
+            <input v-model="applyModal.form.expectedReturn" type="date" class="date-native" :min="TODAY" />
           </div>
           <div class="f-row span2">
-            <label>借阅用途</label>
+            <label>
+              借阅用途
+              <i>*</i>
+            </label>
             <NInput v-model:value="applyModal.form.purpose" type="textarea" size="small" :rows="3" />
           </div>
         </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="applyModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitApply">提交申请</NButton>
+            <NButton size="small" type="primary" :loading="applyModal.saving" @click="submitApply">提交申请</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 借阅审批意见 -->
+    <NDrawer v-model:show="approveModal.show" :width="460" placement="right">
+      <NDrawerContent :title="approveModal.decision === 'APPROVED' ? '批准借阅' : '驳回借阅'" closable>
+        <div class="f-row span2">
+          <label>
+            审批意见
+            <i v-if="approveModal.decision === 'REJECTED'">*</i>
+          </label>
+          <NInput
+            v-model:value="approveModal.opinion"
+            type="textarea"
+            size="small"
+            :rows="4"
+            :placeholder="approveModal.decision === 'REJECTED' ? '驳回必须填写具体原因' : '可填写借阅要求与归还提醒'"
+          />
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="approveModal.show = false">取消</NButton>
+            <NButton
+              size="small"
+              :type="approveModal.decision === 'APPROVED' ? 'success' : 'error'"
+              :loading="approveModal.saving"
+              @click="submitApprove"
+            >
+              确认{{ approveModal.decision === 'APPROVED' ? '批准' : '驳回' }}
+            </NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -378,6 +470,26 @@ onMounted(load);
 </template>
 
 <style scoped>
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

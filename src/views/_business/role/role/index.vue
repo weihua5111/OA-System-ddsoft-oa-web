@@ -134,7 +134,11 @@ function renderOperate(row: any) {
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchGetRoleList(searchParams.value),
+    // 页面搜索模型为 Api.System.RoleSearchParams，API 入参为本模块本地 RoleSearchParams，边界断言收敛
+    api: () =>
+      fetchGetRoleList(
+        searchParams.value as unknown as Parameters<typeof fetchGetRoleList>[0]
+      ),
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
@@ -312,14 +316,22 @@ async function handleStatusChange(
 
     <AddRoleModal
       v-model:visible="roleModalVisible"
-      :operate-type="operateType"
+      :operate-type="operateType as 'add' | 'edit'"
       :row-data="editingData"
       @submitted="getData"
     />
 
-    <RoleDataScopeDrawer v-model:visible="dataScopeDrawerVisible" :row-data="editingData" @submitted="getData" />
+    <RoleDataScopeDrawer
+      v-model:visible="dataScopeDrawerVisible"
+      :row-data="editingData as Api.System.Role | null"
+      @submitted="getData"
+    />
 
-    <RoleAuthUserDrawer v-model:visible="authUserDrawerVisible" :row-data="editingData" @submitted="getData" />
+    <RoleAuthUserDrawer
+      v-model:visible="authUserDrawerVisible"
+      :row-data="editingData as Api.System.Role | null"
+      @submitted="getData"
+    />
 
     <RoleMenuDrawer v-model:visible="roleMenuDrawerVisible" :row-data="editingData" @submitted="getData" />
   </div>

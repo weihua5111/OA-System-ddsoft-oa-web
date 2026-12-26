@@ -2,7 +2,7 @@
 // 20261114-chenweihua：伙伴激励总成本视图（返利+MDF+SPIF+发货扣款+价格保护 合并成伙伴总成本单一口径）。
 // 依赖：demo/incentive(partnerIncentiveCostByType/idb)、demo/store(db 伙伴主档)。被依赖：incentive.vue。
 // 约束：分桶列与总计都取 partnerIncentiveCostByType 同一份数据，明细相加必须等于总计；年贡献列取主档 annualAmount，仅作量级参考。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { type DataTableColumns } from 'naive-ui';
 import { idb, partnerIncentiveCostByType } from '../demo/incentive';
 import type { Partner } from '../demo/data';
@@ -55,7 +55,11 @@ const rows = computed<CostRow[]>(() => {
 });
 
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function ratio(cost: number, amount: number): string {
   if (!amount) return '—';

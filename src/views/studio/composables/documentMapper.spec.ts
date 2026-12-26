@@ -58,6 +58,7 @@ function makePageRecord(overrides: Partial<StudioPageRecord> = {}): StudioPageRe
     background: null,
     content: null,
     revision: 5,
+    deletedAt: null,
     createBy: '1',
     createTime: '2026-09-16T10:00:00Z',
     updateBy: '1',

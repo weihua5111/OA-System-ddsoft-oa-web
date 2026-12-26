@@ -42,9 +42,10 @@ onMounted(() => {
 async function loadConfig() {
   loading.value = true;
   try {
-    const res = await fetchDefaultConfig(1); // 快捷方式类型
-    if (res) {
-      configData.value = res.shortcuts || [];
+    // 旧调用把配置类型 1 误传到 userId 形参；按现契约补齐 userId（沿用原线上值 '1'）与 configType
+    const res = await fetchDefaultConfig('1', 1); // 快捷方式类型
+    if (!res.error && res.data) {
+      configData.value = res.data.shortcuts || [];
     } else {
       configData.value = [...DEFAULT_SHORTCUTS];
     }
@@ -82,7 +83,8 @@ async function handleSave() {
 }
 
 async function handleDelete(id: number) {
-  await deleteDesktopConfig(id);
+  // 旧调用未传 userId（运行时为 undefined，axios 会省略该查询参数），此处精确断言保持原请求
+  await deleteDesktopConfig(id, undefined as unknown as string);
   window.$message.success('删除成功');
   loadConfig();
 }

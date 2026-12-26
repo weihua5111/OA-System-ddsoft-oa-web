@@ -28,7 +28,8 @@ export async function fetchDataSource(source: DataSource): Promise<unknown> {
   if (!url || !isSafeHttpUrl(url)) {
     throw new Error('数据源 URL 非法（仅允许 http/https）');
   }
-  const method = source.method ?? 'GET';
+  // 数据源联合类型未列 HEAD，但后端/历史配置可能传入；放宽为 string 以保留 HEAD 分支的运行时处理
+  const method: string = source.method ?? 'GET';
   const init: RequestInit = {
     method,
     headers: source.headers ? { ...source.headers } : undefined

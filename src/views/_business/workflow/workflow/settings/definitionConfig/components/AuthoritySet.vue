@@ -146,7 +146,8 @@ function handleAuthorityUsers(e: any[]) {
 // 部门操作
 // 【对齐旧tr: handleDeptAddClick - 添加部门】
 function handleDeptAddClick() {
-  deptSelectorRef.value?.show(deptList.value.map(d => ({ key: d.key || d.id, title: d.title || d.name })));
+  // DepartmentSelector.show 入参为其内部 DeptItem[]（id/name），回显时按该契约映射
+  deptSelectorRef.value?.show(deptList.value.map(d => ({ id: d.key || d.id, name: d.title || d.name || '' })));
 }
 
 // 【对齐旧tr: handleDeptCLearClick - 清空部门】
@@ -163,29 +164,36 @@ function closeDeptTag(e: DeptItem) {
 }
 
 // 【对齐旧tr: setSelectDept - 确认部门】
-function setSelectDept(data: any[]) {
+// DepartmentSelector confirm 回传 DeptItem[]（id/name），按真实契约去重写回
+function setSelectDept(data: Array<{ id: number | string; name: string }>) {
   if (!Array.isArray(data)) return;
 
   // 【对齐旧tr: 避免重复添加】
-  const deptIds: any[] = [];
+  const deptIds: Array<number | string | undefined> = [];
   deptList.value.forEach((e: DeptItem) => {
     deptIds.push(e.id || e.key);
   });
 
-  let flag = false;
-  data.forEach((e: any) => {
-    if (deptIds.length == 0 || !deptIds.includes(e.key)) {
-      flag = true;
-      deptList.value.push({ id: e.key, name: e.title });
+  data.forEach(e => {
+    if (!deptIds.includes(e.id)) {
+      deptList.value.push({ id: e.id, name: e.name, title: e.name });
     }
   });
 }
 
 // 角色操作
 // 【对齐旧tr: handleRoleAddClick - 添加角色】
+// RoleSelector 为单选组件，仅暴露 show(preSelectedRole?)，按真实契约回显首个已选角色
 function handleRoleAddClick() {
-  roleSelectorRef.value?.showSelect(
-    roleList.value.map(r => ({ id: r.id || r.cloumId, roleName: r.roleName || r.name }))
+  const first = roleList.value[0];
+  if (!first) {
+    roleSelectorRef.value?.show(undefined);
+    return;
+  }
+  // RoleItem.id 为必填，旧数据可能缺 id/cloumId，缺省时按未选中回显
+  const roleId = first.id || first.cloumId;
+  roleSelectorRef.value?.show(
+    roleId !== undefined && roleId !== null ? { id: roleId, name: first.roleName || first.name || '' } : undefined
   );
 }
 
@@ -203,22 +211,18 @@ function closeRoleTag(e: RoleItem) {
 }
 
 // 【对齐旧tr: selectRole - 确认角色】
-function selectRole(data: any[]) {
-  if (!Array.isArray(data)) return;
+// RoleSelector confirm 回传单个 RoleItem（单选），按真实契约追加并去重
+function selectRole(data: { id: number | string; name: string }) {
+  if (!data) return;
 
-  // 【对齐旧tr: 避免重复添加】
-  const roleIds: any[] = [];
+  const roleIds: Array<number | string | undefined> = [];
   roleList.value.forEach((e: RoleItem) => {
     roleIds.push(e.id || e.cloumId);
   });
 
-  let flag = false;
-  data.forEach((e: any) => {
-    if (roleIds.length == 0 || !roleIds.includes(e.cloumId)) {
-      flag = true;
-      roleList.value.push({ id: e.cloumId, name: e.roleName });
-    }
-  });
+  if (!roleIds.includes(data.id)) {
+    roleList.value.push({ id: data.id, name: data.name });
+  }
 }
 
 // 布局相关

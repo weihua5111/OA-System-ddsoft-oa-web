@@ -3,7 +3,18 @@
 // 编排流程卡片 / 列表（触发方式、步骤数、最近执行、成功率、状态）；选中流程查看步骤时间线与执行记录；
 // 执行、启用 / 停用内存操作；执行记录状态筛选与分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
@@ -65,28 +76,29 @@ function search(): void {
   load();
 }
 
-async function runFlow(f: OrchFlow): Promise<void> {
-  try {
-    await procCoreApi.orch.run(f.id);
-    toastOk('编排流程已执行');
-    await load();
-  } catch (e) {
-    toastError(e);
-  }
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-async function toggleFlow(f: OrchFlow): Promise<void> {
-  const next: OrchStatus = f.status === 'ENABLED' ? 'DISABLED' : 'ENABLED';
-  try {
-    await procCoreApi.orch.toggle(f.id, next);
-    toastOk(next === 'ENABLED' ? '流程已启用' : '流程已停用');
-    await load();
-  } catch (e) {
-    toastError(e);
+// 演示态操作轨迹（模块级响应式，会话内保留）
+type OrchTrail = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, OrchTrail[]>>({});
+function ensureTrail(f: OrchFlow): OrchTrail[] {
+  if (!trailMap[f.id]) {
+    trailMap[f.id] = [
+      { at: f.lastRun || '—', action: `流程当前状态：${STATUS_MAP[f.status]}`, operator: f.owner || '流程责任人' }
+    ];
   }
+  return trailMap[f.id];
 }
-
-// ---------------- 详情抽屉（步骤时间线 + 执行记录） ----------------
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  trailMap[id].unshift({ at: nowText(), action, operator: '自动化管理员（演示）', note });
+}
 
 const detail = reactive({
   show: false,
@@ -95,6 +107,41 @@ const detail = reactive({
   execPage: 1,
   execPageSize: 5
 });
+
+async function refreshDetail(f: OrchFlow): Promise<void> {
+  if (detail.show && detail.flow && detail.flow.id === f.id) {
+    detail.flow = await procCoreApi.orch.get(f.id);
+    ensureTrail(detail.flow);
+  }
+}
+
+async function runFlow(f: OrchFlow): Promise<void> {
+  try {
+    await procCoreApi.orch.run(f.id);
+    pushTrail(f.id, '手动执行流程', `触发方式：${f.trigger}`);
+    toastOk('编排流程已执行，执行记录已更新');
+    await load();
+    await refreshDetail(f);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function toggleFlow(f: OrchFlow): Promise<void> {
+  const next: OrchStatus = f.status === 'ENABLED' ? 'DISABLED' : 'ENABLED';
+  const prev = STATUS_MAP[f.status];
+  try {
+    await procCoreApi.orch.toggle(f.id, next);
+    pushTrail(f.id, '启停流转', `${prev} → ${STATUS_MAP[next]}`);
+    toastOk(next === 'ENABLED' ? '流程已启用，轨迹已记录' : '流程已停用，轨迹已记录');
+    await load();
+    await refreshDetail(f);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 详情抽屉（步骤时间线 + 执行记录） ----------------
 
 const execFiltered = computed<OrchExec[]>(() => {
   if (!detail.flow) return [];
@@ -111,6 +158,7 @@ const execPageCount = computed(() => {
 async function openDetail(f: OrchFlow): Promise<void> {
   try {
     detail.flow = await procCoreApi.orch.get(f.id);
+    ensureTrail(detail.flow);
     detail.execStatus = null;
     detail.execPage = 1;
     detail.show = true;
@@ -168,18 +216,36 @@ const flowColumns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(f) }, () => '详情'),
         h(
-          NButton,
+          NPopconfirm,
+          { onPositiveClick: () => runFlow(f) },
           {
-            text: true,
-            type: 'success',
-            size: 'tiny',
-            disabled: f.status !== 'ENABLED',
-            onClick: () => runFlow(f)
-          },
-          () => '执行'
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: 'success',
+                  size: 'tiny',
+                  disabled: f.status !== 'ENABLED'
+                },
+                () => '执行'
+              ),
+            default: () => `确认立即执行编排流程「${f.name}」？`
+          }
         ),
-        h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => toggleFlow(f) }, () =>
-          f.status === 'ENABLED' ? '停用' : '启用'
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => toggleFlow(f) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+                f.status === 'ENABLED' ? '停用' : '启用'
+              ),
+            default: () =>
+              f.status === 'ENABLED'
+                ? `确认停用流程「${f.name}」？停用后定时与事件触发将暂停。`
+                : `确认启用流程「${f.name}」？启用后恢复触发执行。`
+          }
         )
       ])
   }
@@ -341,6 +407,26 @@ const execColumns = [
               下一页
             </NButton>
           </div>
+        </div>
+
+        <div class="d-block">
+          <label>操作轨迹（{{ trailMap[detail.flow.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.flow.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.flow.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无操作轨迹" size="small" />
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -556,5 +642,50 @@ const execColumns = [
 }
 .pager-cur {
   font-variant-numeric: tabular-nums;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 </style>

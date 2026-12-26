@@ -270,13 +270,26 @@ async function loadData(id: string) {
 
       // 使用 splice 触发响应式更新（如果API返回空数组，保持初始化状态）
       if (headSetting && headSetting.length > 0) {
-        formData.headSetting.splice(0, formData.headSetting.length, ...headSetting);
+        // JSON.parse 结果在控制流中仍被收窄为 string，按表单目标数组类型精确断言后写入
+        formData.headSetting.splice(
+          0,
+          formData.headSetting.length,
+          ...(headSetting as unknown as typeof formData.headSetting)
+        );
       }
       if (tabSetting && tabSetting.length > 0) {
-        formData.tabSetting.splice(0, formData.tabSetting.length, ...tabSetting);
+        formData.tabSetting.splice(
+          0,
+          formData.tabSetting.length,
+          ...(tabSetting as unknown as typeof formData.tabSetting)
+        );
       }
       if (rightSetting && rightSetting.length > 0) {
-        formData.rightSetting.splice(0, formData.rightSetting.length, ...rightSetting);
+        formData.rightSetting.splice(
+          0,
+          formData.rightSetting.length,
+          ...(rightSetting as unknown as typeof formData.rightSetting)
+        );
       }
     } else {
       resetFormData(id);
@@ -456,7 +469,8 @@ function handleClearBackground() {
  */
 function handleHeadIconUploadDone(options: { file: UploadFileInfo; fileList: UploadFileInfo[] }, index: number) {
   if (options.file.status === 'finished') {
-    const url = (options.file.response as any)?.data?.url || options.file.url;
+    const uploadResponse = (options.file as UploadFileInfo & { response?: { data?: { url?: string } } }).response;
+    const url = uploadResponse?.data?.url || options.file.url;
     if (url) {
       formData.headSetting[index].icon = url;
       formData.headSetting[index].fileList = options.fileList;

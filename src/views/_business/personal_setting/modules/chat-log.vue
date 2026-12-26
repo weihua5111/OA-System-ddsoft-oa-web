@@ -50,26 +50,26 @@ const pagination = reactive({
 const columns: DataTableColumns<LogItem> = [
   {
     title: $t('page.personalSetting.chatLog.text1'),
-    dataIndex: 'userName',
+    key: 'userName',
     width: 100
   },
   {
     title: $t('page.personalSetting.chatLog.text2'),
-    dataIndex: 'createTime',
+    key: 'createTime',
     width: 160
   },
   {
     title: $t('page.personalSetting.chatLog.text3'),
-    dataIndex: 'inputContent',
+    key: 'inputContent',
     width: 200
   },
   {
     title: $t('page.personalSetting.chatLog.text4'),
-    dataIndex: 'content'
+    key: 'content'
   },
   {
     title: $t('page.personalSetting.chatLog.text5'),
-    dataIndex: 'selectedUrl',
+    key: 'selectedUrl',
     width: 200
   }
 ];
@@ -82,17 +82,16 @@ const tableData = ref<LogItem[]>([]);
  */
 async function loadTableData() {
   try {
-    const res: any = await fetchGetReplyLog(qparams);
+    const { data: res, error } = await fetchGetReplyLog(qparams);
     // 响应拦截器已解包 R.data，PageVO 分页结构为 { list, total, pageNum, pageSize }
-    if (res && Array.isArray(res.list)) {
-      showVisible.value = true;
-      tableData.value = res.list || [];
-      // 更新分页数据（Naive UI 使用 itemCount 展示总数）
-      pagination.pageSize = res.pageSize || 20;
-      pagination.page = res.pageNum || 1;
-      pagination.itemCount = res.total || 0;
-      pagination.total = res.total || 0;
-    }
+    if (error || !res || !Array.isArray(res.list)) return;
+    showVisible.value = true;
+    tableData.value = res.list || [];
+    // 更新分页数据（Naive UI 使用 itemCount 展示总数）
+    pagination.pageSize = res.pageSize || 20;
+    pagination.page = res.pageNum || 1;
+    pagination.itemCount = res.total || 0;
+    pagination.total = res.total || 0;
   } catch (error) {
     console.error('加载日志数据失败', error);
   }

@@ -3,7 +3,7 @@
 // 依赖：demo/governance（gdb.kyb / kybCheckTypeLabel / recheckKyb）、demo/store（伙伴主档与 pushToast）。
 // 被依赖：compliance.vue。约束：fail 必须标红并给出可执行的闭环动作；核验是持续筛查，不是一次准入动作。
 //       闭环动作只能走数据层 recheckKyb，处理说明必填——没有依据的结论无法追溯，也会让退出清单阻塞项无法解除。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NTooltip } from 'naive-ui';
 import type { KybCheck } from '../demo/governance';
@@ -59,7 +59,11 @@ const rows = computed(() =>
 );
 
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 闭环动作（重筛 / 人工闭环）：处理说明是闭环依据，必填
 

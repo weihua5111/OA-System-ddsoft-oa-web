@@ -296,7 +296,7 @@ export function exportOnlineFormExcel(data: ExcelExportParams) {
 
 /** 下载Excel */
 export function downloadOnlineFormExcel(filePath: string, fileName?: string) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/onlineform/excel/download',
     method: 'get',
     params: { filePath, fileName },
@@ -370,7 +370,7 @@ export function batchExportOnlineForms(data: BatchExportParams) {
 
 /** 下载批量导出文件 */
 export function downloadBatchExport(zipPath: string, fileName?: string) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/onlineform/export/download-batch',
     method: 'get',
     params: { zipPath, fileName },

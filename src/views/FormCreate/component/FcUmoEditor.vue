@@ -198,7 +198,11 @@ const editorOptions = computed(() => {
       try {
         // 优先用用户配置的 uploadUrl，否则降级到内置 /resource/oss/upload
         const uploadUrl = props.fileUploadUrl || '/resource/oss/upload';
-        const { error, data } = await fetchUploadFileToUrl(file, uploadUrl);
+        const { error, data } = (await fetchUploadFileToUrl(file, uploadUrl)) as {
+          // 运行时 error 为后端错误对象（含 message），静态类型在调用边界放宽
+          error?: any;
+          data: any;
+        };
         if (error) {
           ElMessage.error(`文件上传失败：${error.message || '未知错误'}`);
           throw new Error(error.message || '上传失败');

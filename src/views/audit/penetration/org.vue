@@ -5,10 +5,11 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSelect, NSpin, N
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { penCoreApi } from '../api/pen-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import { ORG_LEVEL_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { PenOrgNode, PenOrgTrace, TraceStatus } from '../demo/ext/pen-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import LightTag from '../components/LightTag.vue';
 
 defineOptions({ name: 'AuditPenOrg' });
 
@@ -18,19 +19,23 @@ interface FlatNode {
   children: PenOrgNode[];
 }
 
+// 类型适配：接口静态类型把 children 声明为 PenOrgNode[]，运行时为递归树；本地补递归结构以通过遍历类型检查。
+type OrgTreeNode = PenOrgNode & { children?: OrgTreeNode[] };
+
 const loading = ref(false);
 const err = ref('');
-const tree = ref<Array<PenOrgNode & { children: PenOrgNode[] }>>([]);
+const tree = ref<OrgTreeNode[]>([]);
 const traces = ref<PenOrgTrace[]>([]);
 const traceTotal = ref(0);
 const selectedId = ref('');
 const detail = ref<PenOrgNode | null>(null);
+const detailLoading = ref(false);
 const expanded = reactive<Set<string>>(new Set());
 const query = reactive({ level: null as string | null, category: null as string | null, pageNum: 1, pageSize: 8 });
 
 const flat = computed<FlatNode[]>(() => {
   const out: FlatNode[] = [];
-  const walk = (nodes: Array<PenOrgNode & { children: PenOrgNode[] }>, depth: number): void => {
+  const walk = (nodes: OrgTreeNode[], depth: number): void => {
     nodes.forEach(n => {
       out.push({ node: n, depth, children: n.children || [] });
       if (expanded.has(n.id)) walk(n.children || [], depth + 1);
@@ -42,7 +47,7 @@ const flat = computed<FlatNode[]>(() => {
 
 const kpi = computed(() => {
   const all: PenOrgNode[] = [];
-  const walk = (nodes: Array<PenOrgNode & { children: PenOrgNode[] }>): void => {
+  const walk = (nodes: OrgTreeNode[]): void => {
     nodes.forEach(n => {
       all.push(n);
       walk(n.children || []);
@@ -87,7 +92,7 @@ async function loadTree(): Promise<void> {
   try {
     tree.value = await penCoreApi.org.tree(query.level);
     const allIds: string[] = [];
-    const collect = (nodes: Array<PenOrgNode & { children: PenOrgNode[] }>): void => {
+    const collect = (nodes: OrgTreeNode[]): void => {
       nodes.forEach(n => {
         allIds.push(n.id);
         collect(n.children || []);
@@ -95,7 +100,8 @@ async function loadTree(): Promise<void> {
     };
     collect(tree.value);
     allIds.forEach(id => expanded.add(id));
-    if (!selectedId.value && tree.value.length) {
+    const stillExists = selectedId.value && allIds.includes(selectedId.value);
+    if ((!selectedId.value || !stillExists) && tree.value.length) {
       selectedId.value = tree.value[0].id;
       await loadDetail(selectedId.value);
     }
@@ -108,8 +114,55 @@ async function loadTree(): Promise<void> {
 }
 
 async function loadDetail(id: string): Promise<void> {
+  detailLoading.value = true;
   try {
     detail.value = await penCoreApi.org.detail(id);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 按当前组织与类别导出穿透明细 CSV（最多 500 条） */
+async function exportTraces(): Promise<void> {
+  try {
+    const page = await penCoreApi.org.tracePage({
+      orgId: selectedId.value || undefined,
+      category: query.category || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的穿透明细');
+      return;
+    }
+    const lines = [
+      ['编号', '穿透主题', '摘要', '类别', '金额(万元)', '状态', '责任人', '日期'].map(csvCell).join(','),
+      ...list.map(t =>
+        [t.id, t.topic, t.summary, t.category, t.amountWan, TRACE_STATUS_MAP[t.status], t.ownerName, t.at]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `组织穿透明细-${selected.value?.name || 'org'}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 条穿透明细`);
   } catch (e) {
     toastError(e);
   }
@@ -211,9 +264,9 @@ onMounted(loadTree);
           v-model:value="query.level"
           size="small"
           clearable
+          class="f-level"
           placeholder="层级筛选"
           :options="LEVEL_OPTIONS"
-          style="width: 150px"
           @update:value="onLevelChange"
         />
       </div>
@@ -222,9 +275,9 @@ onMounted(loadTree);
           v-model:value="query.category"
           size="small"
           clearable
+          class="f-category"
           placeholder="穿透类别"
           :options="CATEGORY_OPTIONS"
-          style="width: 160px"
           @update:value="onCategoryChange"
         />
       </div>
@@ -254,7 +307,10 @@ onMounted(loadTree);
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <div class="layout">
-        <PanelCard title="组织穿透树" :extra="`${flat.length} 个节点 · 点击展开或选中查看`">
+        <PanelCard title="组织穿透树">
+          <template #extra>
+            <span class="pc-note">{{ flat.length }} 个节点 · 点击展开或选中查看</span>
+          </template>
           <div class="tree" role="tree" aria-label="组织穿透树">
             <button
               v-for="f in flat"
@@ -270,9 +326,7 @@ onMounted(loadTree);
                 {{ expanded.has(f.node.id) ? '−' : '+' }}
               </span>
               <span v-else class="tree-toggle ghost" />
-              <NTag size="tiny" :bordered="false" :type="f.node.level === '集团' ? 'info' : 'neutral'">
-                {{ ORG_LEVEL_MAP[f.node.level] }}
-              </NTag>
+              <LightTag :tone="f.node.level === '集团' ? 'info' : 'neutral'" :text="ORG_LEVEL_MAP[f.node.level]" />
               <span class="tree-name">{{ f.node.name }}</span>
               <span class="tree-badge">风险 {{ f.node.riskCount }}</span>
               <span class="tree-badge mute">问题 {{ f.node.issueCount }}</span>
@@ -282,39 +336,48 @@ onMounted(loadTree);
         </PanelCard>
 
         <div class="col">
-          <PanelCard v-if="selected" :title="selected.name" :extra="selected.scope">
-            <div class="d-grid">
-              <div>
-                <label>负责人</label>
-                {{ selected.ownerName }}
+          <PanelCard v-if="selected" :title="selected.name">
+            <template #extra>
+              <span class="pc-note">{{ selected.scope }}</span>
+            </template>
+            <NSpin :show="detailLoading">
+              <div class="d-grid">
+                <div>
+                  <label>负责人</label>
+                  {{ selected.ownerName }}
+                </div>
+                <div>
+                  <label>最近审计</label>
+                  {{ selected.lastAuditAt }}
+                </div>
+                <div>
+                  <label>风险项</label>
+                  {{ selected.riskCount }}
+                </div>
+                <div>
+                  <label>问题线索</label>
+                  {{ selected.issueCount }}
+                </div>
               </div>
-              <div>
-                <label>最近审计</label>
-                {{ selected.lastAuditAt }}
+              <div class="bar-row">
+                <div class="bar-head">
+                  <span>整改率</span>
+                  <span class="bar-val">{{ selected.rectifyRate }}%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" :style="{ width: `${selected.rectifyRate}%` }" />
+                </div>
               </div>
-              <div>
-                <label>风险项</label>
-                {{ selected.riskCount }}
-              </div>
-              <div>
-                <label>问题线索</label>
-                {{ selected.issueCount }}
-              </div>
-            </div>
-            <div class="bar-row">
-              <div class="bar-head">
-                <span>整改率</span>
-                <span class="bar-val">{{ selected.rectifyRate }}%</span>
-              </div>
-              <div class="bar-track">
-                <div class="bar-fill" :style="{ width: `${selected.rectifyRate}%` }" />
-              </div>
-            </div>
-            <p class="summary">{{ selected.summary }}</p>
-            <NButton size="small" @click="openDrawer(selected)">查看节点详情</NButton>
+              <p class="summary">{{ selected.summary }}</p>
+              <NButton size="small" @click="openDrawer(selected)">查看节点详情</NButton>
+            </NSpin>
           </PanelCard>
 
-          <PanelCard title="穿透明细台账" :extra="`共 ${traceTotal} 条`">
+          <PanelCard title="穿透明细台账">
+            <template #extra>
+              <span class="pc-note">共 {{ traceTotal }} 条</span>
+              <NButton size="tiny" ghost type="primary" @click="exportTraces">导出 CSV</NButton>
+            </template>
             <NDataTable
               class="dt"
               :columns="traceColumns"
@@ -460,6 +523,17 @@ onMounted(loadTree);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+.f-level {
+  width: 150px;
+}
+.f-category {
+  width: 160px;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .tree {
   display: flex;

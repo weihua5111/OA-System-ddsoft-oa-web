@@ -136,7 +136,8 @@ function getFilePreviewUrl(fileHref: string): string {
 }
 
 function isUploadFileLike(response: unknown): response is UploadFileLike {
-  return Boolean(response) && typeof response === 'object' && 'fileHref' in response;
+  // 显式排除 null：typeof null === 'object'，且 TS 不会因 Boolean(response) 收窄
+  return response !== null && typeof response === 'object' && 'fileHref' in response;
 }
 
 function getUploadFileHref(response: unknown): string | null {

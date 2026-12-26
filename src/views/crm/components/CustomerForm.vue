@@ -111,7 +111,7 @@ function formatDate(timestamp: number | null): string {
       label-placement="left"
       label-width="120"
       :disabled="readonly"
-      require-mark-placement="right-hang"
+      require-mark-placement="right-hanging"
     >
       <!-- 一、核心基础字段 -->
       <div class="section-title">

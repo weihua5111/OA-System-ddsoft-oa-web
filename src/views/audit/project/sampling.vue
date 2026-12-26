@@ -175,6 +175,10 @@ function openResult(s: SampleRecord): void {
 }
 
 async function submitResult(): Promise<void> {
+  if (resultModal.form.result !== 'ALL_OK' && !resultModal.form.note.trim()) {
+    toastError('登记部分异常 / 重大异常时必须填写结果说明');
+    return;
+  }
   resultModal.saving = true;
   try {
     await projectApi.sample.registerResult(resultModal.id, resultModal.form.result, resultModal.form.note);
@@ -275,7 +279,11 @@ const sampleColumns = [
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目" size="small">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目" size="small">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -470,6 +478,18 @@ const sampleColumns = [
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

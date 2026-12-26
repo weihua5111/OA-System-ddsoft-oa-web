@@ -163,8 +163,8 @@ const columns = computed<DataTableColumns<FloatWidgetConfig>>(() => [
                 size: 'tiny',
                 type: 'info',
                 text: true,
-                onClick: () => {
-                  const dup = duplicateConfig(row.id);
+                onClick: async () => {
+                  const dup = await duplicateConfig(row.id);
                   if (dup) message.success('已复制');
                 }
               },
@@ -248,7 +248,7 @@ function rowClassName(row: FloatWidgetConfig) {
       :single-line="false"
       flex-height
       style="margin-top: 12px"
-      @update:checked-row-keys="(keys: string[]) => (checkedRowKeys = keys)"
+      @update:checked-row-keys="(keys) => (checkedRowKeys = keys.map(String))"
     />
   </div>
 </template>

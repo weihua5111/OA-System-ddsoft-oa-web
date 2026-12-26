@@ -3,7 +3,7 @@
 // 依赖：demo/incentive(simulateAccrual/runAccrual/idb)。被依赖：incentive.vue。
 // 约束：计提金额只能来自 simulateAccrual，页面不得自算返利公式；按动销(sell_out)的政策若伙伴无动销数据，
 //       必须提示"未导入动销数据不计提"，不得回退按进货(sell-in)计提。
-import { computed, h, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref, watch } from 'vue';
 import { type DataTableColumns, NButton, NPopconfirm } from 'naive-ui';
 import { idb, incentiveTypeLabel, runAccrual, simulateAccrual } from '../demo/incentive';
 import type { IncentivePolicy } from '../demo/incentive';
@@ -24,7 +24,11 @@ const props = defineProps<{ policies: IncentivePolicy[] }>();
 const selectedId = ref<string | null>(null);
 const lines = ref<SimLine[]>([]);
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => lines.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => lines.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 const tried = ref(false);
 
 const policyOptions = computed(() =>

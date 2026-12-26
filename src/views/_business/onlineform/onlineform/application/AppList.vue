@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue';
 import { NIcon, useDialog, useMessage } from 'naive-ui';
-import type { DataTableColumns, FormInstance } from 'naive-ui';
+import type { DataTableColumns, FormInst } from 'naive-ui';
 import {
   createApplication,
   deleteApplication,
@@ -21,8 +21,8 @@ const submitLoading = ref(false);
 const showModal = ref(false);
 const isEdit = ref(false);
 const checkedRows = ref<string[]>([]);
-const searchFormRef = ref<FormInstance>();
-const formRef = ref<FormInstance>();
+const searchFormRef = ref<FormInst>();
+const formRef = ref<FormInst>();
 
 const searchParams = reactive({
   appName: '',
@@ -166,8 +166,12 @@ const columns: DataTableColumns<FormApplication> = [
 
 async function loadGroupTree() {
   try {
-    const res = await fetchApplicationGroupTree();
-    groupOptions.value = buildSelectOptions(res || []);
+    const { data, error } = await fetchApplicationGroupTree();
+    if (error) {
+      message.error('加载分组失败');
+      return;
+    }
+    groupOptions.value = buildSelectOptions(data ?? []);
   } catch {
     message.error('加载分组失败');
   }
@@ -187,8 +191,12 @@ function buildSelectOptions(tree: FormApplicationGroupTreeNode[], prefix = ''): 
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchApplicationPage(searchParams);
-    tableData.value = res.records || [];
+    const { data, error } = await fetchApplicationPage(searchParams);
+    if (error) {
+      message.error('加载数据失败');
+      return;
+    }
+    tableData.value = data?.records ?? [];
     pagination.page = searchParams.pageNum;
     pagination.pageSize = searchParams.pageSize;
   } catch {
@@ -360,7 +368,7 @@ onMounted(() => {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: FormApplication) => row.id"
+        :row-key="(row: FormApplication) => row.id || ''"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
       />

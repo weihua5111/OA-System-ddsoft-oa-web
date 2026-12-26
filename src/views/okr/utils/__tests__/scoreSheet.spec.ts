@@ -29,6 +29,7 @@ function makeKr(id: string, overrides: Partial<OkrKeyResult> = {}): OkrKeyResult
     krNo: `KR-${id}`,
     title: `关键结果${id}`,
     description: null,
+    attachJson: null,
     metricType: 'percent',
     krType: 'committed',
     direction: 'increase',

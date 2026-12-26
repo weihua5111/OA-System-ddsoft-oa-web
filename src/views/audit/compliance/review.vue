@@ -24,7 +24,7 @@ const err = ref('');
 const rows = ref<ComplianceReview[]>([]);
 const total = ref(0);
 
-const query = reactive<ReviewQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<ReviewQuery & { keyword: string; pageNum: number; pageSize: number }>({
   reviewType: undefined,
   status: undefined,
   keyword: '',
@@ -234,6 +234,7 @@ onMounted(load);
       <NButton size="small" type="primary" @click="openCreate">新建送审</NButton>
     </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="送审事项清单">
         <NDataTable
@@ -302,6 +303,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

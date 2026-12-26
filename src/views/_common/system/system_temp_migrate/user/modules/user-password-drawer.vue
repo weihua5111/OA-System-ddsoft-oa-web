@@ -28,7 +28,11 @@ const visible = defineModel<boolean>('visible', {
 const { formRef, validate, restoreValidation } = useNaiveForm();
 const { patternRules } = useFormRules();
 
-type Model = Api.System.UserOperateParams & { deptName: string };
+// 重置密码表单仅用 deptId/userName 等字段，deptId 清空时为 null（与原运行时一致）
+type Model = Omit<Api.System.UserOperateParams, 'deptId'> & {
+  deptId?: number | null;
+  deptName: string;
+};
 
 const model: Model = reactive(createDefaultModel());
 

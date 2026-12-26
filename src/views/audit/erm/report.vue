@@ -1,15 +1,52 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W14-06（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-ERM-07 全面风险管理报告。
 // 报告期、报告名称、编制人、状态（草稿/审核中/已发布/已归档）、风险态势摘要与关键指标；
 // 支持生成新一期报告（内存）、提交审核、发布、查看详情抽屉（分节要点）与筛选分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmReport, ReportStatus } from '../demo/ext/erm';
 
 defineOptions({ name: 'ErmReport' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const STATUS_MAP: Record<ReportStatus, string> = {
   DRAFT: '草稿',
@@ -59,7 +96,7 @@ const columns = [
   {
     title: '操作',
     key: 'ops',
-    width: 200,
+    width: 240,
     render: (r: ErmReport) => {
       const btns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
@@ -67,27 +104,39 @@ const columns = [
       if (r.status === 'DRAFT') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'info', size: 'tiny', onClick: () => runAction(r, 'submitReview') },
-            () => '提交审核'
+            NPopconfirm,
+            { onPositiveClick: () => runAction(r, 'submitReview') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '提交审核'),
+              default: () => `确认提交「${r.title}」进入审核流程？`
+            }
           )
         );
       }
       if (r.status === 'REVIEWING') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => runAction(r, 'publish') },
-            () => '发布'
+            NPopconfirm,
+            { onPositiveClick: () => runAction(r, 'publish') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '发布'),
+              default: () => `确认发布「${r.title}」？发布后将生成正式报告并记录发布时间。`
+            }
           )
         );
       }
       if (r.status === 'PUBLISHED') {
         btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => exportReportWord(r) }, () => '下载')
+        );
+        btns.push(
           h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => runAction(r, 'archive') },
-            () => '归档'
+            NPopconfirm,
+            { onPositiveClick: () => runAction(r, 'archive') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '归档'),
+              default: () => `确认归档「${r.title}」？归档后报告只读保留。`
+            }
           )
         );
       }
@@ -118,6 +167,72 @@ const rangeText = computed(() => {
   const end = Math.min(total.value, query.pageNum * query.pageSize);
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
+
+/** 导出单期风险报告 Word（含摘要、关键指标、分节要点） */
+function exportReportWord(r: ErmReport): void {
+  const indicators = r.keyIndicators
+    .map(
+      k =>
+        `<tr><td>${escapeHtml(k.name)}</td><td>${escapeHtml(k.value)} ${escapeHtml(k.unit)}</td><td>${escapeHtml(k.status)}</td></tr>`
+    )
+    .join('');
+  const sections = r.sections
+    .map(
+      s =>
+        `<h2>${escapeHtml(s.title)}</h2><ul>${s.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') || '<li>暂无要点</li>'}</ul>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(r.title)}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}h2{font-size:13pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>${escapeHtml(r.title)}</h1>
+<p>报告编号：${escapeHtml(r.code)}&emsp;报告期：${escapeHtml(r.period)}&emsp;编制人：${escapeHtml(r.compiler || '-')}&emsp;状态：${escapeHtml(STATUS_MAP[r.status])}</p>
+<h2>一、风险态势摘要</h2><p>${escapeHtml(r.summary).replace(/\n/g, '<br/>')}</p>
+<h2>二、关键指标</h2>
+<table><thead><tr><th>指标</th><th>数值</th><th>状态</th></tr></thead><tbody>${indicators || '<tr><td colspan="3">暂无指标</td></tr>'}</tbody></table>
+<h2>三、分节要点</h2>${sections || '<p>暂无分节要点</p>'}
+<p style="margin-top:24px;">编制人：____________&emsp;审核人：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `全面风险管理报告-${r.code}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('风险管理报告 Word 已开始下载');
+}
+
+/** 导出报告台账 CSV（当前筛选全量） */
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await ermApi.report.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      period: query.period || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无报告可导出');
+      return;
+    }
+    const header = ['编号', '报告名称', '报告期', '编制人', '状态', '创建时间', '发布时间'];
+    const lines = list.map(r =>
+      [r.code, r.title, r.period, r.compiler, STATUS_MAP[r.status], r.createdAt, r.publishedAt || '']
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `风险管理报告台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 期报告（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -214,8 +329,16 @@ function openCreate(): void {
 }
 
 async function submitCreate(): Promise<void> {
+  if (!createModal.form.period.trim()) {
+    toastError('请填写报告期（如：2026 年第四季度）');
+    return;
+  }
   if (!createModal.form.title.trim()) {
     toastError('请填写报告名称');
+    return;
+  }
+  if (!createModal.form.compiler.trim()) {
+    toastError('请填写编制人');
     return;
   }
   createModal.saving = true;
@@ -267,6 +390,7 @@ async function submitCreate(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">报告台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">生成新一期报告</NButton>
     </template>
 
@@ -379,6 +503,13 @@ async function submitCreate(): Promise<void> {
             {{ detail.item.publishedAt || '-' }}
           </div>
         </div>
+
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportReportWord(detail.item)">导出报告（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 

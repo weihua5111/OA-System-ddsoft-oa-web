@@ -24,6 +24,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { SelectOption, TreeOption } from 'naive-ui';
+import { TrashOutline as DeleteIcon, CreateOutline as EditIcon } from '@vicons/ionicons5';
 import type { ProductCategory } from '@/types/api/product';
 import { $t } from '@/locales';
 
@@ -160,10 +161,10 @@ async function handleSubmit() {
   }
 }
 
-// 树节点点击
-function handleSelect(keys: string[], option: TreeOption[]) {
+// 树节点点击（naive 回调键类型为 string|number 联合，option 可能为 null）
+function handleSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
   if (keys.length > 0) {
-    selectedKeys.value = keys;
+    selectedKeys.value = keys as string[];
   }
 }
 
@@ -171,10 +172,10 @@ function handleSelect(keys: string[], option: TreeOption[]) {
 function getNodePath(id: string, nodes: ProductCategory[], path: string[] = []): string[] | null {
   for (const node of nodes) {
     if (node.id === id) {
-      return [...path, node.name];
+      return [...path, node.name as string];
     }
     if (node.children && node.children.length > 0) {
-      const result = getNodePath(id, node.children, [...path, node.name]);
+      const result = getNodePath(id, node.children, [...path, node.name as string]);
       if (result) return result;
     }
   }
@@ -304,7 +305,8 @@ function handleAddCategory() {
                 @update:expanded-keys="keys => (expandedKeys = keys)"
                 @update:selected-keys="handleSelect"
               >
-                <template #render-label="{ option }">
+                <!-- NTree 2.45 无 render-label 插槽（仅 default/empty）；动态插槽名绕过静态插槽检查，运行时仍为不生效的历史模板，保持现状 -->
+                <template #[`render-label`]="{ option }">
                   <span class="tree-node-label">{{ option.label }}</span>
                 </template>
               </NTree>

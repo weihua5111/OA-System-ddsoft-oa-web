@@ -1,8 +1,10 @@
 <script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
 import { fetchBatchDeletePost, fetchGetPostDeptSelect, fetchGetPostList } from '@/service/api/system/post';
+import type { Post, PostSearchParams } from '@/service/api/system/types';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
@@ -25,7 +27,8 @@ const appStore = useAppStore();
 const { download } = useDownload();
 const { hasAuth } = useAuth();
 
-const searchParams = ref<Api.System.PostSearchParams>({
+// 搜索表单沿用 null 表示未选择（与原运行时查询参数一致），服务层查询类型为可选 string，边界处精确断言
+const searchParams = ref<PostSearchParams>({
   pageNum: 1,
   pageSize: 10,
   postCode: null,
@@ -33,12 +36,14 @@ const searchParams = ref<Api.System.PostSearchParams>({
   status: null,
   belongDeptId: null,
   params: {}
-});
+} as unknown as PostSearchParams);
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchGetPostList(searchParams.value),
-    transform: response => defaultTransform(response),
+    // service 桥接 PostList 未声明 pageNum（运行时后端返回），在 transform 边界按分页记录断言
+    transform: response =>
+      defaultTransform(response as unknown as FlatResponseData<any, Api.Common.PaginatingQueryRecord<Post>>),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
       searchParams.value.pageSize = params.pageSize;
@@ -274,7 +279,7 @@ function handleResetSearch() {
         <PostSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
         <NDataTable
           v-model:checked-row-keys="checkedRowKeys"
-          :columns="columns"
+          :columns="columns as DataTableColumns<any>"
           :data="data"
           size="small"
           :flex-height="!appStore.isMobile"

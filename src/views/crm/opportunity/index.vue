@@ -9,6 +9,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import {
   NButton,
   NCard,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -79,7 +80,7 @@ interface StageConfig {
   opportunities: CrmOpportunity[];
 }
 
-const stageConfigs = [
+const stageConfigs: Array<Omit<StageConfig, 'opportunities'>> = [
   { key: 'potential', label: '潜在需求', color: '#94a3b8' },
   { key: 'qualified', label: '需求确认', color: '#3b82f6' },
   { key: 'solution', label: '方案制定', color: '#8b5cf6' },
@@ -473,17 +474,30 @@ onMounted(() => {
         </NGridItem>
         <NGridItem>
           <NFormItem label="预计金额" path="estimatedAmount" required>
-            <NInput v-model:value="formData.estimatedAmount" placeholder="单位：元" />
+            <NInput
+              :value="formData.estimatedAmount as any"
+              @update:value="(v: string) => (formData.estimatedAmount = v as any)"
+              placeholder="单位：元"
+            />
           </NFormItem>
         </NGridItem>
         <NGridItem>
           <NFormItem label="赢单概率" path="probability">
-            <NInput v-model:value="formData.probability" placeholder="0-100%" />
+            <NInput
+              :value="formData.probability as any"
+              @update:value="(v: string) => (formData.probability = v as any)"
+              placeholder="0-100%"
+            />
           </NFormItem>
         </NGridItem>
         <NGridItem class="col-span-2">
           <NFormItem label="预计成交日期" path="expectedCloseDate">
-            <NInput v-model:value="formData.expectedCloseDate" type="date" />
+            <NDatePicker
+              v-model:formatted-value="formData.expectedCloseDate"
+              value-format="yyyy-MM-dd"
+              type="date"
+              style="width: 100%"
+            />
           </NFormItem>
         </NGridItem>
       </NGrid>

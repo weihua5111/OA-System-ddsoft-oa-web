@@ -2,8 +2,7 @@
 // 20261114-chenweihua：付款申请与审批轨迹（提交 → 财务复核 → 付款确认）。
 // 依赖：demo/settlement(付款申请/复核/确认动作与状态字典)、naive-ui。被依赖：reconciliation 演示页。
 // 约束：审批轨迹只由数据层动作追加，组件不手工改状态；未批准的申请不允许付款（按钮与数据层双重拦截）。
-import { computed, h, ref } from 'vue';
-import type { VNode } from 'vue';
+import { type ComponentPublicInstance, type VNode, computed, h, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NInput, NSelect, NSpace } from 'naive-ui';
 import {
@@ -35,20 +34,28 @@ const methodOptions = Object.entries(paymentMethodLabel).map(([value, label]) =>
 /** 可申请付款的发票：已挂账、未被补票挂起、无在途申请（口径取自数据层付款计划） */
 const applicable = computed(() => props.invoices.filter(i => paymentPlanOf(i).status === 'unpaid'));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 5 条），行填满一屏再翻页
-const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+const { setTable: setTableARaw, pagination: paginationA } = useFitPageSize({
   fallback: 5,
   count: () => applicable.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableA = (el: Element | ComponentPublicInstance | null): void => {
+  setTableARaw(el as unknown as Parameters<typeof setTableARaw>[0]);
+};
 
 const requestRows = computed(() => {
   const ids = new Set(props.invoices.map(i => i.id));
   return sdb.payments.filter(p => ids.has(p.invoiceId));
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 8,
   count: () => requestRows.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
 
 function invoiceNoOf(id: string): string {
   return props.invoices.find(i => i.id === id)?.invoiceNo ?? id;

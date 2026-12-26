@@ -25,7 +25,6 @@ import {
   NSpin,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, RowKey } from 'naive-ui';
 // 2026-11-04 chenweihua：工具栏按钮图标未引入导致 NIcon 渲染为空 <i>，SVG 不显示
 import {
   AddOutline,
@@ -53,6 +52,9 @@ import {
 } from '../api';
 import AddContract from '../form/AddContract.vue';
 import { BatchActions, ContractTable, SearchFilters } from './components';
+
+/** 当前 naive-ui 版本未从包入口导出 RowKey，按其内部定义在视图侧补齐 */
+type RowKey = string | number;
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';

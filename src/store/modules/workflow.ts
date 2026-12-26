@@ -16,7 +16,9 @@
  * // 从 useTaskStore 的 todoTasks/doneTasks/myProcess/currentTask/taskCounts 等
  * // 已全部合并到 useWorkflowStore 中
  */
-import { useWorkflowStore as _useWorkflowStore } from './index';
+// 本文件是 modules/workflow.ts，'./index' 会解析到 modules/index.ts（不存在）；
+// 目录实现位于 modules/workflow/index.ts，必须显式写 './workflow/index'。
+import { useWorkflowStore as _useWorkflowStore } from './workflow/index';
 
 export const useWorkflowStore = _useWorkflowStore;
 export const useTaskStore = _useWorkflowStore;

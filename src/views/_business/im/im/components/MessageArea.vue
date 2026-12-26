@@ -341,7 +341,7 @@ function formatFileSize(bytes: string | number): string {
 }
 
 /** 从消息对象中提取真实文件字节数（优先取上传时落库的 size，兜底取文件对象 size） */
-function getMessageFileSize(msg: any): string | number {
+function getMessageFileSize(msg: any): number {
   const candidates = [
     msg?.fileSize,
     msg?.filesize,
@@ -841,7 +841,7 @@ function getAvatarInitial(msg: any): string {
     const fromId = messageFromId(msg);
     if (fromId) {
       const profile = systemDesignStore.getImUserProfileById(fromId);
-      name = profile?.name || profile?.nickName || profile?.userName || '';
+      name = profile?.nickName || profile?.realName || '';
     }
   }
 
@@ -1158,7 +1158,7 @@ function handleCopy(msg: Message) {
 function handleDoubleClick(e: MouseEvent, msg: Message) {
   const target = e.target as HTMLElement;
   if (target.tagName === 'IMG') {
-    const url = target.src;
+    const url = (target as HTMLImageElement).src;
     handlePreview(url);
   }
 }
@@ -1405,7 +1405,7 @@ function syncObservedItems() {
   if (!visibleObserver) return;
   const host = resolveScrollHost();
   if (!host) return;
-  const current = new Set<Element>(host.querySelectorAll('[data-msg-id]'));
+  const current = new Set<Element>(Array.from(host.querySelectorAll('[data-msg-id]')));
   for (const el of Array.from(observedItems)) {
     if (current.has(el)) continue;
     visibleObserver.unobserve(el);
@@ -1646,7 +1646,7 @@ onUnmounted(() => {
           :sender-name="getSenderName(msg)"
           :other-avatar="resolveOtherAvatar(msg)"
           :my-avatar="resolveMyAvatar()"
-          :time-text="formatTime(msg.timestamp || msg.sendTime || msg.date)"
+          :time-text="formatTime(msg.timestamp || msg.createDate)"
           :wrap-item="false"
           @row-click="handleMessageClick"
           @toggle-select="toggleMessageSelect"
@@ -1680,7 +1680,7 @@ onUnmounted(() => {
           :sender-name="getSenderName(msg)"
           :other-avatar="resolveOtherAvatar(msg)"
           :my-avatar="resolveMyAvatar()"
-          :time-text="formatTime(msg.timestamp || msg.sendTime || msg.date)"
+          :time-text="formatTime(msg.timestamp || msg.createDate)"
           @row-click="handleMessageClick"
           @toggle-select="toggleMessageSelect"
           @contextmenu="showContextMenu"

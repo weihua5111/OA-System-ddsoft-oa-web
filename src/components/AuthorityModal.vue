@@ -12,6 +12,7 @@ import { NButton, NCard, NEmpty, NGi, NGrid, NModal, NSpace, NSpin, NTag } from 
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
+import type { RoleItem as ModalRoleItem } from '@/components/RoleSelectorModal.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -192,11 +193,11 @@ function handleRoleRemove(role: { id: string | number; name: string }) {
 }
 
 /** 角色选择确认 */
-function handleRoleConfirm(roles: Array<{ id: string | number; name: string; roleName?: string }>) {
+function handleRoleConfirm(roles: ModalRoleItem[]) {
   const newRoles = roles.map(r => ({
     id: r.id,
     name: r.roleName || r.name
-  }));
+  })) as Array<{ id: string | number; name: string }>;
   // 合并去重
   newRoles.forEach(newRole => {
     const exists = localRoleList.value.some(r => r.id === newRole.id);
@@ -357,8 +358,9 @@ function handleClose() {
     <!-- 角色选择器 -->
     <RoleSelectorModal
       v-model:visible="roleSelectorVisible"
-      v-model="localRoleList"
+      :model-value="localRoleList as unknown as ModalRoleItem[]"
       :single="false"
+      @update:model-value="val => (localRoleList = val as unknown as typeof localRoleList)"
       @confirm="handleRoleConfirm"
     />
   </NModal>

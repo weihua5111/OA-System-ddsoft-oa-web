@@ -4,8 +4,7 @@
  * @author chenweihua
  * @description 任务树形视图，支持展开收起、搜索、操作
  */
-import { computed, onMounted, ref, watch } from 'vue';
-import { h } from 'vue';
+import { type SlotsType, computed, defineComponent, h, onMounted, ref, watch } from 'vue';
 import {
   NAvatar,
   NButton,
@@ -64,10 +63,34 @@ watch(
 );
 
 // 获取状态信息
-function getStatusInfo(status?: TaskStatus) {
-  if (!status) return null;
-  return TASK_STATUS_MAP.value[status];
+function getStatusInfo(status?: TaskStatus | number) {
+  if (status === undefined || status === null) return null;
+  return TASK_STATUS_MAP.value[status as TaskStatus];
 }
+
+/**
+ * 当前 naive-ui 版本 NTree 的 default 插槽未声明作用域参数（SlotsType 为 () => VNode[]，
+ * 运行时也不经过该插槽渲染节点）。这里仅为保留既有节点模板做精确形状断言，不改变运行时行为。
+ */
+function asTreeNodeSlot(slotProps: unknown): { node: TreeOption } {
+  return (slotProps ?? {}) as { node: TreeOption };
+}
+
+/**
+ * 类型化透传包装：为既有 #default 节点模板补充 { node } 插槽形状，
+ * 运行时仍把全部 props/事件/插槽原样转发给 NTree，不改变渲染与交互。
+ */
+const TypedTree = defineComponent<Record<string, unknown>>({
+  name: 'TypedTree',
+  inheritAttrs: false,
+  slots: Object as SlotsType<{
+    default?: (slotProps: { node: TreeOption }) => unknown;
+    empty?: () => unknown;
+  }>,
+  setup(_props, { attrs, slots }) {
+    return () => h(NTree, attrs, slots);
+  }
+});
 
 // 获取优先级信息
 function getPriorityInfo(priority?: number) {
@@ -113,7 +136,12 @@ function convertToTreeOptions(nodes: TaskTreeNode[]): TreeOption[] {
 async function loadData() {
   loading.value = true;
   try {
-    const tree = await fetchTaskTree({ projectId: props.projectId });
+    const { data: tree, error } = await fetchTaskTree({ projectId: props.projectId });
+    if (error || !tree) {
+      treeData.value = [];
+      expandedKeys.value = [];
+      return;
+    }
     treeData.value = convertToTreeOptions(tree);
 
     // 默认展开第一层
@@ -351,7 +379,7 @@ defineExpose({
       <NSpin :show="loading">
         <NEmpty v-if="filteredTreeData.length === 0 && !loading" :description="$t('oa.task.emptyList')" />
 
-        <NTree
+        <TypedTree
           v-else
           v-model:expanded-keys="expandedKeys"
           :data="filteredTreeData"
@@ -371,10 +399,11 @@ defineExpose({
               )
           "
         >
-          <template #default="{ node }">
+          <template #default="slotProps">
+            <template v-for="node in [asTreeNodeSlot(slotProps).node]" :key="node.key">
             <div class="tree-node-content" @click.stop>
               <span class="node-title">{{ node.label }}</span>
-              <NSpace v-if="(node.rawNode as TaskTreeNode).id" class="node-actions" size="4">
+              <NSpace v-if="(node.rawNode as TaskTreeNode).id" class="node-actions" :size="4">
                 <NButton size="tiny" quaternary @click="handleDetail((node.rawNode as TaskTreeNode).raw as Task)">
                   <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                 </NButton>
@@ -405,8 +434,9 @@ defineExpose({
                 </NDropdown>
               </NSpace>
             </div>
+            </template>
           </template>
-        </NTree>
+        </TypedTree>
       </NSpin>
     </NScrollbar>
   </div>

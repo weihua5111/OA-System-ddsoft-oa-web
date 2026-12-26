@@ -2,9 +2,9 @@
  * 流程启动模块 API 服务
  * 创建时间：2026-04-28
  */
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
 import type {
-  ApiResult,
   FlowCategoryData,
   FlowDeptData,
   FlowReportQuery,
@@ -27,8 +27,8 @@ import type {
 /**
  * 加载流程分类树
  */
-export function fetchProcessCategoryTree(): Promise<ApiResult<ProcessCategory[]>> {
-  return request({
+export function fetchProcessCategoryTree(): Promise<FlatResponseData<unknown, ProcessCategory[]>> {
+  return request<ProcessCategory[]>({
     url: '/workflow/category/tree',
     method: 'get'
   });
@@ -37,8 +37,10 @@ export function fetchProcessCategoryTree(): Promise<ApiResult<ProcessCategory[]>
 /**
  * 加载所有流程分类树（包括未部署的）
  */
-export function fetchProcessCategoryAllTree(params?: { isDeleted?: number }): Promise<ApiResult<ProcessCategory[]>> {
-  return request({
+export function fetchProcessCategoryAllTree(
+  params?: { isDeleted?: number }
+): Promise<FlatResponseData<unknown, ProcessCategory[]>> {
+  return request<ProcessCategory[]>({
     url: '/workflow/category/allTree',
     method: 'get',
     params
@@ -52,8 +54,10 @@ export function fetchProcessCategoryAllTree(params?: { isDeleted?: number }): Pr
 /**
  * 获取流程列表
  */
-export function fetchProcessDefinitionList(params: ProcessDefinitionQuery): Promise<ApiResult<ProcessDefinition[]>> {
-  return request({
+export function fetchProcessDefinitionList(
+  params: ProcessDefinitionQuery
+): Promise<FlatResponseData<unknown, ProcessDefinition[]>> {
+  return request<ProcessDefinition[]>({
     url: '/workflow/definition/list',
     method: 'get',
     params
@@ -63,8 +67,8 @@ export function fetchProcessDefinitionList(params: ProcessDefinitionQuery): Prom
 /**
  * 获取流程列表数量统计
  */
-export function getProcessListNum(): Promise<ApiResult<ProcessListNum>> {
-  return request({
+export function getProcessListNum(): Promise<FlatResponseData<unknown, ProcessListNum>> {
+  return request<ProcessListNum>({
     url: '/workflow/definition/listNum',
     method: 'get'
   });
@@ -73,8 +77,10 @@ export function getProcessListNum(): Promise<ApiResult<ProcessListNum>> {
 /**
  * 获取流程模型列表（包含已删除的）
  */
-export function fetchProcessModelList(params: ProcessDefinitionQuery): Promise<ApiResult<ProcessDefinition[]>> {
-  return request({
+export function fetchProcessModelList(
+  params: ProcessDefinitionQuery
+): Promise<FlatResponseData<unknown, ProcessDefinition[]>> {
+  return request<ProcessDefinition[]>({
     url: '/workflow/model/list',
     method: 'get',
     params
@@ -84,8 +90,8 @@ export function fetchProcessModelList(params: ProcessDefinitionQuery): Promise<A
 /**
  * 删除流程定义
  */
-export function deleteProcessDefinition(id: string): Promise<ApiResult<void>> {
-  return request({
+export function deleteProcessDefinition(id: string): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: `/workflow/definition/${id}`,
     method: 'delete'
   });
@@ -94,8 +100,8 @@ export function deleteProcessDefinition(id: string): Promise<ApiResult<void>> {
 /**
  * 恢复流程定义
  */
-export function restoreProcessDefinition(id: string): Promise<ApiResult<void>> {
-  return request({
+export function restoreProcessDefinition(id: string): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: `/workflow/definition/restore/${id}`,
     method: 'post'
   });
@@ -104,8 +110,11 @@ export function restoreProcessDefinition(id: string): Promise<ApiResult<void>> {
 /**
  * 设置外部使用
  */
-export function updateProcessExternalUse(params: { id: string; externalUse: number }): Promise<ApiResult<void>> {
-  return request({
+export function updateProcessExternalUse(params: {
+  id: string;
+  externalUse: number;
+}): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/definition/externalUse',
     method: 'put',
     params
@@ -119,8 +128,8 @@ export function updateProcessExternalUse(params: { id: string; externalUse: numb
 /**
  * 收藏流程
  */
-export function favoriteProcess(id: string): Promise<ApiResult<void>> {
-  return request({
+export function favoriteProcess(id: string): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/definition/favorite',
     method: 'post',
     params: { id }
@@ -130,8 +139,8 @@ export function favoriteProcess(id: string): Promise<ApiResult<void>> {
 /**
  * 取消收藏
  */
-export function cancelFavoriteProcess(id: string): Promise<ApiResult<void>> {
-  return request({
+export function cancelFavoriteProcess(id: string): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/definition/favorite/cancel',
     method: 'post',
     params: { id }
@@ -145,8 +154,8 @@ export function cancelFavoriteProcess(id: string): Promise<ApiResult<void>> {
 /**
  * 发起流程
  */
-export function startProcess(params: StartProcessParams): Promise<ApiResult<StartProcessResponse>> {
-  return request({
+export function startProcess(params: StartProcessParams): Promise<FlatResponseData<unknown, StartProcessResponse>> {
+  return request<StartProcessResponse>({
     url: '/workflow/process/start',
     method: 'post',
     data: params
@@ -160,8 +169,10 @@ export function startProcess(params: StartProcessParams): Promise<ApiResult<Star
 /**
  * 获取流程实例列表（流程监控）
  */
-export function fetchProcessInstanceList(params: ProcessInstanceQuery): Promise<ApiResult<ProcessInstance[]>> {
-  return request({
+export function fetchProcessInstanceList(
+  params: ProcessInstanceQuery
+): Promise<FlatResponseData<unknown, ProcessInstance[]>> {
+  return request<ProcessInstance[]>({
     url: '/workflow/instance/list',
     method: 'get',
     params
@@ -171,8 +182,10 @@ export function fetchProcessInstanceList(params: ProcessInstanceQuery): Promise<
 /**
  * 获取流程实例列表（旧版接口）
  */
-export function fetchAllInstList(params: ProcessInstanceQuery): Promise<ApiResult<ProcessInstance[]>> {
-  return request({
+export function fetchAllInstList(
+  params: ProcessInstanceQuery
+): Promise<FlatResponseData<unknown, ProcessInstance[]>> {
+  return request<ProcessInstance[]>({
     url: '/workflow/process/instance/allList',
     method: 'get',
     params
@@ -182,8 +195,8 @@ export function fetchAllInstList(params: ProcessInstanceQuery): Promise<ApiResul
 /**
  * 挂起流程实例
  */
-export function processInstHoldUp(params: { instId: string; stepId: string }): Promise<ApiResult<void>> {
-  return request({
+export function processInstHoldUp(params: { instId: string; stepId: string }): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/process/instance/holdup',
     method: 'post',
     data: params
@@ -193,8 +206,8 @@ export function processInstHoldUp(params: { instId: string; stepId: string }): P
 /**
  * 终止流程实例
  */
-export function stopProcessInst(instId: string, stepId: string): Promise<ApiResult<void>> {
-  return request({
+export function stopProcessInst(instId: string, stepId: string): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/process/instance/stop',
     method: 'post',
     params: { instId, stepId }
@@ -204,10 +217,10 @@ export function stopProcessInst(instId: string, stepId: string): Promise<ApiResu
 /**
  * 删除流程实例（软删除）
  */
-export function deleteProcessInst(params: { instId: string }): Promise<ApiResult<void>> {
+export function deleteProcessInst(params: { instId: string }): Promise<FlatResponseData<unknown, void>> {
   // 20261130-chenweihua：后端 DeleteMapping 是 /{instId}/logic；原 /delete 会被
   // /{instId} 当成 instId="delete" 误命中，且真正的 ID 还放在 body 里
-  return request({
+  return request<void>({
     url: `/workflow/process/instance/${params.instId}/logic`,
     method: 'delete'
   });
@@ -216,9 +229,9 @@ export function deleteProcessInst(params: { instId: string }): Promise<ApiResult
 /**
  * 彻底删除流程实例
  */
-export function deleteProcessInstThorough(params: { instId: string }): Promise<ApiResult<void>> {
+export function deleteProcessInstThorough(params: { instId: string }): Promise<FlatResponseData<unknown, void>> {
   // 20261130-chenweihua：后端物理删除端点是 /{instId}/thorough-delete，不是 /delete/thorough
-  return request({
+  return request<void>({
     url: `/workflow/process/instance/${params.instId}/thorough-delete`,
     method: 'delete'
   });
@@ -227,8 +240,8 @@ export function deleteProcessInstThorough(params: { instId: string }): Promise<A
 /**
  * 恢复已删除流程实例
  */
-export function restoreProcessInst(params: { instId: string }): Promise<ApiResult<void>> {
-  return request({
+export function restoreProcessInst(params: { instId: string }): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/process/instance/restore',
     method: 'post',
     data: params
@@ -238,8 +251,12 @@ export function restoreProcessInst(params: { instId: string }): Promise<ApiResul
 /**
  * 增加临时经办人
  */
-export function addTempSignUser(instId: string, stepId: string, userId: string): Promise<ApiResult<void>> {
-  return request({
+export function addTempSignUser(
+  instId: string,
+  stepId: string,
+  userId: string
+): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/task/add-temp-sign',
     method: 'post',
     data: { instId, stepId, userId }
@@ -254,8 +271,8 @@ export function transferProcess(params: {
   taskId: string;
   stepId: string;
   userId: string;
-}): Promise<ApiResult<void>> {
-  return request({
+}): Promise<FlatResponseData<unknown, void>> {
+  return request<void>({
     url: '/workflow/task/transfer',
     method: 'post',
     data: params
@@ -265,8 +282,12 @@ export function transferProcess(params: {
 /**
  * 获取流程实例详情
  */
-export function getInstProfile(procId: string, instId: string, stepId: string): Promise<ApiResult<ProcessInstance>> {
-  return request({
+export function getInstProfile(
+  procId: string,
+  instId: string,
+  stepId: string
+): Promise<FlatResponseData<unknown, ProcessInstance>> {
+  return request<ProcessInstance>({
     url: '/workflow/process/instance/profile',
     method: 'get',
     params: { procId, instId, stepId }
@@ -280,8 +301,10 @@ export function getInstProfile(procId: string, instId: string, stepId: string): 
 /**
  * 获取流程统计概览
  */
-export function fetchFlowReportStatistics(params?: FlowReportQuery): Promise<ApiResult<FlowReportStatistics>> {
-  return request({
+export function fetchFlowReportStatistics(
+  params?: FlowReportQuery
+): Promise<FlatResponseData<unknown, FlowReportStatistics>> {
+  return request<FlowReportStatistics>({
     url: '/workflow/report/statistics',
     method: 'get',
     params
@@ -291,8 +314,10 @@ export function fetchFlowReportStatistics(params?: FlowReportQuery): Promise<Api
 /**
  * 获取流程趋势数据
  */
-export function fetchFlowReportTrend(params?: FlowReportQuery): Promise<ApiResult<FlowReportTrend[]>> {
-  return request({
+export function fetchFlowReportTrend(
+  params?: FlowReportQuery
+): Promise<FlatResponseData<unknown, FlowReportTrend[]>> {
+  return request<FlowReportTrend[]>({
     url: '/workflow/report/trend',
     method: 'get',
     params
@@ -302,8 +327,10 @@ export function fetchFlowReportTrend(params?: FlowReportQuery): Promise<ApiResul
 /**
  * 获取流程分类统计
  */
-export function fetchFlowReportByCategory(params?: FlowReportQuery): Promise<ApiResult<FlowCategoryData[]>> {
-  return request({
+export function fetchFlowReportByCategory(
+  params?: FlowReportQuery
+): Promise<FlatResponseData<unknown, FlowCategoryData[]>> {
+  return request<FlowCategoryData[]>({
     url: '/workflow/report/byCategory',
     method: 'get',
     params
@@ -313,8 +340,10 @@ export function fetchFlowReportByCategory(params?: FlowReportQuery): Promise<Api
 /**
  * 获取流程部门统计
  */
-export function fetchFlowReportByDept(params?: FlowReportQuery): Promise<ApiResult<FlowDeptData[]>> {
-  return request({
+export function fetchFlowReportByDept(
+  params?: FlowReportQuery
+): Promise<FlatResponseData<unknown, FlowDeptData[]>> {
+  return request<FlowDeptData[]>({
     url: '/workflow/report/byDept',
     method: 'get',
     params
@@ -336,7 +365,20 @@ export function getFlowLogList(params: {
   pageNo?: number;
   pageSize?: number;
 }): Promise<
-  ApiResult<{
+  FlatResponseData<
+    unknown,
+    {
+      data: Array<{
+        id: string;
+        userName: string;
+        content: string;
+        createDate: string;
+      }>;
+      totalCount: number;
+    }
+  >
+> {
+  return request<{
     data: Array<{
       id: string;
       userName: string;
@@ -344,9 +386,7 @@ export function getFlowLogList(params: {
       createDate: string;
     }>;
     totalCount: number;
-  }>
-> {
-  return request({
+  }>({
     url: '/workflow/log/list',
     method: 'get',
     params

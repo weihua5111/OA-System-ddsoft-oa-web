@@ -81,13 +81,13 @@ const pagination = reactive({
 // 数据结构定义
 // 【对齐旧tr第351-378行】purchaseObj初始值结构
 
-/** 采购平台列表项 */
+/** 采购平台列表项（字段与服务层 ProcurementPlatformItem 对齐，后端可能缺省） */
 interface ProcurementPlatform {
   id?: number | string;
-  name: string;
-  purchaseObj: string;
-  purchaseList: string;
-  purcloumCensusList: string;
+  name?: string;
+  purchaseObj?: string;
+  purchaseList?: string;
+  purcloumCensusList?: string;
   status?: number;
   createTime?: string;
   updateTime?: string;
@@ -96,6 +96,8 @@ interface ProcurementPlatform {
 /** 采购平台配置对象 */
 // 【对齐旧tr第352-378行】purchaseObj初始值，无twoCarouseId字段
 interface PurchaseObj {
+  /** 旧版编辑时会把平台名称冗余挂到 purchaseObj 上，后端 JSON 可能携带 */
+  name?: string;
   menuId?: number | string | undefined;
   topColumuId?: number | string | undefined;
   centerColumuId?: number | string | undefined;
@@ -152,6 +154,8 @@ interface PurchaseListItem {
   name: string;
   appName: string;
   appList: AppItem[];
+  /** 旧版新增分类时附带的内容字段，后端 JSON 可能携带 */
+  content?: string;
   userList: any[];
   deptList: any[];
   roleList: any[];
@@ -320,9 +324,10 @@ async function loadData() {
       pageNo: pagination.page,
       pageSize: pagination.pageSize
     });
-    if (res.code === 0) {
-      tableList.value = res.data || [];
-      pagination.total = res.totalCount || 0;
+    const payload = res.data;
+    if (payload?.code === 0) {
+      tableList.value = (payload.data || []) as ProcurementPlatform[];
+      pagination.total = payload.totalCount || 0;
     }
   } catch (error) {
     console.error('加载采购平台列表失败:', error);
@@ -370,8 +375,9 @@ async function loadInterfaceList() {
       method: 'get',
       params: {}
     });
-    if (res.code == '0' && res.data && res.data.length > 0) {
-      InterfaceList.value = res.data;
+    const payload = res.data;
+    if (payload?.code == '0' && payload.data && payload.data.length > 0) {
+      InterfaceList.value = payload.data;
     }
   } catch (error) {
     console.error('加载接口列表失败:', error);
@@ -467,9 +473,9 @@ function add() {
 // 【对齐旧tr第491-498行】edit函数，直接赋值purchaseObj
 function edit(record: ProcurementPlatform) {
   purchaseData.id = record.id;
-  purchaseData.name = record.name;
+  purchaseData.name = record.name || '';
   // 【对齐旧tr第494行】直接赋值purchaseObj，无Object.assign
-  purchaseObj.name = record.name;
+  purchaseObj.name = record.name || '';
   // 【对齐旧tr第494行】直接解析JSON赋值
   Object.assign(purchaseObj, JSON.parse(record.purchaseObj || '{}'));
   // 【对齐旧tr第495-496行】直接赋值purchaseList和purcloumCensusList
@@ -500,11 +506,11 @@ function confirmDelete(record: ProcurementPlatform) {
 async function handleDelete(id: number | string | undefined) {
   try {
     const res = await deleteProcurementPlatform(id!);
-    if (res.code === 0) {
+    if (res.data?.code === 0) {
       message.success($t('page.personalSetting.serviceConfig.text1'));
       loadData();
     } else {
-      message.error(res.message || '删除失败');
+      message.error(res.data?.message || '删除失败');
     }
   } catch (error) {
     message.error($t('page.personalSetting.serviceConfig.text2'));
@@ -599,13 +605,13 @@ async function handleSave() {
     }
     const res = await addSysProcurementPlatform(params);
     // 【对齐旧tr第521-526行】响应处理逻辑
-    if (res.code === 0) {
+    if (res.data?.code === 0) {
       message.success($t('page.personalSetting.serviceConfig.text3'));
       visible.value = false;
       loadData();
     } else {
       // 【对齐旧tr第614行】错误信息使用info而非error
-      message.info(res.message || '保存失败');
+      message.info(res.data?.message || '保存失败');
     }
   } catch (error) {
     message.error($t('page.personalSetting.serviceConfig.text4'));
@@ -698,19 +704,26 @@ function handleAuthorityClose(userList: any[], deptList: any[], roleList: any[])
   if (authoritySelectIndex.value != undefined) {
     const idx = Number(authoritySelectIndex.value);
     // 【对齐旧tr第689-691行】有索引时设置对应项的权限
-    const dataRef = dataMapper[authoritySelectType.value as keyof typeof dataMapper];
+    const dataRef = dataMapper[authoritySelectType.value as keyof typeof dataMapper] as
+      | { value: Array<Record<string, unknown>> }
+      | undefined;
     if (dataRef && dataRef.value[idx]) {
-      dataRef.value[idx].userList = userList;
-      dataRef.value[idx].deptList = deptList;
-      dataRef.value[idx].roleList = roleList;
+      const target = dataRef.value[idx];
+      target.userList = userList;
+      target.deptList = deptList;
+      target.roleList = roleList;
     }
   } else {
     // 【对齐旧tr第693-695行】无索引时设置对应类型的权限
-    const dataRef = dataMapper[authoritySelectType.value as keyof typeof dataMapper];
+    const dataRef = dataMapper[authoritySelectType.value as keyof typeof dataMapper] as
+      | { value: unknown }
+      | undefined;
     if (dataRef) {
-      dataRef.value.userList = userList;
-      dataRef.value.deptList = deptList;
-      dataRef.value.roleList = roleList;
+      // 旧逻辑直接把权限挂到数组对象上（正常流程打开弹窗必传 index，此分支不会进入），保持原运行时行为
+      const targetArray = dataRef.value as Record<string, unknown>;
+      targetArray.userList = userList;
+      targetArray.deptList = deptList;
+      targetArray.roleList = roleList;
     }
   }
   authorityVisible.value = false;
@@ -795,26 +808,30 @@ function handleUploadChange(options: { file: UploadFileInfo; event?: Event }, in
     loadingUpload.value = true;
     return;
   }
-  if (file.status === 'done') {
+  if (file.status === 'finished') {
     // 【对齐旧tr第604行】检查response.code == '0'（字符串比较）
-    const response = file.response as any;
-    if (response.code == '0') {
+    const response = (
+      file as UploadFileInfo & {
+        response?: { code?: string | number; message?: string; data?: { relativeUrl?: string } };
+      }
+    ).response;
+    if (response?.code == '0') {
       if (type === 'logo') {
         // 【对齐旧tr第606行】使用response.data.relativeUrl
-        purchaseObj.logo = response.data.relativeUrl;
+        purchaseObj.logo = response.data?.relativeUrl || '';
       } else if (type === 'QRcodeImg') {
-        purchaseObj.QRcodeImg = response.data.relativeUrl;
+        purchaseObj.QRcodeImg = response.data?.relativeUrl || '';
       } else {
         // 【对齐旧tr第610行】其他类型使用动态数组访问
         const dataRef = dataMapper[type as keyof typeof dataMapper];
         if (dataRef && dataRef.value[Number(index)]) {
-          dataRef.value[Number(index)].img = response.data.relativeUrl;
+          (dataRef.value[Number(index)] as { img?: string }).img = response.data?.relativeUrl || '';
         }
       }
       loadingUpload.value = false;
     } else {
       // 【对齐旧tr第614行】使用message.info显示错误
-      message.info(response.message);
+      message.info(response?.message || '上传失败');
     }
   } else if (file.status === 'error') {
     loadingUpload.value = false;
@@ -833,14 +850,15 @@ function deleteUpload(type: string, index?: number | string) {
     const idx = Number(index);
     const dataRef = dataMapper[type as keyof typeof dataMapper];
     if (dataRef && dataRef.value[idx]) {
-      delFileUrl = dataRef.value[idx].img;
+      delFileUrl = (dataRef.value[idx] as { img?: string }).img || '';
     }
   }
 
   if (delFileUrl) {
     fetchDeleteFile({ delFileUrl }).then(res => {
       // 【对齐旧tr第638行】检查res.code == '0'（字符串比较）
-      if (res.code == '0') {
+      const result = res.data as { code?: string | number; msg?: string } | null;
+      if (result?.code == '0') {
         if (type === 'logo') {
           purchaseObj.logo = '';
         } else if (type === 'QRcodeImg') {

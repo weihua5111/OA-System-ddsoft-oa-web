@@ -6,7 +6,7 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpin, NTooltip } from 'naive-ui';
-import { CloseOutline, ExpandOutline, RefreshOutline } from '@vicons/ionicons5';
+import { CloseOutline, ContractOutline, ExpandOutline, RefreshOutline } from '@vicons/ionicons5';
 
 interface Props {
   title?: string;
@@ -93,7 +93,7 @@ function handleClose() {
             <template #trigger>
               <NButton text size="small" @click="handleCollapse">
                 <template #icon>
-                  <NIcon :component="localCollapsed ? ExpandOutline : CollapseOutline" aria-hidden="true" />
+                  <NIcon :component="localCollapsed ? ExpandOutline : ContractOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>

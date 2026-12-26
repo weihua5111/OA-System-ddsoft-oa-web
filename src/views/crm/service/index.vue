@@ -573,6 +573,7 @@ const formVisible = ref(false);
 const formData = ref<Partial<Service>>({});
 const isEdit = ref(false);
 const uploadFileList = ref<UploadFileInfo[]>([]);
+const processingFileList = ref<UploadFileInfo[]>([]);
 
 const assignFormVisible = ref(false);
 const assignTargetId = ref<string | null>(null);
@@ -581,7 +582,7 @@ const assignAssigneeId = ref<string | null>(null);
 const processingFormVisible = ref(false);
 const processingFormData = ref({
   content: '',
-  processingTime: '' as number | null | '',
+  processingTime: null as number | null,
   completionStatus: 'pending' as 'completed' | 'in_progress' | 'pending',
   customerFeedback: ''
 });
@@ -905,7 +906,7 @@ async function handleAssign() {
 function handleAddProcessing() {
   processingFormData.value = {
     content: '',
-    processingTime: '',
+    processingTime: null,
     completionStatus: 'pending',
     customerFeedback: ''
   };

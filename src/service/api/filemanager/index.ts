@@ -48,7 +48,7 @@ export const filePreview = (fileId: number | string) => {
  * 由 useFileThumb 静默回退成类型图标。</p>
  */
 export const fileThumbnailBlob = (fileId: number | string) => {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: `/fe/file-manager/thumbnail/${fileId}`,
     method: 'get',
     responseType: 'blob',
@@ -67,7 +67,7 @@ export const fileThumbnailBlob = (fileId: number | string) => {
  * <p>skipGlobalError：预览失败由调用方回退到原地址，不必再弹全局红 toast。</p>
  */
 export const fileContentBlob = (fileId: number | string) => {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: `/fe/file-manager/download/byId/${fileId}`,
     method: 'get',
     responseType: 'blob',
@@ -501,7 +501,7 @@ export const anonShareChildren = (shareCode: string, parentId: number | string, 
 
 /** 免登录下载（分享未开放下载或文件不在范围内时后端回 403，由调用方提示） */
 export const anonShareDownloadBlob = (shareCode: string, fileId: number | string, password?: string) => {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: 'fe/file-manager/share/anon/download',
     method: 'get',
     params: { shareCode, fileId, password },
@@ -958,7 +958,7 @@ export const fileVersionDownloadUrl = (versionId: number | string) => {
 
 // 历史版本内容 blob（带鉴权下载，供前端转 blob: 地址触发保存）
 export const fileVersionDownloadBlob = (versionId: number | string) => {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/file/version/download',
     method: 'get',
     params: { versionId },
@@ -970,7 +970,7 @@ export const fileVersionDownloadBlob = (versionId: number | string) => {
 
 // 批量文件打包 zip（后端流式打包，逐文件鉴权）
 export const fileBatchDownloadZip = (fileIds: Array<number | string>) => {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/fe/file-manager/download/batch',
     method: 'post',
     data: fileIds,
@@ -980,7 +980,7 @@ export const fileBatchDownloadZip = (fileIds: Array<number | string>) => {
 
 // 文件夹递归打包 zip（保留目录层级）
 export const fileFolderDownloadZip = (folderId: number | string) => {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: `/fe/file-manager/download/folder/${folderId}`,
     method: 'get',
     responseType: 'blob'

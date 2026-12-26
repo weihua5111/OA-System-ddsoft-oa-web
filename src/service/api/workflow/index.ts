@@ -72,7 +72,12 @@ import type {
 } from './types';
 
 // Re-export types for convenience
-export type { FlowDefinitionDetail, ModelBusinessFormPayload };
+export type {
+  FlowDefinitionDetail,
+  ModelBusinessFormPayload,
+  MigrationStatus,
+  PhysicalTableInfo
+};
 
 // 流程分类 API
 
@@ -1907,7 +1912,7 @@ export function fetchLedgerData(params: LedgerDataQuery) {
 
 /** 导出台账 */
 export function fetchExportLedger(params: { ledgerUrl: string; userId?: string; exportAll?: boolean }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/workflow/ledger/data/export',
     method: 'get',
     params,
@@ -2010,7 +2015,7 @@ export function fetchProcessTimeline(instId: string) {
 
 /** 获取流程模型图 */
 export function fetchModelImage(id: string) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/workflow/model/image/modelImage',
     method: 'get',
     params: { id },
@@ -2020,7 +2025,7 @@ export function fetchModelImage(id: string) {
 
 /** 获取流程实例图（带高亮） */
 export function fetchInstImage(params: { id: string; stepId?: string }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/workflow/model/image/instImage',
     method: 'get',
     params,
@@ -2399,7 +2404,7 @@ export function fetchReportValue(data: ReportValueReq) {
 
 /** 导出流程数据 */
 export function fetchExportFlowData(data: ExportFlowDataReq) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/workflow/monitor/statistics/export',
     method: 'post',
     data,

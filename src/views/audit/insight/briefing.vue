@@ -18,8 +18,16 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { BRIEFING_STATUS_MAP, BRIEFING_STATUS_MAP as STATUS_MAP } from '../demo/ext/insight-core';
-import type { Briefing, BriefingStatus } from '../demo/ext/insight-core';
+import {
+  BRIEFING_STATUS_MAP,
+  BRIEFING_STATUS_MAP as STATUS_MAP,
+  briefingClose as demoBriefingClose,
+  briefingCreate as demoBriefingCreate,
+  briefingRegisterRemark as demoBriefingRemark,
+  briefingSign as demoBriefingSign
+} from '../demo/ext/insight-core';
+import type { Briefing, BriefingLog, BriefingStatus } from '../demo/ext/insight-core';
+import { getOperator } from './insight-common';
 
 defineOptions({ name: 'AuditInsightBriefing' });
 
@@ -27,6 +35,7 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<Briefing[]>([]);
 const total = ref(0);
+const operator = ref(getOperator());
 const query = reactive({ status: null as BriefingStatus | null, keyword: '', pageNum: 1, pageSize: 8 });
 
 const detail = ref<Briefing | null>(null);
@@ -87,13 +96,26 @@ function openDraft(): void {
 }
 
 async function submitDraft(): Promise<void> {
-  if (!draftModal.form.title.trim()) {
+  const f = draftModal.form;
+  if (!f.title.trim()) {
     toastError('专报标题不能为空');
+    return;
+  }
+  if (!f.dept.trim()) {
+    toastError('所属部门不能为空');
+    return;
+  }
+  if (!f.author.trim()) {
+    toastError('起草人不能为空');
+    return;
+  }
+  if (!f.body.trim()) {
+    toastError('专报正文不能为空');
     return;
   }
   draftModal.saving = true;
   try {
-    await insightCoreApi.briefing.create(draftModal.form);
+    demoBriefingCreate({ ...f, operator: operator.value });
     toastOk('专报已起草，待签发');
     draftModal.show = false;
     await load();
@@ -106,8 +128,8 @@ async function submitDraft(): Promise<void> {
 
 async function sign(b: Briefing): Promise<void> {
   try {
-    await insightCoreApi.briefing.sign(b.id);
-    toastOk('专报已签发');
+    demoBriefingSign(b.id, operator.value);
+    toastOk('专报已签发，操作已留痕');
     await load();
     if (detail.value?.id === b.id) await openDetail(b);
   } catch (e) {
@@ -124,16 +146,21 @@ function openRemark(b: Briefing): void {
 
 async function submitRemark(): Promise<void> {
   if (!detail.value) return;
+  if (!remarkModal.leader.trim()) {
+    toastError('批示领导不能为空');
+    return;
+  }
   if (!remarkModal.content.trim()) {
     toastError('批示内容不能为空');
     return;
   }
   try {
-    await insightCoreApi.briefing.registerRemark(detail.value.id, {
+    demoBriefingRemark(detail.value.id, {
       leader: remarkModal.leader,
-      content: remarkModal.content
+      content: remarkModal.content,
+      operator: operator.value
     });
-    toastOk('批示已登记');
+    toastOk('批示已登记，操作已留痕');
     remarkModal.show = false;
     await load();
     await openDetail(detail.value);
@@ -144,14 +171,21 @@ async function submitRemark(): Promise<void> {
 
 async function closeBriefing(b: Briefing): Promise<void> {
   try {
-    await insightCoreApi.briefing.close(b.id);
-    toastOk('专报已办结');
+    demoBriefingClose(b.id, operator.value);
+    toastOk('专报已办结，操作已留痕');
     await load();
     if (detail.value?.id === b.id) await openDetail(b);
   } catch (e) {
     toastError(e);
   }
 }
+
+const LOG_ACTION_TEXT: Record<BriefingLog['action'], string> = {
+  CREATE: '起草',
+  SIGN: '签发',
+  REMARK: '登记批示',
+  CLOSE: '办结'
+};
 
 function statusType(s: BriefingStatus): 'success' | 'warning' | 'error' | 'info' | 'default' {
   if (s === 'CLOSED') return 'success';
@@ -247,11 +281,15 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NInput v-model:value="operator" size="small" class="operator-input" placeholder="操作人" />
       <NButton size="small" @click="openDraft">起草专报</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <section class="panel">
@@ -291,15 +329,24 @@ onMounted(load);
             <NInput v-model:value="draftModal.form.title" size="small" maxlength="80" />
           </div>
           <div class="f-row">
-            <label>所属部门</label>
-            <NInput v-model:value="draftModal.form.dept" size="small" />
+            <label>
+              所属部门
+              <i>*</i>
+            </label>
+            <NInput v-model:value="draftModal.form.dept" size="small" placeholder="如：审计与风控部" />
           </div>
           <div class="f-row">
-            <label>起草人</label>
+            <label>
+              起草人
+              <i>*</i>
+            </label>
             <NInput v-model:value="draftModal.form.author" size="small" />
           </div>
           <div class="f-row span2">
-            <label>正文</label>
+            <label>
+              正文
+              <i>*</i>
+            </label>
             <NInput v-model:value="draftModal.form.body" type="textarea" size="small" :rows="8" />
           </div>
         </div>
@@ -356,6 +403,19 @@ onMounted(load);
           <div v-else><NEmpty description="暂无领导批示" size="small" /></div>
         </div>
 
+        <div class="d-block">
+          <label>办理留痕（{{ detail.logs.length }}）</label>
+          <ul v-if="detail.logs.length" class="timeline">
+            <li v-for="log in detail.logs" :key="log.id">
+              <span class="tl-time">{{ log.time }}</span>
+              <NTag size="tiny" :bordered="false" type="info">{{ LOG_ACTION_TEXT[log.action] }}</NTag>
+              <span class="tl-operator">{{ log.operator }}</span>
+              <span class="tl-detail">{{ log.detail }}</span>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无办理记录" size="small" />
+        </div>
+
         <div class="d-ops">
           <NButton
             v-if="detail.status === 'DRAFT' || detail.status === 'PENDING_SIGN'"
@@ -391,7 +451,10 @@ onMounted(load);
       <NDrawerContent title="登记领导批示" closable>
         <div class="form-grid">
           <div class="f-row span2">
-            <label>批示领导</label>
+            <label>
+              批示领导
+              <i>*</i>
+            </label>
             <NInput v-model:value="remarkModal.leader" size="small" placeholder="如：分管副总经理" />
           </div>
           <div class="f-row span2">
@@ -621,10 +684,44 @@ onMounted(load);
   gap: 12px;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.operator-input {
+  width: 150px;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 132px 72px 88px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.tl-time {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tl-operator {
+  color: var(--pv-text-2);
+  font-weight: 600;
+}
+.tl-detail {
+  color: var(--pv-text-2);
 }
 </style>

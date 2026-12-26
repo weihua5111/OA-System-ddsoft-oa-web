@@ -20,6 +20,7 @@ import {
 } from 'naive-ui';
 import type { FormItemRule } from 'naive-ui';
 import { fetchDeployModel, fetchOneProcess, fetchSaveModel } from '@/service/api/workflow';
+import type { FlowDefinition } from '@/service/api/workflow/types';
 
 const props = withDefaults(defineProps<Props>(), {
   procId: '',
@@ -161,7 +162,9 @@ async function loadProcessData() {
 
   loading.value = true;
   try {
-    const data = await fetchOneProcess(props.procId);
+    // request 运行时 resolve flat 信封 {data,error,response}，本组件历史按业务对象直接读取；
+    // 为保持既有运行时取值方式不变，在边界精确断言为 FlowDefinition（不做 .data 解包）
+    const data = (await fetchOneProcess(props.procId)) as unknown as FlowDefinition;
     if (data) {
       formData.value = {
         ...formData.value,
@@ -338,7 +341,12 @@ interface CreateProcessData {
     <NSpin :show="loading">
       <!-- 步骤条 -->
       <div v-if="showSteps" class="guide-steps">
-        <NSteps :current="currentStep" :status="stepStatus" @update:current="goToStep">
+        <!-- 历史把每步状态数组传给 NSteps 的整体 status（该属性仅接受单值），运行时保持原样，边界断言 -->
+        <NSteps
+          :current="currentStep"
+          :status="stepStatus as unknown as 'wait' | 'process' | 'finish' | 'error'"
+          @update:current="goToStep"
+        >
           <NStep v-for="step in steps" :key="step.key" :title="step.title" :description="step.description" />
         </NSteps>
       </div>
@@ -389,7 +397,8 @@ interface CreateProcessData {
 
               <NGi>
                 <NFormItem label="流程颜色">
-                  <NInput v-model:value="formData.color" type="color" style="width: 100px" />
+                  <!-- NInput 类型联合未含 color，历史运行时透传该 type，断言保留 -->
+                  <NInput v-model:value="formData.color" :type="'color' as unknown as 'text'" style="width: 100px" />
                 </NFormItem>
               </NGi>
 

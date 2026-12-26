@@ -51,9 +51,16 @@ import {
   useLoadingBar,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, FormRules, SelectOption, UploadFileInfo } from 'naive-ui';
+import type {
+  DataTableColumns,
+  FormRules,
+  SelectOption,
+  UploadCustomRequestOptions,
+  UploadFileInfo
+} from 'naive-ui';
 import dayjs from 'dayjs';
 import {
+  AddOutline,
   CloseOutline,
   CloudUploadOutline,
   DocumentOutline,
@@ -325,7 +332,8 @@ const paymentPlanData = ref<PaymentPlanItem[]>([
  */
 async function loadContractNo() {
   try {
-    const no = await fetchContractNo();
+    const { data: no, error } = await fetchContractNo();
+    if (error || !no) return;
     contractNo.value = no;
     formData.contractNo = no;
   } catch (error) {
@@ -341,7 +349,11 @@ async function loadContractDetail() {
 
   loading.value = true;
   try {
-    const res = await fetchContractDetail(contractId.value);
+    const { data: res, error } = await fetchContractDetail(contractId.value);
+    if (error || !res) {
+      message.error('加载合同详情失败');
+      return;
+    }
 
     // 填充表单数据
     formData.id = res.id;
@@ -427,13 +439,14 @@ async function loadContractDetail() {
     // 处理附件
     if (res.fileList && res.fileList.length > 0) {
       formData.fileList = res.fileList.map(f => ({
+        id: f.id,
         fileName: f.fileName,
         filePath: f.filePath
-      }));
+      })) as typeof formData.fileList;
       uploadFileList.value = res.fileList.map(f => ({
-        id: f.id,
+        id: f.id || f.filePath,
         name: f.fileName,
-        status: 'finished'
+        status: 'finished' as const
       }));
     }
 
@@ -589,15 +602,29 @@ function removeUser(type: 'principal' | 'member' | 'cc', index: number) {
 /**
  * 上传文件
  */
-async function handleUpload(options: { file: File }) {
+async function handleUpload(options: UploadCustomRequestOptions) {
   uploadLoading.value = true;
+
+  // naive-ui 自定义上传回调的 file 是 UploadFileInfo，原生 File 在其 file 字段上
+  const rawFile = options.file.file;
+  if (!rawFile) {
+    message.error('上传失败：未获取到文件');
+    options.onError();
+    uploadLoading.value = false;
+    return;
+  }
 
   try {
     const formDataUpload = new FormData();
-    formDataUpload.append('file', options.file);
+    formDataUpload.append('file', rawFile);
     formDataUpload.append('direName', 'contract');
 
-    const res = await fetchContractUpload(formDataUpload);
+    const { data: res, error } = await fetchContractUpload(formDataUpload);
+    if (error || !res) {
+      message.error('上传失败');
+      options.onError();
+      return;
+    }
 
     formData.fileList = formData.fileList || [];
     formData.fileList.push({
@@ -606,13 +633,16 @@ async function handleUpload(options: { file: File }) {
     });
 
     uploadFileList.value.push({
+      id: res.filePath || `${Date.now()}`,
       name: res.fileName,
       status: 'finished'
     });
 
     message.success('上传成功');
+    options.onFinish();
   } catch (error) {
     message.error('上传失败');
+    options.onError();
     throw error;
   } finally {
     uploadLoading.value = false;
@@ -623,7 +653,8 @@ async function handleUpload(options: { file: File }) {
  * 移除附件
  */
 async function handleRemoveFile(index: number) {
-  const file = formData.fileList?.[index];
+  // ContractCreateDTO.fileList 未声明 id，但详情回显的 FileInfo 与删除接口需要文件 id
+  const file = formData.fileList?.[index] as { id?: string; fileName: string; filePath: string } | undefined;
   if (file?.id) {
     try {
       await fetchContractDeleteFile({ fileId: file.id });
@@ -885,10 +916,11 @@ watch(
               <NFormItem label="合同金额">
                 <NInputGroup>
                   <NInput
-                    v-model:value="formData.contractMoney"
+                    :value="formData.contractMoney === undefined || formData.contractMoney === null ? '' : String(formData.contractMoney)"
                     placeholder="请输入金额"
                     clearable
                     style="width: 60%"
+                    @update:value="(v: string) => (formData.contractMoney = v === '' ? undefined : Number(v))"
                   />
                   <NInputGroupLabel style="width: 40%">
                     {{ amountToChinese(formData.contractMoney) }}
@@ -937,7 +969,7 @@ watch(
                     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
-                    <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
+                    <NIcon :component="AddOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
                 </NSpace>
@@ -965,7 +997,7 @@ watch(
                     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
-                    <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
+                    <NIcon :component="AddOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
                 </NSpace>
@@ -993,7 +1025,7 @@ watch(
                     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >
-                    <NIcon :component="PlusOutline" :size="24" aria-hidden="true" />
+                    <NIcon :component="AddOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
                 </NSpace>
@@ -1186,7 +1218,7 @@ watch(
             <template #header-extra>
               <NButton type="primary" size="small" @click="addPaymentPlan">
                 <template #icon>
-                  <NIcon :component="PlusOutline" aria-hidden="true" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 添加批次
               </NButton>
@@ -1196,7 +1228,7 @@ watch(
               :columns="paymentPlanColumns"
               :data="paymentPlanData"
               :pagination="false"
-              :row-key="(row: PaymentPlanItem, index: number) => index"
+              :row-key="(row: PaymentPlanItem) => row.id || `new-${paymentPlanData.indexOf(row)}`"
               bordered
               size="small"
             />

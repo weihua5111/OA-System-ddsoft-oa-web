@@ -22,6 +22,7 @@
  * </ol>
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
+import type { VNodeChild } from 'vue';
 import { NButton, NDropdown, NEmpty, NIcon, NInput, NSpin, NTag, NTooltip, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
 import { fetchSchemaList, fetchTableColumns, fetchTableList } from '@/service/api/database';
@@ -78,6 +79,8 @@ interface ObjectNode {
   count?: number;
   /** 字段是否已加载过（避免重复请求） */
   columnsLoaded?: boolean;
+  /** NTree 节点前缀图标渲染函数（naive TreeOption 支持，本组件按节点类型注入） */
+  prefix?: () => VNodeChild;
 }
 
 const treeData = ref<ObjectNode[]>([]);
@@ -239,7 +242,7 @@ async function ensureColumns(node: ObjectNode) {
     ];
     node.columnsLoaded = false; // 允许重试
   }
-  registerNodes(node.children);
+  registerNodes(node.children ?? []);
   refreshTree();
 }
 
@@ -433,6 +436,11 @@ function handleContextMenu(e: MouseEvent, node: ObjectNode) {
   contextMenu.value = { x: e.clientX, y: e.clientY, node };
 }
 
+/** NTree contextmenu 事件的节点类型是 TreeOption，这里收窄为本组件 ObjectNode */
+function handleTreeContextMenu(e: MouseEvent, node: unknown) {
+  handleContextMenu(e, node as ObjectNode);
+}
+
 const contextMenuOptions = computed(() => {
   if (!contextMenu.value) return [];
   const n = contextMenu.value.node;
@@ -538,7 +546,7 @@ async function handleMenuSelect(key: string) {
           expand-on-click
           @update:selected-keys="handleSelect"
           @update:expanded-keys="handleUpdateExpandedKeys"
-          @contextmenu="(e, node) => handleContextMenu(e, node as unknown as ObjectNode)"
+          @contextmenu="handleTreeContextMenu"
         />
         <div v-else-if="!loading" class="tree-empty">
           <NEmpty description="尚未加载到任何对象" size="small">

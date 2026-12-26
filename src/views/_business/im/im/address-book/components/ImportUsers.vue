@@ -6,7 +6,7 @@
  */
 import { ref } from 'vue';
 import { NButton, NDivider, NModal, NResult, NSpace, NUpload, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 import { fetchImportTemplate, fetchImportUsers } from '../api';
 
 interface Props {
@@ -46,8 +46,9 @@ const importResult = ref<{ success: boolean; message: string } | null>(null);
 const showResult = ref(false);
 
 // 处理上传
-async function handleUpload(options: { file: File }) {
-  const { file } = options;
+async function handleUpload(options: UploadCustomRequestOptions) {
+  const file = options.file.file;
+  if (!file) return;
 
   // 检查文件格式
   const fileName = file.name;

@@ -28,8 +28,8 @@ const copyCondition = () => {
   });
 };
 
-const delCondition = (index: number) => {
-  props.data.condition.splice(index, 1);
+const delCondition = (index: number | string) => {
+  props.data.condition.splice(Number(index), 1);
 };
 
 const handleChange = (controlFields: any) => {

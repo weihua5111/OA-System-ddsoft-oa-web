@@ -16,8 +16,7 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { computed, defineOptions } from 'vue';
-import { h, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, onUnmounted, reactive, ref } from 'vue';
 import {
   NAlert,
   NButton,
@@ -41,11 +40,6 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-import type {
-  AxisPointerComponentFormatterCallbackParameters,
-  EChartsOption,
-  TooltipComponentFormatterCallbackParameters
-} from 'echarts';
 import {
   AlertCircleOutline,
   CellularOutline,
@@ -92,7 +86,9 @@ const dialog = useDialog();
 
 // 状态
 const loading = ref(false);
-const currentProject = ref<ProjectType>('srjeeping');
+/** 视图切换器支持 srjeeping/flowsvc；service ProjectType 当前仅声明 flowengine，初始值做精确断言，运行时字符串不变 */
+type DashboardProject = ProjectType | 'srjeeping' | 'flowsvc';
+const currentProject = ref<ProjectType>('srjeeping' as ProjectType);
 const autoRefresh = ref(true);
 const refreshInterval = 30000;
 let refreshTimer: number | null = null;
@@ -399,9 +395,12 @@ function updateMemoryChart() {
   const option: echarts.EChartsOption = {
     tooltip: {
       trigger: 'axis',
-      formatter: (params: TooltipComponentFormatterCallbackParameters[]) => {
-        const data = params[0];
-        return `${data.name}<br/>堆内存使用: ${data.value} MB`;
+      formatter: (params: unknown) => {
+        const data = (Array.isArray(params) ? params[0] : params) as {
+          name?: string;
+          value?: unknown;
+        };
+        return `${data.name ?? ''}<br/>堆内存使用: ${data.value} MB`;
       }
     },
     grid: {
@@ -531,7 +530,7 @@ function updateApiResponseChart() {
     },
     yAxis: {
       type: 'category',
-      data: data.map(item => item.name).reverse(),
+      data: data.map(item => item.name ?? '').reverse(),
       axisLabel: {
         interval: 0,
         rotate: 0,
@@ -572,8 +571,8 @@ function handleChartResize() {
 }
 
 /** 切换项目 */
-function handleProjectChange(value: ProjectType) {
-  currentProject.value = value;
+function handleProjectChange(value: DashboardProject) {
+  currentProject.value = value as ProjectType;
   message.info(`切换到 ${value === 'flowsvc' ? '流程服务' : 'OA主系统'}`);
   loadDashboardData();
 }
@@ -708,9 +707,7 @@ onUnmounted(() => {
                   <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                 </template>
                 告警管理
-                <template #arrow>
-                  <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
-                </template>
+                <NIcon aria-hidden="true" class="ml-2px"><ChevronDownOutline /></NIcon>
               </NButton>
             </NDropdown>
             <NButton size="small" @click="handleViewLogs">

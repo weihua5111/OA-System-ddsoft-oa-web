@@ -221,20 +221,20 @@ async function loadPrintData() {
       fetchPrintAttachments({ instanceId: instanceId.value, stepId: stepId.value })
     ]);
 
-    // 处理流程概况
+    // 处理流程概况（flat request：业务数据在 data，失败时为 null，不能把整个 wrapper 赋给业务模型）
     if (profileRes.status === 'fulfilled') {
-      profile.value = profileRes.value.data || profileRes.value;
+      profile.value = profileRes.value.data ?? null;
       headFieldList.value = profile.value?.headFieldList || [];
     }
 
     // 处理意见列表
     if (opinionsRes.status === 'fulfilled') {
-      opinions.value = opinionsRes.value.data || opinionsRes.value || [];
+      opinions.value = opinionsRes.value.data ?? [];
     }
 
     // 处理附件列表
     if (attachmentsRes.status === 'fulfilled') {
-      attachments.value = attachmentsRes.value.data || attachmentsRes.value || [];
+      attachments.value = attachmentsRes.value.data ?? [];
     }
   } catch (error: unknown) {
     const err = error as Error;

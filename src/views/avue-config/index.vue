@@ -635,6 +635,40 @@ const MIGRATION_STATUS_LABELS: Record<string, string> = {
   rolled_back: '已回滚'
 };
 
+// 模板展示辅助：模板内直接对导入常量 / Record 做 .find、.includes、下标访问时，
+// 超大 SFC 的模板虚拟代码推断会报 TS2551/TS7015/TS7006，统一收敛到 script 内
+// 带显式类型的函数；下列函数运行时取值与原模板表达式完全一致。
+/** 绑定来源类型 → 中文标签，未匹配时返回 undefined（模板按空文本渲染） */
+function bindTypeLabel(bindType: string): string | undefined {
+  return BIND_TYPES.find(o => o.value === bindType)?.label;
+}
+/** 字段迁移变更类型 → 中文标签，未知值回退原值 */
+function migrationKindLabel(kind: string): string {
+  return MIGRATION_KIND_LABELS[kind] || kind;
+}
+/** 字段迁移状态 → 中文标签，未知值回退原值 */
+function migrationStatusLabel(status: string): string {
+  return MIGRATION_STATUS_LABELS[status] || status;
+}
+/** 列类型 → 中文标签，未匹配或标签为空时回退原始类型 */
+function columnTypeLabel(type: string): string {
+  return COLUMN_TYPES.find(t => t.value === type)?.label || type;
+}
+/** 是否数字 / 评分 / 滑块类列 */
+function isNumberColumnType(type: string): boolean {
+  return NUMBER_TYPES.includes(type);
+}
+/** 是否日期时间类列 */
+function isDateColumnType(type: string): boolean {
+  return DATE_TYPES.includes(type);
+}
+/** 是否上传类列 */
+function isUploadColumnType(type: string): boolean {
+  return UPLOAD_TYPES.includes(type);
+}
+/** 列类型下拉选项（本地显式类型常量，供模板 v-for 使用，运行时与 COLUMN_TYPES 同一引用） */
+const columnTypeOptions: Array<{ label: string; value: string }> = COLUMN_TYPES;
+
 /** 迁移目标表单 = 当前绑定来源的表单（flow_step 场景其步骤表单同样按 fd_x 发布，此处按绑定 formKey 走） */
 const migrationTargetKey = computed(() => {
   const b = binding.value;
@@ -2217,7 +2251,7 @@ const columnTab = ref('基础');
               <ElTabPane label="数据绑定" name="数据绑定" lazy>
                 <div class="cfg-row">
                   <!-- 20261104-chenweihua：来源绑定（模式 / 表单 / 流程 / 步骤）已统一到页面顶部下拉，此处不再重复 -->
-                  <span class="cfg-meta">列来源：{{ BIND_TYPES.find(o => o.value === binding.bindType)?.label }}</span>
+                  <span class="cfg-meta">列来源：{{ bindTypeLabel(binding.bindType) }}</span>
                 </div>
 
                 <div class="cfg-row">
@@ -2289,7 +2323,7 @@ const columnTab = ref('基础');
                   </div>
                   <div v-for="p in migrationPlans" :key="p.id" class="column-item">
                     <span class="col-label">
-                      {{ MIGRATION_KIND_LABELS[p.changeKind] || p.changeKind }}： {{ p.oldField }}
+                      {{ migrationKindLabel(p.changeKind) }}： {{ p.oldField }}
                       <template v-if="p.newField">→ {{ p.newField }}</template>
                       <template v-if="p.changeKind === 'type'">（{{ p.oldType }} → {{ p.newType }}）</template>
                     </span>
@@ -2313,9 +2347,9 @@ const columnTab = ref('基础');
                 </div>
                 <div v-for="h in migrationHistory" :key="h.id" class="column-item">
                   <span class="col-label">
-                    {{ MIGRATION_KIND_LABELS[h.changeKind] || h.changeKind }}： {{ h.oldField }}
+                    {{ migrationKindLabel(h.changeKind) }}： {{ h.oldField }}
                     <template v-if="h.newField">→ {{ h.newField }}</template>
-                    ｜{{ MIGRATION_STATUS_LABELS[h.status] || h.status }}
+                    ｜{{ migrationStatusLabel(h.status) }}
                   </span>
                   <span class="col-actions">
                     <ElButton
@@ -2380,7 +2414,7 @@ const columnTab = ref('基础');
               />
               <span class="col-idx">{{ idx + 1 }}</span>
               <span class="col-label">{{ col.label }}</span>
-              <span class="col-type">{{ COLUMN_TYPES.find(t => t.value === col.type)?.label || col.type }}</span>
+              <span class="col-type">{{ columnTypeLabel(col.type) }}</span>
               <span class="col-actions">
                 <ElButton size="small" :disabled="idx === 0" @click.stop="moveColumn(idx, -1)">↑</ElButton>
                 <ElButton size="small" :disabled="idx === columns.length - 1" @click.stop="moveColumn(idx, 1)">
@@ -2413,7 +2447,7 @@ const columnTab = ref('基础');
                 <div class="cfg-row">
                   <label>类型 (type)</label>
                   <ElSelect v-model="columns[selectedIndex].type">
-                    <ElOption v-for="o in COLUMN_TYPES" :key="o.value" :value="o.value" :label="o.label" />
+                    <ElOption v-for="o in columnTypeOptions" :key="o.value" :value="o.value" :label="o.label" />
                   </ElSelect>
                 </div>
                 <div class="cfg-row">
@@ -2647,7 +2681,7 @@ const columnTab = ref('基础');
 
               <!-- 数字日期 -->
               <ElTabPane label="数字日期" name="数字日期" lazy>
-                <template v-if="NUMBER_TYPES.includes(columns[selectedIndex].type)">
+                <template v-if="isNumberColumnType(columns[selectedIndex].type)">
                   <div class="cfg-row">
                     <label>最小值</label>
                     <ElInputNumber v-model="columns[selectedIndex].min" size="small" controls-position="right" />
@@ -2681,7 +2715,7 @@ const columnTab = ref('基础');
                     </ElSelect>
                   </div>
                 </template>
-                <template v-if="DATE_TYPES.includes(columns[selectedIndex].type)">
+                <template v-if="isDateColumnType(columns[selectedIndex].type)">
                   <div class="cfg-row">
                     <label>显示格式 (format)</label>
                     <ElInput v-model="columns[selectedIndex].format" placeholder="如 yyyy-MM-dd" />
@@ -2719,8 +2753,8 @@ const columnTab = ref('基础');
                 </template>
                 <p
                   v-if="
-                    !NUMBER_TYPES.includes(columns[selectedIndex].type) &&
-                    !DATE_TYPES.includes(columns[selectedIndex].type) &&
+                    !isNumberColumnType(columns[selectedIndex].type) &&
+                    !isDateColumnType(columns[selectedIndex].type) &&
                     columns[selectedIndex].type !== 'switch'
                   "
                   class="empty-tip"
@@ -2731,7 +2765,7 @@ const columnTab = ref('基础');
 
               <!-- 上传文本 -->
               <ElTabPane label="上传文本" name="上传文本" lazy>
-                <template v-if="UPLOAD_TYPES.includes(columns[selectedIndex].type)">
+                <template v-if="isUploadColumnType(columns[selectedIndex].type)">
                   <div class="cfg-row">
                     <label>接受的文件类型</label>
                     <ElInput v-model="columns[selectedIndex].accept" placeholder="如 image/png" />
@@ -2819,9 +2853,7 @@ const columnTab = ref('基础');
                   </div>
                 </template>
                 <p
-                  v-if="
-                    !UPLOAD_TYPES.includes(columns[selectedIndex].type) && columns[selectedIndex].type !== 'textarea'
-                  "
+                  v-if="!isUploadColumnType(columns[selectedIndex].type) && columns[selectedIndex].type !== 'textarea'"
                   class="empty-tip"
                 >
                   当前列类型无上传/文本域配置项

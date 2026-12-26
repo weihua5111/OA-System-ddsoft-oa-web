@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W05-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-I05 整改督办与升级。
 // 督办单号 / 关联问题 / 单位 / 责任人 / 升级级别 / 原因 / 期限 / 状态 / 响应；
 // 发起督办、登记响应、级别升级、办结；筛选分页与详情抽屉。
@@ -6,6 +7,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -16,6 +18,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -91,11 +94,16 @@ function reset(): void {
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { issueId: '', level: 'LEVEL1' as EscLevel, reason: '', deadline: '' }
+  form: { issueId: '', level: 'LEVEL1' as EscLevel, reason: '', deadline: '' as string | null }
 });
 
 function openCreate(): void {
-  createModal.form = { issueId: '', level: 'LEVEL1', reason: '', deadline: '' };
+  createModal.form = {
+    issueId: '',
+    level: 'LEVEL1',
+    reason: '',
+    deadline: dayjs().add(15, 'day').format('YYYY-MM-DD')
+  };
   createModal.show = true;
 }
 
@@ -108,9 +116,13 @@ async function submitCreate(): Promise<void> {
     toastError('请填写督办原因');
     return;
   }
+  if (!createModal.form.deadline) {
+    toastError('请选择督办期限');
+    return;
+  }
   createModal.saving = true;
   try {
-    await remediationApi.escalation.create(createModal.form);
+    await remediationApi.escalation.create({ ...createModal.form, deadline: createModal.form.deadline });
     toastOk('督办单已发起');
     createModal.show = false;
     await load();
@@ -160,15 +172,29 @@ async function submitRespond(): Promise<void> {
   }
 }
 
-const escalateModal = reactive({ show: false, saving: false, id: '', level: 'LEVEL2' as EscLevel });
+const ESC_ORDER: EscLevel[] = ['LEVEL1', 'LEVEL2', 'LEVEL3', 'LEVEL4'];
+
+const escalateModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  currentLevel: 'LEVEL1' as EscLevel,
+  level: 'LEVEL2' as EscLevel
+});
 
 function openEscalate(item: Escalation): void {
   escalateModal.id = item.id;
-  escalateModal.level = 'LEVEL2';
+  escalateModal.currentLevel = item.level;
+  const nextIdx = Math.min(ESC_ORDER.length - 1, ESC_ORDER.indexOf(item.level) + 1);
+  escalateModal.level = ESC_ORDER[nextIdx];
   escalateModal.show = true;
 }
 
 async function submitEscalate(): Promise<void> {
+  if (ESC_ORDER.indexOf(escalateModal.level) <= ESC_ORDER.indexOf(escalateModal.currentLevel)) {
+    toastError('升级级别须高于当前级别');
+    return;
+  }
   escalateModal.saving = true;
   try {
     await remediationApi.escalation.escalate(escalateModal.id, escalateModal.level);
@@ -377,8 +403,18 @@ const columns = [
           <NSelect v-model:value="createModal.form.level" size="small" :options="levelOptions" />
         </div>
         <div class="f-row">
-          <label>督办期限</label>
-          <NInput v-model:value="createModal.form.deadline" size="small" placeholder="YYYY-MM-DD" />
+          <label>
+            督办期限
+            <i>*</i>
+          </label>
+          <NDatePicker
+            v-model:formatted-value="createModal.form.deadline"
+            type="date"
+            size="small"
+            value-format="yyyy-MM-dd"
+            placeholder="选择督办截止日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>
@@ -482,6 +518,22 @@ const columns = [
         <div class="d-block">
           <label>响应说明</label>
           <p>{{ detail.item.response || '尚未响应' }}</p>
+        </div>
+        <div class="d-block">
+          <label>处理轨迹</label>
+          <ol v-if="detail.item.logs && detail.item.logs.length" class="trail">
+            <li v-for="(t, idx) in detail.item.logs" :key="`${t.date}-${idx}`" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-action">{{ t.action }}</div>
+                <div class="trail-meta">
+                  <span class="mono">{{ t.date }}</span>
+                  <span>{{ t.operator }}</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -639,5 +691,47 @@ const columns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.trail {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 4px 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 14px 16px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+.trail-dot {
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(var(--primary-color));
+  box-shadow: 0 0 0 3px var(--pv-surface);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-action {
+  font-size: 12px;
+  color: var(--pv-text);
+  line-height: 1.55;
+}
+.trail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 </style>

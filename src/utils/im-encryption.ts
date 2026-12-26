@@ -88,6 +88,18 @@ class ImE2eeDb extends Dexie {
 }
 
 /**
+ * ArrayBuffer / Uint8Array 转 Base64（纯函数，不依赖实例状态，故置于类外）
+ */
+function arrayBufferToBase64(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+/**
  * IM 端到端加密服务 */
 class ImEncryptionService {
   /** 当前用户密钥对 */
@@ -155,7 +167,7 @@ class ImEncryptionService {
     );
 
     const publicKeyBuffer = await crypto.subtle.exportKey('spki', generated.publicKey);
-    const publicKey = this.arrayBufferToBase64(publicKeyBuffer);
+    const publicKey = arrayBufferToBase64(publicKeyBuffer);
 
     const privateKeyBuffer = await crypto.subtle.exportKey('pkcs8', generated.privateKey);
     const privateKey = await crypto.subtle.importKey(
@@ -197,8 +209,8 @@ class ImEncryptionService {
 
   /** 读取旧版 localStorage 密钥（仅迁移用） */
   private loadLegacyKeyPair(): { publicKey: string; privateKey: string } | null {
-    const publicKey = localStg.get<string>(this.LEGACY_PUBLIC_KEY_STORAGE);
-    const privateKey = localStg.get<string>(this.LEGACY_PRIVATE_KEY_STORAGE);
+    const publicKey = localStg.get(this.LEGACY_PUBLIC_KEY_STORAGE);
+    const privateKey = localStg.get(this.LEGACY_PRIVATE_KEY_STORAGE);
     if (!publicKey || !privateKey) return null;
     return { publicKey, privateKey };
   }
@@ -208,14 +220,14 @@ class ImEncryptionService {
    */
   async getPublicKey(): Promise<string | null> {
     if (!this.keyPair) {
-      const userId = localStg.get<string>('user_id') || '';
+      const userId = localStg.get('user_id') || '';
       const record = userId ? await this.db.keys.get(userId) : undefined;
       if (!record) return null;
       this.keyPair = { publicKey: await this.importPublicKey(record.publicKey), privateKey: record.privateKey };
     }
 
     const publicKeyBuffer = await crypto.subtle.exportKey('spki', this.keyPair.publicKey);
-    return this.arrayBufferToBase64(publicKeyBuffer);
+    return arrayBufferToBase64(publicKeyBuffer);
   }
 
   /**
@@ -266,7 +278,7 @@ class ImEncryptionService {
       // 缓存会话密钥
       this.sessionKeys.set(sessionId, sharedKey);
 
-      return this.arrayBufferToBase64(sharedBits);
+      return arrayBufferToBase64(sharedBits);
     } catch (error) {
       console.error('[E2EE] Derive shared key failed:', error);
       return null;
@@ -309,12 +321,12 @@ class ImEncryptionService {
 
       // 导出公钥
       const publicKeyBuffer = await crypto.subtle.exportKey('spki', this.keyPair.publicKey);
-      const publicKeyBase64 = this.arrayBufferToBase64(publicKeyBuffer);
+      const publicKeyBase64 = arrayBufferToBase64(publicKeyBuffer);
 
       return {
         msgId,
-        encryptedData: this.arrayBufferToBase64(encryptedBuffer),
-        iv: this.arrayBufferToBase64(iv),
+        encryptedData: arrayBufferToBase64(encryptedBuffer),
+        iv: arrayBufferToBase64(iv),
         senderPublicKey: publicKeyBase64,
         type: 'E2EE'
       };
@@ -377,7 +389,7 @@ class ImEncryptionService {
    * 检查是否启用加密
    */
   isEnabled(): boolean {
-    return localStg.get<boolean>('im_e2ee_enabled') ?? false;
+    return localStg.get('im_e2ee_enabled') ?? false;
   }
 
   /**
@@ -408,18 +420,6 @@ class ImEncryptionService {
   }
 
   /**
-   * ArrayBuffer 转Base64
-   */
-  private arrayBufferToBase64(buffer: ArrayBuffer): string {
-    const bytes = new Uint8Array(buffer);
-    let binary = '';
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary);
-  }
-
-  /**
    * Base64 转ArrayBuffer
    */
   private base64ToArrayBuffer(base64: string): ArrayBuffer {
@@ -435,5 +435,5 @@ class ImEncryptionService {
 // 导出单例
 export const imEncryption = new ImEncryptionService();
 
-// 导出类型
-export type { EncryptedMessage, encryptionKeyInfo, SessionKeyInfo };
+// EncryptedMessage / encryptionKeyInfo / SessionKeyInfo 已在声明处直接 export，
+// 此处再 export type 会触发 TS2484 重复导出冲突，故不再重复导出。

@@ -9,20 +9,43 @@ import {
   NDrawerContent,
   NEmpty,
   NInput,
+  NInputNumber,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTabPane,
   NTabs,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import { unsignedUrge } from '../demo/ext/cm2-core';
 import type { Declaration, HandbookClause, PostNode, UnsignedUnit } from '../demo/ext/cm2-core';
 
 defineOptions({ name: 'Cm2Handbook' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -33,6 +56,7 @@ const unsigned = ref<UnsignedUnit[]>([]);
 const declarations = ref<Declaration[]>([]);
 const activeSection = ref('');
 const activeClause = ref<HandbookClause | null>(null);
+const policy = ref({ version: 'V3.0', issueDate: '' });
 
 const filteredClauses = computed(() =>
   clauses.value.filter(c => !activeSection.value || c.section === activeSection.value)
@@ -47,18 +71,20 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [sec, cl, pt, un, dc] = await Promise.all([
+    const [sec, cl, pt, un, dc, pol] = await Promise.all([
       cm2CoreApi.handbook.sections(),
       cm2CoreApi.handbook.clauses(),
       cm2CoreApi.handbook.posts(),
       cm2CoreApi.handbook.unsigned(),
-      cm2CoreApi.handbook.declarations()
+      cm2CoreApi.handbook.declarations(),
+      cm2CoreApi.cockpit.policy()
     ]);
     sections.value = sec;
     clauses.value = cl;
     posts.value = pt;
     unsigned.value = un;
     declarations.value = dc;
+    policy.value = { version: pol.version, issueDate: pol.issueDate };
     if (sec.length && !activeSection.value) activeSection.value = sec[0].name;
     if (filteredClauses.value.length && !activeClause.value) activeClause.value = filteredClauses.value[0];
   } catch (e) {
@@ -85,6 +111,51 @@ async function confirmRead(): Promise<void> {
   } catch (e) {
     toastError(e);
   }
+}
+
+/** 承诺签署催办：演示态更新内存库并刷新列表，留痕催办次数与时间 */
+async function urgeUnit(u: UnsignedUnit): Promise<void> {
+  try {
+    const updated = unsignedUrge(u.id);
+    const idx = unsigned.value.findIndex(x => x.id === u.id);
+    if (idx >= 0) unsigned.value[idx] = { ...updated };
+    toastOk(`已向「${u.unit}」发出第 ${updated.urgeCount} 次催办（${updated.lastUrgedAt}）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出脱敏手册（Word 兼容 HTML）：仅含条款正文与适用对象，不含申报人身份信息 */
+function exportHandbook(): void {
+  const body = sections.value
+    .map(s => {
+      const list = clauses.value.filter(c => c.section === s.name);
+      const items = list
+        .map(
+          c =>
+            `<h4>${escapeHtml(c.code)} ${escapeHtml(c.title)}（${escapeHtml(c.reqType)}）</h4>` +
+            `<p>${escapeHtml(c.text)}</p>` +
+            `<p class="meta">适用对象：${escapeHtml(c.audience)}；关联义务：${escapeHtml(c.linkedObligation)}</p>`
+        )
+        .join('');
+      return `<h2>${escapeHtml(s.name)}（${s.count} 条）</h2>${items || '<p>暂无条款</p>'}`;
+    })
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>合规手册（脱敏版）</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;}h1{font-size:18pt;text-align:center;}h2{font-size:14pt;border-bottom:1px solid #999;}h4{font-size:12pt;margin-bottom:4px;}.meta{color:#666;font-size:10pt;}</style></head>
+<body>
+<h1>合规管理手册（对外脱敏版）</h1>
+<p>版本：${escapeHtml(policy.value.version)}&emsp;发布日期：${escapeHtml(policy.value.issueDate)}&emsp;导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+<p>说明：本版本已去除姓名、联系方式等个人身份信息，仅保留条款正文与适用对象。</p>
+${body}
+</body></html>`;
+  downloadBlob(
+    `合规手册-脱敏版-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('脱敏手册 Word 文档已开始下载');
 }
 
 // ---------------- 岗位矩阵 ----------------
@@ -117,15 +188,31 @@ function openDeclare(): void {
 }
 
 async function submitDeclaration(): Promise<void> {
+  if (!declDrawer.counterparty.trim()) {
+    toastError('请填写交易相对方');
+    return;
+  }
+  if (!declDrawer.relation.trim()) {
+    toastError('请填写关系说明（如亲属、关联方、业务往来等）');
+    return;
+  }
+  if (!declDrawer.description.trim()) {
+    toastError('请填写情况说明');
+    return;
+  }
+  if (declDrawer.amount === null || declDrawer.amount === undefined || Number(declDrawer.amount) < 0) {
+    toastError('请填写正确的金额（无金额可填 0）');
+    return;
+  }
   try {
     await cm2CoreApi.handbook.submitDeclaration({
       kind: declDrawer.kind,
-      counterparty: declDrawer.counterparty,
-      relation: declDrawer.relation,
-      description: declDrawer.description,
-      amount: declDrawer.amount
+      counterparty: declDrawer.counterparty.trim(),
+      relation: declDrawer.relation.trim(),
+      description: declDrawer.description.trim(),
+      amount: Number(declDrawer.amount)
     });
-    toastOk('申报已提交，待审核');
+    toastOk('申报已提交，待合规审核');
     declDrawer.show = false;
     declarations.value = await cm2CoreApi.handbook.declarations();
   } catch (e) {
@@ -147,14 +234,33 @@ const unsignedColumns = [
     render: (u: UnsignedUnit) =>
       h('div', { class: 'cell-stack' }, [h('div', {}, u.unit), h('div', { class: 'sub' }, u.dept)])
   },
-  { title: '人数', key: 'headcount', width: 80 },
-  { title: '已签', key: 'signed', width: 80 },
+  { title: '人数', key: 'headcount', width: 70 },
+  { title: '已签', key: 'signed', width: 70 },
+  {
+    title: '催办记录',
+    key: 'urge',
+    width: 150,
+    render: (u: UnsignedUnit) =>
+      u.urgeCount
+        ? h('span', { class: 'sub' }, `${u.urgeCount} 次 · ${u.lastUrgedAt || ''}`)
+        : h('span', { class: 'sub' }, '未催办')
+  },
   {
     title: '操作',
     key: 'ops',
-    width: 90,
-    render: () =>
-      h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => toastOk('已发送催办提醒') }, () => '催办')
+    width: 110,
+    render: (u: UnsignedUnit) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => urgeUnit(u) },
+        {
+          trigger: () =>
+            h(NButton, { text: true, type: 'warning', size: 'tiny' }, () =>
+              u.urgeCount ? `再次催办(${u.urgeCount})` : '催办'
+            ),
+          default: () => `确认向「${u.unit}」发送签署催办？催办记录将留痕。`
+        }
+      )
   }
 ];
 </script>
@@ -208,14 +314,13 @@ const unsignedColumns = [
             </div>
             <div class="violation">违规后果：{{ activeClause.violation }}</div>
             <div class="clause-actions">
-              <NButton
-                size="small"
-                :type="activeClause.confirmed ? 'default' : 'primary'"
-                :disabled="activeClause.confirmed"
-                @click="confirmRead"
-              >
-                {{ activeClause.confirmed ? '我已阅读并确认（已记录）' : '我已阅读并确认' }}
-              </NButton>
+              <NPopconfirm v-if="!activeClause.confirmed" @positive-click="confirmRead">
+                <template #trigger>
+                  <NButton size="small" type="primary">我已阅读并确认</NButton>
+                </template>
+                确认已完整阅读本条款并知悉合规要求？确认后将记录阅读时间。
+              </NPopconfirm>
+              <NButton v-else size="small" disabled>我已阅读并确认（已记录）</NButton>
             </div>
           </div>
           <div v-else class="empty">请选择条款</div>
@@ -243,17 +348,15 @@ const unsignedColumns = [
               <div class="version-box">
                 <div class="ver-row">
                   版本号：
-                  <span class="mono">V3.0</span>
+                  <span class="mono">{{ policy.version }}</span>
                 </div>
                 <div class="ver-row">
                   发布日期：
-                  <span class="mono">2026-12-01</span>
+                  <span class="mono">{{ policy.issueDate || '—' }}</span>
                 </div>
                 <div class="ver-row">适用范围：集团总部及全部子企业、境外分支机构</div>
               </div>
-              <NButton size="small" @click="toastOk('对外导出前将自动脱敏，预览不含个人身份信息')">
-                导出脱敏手册
-              </NButton>
+              <NButton size="small" type="primary" @click="exportHandbook">导出脱敏手册（Word）</NButton>
               <p class="note">对外导出与共享前，系统按规则去除姓名、联系方式等身份信息，仅保留条款正文与适用对象。</p>
             </NTabPane>
 
@@ -277,12 +380,16 @@ const unsignedColumns = [
               <div class="declare-head">
                 <NButton size="small" type="primary" @click="openDeclare">新建申报</NButton>
               </div>
-              <ul class="declare-list">
+              <ul v-if="declarations.length" class="declare-list">
                 <li v-for="d in declarations" :key="d.id">
                   <div class="dc-head">
                     <NTag size="tiny" :bordered="false">{{ d.kind }}</NTag>
                     <span>{{ d.counterparty }}</span>
-                    <LightTag :tone="declStatusMap[d.status]" :text="d.status" />
+                    <!-- 状态映射沿用历史取值（含 warning），LightTag 未声明该 tone；仅编译期断言，运行时 class 与现状一致。 -->
+                    <LightTag
+                      :tone="declStatusMap[d.status] as unknown as 'info' | 'red' | 'neutral' | 'yellow' | 'green'"
+                      :text="d.status"
+                    />
                   </div>
                   <div class="dc-desc">{{ d.description }}</div>
                   <div class="dc-meta">
@@ -290,6 +397,7 @@ const unsignedColumns = [
                   </div>
                 </li>
               </ul>
+              <NEmpty v-else description="暂无申报记录" size="small" />
             </NTabPane>
           </NTabs>
         </PanelCard>
@@ -321,7 +429,7 @@ const unsignedColumns = [
           </div>
           <div class="f-row">
             <label>金额(元)</label>
-            <NInput v-model:value="declDrawer.amount" size="small" type="number" />
+            <NInputNumber v-model:value="declDrawer.amount" size="small" :min="0" :step="1000" class="amount-input" />
           </div>
           <div class="f-row span2">
             <label>情况说明</label>

@@ -14,6 +14,18 @@ export function useMessageStateRealtime() {
   const isConnected = ref(false);
 
   /**
+   * systemDesign store 当前未声明 updateMessage action（store 属清单外文件，不能在本分区修改）。
+   * 该 composable 已废弃、处理器也未注册；这里做视图侧精确结构断言：
+   * 若后续 store 补齐 action 则照常调用，缺失时可选链跳过，避免 TypeError。
+   */
+  function updateStoreMessage(message: Message) {
+    const storeWithAction = systemDesignStore as unknown as {
+      updateMessage?: (msg: Message) => void;
+    };
+    storeWithAction.updateMessage?.(message);
+  }
+
+  /**
    * 处理消息状态更新
    * @deprecated 此功能已集成到useImWebSocket.ts的handleStateChangeNotification
    */
@@ -33,7 +45,7 @@ export function useMessageStateRealtime() {
         detailStatus: data.status
       };
       // 更新store中的消息
-      systemDesignStore.updateMessage(updatedMessage);
+      updateStoreMessage(updatedMessage as Message);
     }
   };
 
@@ -60,7 +72,7 @@ export function useMessageStateRealtime() {
           withdrawReason: data.reason
         }
       };
-      systemDesignStore.updateMessage(updatedMessage);
+      updateStoreMessage(updatedMessage as Message);
     }
   };
 
@@ -91,7 +103,7 @@ export function useMessageStateRealtime() {
           lastReadTime: data.readTime
         }
       };
-      systemDesignStore.updateMessage(updatedMessage);
+      updateStoreMessage(updatedMessage as Message);
     }
   };
 

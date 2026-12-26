@@ -37,7 +37,7 @@ import { GlobeOutline, ImageOutline, LibraryOutline, SearchOutline, TrashOutline
 import { Icon } from '@iconify/vue';
 import { ensureIconifyCandidates } from '@/plugins/iconify';
 import { uploadFile } from '@/service/api/system/personal-setting';
-import type { SysIcon } from '@/service/api/icon';
+import type { SysIcon } from '@/service/api/system/icon';
 import IconLibrarySelector, { getIconUrl } from '@/components/business/icon-library/IconLibrarySelector.vue';
 import { COMMON_ICONIFY_ICONS, ICON_SET_CATEGORIES } from './iconify-icons-data';
 import { matchIconifySearchRoots, resolveIconifySearchToken } from './iconify-zh-keywords';

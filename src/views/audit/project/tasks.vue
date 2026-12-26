@@ -1,9 +1,11 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W03-05（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-G1-08 任务分工与进度。
 // 任务编号、名称、负责人 / 协办人、计划 / 实际完成、工时、优先级、状态、进度；新建任务、更新进度、标记完成、筛选与看板汇总。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -112,6 +114,14 @@ async function submitCreate(): Promise<void> {
     toastError('请填写任务名称');
     return;
   }
+  if (!createModal.form.owner.trim()) {
+    toastError('请填写负责人');
+    return;
+  }
+  if (!createModal.form.planDate) {
+    toastError('请选择计划完成日期');
+    return;
+  }
   createModal.saving = true;
   try {
     await projectApi.task.create({ projectId: pid, ...createModal.form });
@@ -134,15 +144,31 @@ const editModal = reactive({
 
 function openEdit(t: ProjectTask): void {
   editModal.id = t.id;
-  editModal.form = { progress: t.progress, status: t.status, actualDate: t.actualDate };
+  editModal.form = {
+    progress: t.progress,
+    status: t.status,
+    actualDate: t.actualDate || (t.status === 'DONE' ? dayjs().format('YYYY-MM-DD') : '')
+  };
   editModal.show = true;
 }
 
 async function submitEdit(): Promise<void> {
+  const progress = Number(editModal.form.progress) || 0;
+  if (progress < 0 || progress > 100) {
+    toastError('进度须为 0-100 的数字');
+    return;
+  }
+  if (editModal.form.status === 'DONE') {
+    if (!editModal.form.actualDate) {
+      toastError('任务完成时必须填写实际完成日期');
+      return;
+    }
+    editModal.form.progress = 100;
+  }
   editModal.saving = true;
   try {
-    await projectApi.task.update(editModal.id, editModal.form);
-    toastOk('任务进度已更新');
+    await projectApi.task.update(editModal.id, { ...editModal.form, progress });
+    toastOk('任务进度已更新并留痕');
     editModal.show = false;
     await load();
   } catch (e) {
@@ -154,8 +180,12 @@ async function submitEdit(): Promise<void> {
 
 async function complete(t: ProjectTask): Promise<void> {
   try {
-    await projectApi.task.update(t.id, { progress: 100, status: 'DONE', actualDate: t.actualDate || '' });
-    toastOk('任务已标记完成');
+    await projectApi.task.update(t.id, {
+      progress: 100,
+      status: 'DONE',
+      actualDate: t.actualDate || dayjs().format('YYYY-MM-DD')
+    });
+    toastOk('任务已标记完成，实际完成日期已记录');
     await load();
   } catch (e) {
     toastError(e);
@@ -269,7 +299,11 @@ const taskColumns = [
     </template>
 
     <NSpin :show="loading">
-      <NEmpty v-if="!project && !loading" description="未找到对应项目" size="small">
+      <div v-if="err" class="err">
+        <span>加载失败：{{ err }}</span>
+        <NButton size="tiny" type="primary" @click="load">重试</NButton>
+      </div>
+      <NEmpty v-else-if="!project && !loading" description="未找到对应项目" size="small">
         <NButton size="small" type="primary" @click="go('/audit/project/list')">返回项目列表</NButton>
       </NEmpty>
 
@@ -317,7 +351,10 @@ const taskColumns = [
           <NInput v-model:value="createModal.form.name" size="small" />
         </div>
         <div class="f-row">
-          <label>负责人</label>
+          <label>
+            负责人
+            <i>*</i>
+          </label>
           <NInput v-model:value="createModal.form.owner" size="small" />
         </div>
         <div class="f-row">
@@ -325,12 +362,21 @@ const taskColumns = [
           <NInput v-model:value="createModal.form.assistant" size="small" />
         </div>
         <div class="f-row">
-          <label>计划完成</label>
-          <NInput v-model:value="createModal.form.planDate" size="small" placeholder="2026-04-02" />
+          <label>
+            计划完成
+            <i>*</i>
+          </label>
+          <input v-model="createModal.form.planDate" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>工时（小时）</label>
-          <NInput v-model:value="createModal.form.hours" size="small" />
+          <NInputNumber
+            v-model:value="createModal.form.hours"
+            size="small"
+            :min="0"
+            :show-button="false"
+            style="width: 180px"
+          />
         </div>
         <div class="f-row">
           <label>优先级</label>
@@ -354,11 +400,18 @@ const taskColumns = [
         </div>
         <div class="f-row">
           <label>实际完成日期</label>
-          <NInput v-model:value="editModal.form.actualDate" size="small" placeholder="2026-04-02" />
+          <input v-model="editModal.form.actualDate" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>进度（%）</label>
-          <NInput v-model:value="editModal.form.progress" size="small" />
+          <NInputNumber
+            v-model:value="editModal.form.progress"
+            size="small"
+            :min="0"
+            :max="100"
+            :show-button="false"
+            style="width: 180px"
+          />
         </div>
       </div>
       <template #footer>
@@ -372,6 +425,18 @@ const taskColumns = [
 </template>
 
 <style scoped>
+.err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
 .kanban {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -494,6 +559,21 @@ const taskColumns = [
 }
 .f-row label {
   color: var(--pv-text-2);
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .f-row label i {
   color: var(--pv-error);

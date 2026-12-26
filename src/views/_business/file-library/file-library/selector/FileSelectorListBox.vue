@@ -14,7 +14,12 @@ const props = withDefaults(defineProps<FileSelectorListBoxProps>(), {
   multiple: false
 });
 
-const emit = defineEmits<FileSelectorListBoxEmits>();
+const emit = defineEmits<
+  FileSelectorListBoxEmits & {
+    /** 单选模式下点击文件（共享 emits 类型暂未声明，视图内局部补齐，运行时事件不变） */
+    (e: 'fileClick', file: FileItem): void;
+  }
+>();
 
 // 计算文件大小
 const fileSize = computed(() => {

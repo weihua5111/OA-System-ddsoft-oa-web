@@ -245,7 +245,9 @@ function getChartOption(): EChartsOption {
               }
             }))
           }
-        ]
+          // echarts 聚合 option 对 pie 元组字段（radius/center）与联合 series 的字面量推断较严，
+          // 运行时配置不变，仅在返回边界断言为 EChartsOption 的 series 类型
+        ] as unknown as EChartsOption['series']
       };
 
     case 'radar':
@@ -293,13 +295,15 @@ function initChart() {
   chartInstance.value.setOption(getChartOption());
 
   chartInstance.value.on('click', (params: any) => {
-    const index = data.findIndex(item => item.name === params.name);
+    // 修复原实现引用了不存在的局部 data（点击时会 ReferenceError），数据实际来自 props.data
+    const index = props.data.findIndex(item => item.name === params.name);
     if (index !== -1) {
-      emit('click', data[index], index);
+      emit('click', props.data[index], index);
     }
   });
 
-  emit('ready', chartInstance.value);
+  // @/utils/echarts 的 init 返回 core EChartsType，与 emit 声明的完整包 ECharts 名义类型不同，边界断言
+  emit('ready', chartInstance.value as unknown as echarts.ECharts);
 }
 
 /** 更新图表 */

@@ -4,7 +4,18 @@
 // 提交验收、模拟验收通过 / 退回（填意见）；查看关联问题；记录不存在显示 NEmpty。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { remediationApi } from '../api/remediation-ext-api';
@@ -59,6 +70,7 @@ const canSubmit = computed(() => {
   return s !== 'PENDING_ACCEPT' && s !== 'ACCEPTED' && s !== 'CLOSED';
 });
 const canAccept = computed(() => issue.value?.status === 'PENDING_ACCEPT');
+const canClose = computed(() => issue.value?.status === 'ACCEPTED');
 
 // ---------------- 编辑措施 ----------------
 
@@ -81,6 +93,10 @@ function openMeasure(): void {
 async function submitMeasure(): Promise<void> {
   if (!measureModal.measureId) {
     toastError('整改措施记录不存在');
+    return;
+  }
+  if (!measureModal.measureText.trim()) {
+    toastError('请填写整改措施内容');
     return;
   }
   measureModal.saving = true;
@@ -131,7 +147,17 @@ async function submitEvidence(): Promise<void> {
 async function submitAcceptance(): Promise<void> {
   try {
     await remediationApi.measure.submitAcceptance(remedyId);
-    toastOk('已提交验收');
+    toastOk('已提交验收，等待审计组验收');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function closeIssue(): Promise<void> {
+  try {
+    await remediationApi.issue.close(remedyId);
+    toastOk('问题已销号归档');
     await load();
   } catch (e) {
     toastError(e);
@@ -213,7 +239,28 @@ const escalationColumns = [
     <template #actions>
       <NButton size="small" @click="router.push('/audit/issue/list')">返回问题清单</NButton>
       <NButton size="small" @click="goIssue">查看关联问题</NButton>
-      <NButton size="small" type="primary" :disabled="!canSubmit" @click="submitAcceptance">提交验收</NButton>
+      <NPopconfirm
+        v-if="canSubmit"
+        positive-text="确认提交"
+        negative-text="取消"
+        @positive-click="submitAcceptance"
+      >
+        <template #trigger>
+          <NButton size="small" type="primary">提交验收</NButton>
+        </template>
+        确认提交整改验收？提交后问题将进入「待验收」状态，验收通过前不可重复提交。
+      </NPopconfirm>
+      <NPopconfirm
+        v-if="canClose"
+        positive-text="确认销号"
+        negative-text="取消"
+        @positive-click="closeIssue"
+      >
+        <template #trigger>
+          <NButton size="small" type="success">销号归档</NButton>
+        </template>
+        确认该问题已验收通过并销号归档？销号后记录只读，不可再编辑。
+      </NPopconfirm>
     </template>
 
     <NSpin :show="loading">
@@ -307,6 +354,22 @@ const escalationColumns = [
             <NButton size="small" type="success" :disabled="!canAccept" @click="openAccept('通过')">验收通过</NButton>
             <NButton size="small" type="warning" :disabled="!canAccept" @click="openAccept('退回')">退回整改</NButton>
           </div>
+        </PanelCard>
+
+        <PanelCard title="处理轨迹" :extra="`共 ${issue.timeline.length} 条`">
+          <ol v-if="issue.timeline.length" class="trail">
+            <li v-for="(t, idx) in issue.timeline" :key="`${t.date}-${idx}`" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-action">{{ t.action }}</div>
+                <div class="trail-meta">
+                  <span class="mono">{{ t.date }}</span>
+                  <span>{{ t.operator }}</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
         </PanelCard>
 
         <PanelCard title="督办记录" :extra="`共 ${escalations.length} 条`">
@@ -578,6 +641,48 @@ const escalationColumns = [
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.trail {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 4px 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 16px 16px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+.trail-dot {
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(var(--primary-color));
+  box-shadow: 0 0 0 3px var(--pv-surface);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-action {
+  font-size: 12px;
+  color: var(--pv-text);
+  line-height: 1.55;
+}
+.trail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 .err {
   padding: 12px 16px;

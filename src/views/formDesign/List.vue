@@ -28,7 +28,7 @@ import {
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { deleteFormDesign, getFormDesignPage } from '@/service/api/formDesign/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
-import type { FormDesignQuery, FormDesignVo } from '@/service/api/formDesign/formDesign';
+import type { FormDesignQuery, FormDesignVo } from '@/service/api/formDesign';
 import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import CreateFormModal from './createForm.vue';
 
@@ -89,7 +89,8 @@ const editingForm = ref<FormDesignVo | null>(null);
 // 表格列定义
 const columns: DataTableColumns<FormDesignVo> = [
   {
-    type: 'index',
+    // naive-ui 列类型无 'index'（旧 element 写法），保留原值与运行时行为，仅做类型断言
+    type: 'index' as any,
     width: 60,
     title: '#',
     fixed: 'left'
@@ -117,11 +118,11 @@ const columns: DataTableColumns<FormDesignVo> = [
       formGroupMap.value;
 
       // 1. 后端列表接口直接返回了 formGroupName 字段（最优，直接显示）
-      if (row.formGroupName) return row.formGroupName;
+      if ((row as any).formGroupName) return (row as any).formGroupName;
 
       // 2. 后端没返回名称，但返回了分类 ID，从分类树中按 ID 查找名称。
       //    兼容多种后端字段命名：formGroup / formGroupId / groupId / classifyId
-      const id = row.formGroup ?? row.formGroupId ?? row.groupId ?? row.classifyId;
+      const id = (row as any).formGroup ?? (row as any).formGroupId ?? (row as any).groupId ?? (row as any).classifyId;
       if (id == null || id === '') return '-';
 
       // 3. formGroup 可能是超长数字（> 9007199254740991），JSON 解析时会精度丢失，
@@ -377,7 +378,7 @@ onMounted(() => {
 function findFormRow(args: Record<string, unknown>): FormDesignVo {
   const id = typeof args.id === 'string' ? args.id.trim() : '';
   const name = typeof args.name === 'string' ? args.name.trim() : '';
-  const target = tableData.value.find(row => {
+  const target = tableData.value.find((row: FormDesignVo) => {
     const rowId = String(row.formId ?? row.id ?? '');
     const rowName = row.formName || row.name || '';
     return (id && rowId === id) || (name && rowName === name);
@@ -548,13 +549,13 @@ useAiPageBridge({
       :data="tableData"
       :loading="loading"
       :pagination="pagination"
-      :row-key="(row: FormRecord) => row.id"
+      :row-key="(row: any) => row.id as string | number"
       :scroll-x="1120"
       striped
     />
 
     <!-- 创建表单弹窗 -->
-    <CreateFormModal v-model:visible="createModalVisible" :form-data="editingForm" @success="handleSuccess" />
+    <CreateFormModal v-model:visible="createModalVisible" :form-data="editingForm as any" @success="handleSuccess" />
   </NCard>
 </template>
 

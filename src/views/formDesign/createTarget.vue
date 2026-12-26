@@ -19,8 +19,7 @@ import {
   useMessage
 } from 'naive-ui';
 import formDesignApi from '@/service/api/formDesign';
-import applicationApi from '@/service/api/system/config';
-import userApi from '@/service/api/system/user';
+// 旧版 applicationApi/userApi 默认导出在当前 api 层不存在且本文件未使用，移除坏导入
 // 20261015 迁移：旧版全局 UserSelectorModal（原靠 unplugin 自动解析、无显式 import）已删除，
 // 人员选择改用 design 版 UserSelector：命令式 ref.show() 打开、@confirm 取结果、limit=1 即单选。
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -221,7 +220,7 @@ watch(composeUnitValue, val => {
 
 async function loadFields(formId: string | number, version: string | number) {
   try {
-    const res = await formDesignApi.getFormFields({ formId, version });
+    const res = (await formDesignApi.getFormFields({ formId, version } as any)) as any;
     if (res.code === 200) {
       fieldsList.value = res.data || [];
       fieldsOptions.value = (res.data || []).map((item: any) => ({
@@ -334,7 +333,7 @@ async function handleSubmit() {
       label: JSON.stringify(tags.value)
     };
 
-    const res = await formDesignApi.saveFormDesignInfo(submitData);
+    const res = (await formDesignApi.saveFormDesignInfo(submitData as any)) as any;
     if (res.code === 200) {
       message.success(formData.formId ? '更新成功' : '创建成功');
       emit('success', submitData);

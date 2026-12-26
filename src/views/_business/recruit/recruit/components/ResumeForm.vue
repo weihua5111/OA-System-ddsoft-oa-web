@@ -20,6 +20,7 @@ import {
 import type { FormInst, FormItemRule } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import type { Resume } from '@/service/api/recruit';
+import { $t } from '@/locales';
 
 interface Props {
   postName?: string;
@@ -52,7 +53,10 @@ const formData = reactive({
   currentPosition: '',
   expectedPosition: '',
   expectedLocation: '',
-  selfEvaluation: ''
+  selfEvaluation: '',
+  // 历史上传处理字段（handleUpload 当前未在模板绑定，保留字段与赋值逻辑）
+  resumeFile: undefined as File | undefined,
+  resumeFileName: undefined as string | undefined
 });
 
 const rules = {
@@ -148,8 +152,8 @@ function handleCancel() {
   emit('cancel');
 }
 
-/** 处理文件上传 */
-function handleUpload(options: { file: File }) {
+/** 处理文件上传（naive 上传选项的 file 为 UploadFileInfo 包装结构，原生 File 在其 file 字段） */
+function handleUpload(options: { file: { file?: File | null; name?: string } }) {
   const { file } = options;
   if (file.file) {
     formData.resumeFile = file.file;

@@ -5,17 +5,12 @@
  */
 import { request } from '@/service/request';
 import { assertUploadableFormData } from '@/utils/upload-guard';
+import type { EmergencyLevel, Priority, TaskMiniTarget, TaskStatus } from './types';
 
 // 任务管理 API
 
-/** 任务状态枚举 */
-export type TaskStatus = 0 | 1 | 2 | 3 | 4 | 5 | 9;
-
-/** 优先级别 */
-export type Priority = 1 | 2 | 3 | 4 | 5;
-
-/** 紧急程度 */
-export type EmergencyLevel = 'normal' | 'urgent' | 'critical';
+// 任务域枚举/轻量类型统一维护在 ./types；此处再导出，保持 @/service/api/oa barrel 兼容
+export type { EmergencyLevel, Priority, TaskMiniTarget, TaskStatus } from './types';
 
 /** 任务查询参数 */
 export interface TaskQuery {
@@ -198,8 +193,8 @@ export function fetchTaskCompleteSub(id: string, resultId: string) {
 /** 会议状态枚举 */
 export type MeetingStatus = 'scheduled' | 'inProgress' | 'completed' | 'cancelled';
 
-/** 会议签到状态 */
-export type SignStatus = 'unsigned' | 'signed';
+/** 签到状态（会议签到仅 unsigned/signed；合同签约另含 cancelled，统一为超集联合） */
+export type SignStatus = 'unsigned' | 'signed' | 'cancelled';
 
 /** 会议报名状态 */
 export type JoinStatus = 'notJoin' | 'joined';
@@ -540,9 +535,6 @@ export type ContractType = 1 | 2 | 3;
 
 /** 付款类型枚举 */
 export type PaymentType = 1 | 2;
-
-/** 签约状态枚举 */
-export type SignStatus = 'unsigned' | 'signed' | 'cancelled';
 
 /** 合同状态选项 */
 export const CONTRACT_STATUS_OPTIONS = [
@@ -928,7 +920,7 @@ export function fetchContractPlanDelete(id: string) {
 
 /** 导出合同 */
 export function fetchContractExport(params?: ContractQuery) {
-  return request<Blob>({ url: '/oa/contract/export', method: 'get', params, responseType: 'blob' });
+  return request<Blob, 'blob'>({ url: '/oa/contract/export', method: 'get', params, responseType: 'blob' });
 }
 
 /** 导入合同 */
@@ -1408,12 +1400,12 @@ export function fetchTaskMiniConfigSave(data: Partial<TaskMiniConfig>) {
 
 /** TaskMini导出全部数据 */
 export function fetchTaskMiniExportAll() {
-  return request<Blob>({ url: '/oa/task/mini/export/all', method: 'get', responseType: 'blob' });
+  return request<Blob, 'blob'>({ url: '/oa/task/mini/export/all', method: 'get', responseType: 'blob' });
 }
 
 /** TaskMini导出查询数据 */
 export function fetchTaskMiniExport(params?: TaskMiniQuery) {
-  return request<Blob>({ url: '/oa/task/mini/export', method: 'get', params, responseType: 'blob' });
+  return request<Blob, 'blob'>({ url: '/oa/task/mini/export', method: 'get', params, responseType: 'blob' });
 }
 
 // 20261128-chenweihua：旧项目管理 API（views/oa/oa/project）已随旧项目模块下线，不再统一导出

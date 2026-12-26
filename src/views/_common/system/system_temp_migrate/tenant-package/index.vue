@@ -1,11 +1,13 @@
 <script setup lang="tsx">
 import { ref } from 'vue';
+import type { Ref } from 'vue';
 import { NDivider } from 'naive-ui';
 import {
   fetchBatchDeleteTenantPackage,
   fetchGetTenantPackageList,
   fetchUpdateTenantPackageStatus
 } from '@/service/api/system/tenant-package';
+import type { TenantPackage, TenantPackageSearchParams } from '@/service/api/system/types';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
@@ -28,18 +30,23 @@ const { hasAuth } = useAuth();
 
 useDict('sys_normal_disable', false);
 
-const searchParams = ref<Api.System.TenantPackageSearchParams>({
+// 搜索表单沿用 null 表示未选择（与原运行时查询参数一致），服务层查询类型为可选 string，边界处精确断言
+const searchParams = ref<TenantPackageSearchParams>({
   pageNum: 1,
   pageSize: 10,
   packageName: null,
   status: null,
   params: {}
-});
+} as unknown as TenantPackageSearchParams);
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchGetTenantPackageList(searchParams.value),
-    transform: response => defaultTransform(response),
+    api: () => fetchGetTenantPackageList(searchParams.value as TenantPackageSearchParams),
+    // service 桥接 TenantPackageList 未声明 pageNum（运行时后端返回），在 transform 边界按分页记录断言
+    transform: response =>
+      defaultTransform(
+        response as unknown as FlatResponseData<any, Api.Common.PaginatingQueryRecord<TenantPackage>>
+      ),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
       searchParams.value.pageSize = params.pageSize;
@@ -67,7 +74,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         title: $t('page.system.tenantPackage.status'),
         align: 'center',
         minWidth: 120,
-        render: row => {
+        render: (row: TenantPackage) => {
           return (
             <StatusSwitch
               v-model:value={row.status}
@@ -88,7 +95,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         title: $t('common.operate'),
         align: 'center',
         width: 130,
-        render: row => {
+        render: (row: TenantPackage) => {
           const divider = () => {
             if (!hasAuth('system:tenantPackage:edit') || !hasAuth('system:tenantPackage:remove')) {
               return null;
@@ -139,8 +146,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
     ]
   });
 
+// 表格 hook 的 ApiData 推断在服务层分页类型下退化为列键记录，这里按真实行类型精确断言后接入操作 hook
 const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
-  useTableOperate(data, 'packageId', getData);
+  useTableOperate<TenantPackage>(data as unknown as Ref<TenantPackage[]>, 'packageId', getData);
 
 async function handleBatchDelete() {
   // request
@@ -170,7 +178,7 @@ function handleExport() {
 
 /** 处理状态切换 */
 async function handleStatusChange(
-  row: Api.System.TenantPackage,
+  row: TenantPackage,
   value: Api.Common.EnableStatus,
   callback: (flag: boolean) => void
 ) {

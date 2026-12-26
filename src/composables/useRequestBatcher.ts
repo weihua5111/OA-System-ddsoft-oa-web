@@ -4,7 +4,7 @@
  * 实现请求合并功能，将多个相同 key 的请求在指定时间窗口内合并为一次批量请求
  * 适用于列表页面中多个组件同时请求相同数据的场景（如用户信息、字干数据等）
  */
-import { type Ref, type UnwrapRef, onUnmounted, ref } from 'vue';
+import { type Ref, onUnmounted, ref } from 'vue';
 
 /** 单个请求项 */
 interface BatchItem<TKey, TResult> {
@@ -102,7 +102,8 @@ export function useRequestBatcher<TKey, TResult>(
       for (const item of items) {
         const result = resultMap.get(item.key);
         if (result !== undefined) {
-          item.resolve(result as UnwrapRef<TResult>);
+          // Map 中取出的 result 即 batchRequest 声明的 TResult，无需 UnwrapRef 转换
+          item.resolve(result as TResult);
         } else {
           item.reject(new Error(`[${batchKey}] Key not found in batch response: ${String(item.key)}`));
         }

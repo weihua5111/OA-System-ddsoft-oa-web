@@ -68,8 +68,9 @@ async function loadModuleTree() {
   loading.value = true;
   try {
     const res = await fetchGetModuleTree();
-    if (res.code === 200) {
-      moduleTreeData.value = res.data || [];
+    // service 泛型为 ApiResult<any[]>：flat 壳的 data 才是后端信封
+    if (!res.error && res.data?.code === 200) {
+      moduleTreeData.value = (res.data.data as TreeNode[]) || [];
     }
   } catch {
     message.error('加载模块树失败');
@@ -81,8 +82,8 @@ async function loadModuleTree() {
 async function loadSystemConfig() {
   try {
     const res = await fetchGetSystemConfigList();
-    if (res.code === 200) {
-      configList.value = res.data || [];
+    if (!res.error && res.data?.code === 200) {
+      configList.value = (res.data.data as ConfigItem[]) || [];
     }
   } catch {
     message.error('加载系统配置失败');

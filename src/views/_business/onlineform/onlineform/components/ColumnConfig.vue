@@ -33,7 +33,23 @@ import {
   useMessage
 } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
-import type { ColumnConfig as ColumnConfigType } from '../types/field.types';
+
+/**
+ * 表格列配置（原 '../types/field.types' 模块在当前代码库中不存在，
+ * 按本组件实际读写的字段在文件内补全本地类型，避免新增清单外文件）
+ */
+interface ColumnConfigType {
+  prop: string;
+  label: string;
+  width?: number;
+  minWidth?: number;
+  align?: 'left' | 'center' | 'right';
+  /** false 表示不冻结，字符串表示冻结方向 */
+  fixed?: boolean | 'left' | 'right';
+  dataType?: 'string' | 'number' | 'date' | 'boolean';
+  show?: boolean;
+  rules?: unknown;
+}
 
 const props = defineProps<Props>();
 
@@ -71,12 +87,23 @@ const alignOptions = [
   { label: '右对齐', value: 'right' }
 ];
 
-/** 冻结选项 */
+/**
+ * 冻结选项：NSelect 的 value 仅支持 string|number，用 '' 表示“不冻结”，
+ * 与列模型中的 false 互相转换（模型仍保持 boolean | 'left' | 'right'）。
+ */
 const fixedOptions = [
-  { label: '不冻结', value: false },
+  { label: '不冻结', value: '' },
   { label: '左冻结', value: 'left' },
   { label: '右冻结', value: 'right' }
 ];
+
+function fixedToSelectValue(fixed: ColumnConfigType['fixed']): '' | 'left' | 'right' {
+  return fixed === 'left' || fixed === 'right' ? fixed : '';
+}
+
+function applyFixedValue(target: Partial<ColumnConfigType>, value: string): void {
+  target.fixed = value === '' ? false : (value as 'left' | 'right');
+}
 
 /** 新增列的临时数据 */
 const newColumn = ref<Partial<ColumnConfigType>>({
@@ -356,7 +383,13 @@ watch(
             <NSelect v-model:value="newColumn.align" :options="alignOptions" size="small" style="width: 100px" />
           </NFormItem>
           <NFormItem label="冻结">
-            <NSelect v-model:value="newColumn.fixed" :options="fixedOptions" size="small" style="width: 100px" />
+            <NSelect
+              :value="fixedToSelectValue(newColumn.fixed)"
+              :options="fixedOptions"
+              size="small"
+              style="width: 100px"
+              @update:value="(value: string) => applyFixedValue(newColumn, value)"
+            />
           </NFormItem>
           <NFormItem label="类型">
             <NSelect v-model:value="newColumn.dataType" :options="dataTypeOptions" size="small" style="width: 100px" />
@@ -434,13 +467,13 @@ watch(
             </td>
             <td>
               <NSpace vertical size="small" align="center">
-                <NSpace size="tiny">
+                <NSpace :size="4">
                   <NButton
                     size="tiny"
                     quaternary
                     circle
                     :disabled="index === 0"
-                    :aria-label="$t('common.ariaLabel.collapse')"
+                    aria-label="上移"
                     @click.stop="handleMoveUp(index)"
                   >
                     <template #icon>
@@ -452,7 +485,7 @@ watch(
                     quaternary
                     circle
                     :disabled="index === dataSource.length - 1"
-                    :aria-label="$t('common.ariaLabel.expand')"
+                    aria-label="下移"
                     @click.stop="handleMoveDown(index)"
                   >
                     <template #icon>
@@ -462,14 +495,7 @@ watch(
                 </NSpace>
                 <NPopconfirm positive-text="删除" negative-text="取消" @positive-click="handleDeleteColumn(index)">
                   <template #trigger>
-                    <NButton
-                      size="tiny"
-                      quaternary
-                      circle
-                      type="error"
-                      :aria-label="$t('common.ariaLabel.delete')"
-                      @click.stop
-                    >
+                    <NButton size="tiny" quaternary circle type="error" aria-label="删除" @click.stop>
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -492,7 +518,13 @@ watch(
               <NSelect v-model:value="column.align" :options="alignOptions" size="small" @click.stop />
             </td>
             <td>
-              <NSelect v-model:value="column.fixed" :options="fixedOptions" size="small" @click.stop />
+              <NSelect
+                :value="fixedToSelectValue(column.fixed)"
+                :options="fixedOptions"
+                size="small"
+                @click.stop
+                @update:value="(value: string) => applyFixedValue(column, value)"
+              />
             </td>
             <td>
               <NSelect v-model:value="column.dataType" :options="dataTypeOptions" size="small" @click.stop />

@@ -3,7 +3,7 @@
 // 项目 / 状态 / 关键词筛选；分页；新建需求、催办、退回重提、确认接收；详情抽屉；跳转被审计单位填报门户。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -26,11 +26,19 @@ const query = reactive({
   pageSize: 10
 });
 
-const projectOptions = [
+const FALLBACK_PROJECT_OPTIONS = [
   { label: '2026 年度财务收支审计（PRJ-2026-01）', value: 'PRJ-2026-01' },
   { label: '采购招标专项审计（PRJ-2026-02）', value: 'PRJ-2026-02' },
   { label: '内控管理体系审计（PRJ-2026-03）', value: 'PRJ-2026-03' }
 ];
+
+// 项目选项以演示数据中实际出现的项目为准，静态三项仅作首屏兜底
+const projectOptions = computed(() => {
+  const map = new Map<string, string>();
+  FALLBACK_PROJECT_OPTIONS.forEach(o => map.set(o.value, o.label));
+  rows.value.forEach(r => map.set(r.projectId, r.projectName || r.projectId));
+  return [...map.entries()].map(([value, label]) => ({ label, value }));
+});
 
 const statusOptions = Object.entries(PBC_STATUS_MAP).map(([value, label]) => ({ label, value }));
 
@@ -93,32 +101,52 @@ const modal = reactive({
   show: false,
   saving: false,
   form: {
-    projectId: 'PRJ-2026-01',
-    portalUnit: '华南区域分公司',
+    projectId: '',
+    portalUnit: '',
     dept: '',
     contact: '',
     name: '',
-    requiredDate: '2026-12-31',
+    requiredDate: '',
     note: ''
   }
 });
 
 function openCreate(): void {
   modal.form = {
-    projectId: 'PRJ-2026-01',
-    portalUnit: '华南区域分公司',
+    projectId: projectOptions.value[0]?.value || '',
+    portalUnit: '',
     dept: '',
     contact: '',
     name: '',
-    requiredDate: '2026-12-31',
+    requiredDate: '',
     note: ''
   };
   modal.show = true;
 }
 
 async function submitCreate(): Promise<void> {
+  if (!modal.form.projectId) {
+    toastError('请选择所属项目');
+    return;
+  }
+  if (!modal.form.portalUnit.trim()) {
+    toastError('请填写被审计单位');
+    return;
+  }
+  if (!modal.form.dept.trim()) {
+    toastError('请填写需求部门');
+    return;
+  }
+  if (!modal.form.contact.trim()) {
+    toastError('请填写对接人');
+    return;
+  }
   if (!modal.form.name.trim()) {
     toastError('请填写资料名称');
+    return;
+  }
+  if (!modal.form.requiredDate) {
+    toastError('请选择要求提交日');
     return;
   }
   modal.saving = true;
@@ -136,7 +164,7 @@ async function submitCreate(): Promise<void> {
 
 // ---------------- 退回 ----------------
 
-const returnModal = reactive({ show: false, id: '', reason: '' });
+const returnModal = reactive({ show: false, saving: false, id: '', reason: '' });
 
 function openReturn(row: PbcRequest): void {
   returnModal.id = row.id;
@@ -145,13 +173,20 @@ function openReturn(row: PbcRequest): void {
 }
 
 async function submitReturn(): Promise<void> {
+  if (!returnModal.reason.trim()) {
+    toastError('请填写退回原因');
+    return;
+  }
+  returnModal.saving = true;
   try {
-    await findingReportApi.pbc.return(returnModal.id, returnModal.reason);
-    toastOk('已退回重提');
+    await findingReportApi.pbc.return(returnModal.id, returnModal.reason.trim());
+    toastOk('已退回重提，退回原因已留痕');
     returnModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    returnModal.saving = false;
   }
 }
 
@@ -226,33 +261,29 @@ const columns = [
     render: (row: PbcRequest) =>
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(row) }, () => '详情'),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'warning',
-            size: 'tiny',
-            disabled: row.status === 'CONFIRMED' || row.status === 'SUBMITTED',
-            onClick: () => urge(row)
-          },
-          () => '催办'
-        ),
-        h(
-          NButton,
-          { text: true, type: 'warning', size: 'tiny', disabled: row.status !== 'SUBMITTED', onClick: () => openReturn(row) },
-          () => '退回'
-        ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'success',
-            size: 'tiny',
-            disabled: row.status !== 'SUBMITTED' && row.status !== 'RETURNED',
-            onClick: () => confirm(row)
-          },
-          () => '确认接收'
-        )
+        row.status !== 'CONFIRMED' && row.status !== 'SUBMITTED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => urge(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '催办'),
+                default: () => `向「${row.portalUnit} · ${row.contact}」发送催办通知？`
+              }
+            )
+          : null,
+        row.status === 'SUBMITTED'
+          ? h(NButton, { text: true, type: 'warning', size: 'tiny', onClick: () => openReturn(row) }, () => '退回')
+          : null,
+        row.status === 'SUBMITTED' || row.status === 'RETURNED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => confirm(row) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '确认接收'),
+                default: () => '确认已收到该资料并登记接收？接收后状态更新为已确认。'
+              }
+            )
+          : null
       ])
   }
 ];
@@ -331,28 +362,28 @@ const columns = [
       <NDrawerContent title="新建 PBC 资料需求" closable>
         <div class="form-grid">
           <div class="f-row span2">
-            <label>所属项目</label>
-            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" />
+            <label>所属项目<i>*</i></label>
+            <NSelect v-model:value="modal.form.projectId" size="small" :options="projectOptions" placeholder="请选择项目" />
           </div>
           <div class="f-row">
-            <label>被审计单位</label>
-            <NInput v-model:value="modal.form.portalUnit" size="small" />
+            <label>被审计单位<i>*</i></label>
+            <NInput v-model:value="modal.form.portalUnit" size="small" placeholder="如：华南区域分公司" />
           </div>
           <div class="f-row">
-            <label>需求部门</label>
+            <label>需求部门<i>*</i></label>
             <NInput v-model:value="modal.form.dept" size="small" />
           </div>
           <div class="f-row">
-            <label>对接人</label>
+            <label>对接人<i>*</i></label>
             <NInput v-model:value="modal.form.contact" size="small" />
           </div>
           <div class="f-row">
-            <label>要求提交日</label>
-            <NInput v-model:value="modal.form.requiredDate" size="small" placeholder="YYYY-MM-DD" />
+            <label>要求提交日<i>*</i></label>
+            <input v-model="modal.form.requiredDate" type="date" class="date-native" />
           </div>
           <div class="f-row span2">
-            <label>资料名称</label>
-            <NInput v-model:value="modal.form.name" size="small" maxlength="120" />
+            <label>资料名称<i>*</i></label>
+            <NInput v-model:value="modal.form.name" size="small" maxlength="120" placeholder="如：银行账户对账单及余额调节表" />
           </div>
           <div class="f-row span2">
             <label>备注</label>
@@ -384,7 +415,7 @@ const columns = [
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="returnModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitReturn">确认退回</NButton>
+            <NButton size="small" type="primary" :loading="returnModal.saving" @click="submitReturn">确认退回</NButton>
           </div>
         </template>
       </NDrawerContent>
@@ -450,6 +481,26 @@ const columns = [
 </template>
 
 <style scoped>
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+  margin-left: 2px;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

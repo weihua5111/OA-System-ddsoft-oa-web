@@ -245,10 +245,20 @@ function openUserSelector(type: string, index: number = 0) {
       userSelectorData.value = addressBookEditList.value[index]?.memberList || [];
       break;
   }
-  userSelectorRef.value?.show(userSelectorData.value);
+  userSelectorRef.value?.show(
+    userSelectorData.value.map(u => ({ id: u.userId, name: u.name, photo: u.photo }))
+  );
 }
 
-function handleUserSelected(users: Array<{ userId: string | number; name: string; photo?: string }>) {
+function handleUserSelected(
+  selectedUsers: Array<{ id?: string | number; userId?: string | number; name?: string; photo?: string }>
+) {
+  // UserSelector 回传 {id,name}，归一化为页面各列表使用的 {userId,name,photo}
+  const users: Array<{ userId: string | number; name: string; photo?: string }> = selectedUsers.map(u => ({
+    userId: u.userId ?? u.id ?? '',
+    name: u.name ?? '',
+    photo: u.photo
+  }));
   switch (currentSelectType.value) {
     case 'wageMaintain':
       wageMaintainList.value = users;
@@ -661,7 +671,7 @@ async function onSaveConfigure(type: string) {
 async function loadAllData() {
   loading.value = true;
   try {
-    const res = await setSystemApi.findData({});
+    const res = await setSystemApi.findData();
     if (res?.data) {
       const data = res.data;
 

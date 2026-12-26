@@ -172,7 +172,8 @@ function handleConfirm() {
 
 // 获取文件图标
 function getFileIcon(item: FileItem): string {
-  if (item.fileType === 'dir' || item.fileType === '1') {
+  // 历史后端文件夹类型可能返回字符串 '1'，FileType 联合仅声明 'dir'，运行时判断保留
+  if (item.fileType === 'dir' || (item.fileType as string) === '1') {
     return '';
   }
   if (item.thumbnailPath && !item.thumbnailPath.includes('/imgs/ico/')) {
@@ -227,7 +228,7 @@ watch(
           >
             <!-- 文件夹图标 -->
             <icon-ant-design-folder-filled
-              v-if="item.fileType === 'dir' || item.fileType === '1'"
+              v-if="item.fileType === 'dir' || (item.fileType as string) === '1'"
               class="file-icon folder-icon"
             />
             <!-- 文件图标 -->

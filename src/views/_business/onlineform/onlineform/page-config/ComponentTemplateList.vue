@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
-import type { DataTableColumns, FormInstance } from 'naive-ui';
+import type { DataTableColumns, FormInst } from 'naive-ui';
 import {
   createComponentTemplate,
   deleteComponentTemplate,
   fetchComponentTemplateDetail,
+  fetchComponentTemplateList,
   updateComponentTemplate
 } from '@/service/api/onlineform/page-config';
 import type { PageComponentTemplate } from '@/service/api/onlineform/page-config-types';
@@ -17,8 +18,8 @@ const submitLoading = ref(false);
 const showModal = ref(false);
 const isEdit = ref(false);
 const checkedRows = ref<string[]>([]);
-const searchFormRef = ref<FormInstance>();
-const formRef = ref<FormInstance>();
+const searchFormRef = ref<FormInst>();
+const formRef = ref<FormInst>();
 
 const searchParams = reactive({
   componentCode: '',
@@ -145,8 +146,17 @@ const columns: DataTableColumns<PageComponentTemplate> = [
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchComponentTemplatePage(searchParams);
-    tableData.value = res.records || [];
+    // 服务层未提供分页接口，使用列表接口拉全量后由 NDataTable 前端分页
+    const { data, error } = await fetchComponentTemplateList({
+      componentCode: searchParams.componentCode || undefined,
+      componentName: searchParams.componentName || undefined,
+      category: searchParams.category || undefined
+    });
+    if (error) {
+      message.error('加载数据失败');
+      return;
+    }
+    tableData.value = data ?? [];
     pagination.page = searchParams.pageNum;
     pagination.pageSize = searchParams.pageSize;
   } catch {
@@ -296,7 +306,7 @@ onMounted(() => {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: PageComponentTemplate) => row.id"
+        :row-key="(row: PageComponentTemplate) => row.id || ''"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
       />

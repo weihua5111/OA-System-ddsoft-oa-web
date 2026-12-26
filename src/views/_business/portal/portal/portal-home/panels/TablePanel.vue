@@ -11,6 +11,7 @@
 /* eslint-disable vue/no-unused-properties */
 import { h, onMounted, ref } from 'vue';
 import { NBadge, NButton, NDataTable, NEmpty, NIcon, NTabPane, NTabs, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { EllipsisHorizontalOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
@@ -54,11 +55,26 @@ const tableData = ref([
 ]);
 
 // 表格列
-const columns = [
-  { title: '#', key: 'index', width: 50 },
+interface TableRow {
+  id: string;
+  title: string;
+  type: string;
+  status: string;
+  createTime: string;
+}
+
+const columns: DataTableColumns<TableRow> = [
+  // 原 #index 插槽未在列上声明 slot，NDataTable 不渲染；改用 render 输出序号
+  { title: '#', key: 'index', width: 50, render: (_row, index) => index + 1 },
   { title: '标题', key: 'title', ellipsis: { tooltip: true } },
   { title: '类型', key: 'type', width: 100 },
-  { title: '状态', key: 'status', width: 100 },
+  // 原 #status 插槽同理改为 render，恢复状态标签着色
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: row => h(NTag, { type: getStatusType(row.status), size: 'small' }, { default: () => row.status })
+  },
   { title: '创建时间', key: 'createTime', width: 120 }
 ];
 
@@ -174,18 +190,9 @@ onMounted(() => {
           :loading="loading"
           :bordered="false"
           size="small"
-          :row-key="(row: any) => row.id"
+          :row-key="(row: TableRow) => row.id"
           @row-click="viewDetail"
-        >
-          <template #index="{ index }">
-            {{ index + 1 }}
-          </template>
-          <template #status="{ row }">
-            <NTag :type="getStatusType(row.status)" size="small">
-              {{ row.status }}
-            </NTag>
-          </template>
-        </NDataTable>
+        />
       </div>
     </div>
   </PanelContainer>

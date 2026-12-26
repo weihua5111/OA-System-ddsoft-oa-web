@@ -357,7 +357,7 @@ watch(
           <NTabPane
             v-for="group in groupList"
             :key="group.key"
-            :name="group.key"
+            :name="group.key ?? ''"
             :tab="`${group.title} (${appObject[group.key!]?.length || 0})`"
           />
         </NTabs>

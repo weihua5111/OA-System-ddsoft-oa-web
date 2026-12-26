@@ -11,6 +11,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NEmpty, NInput, NPopconfirm, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -113,7 +114,7 @@ const columns = computed<DataTableColumns<FlowInstance>>(() => [
     width: 150,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       // 查看
       buttons.push(
@@ -163,8 +164,13 @@ async function loadData() {
     };
 
     const res = await fetchFavoriteList(params);
-    tableData.value = res.data?.list || [];
-    total.value = res.data?.total || 0;
+    // 服务层 T 为 { data: PageResp } 嵌套结构，兼容 transform 已解包成 PageResp 的情况
+    const payload = res.data as unknown as
+      | { list?: FlowInstance[]; total?: number; data?: { list?: FlowInstance[]; total?: number } }
+      | null;
+    const page = payload?.data ?? payload;
+    tableData.value = page?.list ?? [];
+    total.value = page?.total ?? 0;
   } catch {
     message.error('加载收藏列表失败');
   } finally {

@@ -81,19 +81,21 @@ async function loadData() {
   loading.value = true;
   try {
     const { data, error } = await fetchGetSystemConfig();
-    if (!error && data) {
-      if (data.pcRoleList) pcData.roleList = data.pcRoleList;
-      if (data.pcUserList) pcData.userList = data.pcUserList || [];
-      if (data.pcDeptList) pcData.deptList = data.pcDeptList || [];
-      if (data.zmRoleList) desktopData.roleList = data.zmRoleList;
-      if (data.zmUserList) desktopData.userList = data.zmUserList || [];
-      if (data.zmDeptList) desktopData.deptList = data.zmDeptList || [];
-      if (data.mobileRoleList) mobileData.roleList = data.mobileRoleList;
-      if (data.mobileUserList) mobileData.userList = data.mobileUserList || [];
-      if (data.mobileDeptList) mobileData.deptList = data.mobileDeptList || [];
+    // 系统配置为后端动态 JSON，按本页消费的授权列表字段在边界收窄（不做额外空值运算，保持原分支复杂度）
+    const config = data as unknown as Record<string, any> | null | undefined;
+    if (!error && config) {
+      if (config.pcRoleList) pcData.roleList = config.pcRoleList;
+      if (config.pcUserList) pcData.userList = config.pcUserList || [];
+      if (config.pcDeptList) pcData.deptList = config.pcDeptList || [];
+      if (config.zmRoleList) desktopData.roleList = config.zmRoleList;
+      if (config.zmUserList) desktopData.userList = config.zmUserList || [];
+      if (config.zmDeptList) desktopData.deptList = config.zmDeptList || [];
+      if (config.mobileRoleList) mobileData.roleList = config.mobileRoleList;
+      if (config.mobileUserList) mobileData.userList = config.mobileUserList || [];
+      if (config.mobileDeptList) mobileData.deptList = config.mobileDeptList || [];
     }
-    if (data?.roleOptions) {
-      roleOptions.value = data.roleOptions.map((r: any) => ({ label: r.name, value: r.id }));
+    if (config?.roleOptions) {
+      roleOptions.value = config.roleOptions.map((r: any) => ({ label: r.name, value: r.id }));
     }
   } finally {
     loading.value = false;
@@ -106,7 +108,8 @@ function openUserSelector(type: string) {
   if (type === 'pc') list = pcData.userList;
   else if (type === 'desktop') list = desktopData.userList;
   else if (type === 'mobile') list = mobileData.userList;
-  userSelectorRef.value?.open({ multiple: true, selectedList: list });
+  // design 版 UserSelector 仅暴露 show(users)，预选人员通过参数传入
+  userSelectorRef.value?.show(list);
 }
 
 function userSelectorCallback(users: any[]) {

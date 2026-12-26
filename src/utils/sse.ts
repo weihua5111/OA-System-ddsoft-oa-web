@@ -14,6 +14,12 @@ import { $t } from '@/locales';
 const SSE_MAX_RETRY = 5;
 const SSE_RETRY_DELAY = 5000;
 
+/**
+ * naive-ui 当前版本 NotificationOptions 类型未声明 onClick，历史代码在 create
+ * 选项中传入该回调；用 create 形参类型断言保留原对象，运行时传入内容不变。
+ */
+type NotificationCreateOptions = Parameters<NonNullable<typeof window.$notification>['create']>[0];
+
 // 20261127-chenweihua：全局 SSE 暂停/恢复开关。
 // 【为什么】浏览器对同源 HTTP/1.1 有 6 条连接上限，全局 /api/sse 常驻占 1 条；
 // IM 降级到 SSE/长轮询时也要常驻占 1 条，两者叠加（再乘上多标签页）会把连接池占满，
@@ -214,7 +220,7 @@ export const initSSE = async (url: string) => {
               console.warn('[sse notice] contentUrl 被安全协议白名单拦截:', notice.contentUrl);
             }
           }
-        });
+        } as NotificationCreateOptions);
       }
       data.value = null;
       return;

@@ -152,12 +152,12 @@ async function handleSubscribe(type: 1 | 2) {
   loading.value = true;
   try {
     const res = await fetchFlowSubscribe({ instId: props.instId, type: String(type) });
-    if (res.code === 0) {
+    if (!res.error) {
       localIsSubscribe.value = type === 1;
       message.success(type === 1 ? '订阅成功' : '取消订阅成功');
       emit('subscribe', type);
     } else {
-      message.error(res.message || '操作失败');
+      message.error(res.error?.message || '操作失败');
     }
   } catch (error) {
     message.error('操作失败');

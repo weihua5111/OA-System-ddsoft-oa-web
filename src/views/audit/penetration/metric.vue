@@ -5,7 +5,7 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, 
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { penCoreApi } from '../api/pen-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import { CLUE_LEVEL_MAP, METRIC_CATEGORY_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { ClueLevel, MetricCategory, PenClue, PenMetric, PenMetricUnit } from '../demo/ext/pen-core';
 
@@ -15,9 +15,12 @@ const loading = ref(false);
 const err = ref('');
 const all = ref<PenMetric[]>([]);
 const clues = ref<PenClue[]>([]);
+const allClues = ref<PenClue[]>([]);
 const clueTotal = ref(0);
 const selectedId = ref('');
 const selected = ref<PenMetric | null>(null);
+const detailLoading = ref(false);
+const drillLoading = ref(false);
 const query = reactive({
   category: null as MetricCategory | null,
   keyword: '',
@@ -47,7 +50,7 @@ const cluePageCount = computed(() => Math.max(1, Math.ceil(clueTotal.value / que
 
 const kpi = computed(() => {
   const abnormal = all.value.reduce((s, m) => s + m.units.filter(u => u.abnormal).length, 0);
-  const high = clues.value.filter(c => c.level === 'HIGH').length;
+  const high = allClues.value.filter(c => c.level === 'HIGH').length;
   return { metrics: all.value.length, abnormal, high };
 });
 
@@ -71,7 +74,7 @@ async function load(): Promise<void> {
     const page = await penCoreApi.metric.page({ pageNum: 1, pageSize: 500 });
     all.value = page.rows;
     if (!selectedId.value && rows.value.length) await selectMetric(rows.value[0].id);
-    await loadClues();
+    await Promise.all([loadClues(), loadAllClues()]);
   } catch (e) {
     err.value = errText(e);
   } finally {
@@ -89,12 +92,25 @@ async function loadClues(): Promise<void> {
   }
 }
 
+/** KPI 与导出使用全量线索，避免仅统计当前分页 */
+async function loadAllClues(): Promise<void> {
+  try {
+    const page = await penCoreApi.metric.cluePage({ pageNum: 1, pageSize: 500 });
+    allClues.value = page.rows || [];
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 async function selectMetric(id: string): Promise<void> {
   selectedId.value = id;
+  drillLoading.value = true;
   try {
     selected.value = await penCoreApi.metric.detail(id);
   } catch (e) {
     toastError(e);
+  } finally {
+    drillLoading.value = false;
   }
 }
 
@@ -114,17 +130,20 @@ function reset(): void {
 const drawer = reactive({ show: false, item: null as PenMetric | null });
 
 async function openDrawer(item: PenMetric): Promise<void> {
+  detailLoading.value = true;
   try {
     drawer.item = await penCoreApi.metric.detail(item.id);
     drawer.show = true;
   } catch (e) {
     toastError(e);
+  } finally {
+    detailLoading.value = false;
   }
 }
 
 const unitOptions = computed(() => {
   const set = new Set<string>();
-  rows.value.forEach(m => m.units.forEach(u => set.add(u.orgName)));
+  all.value.forEach(m => m.units.forEach(u => set.add(u.orgName)));
   return [...set].map(v => ({ label: v, value: v }));
 });
 
@@ -133,6 +152,95 @@ const drillUnits = computed<PenMetricUnit[]>(() => {
   const list = selected.value.units;
   return query.unit ? list.filter(u => u.orgName === query.unit) : list;
 });
+
+function barWidthPct(actual: number, target: number): number {
+  if (!target || target <= 0) return actual > 0 ? 100 : 0;
+  return Math.min(100, Math.max(0, (actual / target) * 100));
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前筛选的指标穿透台账 CSV（含下级单位值） */
+function exportMetrics(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出指标');
+    return;
+  }
+  const lines = [
+    ['指标编号', '指标名称', '类别', '口径', '目标值', '单位', '负责人', '下级单位数', '异常单位数']
+      .map(csvCell)
+      .join(','),
+    ...list.map(m =>
+      [
+        m.code,
+        m.name,
+        METRIC_CATEGORY_MAP[m.category],
+        m.caliber,
+        m.targetValue,
+        m.unit,
+        m.ownerName,
+        m.units.length,
+        m.units.filter(u => u.abnormal).length
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `指标穿透台账-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${list.length} 项指标`);
+}
+
+/** 导出全量异常线索 CSV */
+function exportClues(): void {
+  if (!allClues.value.length) {
+    toastError('暂无异常线索可导出');
+    return;
+  }
+  const metricName = (id: string): string => all.value.find(m => m.id === id)?.name || id;
+  const lines = [
+    ['线索编号', '所属指标', '下级单位', '实际值', '阈值', '等级', '状态', '日期'].map(csvCell).join(','),
+    ...allClues.value.map(c =>
+      [
+        c.id,
+        metricName(c.metricId),
+        c.orgName,
+        c.actual,
+        c.threshold,
+        CLUE_LEVEL_MAP[c.level],
+        TRACE_STATUS_MAP[c.status],
+        c.at
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `穿透异常线索-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${allClues.value.length} 条异常线索`);
+}
 
 const metricColumns = [
   {
@@ -229,17 +337,17 @@ onMounted(load);
           v-model:value="query.category"
           size="small"
           clearable
+          class="f-category"
           placeholder="指标类别"
           :options="CATEGORY_OPTIONS"
-          style="width: 150px"
           @update:value="search"
         />
         <NInput
           v-model:value="query.keyword"
           size="small"
           clearable
+          class="f-keyword"
           placeholder="指标名称 / 编号"
-          style="width: 200px"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
@@ -267,7 +375,11 @@ onMounted(load);
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <div class="layout">
-        <PanelCard title="穿透指标列表" :extra="`共 ${filtered.length} 条`">
+        <PanelCard title="穿透指标列表">
+          <template #extra>
+            <span class="pc-note">共 {{ filtered.length }} 条</span>
+            <NButton size="tiny" ghost type="primary" @click="exportMetrics">导出 CSV</NButton>
+          </template>
           <NDataTable
             class="dt"
             :columns="metricColumns"
@@ -289,40 +401,45 @@ onMounted(load);
           </div>
         </PanelCard>
 
-        <PanelCard
-          v-if="selected"
-          :title="`下钻：${selected.name}`"
-          :extra="`目标值 ${selected.targetValue}${selected.unit}`"
-        >
-          <div class="filters">
-            <NSelect
-              v-model:value="query.unit"
-              size="small"
-              clearable
-              placeholder="下级单位"
-              :options="unitOptions"
-              style="width: 180px"
-            />
-          </div>
-          <div v-for="u in drillUnits" :key="u.orgName" class="bar-item">
-            <div class="bar-line">
-              <span class="bar-org">{{ u.orgName }}</span>
-              <span class="bar-val" :class="{ bad: u.abnormal }">{{ u.actual }}{{ selected.unit }}</span>
-            </div>
-            <div class="bar-track">
-              <div
-                class="bar-fill"
-                :class="{ bad: u.abnormal }"
-                :style="{ width: `${Math.min(100, (u.actual / selected.targetValue) * 100)}%` }"
+        <PanelCard v-if="selected" :title="`下钻：${selected.name}`">
+          <template #extra>
+            <span class="pc-note">目标值 {{ selected.targetValue }}{{ selected.unit }}</span>
+          </template>
+          <NSpin :show="drillLoading">
+            <div class="filters">
+              <NSelect
+                v-model:value="query.unit"
+                size="small"
+                clearable
+                class="f-unit"
+                placeholder="下级单位"
+                :options="unitOptions"
               />
             </div>
-            <div class="bar-note">目标值 {{ selected.targetValue }}{{ selected.unit }}</div>
-          </div>
-          <NEmpty v-if="!drillUnits.length" description="该指标暂无下级单位数据" size="small" />
+            <div v-for="u in drillUnits" :key="u.orgName" class="bar-item">
+              <div class="bar-line">
+                <span class="bar-org">{{ u.orgName }}</span>
+                <span class="bar-val" :class="{ bad: u.abnormal }">{{ u.actual }}{{ selected.unit }}</span>
+              </div>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  :class="{ bad: u.abnormal }"
+                  :style="{ width: `${barWidthPct(u.actual, selected.targetValue)}%` }"
+                />
+              </div>
+              <div class="bar-note">目标值 {{ selected.targetValue }}{{ selected.unit }}</div>
+            </div>
+            <NEmpty v-if="!drillUnits.length" description="该指标暂无下级单位数据" size="small" />
+          </NSpin>
         </PanelCard>
       </div>
 
-      <PanelCard title="异常线索台账" :extra="`共 ${clueTotal} 条`">
+      <PanelCard title="异常线索台账">
+        <template #extra>
+          <span class="pc-note">共 {{ clueTotal }} 条</span>
+          <NButton size="tiny" ghost type="primary" @click="exportClues">导出线索 CSV</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="clueColumns"
@@ -349,42 +466,44 @@ onMounted(load);
 
       <NDrawer v-model:show="drawer.show" :width="560" placement="right">
         <NDrawerContent v-if="drawer.item" :title="drawer.item.name" closable>
-          <div class="d-grid">
-            <div>
-              <label>编号</label>
-              {{ drawer.item.code }}
-            </div>
-            <div>
-              <label>类别</label>
-              {{ METRIC_CATEGORY_MAP[drawer.item.category] }}
-            </div>
-            <div>
-              <label>目标值</label>
-              {{ drawer.item.targetValue }}{{ drawer.item.unit }}
-            </div>
-            <div>
-              <label>负责人</label>
-              {{ drawer.item.ownerName }}
-            </div>
-            <div>
-              <label>更新时间</label>
-              {{ drawer.item.updatedAt }}
-            </div>
-          </div>
-          <div class="d-block">
-            <label>指标口径</label>
-            <p>{{ drawer.item.caliber }}</p>
-          </div>
-          <div class="d-block">
-            <label>下级单位实际值</label>
-            <div v-if="drawer.item.units.length">
-              <div v-for="u in drawer.item.units" :key="u.orgName" class="clue-row">
-                <span>{{ u.orgName }}</span>
-                <span class="num" :class="{ bad: u.abnormal }">{{ u.actual }}{{ drawer.item.unit }}</span>
+          <NSpin :show="detailLoading">
+            <div class="d-grid">
+              <div>
+                <label>编号</label>
+                {{ drawer.item.code }}
+              </div>
+              <div>
+                <label>类别</label>
+                {{ METRIC_CATEGORY_MAP[drawer.item.category] }}
+              </div>
+              <div>
+                <label>目标值</label>
+                {{ drawer.item.targetValue }}{{ drawer.item.unit }}
+              </div>
+              <div>
+                <label>负责人</label>
+                {{ drawer.item.ownerName }}
+              </div>
+              <div>
+                <label>更新时间</label>
+                {{ drawer.item.updatedAt }}
               </div>
             </div>
-            <NEmpty v-else description="暂无下级单位数据" size="small" />
-          </div>
+            <div class="d-block">
+              <label>指标口径</label>
+              <p>{{ drawer.item.caliber }}</p>
+            </div>
+            <div class="d-block">
+              <label>下级单位实际值</label>
+              <div v-if="drawer.item.units.length">
+                <div v-for="u in drawer.item.units" :key="u.orgName" class="clue-row">
+                  <span>{{ u.orgName }}</span>
+                  <span class="num" :class="{ bad: u.abnormal }">{{ u.actual }}{{ drawer.item.unit }}</span>
+                </div>
+              </div>
+              <NEmpty v-else description="暂无下级单位数据" size="small" />
+            </div>
+          </NSpin>
         </NDrawerContent>
       </NDrawer>
     </NSpin>
@@ -429,6 +548,20 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+.f-category {
+  width: 150px;
+}
+.f-keyword {
+  width: 200px;
+}
+.f-unit {
+  width: 180px;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

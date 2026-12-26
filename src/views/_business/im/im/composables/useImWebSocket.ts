@@ -49,7 +49,11 @@ import { imWsError, imWsLog, imWsWarn } from '@/views/_business/im/im/utils/im-w
 import { ingestOfflineEnvelopes } from '@/views/_business/im/im/utils/im-offline-ingest';
 import { flushImOutbox } from '@/views/_business/im/im/utils/im-outbox-flush';
 import { buildReadReceiptPayload, dispatchImSend, sendImRaw } from '@/views/_business/im/im/utils/im-send-channel';
-import { cleanupInactiveTransports, closeAllTransports } from '@/views/_business/im/im/utils/im-transport-cleanup';
+import {
+  type ImTransportHandles,
+  cleanupInactiveTransports,
+  closeAllTransports
+} from '@/views/_business/im/im/utils/im-transport-cleanup';
 import { runImConnectCycle, tryImStrategy } from '@/views/_business/im/im/utils/im-connect-orchestrator';
 import { openImChatPage } from '@/views/_business/im/im/utils/im-open-chat';
 import { dispatchRealtimePayload, isHeartbeatMessage } from '@/views/_business/im/im/utils/im-realtime-ingest';
@@ -445,7 +449,7 @@ function snapshotTransports() {
   };
 }
 
-function applyTransports(next: ReturnType<typeof snapshotTransports>) {
+function applyTransports(next: ImTransportHandles) {
   ws = next.ws;
   wt = next.wt as typeof wt;
   wtWriter = (next.wtWriter as typeof wtWriter) ?? null;
@@ -538,7 +542,8 @@ async function fetchOfflineMessages() {
 
   offlineFetchPromise = (async () => {
     try {
-      const offlineMessages = await getOfflineMessages();
+      const offlineRes = await getOfflineMessages();
+      const offlineMessages = offlineRes.data ?? [];
       if (!offlineMessages?.length) {
         imWsLog('[IM WS] 无离线消息');
         return;

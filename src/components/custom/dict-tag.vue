@@ -52,7 +52,7 @@ const dictTagData = computed<Api.System.DictData[]>(() => {
       class="m-1"
       :class="[item.cssClass]"
       v-bind="attrs"
-      :type="item.listClass || 'default'"
+      :type="(item.listClass || 'default') as TagProps['type']"
     >
       {{ item.dictLabel }}
     </NTag>

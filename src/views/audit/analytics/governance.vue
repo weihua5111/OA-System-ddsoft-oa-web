@@ -2,7 +2,19 @@
 // 20261225-chenweihua：FE-W06-03 数据治理与标准。四个分区：数据标准、清洗规则、主数据对齐、质量报告；
 // 新增标准 / 新增清洗规则弹窗、执行清洗（更新命中率）、筛选 + 分页；质量报告用 SVG 条形评分。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSpin, NTab, NTabs, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSpin,
+  NTab,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
@@ -146,14 +158,49 @@ async function submitClean(): Promise<void> {
   }
 }
 
+const executingId = ref('');
+
 async function executeClean(rule: CleanRule): Promise<void> {
+  executingId.value = rule.id;
   try {
     const res = await analyticsCoreApi.governance.executeClean(rule.id);
-    toastOk(`清洗执行完成：扫描 ${res.scanned} 行，命中率 ${res.hitRate}%`);
+    toastOk(`清洗执行完成：扫描 ${res.scanned.toLocaleString('zh-CN')} 行，命中率 ${res.hitRate}%，结果已更新`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    executingId.value = '';
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 质量问题清单真实导出 CSV（含四维评分摘要） */
+function exportQuality(): void {
+  if (!report.value) {
+    toastError('质量报告尚未加载');
+    return;
+  }
+  const lines: string[] = [];
+  lines.push(['数据质量报告', report.value.period].map(csvCell).join(','));
+  lines.push(['维度', '评分'].map(csvCell).join(','));
+  report.value.scores.forEach(s => lines.push([s.dimension, s.score].map(csvCell).join(',')));
+  lines.push('');
+  lines.push(['问题维度', '问题描述', '严重程度'].map(csvCell).join(','));
+  report.value.issues.forEach(i => lines.push([i.dimension, i.description, i.severity].map(csvCell).join(',')));
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `数据质量报告-${report.value.period || 'current'}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk('质量报告（评分 + 问题清单）已导出 CSV');
 }
 
 const issueSeverityType: Record<string, 'error' | 'warning' | 'default'> = {
@@ -222,7 +269,19 @@ const cleanColumns = [
     key: 'ops',
     width: 110,
     render: (r: CleanRule) =>
-      h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => executeClean(r) }, () => '执行清洗')
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => executeClean(r), positiveText: '确认执行', negativeText: '取消' },
+        {
+          trigger: () =>
+            h(
+              NButton,
+              { text: true, type: 'info', size: 'tiny', loading: executingId.value === r.id },
+              () => '执行清洗'
+            ),
+          default: () => `确认立即执行清洗规则「${r.description.slice(0, 24)}…」？将扫描数据并更新命中率。`
+        }
+      )
   }
 ];
 
@@ -389,7 +448,13 @@ const issueColumns = [
               </div>
               <NEmpty v-if="!(report?.scores || []).length" description="暂无质量评分" size="small" />
             </PanelCard>
-            <PanelCard title="问题项清单" extra="本期数据质量问题跟踪">
+            <PanelCard title="问题项清单">
+              <template #extra>
+                <span class="pc-note">本期数据质量问题跟踪</span>
+                <NButton size="tiny" type="primary" ghost :disabled="!report" @click="exportQuality">
+                  导出报告 CSV
+                </NButton>
+              </template>
               <NDataTable
                 class="dt"
                 :columns="issueColumns"
@@ -480,6 +545,11 @@ const issueColumns = [
 .tab-pane {
   padding-top: 12px;
   min-width: 0;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .filters {
   display: flex;

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // 20261225-chenweihua：AI 解读/建议统一面板（建议态，只读）。
 // 约束（§4 AI 原生）：模型只负责理解与解释，规则/公式负责事实与判定；本面板永不修改业务字段，
-// 采纳仅把建议写入本页备注（人工作业留痕），不触发任何业务状态流转；关闭 AI 开关后隐藏模型摘要，仅保留规则口径依据。
+// 采纳仅在本浏览器 localStorage 写入采纳留痕（并向后兼容抛出 accept 事件），不触发任何业务状态流转；
+// 关闭 AI 开关后隐藏模型摘要，仅保留规则口径依据。
 // 20261226-chenweihua：演示态（demoMode=true）沿用页面传入的演示/规则建议；后台数据态（demoMode=false）
 // 不再直接展示演示预设，而是携带当前页面实际接口响应快照调用模型生成解读，未配置模型/无数据时展示引导与重试。
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton } from 'naive-ui';
-import { toastOk } from '../feedback';
+import { NButton, NEmpty } from 'naive-ui';
+import { toastError, toastOk } from '../feedback';
 import { demoMode } from '../demo/mode';
 import { auditDataVersion, getAuditPageSnapshots, waitForAuditPageData } from '../ai/page-data';
 import { type PageAdviceError, generateModelPageAdvice } from '../ai/page-advice-ai';
@@ -22,10 +23,37 @@ const props = defineProps<{
   context?: Record<string, unknown>;
 }>();
 
+const emit = defineEmits<{
+  /** 采纳建议时抛出（向后兼容的新增事件，父页面可选择接入业务备注） */
+  (e: 'accept', advice: AiAdviceData): void;
+}>();
+
 const route = useRoute();
 const router = useRouter();
 
-const accepted = ref(false);
+/** 采纳留痕仅保存在本浏览器，不回写业务事实字段 */
+const ACCEPT_STORAGE_KEY = 'audit:ai-advice-accepts:v1';
+
+interface AdviceAcceptRecord {
+  key: string;
+  route: string;
+  pageKey?: string;
+  title: string;
+  text: string;
+  at: string;
+}
+
+function readAccepts(): AdviceAcceptRecord[] {
+  try {
+    const raw = window.localStorage.getItem(ACCEPT_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as AdviceAcceptRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+const acceptTick = ref(0);
 const modelAdvice = ref<AiAdviceData | null>(null);
 const loading = ref(false);
 const errorText = ref('');
@@ -44,6 +72,12 @@ const advice = computed<AiAdviceData | null>(() => {
   return props.advice ?? null;
 });
 
+const adviceFingerprint = computed(() => `${route.path}::${advice.value?.title ?? ''}::${advice.value?.text ?? ''}`);
+const accepted = computed(() => {
+  // acceptTick 变化后重新读取 localStorage，驱动按钮态刷新
+  return acceptTick.value >= 0 && readAccepts().some(r => r.key === adviceFingerprint.value);
+});
+
 const confidencePct = computed(() => Math.round((advice.value?.confidence ?? 0.8) * 100));
 const confTone = computed(() => {
   if (confidencePct.value >= 85) return 'high';
@@ -57,9 +91,26 @@ const displayMode = computed(() => {
 });
 
 function accept(): void {
-  if (accepted.value) return;
-  accepted.value = true;
-  toastOk('已采纳为人工备注（不改变业务事实字段）');
+  if (accepted.value || !advice.value) return;
+  const record: AdviceAcceptRecord = {
+    key: adviceFingerprint.value,
+    route: route.path,
+    pageKey: props.pageKey,
+    title: advice.value.title || pageTitle(),
+    text: advice.value.text,
+    at: new Date().toISOString()
+  };
+  const list = readAccepts();
+  list.unshift(record);
+  try {
+    window.localStorage.setItem(ACCEPT_STORAGE_KEY, JSON.stringify(list.slice(0, 200)));
+  } catch (e) {
+    toastError(e);
+    return;
+  }
+  acceptTick.value += 1;
+  emit('accept', advice.value);
+  toastOk('已采纳并写入本浏览器采纳留痕（不改变业务事实字段）');
 }
 
 function computeFingerprint(): string {
@@ -208,9 +259,10 @@ watch(
         </span>
       </div>
 
-      <ul class="aa-basis">
+      <ul v-if="advice.basis.length" class="aa-basis">
         <li v-for="b in advice.basis" :key="b">{{ b }}</li>
       </ul>
+      <NEmpty v-else description="暂无规则口径依据" size="small" />
 
       <footer class="aa-foot">
         <span class="aa-note">依据取自上方规则/数据口径；确认与执行由人工完成，关闭 AI 后本页业务功能不受影响。</span>

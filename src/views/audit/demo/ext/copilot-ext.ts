@@ -946,14 +946,24 @@ export function runEval(evalSetId: string): EvalBatch {
   const set = copilotState.evalSets.find(x => x.id === evalSetId || x.code === evalSetId);
   if (!set) throw new Error('AUD-COP-404 评测集不存在');
   const seqNo = String(copilotState.batches.length + 1).padStart(2, '0');
+  // 演示态同步产出确定性评测结果（按评测集 ID 哈希，同一评测集结果稳定），避免批次长期停留在 RUNNING 零指标
+  const seed = [...set.id].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const metrics = {
+    accuracy: 82 + (seed % 12),
+    recall: 76 + (seed % 15),
+    hallucinationRate: 1 + (seed % 5),
+    adoptionRate: 72 + (seed % 20)
+  };
+  const passed =
+    metrics.accuracy >= 80 && metrics.recall >= 75 && metrics.hallucinationRate <= 6 && metrics.adoptionRate >= 70;
   const batch: EvalBatch = {
     id: uid('EVL'),
     code: `EVL-2026-${seqNo}`,
     evalSetId: set.id,
     evalSetName: set.name,
-    metrics: { accuracy: 0, recall: 0, hallucinationRate: 0, adoptionRate: 0 },
-    pass: false,
-    status: 'RUNNING',
+    metrics,
+    pass: passed,
+    status: passed ? 'PASS' : 'FAIL',
     runAt: now(),
     failures: []
   };

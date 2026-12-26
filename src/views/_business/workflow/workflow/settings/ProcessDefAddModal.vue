@@ -46,7 +46,6 @@ import {
   useMessage
 } from 'naive-ui';
 import type { SelectOption, TreeSelectOption, UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
-import type { CommonType } from 'untyping';
 import {
   type FlowProcate,
   type ModelBusinessFormPayload,
@@ -60,6 +59,7 @@ import {
 import { fetchGetDeptTree } from '@/service/api/system';
 // 20261123-chenweihua：上传经 uploadToHref 走统一入口
 import { uploadToHref } from '@/service/api/unified-upload';
+import { $t } from '@/locales';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import Icon from '@/components/common/Icon.vue';
 
@@ -261,7 +261,7 @@ const previewUrls = ref<string[]>(['', '', '']);
 const previewRelPaths = ref<string[]>(['', '', '']);
 
 /** 部门树选项 */
-const deptOptions = ref<CommonType.Record<string, any>[]>([]);
+const deptOptions = ref<Record<string, any>[]>([]);
 
 /** 已选部门列表 */
 const selectedDepts = ref<string[]>([]);
@@ -970,14 +970,18 @@ async function saveFormData() {
   if (props.mode === 'edit' && formData.id) {
     const updateRes = await fetchUpdateModel(formData.id, submitData);
     if (updateRes?.error) {
-      throw new Error(updateRes.error?.response?.data?.msg || updateRes.error?.message || '更新失败');
+      throw new Error(
+        (updateRes.error?.response?.data as { msg?: string } | undefined)?.msg || updateRes.error?.message || '更新失败'
+      );
     }
     recordOpLog(formData.id, 'update');
     return formData.id;
   }
   const saveRes = await fetchSaveModel(submitData);
   if (saveRes?.error) {
-    throw new Error(saveRes.error?.response?.data?.msg || saveRes.error?.message || '创建失败');
+    throw new Error(
+      (saveRes.error?.response?.data as { msg?: string } | undefined)?.msg || saveRes.error?.message || '创建失败'
+    );
   }
   // envelope.data 是 R 响应被 transform 拆包后的内层 data，可能形态：
   //   1) Long/字符串 id（后端 R.ok(modelId)）
@@ -1041,7 +1045,9 @@ async function handleSaveAndPublish() {
     const deployRes = await fetchDeployModel(String(savedId));
     if (deployRes?.error) {
       message.error(
-        deployRes.error?.response?.data?.msg || deployRes.error?.message || '保存成功但发布失败，请稍后在列表中手动发布'
+        (deployRes.error?.response?.data as { msg?: string } | undefined)?.msg ||
+          deployRes.error?.message ||
+          '保存成功但发布失败，请稍后在列表中手动发布'
       );
       submitting.value = false;
       return;

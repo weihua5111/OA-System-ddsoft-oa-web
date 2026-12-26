@@ -1376,9 +1376,12 @@ const customRoutes: ManualRoute[] = [
     name: 'workai',
     path: '/workai',
     redirect: '/ai/dashboard',
+    // 纯重定向路由不展示菜单，无 title；RouteMeta 中 title 为必填，这里做类型断言，
+    // 不向运行时 meta 增加 title 字段。类型由已导入的 ElegantConstRoute.meta 派生，
+    // 避免在本文件额外导入 vue-router 的 RouteMeta。
     meta: {
       hideInMenu: true
-    }
+    } as NonNullable<ElegantConstRoute['meta']>
   },
   // 通用项目管理模块 PM（20261127-chenweihua）
   //   全新独立模块（后端 flowengine-pm，表 pm_*），与旧 /project、oaproject 无关。
@@ -4262,6 +4265,79 @@ const customRoutes: ManualRoute[] = [
         path: 'platform/center',
         component: 'view.audit-platform-center',
         meta: { title: '平台运营中心', constant: true, hideInMenu: true }
+      },
+      // 20261226：FE-AUDIT-101..114 未建页面落地（12 个独立路由；FE-AUDIT-112/113 为 platform/center 第 6/7 Tab）。
+      {
+        name: 'audit_erm_response',
+        path: 'erm/response',
+        component: 'view.audit-erm-response',
+        meta: { title: 'ERM 风险应对方案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_contract',
+        path: 'quant/contract',
+        component: 'view.audit-quant-contract',
+        meta: { title: '合同风险感知', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_profile2_watch',
+        path: 'profile2/watch',
+        component: 'view.audit-profile2-watch',
+        meta: { title: '风险瞭望台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_partner2_profile',
+        path: 'partner2/profile',
+        component: 'view.audit-partner2-profile',
+        meta: { title: '供应商十问画像', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_map',
+        path: 'strategy/map',
+        component: 'view.audit-strategy-map',
+        meta: { title: '战略联动地图', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_forecast',
+        path: 'strategy/forecast',
+        component: 'view.audit-strategy-forecast',
+        meta: { title: '滚动预测引擎', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_platform_mining_ext',
+        path: 'platform/mining-ext',
+        component: 'view.audit-platform-mining-ext',
+        meta: { title: '流程挖掘增强', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_platform_model_plugin',
+        path: 'platform/model-plugin',
+        component: 'view.audit-platform-model-plugin',
+        meta: { title: '模型插件市场', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_platform_indicator_page',
+        path: 'platform/indicator-page',
+        component: 'view.audit-platform-indicator-page',
+        meta: { title: '单指标自助配置', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_platform_display_governance',
+        path: 'platform/display-governance',
+        component: 'view.audit-platform-display-governance',
+        meta: { title: '指标展示治理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_platform_correction',
+        path: 'platform/correction',
+        component: 'view.audit-platform-correction',
+        meta: { title: '指标异动纠偏', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_mobile_preview',
+        path: 'mobile-preview',
+        component: 'view.audit-mobile-preview',
+        meta: { title: '移动端 6 屏预览', constant: true, hideInMenu: true }
       },
       // 20261225-chenweihua：W26 标准库——业务领域树 / 内控手册条目库 / 四级风险地图。
       {

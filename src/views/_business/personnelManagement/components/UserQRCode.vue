@@ -7,7 +7,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpace, NSpin, useMessage } from 'naive-ui';
 import { DownloadOutline } from '@vicons/ionicons5';
-import { fetchUserQrCode } from '@/service/api/modules/personnel';
+import { fetchUserQrCode } from '@/service/api/modules/personal-files';
 import { escapeHtml } from '@/utils/sanitizeHtml';
 
 const props = defineProps<{
@@ -32,8 +32,8 @@ async function loadQrCode() {
 
   loading.value = true;
   try {
-    const blob = await fetchUserQrCode(props.userId);
-    if (blob) {
+    const { data: blob, error } = await fetchUserQrCode(props.userId);
+    if (!error && blob) {
       qrCodeUrl.value = URL.createObjectURL(blob);
     }
   } catch (e) {

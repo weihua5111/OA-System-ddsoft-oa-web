@@ -152,40 +152,52 @@ function confirm(data: any) {
   }
 }
 
-// 设置业务值
-function setProcessFormProcess(value: string, index: number, type?: string) {
-  if (type == 'two') {
-    lightWarningList.value[index].processTwo = value;
-  } else {
-    lightWarningList.value[index].process = value;
-  }
+// 设置业务值（index 缺省时重置全部亮灯项，对应 getProcessList 无业务列表时的全局清空）
+function setProcessFormProcess(value: string, index?: number, type?: string) {
+  const targets = index === undefined ? lightWarningList.value : [lightWarningList.value[index]];
+  targets.forEach(item => {
+    if (type == 'two') {
+      item.processTwo = value;
+    } else {
+      item.process = value;
+    }
+  });
 }
 
 // 设置步骤值
-function setProcessFormStep(value: string, index: number, type?: string) {
-  if (type == 'two') {
-    lightWarningList.value[index].stepIdTwo = value;
-  } else {
-    lightWarningList.value[index].stepId = value;
-  }
+function setProcessFormStep(value: string, index?: number, type?: string) {
+  const targets = index === undefined ? lightWarningList.value : [lightWarningList.value[index]];
+  targets.forEach(item => {
+    if (type == 'two') {
+      item.stepIdTwo = value;
+    } else {
+      item.stepId = value;
+    }
+  });
 }
 
 // 设置表单值
-function setProcessFormForm(value: string, index: number, type?: string) {
-  if (type == 'two') {
-    lightWarningList.value[index].formIdTwo = value;
-  } else {
-    lightWarningList.value[index].formId = value;
-  }
+function setProcessFormForm(value: string, index?: number, type?: string) {
+  const targets = index === undefined ? lightWarningList.value : [lightWarningList.value[index]];
+  targets.forEach(item => {
+    if (type == 'two') {
+      item.formIdTwo = value;
+    } else {
+      item.formId = value;
+    }
+  });
 }
 
 // 设置字段值
-function setProcessFormField(value: string, index: number, type?: string) {
-  if (type == 'two') {
-    lightWarningList.value[index].formFieldIdTwo = value;
-  } else {
-    lightWarningList.value[index].formFieldId = value;
-  }
+function setProcessFormField(value: string, index?: number, type?: string) {
+  const targets = index === undefined ? lightWarningList.value : [lightWarningList.value[index]];
+  targets.forEach(item => {
+    if (type == 'two') {
+      item.formFieldIdTwo = value;
+    } else {
+      item.formFieldId = value;
+    }
+  });
 }
 
 // 业务变更
@@ -353,7 +365,8 @@ function getProcessFormList(value: string, index: number, type?: string) {
 async function getProcessFormFieldList(formId: string, index: number, type?: string) {
   try {
     const res = await getFormFields({ formId });
-    const data = res.data;
+    // 接口泛型未给出字段数组结构，运行时为字段对象数组，按边界数据局部断言
+    const data = res.data as any;
     if (type == 'two') {
       if (data && data.length > 0) {
         lightWarningList.value[index].fieldListTwo = data;
@@ -488,21 +501,21 @@ function onClose() {
               class="specify-form-select"
               placeholder="选择步骤"
               :value="item.stepId"
-              :options="(item.stepList || []).map(i => ({ label: i.label, value: i.key }))"
+              :options="(item.stepList || []).map((i: any) => ({ label: i.label, value: i.key }))"
               @update:value="value => processStepChange(value, index)"
             />
             <NSelect
               class="specify-form-select"
               placeholder="选择表单"
               :value="item.formId"
-              :options="(item.formList || []).map(i => ({ label: i.formName, value: i.formId }))"
+              :options="(item.formList || []).map((i: any) => ({ label: i.formName, value: i.formId }))"
               @update:value="value => processFormChange(value, index)"
             />
             <NSelect
               class="specify-form-select"
               placeholder="选择组件"
               :value="item.formFieldId"
-              :options="(item.fieldList || []).map(i => ({ label: i.fieldName, value: i.fieldId }))"
+              :options="(item.fieldList || []).map((i: any) => ({ label: i.fieldName, value: i.fieldId }))"
               @update:value="value => processFormFieldChange(value, index)"
             />
             <NSelect
@@ -571,21 +584,21 @@ function onClose() {
                 class="specify-form-select"
                 placeholder="选择步骤"
                 :value="item.stepIdTwo"
-                :options="item.stepListTwo?.map(i => ({ label: i.label, value: i.key })) || []"
+                :options="item.stepListTwo?.map((i: any) => ({ label: i.label, value: i.key })) || []"
                 @update:value="value => processStepChange(value, index, 'two')"
               />
               <NSelect
                 class="specify-form-select"
                 placeholder="选择表单"
                 :value="item.formIdTwo"
-                :options="item.formListTwo?.map(i => ({ label: i.formName, value: i.formId })) || []"
+                :options="item.formListTwo?.map((i: any) => ({ label: i.formName, value: i.formId })) || []"
                 @update:value="value => processFormChange(value, index, 'two')"
               />
               <NSelect
                 class="specify-form-select"
                 placeholder="选择组件"
                 :value="item.formFieldIdTwo"
-                :options="item.fieldListTwo?.map(i => ({ label: i.fieldName, value: i.fieldId })) || []"
+                :options="item.fieldListTwo?.map((i: any) => ({ label: i.fieldName, value: i.fieldId })) || []"
                 @update:value="value => processFormFieldChange(value, index, 'two')"
               />
               <NSelect
@@ -652,7 +665,7 @@ function onClose() {
             :component="AddOutline"
             style="margin-left: 5px; cursor: pointer"
             aria-hidden="true"
-            @click="copy(index)"
+            @click="copy()"
           />
           <NIcon
             v-if="lightWarningList.length > 1"

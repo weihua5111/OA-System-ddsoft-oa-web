@@ -6,11 +6,25 @@
 import { h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NAvatar, NButton, NPopconfirm, NTag } from 'naive-ui';
-import { fetchContractDelete, fetchContractList, fetchContractStatusStats } from '@/service/api/contract';
-import type { ContractListItem, ContractListQuery, ContractStatusStat } from '@/service/api/contract-types';
+import type { DataTableColumns } from 'naive-ui';
+import { fetchContractDelete, fetchContractList } from '@/service/api/community';
+import { fetchContractStatList } from '@/service/api/oa';
+import type {
+  ContractListItem,
+  ContractListQuery,
+  ContractStatus,
+  ContractStatusStat,
+  ContractType
+} from '@/service/api/contract-types';
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ContractList' });
+
+/** 视图查询表单：在契约查询参数外保留页面使用的 type / startSignTime 字段 */
+interface ContractListQueryForm extends ContractListQuery {
+  type?: ContractType;
+  startSignTime?: string;
+}
 
 const router = useRouter();
 const route = useRoute();
@@ -33,7 +47,7 @@ const pagination = reactive({
 const advancedVisible = ref(false);
 
 // 查询参数
-const queryParams = reactive<ContractListQuery>({
+const queryParams = reactive<ContractListQueryForm>({
   pageNo: 1,
   pageSize: 10,
   name: '',
@@ -50,14 +64,14 @@ const contractList = ref<ContractListItem[]>([]);
 // 合同状态统计
 const statusStats = ref<ContractStatusStat[]>([]);
 
-// 高级搜索表单
+// 高级搜索表单（NDatePicker v-model:value 使用时间戳）
 const advancedForm = reactive({
-  startSignTime: null as Date | null,
-  endSignTime: null as Date | null
+  startSignTime: null as number | null,
+  endSignTime: null as number | null
 });
 
 // 表格列定义
-const columns = [
+const columns: DataTableColumns<ContractListItem> = [
   {
     title: '合同标题',
     key: 'name',
@@ -74,7 +88,7 @@ const columns = [
     key: 'status',
     width: 100,
     render: (row: ContractListItem) => {
-      const statusMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info'; label: string }> = {
+      const statusMap: Record<string, { type: 'success' | 'warning' | 'error' | 'info' | 'default'; label: string }> = {
         pending: { type: 'warning', label: '待签署' },
         signing: { type: 'info', label: '签署中' },
         performing: { type: 'success', label: '履行中' },
@@ -236,13 +250,14 @@ const paymentTypeOptions = [
 async function loadList() {
   loading.value = true;
   try {
-    const res = await fetchContractList({
+    const { data, error } = await fetchContractList({
       pageNo: pagination.page,
       pageSize: pagination.pageSize,
       ...queryParams
     });
-    contractList.value = res.list;
-    pagination.total = res.total;
+    if (error) throw error;
+    contractList.value = (data?.list ?? []) as ContractListItem[];
+    pagination.total = data?.total ?? 0;
   } finally {
     loading.value = false;
   }
@@ -251,8 +266,9 @@ async function loadList() {
 // 加载状态统计
 async function loadStatusStats() {
   try {
-    const res = await fetchContractStatusStats();
-    statusStats.value = res;
+    const { data, error } = await fetchContractStatList();
+    if (error) throw error;
+    statusStats.value = (data ?? []) as ContractStatusStat[];
   } catch (e) {
     console.error('加载状态统计失败', e);
   }
@@ -306,8 +322,9 @@ function handleAdvancedSearch() {
   handleSearch();
 }
 
-// 日期格式化
-function formatDate(date: Date): string {
+// 日期格式化（入参为 NDatePicker 时间戳）
+function formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -332,7 +349,8 @@ function goToEdit(row: ContractListItem) {
 // 删除
 async function handleDelete(row: ContractListItem) {
   try {
-    await fetchContractDelete(row.id!);
+    const { error } = await fetchContractDelete(row.id);
+    if (error) throw error;
     window.$message.success('删除成功');
     loadList();
   } catch {
@@ -364,7 +382,7 @@ async function handleExport() {
 
 // 状态卡片点击
 function handleStatusCardClick(stat: ContractStatusStat) {
-  queryParams.status = String(stat.id) as any;
+  queryParams.status = String(stat.id) as ContractStatus;
   handleSearch();
 }
 
@@ -374,7 +392,7 @@ onMounted(() => {
 
   // 检查URL参数
   if (route.query.type) {
-    queryParams.status = route.query.type as any;
+    queryParams.status = route.query.type as ContractStatus;
     loadList();
   }
 });

@@ -45,7 +45,9 @@ async function initBpmnViewer() {
 
   try {
     loading.value = true;
-    const { BpmnModeler: Modeler } = await import('bpmn-js/lib/Modeler');
+    // bpmn-js/lib/Modeler 为 default 导出（CJS），不能按命名导出 BpmnModeler 解构
+    const ModelerModule = await import('bpmn-js/lib/Modeler');
+    const Modeler = ModelerModule.default;
 
     bpmnModeler = new Modeler({
       container: canvasRef.value,

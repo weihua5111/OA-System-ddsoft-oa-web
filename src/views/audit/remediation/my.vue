@@ -1,10 +1,11 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W05-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-I03 我的整改任务（责任方视角）。
 // 顶部切换「我负责的 / 我部门负责的 / 全部」；任务卡片展示问题编号、整改要求、剩余天数（逾期红标）、
 // 进度与状态；支持填写整改措施、上传进度说明与模拟附件、提交验收；点击进入整改跟踪详情。
 import { defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NModal, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NModal, NPopconfirm, NRadio, NRadioGroup, NSpin, NTag } from 'naive-ui';
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { remediationApi } from '../api/remediation-ext-api';
@@ -100,6 +101,10 @@ async function openMeasure(item: Issue): Promise<void> {
 async function submitMeasure(): Promise<void> {
   if (!measureModal.measureId) {
     toastError('整改措施记录不存在');
+    return;
+  }
+  if (!measureModal.measureText.trim()) {
+    toastError('请填写整改措施内容');
     return;
   }
   measureModal.saving = true;
@@ -205,15 +210,24 @@ async function submitAcceptance(item: Issue): Promise<void> {
           <div class="card-ops">
             <NButton text type="primary" size="tiny" @click="openMeasure(item)">填写措施</NButton>
             <NButton text type="primary" size="tiny" @click="openEvidence(item)">上传佐证</NButton>
-            <NButton
-              text
-              type="success"
-              size="tiny"
+            <NPopconfirm
               :disabled="item.status === 'PENDING_ACCEPT' || item.status === 'ACCEPTED' || item.status === 'CLOSED'"
-              @click="submitAcceptance(item)"
+              positive-text="确认提交"
+              negative-text="取消"
+              @positive-click="submitAcceptance(item)"
             >
-              提交验收
-            </NButton>
+              <template #trigger>
+                <NButton
+                  text
+                  type="success"
+                  size="tiny"
+                  :disabled="item.status === 'PENDING_ACCEPT' || item.status === 'ACCEPTED' || item.status === 'CLOSED'"
+                >
+                  提交验收
+                </NButton>
+              </template>
+              确认提交「{{ item.id }}」整改验收？提交后进入待验收状态。
+            </NPopconfirm>
             <NButton text type="primary" size="tiny" @click="goDetail(item.id)">跟踪详情</NButton>
           </div>
         </div>

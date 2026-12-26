@@ -21,6 +21,7 @@ import type {
   ComplianceReport,
   ComplianceTraining,
   ManualCreateCmd,
+  ManualQuery,
   PenaltyCreateCmd,
   PenaltyExecStatus,
   PenaltyQuery,

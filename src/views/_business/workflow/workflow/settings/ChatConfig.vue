@@ -35,8 +35,8 @@ interface FlowReceiver {
 }
 
 interface UserItem {
-  id: number;
-  userId?: number;
+  id: string | number;
+  userId?: number | string;
   name: string;
   userName?: string;
   nickName?: string;
@@ -148,8 +148,9 @@ async function onSaveFlowReceiver() {
     });
 
     // 如果返回成功且有ID，更新本地记录ID
-    if (res.data?.id) {
-      receptionId.value = res.data.id;
+    const savedData = res.data as { id?: string } | undefined;
+    if (savedData?.id) {
+      receptionId.value = savedData.id;
     }
 
     message.success('保存成功');

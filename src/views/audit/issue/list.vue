@@ -1,10 +1,11 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W05-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-I01 审计问题整改清单。
 // KPI 概览 + 状态 / 严重程度 / 单位 / 关键词 / 是否逾期筛选；分页列表；详情抽屉；
 // 新建问题、下发整改；点编号跳问题详情，点整改跟踪跳整改跟踪页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDatePicker, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -17,6 +18,19 @@ import {
 } from '../demo/ext/remediation-ext';
 import type { Issue, IssueCmd } from '../demo/ext/remediation-ext';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+// NSelect 的 value/options 仅声明 string | number，boolean 为运行时支持；
+// 用字符串适配层保持 query.overdue 的布尔语义、筛选与提交行为不变。
+const overdueOptions = [
+  { label: '全部', value: 'false' },
+  { label: '仅看逾期', value: 'true' }
+];
 defineOptions({ name: 'AuditIssueList' });
 
 const router = useRouter();
@@ -36,6 +50,13 @@ const query = reactive({
   overdue: false,
   pageNum: 1,
   pageSize: 10
+});
+
+const overdueValue = computed<string>({
+  get: () => String(query.overdue),
+  set: v => {
+    query.overdue = v === 'true';
+  }
 });
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
@@ -148,6 +169,10 @@ async function submit(): Promise<void> {
   }
   if (!f.unit.trim()) {
     toastError('请填写被审计单位');
+    return;
+  }
+  if (Number.isNaN(Number(f.amount))) {
+    toastError('问题金额必须为数字（万元）');
     return;
   }
   modal.saving = true;
@@ -291,13 +316,10 @@ const columns = [
           @update:value="search"
         />
         <NSelect
-          v-model:value="query.overdue"
+          v-model:value="overdueValue"
           size="small"
           placeholder="是否逾期"
-          :options="[
-            { label: '全部', value: false },
-            { label: '仅看逾期', value: true }
-          ]"
+          :options="overdueOptions"
           style="width: 110px"
           @update:value="search"
         />
@@ -395,7 +417,13 @@ const columns = [
         </div>
         <div class="f-row">
           <label>问题金额(万元)</label>
-          <NInput v-model:value="modal.form.amount" size="small" type="number" :min="0" />
+          <NInput
+            :value="inputText(modal.form.amount)"
+            size="small"
+            :type="numberInputType"
+            :min="0"
+            @update:value="(v: string) => setInputValue(modal.form, 'amount', v)"
+          />
         </div>
         <div class="f-row">
           <label>责任人</label>
@@ -407,7 +435,16 @@ const columns = [
         </div>
         <div class="f-row">
           <label>整改期限</label>
-          <NInput v-model:value="modal.form.deadline" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            :formatted-value="modal.form.deadline || null"
+            type="date"
+            size="small"
+            value-format="yyyy-MM-dd"
+            clearable
+            placeholder="留空按等级默认"
+            style="width: 100%"
+            @update:formatted-value="(v: string | null) => (modal.form.deadline = v || '')"
+          />
         </div>
         <div class="f-row span2">
           <label>问题事实</label>
@@ -486,6 +523,23 @@ const columns = [
         <div v-if="detail.item.accountabilityNo" class="d-block">
           <label>追责关联</label>
           <NTag size="small" type="info" :bordered="false">{{ detail.item.accountabilityNo }}</NTag>
+        </div>
+
+        <div class="d-block">
+          <label>处理轨迹（{{ detail.item.timeline.length }}）</label>
+          <ol v-if="detail.item.timeline.length" class="trail">
+            <li v-for="(t, idx) in detail.item.timeline" :key="`${t.date}-${idx}`" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-action">{{ t.action }}</div>
+                <div class="trail-meta">
+                  <span class="mono">{{ t.date }}</span>
+                  <span>{{ t.operator }}</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
         </div>
 
         <div class="d-actions">
@@ -717,5 +771,47 @@ const columns = [
   display: flex;
   gap: 12px;
   margin-top: 16px;
+}
+.trail {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 4px 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 14px 16px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+.trail-dot {
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(var(--primary-color));
+  box-shadow: 0 0 0 3px var(--pv-surface);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-action {
+  font-size: 12px;
+  color: var(--pv-text);
+  line-height: 1.55;
+}
+.trail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
 }
 </style>

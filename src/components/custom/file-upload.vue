@@ -42,7 +42,7 @@ const accept = computed(() => {
   return props.uploadType === 'file' ? AcceptType.File : AcceptType.Image;
 });
 
-const attrs: UploadProps = useAttrs();
+const attrs = useAttrs() as UploadProps;
 
 let fileNum = 0;
 const fileList = defineModel<UploadFileInfo[]>('fileList', {
@@ -94,7 +94,7 @@ const TooltipContent = defineComponent({
 });
 
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
-const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
+const { baseURL } = getServiceBaseURL(import.meta.env as Env.ImportMeta, isHttpProxy);
 
 const headers: Record<string, string> = {
   Authorization: `Bearer ${getToken()}`,
@@ -142,9 +142,9 @@ function isErrorState(xhr: XMLHttpRequest) {
 function handleFinish(options: { file: UploadFileInfo; event?: ProgressEvent }) {
   fileNum -= 1;
   const { file, event } = options;
-  // @ts-expect-error Ignore type errors
-  const responseText = event?.target?.responseText;
-  const response = JSON.parse(responseText);
+  const responseText = (event?.target as XMLHttpRequest | null | undefined)?.responseText;
+  // responseText 运行时可能为 undefined（历史代码直接 JSON.parse），仅补类型断言，保持原取值
+  const response = JSON.parse(responseText as string);
   const oss: Api.System.Oss = response.data;
   fileList.value.find(item => item.id === file.id)!.id = String(oss.ossId);
   file.id = String(oss.ossId);
@@ -158,9 +158,9 @@ function handleFinish(options: { file: UploadFileInfo; event?: ProgressEvent }) 
 
 function handleError(options: { file: UploadFileInfo; event?: ProgressEvent }) {
   const { event } = options;
-  // @ts-expect-error Ignore type errors
-  const responseText = event?.target?.responseText;
-  const msg = JSON.parse(responseText).msg;
+  const responseText = (event?.target as XMLHttpRequest | null | undefined)?.responseText;
+  // 同上，仅补类型断言，保持历史运行时表达式
+  const msg = JSON.parse(responseText as string).msg;
   window.$message?.error(msg || '上传失败');
 }
 

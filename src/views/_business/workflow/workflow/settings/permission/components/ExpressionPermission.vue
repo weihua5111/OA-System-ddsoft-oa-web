@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NAlert, NButton, NCard, NGi, NGrid, NInput, NInputGroup, NPopover, NSpace, NTag } from 'naive-ui';
-import Icon from '@/components/Icon';
+import Icon from '@/components/common/Icon.vue';
 import type { ExpressionTemplate } from '../types';
 import { EXPRESSION_TEMPLATES } from '../types';
 

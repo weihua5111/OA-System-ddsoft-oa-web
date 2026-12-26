@@ -6,6 +6,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -43,11 +44,11 @@ const query = reactive({
   pageSize: 8
 });
 
-const yearOptions = [
-  { label: '2025 年度', value: 2025 },
-  { label: '2026 年度', value: 2026 },
-  { label: '2027 年度', value: 2027 }
-];
+const currentYear = new Date().getFullYear();
+const yearOptions = [currentYear - 1, currentYear, currentYear + 1].map(y => ({
+  label: `${y} 年度`,
+  value: y
+}));
 
 const filtered = computed(() => {
   const text = query.keyword.trim().toLowerCase();
@@ -136,11 +137,25 @@ function openReport(report: EconReport): void {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { leaderName: '', orgName: '', position: '', tenureStart: '', tenureEnd: '', auditYear: 2026 }
+  form: {
+    leaderName: '',
+    orgName: '',
+    position: '',
+    tenureStart: null as string | null,
+    tenureEnd: null as string | null,
+    auditYear: currentYear
+  }
 });
 
 function openCreate(): void {
-  modal.form = { leaderName: '', orgName: '', position: '', tenureStart: '', tenureEnd: '', auditYear: 2026 };
+  modal.form = {
+    leaderName: '',
+    orgName: '',
+    position: '',
+    tenureStart: null,
+    tenureEnd: null,
+    auditYear: currentYear
+  };
   modal.show = true;
 }
 
@@ -150,12 +165,24 @@ async function submitCreate(): Promise<void> {
     return;
   }
   if (!modal.form.tenureStart || !modal.form.tenureEnd) {
-    toastError('请填写任期起止日期');
+    toastError('请选择任期起止日期');
     return;
   }
+  if (modal.form.tenureEnd < modal.form.tenureStart) {
+    toastError('任期结束日期不能早于开始日期');
+    return;
+  }
+  const payload = {
+    leaderName: modal.form.leaderName.trim(),
+    orgName: modal.form.orgName.trim(),
+    position: modal.form.position.trim(),
+    tenureStart: modal.form.tenureStart,
+    tenureEnd: modal.form.tenureEnd,
+    auditYear: modal.form.auditYear
+  };
   modal.saving = true;
   try {
-    await specialCoreApi.econResp.create(modal.form);
+    await specialCoreApi.econResp.create(payload);
     toastOk('任期项目已创建');
     modal.show = false;
     await load();
@@ -168,9 +195,11 @@ async function submitCreate(): Promise<void> {
 
 async function generateReport(item: EconResp): Promise<void> {
   try {
-    await specialCoreApi.econResp.generateReport(item.id);
+    const newId = await specialCoreApi.econResp.generateReport(item.id);
     toastOk('评价报告已生成');
     await load();
+    const created = typeof newId === 'string' ? reports.value.find(r => r.id === newId) : undefined;
+    if (created) openReport(created);
   } catch (e) {
     toastError(e);
   }
@@ -503,14 +532,28 @@ const reportColumns = [
             任期开始
             <i>*</i>
           </label>
-          <NInput v-model:value="modal.form.tenureStart" size="small" placeholder="2022-03-01" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.tenureStart"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            placeholder="选择开始日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>
             任期结束
             <i>*</i>
           </label>
-          <NInput v-model:value="modal.form.tenureEnd" size="small" placeholder="2026-02-28" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.tenureEnd"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            placeholder="选择结束日期"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>

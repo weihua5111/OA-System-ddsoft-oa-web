@@ -230,11 +230,12 @@ async function handleExport() {
     if (searchParams.startTime) params.startTime = searchParams.startTime;
     if (searchParams.endTime) params.endTime = searchParams.endTime;
 
+    // 统一请求层类型把 responseType 收窄为 'json'，但运行时 axios 支持 blob 且 transform 原样透传二进制
     const res = await request<Blob>({
       url: '/flow/model/op-log/export',
       method: 'get',
       params,
-      responseType: 'blob'
+      responseType: 'blob' as unknown as 'json'
     });
 
     const blob = res.data;

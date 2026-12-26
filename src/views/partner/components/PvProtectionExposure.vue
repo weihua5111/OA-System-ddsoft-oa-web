@@ -2,7 +2,7 @@
 // 20261114-chenweihua：价格保护敞口统计（按伙伴汇总已批准+已兑付差额金额）。
 // 依赖：demo/incentive(idb)、demo/store(db 伙伴主档)。被依赖：price-protection.vue。
 // 约束：敞口只统计已批准与已兑付（已发生/已锁定），待审批与已驳回不计入；占比对照的年贡献为演示参考值。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { type DataTableColumns } from 'naive-ui';
 import { idb } from '../demo/incentive';
 import type { PriceProtection } from '../demo/incentive';
@@ -46,7 +46,11 @@ const rows = computed<ExposureRow[]>(() => {
     .sort((a, b) => b.total - a.total);
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const totalExposure = computed(() => Number(rows.value.reduce((s, r) => s + r.total, 0).toFixed(2)));
 

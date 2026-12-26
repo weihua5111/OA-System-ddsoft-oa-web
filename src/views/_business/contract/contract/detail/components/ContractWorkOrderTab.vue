@@ -90,6 +90,14 @@ const props = withDefaults(defineProps<Props>(), {
   canCreate: true
 });
 
+/**
+ * 共享状态字典含 'processing' 语义色，而当前 naive-ui 的 NTag type 不支持该值。
+ * 在组件边界归一化为 'info'（仅标签配色映射，工单状态码与文案不变）。
+ */
+function toTagType(type: string): 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error' {
+  return type === 'processing' ? 'info' : (type as 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error');
+}
+
 /** 优先级选项 */
 
 const PRIORITY_OPTIONS: Array<{
@@ -257,7 +265,7 @@ const columns: DataTableColumns<WorkOrderItem> = [
       return h(
         NTag,
         {
-          type: status.type,
+          type: toTagType(status.type),
           size: 'small',
           round: true,
           bordered: false
@@ -904,7 +912,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
             <NTag v-if="completionMark" :type="completionMark.type" size="large" round>
               {{ completionMark.label }}
             </NTag>
-            <NTag :type="WORK_ORDER_STATUS_MAP[currentWorkOrder.status].type" size="large">
+            <NTag :type="toTagType(WORK_ORDER_STATUS_MAP[currentWorkOrder.status].type)" size="large">
               {{ currentWorkOrder.statusName }}
             </NTag>
             <NText depth="3" class="detail-header-no">工单号 {{ currentWorkOrder.id }}</NText>
@@ -930,7 +938,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
             </div>
             <div class="detail-row">
               <span class="detail-label">工单状态：</span>
-              <NTag :type="WORK_ORDER_STATUS_MAP[currentWorkOrder.status].type" size="small">
+              <NTag :type="toTagType(WORK_ORDER_STATUS_MAP[currentWorkOrder.status].type)" size="small">
                 {{ currentWorkOrder.statusName }}
               </NTag>
             </div>

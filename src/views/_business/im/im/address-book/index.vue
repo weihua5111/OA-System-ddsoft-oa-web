@@ -36,27 +36,10 @@ import ExportUsers from './components/ExportUsers.vue';
 // 20261001-chenweihua：本文件在模块根目录，接口统一走模块自带 api；
 //   components/ 下的子组件才用 '../api'（相对 components 目录）。
 import { fetchAddressBookUsers, fetchDeleteUser, fetchDeptTree } from './api';
+import type { UserInfo as AddressUser } from './types';
 
 // 消息提示
 const message = useMessage();
-
-// 用户类型定义
-interface AddressUser {
-  id: string;
-  name: string;
-  photo?: string;
-  mobile?: string;
-  phone?: string;
-  email?: string;
-  wechatId?: string;
-  officeName?: string;
-  viceOfficeName?: string;
-  companyName?: string;
-  roleName?: string;
-  position?: string;
-  address?: string;
-  post?: { id?: string; name?: string };
-}
 
 interface DeptNode {
   id: string;
@@ -174,10 +157,10 @@ async function loadUsers() {
 }
 
 // 部门树选择
-function handleDeptSelect(keys: string[], option: TreeOption[]) {
+function handleDeptSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
   if (keys.length > 0) {
     selectedDeptId.value = keys[0] as string;
-    selectedDeptName.value = (option[0] as any)?.label || '';
+    selectedDeptName.value = (option[0] as TreeOption | null)?.label as string || '';
   } else {
     selectedDeptId.value = null;
     selectedDeptName.value = '';

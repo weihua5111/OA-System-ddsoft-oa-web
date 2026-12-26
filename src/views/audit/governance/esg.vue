@@ -14,6 +14,7 @@ defineOptions({ name: 'AuditGovEsg' });
 const loading = ref(false);
 const err = ref('');
 const rows = ref<EsgIndicator[]>([]);
+const allRows = ref<EsgIndicator[]>([]);
 const total = ref(0);
 
 const query = reactive({
@@ -38,27 +39,33 @@ const dimType: Record<EsgDimension, 'success' | 'info' | 'warning'> = {
 };
 
 const stats = computed(() => {
-  const list = rows.value;
+  // 顶部统计卡为全量口径，不能只统计当前分页
+  const list = allRows.value;
   const below = list.filter(e => e.reachRate < 100).length;
   const avg = list.length ? Math.round(list.reduce((s, e) => s + e.reachRate, 0) / list.length) : 0;
-  return { total: total.value, below, avg };
+  return { total: list.length, below, avg };
 });
 
 async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await govItEsgApi.esg.page({
-      dimension: query.dimension || undefined,
-      keyword: query.keyword.trim() || undefined,
-      pageNum: query.pageNum,
-      pageSize: query.pageSize
-    });
+    const [page, allPage] = await Promise.all([
+      govItEsgApi.esg.page({
+        dimension: query.dimension || undefined,
+        keyword: query.keyword.trim() || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      govItEsgApi.esg.page({ pageNum: 1, pageSize: 500 })
+    ]);
     rows.value = page.rows || [];
     total.value = page.total || 0;
+    allRows.value = allPage.rows || [];
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
+    allRows.value = [];
     total.value = 0;
   } finally {
     loading.value = false;

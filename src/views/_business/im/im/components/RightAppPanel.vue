@@ -84,7 +84,7 @@ async function openApp(app: AppItem) {
     });
 
     if (isOk(res)) {
-      const data = res;
+      const data = res.data as { webUrl?: string } | null;
       if (data?.webUrl) {
         window.open(data.webUrl, '_blank');
       }

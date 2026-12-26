@@ -5,6 +5,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -15,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -114,13 +116,17 @@ async function closeDecision(decisionId: string): Promise<void> {
 const modal = reactive({ show: false, saving: false, form: { period: '', host: '', date: '' } });
 
 function openCreate(): void {
-  modal.form = { period: '', host: '', date: '2026-12-25' };
+  modal.form = { period: '', host: '', date: dayjs().format('YYYY-MM-DD') };
   modal.show = true;
 }
 
 async function submit(): Promise<void> {
   if (!modal.form.period.trim()) {
     toastError('请填写评审期次');
+    return;
+  }
+  if (!modal.form.date) {
+    toastError('请选择评审日期');
     return;
   }
   modal.saving = true;
@@ -317,7 +323,15 @@ const columns = [
         </div>
         <div class="f-row">
           <label>评审日期</label>
-          <NInput v-model:value="modal.form.date" size="small" placeholder="2026-12-25" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.date"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="请选择评审日期"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>

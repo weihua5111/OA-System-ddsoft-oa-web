@@ -24,13 +24,33 @@ import { $t } from '@/locales';
 import {
   type Task,
   type TaskCreateDTO,
-  type TaskEmergencyLevel,
-  type TaskPriority,
-  type TaskStatus,
   fetchTaskCreate,
   fetchTaskDetail,
   fetchTaskUpdate
 } from './api';
+
+/**
+ * 页面表单实际使用的字段形状：服务层 TaskCreateDTO 仅声明 emergenry/projectStageId，
+ * 而页面按 emergencyLevel/stageId/planStartTime/planEndTime/titleColor 提交与回显，
+ * 且 type 选项为数字。此处做本地扩展，待主控协调补齐 service 类型。
+ */
+interface TaskBasicForm extends Omit<TaskCreateDTO, 'type'> {
+  type?: number | string;
+  emergencyLevel?: number;
+  stageId?: string;
+  planStartTime?: string;
+  planEndTime?: string;
+  titleColor?: string;
+}
+
+/** 详情接口返回的任务行（页面额外读取项目/阶段/计划时间等扁平字段） */
+type TaskDetailRow = Task & {
+  emergencyLevel?: number | string;
+  projectId?: string;
+  stageId?: string;
+  planStartTime?: string;
+  planEndTime?: string;
+};
 
 const props = defineProps<{
   taskId?: string;
@@ -51,7 +71,7 @@ const submitting = ref(false);
 const isEdit = computed(() => Boolean(props.taskId));
 
 // 表单数据
-const formData = reactive<TaskCreateDTO>({
+const formData = reactive<TaskBasicForm>({
   title: '',
   type: 1,
   emergencyLevel: 1,
@@ -93,7 +113,12 @@ async function loadDetail() {
 
   loading.value = true;
   try {
-    const detail = await fetchTaskDetail(props.taskId);
+    const { data, error } = await fetchTaskDetail(props.taskId);
+    if (error || !data) {
+      message.error($t('oa.task.loadDetailFailed'));
+      return;
+    }
+    const detail = data as TaskDetailRow;
     Object.assign(formData, {
       title: detail.title,
       type: detail.type,
@@ -123,14 +148,17 @@ async function handleSubmit() {
 
   submitting.value = true;
   try {
+    // 服务层 TaskCreateDTO.type 声明为 string，而页面选项与后端实际按数字 1/2/3 提交，
+    // 此处为页面表单到 DTO 的边界精确断言，运行时载荷保持不变
+    const payload = formData as unknown as TaskCreateDTO;
     if (isEdit.value && props.taskId) {
-      await fetchTaskUpdate(props.taskId, formData);
+      await fetchTaskUpdate(props.taskId, payload);
       message.success($t('common.updateSuccess'));
     } else {
-      await fetchTaskCreate(formData);
+      await fetchTaskCreate(payload);
       message.success($t('oa.task.createSuccess'));
     }
-    emit('submit', formData);
+    emit('submit', payload);
   } catch (error) {
     message.error($t('common.operationFailed'));
   } finally {
@@ -245,13 +273,13 @@ watch(
         <NGridItem>
           <NFormItem :label="$t('oa.task.planStartTime')" path="planStartTime">
             <NDatePicker
-              v-model:value="formData.planStartTime"
+              :value="formData.planStartTime ? new Date(formData.planStartTime).getTime() : null"
               type="datetime"
               :placeholder="$t('oa.task.planStartTimePlaceholder')"
               :disabled="loading"
               style="width: 100%"
               clearable
-              @update:value="(v: number) => (formData.planStartTime = v ? new Date(v).toISOString() : '')"
+              @update:value="(v: number | null) => (formData.planStartTime = v ? new Date(v).toISOString() : '')"
             />
           </NFormItem>
         </NGridItem>
@@ -260,13 +288,13 @@ watch(
         <NGridItem>
           <NFormItem :label="$t('oa.task.planEndTime')" path="planEndTime">
             <NDatePicker
-              v-model:value="formData.planEndTime"
+              :value="formData.planEndTime ? new Date(formData.planEndTime).getTime() : null"
               type="datetime"
               :placeholder="$t('oa.task.planEndTimePlaceholder')"
               :disabled="loading"
               style="width: 100%"
               clearable
-              @update:value="(v: number) => (formData.planEndTime = v ? new Date(v).toISOString() : '')"
+              @update:value="(v: number | null) => (formData.planEndTime = v ? new Date(v).toISOString() : '')"
             />
           </NFormItem>
         </NGridItem>

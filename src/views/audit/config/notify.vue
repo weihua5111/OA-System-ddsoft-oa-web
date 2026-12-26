@@ -83,6 +83,10 @@ async function saveTemplate(): Promise<void> {
     toastError('请填写模板标题');
     return;
   }
+  if (!draft.body.trim()) {
+    toastError('请填写模板正文内容');
+    return;
+  }
   try {
     await cfgOpsApi.notify.templateSave({
       id: current.value.id,

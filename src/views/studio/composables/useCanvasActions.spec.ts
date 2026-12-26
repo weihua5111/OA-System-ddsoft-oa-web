@@ -68,6 +68,7 @@ function makePageRecord(id: string, canvasId: string, revision = 1): StudioPageR
     background: null,
     content: null,
     revision,
+    deletedAt: null,
     createBy: '',
     createTime: '',
     updateBy: '',

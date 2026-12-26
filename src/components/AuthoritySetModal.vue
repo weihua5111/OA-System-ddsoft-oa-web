@@ -12,6 +12,8 @@ import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';
+import type { DeptItem as ModalDeptItem } from '@/components/DeptSelectorModal.vue';
+import type { RoleItem as ModalRoleItem } from '@/components/RoleSelectorModal.vue';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -278,7 +280,7 @@ watch(
   <!-- 部门选择器 -->
   <DeptSelectorModal
     v-model:visible="deptSelectorVisible"
-    :model-value="deptList"
+    :model-value="deptList as unknown as ModalDeptItem[]"
     multiple
     @confirm="handleDeptSelect"
   />
@@ -286,7 +288,7 @@ watch(
   <!-- 角色选择器 -->
   <RoleSelectorModal
     v-model:visible="roleSelectorVisible"
-    :model-value="roleList"
+    :model-value="roleList as unknown as ModalRoleItem[]"
     multiple
     @confirm="handleRoleSelect"
   />

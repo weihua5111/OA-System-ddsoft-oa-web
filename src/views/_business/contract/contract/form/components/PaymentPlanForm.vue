@@ -29,10 +29,18 @@ import { AddOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import type { ContractFormData, PaymentPlanItem } from '../../types';
 
+/**
+ * 本组件在 ContractFormData 之外维护付款计划子表（共享表单类型未声明该字段），
+ * 视图侧交叉补全为可选字段，仅类型层面，运行时对象结构不变。
+ */
+type PaymentPlanFormModel = ContractFormData & {
+  paymentPlanList?: PaymentPlanItem[];
+};
+
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: ContractFormData): void;
+  (e: 'update:modelValue', value: PaymentPlanFormModel): void;
 }>();
 
 function formatNumber(value: number | undefined | null): string {
@@ -42,7 +50,7 @@ function formatNumber(value: number | undefined | null): string {
 
 interface Props {
   /** 表单数据 */
-  modelValue: ContractFormData;
+  modelValue: PaymentPlanFormModel;
 }
 
 const message = useMessage();
@@ -349,7 +357,7 @@ const totalAmount = computed(() => {
         :data="paymentPlanList"
         :pagination="false"
         size="small"
-        :row-key="(row: PaymentPlanItem, index: number) => index"
+        :row-key="(row: PaymentPlanItem) => row.id || `new-${paymentPlanList.indexOf(row)}`"
         striped
       />
     </NCard>

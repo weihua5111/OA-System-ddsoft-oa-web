@@ -34,7 +34,8 @@ const { createRequiredRule } = useFormRules();
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: $t('page.system.config.addConfig'),
-    edit: $t('page.system.config.editConfig')
+    edit: $t('page.system.config.editConfig'),
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });

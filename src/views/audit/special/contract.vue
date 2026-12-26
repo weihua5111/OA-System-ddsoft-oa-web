@@ -105,7 +105,7 @@ const detail = reactive({ show: false, item: null as ContractAudit | null });
 
 async function openDetail(item: ContractAudit): Promise<void> {
   try {
-    detail.item = await specialCoreApi.contractDetail(item.id);
+    detail.item = await specialCoreApi.contract.detail(item.id);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -129,6 +129,13 @@ function openOpinion(item: ContractAudit): void {
 
 async function submitOpinion(): Promise<void> {
   if (!opinionModal.item) return;
+  if (
+    (opinionModal.form.status === 'REJECTED' || opinionModal.form.status === 'CONDITIONAL') &&
+    !opinionModal.form.opinion.trim()
+  ) {
+    toastError('退回或附条件通过时必须填写预审意见');
+    return;
+  }
   opinionModal.saving = true;
   try {
     await specialCoreApi.contract.opinion(opinionModal.item.id, opinionModal.form.status, opinionModal.form.opinion);

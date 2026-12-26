@@ -8,7 +8,7 @@
  * 3. 快速创建：从客户页直接新建合同
  * 4. 合同到期提醒
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NAlert,
@@ -152,7 +152,7 @@ const kpiItems = computed<CrmKpiItem[]>(() => [
   {
     key: 'pending',
     label: '待回款金额',
-    value: formatMoney(statistics.value?.pendingAmount || 0),
+    value: formatMoney(statistics.value?.unreceivedAmount || 0),
     sub: '元',
     tone: 'danger',
     icon: TimeOutline
@@ -217,7 +217,18 @@ async function loadStatistics() {
     }
     const res = await fetchContractStatistics();
     if (res?.data) {
-      statistics.value = res.data;
+      // 真实接口统计字段与本地 CrmContractStatistics 口径不同，这里做显式映射
+      const d = res.data;
+      statistics.value = {
+        totalCount: d.totalCount ?? 0,
+        totalAmount: d.totalAmount ?? 0,
+        receivedAmount: d.receivedAmount ?? 0,
+        unreceivedAmount: d.pendingAmount ?? 0,
+        overdueAmount: 0,
+        effectiveCount: d.activeCount ?? 0,
+        expiredCount: d.expiredCount ?? 0,
+        pendingCount: 0
+      };
     }
   } catch (error) {
     console.error('加载合同统计失败:', error);
@@ -436,9 +447,9 @@ defineExpose({
     <!-- 操作栏 -->
     <div class="toolbar">
       <div class="toolbar-left">
-        <span v-if="customerName" class="customer-info">
+        <span v-if="props.customerName" class="customer-info">
           当前客户：
-          <strong>{{ customerName }}</strong>
+          <strong>{{ props.customerName }}</strong>
         </span>
       </div>
       <div class="toolbar-right">

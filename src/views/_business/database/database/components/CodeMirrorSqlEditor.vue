@@ -13,7 +13,7 @@
  * </ul>
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { EditorState, type Extension } from '@codemirror/state';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, placeholder as cmPlaceholder, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
@@ -165,6 +165,9 @@ interface Props {
 
 const host = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
+// readonly/editable 需要在运行时切换，CodeMirror 要求通过 Compartment.reconfigure 动态重配
+const readOnlyCompartment = new Compartment();
+const editableCompartment = new Compartment();
 
 /**
  *  外部值 → 编辑器的同步闸门
@@ -231,8 +234,8 @@ function buildExtensions(): Extension[] {
     autocompletion({ override: [sqlCompletions] }),
     EditorView.lineWrapping,
     cmPlaceholder(props.placeholder),
-    EditorState.readOnly.of(props.readonly),
-    EditorView.editable.of(!props.readonly),
+    readOnlyCompartment.of(EditorState.readOnly.of(props.readonly)),
+    editableCompartment.of(EditorView.editable.of(!props.readonly)),
     EditorView.updateListener.of(u => {
       if (u.docChanged && !applyingExternal) {
         emit('update:modelValue', u.state.doc.toString());
@@ -250,9 +253,7 @@ onMounted(() => {
       extensions: buildExtensions()
     })
   });
-  if (props.readonly) {
-    view.dispatch({ effects: EditorState.readOnly.reconfigure.of(true) });
-  }
+  // 初始 readonly/editable 已通过 buildExtensions 的 Compartment 注入，无需再 dispatch
 });
 
 // 组件卸载必须销毁视图，否则 EditorView 实例泄漏。
@@ -283,8 +284,8 @@ watch(
   () => props.readonly,
   v => {
     if (!view) return;
-    view.dispatch({ effects: EditorState.readOnly.reconfigure.of(v) });
-    view.dispatch({ effects: EditorView.editable.reconfigure.of(!v) });
+    view.dispatch({ effects: readOnlyCompartment.reconfigure(EditorState.readOnly.of(v)) });
+    view.dispatch({ effects: editableCompartment.reconfigure(EditorView.editable.of(!v)) });
   }
 );
 

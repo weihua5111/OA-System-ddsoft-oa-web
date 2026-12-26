@@ -7,7 +7,7 @@ import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { quantAnalyticsApi } from '../api/quant-analytics-ext-api';
-import { errText } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { ProfileEntry, ProfileOrg, ProfileSnapshot } from '../demo/ext/quant-analytics';
 
 defineOptions({ name: 'QuantProfile' });
@@ -19,6 +19,8 @@ const periods = ref<string[]>([]);
 const orgId = ref<string | null>(null);
 const period = ref<string | null>(null);
 const snapshot = ref<ProfileSnapshot | null>(null);
+const snapshotLoading = ref(false);
+const compareLoading = ref(false);
 
 const compare = reactive({
   periodA: null as string | null,
@@ -61,7 +63,14 @@ async function loadOrgs(): Promise<void> {
 
 async function loadSnapshot(): Promise<void> {
   if (!orgId.value || !period.value) return;
-  snapshot.value = await quantAnalyticsApi.profile.snapshot(orgId.value, period.value);
+  snapshotLoading.value = true;
+  try {
+    snapshot.value = await quantAnalyticsApi.profile.snapshot(orgId.value, period.value);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    snapshotLoading.value = false;
+  }
 }
 
 async function loadCompare(): Promise<void> {
@@ -69,8 +78,15 @@ async function loadCompare(): Promise<void> {
     compare.rows = [];
     return;
   }
-  const res = await quantAnalyticsApi.profile.compare(orgId.value, compare.periodA, compare.periodB);
-  compare.rows = res.rows;
+  compareLoading.value = true;
+  try {
+    const res = await quantAnalyticsApi.profile.compare(orgId.value, compare.periodA, compare.periodB);
+    compare.rows = res.rows;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    compareLoading.value = false;
+  }
 }
 
 async function loadAll(): Promise<void> {
@@ -89,7 +105,7 @@ async function loadAll(): Promise<void> {
 onMounted(loadAll);
 
 function onOrgChange(): void {
-  Promise.all([loadSnapshot(), loadCompare()]);
+  Promise.all([loadSnapshot(), loadCompare()]).catch(e => toastError(e));
 }
 
 function onPeriodChange(): void {
@@ -98,6 +114,37 @@ function onPeriodChange(): void {
 
 function onCompareChange(): void {
   loadCompare();
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前 Tab 画像条目 CSV */
+function exportEntries(): void {
+  if (!curEntries.value.length) {
+    toastError('当前维度暂无画像条目可导出');
+    return;
+  }
+  const lines = [
+    ['维度', '关注事项', '等级', '得分', '说明'].map(csvCell).join(','),
+    ...curEntries.value.map(e =>
+      [curDim.value?.name || activeTab.value, e.title, e.level, e.score, e.note].map(csvCell).join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `企业风险画像-${curOrg.value?.name || 'org'}-${activeTab.value}-${period.value || ''}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${curEntries.value.length} 条画像条目`);
 }
 
 // 六维雷达：风险/内控/合规/审计/债务/运营
@@ -146,7 +193,12 @@ const compareColumns = [
 ];
 
 const entryColumns = [
-  { title: '关注事项', key: 'title', minWidth: 180, render: (e: ProfileEntry) => h('div', { class: 'cell-main' }, e.title) },
+  {
+    title: '关注事项',
+    key: 'title',
+    minWidth: 180,
+    render: (e: ProfileEntry) => h('div', { class: 'cell-main' }, e.title)
+  },
   {
     title: '等级',
     key: 'level',
@@ -190,36 +242,39 @@ const entryColumns = [
     <NSpin :show="loading">
       <section class="grid-2">
         <PanelCard :title="`六维画像雷达 · ${curOrg?.name || '-'}`" :extra="`当前期次 ${period || '-'}`">
-          <svg viewBox="0 0 200 200" class="radar">
-            <polygon
-              v-for="(ring, ri) in radar.rings"
-              :key="ri"
-              :points="ring.map(p => `${p.x},${p.y}`).join(' ')"
-              class="radar-ring"
-            />
-            <line
-              v-for="(lab, i) in radar.axisLabels"
-              :key="`a${i}`"
-              :x1="radar.cx"
-              :y1="radar.cy"
-              :x2="lab.x"
-              :y2="lab.y"
-              class="radar-axis"
-            />
-            <polygon :points="radar.dataPoints.map(p => `${p.x},${p.y}`).join(' ')" class="radar-data" />
-            <circle v-for="(p, i) in radar.dataPoints" :key="`d${i}`" :cx="p.x" :cy="p.y" r="3" class="radar-dot" />
-            <text
-              v-for="lab in radar.axisLabels"
-              :key="lab.label"
-              :x="lab.x"
-              :y="lab.y"
-              class="radar-label"
-              text-anchor="middle"
-              dominant-baseline="middle"
-            >
-              {{ lab.label }}
-            </text>
-          </svg>
+          <NSpin :show="snapshotLoading">
+            <svg v-if="snapshot" viewBox="0 0 200 200" class="radar">
+              <polygon
+                v-for="(ring, ri) in radar.rings"
+                :key="ri"
+                :points="ring.map(p => `${p.x},${p.y}`).join(' ')"
+                class="radar-ring"
+              />
+              <line
+                v-for="(lab, i) in radar.axisLabels"
+                :key="`a${i}`"
+                :x1="radar.cx"
+                :y1="radar.cy"
+                :x2="lab.x"
+                :y2="lab.y"
+                class="radar-axis"
+              />
+              <polygon :points="radar.dataPoints.map(p => `${p.x},${p.y}`).join(' ')" class="radar-data" />
+              <circle v-for="(p, i) in radar.dataPoints" :key="`d${i}`" :cx="p.x" :cy="p.y" r="3" class="radar-dot" />
+              <text
+                v-for="lab in radar.axisLabels"
+                :key="lab.label"
+                :x="lab.x"
+                :y="lab.y"
+                class="radar-label"
+                text-anchor="middle"
+                dominant-baseline="middle"
+              >
+                {{ lab.label }}
+              </text>
+            </svg>
+            <NEmpty v-else description="请选择组织与期次加载画像" size="small" class="radar-empty" />
+          </NSpin>
         </PanelCard>
 
         <PanelCard title="快照对比" extra="选择两个期次查看维度得分升降">
@@ -242,60 +297,68 @@ const entryColumns = [
               @update:value="onCompareChange"
             />
           </div>
-          <NDataTable
-            class="dt"
-            :columns="compareColumns"
-            :data="compare.rows"
-            :bordered="false"
-            size="small"
-            :pagination="false"
-            :row-key="(r: CompareRow) => r.code"
-          >
-            <template #empty>
-              <NEmpty description="请选择两个不同期次进行对比" size="small" />
-            </template>
-          </NDataTable>
+          <NSpin :show="compareLoading">
+            <NDataTable
+              class="dt"
+              :columns="compareColumns"
+              :data="compare.rows"
+              :bordered="false"
+              size="small"
+              :pagination="false"
+              :row-key="(r: CompareRow) => r.code"
+            >
+              <template #empty>
+                <NEmpty description="请选择两个不同期次进行对比" size="small" />
+              </template>
+            </NDataTable>
+          </NSpin>
         </PanelCard>
       </section>
 
-      <PanelCard :title="`画像条目 · ${curOrg?.name || '-'}`" :extra="`期次 ${period || '-'}`">
-        <NTabs v-model:value="activeTab" type="line" size="small" animated>
-          <NTabPane v-for="t in TABS" :key="t.code" :name="t.code" :tab="t.label">
-            <div class="tab-body">
-              <div class="metric-row">
-                <div class="metric-card">
-                  <div class="metric-label">{{ curDim?.name || t.label }}</div>
-                  <div class="metric-value">{{ curDim?.score ?? '-' }}</div>
-                  <div class="metric-sub">得分越高表示该维度短板越突出</div>
+      <PanelCard :title="`画像条目 · ${curOrg?.name || '-'}`">
+        <template #extra>
+          <span class="pc-note">期次 {{ period || '-' }}</span>
+          <NButton size="tiny" ghost type="primary" @click="exportEntries">导出当前维度 CSV</NButton>
+        </template>
+        <NSpin :show="snapshotLoading">
+          <NTabs v-model:value="activeTab" type="line" size="small" animated>
+            <NTabPane v-for="t in TABS" :key="t.code" :name="t.code" :tab="t.label">
+              <div class="tab-body">
+                <div class="metric-row">
+                  <div class="metric-card">
+                    <div class="metric-label">{{ curDim?.name || t.label }}</div>
+                    <div class="metric-value">{{ curDim?.score ?? '-' }}</div>
+                    <div class="metric-sub">得分越高表示该维度短板越突出</div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-label">条目数量</div>
+                    <div class="metric-value">{{ curEntries.length }}</div>
+                    <div class="metric-sub">纳入画像跟踪的关注事项</div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-label">高等级事项</div>
+                    <div class="metric-value">{{ curEntries.filter(e => e.level === 'HIGH').length }}</div>
+                    <div class="metric-sub">建议优先复核</div>
+                  </div>
                 </div>
-                <div class="metric-card">
-                  <div class="metric-label">条目数量</div>
-                  <div class="metric-value">{{ curEntries.length }}</div>
-                  <div class="metric-sub">纳入画像跟踪的关注事项</div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-label">高等级事项</div>
-                  <div class="metric-value">{{ curEntries.filter(e => e.level === 'HIGH').length }}</div>
-                  <div class="metric-sub">建议优先复核</div>
-                </div>
-              </div>
 
-              <NDataTable
-                class="dt"
-                :columns="entryColumns"
-                :data="curEntries"
-                :bordered="false"
-                size="small"
-                :pagination="false"
-                :row-key="(r: ProfileEntry) => r.id"
-              >
-                <template #empty>
-                  <NEmpty description="该维度暂无画像条目" size="small" />
-                </template>
-              </NDataTable>
-            </div>
-          </NTabPane>
-        </NTabs>
+                <NDataTable
+                  class="dt"
+                  :columns="entryColumns"
+                  :data="curEntries"
+                  :bordered="false"
+                  size="small"
+                  :pagination="false"
+                  :row-key="(r: ProfileEntry) => r.id"
+                >
+                  <template #empty>
+                    <NEmpty description="该维度暂无画像条目" size="small" />
+                  </template>
+                </NDataTable>
+              </div>
+            </NTabPane>
+          </NTabs>
+        </NSpin>
       </PanelCard>
     </NSpin>
   </AuditPage>
@@ -323,6 +386,14 @@ const entryColumns = [
   max-width: 320px;
   display: block;
   margin: 0 auto;
+}
+.radar-empty {
+  padding: 48px 0;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .radar-ring {
   fill: none;

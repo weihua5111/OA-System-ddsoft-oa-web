@@ -285,7 +285,9 @@ const columns: DataTableColumns<MenuType> = [
     align: 'center',
     // 20260527-陈伟华-使用onChange而非onClick，避免重复触发
     render: row => {
-      const isDefault = row.choose === 1 || row.choose === '1' || row.choose === true;
+      // service 类型把 choose 声明为 number，后端历史数据可能下发字符串/布尔，按 unknown 保留三种比较
+      const chooseValue = row.choose as unknown;
+      const isDefault = chooseValue === 1 || chooseValue === '1' || chooseValue === true;
       return h(NRadio, {
         checked: isDefault,
         'onUpdate:checked': () => handleSetDefault(row)

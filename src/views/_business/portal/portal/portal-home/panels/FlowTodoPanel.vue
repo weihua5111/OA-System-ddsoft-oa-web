@@ -32,9 +32,10 @@ const loading = ref(false);
 interface FlowData {
   dangQian: number;
   monthAdd: number;
-  normal: number;
-  earlyWarning: number;
-  timeout: number;
+  // 待办明细字段仅 daiBan 使用，已办/待阅统计对象不含这些键，统一可选
+  normal?: number;
+  earlyWarning?: number;
+  timeout?: number;
   progress?: number;
   done?: number;
   yiBan?: number;
@@ -198,7 +199,7 @@ onMounted(() => {
               </NTooltip>
             </div>
             <div class="flow-card-value" style="color: #0094ff">
-              {{ yiBan.yiBan }}
+              {{ (yiBan.yiBan ?? 0) }}
             </div>
             <div class="flow-card-chart">
               <NProgress
@@ -289,7 +290,7 @@ onMounted(() => {
                     fill="transparent"
                     stroke="#d03050"
                     stroke-width="20"
-                    :stroke-dasharray="`${(daiBan.dangQian / (daiBan.dangQian + daiYue.dangQian + yiBan.yiBan)) * 188.5} 188.5`"
+                    :stroke-dasharray="`${(daiBan.dangQian / (daiBan.dangQian + daiYue.dangQian + (yiBan.yiBan ?? 0))) * 188.5} 188.5`"
                     stroke-dashoffset="0"
                   />
                   <circle
@@ -299,8 +300,8 @@ onMounted(() => {
                     fill="transparent"
                     stroke="#18a058"
                     stroke-width="20"
-                    :stroke-dasharray="`${(yiBan.yiBan / (daiBan.dangQian + daiYue.dangQian + yiBan.yiBan)) * 188.5} 188.5`"
-                    :stroke-dashoffset="`-${(daiBan.dangQian / (daiBan.dangQian + daiYue.dangQian + yiBan.yiBan)) * 188.5}`"
+                    :stroke-dasharray="`${((yiBan.yiBan ?? 0) / (daiBan.dangQian + daiYue.dangQian + (yiBan.yiBan ?? 0))) * 188.5} 188.5`"
+                    :stroke-dashoffset="`-${(daiBan.dangQian / (daiBan.dangQian + daiYue.dangQian + (yiBan.yiBan ?? 0))) * 188.5}`"
                   />
                   <circle
                     cx="50"
@@ -309,12 +310,12 @@ onMounted(() => {
                     fill="transparent"
                     stroke="#f0a020"
                     stroke-width="20"
-                    :stroke-dasharray="`${(daiYue.dangQian / (daiBan.dangQian + daiYue.dangQian + yiBan.yiBan)) * 188.5} 188.5`"
-                    :stroke-dashoffset="`-${((daiBan.dangQian + yiBan.yiBan) / (daiBan.dangQian + daiYue.dangQian + yiBan.yiBan)) * 188.5}`"
+                    :stroke-dasharray="`${(daiYue.dangQian / (daiBan.dangQian + daiYue.dangQian + (yiBan.yiBan ?? 0))) * 188.5} 188.5`"
+                    :stroke-dashoffset="`-${((daiBan.dangQian + (yiBan.yiBan ?? 0)) / (daiBan.dangQian + daiYue.dangQian + (yiBan.yiBan ?? 0))) * 188.5}`"
                   />
                 </svg>
                 <div class="pie-center">
-                  <span class="pie-total">{{ daiBan.dangQian + daiYue.dangQian + yiBan.yiBan }}</span>
+                  <span class="pie-total">{{ daiBan.dangQian + daiYue.dangQian + (yiBan.yiBan ?? 0) }}</span>
                   <span class="pie-label">总计</span>
                 </div>
               </div>
@@ -326,7 +327,7 @@ onMounted(() => {
               </div>
               <div class="legend-item">
                 <span class="legend-dot" style="background: #18a058"></span>
-                <span>已办 {{ yiBan.yiBan }}</span>
+                <span>已办 {{ (yiBan.yiBan ?? 0) }}</span>
               </div>
               <div class="legend-item">
                 <span class="legend-dot" style="background: #f0a020"></span>

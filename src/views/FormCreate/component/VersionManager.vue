@@ -32,6 +32,17 @@ const saveRules = reactive({
 });
 const previewVersion = ref<any>({});
 
+/**
+ * 裸 axios shim 的响应拦截器运行时返回后端 R 信封（{ code, message, data }），
+ * 但静态类型仍是 AxiosResponse；在调用边界按旧契约断言为信封类型，运行时不变。
+ */
+interface VersionApiEnvelope<T = any> {
+  code?: string | number;
+  message?: string;
+  msg?: string;
+  data?: T;
+}
+
 function showVersionHistory() {
   drawerVisible.value = true;
   loadVersionList();
@@ -45,10 +56,10 @@ function showSaveDialog() {
 
 async function loadVersionList() {
   try {
-    const response = await formFieldVersionApi.getVersionList({
+    const response = (await formFieldVersionApi.getVersionList({
       formId: props.formId,
       fieldProp: props.fieldProp
-    });
+    })) as unknown as VersionApiEnvelope<any[]>;
     if (
       response.code === '0' ||
       response.code === 0 ||
@@ -71,13 +82,13 @@ function handleSaveConfirm() {
     if (valid) {
       saving.value = true;
       try {
-        const response = await formFieldVersionApi.saveVersion({
+        const response = (await formFieldVersionApi.saveVersion({
           formId: props.formId,
           fieldProp: props.fieldProp,
           content: props.content,
           versionName: saveForm.versionName,
           versionDesc: saveForm.versionDesc
-        });
+        })) as unknown as VersionApiEnvelope;
         if (
           response.code === '0' ||
           response.code === 0 ||
@@ -131,7 +142,7 @@ async function handleDelete(version: any) {
       type: 'warning'
     });
     try {
-      const response = await formFieldVersionApi.deleteVersion(version.id);
+      const response = (await formFieldVersionApi.deleteVersion(version.id)) as unknown as VersionApiEnvelope;
       if (
         response.code === '0' ||
         response.code === 0 ||

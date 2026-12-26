@@ -19,8 +19,23 @@
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { NButton, NEmpty, NIcon, NSpin, NTag } from 'naive-ui';
 import { ChevronBackOutline, ChevronForwardOutline, TodayOutline } from '@vicons/ionicons5';
-import type { ScheduleEvent } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/**
+ * 日程视图模型：共享类型 portal-panel-enhanced 未导出 ScheduleEvent（旧面板下线遗留），
+ * 在视图内补齐后端字段；索引签名兼容历史扩展字段。
+ */
+interface ScheduleEvent {
+  id?: string | number;
+  title?: string;
+  type?: string;
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  color?: string;
+  bgcolor?: string;
+  [key: string]: any;
+}
 
 // Props & Emits
 
@@ -38,6 +53,12 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'scheduleClick', schedule: ScheduleEvent): void;
 }>();
+
+/** 旧版日程查询接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+declare const fetchMySchedules: (params: {
+  startDate: string;
+  endDate: string;
+}) => Promise<{ code?: number | string; data?: ScheduleEvent[] | { list?: ScheduleEvent[] } | null }>;
 
 // 状态定义
 
@@ -256,8 +277,8 @@ async function loadSchedules() {
       // 标准化日程数据
       schedules.value = (Array.isArray(res.data) ? res.data : res.data?.list || []).map((s: ScheduleEvent) => ({
         ...s,
-        color: s.color || getScheduleTypeTag(s.type).color,
-        bgcolor: s.bgcolor || `${getScheduleTypeTag(s.type).color}15`
+        color: s.color || getScheduleTypeTag(s.type ?? '').color,
+        bgcolor: s.bgcolor || `${getScheduleTypeTag(s.type ?? '').color}15`
       }));
     }
   } catch (error) {
@@ -371,7 +392,7 @@ onMounted(() => {
             v-for="item in selectedDateSchedules"
             :key="item.id"
             class="schedule-item"
-            :style="{ borderLeftColor: item.color || getScheduleTypeTag(item.type).color }"
+            :style="{ borderLeftColor: item.color || getScheduleTypeTag(item.type ?? '').color }"
             role="button"
             tabindex="0"
             @click="handleScheduleClick(item)"
@@ -386,11 +407,11 @@ onMounted(() => {
               <NTag
                 size="small"
                 :color="{
-                  color: (item.color || getScheduleTypeTag(item.type).color) + '20',
-                  textColor: item.color || getScheduleTypeTag(item.type).color
+                  color: (item.color || getScheduleTypeTag(item.type ?? '').color) + '20',
+                  textColor: item.color || getScheduleTypeTag(item.type ?? '').color
                 }"
               >
-                {{ getScheduleTypeTag(item.type).text }}
+                {{ getScheduleTypeTag(item.type ?? '').text }}
               </NTag>
               <span class="schedule-title">{{ item.title }}</span>
             </div>

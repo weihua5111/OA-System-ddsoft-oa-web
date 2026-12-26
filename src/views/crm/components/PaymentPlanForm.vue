@@ -24,7 +24,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumn, DataTableColumns } from 'naive-ui';
 import { AddOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 
@@ -165,7 +165,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
 ];
 
 // 操作列
-const actionColumn: DataTableColumns<PaymentPlanItem> = {
+const actionColumn: DataTableColumn<PaymentPlanItem> = {
   title: '操作',
   key: 'actions',
   width: 100,
@@ -255,7 +255,7 @@ defineExpose({
       :pagination="false"
       size="small"
       :bordered="false"
-      :row-key="(_row: PaymentPlanItem, index: number) => index"
+      :row-key="(row: PaymentPlanItem) => row.id ?? planList.indexOf(row)"
       striped
       class="mb-3"
     />

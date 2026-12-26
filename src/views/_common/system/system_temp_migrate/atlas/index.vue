@@ -17,7 +17,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import type { ColumnsType } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { createAtlas, deleteAtlas, fetchAtlasList, updateAtlas } from '@/service/api/atlas';
 // 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
 import { formatCellTime } from '@/utils/format';
@@ -128,12 +128,13 @@ function handleModalClose() {
   modalVisible.value = false;
 }
 
-const columns: ColumnsType<PortalAtlas> = [
+const columns: DataTableColumns<PortalAtlas> = [
   {
     title: '序号',
+    // 当前 naive-ui 列类型未声明 'index'（运行时同样按普通列处理），保留原对象形状并在元素边界断言
     type: 'index',
     width: 60
-  },
+  } as unknown as DataTableColumns<PortalAtlas>[number],
   {
     title: '图集名称',
     key: 'atlasName',
@@ -242,7 +243,12 @@ const columns: ColumnsType<PortalAtlas> = [
 
     <NCard :bordered="false">
       <NSpin :show="loading">
-        <NDataTable :columns="columns" :data="atlasList" :row-key="(row: PortalAtlas) => row.id" :scroll-x="1000" />
+        <NDataTable
+          :columns="columns"
+          :data="atlasList"
+          :row-key="(row: PortalAtlas) => row.id as string | number"
+          :scroll-x="1000"
+        />
         <NEmpty v-if="atlasList.length === 0 && !loading" description="暂无图集数据" style="margin-top: 60px" />
       </NSpin>
     </NCard>

@@ -11,6 +11,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { useAuth } from '@/hooks/business/auth';
 import { AI_PERMS } from '../perms';
 import { formatNumber, statusLabel, statusTagType } from '../shared';
+import SceneLedgerPanel from './SceneLedgerPanel.vue';
 import { buildAssetReuseRanking, buildFdeSceneRows, reuseRatio, summarizeCapabilityHealth } from './model';
 import type { FdeSceneRow } from './model';
 import { useCenterData } from './useCenterData';
@@ -235,6 +236,10 @@ const sceneColumns = computed<DataTableColumns<FdeSceneRow>>(() => [
           </section>
         </div>
       </div>
+
+      <section class="fde-panel fde-ledger-wrap">
+        <SceneLedgerPanel />
+      </section>
     </template>
   </div>
 </template>

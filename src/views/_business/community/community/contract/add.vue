@@ -37,6 +37,7 @@ import {
   fetchContractDetail,
   fetchContractUpdate
 } from '@/service/api/community';
+import type { Contract } from '@/service/api/oa';
 import { uploadToHref } from '@/service/api/unified-upload';
 
 defineOptions({ name: 'CommunityContractAdd' });
@@ -49,8 +50,42 @@ const isEdit = computed(() => Boolean(route.params.id));
 const loading = ref(false);
 const submitting = ref(false);
 
+type PersonKey = 'responsiblePersons' | 'members' | 'copyPersons';
+
+/**
+ * 视图表单：社区合同页在 OA ContractCreateDTO 之外还维护附件 URL、三类人员与备注，
+ * 这些扩展字段后端 DTO 暂未声明，故在视图侧建模；提交时整体透传并在边界做精确断言。
+ */
+interface CommunityContractForm {
+  name: string;
+  type: string;
+  paymentType: string;
+  partyA: string;
+  partyB: string;
+  amount: number | null;
+  signDate: string;
+  startDate: string;
+  endDate: string;
+  remark: string;
+  attachmentUrls: string[];
+  responsiblePersons: string[];
+  members: string[];
+  copyPersons: string[];
+}
+
+/** 详情接口可能回传的 OA Contract 之外的社区扩展字段 */
+type ContractDetailExt = Contract & {
+  startDate?: string;
+  endDate?: string;
+  remark?: string;
+  attachmentUrls?: string[];
+  responsiblePersons?: string[];
+  members?: string[];
+  copyPersons?: string[];
+};
+
 // 合同表单
-const formData = reactive<CommunityContractCreateDTO>({
+const formData = reactive<CommunityContractForm>({
   name: '',
   type: '1',
   paymentType: '1',
@@ -127,24 +162,22 @@ function handleUploadRemove({ file }: { file: UploadFileInfo }) {
   }
 }
 
-// 添加人员
-function addPerson(type: 'responsiblePersons' | 'members' | 'copyPersons', inputRef: Ref<string>) {
-  const value = inputRef.value.trim();
-  if (!value) return;
-  if (!formData[type]) formData[type] = [];
-  if (!formData[type]!.includes(value)) {
-    formData[type]!.push(value);
+// 添加人员（模板中 ref 会自动解包，故直接接收输入字符串，返回清空后的输入值）
+function addPerson(type: PersonKey, value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return value;
+  const list = formData[type];
+  if (!list.includes(trimmed)) {
+    list.push(trimmed);
   }
-  inputRef.value = '';
+  return '';
 }
 
 // 移除人员
-function removePerson(type: 'responsiblePersons' | 'members' | 'copyPersons', name: string) {
+function removePerson(type: PersonKey, name: string) {
   const arr = formData[type];
-  if (arr) {
-    const index = arr.indexOf(name);
-    if (index > -1) arr.splice(index, 1);
-  }
+  const index = arr.indexOf(name);
+  if (index > -1) arr.splice(index, 1);
 }
 
 // 提交表单
@@ -155,14 +188,16 @@ async function handleSubmit() {
   }
   submitting.value = true;
   try {
+    // 视图扩展字段随表单整体透传，边界处断言为 OA DTO（运行时载荷保持不变）
+    const payload = { ...formData } as unknown as CommunityContractCreateDTO;
     if (isEdit.value) {
       await fetchContractUpdate({
-        ...formData,
+        ...payload,
         id: route.params.id as string
-      } as any);
+      });
       message.success('更新成功');
     } else {
-      await fetchContractCreate(formData);
+      await fetchContractCreate(payload);
       message.success('创建成功');
     }
     router.push({ path: '/community/contract/list' });
@@ -183,22 +218,24 @@ async function loadEditData() {
   if (!isEdit.value) return;
   loading.value = true;
   try {
-    const data = await fetchContractDetail(route.params.id as string);
+    const { data: flatData, error } = await fetchContractDetail(route.params.id as string);
+    if (error || !flatData) throw error ?? new Error('合同详情加载失败');
+    const data = flatData as ContractDetailExt;
     Object.assign(formData, {
-      name: data.name,
-      type: data.type,
-      paymentType: data.paymentType,
-      partyA: data.partyA,
-      partyB: data.partyB,
-      amount: data.amount,
-      signDate: data.signDate?.substring(0, 10),
-      startDate: data.startDate?.substring(0, 10),
-      endDate: data.endDate?.substring(0, 10),
-      remark: data.remark,
-      attachmentUrls: data.attachmentUrls || [],
-      responsiblePersons: data.responsiblePersons || [],
-      members: data.members || [],
-      copyPersons: data.copyPersons || []
+      name: data.name ?? data.title ?? '',
+      type: data.type ? String(data.type) : '1',
+      paymentType: data.paymentType ? String(data.paymentType) : '1',
+      partyA: data.partyA ?? '',
+      partyB: data.partyB ?? '',
+      amount: data.amount ?? null,
+      signDate: data.signDate?.substring(0, 10) ?? '',
+      startDate: data.startDate?.substring(0, 10) ?? data.startTime?.substring(0, 10) ?? '',
+      endDate: data.endDate?.substring(0, 10) ?? data.endTime?.substring(0, 10) ?? '',
+      remark: data.remark ?? data.remarks ?? '',
+      attachmentUrls: data.attachmentUrls ?? [],
+      responsiblePersons: data.responsiblePersons ?? [],
+      members: data.members ?? [],
+      copyPersons: data.copyPersons ?? []
     });
   } catch (e) {
     message.error('加载数据失败');
@@ -340,9 +377,9 @@ onMounted(() => {
               <NInput
                 v-model:value="responsiblePersonInput"
                 placeholder="输入后回车添加"
-                @keyup.enter="addPerson('responsiblePersons', responsiblePersonInput)"
+                @keyup.enter="responsiblePersonInput = addPerson('responsiblePersons', responsiblePersonInput)"
               />
-              <NButton @click="addPerson('responsiblePersons', responsiblePersonInput)">
+              <NButton @click="responsiblePersonInput = addPerson('responsiblePersons', responsiblePersonInput)">
                 <template #icon>
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </template>
@@ -367,9 +404,9 @@ onMounted(() => {
               <NInput
                 v-model:value="memberInput"
                 placeholder="输入后回车添加"
-                @keyup.enter="addPerson('members', memberInput)"
+                @keyup.enter="memberInput = addPerson('members', memberInput)"
               />
-              <NButton @click="addPerson('members', memberInput)">
+              <NButton @click="memberInput = addPerson('members', memberInput)">
                 <template #icon>
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </template>
@@ -394,9 +431,9 @@ onMounted(() => {
               <NInput
                 v-model:value="copyPersonInput"
                 placeholder="输入后回车添加"
-                @keyup.enter="addPerson('copyPersons', copyPersonInput)"
+                @keyup.enter="copyPersonInput = addPerson('copyPersons', copyPersonInput)"
               />
-              <NButton @click="addPerson('copyPersons', copyPersonInput)">
+              <NButton @click="copyPersonInput = addPerson('copyPersons', copyPersonInput)">
                 <template #icon>
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </template>
@@ -418,7 +455,8 @@ onMounted(() => {
             (formData.attachmentUrls || []).map((url, i) => ({
               id: String(i),
               url,
-              name: url.split('/').pop() || '附件'
+              name: url.split('/').pop() || '附件',
+              status: 'finished' as const
             }))
           "
           :on-remove="handleUploadRemove"

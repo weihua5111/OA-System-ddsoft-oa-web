@@ -148,7 +148,8 @@ function handleCancel() {
           <td>
             <NInput
               v-if="editIndex === index"
-              v-model:value="item.age"
+              :value="item.age == null ? '' : String(item.age)"
+              @update:value="v => (item.age = v)"
               placeholder="年龄"
               size="small"
               style="width: 80px"

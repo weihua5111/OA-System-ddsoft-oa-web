@@ -145,9 +145,11 @@ const pagination = computed<PaginationProps>(() => ({
 // 表格列配置
 const columns = computed<DataTableColumns<ProcessListItem>>(() => [
   {
-    type: 'index',
+    title: '#',
+    key: '_index',
     width: 60,
-    title: '#'
+    // naive-ui 2.45.3 的列 type 仅支持 expand/selection，序号列用 render 实现
+    render: (_row: ProcessListItem, index: number) => index + 1
   },
   {
     title: '流水号',
@@ -308,7 +310,7 @@ const columns = computed<DataTableColumns<ProcessListItem>>(() => [
         );
       }
 
-      return h(NSpace, { size: 8 }, () => buttons);
+      return h(NSpace, { size: 8 }, { default: () => buttons });
     }
   }
 ]);
@@ -377,6 +379,8 @@ export interface QueryParams {
   status?: string;
   fromDate?: string;
   toDate?: string;
+  /** 日期范围选择器绑定值（时间戳元组），变更后拆分为 fromDate/toDate */
+  dateRange?: [number, number] | null;
   pageNo: number;
   pageSize: number;
 }
@@ -413,7 +417,7 @@ export interface QueryParams {
         clearable
         style="width: 240px"
         @update:value="
-          (val: number[] | null) => {
+          (val: [number, number] | null) => {
             if (val) {
               queryParams.fromDate = formatTimestamp(val[0]);
               queryParams.toDate = formatTimestamp(val[1]);

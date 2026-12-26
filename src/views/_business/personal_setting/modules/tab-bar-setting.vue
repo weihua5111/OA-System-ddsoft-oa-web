@@ -195,6 +195,18 @@ async function handleIconUpload(options: UploadCustomRequestOptions, index: numb
   }
 }
 
+// 模板内联带参数类型标注的箭头函数在当前 vue-tsc/Volar 版本会使 v-for 别名作用域推导异常
+// （TS2304 item/index），抽成脚本工厂；运行时闭包行为与原内联箭头一致
+function makeIconUploadRequest(index: number, field: 'icon' | 'selectIcon') {
+  return (opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, field);
+}
+
+// 注意：模板表达式字符串中出现 "https://" 的 "//" 会触发当前 Volar/vue-tsc 虚拟代码生成缺陷，
+// 导致 v-for 别名作用域被误判为 TS2304；文案判断与含 "//" 的字符串统一放在脚本中
+function getUrlPlaceholder(type: string) {
+  return type === 'router' ? '路由（如：pages/index/index）' : 'URL（如：https://xxx.com）';
+}
+
 onMounted(() => {
   init();
 });
@@ -223,7 +235,7 @@ onMounted(() => {
           <NSelect v-model:value="item.type" placeholder="类型" :options="typeOptions" style="width: 100px" />
           <NInput
             v-model:value="item.url"
-            :placeholder="item.type === 'router' ? '路由（如：pages/index/index）' : 'URL（如：https://xxx.com）'"
+            :placeholder="getUrlPlaceholder(item.type)"
             clearable
             style="width: 240px"
           />
@@ -231,7 +243,7 @@ onMounted(() => {
             <NUpload
               :show-file-list="false"
               accept=".png,.jpg,.jpeg,.svg"
-              :custom-request="(opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, 'icon')"
+              :custom-request="makeIconUploadRequest(index, 'icon')"
             >
               <NButton size="small" title="上传图标（PNG/SVG）">
                 <template #icon>
@@ -264,7 +276,7 @@ onMounted(() => {
             <NUpload
               :show-file-list="false"
               accept=".png,.jpg,.jpeg,.svg"
-              :custom-request="(opt: UploadCustomRequestOptions) => handleIconUpload(opt, index, 'selectIcon')"
+              :custom-request="makeIconUploadRequest(index, 'selectIcon')"
             >
               <NButton size="small" title="上传选中图标（PNG/SVG）">
                 <template #icon>

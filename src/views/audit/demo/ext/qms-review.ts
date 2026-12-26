@@ -194,7 +194,7 @@ function uid(prefix: string): string {
 
 function seedPostReviews(): QmsPostReview[] {
   const base: Array<
-    [string, string, string, number, PostReviewConclusion, [number, number, number, number], string, string]
+    [string, string, string, number, PostReviewConclusion | '', [number, number, number, number], string, string]
   > = [
     [
       'PRJ-2026-01',

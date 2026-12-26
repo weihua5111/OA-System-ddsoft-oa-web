@@ -419,7 +419,7 @@ onMounted(() => {
              5. :ref="syncTabsBar" 是所有组共用的下划线首帧兜底，见 script 注释。
           -->
           <NTabs
-            :ref="syncTabsBar"
+            :ref="(inst: any) => syncTabsBar(inst)"
             :value="todoReadFilter"
             type="line"
             size="small"

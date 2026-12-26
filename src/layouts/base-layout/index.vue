@@ -28,6 +28,10 @@ import { provideMixMenuContext } from '../modules/global-menu/context';
 // 组件与设置项都保留，只把 theme/settings.ts 的 footer.visible 默认值改为 false，
 // 需要的人在主题抽屉里打开即可（不再像之前那样把挂载写死）。
 const ThemeDrawer = defineAsyncComponent(() => import('../modules/theme-drawer/index.vue'));
+// 20261226-chenweihua：六个业务模块的 AI 原生入口（按路由前缀匹配），异步懒挂载避免首屏包体膨胀
+const ModuleAiNativeEntry = defineAsyncComponent(
+  () => import('@/views/_business/ai-native-shell/ModuleAiNativeEntry.vue')
+);
 
 defineOptions({
   name: 'BaseLayout',
@@ -368,6 +372,8 @@ watch(isFullscreenContent, fullscreen => {
       <FloatWidgetRenderer />
       <!-- 20260818-右键菜单全局渲染器：按已保存配置在所有生效页面上实时渲染右键菜单按钮 -->
       <ContextMenuRenderer />
+      <!-- 20261226-chenweihua：业务模块 AI 原生入口，仅命中六个模块路由时渲染悬浮入口 -->
+      <ModuleAiNativeEntry />
     </div>
   </NConfigProvider>
 </template>

@@ -64,12 +64,12 @@ describe('reverseCollabOps', () => {
       {
         components: [node('a', 0)],
         background: { type: 'solid', color: '#fff' },
-        guides: [{ axis: 'x', pos: 10 }]
+        guides: [{ id: 'g1', axis: 'x', position: 10 }]
       },
       {
         components: [node('a', 20)],
         background: { type: 'solid', color: '#000' },
-        guides: [{ axis: 'y', pos: 30 }]
+        guides: [{ id: 'g2', axis: 'y', position: 30 }]
       }
     );
     expect(ops.filter(op => op.kind === 'node.delete')).toHaveLength(1);
@@ -89,8 +89,32 @@ describe('reverseCollabOps', () => {
         background: null,
         guides: [],
         comments: [
-          { id: 'p1', x: 1, y: 1, content: '旧', resolved: false, createdAt: 1, authorId: 'u' },
-          { id: 'p2', x: 2, y: 2, content: '删', resolved: false, createdAt: 1, authorId: 'u' }
+          {
+            id: 'p1',
+            x: 1,
+            y: 1,
+            pageId: 'pg1',
+            authorId: 'u',
+            authorName: 'u',
+            authorColor: '#1677ff',
+            parentId: null,
+            content: '旧',
+            resolved: false,
+            createdAt: 1
+          },
+          {
+            id: 'p2',
+            x: 2,
+            y: 2,
+            pageId: 'pg1',
+            authorId: 'u',
+            authorName: 'u',
+            authorColor: '#1677ff',
+            parentId: null,
+            content: '删',
+            resolved: false,
+            createdAt: 1
+          }
         ]
       },
       {
@@ -98,8 +122,32 @@ describe('reverseCollabOps', () => {
         background: null,
         guides: [],
         comments: [
-          { id: 'p1', x: 1, y: 1, content: '新', resolved: false, createdAt: 1, authorId: 'u' },
-          { id: 'p3', x: 3, y: 3, content: '加', resolved: false, createdAt: 1, authorId: 'u' }
+          {
+            id: 'p1',
+            x: 1,
+            y: 1,
+            pageId: 'pg1',
+            authorId: 'u',
+            authorName: 'u',
+            authorColor: '#1677ff',
+            parentId: null,
+            content: '新',
+            resolved: false,
+            createdAt: 1
+          },
+          {
+            id: 'p3',
+            x: 3,
+            y: 3,
+            pageId: 'pg1',
+            authorId: 'u',
+            authorName: 'u',
+            authorColor: '#1677ff',
+            parentId: null,
+            content: '加',
+            resolved: false,
+            createdAt: 1
+          }
         ]
       }
     );

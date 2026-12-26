@@ -1,7 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import { BarChart, Code, Image, List, Newspaper, Notifications, PieChart, Search, Videocam } from '@vicons/ionicons5';
+import {
+  BarChart,
+  ImagesOutline as Carousel,
+  Code,
+  ReorderTwoOutline as Footer,
+  DocumentTextOutline as Form,
+  SquareOutline as Frame,
+  ReorderThreeOutline as Header,
+  Image,
+  List,
+  LogoMarkdown as Markdown,
+  Newspaper,
+  Notifications,
+  PieChart,
+  Search,
+  MenuOutline as Siderbar,
+  GridOutline as Table,
+  AlbumsOutline as Tabs,
+  TrendingUpOutline as TrendCharts,
+  Videocam
+} from '@vicons/ionicons5';
 import { fetchComponentTree, fetchPageConfigByCode, savePageComponents } from '@/service/api/onlineform/page-config';
 import type { ComponentItem, PageComponentTemplate } from '@/service/api/onlineform/page-config-types';
 
@@ -70,8 +90,12 @@ function getIcon(iconName?: string) {
 // 加载组件列表
 async function loadComponentTree() {
   try {
-    const res = await fetchComponentTree();
-    allComponents.value = res || {};
+    const { data, error } = await fetchComponentTree();
+    if (error) {
+      message.error('加载组件失败');
+      return;
+    }
+    allComponents.value = data ?? {};
   } catch {
     message.error('加载组件失败');
   }
@@ -81,18 +105,17 @@ async function loadComponentTree() {
 async function loadPageConfig() {
   if (!props.pageCode) return;
   try {
-    const config = await fetchPageConfigByCode(props.pageCode);
-    if (config.configData) {
-      const data = JSON.parse(config.configData);
-      if (data.components) {
-        // 还原组件布局
-        rebuildCanvas(data.components);
-      }
-      if (data.layoutConfig) {
-        gridColumns.value = data.layoutConfig.columns || 3;
-        gridRows.value = data.layoutConfig.rows || 1;
-        gridGap.value = data.layoutConfig.gap || 16;
-      }
+    const { data: config, error } = await fetchPageConfigByCode(props.pageCode);
+    if (error || !config?.configData) return;
+    const data = JSON.parse(config.configData);
+    if (data.components) {
+      // 还原组件布局
+      rebuildCanvas(data.components);
+    }
+    if (data.layoutConfig) {
+      gridColumns.value = data.layoutConfig.columns || 3;
+      gridRows.value = data.layoutConfig.rows || 1;
+      gridGap.value = data.layoutConfig.gap || 16;
     }
   } catch {
     message.error('加载页面配置失败');

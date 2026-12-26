@@ -1,13 +1,34 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W21-06 项目后评审：已结项目列表（年度/结论筛选分页）+ 四维 SVG 雷达 + 详情抽屉 + 发起后评审 / 录入评审结果。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { POST_REVIEW_CONCLUSION_MAP, POST_REVIEW_CONCLUSION_OPTIONS } from '../demo/ext/qms-review';
 import type { PostReviewDimension, QmsPostReview } from '../demo/ext/qms-review';
+
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
 
 defineOptions({ name: 'AuditQmsPostReview' });
 
@@ -180,11 +201,11 @@ const detailShow = computed({
 const createModal = reactive({
   show: false,
   saving: false,
-  form: { projectCode: '', projectName: '', closeDate: '', reviewer: '' }
+  form: { projectCode: '', projectName: '', closeDate: dayjs().format('YYYY-MM-DD'), reviewer: '' }
 });
 
 function openCreate(): void {
-  createModal.form = { projectCode: '', projectName: '', closeDate: '', reviewer: '' };
+  createModal.form = { projectCode: '', projectName: '', closeDate: dayjs().format('YYYY-MM-DD'), reviewer: '' };
   createModal.show = true;
 }
 
@@ -199,6 +220,10 @@ async function submitCreate(): Promise<void> {
   }
   if (!createModal.form.reviewer.trim()) {
     toastError('请填写评审人');
+    return;
+  }
+  if (!createModal.form.closeDate || !/^\d{4}-\d{2}-\d{2}$/.test(createModal.form.closeDate)) {
+    toastError('请选择正确的结项日期');
     return;
   }
   createModal.saving = true;
@@ -428,7 +453,13 @@ onMounted(load);
         </div>
         <div class="f-row">
           <label>结项日期</label>
-          <NInput v-model:value="createModal.form.closeDate" size="small" placeholder="2026-12-20" />
+          <NDatePicker
+            v-model:formatted-value="createModal.form.closeDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            class="date-picker-full"
+          />
         </div>
         <div class="f-row">
           <label>评审人</label>
@@ -448,7 +479,14 @@ onMounted(load);
       <div class="form-grid">
         <div v-for="dim in DIMS" :key="dim.key" class="f-row">
           <label>{{ dim.label }}</label>
-          <NInput v-model:value="resultModal.form[dim.key]" type="number" size="small" :min="0" :max="100" />
+          <NInput
+            :value="inputText(resultModal.form[dim.key])"
+            :type="numberInputType"
+            size="small"
+            :min="0"
+            :max="100"
+            @update:value="(v: string) => setInputValue(resultModal.form, dim.key, v)"
+          />
         </div>
         <div class="f-row">
           <label>评审结论</label>
@@ -476,6 +514,9 @@ onMounted(load);
 </template>
 
 <style scoped>
+.date-picker-full {
+  width: 100%;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

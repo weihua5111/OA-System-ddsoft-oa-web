@@ -178,7 +178,7 @@ async function handleEditTag() {
 }
 
 async function handleDeleteTag(tagId: string) {
-  window.$dialog.warning({
+  window.$dialog?.warning({
     title: '确认删除',
     content: '确定要删除这个标签吗？',
     positiveText: '删除',

@@ -104,6 +104,10 @@ function openPublish(doc: CharterDoc): void {
 
 async function submitPublish(): Promise<void> {
   if (!publishModal.item) return;
+  if (!publishModal.note.trim()) {
+    toastError('请填写本次修订说明，便于版本留痕');
+    return;
+  }
   publishModal.saving = true;
   try {
     await resCoreApi.org.charterPublish(publishModal.item.id, publishModal.note);

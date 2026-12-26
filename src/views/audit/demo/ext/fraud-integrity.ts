@@ -7,6 +7,13 @@
 import { reactive } from 'vue';
 import type { PageData } from '../../types';
 
+/** 演示态操作日期取浏览器真实当天，新增/流转记录不写死日期 */
+function demoToday(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 // ---------------- 枚举与类型 ----------------
 
 export type ConflictStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -576,9 +583,9 @@ export function conflictCreate(cmd: ConflictCreateCmd): string {
     relationType: cmd.relationType,
     amount: Number(cmd.amount) || 0,
     note: cmd.note.trim(),
-    year: 2026,
+    year: new Date().getFullYear(),
     status: 'PENDING',
-    applyDate: '2026-12-25',
+    applyDate: demoToday(),
     approver: '纪检监察部',
     flowNote: '申报已提交，等待审批流转。'
   };
@@ -649,7 +656,7 @@ export function giftCreate(cmd: GiftCreateCmd): string {
     giverUnit: cmd.giverUnit.trim() || '外部人员',
     value: Number(cmd.value) || 0,
     status: 'REGISTERED',
-    registerDate: '2026-12-25',
+    registerDate: demoToday(),
     desc: cmd.desc.trim()
   };
   state.gifts.unshift(gift);
@@ -705,7 +712,7 @@ export function signCommitment(cmd: SignCommitmentCmd): void {
   if (existing && existing.status === 'SIGNED') throw new Error('AUD-CV-409 该承诺书已完成签署');
   if (existing) {
     existing.status = 'SIGNED';
-    existing.signDate = '2026-12-25';
+    existing.signDate = demoToday();
     existing.method = cmd.method;
     existing.signature = cmd.signature.trim();
   } else {
@@ -715,7 +722,7 @@ export function signCommitment(cmd: SignCommitmentCmd): void {
       versionId: v.id,
       version: v.code,
       applicant: '王建国',
-      signDate: '2026-12-25',
+      signDate: demoToday(),
       method: cmd.method,
       signature: cmd.signature.trim(),
       status: 'SIGNED'

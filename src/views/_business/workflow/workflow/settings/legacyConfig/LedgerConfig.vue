@@ -2,6 +2,7 @@
 // 20260117-陈伟华-流程台账配置组件
 import { computed, h, reactive, ref, watch } from 'vue';
 import { NIcon, useDialog, useMessage } from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
 import { AddOutline, CloseCircle, LinkOutline, PersonOutline } from '@vicons/ionicons5';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
@@ -23,6 +24,11 @@ const props = defineProps({
     type: String,
     required: true
   },
+  // 流程版本号（与新版 LedgerConfig 契约保持一致，默认 0）
+  procVersion: {
+    type: Number,
+    default: 0
+  },
   // 所有步骤列表（与dataOperation一致）
   stepList: {
     type: Array,
@@ -42,12 +48,54 @@ defineOptions({
 });
 
 // 20260117-陈伟华-配置数据
-const configId = ref(null);
+
+/** 下拉选项（表单/字段）：运行时以 key 作为选项值（模板内 map 为 NSelect 的 value），value 为历史保留字段 */
+interface FormOption {
+  label: string;
+  key: string | number;
+  value?: string;
+  shareStepId?: string | number;
+}
+
+/** 台账列配置（前端编辑模型） */
+interface LedgerColumn {
+  columnName: string;
+  dataSource: string;
+  propertyKey: string;
+  sourceStepId: string;
+  sourceFormKey: string;
+  sourceFormId: string;
+  sourceFormVersion: number;
+  sourceFieldId: string;
+  searchable: boolean;
+  sortOrder: number;
+  formList: FormOption[];
+  formFieldList: FormOption[];
+}
+
+/** 后端返回的列配置行（字段可能缺失或为数字标记） */
+interface LedgerColumnData {
+  columnName?: string;
+  dataSource?: string;
+  propertyKey?: string;
+  sourceStepId?: string;
+  sourceFormKey?: string;
+  sourceFormId?: string;
+  sourceFormVersion?: number | string;
+  sourceFieldId?: string;
+  searchable?: number | boolean;
+  sortOrder?: number;
+  formList?: unknown;
+  formFieldList?: unknown;
+  [key: string]: unknown;
+}
+
+const configId = ref<number | string | null>(null);
 const ledgerUrl = ref('');
 const pageSize = ref(15);
 const viewAllUsers = ref<any[]>([]);
 const exportAllUsers = ref<any[]>([]);
-const columns = reactive([createEmptyColumn()]);
+const columns = reactive<LedgerColumn[]>([createEmptyColumn()]);
 
 // 20260117-陈伟华-流程属性列表（固定选项）
 const flowProperties = [
@@ -72,6 +120,11 @@ const userSelectType = ref('');
 const ledgerUrlDisplay = computed(() => {
   return ledgerUrl.value || '';
 });
+
+/** 步骤下拉选项（运行时 props.stepList 为 Array，这里统一收窄元素类型） */
+const stepOptions = computed(() =>
+  (props.stepList as Array<{ label: string; key: string | number }>).map(s => ({ label: s.label, value: s.key }))
+);
 
 // 20260117-陈伟华-可查看全部数据人员显示文本
 const viewAllUsersText = computed(() => {
@@ -112,12 +165,14 @@ watch(
 );
 
 // 20260117-陈伟华-下拉搜索过滤
-function filterOption(input, option) {
-  return (option.label as string).toLowerCase().includes(input.toLowerCase());
+function filterOption(input: string, option: SelectOption) {
+  return String(option.label ?? '')
+    .toLowerCase()
+    .includes(input.toLowerCase());
 }
 
 // 20260117-陈伟华-创建空列配置
-function createEmptyColumn() {
+function createEmptyColumn(): LedgerColumn {
   return {
     columnName: '',
     dataSource: 'flow_property',
@@ -139,10 +194,18 @@ async function loadConfig() {
   if (!props.procDefId || !props.stepId) return;
 
   try {
-    const res = await getLedgerConfig(props.procDefId, props.stepId);
+    const res = await getLedgerConfig(props.procDefId, props.stepId, props.procVersion);
     if (res.success && res.data) {
-      const config = res.data;
-      configId.value = config.id;
+      const config = res.data as {
+        id?: number | string;
+        ledgerUrl?: string;
+        pageSize?: number;
+        viewAllUsers?: string;
+        exportAllUsers?: string;
+        columns?: LedgerColumnData[];
+      };
+      // 边界断言：后端 id 可能缺省（undefined），保持运行时原值赋值，不转换为 null
+      configId.value = config.id as string | number | null;
       ledgerUrl.value = config.ledgerUrl || '';
       pageSize.value = config.pageSize || 15;
 
@@ -163,7 +226,7 @@ async function loadConfig() {
 
       if (config.columns && config.columns.length > 0) {
         columns.length = 0;
-        config.columns.forEach(col => {
+        config.columns.forEach((col: LedgerColumnData) => {
           const column = {
             ...col,
             searchable: col.searchable === 1 || col.searchable === true,
@@ -171,7 +234,7 @@ async function loadConfig() {
               col.sourceFormId && col.sourceFormVersion ? `${col.sourceFormId}.${col.sourceFormVersion}` : '',
             formList: [],
             formFieldList: []
-          };
+          } as LedgerColumn;
           // 20260117-陈伟华-恢复表单和字段列表
           if (col.dataSource === 'form_field' && col.sourceStepId) {
             loadFormListForColumn(column);
@@ -192,7 +255,7 @@ async function loadConfig() {
 }
 
 // 20260122-陈伟华-为列加载表单列表（支持共享表单）
-function loadFormListForColumn(column) {
+function loadFormListForColumn(column: LedgerColumn) {
   const stepId = column.sourceStepId;
   const flowNodeData = props.allFlowNodeData[stepId];
   if (!flowNodeData || !flowNodeData.form || !flowNodeData.form.formList) {
@@ -201,7 +264,7 @@ function loadFormListForColumn(column) {
   }
 
   const formArr = flowNodeData.form.formList;
-  const formList = [];
+  const formList: FormOption[] = [];
   for (const i in formArr) {
     // 20260122-陈伟华-如果是共享表单，需要从被共享的步骤获取字段
     if (formArr[i].shareStepId) {
@@ -232,7 +295,7 @@ function loadFormListForColumn(column) {
 }
 
 // 20260122-陈伟华-为列加载字段列表（支持共享表单）
-function loadFieldListForColumn(column) {
+function loadFieldListForColumn(column: LedgerColumn) {
   const stepId = column.sourceStepId;
   const formKey = column.sourceFormKey;
   if (!stepId || !formKey) {
@@ -258,7 +321,7 @@ function loadFieldListForColumn(column) {
           // 找到被共享的表单
           for (const j in shareStepData.form.formList) {
             if (shareStepData.form.formList[j].formId === formArr[i].formId && shareStepData.form.formList[j].fields) {
-              const fieldList = [];
+              const fieldList: FormOption[] = [];
               for (const k in shareStepData.form.formList[j].fields) {
                 fieldList.push({
                   label: shareStepData.form.formList[j].fields[k].fieldName,
@@ -272,7 +335,7 @@ function loadFieldListForColumn(column) {
         }
       } else if (formArr[i].fields) {
         // 非共享表单：直接使用当前步骤的字段
-        const fieldList = [];
+        const fieldList: FormOption[] = [];
         for (const j in formArr[i].fields) {
           fieldList.push({
             label: formArr[i].fields[j].fieldName,
@@ -288,7 +351,7 @@ function loadFieldListForColumn(column) {
 }
 
 // 20260117-陈伟华-数据来源变更
-function onDataSourceChange(index) {
+function onDataSourceChange(index: number) {
   const column = columns[index];
   if (column.dataSource === 'flow_property') {
     column.sourceStepId = '';
@@ -305,7 +368,7 @@ function onDataSourceChange(index) {
 }
 
 // 20260117-陈伟华-流程属性变更
-function onPropertyChange(index) {
+function onPropertyChange(index: number) {
   const column = columns[index];
   const prop = flowProperties.find(p => p.key === column.propertyKey);
   if (prop) {
@@ -314,7 +377,7 @@ function onPropertyChange(index) {
 }
 
 // 20260122-陈伟华-步骤变更（支持共享表单）
-function onStepChange(index) {
+function onStepChange(index: number) {
   const column = columns[index];
   column.sourceFormKey = '';
   column.sourceFormId = '';
@@ -331,7 +394,7 @@ function onStepChange(index) {
   }
 
   const formArr = flowNodeData.form.formList;
-  const formList = [];
+  const formList: FormOption[] = [];
   for (const i in formArr) {
     // 20260122-陈伟华-如果是共享表单，需要从被共享的步骤获取字段
     if (formArr[i].shareStepId) {
@@ -362,7 +425,7 @@ function onStepChange(index) {
 }
 
 // 20260122-陈伟华-表单变更（支持共享表单）
-function onFormChange(index) {
+function onFormChange(index: number) {
   const column = columns[index];
   column.sourceFieldId = '';
   column.columnName = '';
@@ -400,7 +463,7 @@ function onFormChange(index) {
           // 找到被共享的表单
           for (const j in shareStepData.form.formList) {
             if (shareStepData.form.formList[j].formId === formArr[i].formId && shareStepData.form.formList[j].fields) {
-              const fieldList = [];
+              const fieldList: FormOption[] = [];
               for (const k in shareStepData.form.formList[j].fields) {
                 fieldList.push({
                   label: shareStepData.form.formList[j].fields[k].fieldName,
@@ -414,7 +477,7 @@ function onFormChange(index) {
         }
       } else if (formArr[i].fields) {
         // 非共享表单：直接使用当前步骤的字段
-        const fieldList = [];
+        const fieldList: FormOption[] = [];
         for (const j in formArr[i].fields) {
           fieldList.push({
             label: formArr[i].fields[j].fieldName,
@@ -430,7 +493,7 @@ function onFormChange(index) {
 }
 
 // 20260117-陈伟华-字段变更
-function onFieldChange(index) {
+function onFieldChange(index: number) {
   const column = columns[index];
   const field = column.formFieldList.find(f => f.key === column.sourceFieldId);
   if (field) {
@@ -439,7 +502,7 @@ function onFieldChange(index) {
 }
 
 // 20260117-陈伟华-添加列
-function addColumn(index) {
+function addColumn(index: number) {
   const newColumn = createEmptyColumn();
   newColumn.sortOrder = index + 1;
   columns.splice(index + 1, 0, newColumn);
@@ -447,7 +510,7 @@ function addColumn(index) {
 }
 
 // 20260117-陈伟华-删除列
-function removeColumn(index) {
+function removeColumn(index: number) {
   if (columns.length > 1) {
     columns.splice(index, 1);
     updateSortOrder();
@@ -462,7 +525,7 @@ function updateSortOrder() {
 }
 
 // 20260117-陈伟华-选择人员
-function selectUsers(type) {
+function selectUsers(type: string) {
   userSelectType.value = type;
   const users = type === 'viewAll' ? viewAllUsers.value : exportAllUsers.value;
   const formattedUsers = users.map(u => ({
@@ -540,14 +603,15 @@ async function refreshUrl() {
     return;
   }
 
-  dialog.confirm({
+  // naive-ui useDialog 仅提供 warning/info/success/error，无 confirm；使用 warning 承载二次确认
+  dialog.warning({
     title: '确认刷新URL？',
     content: '刷新后原URL将失效，确定要刷新吗？',
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await refreshLedgerUrl(props.procDefId, props.stepId);
+        const res = await refreshLedgerUrl(props.procDefId, props.stepId, props.procVersion);
         if (res.success) {
           ledgerUrl.value = res.data;
           message.success('URL刷新成功');
@@ -744,7 +808,7 @@ async function saveConfig() {
             v-model="column.sourceStepId"
             placeholder="选择步骤"
             style="width: 120px"
-            :options="stepList.map(s => ({ label: s.label, value: s.key }))"
+            :options="stepOptions"
             clearable
             filterable
             :filter="filterOption"

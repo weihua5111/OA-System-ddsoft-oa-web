@@ -23,7 +23,8 @@ import {
   useMessage
 } from 'naive-ui';
 import { CheckmarkCircleOutline, SearchOutline } from '@vicons/ionicons5';
-import { type Task, type TaskStatus, type TaskTreeNode, fetchTaskList, fetchTaskTree } from '../api';
+import type { TaskStatus } from '@/service/api/oa';
+import { type Task, type TaskTreeNode, fetchTaskList, fetchTaskTree } from './api';
 
 const props = defineProps<{
   show: boolean;
@@ -35,6 +36,17 @@ const emit = defineEmits<{
   (e: 'update:show', value: boolean): void;
   (e: 'confirm', tasks: Task | Task[]): void;
 }>();
+
+/** 任务状态文案（含 0=全部，便于按 TaskStatus 完整索引） */
+const TASK_STATUS_TEXT: Record<TaskStatus, string> = {
+  0: '全部',
+  1: '待分配',
+  2: '未开始',
+  3: '进行中',
+  4: '已超时',
+  5: '已完成',
+  9: '已暂停'
+};
 
 const message = useMessage();
 
@@ -50,12 +62,12 @@ const searchStatus = ref<TaskStatus | undefined>(undefined);
 async function loadTaskList() {
   loading.value = true;
   try {
-    const res = await fetchTaskList({
+    const { data, error } = await fetchTaskList({
       status: searchStatus.value,
       pageNo: 1,
       pageSize: 100
     });
-    taskList.value = res.list;
+    taskList.value = error || !data ? [] : data.list;
 
     // 如果有预选的 ids，设置选中状态
     if (props.selectedIds && props.selectedIds.length > 0) {
@@ -71,7 +83,10 @@ async function loadTaskList() {
 // 加载任务树
 async function loadTaskTree() {
   try {
-    treeData.value = await fetchTaskTree();
+    const { data, error } = await fetchTaskTree();
+    if (!error && data) {
+      treeData.value = data;
+    }
   } catch (error) {
     console.error('加载任务树失败:', error);
   }
@@ -84,13 +99,13 @@ async function handleSearch() {
   searchTimer = setTimeout(async () => {
     loading.value = true;
     try {
-      const res = await fetchTaskList({
+      const { data, error } = await fetchTaskList({
         title: searchKeyword.value || undefined,
         status: searchStatus.value,
         pageNo: 1,
         pageSize: 100
       });
-      taskList.value = res.list;
+      taskList.value = error || !data ? [] : data.list;
     } catch (error) {
       message.error('搜索失败');
     } finally {
@@ -244,7 +259,7 @@ onMounted(() => {
                     {{ task.executor.name }}
                   </span>
                   <span class="task-status" :class="'status-' + task.status">
-                    {{ { 1: '待分配', 2: '未开始', 3: '进行中', 4: '已超时', 5: '已完成', 9: '已暂停' }[task.status] }}
+                    {{ TASK_STATUS_TEXT[task.status] }}
                   </span>
                 </div>
               </div>

@@ -71,7 +71,7 @@ function toRecordDoc(row: Record<string, any>): DocItem {
     fileName: row.fileName,
     fileType: row.fileType,
     coverUrl: row.coverUrl
-  } as FileListItem);
+  } as unknown as FileListItem);
 }
 
 async function loadTab(tab: TabKey) {

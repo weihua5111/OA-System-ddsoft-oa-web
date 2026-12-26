@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
 import { fetchBatchDeleteConfig, fetchGetConfigList, fetchRefreshCache } from '@/service/api/system/config';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -226,7 +227,7 @@ async function handleRefreshCache() {
       <ConfigSearch v-model:model="searchParams" @search="getDataByPage" />
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
-        :columns="columns"
+        :columns="columns as DataTableColumns<any>"
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"

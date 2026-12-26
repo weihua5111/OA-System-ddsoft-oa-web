@@ -13,6 +13,14 @@ import { errText, toastError, toastOk } from '../feedback';
 import type { LimitStatus, PrefStatement, RiskLimit } from '../demo/ext/quant-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'QuantLimit' });
 
 const loading = ref(false);
@@ -186,10 +194,23 @@ const limitColumns = [
     key: 'indicator',
     minWidth: 180,
     render: (l: RiskLimit) =>
-      h('div', { class: 'cell-main' }, [h('span', { class: 'cell-name' }, l.indicator), h('span', { class: 'cell-sub' }, l.code)])
+      h('div', { class: 'cell-main' }, [
+        h('span', { class: 'cell-name' }, l.indicator),
+        h('span', { class: 'cell-sub' }, l.code)
+      ])
   },
-  { title: '限额值', key: 'limitValue', width: 110, render: (l: RiskLimit) => h('span', { class: 'num' }, `${l.limitValue} ${l.unit}`) },
-  { title: '已用', key: 'usedValue', width: 110, render: (l: RiskLimit) => h('span', { class: 'num' }, `${l.usedValue} ${l.unit}`) },
+  {
+    title: '限额值',
+    key: 'limitValue',
+    width: 110,
+    render: (l: RiskLimit) => h('span', { class: 'num' }, `${l.limitValue} ${l.unit}`)
+  },
+  {
+    title: '已用',
+    key: 'usedValue',
+    width: 110,
+    render: (l: RiskLimit) => h('span', { class: 'num' }, `${l.usedValue} ${l.unit}`)
+  },
   {
     title: '使用率',
     key: 'usage',
@@ -213,7 +234,10 @@ const limitColumns = [
     key: 'owner',
     minWidth: 150,
     render: (l: RiskLimit) =>
-      h('div', { class: 'cell-main' }, [h('span', { class: 'cell-name' }, l.owner), h('span', { class: 'cell-sub' }, l.org)])
+      h('div', { class: 'cell-main' }, [
+        h('span', { class: 'cell-name' }, l.owner),
+        h('span', { class: 'cell-sub' }, l.org)
+      ])
   },
   {
     title: '操作',
@@ -239,8 +263,8 @@ const limitColumns = [
           size="small"
           placeholder="风险类别"
           clearable
+          class="f-cat"
           :options="categoryOptions"
-          style="width: 150px"
           @update:value="search"
         />
         <NSelect
@@ -248,8 +272,8 @@ const limitColumns = [
           size="small"
           placeholder="状态"
           clearable
+          class="f-status"
           :options="statusOptions"
-          style="width: 120px"
           @update:value="search"
         />
         <NInput
@@ -257,7 +281,7 @@ const limitColumns = [
           size="small"
           placeholder="指标 / 编号 / 责任人"
           clearable
-          style="width: 220px"
+          class="f-kw"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
@@ -296,8 +320,8 @@ const limitColumns = [
             v-model:value="selectedPref"
             size="small"
             placeholder="选择偏好声明版本"
+            class="pref-select"
             :options="preferences.map(p => ({ label: `${p.version} · ${p.title}`, value: p.id }))"
-            style="width: 320px"
           />
           <LightTag
             v-if="activePref"
@@ -344,7 +368,7 @@ const limitColumns = [
     </NSpin>
 
     <!-- 处置弹窗 -->
-    <NModal v-model:show="dispModal.show" preset="card" :style="{ width: '560px' }" title="超限处置">
+    <NModal v-model:show="dispModal.show" preset="card" class="disp-modal" title="超限处置">
       <div class="form-col">
         <label>处置措施</label>
         <NInput
@@ -364,10 +388,16 @@ const limitColumns = [
     </NModal>
 
     <!-- 额度调整弹窗 -->
-    <NModal v-model:show="adjModal.show" preset="card" :style="{ width: '480px' }" title="额度调整">
+    <NModal v-model:show="adjModal.show" preset="card" class="adj-modal" title="额度调整">
       <div class="form-col">
         <label>新限额值（须大于 0）</label>
-        <NInput v-model:value="adjModal.newLimit" size="small" type="number" placeholder="请输入调整后的限额值" />
+        <NInput
+          :value="inputText(adjModal.newLimit)"
+          size="small"
+          :type="numberInputType"
+          placeholder="请输入调整后的限额值"
+          @update:value="(v: string) => setInputValue(adjModal, 'newLimit', v)"
+        />
       </div>
       <template #footer>
         <div class="m-foot">
@@ -445,6 +475,27 @@ const limitColumns = [
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+.f-cat {
+  width: 150px;
+}
+.f-status {
+  width: 120px;
+}
+.f-kw {
+  width: 220px;
+}
+.pref-select {
+  width: 320px;
+  max-width: 100%;
+}
+.disp-modal {
+  width: 560px;
+  max-width: calc(100vw - 32px);
+}
+.adj-modal {
+  width: 480px;
+  max-width: calc(100vw - 32px);
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

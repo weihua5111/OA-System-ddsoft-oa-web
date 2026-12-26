@@ -176,16 +176,20 @@ const columns = computed<DataTableColumns<any>>(() => {
 
         const status = getCellStatus(row.key, value);
         const statusColor = getStatusColor(status);
+        // naive NProgress 不支持 type='none'；仅使用率类指标渲染进度条，其余只展示文本
+        const isUsage = row.key.includes('Usage') || row.key === 'diskUsage';
 
         return h('div', { class: 'value-cell' }, [
-          h(NProgress, {
-            type: row.key.includes('Usage') || row.key === 'diskUsage' ? 'line' : 'none',
-            percentage: row.key.includes('Usage') || row.key === 'diskUsage' ? value : undefined,
-            color: statusColor,
-            showIndicator: false,
-            height: 6,
-            style: { width: '100%', marginBottom: row.key.includes('Usage') || row.key === 'diskUsage' ? '4px' : 0 }
-          }),
+          isUsage
+            ? h(NProgress, {
+                type: 'line',
+                percentage: value,
+                color: statusColor,
+                showIndicator: false,
+                height: 6,
+                style: { width: '100%', marginBottom: '4px' }
+              })
+            : null,
           h(
             'span',
             {

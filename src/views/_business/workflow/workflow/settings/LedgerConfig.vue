@@ -676,9 +676,10 @@ function openUserSelector(type: 'viewAll' | 'exportAll') {
 }
 
 /** 用户选择确认 */
-function handleUserSelected(users: Array<{ id: string; name: string }>) {
+function handleUserSelected(users: Array<{ id: string | number; name: string }>) {
   const formattedUsers = users.map(u => ({
-    userId: u.id,
+    // 选择器 id 运行时可能为 number，UserInfo.userId 声明为 string；断言仅用于类型，保留原始值
+    userId: u.id as string,
     userName: u.name
   }));
 

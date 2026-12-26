@@ -35,6 +35,11 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
+/** 头像加载失败回退默认图（img-props 的 onError 必须是函数，不能传语句字符串） */
+function handleAvatarError(e: Event) {
+  (e.target as HTMLImageElement).src = '/image/touxiang.svg';
+}
+
 // 响应式数据
 
 /** 弹窗显示状态 */
@@ -144,7 +149,8 @@ async function handleSubmit() {
       searchValue.value = '';
       emit('success', addedIds);
     } else {
-      message.error(res?.msg || res?.message || '添加失败');
+      const errData = res.error?.response?.data as { msg?: string; message?: string } | undefined;
+      message.error(errData?.msg || errData?.message || res.error?.message || '添加失败');
     }
   } catch (err: any) {
     message.error(err?.message || '添加失败');
@@ -247,7 +253,7 @@ watch(searchValue, val => {
               :src="getAvatarUrl(user)"
               width="28"
               height="28"
-              :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
+              :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
             />
             <span class="user-name">{{ user.name }}</span>
             <i v-if="user.isfav" class="fav-icon i-carbon-star-filled" @click.stop />
@@ -282,7 +288,7 @@ watch(searchValue, val => {
               :src="getAvatarUrl(user)"
               width="28"
               height="28"
-              :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
+              :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
             />
             <span class="selected-name">
               {{ user.name }}

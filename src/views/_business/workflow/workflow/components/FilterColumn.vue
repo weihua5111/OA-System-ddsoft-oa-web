@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue';
 import { NButton, NCheckbox, NDropdown, NIcon } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
 
 interface ColumnItem {
   key: string;
@@ -36,8 +37,9 @@ const dropdownOptions = computed(() => {
   }));
 });
 
-function renderLabel(option: { key: string; label: string }) {
-  const col = props.columns.find(c => c.key === option.key);
+function renderLabel(option: DropdownOption) {
+  const optionKey = String(option.key);
+  const col = props.columns.find(c => c.key === optionKey);
   const isChecked = col?.show !== false;
   return h(
     'div',
@@ -48,10 +50,10 @@ function renderLabel(option: { key: string; label: string }) {
       h(NCheckbox, {
         checked: isChecked,
         onUpdateChecked: (checked: boolean) => {
-          toggleColumn(option.key, checked);
+          toggleColumn(optionKey, checked);
         }
       }),
-      h('span', {}, option.label)
+      h('span', {}, option.label as string)
     ]
   );
 }

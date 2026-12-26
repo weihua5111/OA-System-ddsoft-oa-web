@@ -163,7 +163,7 @@ onMounted(() => {
             v-for="ms in mStatuList"
             :key="ms.value"
             :name="ms.value"
-            :tab="makeTab(ms.label, { count: countList[ms.label] || 0, overflowCount: 999, offset: BADGE_OFFSET })"
+            :tab="makeTab(ms.label, { count: (countList as Record<string, number>)[ms.label] || 0, overflowCount: 999, offset: BADGE_OFFSET })"
           />
         </NTabs>
 

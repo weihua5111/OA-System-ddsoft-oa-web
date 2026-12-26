@@ -10,9 +10,16 @@ import {
   fetchRejectTask,
   fetchTaskDetail,
   fetchTodoTasks,
-  fetchWithdrawTask
+  fetchWithdrawProcess
 } from '@/service/api/workflow';
 import type { DelegateDTO, FlowTask, RejectDTO, TaskActionDTO, WithdrawDTO } from '@/service/api/workflow/types';
+
+/**
+ * 历史命名兼容：服务层现导出 fetchWithdrawProcess（形参为 { instId, opinion? }）。
+ * 旧 useTask 以 WithdrawDTO（instanceId）原样透传，这里仅做函数类型桥接，
+ * 不转换请求体字段，保持该 composable 既有运行时调用形态。
+ */
+const fetchWithdrawTask = fetchWithdrawProcess as unknown as (dto: WithdrawDTO) => Promise<unknown>;
 
 /** 任务列表相关状态 */
 export function useTask() {
@@ -27,7 +34,8 @@ export function useTask() {
     error.value = null;
     try {
       const res = await fetchTodoTasks(params);
-      tasks.value = res.data?.list || [];
+      // API 泛型为 FlowTask[] | 分页外壳联合，历史代码统一按 .list 读取；断言保持原表达式
+      tasks.value = (res.data as unknown as { list?: FlowTask[] } | null | undefined)?.list || [];
       return tasks.value;
     } catch (e) {
       error.value = '加载待办任务失败';

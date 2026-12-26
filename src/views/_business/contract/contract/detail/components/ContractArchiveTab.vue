@@ -150,7 +150,7 @@ const emit = defineEmits<{
   (e: 'returnBorrow', record: BorrowRecord): void;
   (e: 'viewArchive'): void;
   (e: 'downloadFile'): void;
-  (e: 'manageTags'): void;
+  (e: 'manageTags', tags: string[]): void;
   (e: 'searchContent', keyword: string): void;
 }>();
 
@@ -252,6 +252,21 @@ const tagFormData = reactive<TagFormData>({
   color: TAG_COLORS[0],
   description: ''
 });
+
+/**
+ * 颜色下拉的选项渲染：原模板把 #render-label 写成 NSelect 插槽（该版本 NSelect 无此插槽，
+ * 运行时不会生效），这里改用 render-label 属性；保持原有视觉——色块使用当前选中颜色。
+ */
+function renderTagColorLabel(_option: SelectOption): ReturnType<typeof h> {
+  return h('div', {
+    style: {
+      width: '100%',
+      height: '24px',
+      backgroundColor: tagFormData.color,
+      borderRadius: '4px'
+    }
+  });
+}
 
 /** Current tags */
 const currentTags = ref<string[]>(props.archiveInfo?.tags || []);
@@ -891,7 +906,6 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               v-model:value="borrowFormData.dueDate"
               type="date"
               :is-date-disabled="(ts: number) => ts < dueDateRange[0] || ts > dueDateRange[1]"
-              :formatted-value="borrowFormData.dueDate"
               placeholder="请选择归还日期（7-30 天内）"
               style="width: 100%"
             />
@@ -950,19 +964,9 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                 <NSelect
                   v-model:value="tagFormData.color"
                   :options="TAG_COLORS.map(c => ({ label: '', value: c }))"
+                  :render-label="renderTagColorLabel"
                   style="width: 100%"
-                >
-                  <template #render-label>
-                    <div
-                      :style="{
-                        width: '100%',
-                        height: '24px',
-                        backgroundColor: tagFormData.color,
-                        borderRadius: '4px'
-                      }"
-                    />
-                  </template>
-                </NSelect>
+                />
               </NFormItem>
             </NGi>
           </NGrid>

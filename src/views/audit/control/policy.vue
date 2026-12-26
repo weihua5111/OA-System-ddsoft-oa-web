@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NEmpty,
   NInput,
   NModal,
@@ -241,6 +242,19 @@ async function submit(): Promise<void> {
     toastError('请填写制度名称');
     return;
   }
+  const versionNo = Number(f.versionNo);
+  if (!Number.isInteger(versionNo) || versionNo <= 0) {
+    toastError('版本号必须为大于 0 的整数');
+    return;
+  }
+  if (f.effectiveDate && f.expireDate && f.expireDate < f.effectiveDate) {
+    toastError('到期日不能早于生效日');
+    return;
+  }
+  if (f.effectiveDate && f.abolishDate && f.abolishDate < f.effectiveDate) {
+    toastError('废止日不能早于生效日');
+    return;
+  }
   const cmd: PolicyCmd = {
     code: f.code.trim(),
     name: f.name.trim(),
@@ -354,16 +368,22 @@ const mainColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(p) }, () => '编辑'),
         p.status === 'EFFECTIVE'
           ? h(
-              NButton,
-              { text: true, type: 'warning', size: 'tiny', onClick: () => changeStatus(p, 'ABOLISHED') },
-              () => '废止'
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(p, 'ABOLISHED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '废止'),
+                default: () => `确认废止制度「${p.name}」？废止后将不再作为现行控制依据，历史版本保留。`
+              }
             )
           : null,
         p.status !== 'EFFECTIVE'
           ? h(
-              NButton,
-              { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(p, 'EFFECTIVE') },
-              () => '生效'
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(p, 'EFFECTIVE') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '生效'),
+                default: () => `确认将制度「${p.name}」置为生效？生效后纳入控制与到期提醒范围。`
+              }
             )
           : null,
         h(
@@ -584,7 +604,7 @@ const expiringColumns = [
         </div>
         <div class="f-row">
           <label>版本号</label>
-          <NInput v-model:value="modal.form.versionNo" size="small" />
+          <NInput v-model:value="(modal.form.versionNo as unknown as string)" size="small" />
         </div>
         <div class="f-row">
           <label>版本标识</label>
@@ -605,15 +625,36 @@ const expiringColumns = [
         </div>
         <div class="f-row">
           <label>生效日</label>
-          <NInput v-model:value="modal.form.effectiveDate" size="small" placeholder="yyyy-MM-dd" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.effectiveDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>到期日</label>
-          <NInput v-model:value="modal.form.expireDate" size="small" placeholder="yyyy-MM-dd" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.expireDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>废止日</label>
-          <NInput v-model:value="modal.form.abolishDate" size="small" placeholder="yyyy-MM-dd" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.abolishDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>条款内容</label>

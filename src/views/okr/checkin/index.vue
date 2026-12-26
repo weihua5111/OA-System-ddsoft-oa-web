@@ -517,7 +517,7 @@ async function fillAllPending(): Promise<void> {
                       class="okr-page__form-input"
                       size="small"
                       :value="formPlanId"
-                      :options="formPlanOptions"
+                      :options="formPlanOptions as any"
                       :disabled="!canCheckin || submitting"
                       placeholder="本次进展支撑的是哪一项计划（必填）"
                       @update:value="setFormPlanId"
@@ -530,7 +530,7 @@ async function fillAllPending(): Promise<void> {
                       size="small"
                       clearable
                       :value="formTaskId"
-                      :options="formTaskOptions"
+                      :options="formTaskOptions as any"
                       :disabled="!canCheckin || submitting || !formPlanId"
                       :placeholder="formPlanId ? '对应计划下的哪项任务（选填）' : '请先选择计划'"
                       @update:value="setFormTaskId"

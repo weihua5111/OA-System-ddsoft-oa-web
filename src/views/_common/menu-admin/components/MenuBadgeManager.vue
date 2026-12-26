@@ -25,12 +25,14 @@ import {
 } from '@/service/api/system/menu-badge';
 import { fetchGetMenuList } from '@/service/api/system';
 import type { BadgeConfig, BadgeCount } from '@/service/api/system/menu-badge';
-import type { Menu } from '@/service/api/system/menu';
 // 20261215-chenweihua：后端返回 ISO 时间串，统一走 formatCellTime 转本地时区展示
 import { formatCellTime } from '@/utils/format';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
 import MenuBadgeConfig from './MenuBadgeConfig.vue';
+
+/** 菜单行使用全局 Api.System.Menu 契约（原 @/service/api/system/menu 的 Menu 导出已在去重中移除） */
+type Menu = Api.System.Menu;
 
 interface BadgeRow {
   menu: Menu;

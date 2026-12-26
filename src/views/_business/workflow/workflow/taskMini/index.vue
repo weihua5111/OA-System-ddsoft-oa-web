@@ -61,7 +61,8 @@ onUnmounted(() => {
 
 // 选择侧边栏项
 function handleSelectSider(item: { key: string; value: string; title: string }) {
-  taskMiniStore.selectSider(item);
+  // 模板侧栏项仅含 key/value/title，store 类型还要求 num/unread（运行时选择只使用 key/value），局部断言
+  taskMiniStore.selectSider(item as unknown as Parameters<typeof taskMiniStore.selectSider>[0]);
   // 存储当前选中的项到sessionStorage
   sessionStorage.setItem('taskMiniActive', JSON.stringify(item));
 }

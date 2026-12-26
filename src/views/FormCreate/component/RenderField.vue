@@ -10,7 +10,8 @@ import type { ScanUploadedFile } from '../scan-upload/api';
 interface Column {
   type?: string;
   label?: string;
-  prop?: string;
+  /** 该渲染器只承载带字段名的列；容器型列由外层处理 */
+  prop: string;
   placeholder?: string;
   disabled?: boolean;
   readonly?: boolean;
@@ -261,8 +262,8 @@ function openDeptSelector(column: Column) {
   emit('dept-selector', column);
 }
 
-// 值变化处理
-function handleChange(value: any) {
+// 值变化处理（第二参在不同控件下为 Event / number 等，模板绑定处按 any 收敛，运行时不使用）
+function handleChange(value: any, _column?: any) {
   emit('change', value, props.column);
 }
 
@@ -282,7 +283,7 @@ function handleFocus(event: Event) {
     v-if="!isHidden"
     :label="column.label"
     :prop="column.prop"
-    :rules="getRules()"
+    :rules="getRules() as any"
     :class="getFormItemClass()"
     :style="getFormItemStyle()"
   >
@@ -369,7 +370,7 @@ function handleFocus(event: Event) {
     <ElDatePicker
       v-else-if="column.type === 'date'"
       v-model="formData[column.prop]"
-      :type="column.dateType || 'date'"
+      :type="(column.dateType || 'date') as any"
       :placeholder="getPlaceholder()"
       :disabled="isDisabled"
       :format="column.format || 'YYYY-MM-DD'"

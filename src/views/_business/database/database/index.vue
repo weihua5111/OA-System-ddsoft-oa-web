@@ -278,12 +278,12 @@ async function loadData() {
       type: searchParams.type
     });
 
-    // request() 的 transform 已经解包了一层 R.data，
-    //    这里拿到的是 {list, total, pageNum, pageSize} —— 不要再写 result.data。
+    // request() 的 transform 已经解包了一层 R.data，flat 包装下分页体在 result.data；
+    //    这里拿到的是 {list, total, pageNum, pageSize} —— 不要再写 result.data.data。
     //    而且后端全局 Jackson 把数字序列化成字符串，total 实际是 "10"，
     //    直接赋值会让分页器算总页数时拿到字符串 —— 这里在边界归一。
-    connectionList.value = result.list ?? [];
-    pagination.total = toNumberOrNull(result.total) ?? 0;
+    connectionList.value = result.data?.list ?? [];
+    pagination.total = toNumberOrNull(result.data?.total) ?? 0;
   } catch {
     message.error('加载连接列表失败');
   } finally {

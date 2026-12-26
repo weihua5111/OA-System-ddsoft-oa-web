@@ -31,12 +31,12 @@ import { PauseOutline, PersonOutline, PlayOutline, TrashOutline } from '@vicons/
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 import {
+  type CompletionHistory,
   EMERGENCY_LEVEL_MAP,
   TASK_PRIORITY_MAP,
   TASK_STATUS_MAP,
   type Task,
   type TaskMember,
-  type TaskStatus,
   type TaskWorker,
   fetchTaskAssign,
   fetchTaskDelete,
@@ -51,6 +51,25 @@ import TaskComment from './components/TaskComment.vue';
 import TaskReport from './components/TaskReport.vue';
 import TaskCheckList from './components/TaskCheckList.vue';
 import TaskHistory from './components/TaskHistory.vue';
+
+/** 后端 teamWorker 可能附带部门名（服务层 TaskMember 未声明），页面边界补充 */
+type DetailTaskWorker = Omit<TaskWorker, 'teamWorker'> & {
+  teamWorker: TaskMember & { deptName?: string };
+};
+
+/** 详情弹窗实际消费的后端扁平字段（服务层 Task 类型偏薄，待主控协调补全） */
+type TaskDetailRow = Task & {
+  emergencyLevel?: number | string;
+  projectName?: string;
+  stageName?: string;
+  creatorName?: string;
+  planStartTime?: string;
+  planEndTime?: string;
+  realStartTime?: string;
+  realEndTime?: string;
+  oaTaskFinishRecordList?: CompletionHistory[];
+  oaTaskTeamWorkerList?: DetailTaskWorker[];
+};
 
 const props = defineProps<{
   show: boolean;
@@ -67,12 +86,16 @@ const dialog = useDialog();
 
 // 状态管理
 const loading = ref(false);
-const taskDetail = ref<Task | null>(null);
+const taskDetail = ref<TaskDetailRow | null>(null);
 
 // 各种操作弹窗
 const showAssignModal = ref(false);
 const showUrgeModal = ref(false);
 const showFinishApplyModal = ref(false);
+
+// 模板静态属性里直接写含 “//” 的 URL 会触发当前 Volar 虚拟代码生成缺陷，
+// 导致同一 v-for 内后续节点丢失作用域（TS2304）并连锁误报 .value；改为脚本常量绑定，渲染值不变。
+const DEFAULT_AVATAR_FALLBACK = 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg';
 
 // 指派表单
 const assignForm = reactive({
@@ -109,7 +132,7 @@ const copyUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filt
 
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_STATUS_MAP.value[taskDetail.value.status as TaskStatus];
+  return TASK_STATUS_MAP.value[taskDetail.value.status as keyof typeof TASK_STATUS_MAP.value];
 });
 
 const priorityInfo = computed(() => {
@@ -119,8 +142,24 @@ const priorityInfo = computed(() => {
 
 const emergencyInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return EMERGENCY_LEVEL_MAP.value[taskDetail.value.emergencyLevel as keyof typeof EMERGENCY_LEVEL_MAP.value];
+  const level = taskDetail.value.emergencyLevel ?? taskDetail.value.emergenry;
+  if (!level) return null;
+  return EMERGENCY_LEVEL_MAP.value[level as keyof typeof EMERGENCY_LEVEL_MAP.value];
 });
+
+/** 紧急程度标签颜色（EmergencyLevelConfig 仅含 color，NTag color 需 TagColor 对象） */
+function getEmergencyTagColor(level?: string | number) {
+  const colorMap: Record<string, string> = {
+    normal: '#1890ff',
+    urgent: '#ff7a45',
+    critical: '#f5212d',
+    '1': '#1890ff',
+    '2': '#ff7a45',
+    '3': '#f5212d'
+  };
+  const color = colorMap[String(level ?? 'normal')] || '#1890ff';
+  return { color, textColor: '#fff', borderColor: color };
+}
 
 // 操作权限
 const canOperate = computed(() => {
@@ -165,7 +204,12 @@ async function loadDetail() {
 
   loading.value = true;
   try {
-    taskDetail.value = await fetchTaskDetail(props.taskId);
+    const { data, error } = await fetchTaskDetail(props.taskId);
+    if (error || !data) {
+      message.error($t('oa.task.loadDetailFailed'));
+      return;
+    }
+    taskDetail.value = data as TaskDetailRow;
   } catch (error) {
     message.error($t('oa.task.loadDetailFailed'));
   } finally {
@@ -277,7 +321,7 @@ async function handleUrge() {
     await fetchTaskUrge({
       orderId: taskDetail.value.id,
       content: urgeForm.content,
-      userIdList: urgeForm.selectedUsers
+      userIds: urgeForm.selectedUsers
     });
     message.success($t('oa.task.urge.success'));
     showUrgeModal.value = false;
@@ -291,11 +335,15 @@ async function handleAssign() {
   if (!taskDetail.value?.id) return;
 
   try {
+    // TaskAssignDTO 契约为 oaTaskTeamWorkerList（type: 1 参与人 / 2 抄送人）
+    const oaTaskTeamWorkerList = [
+      ...assignForm.participantList.map(u => ({ type: 1, teamWorker: { id: u.id } })),
+      ...assignForm.copyUserList.map(u => ({ type: 2, teamWorker: { id: u.id } }))
+    ];
     await fetchTaskAssign({
       orderId: taskDetail.value.id,
       memo: assignForm.memo,
-      participantList: assignForm.participantList.map(u => u.userId!),
-      copyUserList: assignForm.copyUserList.map(u => u.userId!)
+      oaTaskTeamWorkerList
     });
     message.success($t('oa.task.assign.success'));
     showAssignModal.value = false;
@@ -330,7 +378,12 @@ async function handleDelete() {
 
 // 获取状态标签
 function getTaskStatusTag(status: string) {
-  return TASK_STATUS_MAP.value[status as TaskStatus] || { label: status, type: 'default' };
+  return (
+    TASK_STATUS_MAP.value[status as unknown as keyof typeof TASK_STATUS_MAP.value] || {
+      label: status,
+      type: 'default' as const
+    }
+  );
 }
 
 // 监听 props
@@ -377,7 +430,11 @@ watch(
               <NTag v-if="priorityInfo" :type="priorityInfo.type" size="small">
                 {{ priorityInfo.label }}
               </NTag>
-              <NTag v-if="emergencyInfo" :type="emergencyInfo.type" size="small">
+              <NTag
+                v-if="emergencyInfo"
+                :color="getEmergencyTagColor(taskDetail?.emergencyLevel ?? taskDetail?.emergenry)"
+                size="small"
+              >
                 {{ emergencyInfo.label }}
               </NTag>
             </div>
@@ -454,17 +511,17 @@ watch(
                   <div v-else class="user-list">
                     <div v-for="worker in handleUserList" :key="worker.id" class="user-item">
                       <NAvatar
-                        :src="worker.user?.photo"
+                        :src="worker.teamWorker.photo"
                         :size="40"
                         round
-                        fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                        :fallback-src="DEFAULT_AVATAR_FALLBACK"
                       />
                       <div class="user-info">
                         <div class="user-name">
-                          {{ worker.user?.name }}
+                          {{ worker.teamWorker.name }}
                           <NTag v-if="worker.isLeader" type="warning" size="tiny">{{ $t('oa.task.leader') }}</NTag>
                         </div>
-                        <div class="user-dept">{{ worker.user?.deptName }}</div>
+                        <div class="user-dept">{{ worker.teamWorker.deptName }}</div>
                       </div>
                     </div>
                   </div>
@@ -477,14 +534,14 @@ watch(
                   <div v-else class="user-list">
                     <div v-for="worker in copyUserList" :key="worker.id" class="user-item">
                       <NAvatar
-                        :src="worker.user?.photo"
+                        :src="worker.teamWorker.photo"
                         :size="40"
                         round
-                        fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                        :fallback-src="DEFAULT_AVATAR_FALLBACK"
                       />
                       <div class="user-info">
-                        <div class="user-name">{{ worker.user?.name }}</div>
-                        <div class="user-dept">{{ worker.user?.deptName }}</div>
+                        <div class="user-name">{{ worker.teamWorker.name }}</div>
+                        <div class="user-dept">{{ worker.teamWorker.deptName }}</div>
                       </div>
                     </div>
                   </div>

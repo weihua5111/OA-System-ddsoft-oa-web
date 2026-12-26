@@ -7,17 +7,48 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
+  fetchWorkChapterCreate,
   fetchWorkChapterDelete,
   fetchWorkChapterList,
-  fetchWorkChapterSave,
+  fetchWorkChapterUpdate,
+  fetchWorkCreate,
   fetchWorkDetail,
-  fetchWorkSave
+  fetchWorkUpdate
 } from '@/service/api/community';
 import type {
   CommunityCollectedWork,
   CommunityCollectedWorkChapter,
-  CommunityCollectedWorkChapterCreateDTO
+  CommunityCollectedWorkChapterCreateDTO,
+  CommunityCollectedWorkCreateDTO
 } from '@/service/api/community/types';
+
+// 20261226 p04：service 层未导出 fetchWorkSave / fetchWorkChapterSave（创建与更新分离），
+// 视图内按 id 分流到既有 create/update，保持保存与跳转语义不变。
+type WorkForm = CommunityCollectedWorkCreateDTO & { id?: string | number };
+type ChapterForm = Partial<CommunityCollectedWorkChapterCreateDTO> & {
+  id?: string | number;
+  workId?: string | number;
+  title: string;
+};
+
+async function fetchWorkSave(form: WorkForm) {
+  if (form.id !== undefined && form.id !== null && form.id !== '') {
+    const { error } = await fetchWorkUpdate(form.id, { ...form });
+    if (error) throw error;
+    return form.id;
+  }
+  const { data, error } = await fetchWorkCreate({ ...form });
+  if (error || data === null) throw error ?? new Error('作品保存失败');
+  return data;
+}
+
+async function fetchWorkChapterSave(form: ChapterForm, fallbackWorkId: string | number) {
+  const workId = form.workId ?? fallbackWorkId;
+  if (form.id !== undefined && form.id !== null) {
+    return fetchWorkChapterUpdate(workId, form.id, { ...form });
+  }
+  return fetchWorkChapterCreate(workId, { ...form });
+}
 
 defineOptions({ name: 'CommunityCollectedWorkEditor' });
 
@@ -39,15 +70,15 @@ const categories = [
   { label: '其他', value: '其他' }
 ];
 
-const workForm = reactive({
+const workForm = reactive<WorkForm>({
   id: workId || undefined,
   title: '',
   coverImage: '',
   description: '',
   category: '',
-  tags: [] as string[],
-  status: 'draft' as string,
-  isPublic: '1' as string
+  tags: [],
+  status: 'draft',
+  isPublic: '1'
 });
 
 const tagInput = ref('');
@@ -59,8 +90,7 @@ const workRules = {
 const chapters = ref<CommunityCollectedWorkChapter[]>([]);
 const chapterLoading = ref(false);
 const chapterDialogVisible = ref(false);
-const chapterForm = reactive<CommunityCollectedWorkChapterCreateDTO>({
-  workId: undefined as any,
+const chapterForm = reactive<ChapterForm>({
   title: '',
   content: '',
   isFree: '1',
@@ -71,7 +101,9 @@ const chapterEditId = ref<string | number | undefined>(undefined);
 async function loadWork() {
   if (!workId) return;
   try {
-    const res = await fetchWorkDetail(workId);
+    const { data, error } = await fetchWorkDetail(workId);
+    if (error || !data) throw error ?? new Error('加载作品失败');
+    const res = data;
     workForm.id = res.id;
     workForm.title = res.title || '';
     workForm.coverImage = res.coverImage || '';
@@ -95,8 +127,8 @@ async function loadChapters() {
   if (!workId) return;
   chapterLoading.value = true;
   try {
-    const res = await fetchWorkChapterList(workId);
-    chapters.value = res.list;
+    const { data } = await fetchWorkChapterList(workId);
+    chapters.value = (data?.list ?? []) as CommunityCollectedWorkChapter[];
   } finally {
     chapterLoading.value = false;
   }
@@ -109,7 +141,7 @@ async function handleSaveWork() {
   }
   submitting.value = true;
   try {
-    const id = await fetchWorkSave(workForm as any);
+    const id = await fetchWorkSave(workForm);
     if (!isEdit) {
       // 创建后跳转到编辑页
       router.replace(`/community/collectedWorks/editor/${id}`);
@@ -125,6 +157,7 @@ async function handleSaveWork() {
 
 function handleAddTag() {
   if (!tagInput.value.trim()) return;
+  if (!workForm.tags) workForm.tags = [];
   if (!workForm.tags.includes(tagInput.value.trim())) {
     workForm.tags.push(tagInput.value.trim());
   }
@@ -132,7 +165,7 @@ function handleAddTag() {
 }
 
 function handleRemoveTag(index: number) {
-  workForm.tags.splice(index, 1);
+  workForm.tags?.splice(index, 1);
 }
 
 function openChapterDialog(chapter?: CommunityCollectedWorkChapter) {
@@ -163,14 +196,14 @@ async function handleSaveChapter() {
     window.$message.warning('请输入章节标题');
     return;
   }
-  if (!chapterForm.content.trim()) {
+  if (!(chapterForm.content ?? '').trim()) {
     window.$message.warning('请输入章节内容');
     return;
   }
   chapterSubmitting.value = true;
   try {
     chapterForm.workId = Number(workId);
-    await fetchWorkChapterSave(chapterForm as any);
+    await fetchWorkChapterSave(chapterForm, workId);
     window.$message.success(chapterEditId.value ? '章节更新成功' : '章节创建成功');
     chapterDialogVisible.value = false;
     await loadChapters();
@@ -183,14 +216,15 @@ async function handleSaveChapter() {
 
 async function handleDeleteChapter(chapter: CommunityCollectedWorkChapter, e: Event) {
   e.stopPropagation();
-  window.$dialog.warning({
+  if (!workId) return;
+  window.$dialog?.warning({
     title: '确认删除',
     content: `确定要删除章节《${chapter.title}》吗？`,
     positiveText: '删除',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await fetchWorkChapterDelete(chapter.id);
+        await fetchWorkChapterDelete(workId, chapter.id);
         window.$message.success('删除成功');
         chapters.value = chapters.value.filter(c => c.id !== chapter.id);
       } catch {

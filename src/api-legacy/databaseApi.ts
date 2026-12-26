@@ -41,7 +41,8 @@ export function getTables(params: {
       if (matchedConn) {
         // 使用新API获取表列表
         const tableRes = await fetchTableList({
-          connectionId: matchedConn.id,
+          // 连接列表类型中 id 为可选 string，而新 API 形参要求 string|number；断言保持原值透传
+          connectionId: matchedConn.id as string | number,
           schema: params.dataName
         });
 
@@ -103,7 +104,7 @@ export function getCloums(params: {
 
       if (matchedConn && params.table) {
         // 使用新API获取字段列表
-        const columnsRes = await fetchTableColumns(matchedConn.id, params.table, params.dataName);
+        const columnsRes = await fetchTableColumns(matchedConn.id as string | number, params.table, params.dataName);
 
         // 兼容旧版返回格式
         resolve({

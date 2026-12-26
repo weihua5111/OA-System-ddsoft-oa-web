@@ -514,17 +514,28 @@ export async function serializePageAsync(page: StudioPage, options?: { omitRunti
   return serializePage(page, options);
 }
 
+/**
+ * 兼容历史/外部导入的嵌套节点 JSON：规范模型是 parentId 扁平结构（见 types/schema.ts
+ * ComponentSchema），children 仅可能出现在反序列化的旧内容里，故在本文件内做本地扩展。
+ */
+type ComponentSchemaTreeNode = ComponentSchema & { children?: ComponentSchemaTreeNode[] };
+
+function asTreeNode(node: ComponentSchema): ComponentSchemaTreeNode {
+  return node as ComponentSchemaTreeNode;
+}
+
 function hasNodeEvents(node: ComponentSchema): boolean {
   if (node.events?.length) return true;
-  return Boolean(node.children?.some(hasNodeEvents));
+  return Boolean(asTreeNode(node).children?.some(hasNodeEvents));
 }
 
 /** 深拷贝节点树并去掉 events，不改内存里的活对象 */
 function stripNodeEvents(nodes: ComponentSchema[]): ComponentSchema[] {
   return nodes.map(node => {
-    const next: ComponentSchema = { ...node };
+    const next: ComponentSchemaTreeNode = { ...node };
     delete next.events;
-    if (node.children?.length) next.children = stripNodeEvents(node.children);
+    const children = asTreeNode(node).children;
+    if (children?.length) next.children = stripNodeEvents(children);
     return next;
   });
 }

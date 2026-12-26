@@ -81,7 +81,7 @@ function handleSSOLogin() {
 async function handleLocalLogin() {
   if (!formRef.value) return;
 
-  await formRef.value.validate(async valid => {
+  await formRef.value.validate(async (valid: boolean) => {
     if (!valid) return;
 
     localLoading.value = true;

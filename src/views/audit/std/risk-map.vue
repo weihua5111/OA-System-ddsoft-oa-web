@@ -266,7 +266,7 @@ function openEdit(): void {
     name: n.name,
     sourceType: n.sourceType,
     sourceRaw: n.sourceRaw || '',
-    bizNodeId: n.bizNodeId,
+    bizNodeId: n.bizNodeId ?? null,
     description: n.description || '',
     remark: n.remark || '',
     sort: n.sort
@@ -441,18 +441,24 @@ const tableColumns = [
       if (n.status !== 'ACTIVE') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(n, 'ACTIVE') },
-            () => '启用'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(n, 'ACTIVE') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '启用'),
+              default: () => `确认启用风险节点「${n.name}」？`
+            }
           )
         );
       }
       if (n.status !== 'OBSOLETE') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => changeStatus(n, 'OBSOLETE') },
-            () => '废止'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(n, 'OBSOLETE') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '废止'),
+              default: () => `确认废止风险节点「${n.name}」？废止后不再参与新评估。`
+            }
           )
         );
       }
@@ -551,7 +557,7 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
           size="small"
           placeholder="风险来源"
           clearable
-          :options="RISK_SOURCE_OPTIONS"
+          :options="RISK_SOURCE_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 130px"
           @update:value="search"
         />
@@ -560,7 +566,7 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
           size="small"
           placeholder="状态"
           clearable
-          :options="RISK_MAP_STATUS_OPTIONS"
+          :options="RISK_MAP_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 110px"
           @update:value="search"
         />
@@ -714,7 +720,11 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
         </div>
         <div class="f-row">
           <label>风险来源</label>
-          <NSelect v-model:value="modal.form.sourceType" size="small" :options="RISK_SOURCE_OPTIONS" />
+          <NSelect
+            v-model:value="modal.form.sourceType"
+            size="small"
+            :options="RISK_SOURCE_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
+          />
         </div>
         <div class="f-row">
           <label>来源说明</label>

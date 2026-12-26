@@ -15,6 +15,7 @@ import {
   NTree
 } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
+import { AddOutline as AddIcon } from '@vicons/ionicons5';
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
@@ -164,11 +165,11 @@ async function handleLoad(option: TreeOption) {
   ];
 }
 
-function handleTreeSelect(keys: string[], option: TreeOption[]) {
-  if (option.length > 0 && option[0].isLeaf) {
+function handleTreeSelect(keys: Array<string | number>, option: Array<TreeOption | null>) {
+  if (option.length > 0 && option[0]!.isLeaf) {
     const user: UserItem = {
-      id: option[0].key as string,
-      name: option[0].label as string
+      id: option[0]!.key as string,
+      name: option[0]!.label as string
     };
     handleSelectUser(user);
   }

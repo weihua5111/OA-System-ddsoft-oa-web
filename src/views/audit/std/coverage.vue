@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W26-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W26-11 标准覆盖看板。
 // 6 项覆盖指标卡；按业务领域覆盖率表格 + 横向条形；六维覆盖率雷达图（纯 SVG）；
 // 缺口清单按缺失维度分 Tab，支持领域 / 状态 / 关键词筛选、一键派单 / 关闭、详情抽屉。
@@ -22,7 +23,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIMENSION_MAP, GAP_DIM_MAP, GAP_DIM_OPTIONS, GAP_STATUS_MAP } from '../demo/ext/std-extra';
-import type { CoverageOverview, DimKey, DomainCoverage, GapDim, GapRecord, GapStatus } from '../demo/ext/std-extra';
+import type { CoverageOverview, DomainCoverage, GapDim, GapRecord, GapStatus } from '../demo/ext/std-extra';
 
 defineOptions({ name: 'StdCoverage' });
 
@@ -73,8 +74,18 @@ function gapStatusTagType(status: GapStatus): 'warning' | 'info' | 'success' {
   return 'warning';
 }
 
+// 类型适配：GapDim 与口径表 DimKey 分类不完全一致（GUIDELINE 指引为缺口维度，口径表无对应键），本地补齐六维口径名。
+const GAP_DIM_CALIBER: Record<GapDim, string> = {
+  POLICY: DIMENSION_MAP.POLICY,
+  GUIDELINE: '指引',
+  OBLIGATION: DIMENSION_MAP.OBLIGATION,
+  RISK: DIMENSION_MAP.RISK,
+  CONTROL: DIMENSION_MAP.CONTROL,
+  RCM: DIMENSION_MAP.RCM
+};
+
 // 六维雷达：RCM 覆盖率取各领域 RCM 维度覆盖率均值，避免编造单值
-const radarDims = computed<Array<{ key: DimKey; label: string; value: number }>>(() => {
+const radarDims = computed<Array<{ key: GapDim; label: string; value: number }>>(() => {
   const rcmAvg = domains.value.length
     ? Math.round(domains.value.reduce((s, d) => s + d.rates.RCM, 0) / domains.value.length)
     : 0;
@@ -280,7 +291,14 @@ const gapColumns = [
       const btns = [];
       if (r.status === 'TODO') {
         btns.push(
-          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => dispatchGap(r) }, () => '派单')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => dispatchGap(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '派单'),
+              default: () => `确认将缺口「${r.objectName}」派发给责任单位整改？`
+            }
+          )
         );
       }
       if (r.status === 'DISPATCHED') {
@@ -348,6 +366,7 @@ const gapColumns = [
 
     <div class="layout">
       <PanelCard title="业务领域覆盖率" extra="按条目覆盖与缺口统计">
+        <div v-if="err" class="err">加载失败：{{ err }}</div>
         <NSpin :show="loading">
           <NDataTable
             class="dt"
@@ -465,7 +484,7 @@ const gapColumns = [
         </div>
         <div class="d-block">
           <label>所属维度口径</label>
-          <p>{{ DIMENSION_MAP[detail.row.missingDim] }}</p>
+          <p>{{ GAP_DIM_CALIBER[detail.row.missingDim] }}</p>
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -473,6 +492,13 @@ const gapColumns = [
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

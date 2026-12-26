@@ -4,14 +4,13 @@
  * @version 1.0.0
  */
 import { request } from '@/service/request';
+import type { EmergencyLevel, Priority, TaskStatus } from './types';
 import type {
   ApiResult,
   CompletionHistory,
-  EmergencyLevel,
   JoinType,
   KanbanColumn,
   PageResult,
-  Priority,
   ReportDetail,
   Task,
   TaskAssignDTO,
@@ -34,7 +33,6 @@ import type {
   TaskReport,
   TaskReportDTO,
   TaskSelectorDTO,
-  TaskStatus,
   TaskTarget,
   TaskTargetResult,
   TaskTreeNode,
@@ -83,7 +81,7 @@ export function fetchTaskTree(params?: { projectId?: string }) {
 
 /** 获取任务标签统计 */
 export function fetchTaskCountStat(params?: Partial<TaskQuery>) {
-  return request<{ data: TaskCountStat[] }>({ url: '/oa/task/count/stat', method: 'get', params }).then(
+  return request<TaskCountStat[]>({ url: '/oa/task/count/stat', method: 'get', params }).then(
     res =>
       res.data?.[0] || {
         countAll: 0,

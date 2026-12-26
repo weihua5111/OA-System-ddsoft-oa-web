@@ -11,7 +11,7 @@ const message = useMessage();
 const dialog = useDialog();
 const loading = ref(false);
 const searchKeyword = ref('');
-const tableData = ref([]);
+const tableData = ref<Record<string, any>[]>([]);
 
 const columns = [
   { title: '评论内容', key: 'content', ellipsis: true },
@@ -67,8 +67,10 @@ const loadData = async () => {
       pageNo: pagination.page,
       pageSize: pagination.pageSize
     });
-    if (res.code === 0) {
-      tableData.value = res.data || [];
+    // flat 响应：成功体在 res.data，兼容数组或 { list } 两种分页形状
+    if (!res.error && res.data) {
+      const data = res.data as Record<string, any>[] | { list?: Record<string, any>[] };
+      tableData.value = Array.isArray(data) ? data : data.list || [];
     }
   } catch (error) {
     message.error('加载数据失败');
@@ -91,12 +93,14 @@ const handleDelete = (id: string) => {
     onPositiveClick: async () => {
       try {
         const res = await delComment({ id });
-        if (res.code === 0) {
+        if (!res.error) {
           message.success('删除成功');
           loadData();
           emit('refresh');
         } else {
-          message.error(res.message || '删除失败');
+          const backendMsg = (res.error.response?.data as { msg?: string; message?: string } | undefined)?.msg
+            || (res.error.response?.data as { msg?: string; message?: string } | undefined)?.message;
+          message.error(backendMsg || '删除失败');
         }
       } catch (error) {
         message.error('删除失败');

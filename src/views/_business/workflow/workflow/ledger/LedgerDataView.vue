@@ -10,6 +10,7 @@ import type { DataTableColumns } from 'naive-ui';
 
 // 2026-06-08 从tr迁移：引入真实API（之前是mock数据）
 import { fetchExportLedger, fetchLedgerData } from '@/service/api/workflow';
+import type { LedgerDataQuery, LedgerDataResp } from '@/service/api/workflow/types';
 import { buildFlowDetailUrl } from '@/views/_business/workflow/composables/flow-instance-display';
 
 interface Column {
@@ -52,10 +53,13 @@ const searchParams = ref<Record<string, string>>({});
 const pagination = ref({
   page: 1,
   pageSize: 15,
+  pageCount: 1,
   pageSizes: [10, 15, 30, 50, 100],
   showSizePicker: true,
   showQuickJumper: true,
-  suffix: ({ startIndex, endIndex, allPage }) => `共 ${allPage} 页`
+  // naive-ui Pagination suffix 回调入参为 { startIndex, endIndex, page, pageCount }
+  suffix: ({ pageCount }: { startIndex: number; endIndex: number; page: number; pageCount: number }) =>
+    `共 ${pageCount} 页`
 });
 const canViewAll = ref(false);
 const canExportAll = ref(false);
@@ -266,34 +270,41 @@ async function loadData() {
       canExportAll.value = true;
     } else {
       // 2026-06-08 从tr迁移：调用真实API获取台账数据（之前是mock数据）
-      const res = await fetchLedgerData({
+      // 历史视图按 procId/stepId 提交，服务类型声明为 ledgerUrl/searchParams，运行时请求体保持不变，仅做边界断言
+      const query = {
         procId,
         stepId,
         pageNum: pagination.value.page,
         pageSize: pagination.value.pageSize,
         ...searchParams.value
-      });
+      } as unknown as LedgerDataQuery;
+      const res = await fetchLedgerData(query);
+      const respData = res.data as (LedgerDataResp & {
+        records?: Record<string, any>[];
+        canViewAll?: boolean;
+        canExportAll?: boolean;
+      }) | null;
 
-      // 处理列配置
-      if (res.data && res.data.columns) {
-        columns.value = res.data.columns;
+      // 处理列配置（后端历史列结构与服务 LedgerColumn 声明不一致，按视图 Column 契约透传）
+      if (respData && respData.columns) {
+        columns.value = respData.columns as unknown as Column[];
       }
 
       // 处理数据列表
-      if (res.data && res.data.list) {
-        dataList.value = res.data.list;
-        pagination.value.page = res.data.pageNum || pagination.value.page;
-        pagination.value.pageSize = res.data.pageSize || pagination.value.pageSize;
-        pagination.value.pageCount = res.data.total ? Math.ceil(res.data.total / pagination.value.pageSize) : 1;
-      } else if (res.data && res.data.records) {
-        dataList.value = res.data.records;
-      } else if (Array.isArray(res.data)) {
-        dataList.value = res.data;
+      if (respData && respData.list) {
+        dataList.value = respData.list as DataItem[];
+        pagination.value.page = respData.pageNum || pagination.value.page;
+        pagination.value.pageSize = respData.pageSize || pagination.value.pageSize;
+        pagination.value.pageCount = respData.total ? Math.ceil(respData.total / pagination.value.pageSize) : 1;
+      } else if (respData && respData.records) {
+        dataList.value = respData.records as DataItem[];
+      } else if (Array.isArray(respData)) {
+        dataList.value = respData as unknown as DataItem[];
       }
 
-      // 权限设置
-      canViewAll.value = res.canViewAll || false;
-      canExportAll.value = res.canExportAll || false;
+      // 权限设置（flat 包装下位于 data 内）
+      canViewAll.value = respData?.canViewAll || false;
+      canExportAll.value = respData?.canExportAll || false;
     }
 
     // 识别附件列和用户选择器列

@@ -25,6 +25,18 @@ import PageAiAdvice from '../components/PageAiAdvice.vue';
 
 defineOptions({ name: 'FraudRisk' });
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态评估轨迹（模块级响应式，会话内保留；定义在 LEVEL_MAP 之后）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+
 const loading = ref(false);
 const err = ref('');
 const tree = ref<FraudRiskTypeNode[]>([]);
@@ -49,6 +61,24 @@ const LEVEL_MAP: Record<FraudRiskLevel, { label: string; type: 'default' | 'erro
 };
 const LEVEL_OPTIONS = (Object.keys(LEVEL_MAP) as FraudRiskLevel[]).map(v => ({ label: LEVEL_MAP[v].label, value: v }));
 
+function ensureTrail(r: FraudRisk): TrailEntry[] {
+  if (!trailMap[r.id]) {
+    trailMap[r.id] = [
+      {
+        at: r.assessDate,
+        action: '风险登记并首次评估',
+        operator: r.owner || '审计组',
+        note: `${r.code} · ${LEVEL_MAP[r.level].label}`
+      }
+    ];
+  }
+  return trailMap[r.id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  trailMap[id].unshift({ at: nowText(), action, operator: '审计监察部（演示）', note });
+}
+
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
   if (!total.value) return '共 0 条';
@@ -58,7 +88,8 @@ const rangeText = computed(() => {
 });
 
 async function loadTree(): Promise<void> {
-  tree.value = await fraudCoreApi.risk.tree();
+  // API 壳层 http 泛型为 unknown[]，演示态实际返回 FraudRiskTypeNode[]，此处仅做类型收口
+  tree.value = (await fraudCoreApi.risk.tree()) as FraudRiskTypeNode[];
 }
 
 async function loadUnits(): Promise<void> {
@@ -123,6 +154,7 @@ const detail = reactive({ show: false, item: null as FraudRisk | null });
 async function openDetail(row: FraudRisk): Promise<void> {
   try {
     detail.item = await fraudCoreApi.risk.detail(row.id);
+    ensureTrail(detail.item);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -187,8 +219,12 @@ async function submit(): Promise<void> {
 async function reassess(row: FraudRisk): Promise<void> {
   try {
     await fraudCoreApi.risk.reassess(row.id);
-    toastOk('已重新评估');
+    pushTrail(row.id, '重新评估', `评估日期更新为当天，等级：${LEVEL_MAP[row.level].label}`);
+    toastOk('已重新评估，轨迹已记录');
     await load();
+    if (detail.item && detail.item.id === row.id) {
+      detail.item = await fraudCoreApi.risk.detail(row.id);
+    }
   } catch (e) {
     toastError(e);
   }
@@ -380,6 +416,25 @@ const riskColumns = [
         <div class="d-block">
           <label>预警指标</label>
           <p>{{ detail.item.indicator }}</p>
+        </div>
+        <div class="d-block">
+          <label>评估轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无评估轨迹" size="small" />
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -632,6 +687,51 @@ const riskColumns = [
   color: var(--pv-text);
   line-height: 1.55;
   white-space: pre-wrap;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .layout {

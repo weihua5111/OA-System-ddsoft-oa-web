@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { NButton, NCard, NIcon, NInput, NModal, NPopover, NSpace, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import { ServerOutline } from '@vicons/ionicons5';
-import { deleteFile, uploadFile } from '@/service/api/file';
+import { fetchDel } from '@/service/api/file';
 // 20261126-chenweihua：拦截可执行文件
 import { beforeUploadGuard } from '@/utils/upload-guard';
 import { getSessionToken } from '@/utils/auth/tokenStore';
@@ -120,13 +120,15 @@ const uploadAction = computed(() => {
   return '/api/flow/common/upload?direName=procstepopi';
 });
 
-// 处理文件上传
-async function handleUpload(options: { file: File; fileList: UploadFileInfo[] }) {
+// 处理文件上传（NUpload 实际走 action 直传；此方法保留给自定义上传场景，入参为 naive 的 UploadFileInfo）
+async function handleUpload(options: { file: UploadFileInfo }) {
   const { file } = options;
+  const nativeFile = file.file;
+  if (!nativeFile) return;
 
   try {
     const formData = new FormData();
-    formData.append('file', file.file as File);
+    formData.append('file', nativeFile);
 
     // 模拟上传
     message.success(`${file.name} 上传成功`);
@@ -135,8 +137,8 @@ async function handleUpload(options: { file: File; fileList: UploadFileInfo[] })
     const newFile: AttachmentItem = {
       uid: file.id || String(Date.now()),
       name: file.name,
-      url: URL.createObjectURL(file.file as File),
-      size: file.file?.size,
+      url: URL.createObjectURL(nativeFile),
+      size: nativeFile.size,
       status: 'done'
     };
 
@@ -153,7 +155,7 @@ async function handleRemove(options: { file: UploadFileInfo }) {
 
   if (fileItem?.relativeUrl) {
     try {
-      await deleteFile({ path: fileItem.relativeUrl });
+      await fetchDel({ path: [fileItem.relativeUrl] });
       message.success('删除成功');
     } catch {
       message.error('删除失败');
@@ -270,7 +272,7 @@ defineExpose({
       <!-- 附件和工具栏 -->
       <div class="toolbar">
         <NUpload
-          v-model:file-list="fileList"
+          :file-list="fileList as unknown as UploadFileInfo[]"
           :action="uploadAction"
           :before-upload="({ file }: { file: UploadFileInfo }) => beforeUploadGuard(file)"
           :headers="uploadHeaders"

@@ -6,6 +6,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -16,11 +17,20 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { Authority, AuthorityLevel, AuthorityStatus } from '../demo/ext/grc-core-main';
+
+// 类型适配：NInput 的 value 声明仅接受 string，number 模型在运行时由输入框字符串回写；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model 完全一致。
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+const todayStr = (): string => dayjs().format('YYYY-MM-DD');
 
 defineOptions({ name: 'AuditGrcAuthority' });
 
@@ -157,6 +167,10 @@ async function submitRenew(): Promise<void> {
     toastError('请选择授权截止日期');
     return;
   }
+  if (dayjs(renew.endDate).isBefore(dayjs(), 'day')) {
+    toastError('续期截止日期不能早于今天');
+    return;
+  }
   renew.saving = true;
   try {
     await grcMainApi.authority.renew(renew.id, renew.endDate);
@@ -187,7 +201,15 @@ const modal = reactive({
 });
 
 function openCreate(): void {
-  modal.form = { item: '', level: 'DEPT', approver: '', amountLimit: 0, scope: '', startDate: '', endDate: '' };
+  modal.form = {
+    item: '',
+    level: 'DEPT',
+    approver: '',
+    amountLimit: 0,
+    scope: '',
+    startDate: todayStr(),
+    endDate: ''
+  };
   modal.show = true;
 }
 
@@ -201,9 +223,26 @@ async function submitCreate(): Promise<void> {
     toastError('请填写审批人');
     return;
   }
+  const amount = Number(f.amountLimit);
+  if (!Number.isFinite(amount) || amount < 0) {
+    toastError('金额上限须为不小于 0 的数字（万元）');
+    return;
+  }
+  if (!f.startDate) {
+    toastError('请选择授权开始日期');
+    return;
+  }
+  if (!f.endDate) {
+    toastError('请选择授权截止日期');
+    return;
+  }
+  if (dayjs(f.endDate).isBefore(dayjs(f.startDate), 'day')) {
+    toastError('授权截止日期不能早于开始日期');
+    return;
+  }
   modal.saving = true;
   try {
-    await grcMainApi.authority.create({ ...f, amountLimit: Number(f.amountLimit) || 0 });
+    await grcMainApi.authority.create({ ...f, amountLimit: amount });
     toastOk('授权已新增');
     modal.show = false;
     await load();
@@ -332,7 +371,7 @@ const columns = [
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard :extra="rangeText">
+      <PanelCard title="" :extra="rangeText">
         <NDataTable
           class="dt"
           :columns="columns"
@@ -410,7 +449,15 @@ const columns = [
     <NModal v-model:show="renew.show" preset="card" title="授权续期" style="width: 420px">
       <div class="form-block">
         <label>授权截止日期</label>
-        <NInput v-model:value="renew.endDate" size="small" placeholder="2027-12-31" />
+        <NDatePicker
+          v-model:formatted-value="renew.endDate"
+          type="date"
+          value-format="yyyy-MM-dd"
+          size="small"
+          clearable
+          placeholder="请选择续期截止日期"
+          style="width: 100%"
+        />
       </div>
       <template #footer>
         <div class="m-foot">
@@ -440,7 +487,12 @@ const columns = [
         </div>
         <div class="f-row">
           <label>金额上限(万元)</label>
-          <NInput v-model:value="modal.form.amountLimit" size="small" placeholder="0 表示不涉及金额" />
+          <NInput
+            :value="inputText(modal.form.amountLimit)"
+            size="small"
+            placeholder="0 表示不涉及金额"
+            @update:value="(v: string) => setInputValue(modal.form, 'amountLimit', v)"
+          />
         </div>
         <div class="f-row" />
         <div class="f-row span2">
@@ -449,11 +501,27 @@ const columns = [
         </div>
         <div class="f-row">
           <label>开始日期</label>
-          <NInput v-model:value="modal.form.startDate" size="small" placeholder="2026-01-01" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.startDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="开始日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>截止日期</label>
-          <NInput v-model:value="modal.form.endDate" size="small" placeholder="2026-12-31" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.endDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            placeholder="截止日期"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>

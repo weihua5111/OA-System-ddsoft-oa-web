@@ -2,7 +2,7 @@
 // 20261114-chenweihua：服务工单页（SLA 双时钟 + 受理/解决/回访全流程 + 知识库引用）。
 // 依赖：demo/service（数据与派生口径）、PvTicketDetail / PvTicketKb。被依赖：路由 /partner/tickets。
 // 约束：SLA 阈值与超时判定一律取数据层函数，页面不实现规则；写操作只走动作函数；低分回访必须写原因。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -168,7 +168,14 @@ const filteredTickets = computed(() => {
     .sort(compareAttention);
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filteredTickets.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({
+  fallback: 10,
+  count: () => filteredTickets.value.length
+});
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 表格
 const detailRef = ref<InstanceType<typeof PvTicketDetail> | null>(null);

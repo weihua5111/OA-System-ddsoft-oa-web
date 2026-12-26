@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, ref } from 'vue';
 import { NDivider, NTag } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
@@ -16,11 +16,20 @@ defineOptions({
   name: 'RoleTable'
 });
 
+/**
+ * 移动端分页视图模型：useNaivePaginatedTable 实际回传 naive PaginationProps（page/itemCount），
+ * 历史模板按 pageNum/total 读取，这里保留两个可选别名字段以通过类型检查，运行时访问路径不变。
+ */
+type MobilePaginationModel = PaginationProps & {
+  pageNum?: number;
+  total?: number;
+};
+
 interface Props {
   data: Api.System.Role[];
   loading: boolean;
   scrollX: number;
-  mobilePagination: Api.Common.Paging;
+  mobilePagination: MobilePaginationModel;
   checkedRowKeys: CommonType.IdType[];
 }
 
@@ -192,7 +201,7 @@ function handlePageSizeChange(pageSize: number) {
       total: mobilePagination.total,
       'onUpdate:page': handlePageChange,
       'onUpdate:pageSize': handlePageSizeChange
-    }"
+    } as PaginationProps"
   />
 </template>
 

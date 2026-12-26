@@ -212,12 +212,15 @@ const monthOptions: SelectOption[] = [
 
 /** 表格列 */
 const columns: DataTableColumns<Contract> = [
-  {
-    type: props.mode === 'select' ? 'selection' : undefined,
-    key: 'selection',
-    width: 50,
-    fixed: 'left'
-  },
+  ...(props.mode === 'select'
+    ? [
+        {
+          type: 'selection' as const,
+          width: 50,
+          fixed: 'left' as const
+        }
+      ]
+    : []),
   {
     title: '合同编号',
     key: 'contractNo',
@@ -490,9 +493,14 @@ async function loadContractList() {
       signMonth: searchParams.signMonth || undefined
     };
 
-    const res = await fetchContractList(params);
-    contractList.value = res.list;
-    pagination.itemCount = res.total;
+    const { data, error } = await fetchContractList(params);
+    if (error || !data) {
+      contractList.value = [];
+      pagination.itemCount = 0;
+      return;
+    }
+    contractList.value = data.list;
+    pagination.itemCount = data.total;
   } catch (error) {
     message.error('加载合同列表失败');
     console.error('Contract list load error:', error);
@@ -506,8 +514,8 @@ async function loadContractList() {
  */
 async function loadContractStat() {
   try {
-    const res = await fetchContractStatList();
-    statList.value = res;
+    const { data, error } = await fetchContractStatList();
+    statList.value = error || !data ? [] : data;
   } catch (error) {
     console.error('Contract stat load error:', error);
   }
@@ -625,11 +633,15 @@ function handleSelect(contract: Contract) {
  */
 async function handleExport() {
   try {
-    const blob = await fetchContractExport({
+    const { data: blob, error } = await fetchContractExport({
       keyword: searchParams.keyword || undefined,
       status: searchParams.status || undefined,
       type: searchParams.type || undefined
     });
+    if (error || !blob) {
+      message.error('导出失败');
+      return;
+    }
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

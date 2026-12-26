@@ -3,7 +3,7 @@
 // 计划列表（编号 / 项目 / 牵头部门 / 计划时间 / 状态 / 预算），年度 / 部门 / 状态 / 关键词筛选 + 分页；
 // 甘特式 CSS 时间条；新增计划弹窗；审批 / 发布操作；详情抽屉。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -136,6 +136,10 @@ async function submit(): Promise<void> {
     toastError('请选择计划起止时间');
     return;
   }
+  if (f.endDate < f.startDate) {
+    toastError('结束日期不能早于开始日期');
+    return;
+  }
   modal.saving = true;
   try {
     await assuranceCoreApi.plan.create({
@@ -221,16 +225,22 @@ const planColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         r.status === 'DRAFT'
           ? h(
-              NButton,
-              { text: true, type: 'info', size: 'tiny', onClick: () => changeStatus(r, 'APPROVED') },
-              () => '审批'
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'APPROVED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '审批'),
+                default: () => '确认审批通过该年度保证计划？'
+              }
             )
           : null,
         r.status === 'APPROVED'
           ? h(
-              NButton,
-              { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(r, 'PUBLISHED') },
-              () => '发布'
+              NPopconfirm,
+              { onPositiveClick: () => changeStatus(r, 'PUBLISHED') },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '发布'),
+                default: () => '确认发布该计划？发布后将对相关部门生效。'
+              }
             )
           : null
       ])
@@ -340,16 +350,20 @@ const planColumns = [
           <NInput v-model:value="modal.form.org" size="small" />
         </div>
         <div class="f-row">
-          <label>开始日期</label>
-          <NInput v-model:value="modal.form.startDate" size="small" placeholder="2026-03-01" />
+          <label>
+            开始日期<i>*</i>
+          </label>
+          <input v-model="modal.form.startDate" type="date" class="date-native" />
         </div>
         <div class="f-row">
-          <label>结束日期</label>
-          <NInput v-model:value="modal.form.endDate" size="small" placeholder="2026-05-31" />
+          <label>
+            结束日期<i>*</i>
+          </label>
+          <input v-model="modal.form.endDate" type="date" class="date-native" :min="modal.form.startDate" />
         </div>
         <div class="f-row">
           <label>预算（万元）</label>
-          <NInput v-model:value="modal.form.budget" size="small" type="number" />
+          <NInputNumber v-model:value="modal.form.budget" size="small" :min="0" :show-button="false" style="width: 100%" />
         </div>
         <div class="f-row span2">
           <label>监督范围</label>
@@ -599,6 +613,21 @@ const planColumns = [
 .f-row label i {
   color: var(--pv-error);
   font-style: normal;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .m-foot {
   display: flex;

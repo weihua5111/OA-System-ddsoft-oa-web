@@ -3,7 +3,7 @@
 // 外部审计机构列表（名称 / 期间 / 联系人 / 状态）；资料需求清单（提交状态、截止日）；沟通会议记录；
 // 问题答复进度；详情抽屉；资料提交与新增会议记录操作。
 import { defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -50,7 +50,7 @@ const detail = reactive({ show: false, item: null as ExternalFirm | null });
 
 async function openDetail(item: ExternalFirm): Promise<void> {
   try {
-    detail.item = await assuranceCoreApi.externalGet(item.id);
+    detail.item = await assuranceCoreApi.external.get(item.id);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -71,6 +71,7 @@ async function submitDemand(firm: ExternalFirm, demandId: string): Promise<void>
 
 const meetingModal = reactive({
   show: false,
+  saving: false,
   id: '',
   topic: '',
   attendees: '',
@@ -86,18 +87,29 @@ function openMeeting(item: ExternalFirm): void {
 }
 
 async function submitMeeting(): Promise<void> {
+  if (!meetingModal.topic.trim()) {
+    toastError('请填写会议主题');
+    return;
+  }
+  if (!meetingModal.attendees.trim()) {
+    toastError('请填写参会人员');
+    return;
+  }
+  meetingModal.saving = true;
   try {
     await assuranceCoreApi.external.meetingAdd(meetingModal.id, {
-      topic: meetingModal.topic,
-      attendees: meetingModal.attendees,
-      note: meetingModal.note
+      topic: meetingModal.topic.trim(),
+      attendees: meetingModal.attendees.trim(),
+      note: meetingModal.note.trim()
     });
-    toastOk('会议记录已登记');
+    toastOk('会议记录已登记并留痕');
     meetingModal.show = false;
     await load();
     if (detail.item && detail.item.id === meetingModal.id) await openDetail(detail.item);
   } catch (e) {
     toastError(e);
+  } finally {
+    meetingModal.saving = false;
   }
 }
 
@@ -176,14 +188,12 @@ const demandColumns = [
       d.status === 'SUBMITTED'
         ? null
         : h(
-            NButton,
+            NPopconfirm,
+            { onPositiveClick: () => detail.item && submitDemand(detail.item, d.id) },
             {
-              text: true,
-              type: 'success',
-              size: 'tiny',
-              onClick: () => detail.item && submitDemand(detail.item, d.id)
-            },
-            () => '提交'
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '提交'),
+              default: () => '确认该资料需求已由外部机构提交？提交状态将同步更新。'
+            }
           )
   }
 ];
@@ -336,7 +346,7 @@ const demandColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="meetingModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitMeeting">保存</NButton>
+          <NButton size="small" type="primary" :loading="meetingModal.saving" @click="submitMeeting">保存</NButton>
         </div>
       </template>
     </NModal>

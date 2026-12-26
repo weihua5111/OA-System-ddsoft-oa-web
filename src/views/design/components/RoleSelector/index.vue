@@ -45,11 +45,16 @@ const pagination = reactive({
 async function loadData() {
   loading.value = true;
   try {
-    const res = await setSystemApi.findList({
+    // request 运行时为 flat 信封，历史代码按 {code,data,total} 分页响应读取；边界补本地结构断言
+    const res = (await setSystemApi.findList({
       name: searchKeyword.value || undefined,
       pageNo: pagination.current,
       pageSize: pagination.pageSize
-    });
+    })) as unknown as {
+      code?: number | string | null;
+      data?: RoleItem[];
+      total?: number;
+    };
 
     if (res.code === '0' || res.code === 0) {
       tableData.value = res.data || [];
@@ -173,7 +178,12 @@ defineExpose({ show });
         >
           <ElTableColumn label="选择" width="60" align="center">
             <template #default="scope">
-              <ElRadio v-model="selectedId" :value="scope.row.id" @click.stop @change="handleRadioChange(scope.row)">
+              <ElRadio
+                v-model="selectedId"
+                :value="scope.row.id"
+                @click.stop
+                @change="handleRadioChange(scope.row as RoleItem)"
+              >
                 &nbsp;
               </ElRadio>
             </template>

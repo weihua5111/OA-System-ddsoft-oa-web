@@ -2,22 +2,10 @@
 /**
  * 选择器组件使用示例
  * 高性能弹窗式选择器组件 */
-import { h, ref } from 'vue';
+import { ref } from 'vue';
 import { NAlert, NButton, NCard, NDescriptions, NDescriptionsItem, NSpace } from 'naive-ui';
 import { DeptSelectorModal, RoleSelectorModal } from '@/components/selector';
-
-/** 部门列表类型 */
-interface DeptItem {
-  id: number;
-  name: string;
-  deptId?: number;
-}
-
-/** 角色列表类型 */
-interface RoleItem {
-  roleId: number;
-  roleName: string;
-}
+import type { DeptItem, RoleItem } from '@/components/selector';
 
 /** 部门选择弹窗 */
 const deptModalVisible = ref(false);
@@ -85,7 +73,7 @@ function removeRole(roleId: number) {
 
     <!-- 组件属性说明 -->
     <NCard title="组件属性说明" size="small">
-      <NDescriptions bordered column="1" label-placement="top">
+      <NDescriptions bordered :column="1" label-placement="top">
         <NDescriptionsItem label="DeptSelectorModal">
           <b>功能:</b>
           部门选择，支持树形结构、搜索、全选、清空

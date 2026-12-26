@@ -90,7 +90,7 @@ function viewCard(card: CardItem) {
 
 function toggleLike(card: CardItem) {
   card.liked = !card.liked;
-  card.likes += card.liked ? 1 : -1;
+  card.likes = (card.likes ?? 0) + (card.liked ? 1 : -1);
 }
 
 function handleRefresh() {

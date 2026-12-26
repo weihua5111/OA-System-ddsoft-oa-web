@@ -79,7 +79,8 @@ async function load(): Promise<void> {
     ]);
     rows.value = page.rows || [];
     total.value = page.total || 0;
-    tree.value = treeRes;
+    // 类型适配：接口返回 category 为 string，视图层按 ObjCategory 收口，运行时数据不变
+    tree.value = treeRes.map(t => ({ ...t, category: t.category as ObjCategory }));
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -274,7 +275,12 @@ const columns = [
         style="width: 130px"
         @update:value="search"
       />
-      <NButton size="small" :loading="loading" @click="syncHr">同步 HR</NButton>
+      <NPopconfirm @positive-click="syncHr">
+        <template #trigger>
+          <NButton size="small" :loading="loading">同步 HR</NButton>
+        </template>
+        确认从 HR 组织主数据同步审计对象与负责人信息？同步将按编号更新现有对象，不删除本地对象。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openCreate">新增对象</NButton>
     </template>
 

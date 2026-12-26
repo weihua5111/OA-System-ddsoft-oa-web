@@ -19,9 +19,11 @@ export function loadProcs(): Promise<any> {
   return new Promise(resolve => {
     fetchLoadProcs({ pageNum: 1, pageSize: 9999 })
       .then(res => {
+        // API 泛型为 FlowDefinition[] | 分页外壳联合，历史兼容层统一按 .list 取，断言保持原表达式
+        const listHolder = res.data as unknown as { list?: typeof res.data } | null | undefined;
         resolve({
           code: 0,
-          data: res.data?.list || [],
+          data: listHolder?.list || [],
           success: true
         });
       })

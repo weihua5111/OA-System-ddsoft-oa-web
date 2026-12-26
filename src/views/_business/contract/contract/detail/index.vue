@@ -566,7 +566,7 @@ watch(
           <!-- 右侧：最近动态（需求2/4：原「收付款统计」「快捷操作」两卡已分别并入基本信息卡与顶部下拉） -->
           <NGi>
             <NCard title="最近动态" :bordered="false">
-              <template #extra>
+              <template #header-extra>
                 <NButton text type="primary" size="tiny">查看全部</NButton>
               </template>
               <div class="recent-activities">

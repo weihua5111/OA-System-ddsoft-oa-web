@@ -43,7 +43,11 @@ const filteredList = computed(() => {
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchPostOptions();
+    // request 运行时为 flat 信封，历史代码按 {code,data} 业务响应读取；边界补本地结构断言，保持运行时取值
+    const res = (await fetchPostOptions()) as unknown as {
+      code?: number | string | null;
+      data?: unknown[];
+    };
     if (res.code === 0 || res.code === '0' || res.code === 200 || res.code === '200' || res.code == null) {
       positionList.value = (res.data || []).map((item: any) => ({
         label: item.label || item.name,

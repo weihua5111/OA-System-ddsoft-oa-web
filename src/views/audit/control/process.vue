@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 20261225-chenweihua：流程库（FE-W01-05）。条线/状态/关键词筛选 + 流程卡片列表 + 详情（流程图占位、节点、输入输出、涉及系统、叙述编辑、风险→控制链路）。
+// 20261225-chenweihua：流程库（FE-W01-05）。条线/状态/关键词筛选 + 流程卡片列表 + 详情（流程图预览与空态、节点、输入输出、涉及系统、叙述编辑、风险→控制链路）。
 // 数据流：GET /audit/v1/process/**；演示态走本地内存库。链路视图风险/控制可跳转风险库、控制库。
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -288,6 +288,11 @@ function removeNarrative(idx: number): void {
 
 async function saveNarratives(): Promise<void> {
   if (!currentId.value) return;
+  const emptyIdx = narrModal.items.findIndex(n => !n.narrative.trim());
+  if (emptyIdx >= 0) {
+    toastError(`第 ${emptyIdx + 1} 条流程叙述内容不能为空，如不需要请删除该条`);
+    return;
+  }
   narrModal.saving = true;
   try {
     await processSodApi.process.saveNarratives(currentId.value, {
@@ -518,13 +523,12 @@ function goControls(): void {
 
             <div class="d-ops">
               <NButton v-if="current" size="small" @click="openEdit(current)">编辑</NButton>
-              <NButton
-                v-if="current && current.status !== 'ARCHIVED'"
-                size="small"
-                @click="changeStatus(current, 'ARCHIVED')"
-              >
-                归档
-              </NButton>
+              <NPopconfirm v-if="current && current.status !== 'ARCHIVED'" @positive-click="changeStatus(current, 'ARCHIVED')">
+                <template #trigger>
+                  <NButton size="small">归档</NButton>
+                </template>
+                确认归档流程「{{ current.name }}」？归档后默认不在新增流程选择中展示，历史版本与叙述保留。
+              </NPopconfirm>
               <NPopconfirm v-if="current" @positive-click="remove(current)">
                 <template #trigger><NButton size="small" type="error">删除</NButton></template>
                 确认删除流程「{{ current.name }}」？

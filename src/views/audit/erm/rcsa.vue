@@ -4,7 +4,19 @@
 // 评估状态流转（待评估/评估中/待复核/已完成）；录入评分、缺陷一键生成并跳转关联模块。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import { ermApi } from '../api/erm-ext-api';
@@ -13,6 +25,30 @@ import type { ControlEffectiveness, RcsaDefect, RcsaTask } from '../demo/ext/erm
 import type { HeatmapCell } from '../types';
 
 defineOptions({ name: 'ErmRcsa' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const router = useRouter();
 
@@ -80,12 +116,26 @@ const taskColumns = [
       ];
       if (r.status === 'ASSESSING') {
         btns.push(
-          h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => submitTask(r) }, () => '提交复核')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => submitTask(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'info', size: 'tiny' }, () => '提交复核'),
+              default: () => `确认将「${r.code}」评估结果提交复核？提交后评估项将锁定待复核。`
+            }
+          )
         );
       }
       if (r.status === 'REVIEWING') {
         btns.push(
-          h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => reviewPass(r) }, () => '复核通过')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => reviewPass(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '复核通过'),
+              default: () => `确认「${r.code}」复核通过并完成评估？通过后任务转入已完成台账。`
+            }
+          )
         );
       }
       return h('div', { class: 'ops' }, btns);
@@ -127,12 +177,22 @@ const rangeText = computed(() => {
   return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
 });
 
-const stats = computed(() => ({
-  todo: rows.value.filter(r => r.status === 'TODO').length,
-  assessing: rows.value.filter(r => r.status === 'ASSESSING').length,
-  reviewing: rows.value.filter(r => r.status === 'REVIEWING').length,
-  done: rows.value.filter(r => r.status === 'DONE').length
-}));
+const stats = ref({ todo: 0, assessing: 0, reviewing: 0, done: 0 });
+
+async function loadStats(): Promise<void> {
+  try {
+    const page = await ermApi.rcsa.page({ pageNum: 1, pageSize: 9999 });
+    const list = page.rows || [];
+    stats.value = {
+      todo: list.filter(r => r.status === 'TODO').length,
+      assessing: list.filter(r => r.status === 'ASSESSING').length,
+      reviewing: list.filter(r => r.status === 'REVIEWING').length,
+      done: list.filter(r => r.status === 'DONE').length
+    };
+  } catch {
+    // 统计加载失败不阻断台账，保持零值
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -151,7 +211,7 @@ async function load(): Promise<void> {
       query.pageNum -= 1;
       await load();
     }
-    await loadDefects();
+    await Promise.all([loadDefects(), loadStats()]);
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
@@ -193,6 +253,84 @@ function reset(): void {
   query.unitName = null;
   query.pageNum = 1;
   load();
+}
+
+/** 导出 RCSA 任务台账 CSV（当前筛选全量） */
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await ermApi.rcsa.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      unitName: query.unitName || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无评估任务可导出');
+      return;
+    }
+    const header = ['任务编号', '评估周期', '被评估单位', '负责人', '复核人', '评估项数', '最高风险等级', '状态'];
+    const lines = list.map(r =>
+      [
+        r.code,
+        r.period,
+        r.unitName,
+        r.ownerName,
+        r.reviewer || '',
+        r.items.length,
+        residualLevel(r),
+        STATUS_MAP[r.status]
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `RCSA评估任务台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 个评估任务（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出单个任务 RCSA 评估报告 Word */
+function exportTaskWord(task: RcsaTask): void {
+  const itemRows = task.items
+    .map(
+      i => `<tr>
+<td>${escapeHtml(i.riskName)}</td><td>${escapeHtml(i.category)}</td>
+<td style="text-align:center">${i.inherentLikelihood}×${i.inherentImpact}=${i.inherentLikelihood * i.inherentImpact}</td>
+<td style="text-align:center">${i.residualLikelihood}×${i.residualImpact}=${i.residualLikelihood * i.residualImpact}</td>
+<td>${escapeHtml(EFF_MAP[i.controlEffectiveness])}</td>
+<td>${escapeHtml(i.defectNote || '')}</td>
+</tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>RCSA 评估报告 ${escapeHtml(task.code)}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>风险与控制自我评估报告</h1>
+<table>
+<tr><th>任务编号</th><td>${escapeHtml(task.code)}</td><th>状态</th><td>${escapeHtml(STATUS_MAP[task.status])}</td></tr>
+<tr><th>评估周期</th><td>${escapeHtml(task.period)}</td><th>被评估单位</th><td>${escapeHtml(task.unitName)}</td></tr>
+<tr><th>负责人</th><td>${escapeHtml(task.ownerName)}</td><th>复核人</th><td>${escapeHtml(task.reviewer || '—')}</td></tr>
+<tr><th>评估项数</th><td>${task.items.length}</td><th>最高剩余风险等级</th><td>${escapeHtml(residualLevel(task))}</td></tr>
+</table>
+<h2>评估项明细</h2>
+<table><thead><tr><th>风险事项</th><th>类别</th><th>固有分</th><th>剩余分</th><th>控制有效性</th><th>缺陷说明</th></tr></thead>
+<tbody>${itemRows || '<tr><td colspan="6">暂无评估项</td></tr>'}</tbody></table>
+<p style="margin-top:24px;">评估人：____________&emsp;复核人：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `RCSA评估报告-${task.code}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('RCSA 评估报告 Word 已开始下载');
 }
 
 // ---------------- 详情 ----------------
@@ -372,8 +510,12 @@ function openDefect(task: RcsaTask, itemId: string): void {
 }
 
 async function submitDefect(): Promise<void> {
+  if (!defectModal.desc.trim()) {
+    toastError('请填写缺陷描述（控制设计或运行缺陷、成因与影响）');
+    return;
+  }
   try {
-    await ermApi.rcsa.generateDefect(defectModal.taskId, defectModal.itemId, defectModal.desc);
+    await ermApi.rcsa.generateDefect(defectModal.taskId, defectModal.itemId, defectModal.desc.trim());
     toastOk('缺陷已生成');
     defectModal.show = false;
     await load();
@@ -401,8 +543,16 @@ function openCreate(): void {
 }
 
 async function submitCreate(): Promise<void> {
+  if (!createModal.form.period.trim()) {
+    toastError('请填写评估周期（如：2026 年下半年）');
+    return;
+  }
   if (!createModal.form.unitName.trim()) {
     toastError('请选择被评估单位');
+    return;
+  }
+  if (!createModal.form.ownerName.trim()) {
+    toastError('请填写评估负责人');
     return;
   }
   createModal.saving = true;
@@ -454,6 +604,7 @@ async function submitCreate(): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">任务台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增评估任务</NButton>
     </template>
 
@@ -569,6 +720,13 @@ async function submitCreate(): Promise<void> {
             </template>
           </NDataTable>
         </div>
+
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportTaskWord(detail.task)">导出评估报告（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -628,7 +786,12 @@ async function submitCreate(): Promise<void> {
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="scoreModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitScore">保存评分</NButton>
+            <NPopconfirm @positive-click="submitScore">
+              <template #trigger>
+                <NButton size="small" type="primary">保存评分</NButton>
+              </template>
+              确认保存该风险事项的固有 / 剩余评分与控制有效性评价？
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
@@ -654,7 +817,12 @@ async function submitCreate(): Promise<void> {
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="defectModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitDefect">生成缺陷</NButton>
+            <NPopconfirm @positive-click="submitDefect">
+              <template #trigger>
+                <NButton size="small" type="primary">生成缺陷</NButton>
+              </template>
+              确认生成评估缺陷？缺陷将同步至缺陷清单并保留来源任务编号。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>

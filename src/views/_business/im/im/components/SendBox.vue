@@ -20,7 +20,8 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { UploadFileInfo, UploadShorthand } from 'naive-ui';
+import type { UploadFileInfo, UploadInst } from 'naive-ui';
+import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { extractList, isOk } from '@/utils/response';
@@ -93,9 +94,9 @@ const textareaRef = ref<HTMLTextAreaElement | null>(null);
 /** 回复中的消息 */
 const replyMessage = ref<Message | null>(null);
 /** 上传组件引用 */
-const uploadRef = ref<UploadShorthand | null>(null);
-const imageUploadRef = ref<UploadShorthand | null>(null);
-const videoUploadRef = ref<UploadShorthand | null>(null);
+const uploadRef = ref<UploadInst | null>(null);
+const imageUploadRef = ref<UploadInst | null>(null);
+const videoUploadRef = ref<UploadInst | null>(null);
 /** 表情选择器显示 */
 const emojiVisible = ref(false);
 /** 发送模式：enter-回车发送，enterAndCtrl-Ctrl+回车发送 */
@@ -238,7 +239,11 @@ async function sendText() {
   // 获取引用消息信息
   const replyInfo = replyMessage.value
     ? {
-        msgId: replyMessage.value.msgId || replyMessage.value.id || replyMessage.value.cid || '',
+        msgId:
+          replyMessage.value.msgId ||
+          (replyMessage.value as Message & { id?: string }).id ||
+          replyMessage.value.cid ||
+          '',
         username: replyMessage.value.fromName || '',
         content: replyMessage.value.content || '',
         contentType: replyMessage.value.contentType || 'TEXT'
@@ -542,7 +547,9 @@ function handlePaste(e: ClipboardEvent) {
   const items = e.clipboardData?.items;
   if (!items) return;
 
-  for (const item of items) {
+  // DataTransferItemList 在当前 TS lib 下没有迭代器声明，按下标遍历
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
     if (item.type.startsWith('image/')) {
       e.preventDefault();
       const file = item.getAsFile();
@@ -573,7 +580,7 @@ function handleDrop(e: DragEvent) {
   } else if (file.type.startsWith('video/')) {
     uploadVideo(file);
   } else {
-    uploadFile(file);
+    uploadFileMessage(file);
   }
 }
 
@@ -596,11 +603,24 @@ function clearInput() {
 
 // 暴露方法
 
+/** 20261226-chenweihua：AI 草稿只回填输入框并落盘，发送仍由用户显式触发。 */
+function setDraftText(text: string) {
+  const value = String(text || '');
+  inputText.value = value;
+  nextTick(() => {
+    const textarea = textareaRef.value;
+    if (textarea) textarea.textContent = value;
+    flushDraft();
+    textarea?.focus();
+  });
+}
+
 /** 暴露给父组件调用的方法 */
 defineExpose({
   setReplyMessage,
   cancelReply,
-  clearInput
+  clearInput,
+  setDraftText
 });
 
 // 生命周期

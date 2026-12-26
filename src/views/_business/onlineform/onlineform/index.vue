@@ -20,7 +20,7 @@ import {
   NUpload,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, UploadFile } from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
 import type { OnlineForm } from '@/service/api/onlineform/types';
 import {
   createOnlineForm,
@@ -275,8 +275,16 @@ const columns: DataTableColumns<OnlineForm> = [
 async function loadData() {
   loading.value = true;
   try {
-    const res = await fetchOnlineFormList(queryParams);
-    tableData.value = res || [];
+    // 查询模型 status 允许 null（“全部”），接口契约为 string | undefined，边界处转换
+    const { data, error } = await fetchOnlineFormList({
+      ...queryParams,
+      status: queryParams.status ?? undefined
+    });
+    if (error) {
+      console.error('加载数据失败:', error);
+      return;
+    }
+    tableData.value = data ?? [];
   } catch (error) {
     console.error('加载数据失败:', error);
   } finally {
@@ -394,7 +402,7 @@ function handleImport() {
   showImportModal.value = true;
 }
 
-function handleFileChange(options: { file: UploadFile }) {
+function handleFileChange(options: { file: UploadFileInfo }) {
   uploadFile.value = options.file.file || null;
 }
 
@@ -403,15 +411,19 @@ async function handleImportSubmit() {
     return;
   }
   try {
-    const res = await importOnlineFormExcel(uploadFile.value);
-    importPreview.value = res;
+    const { data: importData, error: importError } = await importOnlineFormExcel(uploadFile.value);
+    if (importError || !importData) {
+      message.error('导入失败');
+      return;
+    }
+    importPreview.value = importData;
     // 创建表格并跳转到编辑页面
-    const createRes = await createOnlineForm({
-      formName: res.fileName?.replace(/\.(xlsx|xls)$/, '') || '导入表格',
+    const { data: createData, error: createError } = await createOnlineForm({
+      formName: importData.fileName?.replace(/\.(xlsx|xls)$/, '') || '导入表格',
       formType: 'normal',
       permissionType: 'private'
     });
-    if (createRes?.id) {
+    if (!createError && createData?.id) {
       // 20260629-陈伟华-导入后不再跳转编辑页（LuckySheet 协作编辑已下线）
       message.info('表格已导入，可在列表中查看。');
     }
@@ -602,7 +614,7 @@ onMounted(() => {
         :data="tableData"
         :loading="loading"
         :pagination="pagination"
-        :row-key="(row: OnlineForm) => row.id"
+        :row-key="(row: OnlineForm) => row.id || ''"
         :row-props="rowProps"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"

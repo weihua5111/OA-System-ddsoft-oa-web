@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261114-chenweihua：门户对账单与返利——月度进销存复用渠道 POS、返利复用统一激励台账，门户只读不另建口径。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type IncentiveAccrual, idb } from '../demo/incentive';
@@ -21,7 +21,11 @@ const pid = computed(() => ptdb.partnerId);
 const months = computed(() => statementMonths(pid.value));
 const rebates = computed(() => rebatesOf(pid.value));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rebates.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => rebates.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function policyOf(a: IncentiveAccrual) {
   return idb.policies.find(p => p.id === a.policyId);

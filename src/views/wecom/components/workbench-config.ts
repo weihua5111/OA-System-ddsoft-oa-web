@@ -169,7 +169,9 @@ function buildStatSources(raw: unknown): StatSource[] {
         name: String(src?.name ?? ''),
         enabled: src?.enabled !== false,
         apiUrl: typeof src?.apiUrl === 'string' ? src.apiUrl : undefined,
-        authType: src?.authType === 'token' || src?.authType === 'apikey' ? src.authType : 'none',
+        authType: (src?.authType === 'token' || src?.authType === 'apikey'
+          ? src.authType
+          : 'none') as StatSource['authType'],
         authValue: typeof src?.authValue === 'string' ? src.authValue : undefined
       };
     })

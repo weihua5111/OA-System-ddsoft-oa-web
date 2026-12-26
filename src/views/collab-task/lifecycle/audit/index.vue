@@ -61,7 +61,7 @@ const acceptForm = ref({
   method: 'SINGLE' as AcceptMethod,
   result: 'PASS' as 'PASS' | 'REJECT',
   rejectReason: '',
-  scores: { quality: 90, timeliness: 90, cost: 90 },
+  scores: { quality: 90, timeliness: 90, cost: 90, total: 0 },
   comment: ''
 });
 
@@ -154,7 +154,7 @@ function openAccept(row: Task) {
     method: 'SINGLE',
     result: 'PASS',
     rejectReason: '',
-    scores: { quality: 90, timeliness: 90, cost: 90 },
+    scores: { quality: 90, timeliness: 90, cost: 90, total: 0 },
     comment: ''
   };
   showAudit.value = true;
@@ -215,7 +215,7 @@ const columns = computed(() => [
     title: '操作',
     key: 'actions',
     width: 170,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: Task) =>
       h(
         NSpace,
@@ -268,7 +268,7 @@ const columns = computed(() => [
             :key="a.id"
             style="border: 1px solid var(--line-color, #f0f0f0); border-radius: 8px; padding: 10px; margin-top: 8px"
           >
-            <NSpace align="center" size="8">
+            <NSpace align="center" :size="8">
               <NTag
                 :type="a.result === 'PASS' ? 'success' : a.result === 'REJECT' ? 'error' : 'warning'"
                 size="small"

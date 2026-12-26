@@ -15,26 +15,31 @@ export const resTimesheetApi = {
       () => demo.projects(),
       () => http<TimesheetProject[]>({ url: `${BASE}/timesheet/projects`, method: 'get' })
     ),
-  weekEntries: () =>
+  weekEntries: (offset = 0) =>
     via(
-      () => demo.currentWeekEntries(),
-      () => http<WeekEntry[]>({ url: `${BASE}/timesheet/my/week`, method: 'get' })
+      () => demo.currentWeekEntries(offset),
+      () => http<WeekEntry[]>({ url: `${BASE}/timesheet/my/week`, method: 'get', params: { offset } })
     ),
   weekTotal: (entry: WeekEntry) => demo.weekTotal(entry),
-  upsertEntry: (cmd: { projectId: string; task: string; hours: number[] }) =>
+  upsertEntry: (cmd: { projectId: string; task: string; hours: number[] }, offset = 0) =>
     via(
-      () => demo.upsertWeekEntry(cmd),
-      () => http({ url: `${BASE}/timesheet/my/entry`, method: 'post', data: cmd })
+      () => demo.upsertWeekEntry(cmd, offset),
+      () => http({ url: `${BASE}/timesheet/my/entry`, method: 'post', data: { ...cmd, offset } })
     ),
-  removeEntry: (projectId: string) =>
+  removeEntry: (projectId: string, offset = 0) =>
     via(
-      () => demo.removeWeekEntry(projectId),
-      () => http({ url: `${BASE}/timesheet/my/entry/${projectId}`, method: 'delete' })
+      () => demo.removeWeekEntry(projectId, offset),
+      () => http({ url: `${BASE}/timesheet/my/entry/${projectId}`, method: 'delete', params: { offset } })
     ),
-  fillEntry: (projectId: string, daily: number, includeWeekend: boolean) =>
+  fillEntry: (cmd: { projectId: string; daily: number; includeWeekend: boolean; offset?: number }) =>
     via(
-      () => demo.fillWeekEntry(projectId, daily, includeWeekend),
-      () => http({ url: `${BASE}/timesheet/my/fill`, method: 'post', data: { projectId, daily, includeWeekend } })
+      () => demo.fillWeekEntry(cmd),
+      () =>
+        http({
+          url: `${BASE}/timesheet/my/fill`,
+          method: 'post',
+          data: cmd
+        })
     ),
   submit: (weekOffset: number) =>
     via(
@@ -98,7 +103,7 @@ export const resTimesheetApi = {
     via(
       () => demo.approveBatch(ids, pass, opinion),
       () =>
-        http<{ done: number }>({ url: `${BASE}/timesheet/approve/batch`, method: 'post', data: { ids, pass, opinion } })
+        http<number>({ url: `${BASE}/timesheet/approve/batch`, method: 'post', data: { ids, pass, opinion } })
     )
 };
 

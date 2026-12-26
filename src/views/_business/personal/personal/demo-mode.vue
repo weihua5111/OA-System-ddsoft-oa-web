@@ -37,10 +37,27 @@ import {
   fetchGetOaPlanning,
   fetchIsDemoModeEnabled
 } from '@/service/api/system/personal-setting';
-import type { DemoModeConfig, DemoUser } from '@/types/api/personal-setting';
+import type { DemoModeConfig } from '@/types/api/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'DemoModeSettings' });
+
+/** 演示用户本地视图模型（类型文件未导出 DemoUser，按页面实际读取结构声明） */
+interface DemoUser {
+  id?: string | number;
+  name?: string;
+  [key: string]: any;
+}
+
+/**
+ * 表单模型：remindTime/loginTime/loginNum 初始值为 null，后端也可能回传字符串，
+ * 而 NInputNumber 按 number|null 绑定；本地覆盖这三个字段，仅类型层适配，运行时不变。
+ */
+type DemoModeForm = Omit<DemoModeConfig, 'remindTime' | 'loginTime' | 'loginNum'> & {
+  remindTime?: number | null;
+  loginTime?: number | null;
+  loginNum?: number | null;
+};
 
 const loading = ref(false);
 const saving = ref(false);
@@ -48,7 +65,7 @@ const enabled = ref(false);
 const demoDataEnabled = ref(true);
 const activeTab = ref('config');
 
-const formData = ref<DemoModeConfig>({
+const formData = ref<DemoModeForm>({
   remindTime: null,
   tableId: '',
   tableName: '',
@@ -128,7 +145,11 @@ async function loadFlowList() {
   try {
     const res = await fetchGetOaPlanning();
     // 【20261002-整改: 查询类 res.data 已剥壳；后端返回 {oaplanning,fileplanning,userplanning}，兼容数组旧形态】
-    const list = res.data?.oaplanning || res.data || [];
+    // API 泛型声明为 OaPlanning[]，此处保留运行时“对象取 oaplanning、否则用数组本身”的兼容逻辑，仅做边界断言
+    const list =
+      ((res.data as unknown as { oaplanning?: RawFlowItem[] } | null | undefined)?.oaplanning ||
+        (res.data as unknown as RawFlowItem[]) ||
+        []) as RawFlowItem[];
     if (Array.isArray(list)) {
       flowList.value = list.map((item: RawFlowItem) => ({
         id: String(item.id || ''),
@@ -171,12 +192,14 @@ async function loadData() {
     const [configRes, usersRes] = await Promise.allSettled([fetchGetDemoModeConfig(), fetchGetDemoUsers()]);
 
     if (configRes.status === 'fulfilled' && configRes.value.data) {
-      formData.value = configRes.value.data;
+      // API 泛型为 defs.flowengine.DemoModeConfig，边界收敛到本页表单模型
+      formData.value = configRes.value.data as unknown as DemoModeForm;
     }
 
     if (usersRes.status === 'fulfilled' && usersRes.value.data) {
-      demoUsers.value = usersRes.value.data;
-      currentUserName.value = (usersRes.value.data || [])
+      const remoteUsers = (usersRes.value.data || []) as unknown as DemoUser[];
+      demoUsers.value = remoteUsers;
+      currentUserName.value = remoteUsers
         .map((u: DemoUser) => (typeof u === 'object' && 'name' in u ? u.name : ''))
         .filter(Boolean)
         .join('、');
@@ -215,11 +238,14 @@ async function toggleDemoMode() {
 async function onSave() {
   saving.value = true;
   try {
-    const params: DemoModeConfig = {
+    // 不标注为 DemoModeConfig：表单模型三个数值字段允许 null，而该类型为 string|number；
+    // 下方 fetchAddDemoUser 调用边界已有整体 unknown 断言，此处仅保留推断对象，运行时不变
+    const params = {
       ...formData.value,
       userIds: formData.value.userIds as (string | number)[]
     };
-    await fetchAddDemoUser(params);
+    // 页面 DemoModeConfig 与 API 声明的 defs.flowengine.DemoUser 结构不一致，按入参类型边界收敛
+    await fetchAddDemoUser(params as unknown as Parameters<typeof fetchAddDemoUser>[0]);
     window.$message?.success('保存成功');
     await loadData();
   } catch {
@@ -247,7 +273,7 @@ function openUserSelector() {
   userSelectorRef.value?.show(users);
 }
 
-function handleUserSelectorConfirm(users: { id: string; name: string }[]) {
+function handleUserSelectorConfirm(users: Array<{ id: string | number; name: string }>) {
   formData.value.userIds = users.map(u => u.id);
   currentUserName.value = users.map(u => u.name).join('、');
 }

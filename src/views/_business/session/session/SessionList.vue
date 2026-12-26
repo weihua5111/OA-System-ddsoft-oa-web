@@ -25,7 +25,7 @@ const kickOutModalVisible = ref(false);
 const currentSession = ref<Session | null>(null);
 
 const deviceTypeOptions = [
-  { label: '全部设备', value: null },
+  { label: '全部设备', value: '' },
   { label: 'PC端', value: 'pc' },
   { label: '移动端', value: 'mobile' },
   { label: '平板', value: 'tablet' }

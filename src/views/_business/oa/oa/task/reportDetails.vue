@@ -8,6 +8,7 @@ import { computed, onMounted, ref } from 'vue';
 import { NAvatar, NBackTop, NButton, NCard, NDivider, NEmpty, NIcon, NScrollbar, NSpace, NSpin, NTag } from 'naive-ui';
 import { ArrowBackOutline, CloudDownloadOutline, TimeOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
+import { $t } from '@/locales';
 import { type TaskFile, type TaskReport, fetchTaskReportList } from './api';
 
 const props = defineProps<{
@@ -29,7 +30,13 @@ const currentReport = ref<TaskReport | null>(null);
 async function loadReports() {
   loading.value = true;
   try {
-    reportList.value = await fetchTaskReportList({ orderId: props.taskId, type: 1 });
+    const { data, error } = await fetchTaskReportList({ orderId: props.taskId, type: 1 });
+    if (error || !data) {
+      reportList.value = [];
+      currentReport.value = null;
+      return;
+    }
+    reportList.value = data;
 
     // 如果有指定 reportId，定位到具体汇报
     if (props.reportId) {
@@ -80,13 +87,13 @@ function formatDate(dateStr: string | undefined): string {
 }
 
 // 获取汇报人名称
-function getReporterName(report: TaskReport): string {
-  return report.reportUser?.name || '-';
+function getReporterName(report?: TaskReport | null): string {
+  return report?.reportUser?.name || '-';
 }
 
 // 获取汇报人头像
-function getReporterPhoto(report: TaskReport): string | undefined {
-  return report.reportUser?.photo;
+function getReporterPhoto(report?: TaskReport | null): string | undefined {
+  return report?.reportUser?.photo;
 }
 
 // 初始化
@@ -151,9 +158,9 @@ onMounted(() => {
             <div class="report-header">
               <div class="report-title">
                 <NTag type="info" size="large">
-                  {{ currentReport.reportType || '工作汇报' }}
+                  {{ currentReport?.reportType || '工作汇报' }}
                 </NTag>
-                <span v-if="currentReport.workHour" class="work-hour">{{ currentReport.workHour }}小时</span>
+                <span v-if="currentReport?.workHour" class="work-hour">{{ currentReport.workHour }}小时</span>
               </div>
               <div class="report-meta">
                 <NSpace>
@@ -168,7 +175,7 @@ onMounted(() => {
                   </NSpace>
                   <NSpace align="center" :size="6">
                     <NIcon aria-hidden="true"><TimeOutline /></NIcon>
-                    <span>{{ formatDate(currentReport.reportDate || currentReport.createDate) }}</span>
+                    <span>{{ formatDate(currentReport?.reportDate || currentReport?.createDate) }}</span>
                   </NSpace>
                 </NSpace>
               </div>
@@ -182,11 +189,11 @@ onMounted(() => {
                 <span class="section-icon">📋</span>
                 工作内容
               </div>
-              <div class="section-content">{{ currentReport.workContent }}</div>
+              <div class="section-content">{{ currentReport?.workContent }}</div>
             </div>
 
             <!-- 工作日期 -->
-            <div v-if="currentReport.workDate" class="report-section time-section">
+            <div v-if="currentReport?.workDate" class="report-section time-section">
               <div class="time-item">
                 <span class="time-label">工作日期:</span>
                 <span class="time-value">{{ formatDate(currentReport.workDate) }}</span>
@@ -194,7 +201,7 @@ onMounted(() => {
             </div>
 
             <!-- 附件 -->
-            <div v-if="currentReport.dataFileList?.length" class="report-section">
+            <div v-if="currentReport?.dataFileList?.length" class="report-section">
               <div class="section-title">
                 <span class="section-icon">📎</span>
                 附件 ({{ currentReport.dataFileList.length }})

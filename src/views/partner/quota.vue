@@ -2,7 +2,7 @@
 // 20261115-chenweihua：经销商提货配额管理页（规格书 X2：按区域/经销商设提货配额，配额占用与释放，防压货与窜货源头治理）。
 // 依赖：demo/quota（口径与写操作）、demo/authorization（区域/产品线词汇与授信额度）。被依赖：路由 /partner/quota。
 // 约束：阈值、占用率、异常判定全部取数据层，页面不重算；占用/释放都走数据层动作函数，页面不直接改配额对象。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { type DataTableColumns, NButton, NTag } from 'naive-ui';
 import {
   QUOTA_WARN_RATIO,
@@ -84,15 +84,23 @@ const filtered = computed(() =>
 const selectedQuota = computed(() => qdb.quotas.find(q => q.id === selectedQuotaId.value) ?? filtered.value[0]);
 const usages = computed<QuotaUsage[]>(() => (selectedQuota.value ? usageOf(selectedQuota.value.id) : []));
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+const { setTable: setTableARaw, pagination: paginationA } = useFitPageSize({
   fallback: 8,
   count: () => filtered.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableA = (el: Element | ComponentPublicInstance | null): void => {
+  setTableARaw(el as unknown as Parameters<typeof setTableARaw>[0]);
+};
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 6,
   count: () => usages.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
 
 // 弹窗组件的 ref 要在列定义之前声明：列渲染函数里会调用它，声明在使用之后会触发 no-use-before-define
 const modals = ref<InstanceType<typeof PvQuotaModals> | null>(null);

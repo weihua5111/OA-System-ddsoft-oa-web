@@ -6,6 +6,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, ref } from 'vue';
+import type { VNode } from 'vue';
 import {
   NButton,
   NCard,
@@ -188,7 +189,7 @@ const columns: DataTableColumns<CrmLead> = [
     width: 200,
     fixed: 'right',
     render(row) {
-      const buttons = [];
+      const buttons: VNode[] = [];
       if (row.status === 'qualified' || row.status === 'contacted') {
         buttons.push(
           h(
@@ -565,7 +566,11 @@ onMounted(() => {
           </NGridItem>
           <NGridItem>
             <NFormItem label="预计金额" path="estimatedAmount">
-              <NInput v-model:value="formData.estimatedAmount" placeholder="单位：元" />
+              <NInput
+                :value="formData.estimatedAmount as any"
+                @update:value="(v: string) => (formData.estimatedAmount = v as any)"
+                placeholder="单位：元"
+              />
             </NFormItem>
           </NGridItem>
           <NGridItem class="col-span-2">

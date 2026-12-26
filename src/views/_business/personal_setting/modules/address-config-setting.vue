@@ -88,18 +88,24 @@ function applySelection(key: 'deptUser' | 'companyUser' | 'organizationUser', it
 
 /** 一次性提交 4 个 key（事务），符合后端 /saveAll 契约 */
 async function submitAll(updatedKey: string, payload: Partial<AddressSettingItem>) {
-  const next: AddressSettingItem[] = [
+  const items: AddressSettingItem[] = [
     { configKey: 'dataLevel', dataLevel: dataLevel.value },
     { configKey: 'deptUser', userIds: deptUserId.value, userNames: deptUserName.value },
     { configKey: 'companyUser', userIds: companyUserId.value, userNames: companyUserName.value },
     { configKey: 'organizationUser', userIds: organizationUserId.value, userNames: organizationUserName.value }
-  ].map(item => ({ ...configMap.value[item.configKey], ...item, ...(item.configKey === updatedKey ? payload : {}) }));
+  ];
+  const next = items.map(item => ({
+    ...configMap.value[item.configKey],
+    ...item,
+    ...(item.configKey === updatedKey ? payload : {})
+  }));
   const res = await fetchSaveAddressSetting(next);
-  if (res?.code === 0 || res?.code === 200) {
+  const result = res.data;
+  if (result?.code === 0 || result?.code === 200) {
     message.success($t('common.saveSuccess'));
     await getAddressSetting();
   } else {
-    message.warning(res?.message || $t('common.saveFailed'));
+    message.warning(result?.message || $t('common.saveFailed'));
   }
 }
 

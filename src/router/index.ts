@@ -85,7 +85,9 @@ let routerInstance: Router | null = null;
 function ensureRouter(): Router {
   if (!routerInstance) {
     routerInstance = createRouter({
-      history: historyCreatorMap[VITE_ROUTER_HISTORY_MODE](VITE_BASE_URL),
+      // VITE_ROUTER_HISTORY_MODE 来自 ImportMetaEnv 索引签名（any），这里收窄为路由模式联合；
+      // 仅类型断言，运行时取值与原来一致。
+      history: historyCreatorMap[VITE_ROUTER_HISTORY_MODE as Env.RouterHistoryMode](VITE_BASE_URL),
       routes: createBuiltinVueRoutes()
     });
   }

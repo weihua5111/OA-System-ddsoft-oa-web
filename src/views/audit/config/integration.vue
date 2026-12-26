@@ -72,7 +72,7 @@ function openCreate(): void {
   createModal.show = true;
 }
 
-async function submitCreate(): void {
+async function submitCreate(): Promise<void> {
   if (!createModal.form.appName.trim()) {
     toastError('请填写应用名称');
     return;

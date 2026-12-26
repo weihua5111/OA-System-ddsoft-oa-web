@@ -18,7 +18,7 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import { CloseCircleOutline, DocumentTextOutline, SyncOutline, TimeOutline } from '@vicons/ionicons5';
+import { CheckmarkCircleOutline, CloseCircleOutline, DocumentTextOutline, SyncOutline, TimeOutline } from '@vicons/ionicons5';
 
 /** 审批状态枚举 */
 type ApprovalStatus = 'pending' | 'processing' | 'approved' | 'rejected';
@@ -84,7 +84,7 @@ const statusConfig = computed(() => {
   > = {
     pending: { label: '待审批', type: 'default', icon: TimeOutline },
     processing: { label: '审批中', type: 'info', icon: SyncOutline },
-    approved: { label: '已通过', type: 'success', icon: CheckCircleOutline },
+    approved: { label: '已通过', type: 'success', icon: CheckmarkCircleOutline },
     rejected: { label: '已驳回', type: 'error', icon: CloseCircleOutline }
   };
   return configMap[props.status];

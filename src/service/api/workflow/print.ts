@@ -127,7 +127,7 @@ export function exportPrintPdf(params: {
   taskId?: string;
   options?: PrintOptions;
 }) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/workflow/print/export-pdf',
     method: 'post',
     data: params,

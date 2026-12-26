@@ -29,7 +29,6 @@ import TaskReport from './components/TaskReport.vue';
 import {
   TASK_STATUS_MAP,
   type Task,
-  type TaskStatus,
   type TaskWorker,
   fetchTaskCancelFav,
   fetchTaskCancelSubscribe,
@@ -40,6 +39,11 @@ import {
   fetchTaskResume,
   fetchTaskSubscribe
 } from './api';
+
+/** 快速查看弹窗额外读取的订阅标记（服务层 Task 类型未声明） */
+type TaskShowRow = Task & {
+  subscribed?: boolean;
+};
 
 const props = defineProps<{
   show: boolean;
@@ -54,14 +58,18 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
+// 模板静态属性里直接写含 “//” 的 URL 会触发当前 Volar 虚拟代码生成缺陷，
+// 导致同一 v-for 内后续节点丢失作用域（TS2304）；改为脚本常量绑定，渲染值不变。
+const DEFAULT_AVATAR_FALLBACK = 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg';
+
 // 状态
 const loading = ref(false);
-const taskDetail = ref<Task | null>(null);
+const taskDetail = ref<TaskShowRow | null>(null);
 
 // 计算属性
 const statusInfo = computed(() => {
   if (!taskDetail.value) return null;
-  return TASK_STATUS_MAP.value[taskDetail.value.status as TaskStatus];
+  return TASK_STATUS_MAP.value[taskDetail.value.status as keyof typeof TASK_STATUS_MAP.value];
 });
 
 const handleUserList = computed(() => taskDetail.value?.oaTaskTeamWorkerList?.filter(w => w.type === 1) || []);
@@ -74,7 +82,12 @@ async function loadDetail() {
 
   loading.value = true;
   try {
-    taskDetail.value = await fetchTaskDetail(props.taskId);
+    const { data, error } = await fetchTaskDetail(props.taskId);
+    if (error || !data) {
+      message.error($t('oa.task.loadDetailFailed'));
+      return;
+    }
+    taskDetail.value = data as TaskShowRow;
   } catch (error) {
     message.error($t('oa.task.loadDetailFailed'));
     console.error(error);
@@ -271,7 +284,7 @@ watch(
                   :src="worker.teamWorker.photo"
                   :size="36"
                   round
-                  fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                  :fallback-src="DEFAULT_AVATAR_FALLBACK"
                 />
                 <div class="user-info">
                   <div class="user-name">{{ worker.teamWorker.name }}</div>
@@ -294,7 +307,7 @@ watch(
                   :src="worker.teamWorker.photo"
                   :size="36"
                   round
-                  fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                  :fallback-src="DEFAULT_AVATAR_FALLBACK"
                 />
                 <div class="user-info">
                   <div class="user-name">{{ worker.teamWorker.name }}</div>

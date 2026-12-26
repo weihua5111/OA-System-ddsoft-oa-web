@@ -6,12 +6,14 @@ import { AUDIT_BASE as BASE, http, registerNumericKeys, via } from '../http-clie
 import * as demo from '../demo/ext/pen-core';
 import type {
   ClueLevel,
+  MetricCategory,
   PenClue,
   PenHeatCell,
   PenHierLevel,
   PenMetric,
   PenModel,
   PenModelCmd,
+  PenModelStatus,
   PenOrgNode,
   PenOrgTrace
 } from '../demo/ext/pen-core';
@@ -44,7 +46,7 @@ export const penCoreApi = {
   },
 
   metric: {
-    page: (params: { category?: string | null; keyword?: string; pageNum?: number; pageSize?: number }) =>
+    page: (params: { category?: MetricCategory | null; keyword?: string; pageNum?: number; pageSize?: number }) =>
       via(
         () => demo.metricPage(params),
         () => http<PageData<PenMetric>>({ url: `${BASE}/penetration/metric/page`, method: 'get', params })
@@ -62,7 +64,7 @@ export const penCoreApi = {
   },
 
   model: {
-    page: (params: { status?: string | null; keyword?: string; pageNum?: number; pageSize?: number }) =>
+    page: (params: { status?: PenModelStatus | null; keyword?: string; pageNum?: number; pageSize?: number }) =>
       via(
         () => demo.modelPage(params),
         () => http<PageData<PenModel>>({ url: `${BASE}/penetration/model/page`, method: 'get', params })

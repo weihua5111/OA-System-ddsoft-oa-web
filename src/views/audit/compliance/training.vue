@@ -4,6 +4,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -15,6 +16,7 @@ import {
   NSpin,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { complianceOpsApi } from '../api/compliance-ops-ext-api';
@@ -29,7 +31,7 @@ const rows = ref<ComplianceTraining[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, running: 0, ended: 0, avgRate: 0 });
 
-const query = reactive<TrainingQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<TrainingQuery & { keyword: string; pageNum: number; pageSize: number }>({
   type: undefined,
   status: undefined,
   keyword: '',
@@ -133,11 +135,17 @@ onMounted(async () => {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { title: '', type: 'SPECIAL' as TrainingType, planDate: '', hostDept: '', expectedCount: 0 }
+  form: {
+    title: '',
+    type: 'SPECIAL' as TrainingType,
+    planDate: dayjs().format('YYYY-MM-DD'),
+    hostDept: '',
+    expectedCount: 0
+  }
 });
 
 function openCreate(): void {
-  modal.form = { title: '', type: 'SPECIAL', planDate: '', hostDept: '', expectedCount: 0 };
+  modal.form = { title: '', type: 'SPECIAL', planDate: dayjs().format('YYYY-MM-DD'), hostDept: '', expectedCount: 0 };
   modal.show = true;
 }
 
@@ -148,6 +156,10 @@ async function submit(): Promise<void> {
   }
   if (!modal.form.hostDept.trim()) {
     toastError('请填写主办部门');
+    return;
+  }
+  if (!modal.form.planDate || !/^\d{4}-\d{2}-\d{2}$/.test(modal.form.planDate)) {
+    toastError('请选择正确的计划日期');
     return;
   }
   modal.saving = true;
@@ -315,6 +327,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="培训计划清单">
         <NDataTable
@@ -361,7 +374,13 @@ const columns = [
         </div>
         <div class="f-row">
           <label>计划日期</label>
-          <NInput v-model:value="modal.form.planDate" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            v-model:formatted-value="modal.form.planDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            class="date-picker-full"
+          />
         </div>
         <div class="f-row">
           <label>
@@ -431,6 +450,16 @@ const columns = [
 </template>
 
 <style scoped>
+.date-picker-full {
+  width: 100%;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NDrawer, NDrawerContent, NSpace, NTag, NTree } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
 import { jsonClone } from '@sa/utils';
 import { useLoading } from '@sa/hooks';
 import { useAppStore } from '@/store/modules/app';
@@ -84,10 +85,14 @@ async function handleSubmit() {
     };
 
     if (localData.value.dataScope === '9') {
-      params.deptIds = checkedDeptKeys.value;
+      // 全局 RoleOperateParams.deptIds 声明为 number[]，实际勾选键为 IdType[]（含字符串雪花 ID），边界收敛
+      params.deptIds = checkedDeptKeys.value as unknown as number[];
     }
 
-    const { error } = await fetchUpdateRoleDataScope(params);
+    // 视图模型带 roleName/roleKey 等冗余字段，API 入参为精简 payload，调用边界整体断言，运行时对象不变
+    const { error } = await fetchUpdateRoleDataScope(
+      params as unknown as Parameters<typeof fetchUpdateRoleDataScope>[0]
+    );
     if (error) return;
 
     window.$message?.success($t('common.updateSuccess'));
@@ -115,8 +120,9 @@ function handleDeptCheck(_keys: CommonType.IdType[], option: { node: { checked: 
   checkedDeptKeys.value = option.filter(item => item.node.checked).map(item => item.node.key as CommonType.IdType);
 }
 
-function renderDeptLabel({ option }: { option: { deptName: string } }) {
-  return option.deptName;
+function renderDeptLabel({ option }: { option: TreeOption }) {
+  // naive 传入的 option 为 TreeOption（宽松索引类型），部门名称在本树数据中为 deptName
+  return (option as { deptName: string }).deptName;
 }
 </script>
 

@@ -155,7 +155,9 @@ async function loadDashboardData() {
 
     if (priceRes?.code === '0' || priceRes?.code === 0) {
       priceStats.value = priceRes.data;
-      currentQuarter.value = priceRes.data?.quarter || 1;
+      // 价格统计接口额外回传 quarter，共享 ContractStatistics 未声明，视图侧交叉补全
+      const priceData = priceRes.data as (ContractStatistics & { quarter?: number }) | undefined;
+      currentQuarter.value = priceData?.quarter || 1;
     }
 
     if (yearRes?.code === '0' || yearRes?.code === 0) {
@@ -336,7 +338,7 @@ onMounted(() => {
               :pagination="false"
               :loading="loading"
               size="small"
-              :row-key="(row: ContractDetail) => row.id"
+              :row-key="(row: ContractDetail) => row.id || row.contractNo || ''"
               :row-props="rowProps"
             />
           </NCard>
@@ -344,7 +346,8 @@ onMounted(() => {
       </NGrid>
 
       <!-- 底部图表区：收付款统计 + 年度合同量 + 健康度指标 三列并排 -->
-      <NGrid :cols="3" :x-gap="16" :y-gap="16" :responsive="false" item-responsive style="margin-bottom: 16px">
+      <!-- responsive 仅接受 'screen' | 'self'，原 :responsive="false" 为非法值（运行时按默认处理），故移除 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" item-responsive style="margin-bottom: 16px">
         <!-- 收付款统计 -->
         <NGi>
           <NCard :bordered="false" class="bottom-card price-card">

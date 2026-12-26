@@ -172,13 +172,91 @@ function kw(v?: string | null): string {
 // ---------------- 详情抽屉 ----------------
 
 const detail = reactive({ show: false, event: null as WarnEvent | null, ticket: null as WarnTicket | null });
+const detailLoading = ref(false);
 
 async function openDetail(ev: WarnEvent): Promise<void> {
+  detailLoading.value = true;
   try {
     const res = await warnOpsApi.event.detail(ev.id);
     detail.event = res.event;
     detail.ticket = res.ticket;
     detail.show = true;
+  } catch (e) {
+    toastError(e);
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 按当前筛选导出预警事件（最多 500 条） */
+async function exportEvents(): Promise<void> {
+  try {
+    const page = await warnOpsApi.event.page({
+      keyword: query.keyword.trim() || undefined,
+      level: query.level || undefined,
+      status: query.status || undefined,
+      pageNum: 1,
+      pageSize: 500
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下没有可导出的事件');
+      return;
+    }
+    const header = [
+      '事件编号',
+      '指标',
+      '预警对象',
+      '责任部门',
+      '级别',
+      '当前值',
+      '阈值',
+      '单位',
+      '超限幅度(%)',
+      '状态',
+      '首次触发',
+      '最近触发',
+      '处置意见'
+    ];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...list.map(e =>
+        [
+          e.code,
+          e.indicatorName,
+          e.objectName,
+          e.orgName,
+          LEVEL_MAP[e.level] || e.level,
+          e.currentValue,
+          e.threshold,
+          e.unit,
+          e.exceedRatio,
+          STATUS_MAP[e.status],
+          e.firstAt,
+          e.lastAt,
+          e.opinion || ''
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `预警事件清单-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${list.length} 条预警事件`);
   } catch (e) {
     toastError(e);
   }
@@ -305,7 +383,7 @@ const eventColumns = [
           size="small"
           placeholder="编号 / 指标 / 对象 / 责任部门"
           clearable
-          style="width: 230px"
+          class="f-kw"
           @keyup.enter="search"
         />
         <NSelect
@@ -313,8 +391,8 @@ const eventColumns = [
           size="small"
           placeholder="级别"
           clearable
+          class="f-level"
           :options="LEVEL_OPTIONS"
-          style="width: 110px"
           @update:value="search"
         />
         <NSelect
@@ -322,12 +400,13 @@ const eventColumns = [
           size="small"
           placeholder="状态"
           clearable
+          class="f-status"
           :options="STATUS_OPTIONS"
-          style="width: 120px"
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportEvents">导出 CSV</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -381,7 +460,7 @@ const eventColumns = [
     </div>
 
     <!-- 处置弹窗 -->
-    <NModal v-model:show="actionModal.show" preset="card" :title="actionLabel[actionModal.mode]" style="width: 560px">
+    <NModal v-model:show="actionModal.show" preset="card" class="action-modal" :title="actionLabel[actionModal.mode]">
       <div class="form-block">
         <label v-if="actionModal.mode === 'merge'">合并目标事件</label>
         <NSelect
@@ -411,77 +490,79 @@ const eventColumns = [
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="600" placement="right">
       <NDrawerContent v-if="detail.event" closable>
-        <div class="d-head">
-          <div class="d-name">{{ detail.event.indicatorName }}</div>
-          <div class="d-meta">
-            <NTag size="small" :bordered="false" :type="levelTagType(detail.event.level)">
-              {{ LEVEL_MAP[detail.event.level] }}
-            </NTag>
-            <NTag size="small" :bordered="false" :type="statusTagType(detail.event.status)">
-              {{ STATUS_MAP[detail.event.status] }}
-            </NTag>
-            <span>编号 {{ detail.event.code }}</span>
+        <NSpin :show="detailLoading">
+          <div class="d-head">
+            <div class="d-name">{{ detail.event.indicatorName }}</div>
+            <div class="d-meta">
+              <NTag size="small" :bordered="false" :type="levelTagType(detail.event.level)">
+                {{ LEVEL_MAP[detail.event.level] }}
+              </NTag>
+              <NTag size="small" :bordered="false" :type="statusTagType(detail.event.status)">
+                {{ STATUS_MAP[detail.event.status] }}
+              </NTag>
+              <span>编号 {{ detail.event.code }}</span>
+            </div>
           </div>
-        </div>
 
-        <div class="d-grid">
-          <div>
-            <label>预警对象</label>
-            {{ detail.event.objectName }}
+          <div class="d-grid">
+            <div>
+              <label>预警对象</label>
+              {{ detail.event.objectName }}
+            </div>
+            <div>
+              <label>责任部门</label>
+              {{ detail.event.orgName }}
+            </div>
+            <div>
+              <label>责任人</label>
+              {{ detail.event.ownerName }}
+            </div>
+            <div>
+              <label>当前值</label>
+              {{ detail.event.currentValue }} {{ detail.event.unit }}
+            </div>
+            <div>
+              <label>阈值</label>
+              {{ detail.event.threshold }} {{ detail.event.unit }}
+            </div>
+            <div>
+              <label>超限幅度</label>
+              +{{ detail.event.exceedRatio }}%
+            </div>
           </div>
-          <div>
-            <label>责任部门</label>
-            {{ detail.event.orgName }}
-          </div>
-          <div>
-            <label>责任人</label>
-            {{ detail.event.ownerName }}
-          </div>
-          <div>
-            <label>当前值</label>
-            {{ detail.event.currentValue }} {{ detail.event.unit }}
-          </div>
-          <div>
-            <label>阈值</label>
-            {{ detail.event.threshold }} {{ detail.event.unit }}
-          </div>
-          <div>
-            <label>超限幅度</label>
-            +{{ detail.event.exceedRatio }}%
-          </div>
-        </div>
 
-        <div class="d-block">
-          <label>近 7 期趋势</label>
-          <svg viewBox="0 0 260 80" class="trend">
-            <polyline :points="trendPoints.points" class="trend-line" />
-            <circle
-              v-for="(v, i) in trendPoints.labels"
-              :key="i"
-              :cx="20 + (i * 220) / Math.max(1, trendPoints.labels.length - 1)"
-              :cy="72 - ((v - trendPoints.min) / Math.max(1, trendPoints.max - trendPoints.min)) * 64"
-              r="2.5"
-              class="trend-dot"
-            />
-          </svg>
-        </div>
+          <div class="d-block">
+            <label>近 7 期趋势</label>
+            <svg viewBox="0 0 260 80" class="trend">
+              <polyline :points="trendPoints.points" class="trend-line" />
+              <circle
+                v-for="(v, i) in trendPoints.labels"
+                :key="i"
+                :cx="20 + (i * 220) / Math.max(1, trendPoints.labels.length - 1)"
+                :cy="72 - ((v - trendPoints.min) / Math.max(1, trendPoints.max - trendPoints.min)) * 64"
+                r="2.5"
+                class="trend-dot"
+              />
+            </svg>
+          </div>
 
-        <div class="d-block">
-          <label>指标快照</label>
-          <p>
-            规则编号 {{ detail.event.ruleCode }}；首次触发 {{ detail.event.firstAt }}；最近触发
-            {{ detail.event.lastAt }}。
-          </p>
-        </div>
-        <div v-if="detail.event.opinion" class="d-block">
-          <label>处置意见</label>
-          <p>{{ detail.event.opinion }}</p>
-        </div>
+          <div class="d-block">
+            <label>指标快照</label>
+            <p>
+              规则编号 {{ detail.event.ruleCode }}；首次触发 {{ detail.event.firstAt }}；最近触发
+              {{ detail.event.lastAt }}。
+            </p>
+          </div>
+          <div v-if="detail.event.opinion" class="d-block">
+            <label>处置意见</label>
+            <p>{{ detail.event.opinion }}</p>
+          </div>
 
-        <div class="d-links">
-          <NButton size="small" type="primary" @click="goTicket">查看关联工单</NButton>
-          <NButton size="small" @click="goRule">预警规则配置</NButton>
-        </div>
+          <div class="d-links">
+            <NButton size="small" type="primary" @click="goTicket">查看关联工单</NButton>
+            <NButton size="small" @click="goRule">预警规则配置</NButton>
+          </div>
+        </NSpin>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
@@ -518,6 +599,19 @@ const eventColumns = [
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+.f-kw {
+  width: 230px;
+}
+.f-level {
+  width: 110px;
+}
+.f-status {
+  width: 120px;
+}
+.action-modal {
+  width: 560px;
+  max-width: calc(100vw - 32px);
 }
 .card {
   background: var(--pv-surface);

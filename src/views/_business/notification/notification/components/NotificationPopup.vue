@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import type { NDateRange } from 'naive-ui';
 import dayjs from 'dayjs';
 import { useLoading } from '@sa/hooks';
+import type { SysNotice as MessageModule, SysMessage as MessageNotice } from '@/service/api/notification';
 import {
-  type SysMessage as MessageNotice,
   fetchMessageList as fetchFindNoticeList,
   fetchMessageStatistics as fetchFindUnreadCountList,
   markMessageAsRead as fetchReadNotice
@@ -15,6 +14,16 @@ import FlowTodoTab from './FlowTodoTab.vue';
 import SystemMessageTab from './SystemMessageTab.vue';
 import CalendarIntegration from './CalendarIntegration.vue';
 import TaskIntegration from './TaskIntegration.vue';
+
+/** daterange 选择器值：naive 以时间戳元组作为 v-model */
+type DateRangeValue = [number, number] | null;
+
+/** 模块未读数视图模型（统计接口返回 code/name/count，SysNotice 未声明） */
+type ModuleUnreadItem = MessageModule & {
+  code?: string;
+  name?: string;
+  count?: number;
+};
 
 const props = defineProps<Props>();
 
@@ -52,7 +61,7 @@ const activeTab = ref('unread');
 const searchKeyword = ref('');
 
 /** 日期范围 */
-const dateRange = ref<NDateRange | null>(null);
+const dateRange = ref<DateRangeValue>(null);
 
 /** 消息列表 */
 const messageList = ref<MessageNotice[]>([]);
@@ -70,7 +79,7 @@ const pagination = reactive({
 const checkedMessages = ref<MessageNotice[]>([]);
 
 /** 模块未读数列表 */
-const moduleUnreadList = ref<MessageModule[]>([]);
+const moduleUnreadList = ref<ModuleUnreadItem[]>([]);
 
 /** 选中模块 */
 const selectedModule = ref<string>('');
@@ -128,21 +137,21 @@ const flowTodoUnreadCountDisplay = computed(() => {
   return flowTodoUnreadCount.value;
 });
 
-/** 日期快捷选项 */
+/** 日期快捷选项（naive daterange 快捷项返回时间戳元组） */
 const dateShortcuts = {
   today: () => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     const end = new Date();
     end.setHours(23, 59, 59, 999);
-    return [now, end];
+    return [now.getTime(), end.getTime()] as [number, number];
   },
   thisMonth: () => {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     end.setHours(23, 59, 59, 999);
-    return [start, end];
+    return [start.getTime(), end.getTime()] as [number, number];
   }
 };
 
@@ -358,6 +367,7 @@ function handleUpdate() {
 
 /** 标记单条已读 */
 async function markAsRead(message: MessageNotice) {
+  if (message.id === undefined || message.id === null) return;
   const { error } = await fetchReadNotice(message.id);
   if (!error) {
     message.readFlag = '1';
@@ -431,7 +441,7 @@ watch(
           :options="
             moduleUnreadList
               .filter(m => m.code !== '10000' && m.code !== '10001')
-              .map(m => ({ label: m.name, value: m.code }))
+              .map(m => ({ label: m.name ?? '', value: m.code ?? '' }))
           "
           :placeholder="$t('page.notification.selectModule')"
           clearable
@@ -571,7 +581,7 @@ watch(
                 >
                   {{ message.functionName }}
                 </NTag>
-                <span class="message-date">{{ formatDate(message.createDate) }}</span>
+                <span class="message-date">{{ formatDate(message.createDate || '') }}</span>
               </div>
               <div class="message-body">
                 <NEllipsis class="message-text">{{ message.content }}</NEllipsis>

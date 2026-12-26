@@ -3,7 +3,7 @@
 // 模型列表选择；维度权重配置（实时校验合计 100%，不满足则保存禁用并提示）；
 // 指数趋势 SVG 折线；维度下钻表；模型发布。
 import { computed, defineOptions, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInputNumber, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInputNumber, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -23,6 +23,8 @@ const models = ref<WarnIndexModel[]>([]);
 const selectedId = ref<string | null>(null);
 const weights = ref<WarnIndexWeight[]>([]);
 const saving = ref(false);
+const publishing = ref(false);
+const detailLoading = ref(false);
 
 const selected = computed(() => models.value.find(m => m.id === selectedId.value) || null);
 
@@ -49,8 +51,45 @@ onMounted(load);
 
 async function pickModel(m: WarnIndexModel): Promise<void> {
   selectedId.value = m.id;
-  const detail = await warnOpsApi.indexModelDetail(m.id);
-  weights.value = detail.weights.map(w => ({ ...w }));
+  detailLoading.value = true;
+  try {
+    const detail = await warnOpsApi.index.detail(m.id);
+    weights.value = detail.weights.map(w => ({ ...w }));
+  } catch (e) {
+    toastError(e);
+  } finally {
+    detailLoading.value = false;
+  }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前模型维度下钻 CSV */
+function exportDimensions(): void {
+  const rows = selected.value?.dimensionRows || [];
+  if (!rows.length) {
+    toastError('当前模型暂无维度数据可导出');
+    return;
+  }
+  const lines = [
+    ['维度', '得分', '权重(%)', '状态'].map(csvCell).join(','),
+    ...rows.map(r => [r.dimension, r.score, r.weight, r.status].map(csvCell).join(','))
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `预警指数维度-${selected.value?.code || 'model'}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${rows.length} 个维度数据`);
 }
 
 const trend = computed(() => {
@@ -95,13 +134,16 @@ async function saveWeights(): Promise<void> {
 
 async function publish(): Promise<void> {
   if (!selected.value) return;
+  publishing.value = true;
   try {
     const res = await warnOpsApi.index.publish(selected.value.id);
-    toastOk('模型已发布');
+    toastOk('指数模型已发布，预警规则可引用该模型');
     const idx = models.value.findIndex(m => m.id === res.id);
     if (idx >= 0) models.value[idx] = res;
   } catch (e) {
     toastError(e);
+  } finally {
+    publishing.value = false;
   }
 }
 
@@ -237,32 +279,34 @@ const dimensionColumns = [
               <div v-if="!weightValid" class="weight-error">权重合计须为 100%，当前 {{ weightSum }}%，请调整后保存</div>
             </div>
 
-            <NDataTable
-              class="dt"
-              :columns="dimensionColumns"
-              :data="selected.dimensionRows"
-              :bordered="false"
-              size="small"
-              :pagination="false"
-              :row-key="(r: WarnIndexDimensionRow) => r.dimension"
-            >
-              <template #empty>
-                <NEmpty description="暂无维度下钻数据" size="small" />
-              </template>
-            </NDataTable>
+            <NSpin :show="detailLoading">
+              <NDataTable
+                class="dt"
+                :columns="dimensionColumns"
+                :data="selected.dimensionRows"
+                :bordered="false"
+                size="small"
+                :pagination="false"
+                :row-key="(r: WarnIndexDimensionRow) => r.dimension"
+              >
+                <template #empty>
+                  <NEmpty description="暂无维度下钻数据" size="small" />
+                </template>
+              </NDataTable>
+            </NSpin>
 
             <div class="d-links">
               <NButton size="small" type="primary" :disabled="!weightValid" :loading="saving" @click="saveWeights">
                 保存权重
               </NButton>
-              <NButton
-                size="small"
-                :disabled="selected.status === 'PUBLISHED'"
-                :title="selected.status === 'PUBLISHED' ? '模型已发布' : '发布指数模型'"
-                @click="publish"
-              >
-                发布模型
-              </NButton>
+              <NPopconfirm v-if="selected.status !== 'PUBLISHED'" @positive-click="publish">
+                <template #trigger>
+                  <NButton size="small" :loading="publishing">发布模型</NButton>
+                </template>
+                确认发布指数模型「{{ selected.name }}」？发布后权重口径将对预警计算生效。
+              </NPopconfirm>
+              <NButton v-else size="small" disabled title="模型已发布">已发布</NButton>
+              <NButton size="small" ghost type="primary" @click="exportDimensions">导出维度 CSV</NButton>
             </div>
           </div>
           <div v-else><NEmpty description="暂无模型详情" size="small" /></div>

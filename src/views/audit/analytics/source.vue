@@ -34,6 +34,9 @@ const loading = ref(false);
 const err = ref('');
 const rows = ref<AuditSource[]>([]);
 const total = ref(0);
+/** 全量数据源（最多 500 条），仅用于顶部 KPI 全局派生，避免只统计当前页 */
+const statsRows = ref<AuditSource[]>([]);
+const globalTotal = ref(0);
 
 const query = reactive({
   keyword: '',
@@ -52,10 +55,11 @@ const rangeText = computed(() => {
 });
 
 const stats = computed(() => ({
-  total: rows.value.length + (total.value - rows.value.length),
-  connected: rows.value.filter(r => r.status === 'CONNECTED').length,
-  error: rows.value.filter(r => r.status === 'ERROR').length,
-  pending: rows.value.filter(r => r.status === 'PENDING').length
+  total: globalTotal.value,
+  connected: statsRows.value.filter(r => r.status === 'CONNECTED').length,
+  error: statsRows.value.filter(r => r.status === 'ERROR').length,
+  pending: statsRows.value.filter(r => r.status === 'PENDING').length,
+  disabled: statsRows.value.filter(r => r.status === 'DISABLED').length
 }));
 
 function statusTagType(status: SourceStatus): 'success' | 'error' | 'warning' | 'default' {
@@ -75,15 +79,20 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const page = await analyticsCoreApi.source.page({
-      keyword: query.keyword.trim() || undefined,
-      type: query.type || undefined,
-      status: query.status || undefined,
-      pageNum: query.pageNum,
-      pageSize: query.pageSize
-    });
+    const [page, allPage] = await Promise.all([
+      analyticsCoreApi.source.page({
+        keyword: query.keyword.trim() || undefined,
+        type: query.type || undefined,
+        status: query.status || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      analyticsCoreApi.source.page({ pageNum: 1, pageSize: 500 })
+    ]);
     rows.value = page.rows;
     total.value = page.total;
+    statsRows.value = allPage.rows;
+    globalTotal.value = allPage.total;
     if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
       query.pageNum -= 1;
       await load();
@@ -168,6 +177,14 @@ async function submit(): Promise<void> {
     toastError('请填写数据源名称');
     return;
   }
+  if (!f.system.trim()) {
+    toastError('请填写所属系统');
+    return;
+  }
+  if (!f.owner.trim()) {
+    toastError('请填写负责人');
+    return;
+  }
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
@@ -188,7 +205,11 @@ async function submit(): Promise<void> {
 
 // ---------------- 测试连接 / 启停 ----------------
 
+const testingId = ref('');
+const toggleId = ref('');
+
 async function testConnection(item: AuditSource): Promise<void> {
+  testingId.value = item.id;
   try {
     const res = await analyticsCoreApi.source.testConnection(item.id);
     if (res.ok) {
@@ -199,16 +220,21 @@ async function testConnection(item: AuditSource): Promise<void> {
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    testingId.value = '';
   }
 }
 
 async function toggle(item: AuditSource): Promise<void> {
+  toggleId.value = item.id;
   try {
     await analyticsCoreApi.source.toggle(item.id);
-    toastOk(item.status === 'DISABLED' ? '已启用' : '已停用');
+    toastOk(item.status === 'DISABLED' ? `数据源「${item.name}」已启用` : `数据源「${item.name}」已停用`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    toggleId.value = '';
   }
 }
 
@@ -265,14 +291,31 @@ const columns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
-        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => testConnection(r) }, () => '测试连接'),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'info',
+            size: 'tiny',
+            loading: testingId.value === r.id,
+            onClick: () => testConnection(r)
+          },
+          () => '测试连接'
+        ),
         h(
           NPopconfirm,
           { onPositiveClick: () => toggle(r) },
           {
             trigger: () =>
-              h(NButton, { text: true, type: r.status === 'DISABLED' ? 'success' : 'warning', size: 'tiny' }, () =>
-                r.status === 'DISABLED' ? '启用' : '停用'
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: r.status === 'DISABLED' ? 'success' : 'warning',
+                  size: 'tiny',
+                  loading: toggleId.value === r.id
+                },
+                () => (r.status === 'DISABLED' ? '启用' : '停用')
               ),
             default: () => `确认${r.status === 'DISABLED' ? '启用' : '停用'}数据源「${r.name}」？`
           }
@@ -326,19 +369,23 @@ const columns = [
     <section class="kpi-row">
       <div class="kpi">
         <div class="kpi-label">数据源总数</div>
-        <div class="kpi-value">{{ total }}</div>
+        <div class="kpi-value">{{ stats.total }}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">已连接（本页）</div>
-        <div class="kpi-value">{{ stats.connected }}</div>
+        <div class="kpi-label">已连接</div>
+        <div class="kpi-value kpi-ok">{{ stats.connected }}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">连接异常（本页）</div>
-        <div class="kpi-value">{{ stats.error }}</div>
+        <div class="kpi-label">连接异常</div>
+        <div class="kpi-value kpi-err">{{ stats.error }}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">待配置（本页）</div>
-        <div class="kpi-value">{{ stats.pending }}</div>
+        <div class="kpi-label">待配置</div>
+        <div class="kpi-value kpi-warn">{{ stats.pending }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">已停用</div>
+        <div class="kpi-value">{{ stats.disabled }}</div>
       </div>
     </section>
 
@@ -391,15 +438,21 @@ const columns = [
             <NSelect v-model:value="modal.form.connectMode" size="small" :options="CONNECT_MODE_OPTIONS" />
           </div>
           <div class="f-row">
-            <label>所属系统</label>
-            <NInput v-model:value="modal.form.system" size="small" />
+            <label>
+              所属系统
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.system" size="small" placeholder="如 财务总账系统" />
           </div>
           <div class="f-row">
             <label>责任部门</label>
             <NInput v-model:value="modal.form.dept" size="small" />
           </div>
           <div class="f-row">
-            <label>负责人</label>
+            <label>
+              负责人
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.owner" size="small" />
           </div>
           <div class="f-row">
@@ -494,6 +547,15 @@ const columns = [
   font-weight: 600;
   color: var(--pv-text);
   font-variant-numeric: tabular-nums;
+}
+.kpi-ok {
+  color: var(--pv-success, #2f9e6e);
+}
+.kpi-err {
+  color: var(--pv-error);
+}
+.kpi-warn {
+  color: var(--pv-warning, #d99a1c);
 }
 .filters {
   display: flex;

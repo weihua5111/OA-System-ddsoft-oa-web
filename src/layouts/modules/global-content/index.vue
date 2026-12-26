@@ -43,7 +43,9 @@ const transitionName = computed(() => (themeStore.page.animate ? themeStore.page
 let enterFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 function forceFinishEnter() {
   document.querySelectorAll('[class*="-enter-from"]').forEach(el => {
-    [...el.classList].filter(c => /-enter-(from|active|to)$/.test(c)).forEach(c => el.classList.remove(c));
+    Array.from(el.classList)
+      .filter(c => /-enter-(from|active|to)$/.test(c))
+      .forEach(c => el.classList.remove(c));
   });
 }
 function scheduleEnterFallback(delay = 350) {

@@ -85,7 +85,9 @@ const searchForm = ref({
   searchUnfinished: undefined as string | undefined,
   orderByType: '',
   orderByEmergenry: '',
-  orderByPriority: ''
+  orderByPriority: '',
+  // 排序下拉绑定字段（查询类型未声明，后端按 sort 接收）
+  sort: undefined as string | undefined
 });
 
 /** 紧急程度选项 */
@@ -209,7 +211,9 @@ function updateSearchForm() {
     searchUnfinished: params.searchUnfinished,
     orderByType: taskMiniStore.config?.listSortType === '1' ? '1' : '',
     orderByEmergenry: taskMiniStore.config?.listSortEmergenry === '1' ? '1' : '',
-    orderByPriority: taskMiniStore.config?.listSortPriority === '1' ? '1' : ''
+    orderByPriority: taskMiniStore.config?.listSortPriority === '1' ? '1' : '',
+    // 排序下拉绑定字段（ref 初始类型含 sort），刷新查询条件时保留当前选择
+    sort: searchForm.value.sort
   };
 
   // 根据siderActive设置状态
@@ -349,7 +353,9 @@ function handleExportMenuClick(key: string) {
 /** 导出全部数据 */
 async function handleExportAll() {
   try {
-    const blob = await fetchTaskMiniExportAll();
+    const exportRes = await fetchTaskMiniExportAll();
+    const blob = exportRes.data;
+    if (!blob) throw new Error('导出数据为空');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -366,7 +372,9 @@ async function handleExportAll() {
 async function handleExportSearch() {
   try {
     const params = { ...searchForm.value, pageSize: undefined };
-    const blob = await fetchTaskMiniExport(params);
+    const exportRes = await fetchTaskMiniExport(params);
+    const blob = exportRes.data;
+    if (!blob) throw new Error('导出数据为空');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

@@ -6,6 +6,7 @@
  * 支持：Excel导入（步骤向导）、导出模板、批量导出、筛选导出
  */
 import { computed, h, onMounted, ref, watch } from 'vue';
+import type { VNode } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NAlert,
@@ -57,6 +58,7 @@ import {
   fetchWage,
   fetchWageItems,
   fetchWageList,
+  getWageImportTemplate,
   publishWage,
   saveWage,
   saveWageItems
@@ -183,9 +185,9 @@ const stats = computed(() => ({
   totalAmount: tableData.value.filter(w => w.status === '1').reduce((s, w) => s + (w.totalAmount || 0), 0)
 }));
 
-// 状态选项
-const statusOptions = [
-  { label: '全部', value: null },
+// 状态选项（NSelect 选项 value 仅支持 string|number，“全部”用空串表达，过滤逻辑按 falsy 处理）
+const statusOptions: { label: string; value: string }[] = [
+  { label: '全部', value: '' },
   { label: '草稿', value: '0' },
   { label: '已发布', value: '1' }
 ];
@@ -209,8 +211,8 @@ const wageItemColumns: DataTableColumns<WageItemPO> = [
     key: 'realPay',
     width: 110,
     fixed: 'right',
-    render: r => `¥${(r.realPay || 0).toFixed(2)}`,
-    style: 'font-weight: 700; color: #18a058'
+    render: r =>
+      h('span', { style: 'font-weight: 700; color: #18a058' }, `¥${(r.realPay || 0).toFixed(2)}`)
   }
 ];
 
@@ -238,8 +240,7 @@ const columns: DataTableColumns<WagePO> = [
     title: '工资总额',
     key: 'totalAmount',
     width: 130,
-    render: r => `¥${(r.totalAmount || 0).toFixed(2)}`,
-    style: 'font-weight: 700'
+    render: r => h('span', { style: 'font-weight: 700' }, `¥${(r.totalAmount || 0).toFixed(2)}`)
   },
   { title: '发布人', key: 'publishByName', width: 100 },
   { title: '发布时间', key: 'publishTime', width: 160 },
@@ -250,7 +251,7 @@ const columns: DataTableColumns<WagePO> = [
     width: 280,
     fixed: 'right',
     render: row => {
-      const actions = [];
+      const actions: VNode[] = [];
       // 查看明细
       actions.push(
         h(
@@ -373,10 +374,10 @@ function handleEditWage(wage: WagePO) {
   editModalVisible.value = true;
 }
 
-// 保存工资单修改
+// 保存工资单修改（服务层无独立 updateWage，复用 saveWage  upsert 契约，wage 内带 id）
 async function handleSaveWage(wage: WagePO) {
   try {
-    await updateWage(wage.id!, wage);
+    await saveWage({ wage: { ...wage, id: wage.id } });
     message.success('保存成功');
     editModalVisible.value = false;
     loadData();
@@ -409,10 +410,18 @@ async function handleCreate() {
   }
 }
 
-// 导出模板
+// 导出模板（服务层对应 getWageImportTemplate，返回 Blob 流）
 async function handleExportTemplate() {
   try {
-    await exportWageTemplate();
+    const { data: blob } = await getWageImportTemplate();
+    if (blob) {
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '工资导入模板.xlsx';
+      link.click();
+      window.URL.revokeObjectURL(url);
+    }
     message.success('模板导出成功');
   } catch {
     message.error('导出失败');
@@ -424,6 +433,11 @@ function handleOpenExportModal() {
   selectedExportWages.value = rowKeys.value;
   exportModalVisible.value = true;
 }
+
+// 批量/筛选导出：服务层暂无 exportWages 聚合接口（仅有单工资单 exportWage(id)），
+// 保留调用链并以 reject 占位，进入下方 catch 提示；待服务层补齐后替换
+const exportWages = (..._args: unknown[]): Promise<never> =>
+  Promise.reject(new Error('exportWages 服务接口未提供'));
 
 // 执行导出
 async function handleExport() {
@@ -662,8 +676,11 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
         :loading="tableLoading"
         :pagination="pagination"
         :scroll-x="1400"
-        :row-key="(row: WagePO) => row.id"
-        :row-selection="{ checkedRowKeys: rowKeys, onUpdate: checked => (rowKeys = checked) }"
+        :row-key="(row: WagePO) => row.id ?? ''"
+        :row-selection="{
+          checkedRowKeys: rowKeys,
+          onUpdate: (checked: Array<string | number>) => (rowKeys = checked.map(String))
+        }"
         striped
       />
     </NCard>

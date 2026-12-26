@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W25-04 场景详情。
 // 场景配置、绑定模型、提示词模板、评测指标、使用趋势（纯 SVG）、调用日志摘要、启停操作；未找到记录显示空态并返回列表。
-import { computed, defineOptions, h, onMounted, ref } from 'vue';
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDataTable, NEmpty, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
@@ -27,6 +27,24 @@ const STATUS_TAG_TYPE: Record<SceneStatus, 'success' | 'error' | 'default'> = {
 };
 function statusTagType(s: SceneStatus): 'success' | 'error' | 'default' {
   return STATUS_TAG_TYPE[s];
+}
+
+// 演示态启停流转轨迹（模块级响应式，会话内保留；mg-core 演示库不在本次改动范围）
+type StatusTrail = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, StatusTrail[]>>({});
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function ensureTrail(s: AiScene): StatusTrail[] {
+  if (!trailMap[s.code]) {
+    trailMap[s.code] = [
+      { at: s.createdAt, action: '场景创建', operator: s.dept || '场景管理员', note: s.name },
+      { at: s.createdAt, action: `当前状态：${STATUS_MAP[s.status]}`, operator: '场景管理员（演示初始状态）' }
+    ];
+  }
+  return trailMap[s.code];
 }
 
 const SVG_W = 640;
@@ -62,6 +80,7 @@ async function load(): Promise<void> {
   notFound.value = false;
   try {
     scene.value = await mgApi.scene.detail(code);
+    if (scene.value) ensureTrail(scene.value);
   } catch (e) {
     scene.value = null;
     notFound.value = true;
@@ -75,9 +94,18 @@ onMounted(load);
 
 async function changeStatus(status: SceneStatus): Promise<void> {
   if (!scene.value) return;
+  const code = scene.value.code;
+  const prev = STATUS_MAP[scene.value.status];
   try {
-    await mgApi.scene.status(scene.value.code, status);
-    toastOk(`场景状态已置为${STATUS_MAP[status]}`);
+    await mgApi.scene.status(code, status);
+    trailMap[code] ||= [];
+    trailMap[code].unshift({
+      at: nowText(),
+      action: `状态流转：${prev} → ${STATUS_MAP[status]}`,
+      operator: '场景管理员（演示）',
+      note: status === 'PAUSED' ? '停用后用户不可再发起调用' : '启用前评测指标须达到准入要求'
+    });
+    toastOk(`场景状态已置为${STATUS_MAP[status]}，流转已留痕`);
     await load();
   } catch (e) {
     toastError(e);
@@ -222,6 +250,26 @@ const logColumns = [
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">状态流转记录（{{ trailMap[scene.code]?.length || 0 }}）</div>
+          <ul v-if="trailMap[scene.code]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[scene.code]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无流转记录" size="small" />
         </div>
 
         <div class="panel">
@@ -445,6 +493,51 @@ const logColumns = [
 }
 .num {
   font-variant-numeric: tabular-nums;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 @media (max-width: 1280px) {
   .layout {

@@ -6,12 +6,43 @@
 import { h, onMounted, reactive, ref } from 'vue';
 import { NAvatar, NCard, NDataTable, NH3, NSpace, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import type { CommunityVote, CommunityVoteParticipant } from '@/service/api/community/types';
-import { fetchVoteDetail, fetchVoteParticipants } from '@/service/api/community';
+import type { FlatResponseData } from '@sa/axios';
+import type {
+  CommunityVote,
+  CommunityVoteParticipant,
+  CommunityVoteParticipantsResp
+} from '@/service/api/community/types';
+import { fetchVoteDetail } from '@/service/api/community';
+import { request } from '@/service/request';
+
+// 20261226 p04：service 层未导出 fetchVoteParticipants（见分区汇报），按
+// /community/vote/{id}/participants 约定在视图内补类型化适配。
+type ParticipantItem = CommunityVoteParticipant & { userPhoto?: string };
 
 const props = defineProps<{
   voteId: number;
 }>();
+
+async function fetchVoteParticipants(
+  voteId: string | number,
+  params: { pageNo: number; pageSize: number }
+): Promise<CommunityVoteParticipantsResp & { list: ParticipantItem[] }> {
+  const { data, error } = await request<CommunityVoteParticipantsResp & { list: ParticipantItem[] }>({
+    url: `/community/vote/${voteId}/participants`,
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('参与人员加载失败');
+  return data;
+}
+
+function unwrapVoteDetail(res: CommunityVote | FlatResponseData<unknown, CommunityVote>): CommunityVote {
+  if (res !== null && typeof res === 'object' && 'data' in res && 'error' in res) {
+    if (res.error) throw res.error;
+    return res.data as CommunityVote;
+  }
+  return res;
+}
 
 defineOptions({ name: 'DetailList' });
 
@@ -19,18 +50,19 @@ const message = useMessage();
 
 const loading = ref(false);
 const voteInfo = ref<CommunityVote | null>(null);
-const participantList = ref<CommunityVoteParticipant[]>([]);
+const participantList = ref<ParticipantItem[]>([]);
 
 const pagination = reactive({
   page: 1,
   pageSize: 20,
+  itemCount: 0,
   pageSizes: [10, 20, 30, 50],
   showSizePicker: true,
   showQuickJumper: true,
-  prefix: ({ itemCount }: { itemCount: number }) => `共 ${itemCount} 条`
+  prefix: ({ itemCount }: { itemCount?: number }) => h('span', null, `共 ${itemCount ?? 0} 条`)
 });
 
-const participantColumns: DataTableColumns<CommunityVoteParticipant> = [
+const participantColumns: DataTableColumns<ParticipantItem> = [
   {
     title: '用户',
     key: 'userName',
@@ -91,7 +123,7 @@ function getStatusText(state: number | undefined) {
 async function loadVoteInfo() {
   try {
     const detail = await fetchVoteDetail(props.voteId);
-    voteInfo.value = detail;
+    voteInfo.value = unwrapVoteDetail(detail);
   } catch {
     message.error('获取投票详情失败');
   }
@@ -108,6 +140,7 @@ async function loadParticipants() {
     participantList.value = res.list;
     pagination.page = res.pageNo;
     pagination.pageSize = res.pageSize;
+    pagination.itemCount = res.total ?? res.list.length;
   } catch {
     message.error('加载参与人员失败');
   } finally {
@@ -174,7 +207,7 @@ onMounted(() => {
               :data="participantList"
               :loading="loading"
               :pagination="pagination"
-              :row-key="(row: CommunityVoteParticipant) => row.userId"
+              :row-key="(row: ParticipantItem) => row.userId"
               @update:page="handlePageChange"
               @update:page-size="handlePageSizeChange"
             />

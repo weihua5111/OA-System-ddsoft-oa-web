@@ -2,7 +2,7 @@
 // 安全合规：数据权限范围、高危操作双人复核、访客预约与进出登记，全部读写真实后端 fe_dcim_*。
 // 依赖：@/service/api/asset（dcimPermission* / dcimDual* / dcimVisitor*）、use-dcim-data、DcimFormModal。
 // 约束：审批/复核/进出动作结果由后端登记；未接入门禁时不伪造刷卡记录。
-import { computed, h, reactive, ref } from 'vue';
+import { type VNode, computed, h, reactive, ref } from 'vue';
 import {
   type DataTableColumns,
   NButton,
@@ -322,7 +322,7 @@ const visitorColumns: DataTableColumns<DcimVisitorBookingVO> = [
     width: 170,
     fixed: 'right',
     render: (r: DcimVisitorBookingVO) => {
-      const buttons = [];
+      const buttons: VNode[] = [];
       if (!r.approvalStatus || r.approvalStatus === '待审批') {
         buttons.push(
           h(
@@ -381,7 +381,7 @@ const visitorColumns: DataTableColumns<DcimVisitorBookingVO> = [
             v-if="dcimState.permissions.length"
             :columns="permissionColumns"
             :data="dcimState.permissions"
-            :row-key="(r: DcimDataPermissionVO, i: number) => r.id || String(i)"
+            :row-key="(r: DcimDataPermissionVO, i?: number) => r.id || String(i)"
             :pagination="{ pageSize: 8 }"
             size="small"
             striped
@@ -398,7 +398,7 @@ const visitorColumns: DataTableColumns<DcimVisitorBookingVO> = [
             v-if="dcimState.dualControls.length"
             :columns="dualColumns"
             :data="dcimState.dualControls"
-            :row-key="(r: DcimDualControlVO, i: number) => r.id || String(i)"
+            :row-key="(r: DcimDualControlVO, i?: number) => r.id || String(i)"
             :pagination="{ pageSize: 8 }"
             size="small"
             striped
@@ -415,7 +415,7 @@ const visitorColumns: DataTableColumns<DcimVisitorBookingVO> = [
             v-if="dcimState.visitors.length"
             :columns="visitorColumns"
             :data="dcimState.visitors"
-            :row-key="(r: DcimVisitorBookingVO, i: number) => r.id || String(i)"
+            :row-key="(r: DcimVisitorBookingVO, i?: number) => r.id || String(i)"
             :pagination="{ pageSize: 8 }"
             :scroll-x="1020"
             size="small"

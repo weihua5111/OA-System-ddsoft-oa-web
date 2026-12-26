@@ -2,7 +2,7 @@
 // 20261114-chenweihua：伙伴参与度明细表 + 手工修正指标。
 // 依赖：demo/governance（saveEngagement / engagementLevelOf）。被依赖：health.vue。
 // 约束：人工修正后参与度等级一律走 engagementLevelOf 重算，避免页面自写阈值与看板口径漂移。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton } from 'naive-ui';
 import type { EngagementMetric } from '../demo/governance';
@@ -30,7 +30,11 @@ interface EngagementRow {
 const props = defineProps<{ rows: EngagementRow[] }>();
 
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => props.rows.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => props.rows.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const MODAL_STYLE = { width: '520px' };
 

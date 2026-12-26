@@ -43,7 +43,7 @@ async function onSaveProcessWidth(field: string) {
     await fetchSaveProcessConfig({
       id: data.value.id || '1',
       [field]: data.value[field as keyof ProcessConfig]
-    } as ProcessConfig);
+    } as unknown as Parameters<typeof fetchSaveProcessConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -61,7 +61,7 @@ async function onSavePlugInWith() {
       plugInWithUrl: data.value.plugInWithUrl?.replace('http://', ''),
       plugInWithPost: data.value.plugInWithPost,
       plugInWithFileUrl: data.value.plugInWithFileUrl?.replace('http://', '')
-    } as ProcessConfig);
+    } as unknown as Parameters<typeof fetchSaveProcessConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -79,7 +79,7 @@ async function onSavePerview() {
       perviewUrl: data.value.perviewUrl?.replace('http://', ''),
       perviewPost: data.value.perviewPost,
       perviewFileUrl: data.value.perviewFileUrl?.replace('http://', '')
-    } as ProcessConfig);
+    } as unknown as Parameters<typeof fetchSaveProcessConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -98,7 +98,7 @@ async function onSaveWps() {
       downloadHost: data.value.downloadHost,
       domain: data.value.domain,
       modifier: data.value.modifier
-    } as ProcessConfig);
+    } as unknown as Parameters<typeof fetchSaveProcessConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');
@@ -118,7 +118,7 @@ async function onSaveFileServer() {
       fileServerRouteOne: data.value.fileServerRouteOne,
       fileServerRouteTwo: data.value.fileServerRouteTwo,
       fileServerRouteThree: data.value.fileServerRouteThree
-    } as ProcessConfig);
+    } as unknown as Parameters<typeof fetchSaveProcessConfig>[0]);
     window.$message?.success('保存成功');
   } catch {
     window.$message?.error('保存失败');

@@ -4,7 +4,7 @@
 // 被依赖：procurement/evaluations/index.vue。
 // 约束：状态推进只走 drawExperts / submitScore / reportEvaluation；人数下限与专家占比取数据层常量；
 //       偏离度预警按 S1-S4 规则命中展示；颜色只用 --pv-* 变量。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NInputNumber, NSelect, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -122,14 +122,22 @@ const scoreRows = computed<ScoreRow[]>(() => {
   });
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+const { setTable: setTableARaw, pagination: paginationA } = useFitPageSize({
   fallback: 10,
   count: () => committeeRows.value.length
 });
-const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableA = (el: Element | ComponentPublicInstance | null): void => {
+  setTableARaw(el as unknown as Parameters<typeof setTableARaw>[0]);
+};
+const { setTable: setTableBRaw, pagination: paginationB } = useFitPageSize({
   fallback: 10,
   count: () => scoreRows.value.length
 });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTableB = (el: Element | ComponentPublicInstance | null): void => {
+  setTableBRaw(el as unknown as Parameters<typeof setTableBRaw>[0]);
+};
 
 interface DeviationRule {
   code: string;

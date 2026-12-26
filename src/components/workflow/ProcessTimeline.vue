@@ -101,7 +101,8 @@ async function loadTimeline() {
 
   internalLoading.value = true;
   try {
-    const data = await fetchProcessTimeline(props.instId);
+    // request 运行时为 flat 信封，本组件历史按 TimelineItem[] 直接消费；边界断言保持原取值方式
+    const data = (await fetchProcessTimeline(props.instId)) as unknown as TimelineItem[] | undefined;
     timelineData.value = data || [];
   } catch {
     message.error('加载时间线失败');

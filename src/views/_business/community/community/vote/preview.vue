@@ -6,7 +6,21 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { CommunityVoteStatistics } from '@/service/api/community/types';
+import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出 fetchVotePreview（见分区汇报），按
+// /community/vote/{id}/preview 约定在视图内补类型化适配。
+type VotePreviewData = CommunityVoteStatistics & { canVote?: boolean };
+
+async function fetchVotePreview(id: string | number): Promise<VotePreviewData> {
+  const { data, error } = await request<VotePreviewData>({
+    url: `/community/vote/${id}/preview`,
+    method: 'get'
+  });
+  if (error || !data) throw error ?? new Error('投票预览加载失败');
+  return data;
+}
 
 defineOptions({ name: 'CommunityVotePreview' });
 

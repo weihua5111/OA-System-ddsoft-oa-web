@@ -11,6 +11,7 @@ import {
 } from '@/service/api/system/context-menu';
 import type { ContextMenu, ContextMenuActionType, ContextMenuItem } from '@/service/api/system/context-menu';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
+import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 
@@ -43,7 +44,8 @@ const { createRequiredRule } = useFormRules();
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: '新增右键菜单',
-    edit: '编辑右键菜单'
+    edit: '编辑右键菜单',
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });

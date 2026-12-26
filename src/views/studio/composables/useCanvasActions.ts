@@ -227,7 +227,7 @@ export function useCanvasActions(options: UseCanvasActionsOptions = {}): UseCanv
 
     async function restoreOne(list: string[], index: number): Promise<void> {
       const id = list[index];
-      if (!id) return;
+      if (!id || !doc) return;
       const local = doc.canvases.find(c => c.id === id);
       if (local) {
         document.restoreCanvases([id]);

@@ -25,7 +25,7 @@ import {
   useMessage
 } from 'naive-ui';
 import dayjs from 'dayjs';
-import { downloadContract, fetchContractDetail, signContractApi } from '@/service/api/modules/personnel';
+import { fetchContractDetail, signContract } from '@/service/api/modules/personnel';
 import { CONTRACT_STATUS_OPTIONS, CONTRACT_TYPE_OPTIONS, type ContractPO } from '@/types/api/personnel';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import { openFilePreview } from '@/components/file-viewer';
@@ -151,9 +151,10 @@ async function loadContractDetail() {
 
   loading.value = true;
   try {
-    const res = await fetchContractDetail(id);
-    if (res) {
-      contract.value = res;
+    const { data, error } = await fetchContractDetail(id);
+    if (!error && data) {
+      // 详情接口返回 { baseInfo, countdown, employeeInfo } 聚合对象，合同主信息在 baseInfo
+      contract.value = (data.baseInfo ?? data) as ContractPO;
       startCountdown();
     }
   } catch (e) {
@@ -166,7 +167,7 @@ async function loadContractDetail() {
 // 签署合同
 async function handleSign() {
   try {
-    await signContractApi(contract.value.id!);
+    await signContract(contract.value.id!);
     message.success('签署成功');
     loadContractDetail();
   } catch (e) {

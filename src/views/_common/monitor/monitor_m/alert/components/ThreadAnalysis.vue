@@ -160,7 +160,9 @@ function getRankStyle(index: number): string {
           <div class="thread-item">
             <div class="thread-header">
               <span class="group-name">{{ item.groupName }}</span>
-              <NTag color="blue" size="small">{{ item.threadCount }}线程</NTag>
+              <NTag :color="{ color: '#1890ff', textColor: '#ffffff', borderColor: '#1890ff' }" size="small">
+                {{ item.threadCount }}线程
+              </NTag>
             </div>
             <div class="thread-meta">
               <span v-if="item.cpuTime">CPU时间: {{ formatTime(item.cpuTime) }}</span>

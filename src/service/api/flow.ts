@@ -1,5 +1,5 @@
 import { request } from '@/service/request';
-import type { ApiResult, PageResult } from '#/global';
+import type { ApiResult } from '@/service/api/types';
 
 /** 获取流程模型列表 */
 export function fetchGetModelList(params: {
@@ -70,7 +70,8 @@ export function fetchExecuteTimerJob(params: { jobId: string }) {
 
 /** 删除定时器任务 */
 export function fetchDeleteTimerJob(params: { jobId: string }) {
-  return request.delete<ApiResult<void>>('/workflow/timer/delete', params);
+  // delete 快捷方法第二参是 config（{ params } / { data }），jobId 必须放进 params 才会拼到 query
+  return request.delete<ApiResult<void>>('/workflow/timer/delete', { params });
 }
 
 // 多实例

@@ -175,7 +175,8 @@ const bannerImages = ref<CarouselImage[]>([]);
 const bannerLoading = ref(Boolean(props.config?.bannerCarousel));
 const activeBannerIndex = ref(0);
 const isBannerReady = computed(() => !props.config?.bannerCarousel || !bannerLoading.value);
-let bannerTimer: ReturnType<typeof window.setInterval> | null = null;
+// 显式按 DOM 定时器编号标注，避免 @types/node 与 window.setInterval 重载推断不一致
+let bannerTimer: number | null = null;
 
 const currentBannerImage = computed(() => bannerImages.value[activeBannerIndex.value] || null);
 
@@ -1331,7 +1332,7 @@ function onPhone() {
                   class="rank-item"
                   role="button"
                   tabindex="0"
-                  @click="goToDetail(item)"
+                  @click="goToDetail(item as any)"
                   @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                   @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                 >
@@ -1490,7 +1491,7 @@ function onPhone() {
                     class="side-hot-item"
                     role="button"
                     tabindex="0"
-                    @click="goToDetail(item)"
+                    @click="goToDetail(item as any)"
                     @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                     @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
                   >

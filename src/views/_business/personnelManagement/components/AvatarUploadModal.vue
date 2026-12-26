@@ -128,7 +128,7 @@ function handleConfirm() {
           :data="{ direName: 'avatar' }"
           :show-file-list="false"
           accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-          @finish="handleUpload"
+          @finish="options => { void handleUpload(options); }"
         >
           <NButton type="primary" :loading="uploading">
             <template #icon>

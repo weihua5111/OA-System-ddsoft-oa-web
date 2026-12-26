@@ -60,6 +60,14 @@ export interface PenSynergy {
 
 export type TransferStatus = 'WAIT' | 'RECEIVED' | 'FEEDBACK' | 'DONE';
 
+export interface TransferFlowLog {
+  action: string;
+  status: TransferStatus;
+  at: string;
+  operator: string;
+  note: string;
+}
+
 export interface PenTransfer {
   id: string;
   code: string;
@@ -71,6 +79,29 @@ export interface PenTransfer {
   ownerName: string;
   createdAt: string;
   note: string;
+  /** 接收 / 反馈 / 办结流转留痕（增量字段，旧演示数据惰性补齐） */
+  flowLogs?: TransferFlowLog[];
+}
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** 为历史演示移送单补齐首条登记留痕，保证详情时间线全量非空 */
+function ensureTransferLogs(t: PenTransfer): TransferFlowLog[] {
+  if (t.flowLogs && t.flowLogs.length) return t.flowLogs;
+  t.flowLogs = [
+    {
+      action: 'CREATE',
+      status: 'WAIT',
+      at: `${t.createdAt} 09:30`,
+      operator: t.fromParty,
+      note: t.note || '线索登记并移送至接收方，等待接收。'
+    }
+  ];
+  return t.flowLogs;
 }
 
 // ---------------- 枚举映射 ----------------
@@ -757,7 +788,8 @@ export function transferPage(params: {
 export function transferDetail(id: string): PenTransfer {
   const t = penOpsState.transfers.find(x => x.id === id);
   if (!t) throw new Error('AUD-PEN-404 移送线索不存在');
-  return { ...t };
+  ensureTransferLogs(t);
+  return { ...t, flowLogs: t.flowLogs ? [...t.flowLogs] : [] };
 }
 
 export interface TransferCmd {
@@ -780,8 +812,17 @@ export function transferCreate(cmd: TransferCmd): string {
     amountWan: Number(cmd.amountWan) || 0,
     status: 'WAIT',
     ownerName: '集团审计部',
-    createdAt: '2026-12-25',
-    note: cmd.note || ''
+    createdAt: nowText().slice(0, 10),
+    note: cmd.note || '',
+    flowLogs: [
+      {
+        action: 'CREATE',
+        status: 'WAIT',
+        at: nowText(),
+        operator: '集团审计部',
+        note: cmd.note || '线索登记并移送至接收方，等待接收。'
+      }
+    ]
   });
   return id;
 }
@@ -794,13 +835,28 @@ const TRANSFER_FLOW: Record<TransferAction, TransferStatus> = {
   DONE: 'DONE'
 };
 
+const TRANSFER_ACTION_TEXT: Record<TransferAction, string> = {
+  ACCEPT: '接收线索',
+  FEEDBACK: '反馈办理意见',
+  DONE: '办结归档'
+};
+
 export function transferFlow(id: string, action: TransferAction): PenTransfer {
   const t = penOpsState.transfers.find(x => x.id === id);
   if (!t) throw new Error('AUD-PEN-404 移送线索不存在');
   if (t.status === 'DONE') throw new Error('AUD-PEN-409 已办结线索不可流转');
-  t.status = TRANSFER_FLOW[action];
+  const nextStatus = TRANSFER_FLOW[action];
+  t.status = nextStatus;
   if (action === 'ACCEPT') t.note = '线索已接收，待核实办理。';
   if (action === 'FEEDBACK') t.note = '已反馈办理意见与后续跟进安排。';
   if (action === 'DONE') t.note = '线索办理完成并归档。';
-  return { ...t };
+  const logs = ensureTransferLogs(t);
+  logs.push({
+    action,
+    status: nextStatus,
+    at: nowText(),
+    operator: t.ownerName || '当前用户（演示）',
+    note: `${TRANSFER_ACTION_TEXT[action]}：${t.note}`
+  });
+  return { ...t, flowLogs: [...logs] };
 }

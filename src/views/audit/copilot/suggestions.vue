@@ -454,8 +454,18 @@ const suggestionColumns = [
     <NModal v-model:show="modifyModal.show" preset="card" :style="{ width: '560px' }" title="修改采纳建议">
       <div class="form-grid">
         <div class="f-row span2">
-          <label>修改后内容</label>
-          <NInput v-model:value="modifyModal.content" type="textarea" size="small" :rows="4" />
+          <label>
+            修改后内容
+            <i>*</i>
+          </label>
+          <NInput
+            v-model:value="modifyModal.content"
+            type="textarea"
+            size="small"
+            :rows="4"
+            maxlength="500"
+            show-count
+          />
         </div>
         <div class="f-row span2">
           <label>修改说明</label>

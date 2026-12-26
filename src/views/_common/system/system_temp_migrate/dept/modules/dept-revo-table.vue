@@ -117,7 +117,7 @@ const visibleRows = computed<DeptRow[]>(() => {
       const flat = { ...node, rgDepth: depth, rgHasChildren: hasChildren, rgExpanded: isOpen } as DeptRow;
       delete flat.children;
       out.push(flat);
-      if (isOpen) walk(children, depth + 1);
+      if (isOpen && children) walk(children, depth + 1);
     }
   };
 
@@ -464,7 +464,9 @@ const themeDefinitions = computed(() => [
  * 关闭全部与“只读展示表格”无关的交互能力（聚焦、编辑、拖拽、剪贴板、行头、角标），
  * 既减少监听器/渲染分支，也严格保持与只读 NDataTable 相同的交互面。
  */
-const gridProps = computed(() => ({
+// RevoGrid 为第三方动态组件，其 VGrid props 与本地列映射类型存在结构性差异，
+// 这里在组件边界用 Record<string, any> 承接全部绑定（运行时对象不变）。
+const gridProps = computed<Record<string, any>>(() => ({
   columns: rgColumns.value,
   source: visibleRows.value,
   theme: 'oa',

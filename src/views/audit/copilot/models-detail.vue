@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W25-02 模型详情。
 // 基本信息、版本历史、评测结果、调用量与成本、风险与合规检查项、近 12 个月调用趋势、启停操作；未找到记录显示空态并返回列表。
-import { computed, defineOptions, onMounted, ref } from 'vue';
+import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NEmpty, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
@@ -39,6 +39,29 @@ function riskTagType(r: AiModel['riskLevel']): 'error' | 'warning' | 'success' {
   return RISK_TAG_TYPE[r];
 }
 
+// 演示态状态流转轨迹（模块级响应式，会话内保留；mg-core 演示库不在本次改动范围）
+type StatusTrail = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, StatusTrail[]>>({});
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function ensureTrail(m: AiModel): StatusTrail[] {
+  if (!trailMap[m.code]) {
+    trailMap[m.code] = [
+      {
+        at: m.registeredAt,
+        action: '模型登记入库',
+        operator: m.owner || '模型管理员',
+        note: `${m.vendor} · ${m.version}`
+      },
+      { at: m.updatedAt, action: `当前状态：${STATUS_MAP[m.status]}`, operator: '模型管理员（演示初始状态）' }
+    ];
+  }
+  return trailMap[m.code];
+}
+
 const SVG_W = 640;
 const SVG_H = 200;
 const PAD_L = 40;
@@ -72,6 +95,7 @@ async function load(): Promise<void> {
   notFound.value = false;
   try {
     model.value = await mgApi.model.detail(id);
+    if (model.value) ensureTrail(model.value);
   } catch (e) {
     model.value = null;
     notFound.value = true;
@@ -85,9 +109,18 @@ onMounted(load);
 
 async function changeStatus(status: ModelStatus): Promise<void> {
   if (!model.value) return;
+  const code = model.value.code;
+  const prev = STATUS_MAP[model.value.status];
   try {
-    await mgApi.model.status(model.value.code, status);
-    toastOk(status === 'DISABLED' ? '模型已停用' : `模型状态已置为${STATUS_MAP[status]}`);
+    await mgApi.model.status(code, status);
+    trailMap[code] ||= [];
+    trailMap[code].unshift({
+      at: nowText(),
+      action: `状态流转：${prev} → ${STATUS_MAP[status]}`,
+      operator: '模型管理员（演示）',
+      note: status === 'DISABLED' ? '停用后相关场景同步下线' : '准入评估须已通过'
+    });
+    toastOk(status === 'DISABLED' ? '模型已停用，流转已留痕' : `模型状态已置为${STATUS_MAP[status]}，流转已留痕`);
     await load();
   } catch (e) {
     toastError(e);
@@ -261,6 +294,26 @@ function metricBar(value: number): { width: string; label: string } {
                 </div>
                 <div class="check-note">{{ c.note }}</div>
               </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">状态流转记录（{{ trailMap[model.code]?.length || 0 }}）</div>
+              <ul v-if="trailMap[model.code]?.length" class="trail-list">
+                <li v-for="(t, i) in trailMap[model.code]" :key="i" class="trail-item">
+                  <span class="trail-dot" />
+                  <div class="trail-body">
+                    <div class="trail-head">
+                      <b>{{ t.action }}</b>
+                      <span class="mono">{{ t.at }}</span>
+                    </div>
+                    <div class="trail-meta">
+                      {{ t.operator }}
+                      <template v-if="t.note">· {{ t.note }}</template>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+              <NEmpty v-else description="暂无流转记录" size="small" />
             </div>
           </div>
         </div>
@@ -487,6 +540,51 @@ function metricBar(value: number): { width: string; label: string } {
   margin-top: 4px;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

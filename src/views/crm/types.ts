@@ -4,6 +4,8 @@
  * @date 2026-04-22
  */
 
+import type { CrmCollectionRecord, CrmInvoiceRecord } from './contract/types';
+
 // 客户相关类型
 
 /** 客户状态 */
@@ -12,8 +14,8 @@ export type CrmCustomerStatus = 'potential' | 'developing' | 'active' | 'inactiv
 /** 客户等级（1-5级） */
 export type CrmCustomerLevel = '1' | '2' | '3' | '4' | '5';
 
-/** 客户类型 */
-export type CrmCustomerType = 'enterprise' | 'individual' | 'government' | 'other';
+/** 客户类型（含历史演示数据中的渠道/合作商取值） */
+export type CrmCustomerType = 'enterprise' | 'individual' | 'government' | 'other' | 'channel' | 'partner';
 
 /** 企业性质 */
 export type CrmEnterpriseNature = 'private' | 'state_owned' | 'foreign' | 'joint_venture' | 'collective' | 'other';

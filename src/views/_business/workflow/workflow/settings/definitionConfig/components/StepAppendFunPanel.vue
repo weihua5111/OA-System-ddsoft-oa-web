@@ -51,7 +51,8 @@ interface StepInfo {
 
 interface AppendButton {
   button?: string;
-  event: string;
+  /** 初始占位项 event 为 undefined，用户选择后才回填，故可选 */
+  event?: string;
   target?: string;
   value?: string;
   flowName?: string;
@@ -109,7 +110,8 @@ interface AppendButton {
 }
 
 interface TimeOutButton {
-  event: string;
+  /** 初始占位项 event 为 undefined，故可选 */
+  event?: string;
   target?: string;
   value?: string;
   flowName?: string;
@@ -729,7 +731,7 @@ function deleteStepAppendFun(type: string, index: number) {
  * 获取Excel名称 - 【对齐旧tr: getAppendEventDataStorageExcelName】
  * 简化实现：可以在实际使用时通过API获取
  */
-function getAppendEventDataStorageExcelName(event: any, value: string, type: string, index: number, valIdx: string) {
+function getAppendEventDataStorageExcelName(event: any, value: string | undefined, type: string, index: number, valIdx: string) {
   // 20261019-chenweihua-原 console.log 已随控制台降噪移除，保留空实现
   // 简化实现，实际使用时可通过API获取Excel名称
 }
@@ -738,7 +740,7 @@ function getAppendEventDataStorageExcelName(event: any, value: string, type: str
  * 获取单元格值 - 【对齐旧tr: getExcelOneCellVal】
  * 简化实现
  */
-function getExcelOneCellVal(cellRef: string) {
+function getExcelOneCellVal(cellRef: string | undefined) {
   message.info('验证表达式功能开发中');
 }
 
@@ -1027,8 +1029,8 @@ function setStartFlow(index: number, type: string) {
 }
 
 /** 检查是否是数据存储事件 */
-function isDataStorageEvent(event: string): boolean {
-  return event === 'dataStorage_cell' || event === 'dataStorage_column' || event === 'dataStorage_sheet';
+function isDataStorageEvent(event: string | undefined): boolean {
+  return Boolean(event) && (event === 'dataStorage_cell' || event === 'dataStorage_column' || event === 'dataStorage_sheet');
 }
 
 // 监听props变化 - 【修改】event和target初始为undefined，不默认选中任何选项
@@ -1387,7 +1389,7 @@ watch(
                   aria-hidden="true"
                 />
               </template>
-              <template #content>
+              <template #default>
                 <div>
                   <p>日期格式：yyyy-MM-dd（2020-05-20）</p>
                   <p>日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）</p>
@@ -1474,7 +1476,7 @@ watch(
                     aria-hidden="true"
                   />
                 </template>
-                <template #content>
+                <template #default>
                   <div>
                     <p>日期格式：yyyy-MM-dd（2020-05-20）</p>
                     <p>日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）</p>
@@ -1571,7 +1573,7 @@ watch(
                   aria-hidden="true"
                 />
               </template>
-              <template #content>
+              <template #default>
                 <div>
                   <p v-if="item.event === 'dataStorage_cell'">
                     复制指定单元格示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2 ==> 统计表.xlsx.F000021!考勤汇总!A5

@@ -27,6 +27,15 @@ const emit = defineEmits<{
 const message = useMessage();
 
 /**
+ * 历史实现按 R 信封（code/msg/data）读取日志接口；request 为 flat 信封，
+ * 仅在 await 边界做类型收敛，原样返回同一 Promise，运行时访问路径不变。
+ */
+type LegacyEnvelope<T = any> = { code: number; msg?: string; data?: T };
+function asLegacyEnvelope<T = any>(p: Promise<unknown>): Promise<LegacyEnvelope<T>> {
+  return p as unknown as Promise<LegacyEnvelope<T>>;
+}
+
+/**
  *  20260604-100%对齐：文件日志查看弹窗组件
  * 支持：
  * - 文件日志查看（使用旧系统API: /admin/file_manager_log/getFileLog）
@@ -165,10 +174,10 @@ const loadLogs = async () => {
     // 20260604-100%对齐：根据isFolder选择不同的API
     if (props.isFolder) {
       // 20260604-100%对齐：目录日志使用getFolderLog（支持根目录查询）
-      const res = await getFolderLog({
+      const res = await asLegacyEnvelope(getFolderLog({
         fileId: props.fileId || undefined,
         type: currentLogType.value || undefined
-      });
+      }));
 
       if (res.code === 200 || res.code === 0) {
         // 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
@@ -180,12 +189,13 @@ const loadLogs = async () => {
       // 20260604-100%对齐：文件日志使用getFileLog
       // 旧系统参数: { fileId, type, pageSize: 100, pageNo: 1 }
       // 注意：旧系统getFileLog需要有type参数
-      const res = await getFileLog({
+      const res = await asLegacyEnvelope(getFileLog({
         fileId: props.fileId!,
-        type: currentLogType.value || undefined,
+        // API 形参声明为 number（必填），历史运行时会传 undefined；边界断言保持原取值
+        type: (currentLogType.value || undefined) as number,
         pageSize: 100,  // 20260604-100%对齐：默认pageSize为100
         pageNo: pageNo.value
-      });
+      }));
 
       if (res.code === 200 || res.code === 0) {
         // 20260604-100%对齐：直接使用数组（与旧系统返回结构一致）
@@ -211,9 +221,10 @@ const loadStatistics = async () => {
   }
 
   try {
-    const res = await getLogStatistics({
-      fileId: props.fileId
-    });
+    const res = await asLegacyEnvelope(getLogStatistics({
+      // props 允许 null（目录日志根目录），API 形参仅声明 number；断言保留 null 运行时传参
+      fileId: props.fileId as number | undefined
+    }));
 
     if (res.code === 200 || res.code === 0) {
       statistics.value = res.data;
@@ -255,10 +266,10 @@ const handlePageChange = () => {
 </script>
 
 <template>
+  <!-- 20260604-100%对齐：根据类型显示不同标题 -->
   <NModal
     v-model:show="visible"
     preset="card"
-    <!-- 20260604-100%对齐：根据类型显示不同标题 -->
     :title="isFolderLog ? $t('filemanager.log.folderLogTitle') : $t('filemanager.log.fileLogTitle')"
     style="width: 950px"
     :mask-closable="false"

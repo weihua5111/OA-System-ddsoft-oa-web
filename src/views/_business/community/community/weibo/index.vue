@@ -28,8 +28,84 @@ import {
 import type { DropdownOption } from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import { PaperPlaneOutline, TrashOutline } from '@vicons/ionicons5';
-import { type CommunityWeibo, type CommunityWeiboQuery } from '@/service/api/community';
+import type {
+  CommunityWeibo,
+  CommunityWeiboCommentListResp,
+  CommunityWeiboLikeResp,
+  CommunityWeiboListResp,
+  CommunityWeiboPublishDTO,
+  CommunityWeiboQuery
+} from '@/service/api/community/types';
+import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
+import { $t } from '@/locales';
+
+// 20261226 p04：service 层未导出 weibo 系列函数（见分区汇报），按 /community/weibo/*
+// 约定在视图内补类型化适配并解包 flat 响应；视图使用的部分展示字段在 service 类型外，
+// 以交叉类型补齐，保持模板原有取值不变。
+type WeiboItem = CommunityWeibo & {
+  isLiked?: boolean;
+  avatarUrl?: string;
+  nickname?: string;
+  deptName?: string;
+  createDate?: string;
+  images?: string[];
+};
+
+async function fetchWeiboList(params: CommunityWeiboQuery): Promise<CommunityWeiboListResp> {
+  const { data, error } = await request<CommunityWeiboListResp>({
+    url: '/community/weibo/list',
+    method: 'post',
+    data: params
+  });
+  if (error || !data) throw error ?? new Error('微博列表加载失败');
+  return data;
+}
+
+async function fetchWeiboPublish(data: { content: string; images: string[] }) {
+  const payload: CommunityWeiboPublishDTO = {
+    content: data.content,
+    imageUrls: JSON.stringify(data.images ?? [])
+  };
+  const { error } = await request({ url: '/community/weibo/publish', method: 'post', data: payload });
+  if (error) throw error;
+}
+
+async function fetchWeiboLike(id: string | number) {
+  const { error } = await request<CommunityWeiboLikeResp>({
+    url: '/community/weibo/like',
+    method: 'post',
+    data: { id }
+  });
+  if (error) throw error;
+}
+
+async function fetchWeiboCommentList(
+  id: string | number,
+  params: { pageNo: number; pageSize: number }
+): Promise<CommunityWeiboCommentListResp> {
+  const { data, error } = await request<CommunityWeiboCommentListResp>({
+    url: '/community/weibo/comment/list',
+    method: 'post',
+    data: { weiboId: id, ...params }
+  });
+  if (error || !data) throw error ?? new Error('评论列表加载失败');
+  return data;
+}
+
+async function fetchWeiboComment(id: string | number, content: string) {
+  const { error } = await request({
+    url: '/community/weibo/comment',
+    method: 'post',
+    data: { weiboId: id, comment: content }
+  });
+  if (error) throw error;
+}
+
+async function fetchWeiboDelete(id: string | number) {
+  const { error } = await request({ url: `/community/weibo/${id}`, method: 'delete' });
+  if (error) throw error;
+}
 
 defineOptions({ name: 'CommunityWeiboIndex' });
 
@@ -39,7 +115,7 @@ const dialog = useDialog();
 // 列表数据
 const loading = ref(false);
 const refreshing = ref(false);
-const weiboList = ref<CommunityWeibo[]>([]);
+const weiboList = ref<WeiboItem[]>([]);
 const pagination = reactive({
   page: 1,
   pageSize: 10,
@@ -57,7 +133,7 @@ const publishForm = reactive({
 
 // 评论区
 const commentModalVisible = ref(false);
-const currentWeibo = ref<CommunityWeibo | null>(null);
+const currentWeibo = ref<WeiboItem | null>(null);
 const commentList = ref<any[]>([]);
 const commentLoading = ref(false);
 const commentContent = ref('');
@@ -134,8 +210,8 @@ async function handlePublish() {
   }
 }
 
-// 点赞/取消点赞
-async function handleLike(weibo: CommunityWeibo) {
+// 点赞/取消点赞（列表项为带 isLiked 展示字段的 WeiboItem）
+async function handleLike(weibo: WeiboItem) {
   try {
     await fetchWeiboLike(weibo.id!);
     weibo.isLiked = !weibo.isLiked;

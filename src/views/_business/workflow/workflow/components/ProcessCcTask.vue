@@ -12,6 +12,7 @@
  * />
  */
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue';
+import type { VNodeChild } from 'vue';
 import { NBadge, NButton, NCard, NDataTable, NDatePicker, NEmpty, NInput, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type CcTaskRecord, fetchMarkCCRead, fetchMyCC } from '@/service/api/workflow';
@@ -62,9 +63,22 @@ export default defineComponent({
   setup(props, { emit }) {
     const message = useMessage();
 
+    /**
+     * 视图行：服务层 CcTaskRecord 为 camelCase 新契约，
+     * 旧后端/旧表格仍可能回传 curstep/abstractInFo/stepid 等小写字段，这里兼容两套。
+     */
+    type CcTaskRow = CcTaskRecord & {
+      curstep?: string;
+      abstractInFo?: string;
+      stepid?: string;
+      taskid?: string;
+      formid?: string;
+      frmver?: string;
+    };
+
     // 状态
     const loading = ref(false);
-    const tableData = ref<CcTaskRecord[]>([]);
+    const tableData = ref<CcTaskRow[]>([]);
     const total = ref(0);
     const qparams = reactive({
       type: props.taskType,
@@ -101,7 +115,7 @@ export default defineComponent({
     });
 
     // 列配置
-    const columns = computed<DataTableColumns<CcTaskRecord>>(() => [
+    const columns = computed<DataTableColumns<CcTaskRow>>(() => [
       {
         title: '#',
         key: 'index',
@@ -141,8 +155,8 @@ export default defineComponent({
         key: 'urgency',
         width: 100,
         render: row => {
-          const color = row.urgency === '一般' ? 'blue' : 'red';
-          return h(NTag, { type: color, size: 'small' }, () => row.urgency || '一般');
+          const tagType = row.urgency === '一般' ? 'info' : 'error';
+          return h(NTag, { type: tagType, size: 'small' }, () => row.urgency || '一般');
         }
       },
       {
@@ -180,8 +194,9 @@ export default defineComponent({
         width: 140,
         ellipsis: { tooltip: true },
         render: row => {
-          const children = [row.curstep || '-'];
-          if (row.deleteStatus === '1') {
+          const currentStep = row.curstep || row.curStep || '-';
+          const children: VNodeChild[] = [currentStep];
+          if (String(row.deleteStatus) === '1') {
             children.push(h('br'), h('span', { style: { color: 'red' } }, '已删除'));
           }
           return h('span', {}, children);
@@ -193,9 +208,10 @@ export default defineComponent({
         width: 300,
         ellipsis: { tooltip: true },
         render: row => {
-          if (!row.abstractInFo) return '-';
+          const abstractInfo = row.abstractInFo || row.abstractInfo;
+          if (!abstractInfo) return '-';
           try {
-            const arr = JSON.parse(row.abstractInFo);
+            const arr = JSON.parse(abstractInfo);
             return h(
               'div',
               { style: { width: '280px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
@@ -204,7 +220,7 @@ export default defineComponent({
               )
             );
           } catch {
-            return row.abstractInFo;
+            return abstractInfo;
           }
         }
       },
@@ -256,12 +272,17 @@ export default defineComponent({
           pageSize: qparams.pageSize
         });
 
-        if (res && res.data) {
-          tableData.value = res.data || [];
-          total.value = res.totalCount || res.data.length || 0;
-        } else if (Array.isArray(res)) {
-          tableData.value = res;
-          total.value = res.length;
+        // 兼容两种后端载荷：数组，或 Ruoyi 风格 { rows, total/totalCount }（transform 对 rows 分支原样返回 R）
+        const payload = res.data as unknown as
+          | CcTaskRow[]
+          | { rows?: CcTaskRow[]; total?: number; totalCount?: number }
+          | null;
+        if (Array.isArray(payload)) {
+          tableData.value = payload;
+          total.value = payload.length;
+        } else if (payload && Array.isArray(payload.rows)) {
+          tableData.value = payload.rows;
+          total.value = Number(payload.totalCount ?? payload.total ?? payload.rows.length) || 0;
         } else {
           tableData.value = [];
           total.value = 0;
@@ -278,23 +299,23 @@ export default defineComponent({
     /**
      * 查看详情
      */
-    function handleSeeMore(row: CcTaskRecord) {
-      // 打开流程详情页面
+    function handleSeeMore(row: CcTaskRow) {
+      // 打开流程详情页面（兼容旧小写字段与新 camelCase 字段）
       window.open(
         buildFlowDetailUrl({
           instId: row.instId,
           procId: row.procId,
-          stepId: row.stepid,
-          taskId: row.taskid,
-          formId: row.formid,
-          frmVer: row.frmver
+          stepId: row.stepid || row.stepId,
+          taskId: row.taskid || row.taskId,
+          formId: row.formid || row.formId,
+          frmVer: row.frmver || row.formVersion
         }),
         '_blank'
       );
 
       // 标记已读（如果是抄送我的且未读）
       if (props.taskType === 4 && !row.readTime && row.id) {
-        handleMarkRead(row.id);
+        handleMarkRead(String(row.id));
       }
     }
 

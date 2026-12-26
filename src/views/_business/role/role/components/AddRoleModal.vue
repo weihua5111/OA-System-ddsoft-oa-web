@@ -59,9 +59,15 @@ interface SelectedUser {
   nickName?: string;
 }
 
+/**
+ * 与 DeptSelectorModal 导出的 DeptItem 结构对齐（id/key/title/name 必填），
+ * 使 v-model 与 @confirm 回调双向类型兼容；id/deptId 兼容雪花 ID 的 string|number。
+ */
 interface SelectedDept {
-  id: number;
-  deptId?: number;
+  id: number | string;
+  key: number | string;
+  title: string;
+  deptId?: number | string;
   name: string;
 }
 

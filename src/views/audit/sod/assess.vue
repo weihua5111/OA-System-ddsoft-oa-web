@@ -1,14 +1,40 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W38-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-W38-02 SoD 年度自评、抽查与看板。
 // 自评（覆盖率 / 设计有效 / 冲突闭环 / 得分 / 等级）+ 抽查任务 + HR 考核抄送台账；时间节点条；提交 / 出具报告为内存操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NPopconfirm, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { sodxApi } from '../api/sodx-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { HrCopy, SampleTask, SelfEval } from '../demo/ext/sodx-core';
 
 defineOptions({ name: 'SodAssess' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -92,13 +118,114 @@ async function report(item: SelfEval): Promise<void> {
   }
 }
 
-const timeline = [
-  { date: '11.30', label: '年度自评截止', note: '各单位完成 SoD 自评表填报并提交' },
-  { date: '12.31', label: '抽查完成', note: '审计部按选样规则完成底稿抽查与评分' },
-  { date: '次年 4.10', label: 'HR 抄送', note: '体检结果与等级抄送人力资源部纳入考核' }
-];
+/** 已出具报告的单位可下载 Word 体检报告（真实 Blob 下载） */
+function downloadEvalReport(item: SelfEval): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>SoD 年度自评体检报告 ${escapeHtml(item.unit)}</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}td,th{border:1px solid #333;padding:6px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>职责分离（SoD）年度自评体检报告</h1>
+<table>
+<tr><th>参评单位</th><td>${escapeHtml(item.unit)}</td><th>自评等级</th><td>${escapeHtml(item.grade)}</td></tr>
+<tr><th>覆盖率</th><td>${item.coverage.toFixed(1)}%</td><th>设计有效率</th><td>${item.designValid.toFixed(1)}%</td></tr>
+<tr><th>冲突数 / 已闭环</th><td>${item.conflictCount} / ${item.closedCount}</td><th>自评得分</th><td>${item.score.toFixed(1)}</td></tr>
+<tr><th>负责人</th><td>${escapeHtml(item.owner)}</td><th>最近更新</th><td>${escapeHtml(item.updatedAt)}</td></tr>
+<tr><th>自评说明</th><td colspan="3">${escapeHtml(item.note)}</td></tr>
+</table>
+<p style="margin-top:24px;">审计部（盖章）：____________&emsp;&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `SoD自评体检报告-${item.unit}-${dayjs().format('YYYYMMDD')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('体检报告 Word 已开始下载');
+}
 
 const sortedSelf = computed(() => [...selfEvals.value].sort((a, b) => b.score - a.score));
+
+/** 按当前 Tab 导出 CSV 台账 */
+function exportCurrentCsv(): void {
+  const stamp = dayjs().format('YYYYMMDD-HHmm');
+  if (tab.value === 'self') {
+    const header = [
+      '参评单位',
+      '覆盖率(%)',
+      '设计有效率(%)',
+      '冲突数',
+      '已闭环',
+      '自评得分',
+      '等级',
+      '状态',
+      '负责人',
+      '更新时间',
+      '说明'
+    ];
+    const lines = sortedSelf.value.map(r =>
+      [
+        r.unit,
+        r.coverage,
+        r.designValid,
+        r.conflictCount,
+        r.closedCount,
+        r.score.toFixed(1),
+        r.grade,
+        STATUS_MAP[r.status],
+        r.owner,
+        r.updatedAt,
+        r.note
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `SoD单位自评台账-${stamp}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+  } else if (tab.value === 'sample') {
+    const header = ['抽查任务', '选样规则', '被抽单位', '底稿问题', '评分', '负责人', '状态', '更新时间'];
+    const lines = samples.value.map(r =>
+      [
+        r.name,
+        r.rule,
+        r.units,
+        r.issues,
+        r.score.toFixed(1),
+        r.owner,
+        r.status === 'DONE' ? '已完成' : '进行中',
+        r.updatedAt
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `SoD抽查任务台账-${stamp}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+  } else {
+    const header = ['参评单位', '得分', '等级', '抄送时间', '接收部门', '抄送渠道'];
+    const lines = hrCopies.value.map(r =>
+      [r.unit, r.score.toFixed(1), r.grade, r.copiedAt, r.receiver, r.channel].map(csvCell).join(',')
+    );
+    downloadBlob(
+      `SoD-HR抄送台账-${stamp}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+  }
+  toastOk('台账 CSV 已开始下载');
+}
+
+const timeline = computed(() => {
+  const y = dayjs().year();
+  return [
+    { date: `${y}.11.30`, label: '年度自评截止', note: '各单位完成 SoD 自评表填报并提交' },
+    { date: `${y}.12.31`, label: '抽查完成', note: '审计部按选样规则完成底稿抽查与评分' },
+    { date: `次年 ${y + 1}.4.10`, label: 'HR 抄送', note: '体检结果与等级抄送人力资源部纳入考核' }
+  ];
+});
 
 function renderMetric(value: number, suffix: string): ReturnType<typeof h> {
   return h('div', { class: 'metric' }, [
@@ -141,15 +268,36 @@ const selfColumns = [
   {
     title: '操作',
     key: 'ops',
-    width: 150,
+    width: 190,
     render: (r: SelfEval) => {
       if (r.status === 'DRAFT') {
-        return h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => submit(r) }, () => '提交');
+        return h(
+          NPopconfirm,
+          { onPositiveClick: () => submit(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '提交自评'),
+            default: () => `确认提交「${r.unit}」年度自评表？提交后将进入审计出具报告环节。`
+          }
+        );
       }
       if (r.status === 'SUBMITTED') {
-        return h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => report(r) }, () => '出具报告');
+        return h(
+          NPopconfirm,
+          { onPositiveClick: () => report(r) },
+          {
+            trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '出具报告'),
+            default: () => `确认出具「${r.unit}」SoD 体检报告？出具后将同步进入 HR 抄送流程。`
+          }
+        );
       }
-      return h('span', { class: 'sub-text' }, '已抄送 HR');
+      return h('div', { class: 'ops-line' }, [
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', onClick: () => downloadEvalReport(r) },
+          () => '下载报告'
+        ),
+        h('span', { class: 'sub-text' }, '已抄送 HR')
+      ]);
     }
   }
 ];
@@ -211,6 +359,7 @@ const hrColumns = [
   >
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCurrentCsv">导出台账（CSV）</NButton>
     </template>
 
     <div v-if="timeline.length" class="timeline">
@@ -424,6 +573,12 @@ const hrColumns = [
   margin-top: 2px;
   font-size: 11px;
   color: var(--pv-muted);
+}
+.dt :deep(.ops-line) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 .dt :deep(.ellipsis) {
   max-width: 260px;

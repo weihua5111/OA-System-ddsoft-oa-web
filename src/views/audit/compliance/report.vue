@@ -28,7 +28,7 @@ const rows = ref<ComplianceReport[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, draft: 0, published: 0, archived: 0 });
 
-const query = reactive<ReportQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<ReportQuery & { keyword: string; pageNum: number; pageSize: number }>({
   type: undefined,
   status: undefined,
   keyword: '',
@@ -198,6 +198,39 @@ async function archive(row: ComplianceReport): Promise<void> {
   }
 }
 
+/** 导出报告为 Word 可打开的 HTML 文档（真实 Blob 下载，非 toast 模拟） */
+function escapeHtml(v: unknown): string {
+  const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(v ?? '').replace(/[&<>"']/g, ch => map[ch]);
+}
+
+function exportReport(item: ComplianceReport): void {
+  try {
+    const kpiRows = item.kpis
+      .map(
+        k =>
+          `<tr><td>${escapeHtml(k.label)}</td><td>${escapeHtml(k.value)}</td><td>${escapeHtml(TREND_MAP[k.trend])}</td></tr>`
+      )
+      .join('');
+    const sections = item.sections
+      .map(s => `<h2>${escapeHtml(s.title)}</h2><ul>${s.points.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`)
+      .join('');
+    const html = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${escapeHtml(item.name)}</title><style>body{font-family:'宋体',SimSun,serif;font-size:12pt;line-height:1.7}h1{font-size:18pt;text-align:center}h2{font-size:14pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px}</style></head><body><h1>${escapeHtml(item.name)}</h1><p>编号：${escapeHtml(item.code)}&nbsp;&nbsp;报告期：${escapeHtml(item.period)}&nbsp;&nbsp;编制部门：${escapeHtml(item.dept)}&nbsp;&nbsp;状态：${escapeHtml(STATUS_MAP[item.status].label)}</p><h2>合规态势摘要</h2><p>${escapeHtml(item.summary || '-')}</p><h2>关键指标</h2><table><thead><tr><th>指标</th><th>数值</th><th>趋势</th></tr></thead><tbody>${kpiRows || '<tr><td colspan="3">暂无指标</td></tr>'}</tbody></table>${sections}</body></html>`;
+    const blob = new Blob(['\uFEFF', html], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${item.code || 'compliance-report'}-${item.name}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toastOk('报告已导出为 Word 文档');
+  } catch (e) {
+    toastError(e);
+  }
+}
+
 function trendClass(trend: string): string {
   if (trend === 'UP') return 'up';
   if (trend === 'DOWN') return 'down';
@@ -246,11 +279,27 @@ const columns = [
       ];
       if (r.status === 'DRAFT') {
         ops.push(
-          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => submitReview(r) }, () => '提交审核')
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => submitReview(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '提交审核'),
+              default: () => `确认提交报告「${r.name}」进入审核流程？`
+            }
+          )
         );
       }
       if (r.status === 'REVIEWING') {
-        ops.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => publish(r) }, () => '发布'));
+        ops.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => publish(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '发布'),
+              default: () => `确认审核通过并发布报告「${r.name}」？发布后对合规看板可见。`
+            }
+          )
+        );
       }
       if (r.status === 'PUBLISHED') {
         ops.push(
@@ -330,6 +379,7 @@ const columns = [
       </div>
     </div>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <PanelCard title="报告清单">
         <NDataTable
@@ -456,12 +506,23 @@ const columns = [
           </div>
           <NEmpty v-else description="暂无分节要点" size="small" />
         </div>
+
+        <div class="m-foot d-export-bar">
+          <NButton size="small" type="primary" @click="exportReport(detail.item)">导出 Word 报告</NButton>
+        </div>
       </NDrawerContent>
     </NDrawer>
   </AuditPage>
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -597,6 +658,9 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.d-export-bar {
+  margin-top: 16px;
 }
 .d-head {
   margin-bottom: 12px;

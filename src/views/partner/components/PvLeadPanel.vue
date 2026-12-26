@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261114-chenweihua：线索面板——新建/跟进中线索转化为商机（已验证阶段），转化回写留痕，一个线索只转化一次。
-import { computed, h, reactive, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref } from 'vue';
 import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { HelpCircleOutline } from '@vicons/ionicons5';
@@ -25,7 +25,11 @@ const filteredLeads = computed(() =>
 );
 
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredLeads.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 8, count: () => filteredLeads.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 承接伙伴只列「合格」主档，与商机报备口径一致
 const partnerOptions = computed(() =>

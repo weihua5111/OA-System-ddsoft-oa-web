@@ -52,15 +52,13 @@ interface Emits {
   (e: 'update:show', value: boolean): void;
   (
     e: 'ok',
-    data: {
-      appList: Array<{ appName: string; id: string | number; webIcon: string }>;
-      relevantDataList: Array<{ moduleName: string; dataContent: string }>;
-      flowList: Array<{ name: string }>;
-      fileList: Array<{ fileShowName: string }>;
-      menuList: Array<{ name: string }>;
-      articleList: Array<{ name: string }>;
-      wordContent: string;
-    }
+    appList: Array<{ appName: string; id: string | number; webIcon?: string }>,
+    relevantDataList: Array<{ moduleName: string; dataContent: string }>,
+    flowList: Array<{ name: string }>,
+    fileList: Array<{ fileShowName: string }>,
+    menuList: Array<{ name: string }>,
+    articleList: Array<{ name: string }>,
+    wordContent: string
   ): void;
 }
 
@@ -172,7 +170,7 @@ const fsFlag = ref(false);
 const wordContent = ref('');
 
 /** 应用列表 */
-const appList = ref<Array<{ appName: string; id: string | number; webIcon: string }>>([]);
+const appList = ref<Array<{ appName: string; id: string | number; webIcon?: string }>>([]);
 
 /** 文章列表 */
 const articleList = ref<Array<{ name: string }>>([]);
@@ -341,7 +339,7 @@ async function selectData(row: any, obj: { module: string; detailUrl?: string; d
     await Promise.all(requests);
   } else {
     // 其他模块处理 - 通用数据模块
-    const link = `${obj.detailUrl + obj.detailArg}=`;
+    const link = `${obj.detailUrl ?? ''}${obj.detailArg ?? ''}=`;
     for (const i in row) {
       row[i].id = link + row[i].id;
       arr.push(row[i].id);
@@ -385,8 +383,10 @@ function getFlow() {
  * 选中流程回调
  * 对应j前端 selectFlow(data) 方法
  */
-function selectFlow(data: Array<{ name: string }>) {
-  flowList.value = data;
+function selectFlow(data: { name?: string } | Array<{ name?: string }>) {
+  // FlowSelector 确认时可能回传单条或数组，统一归一化为本地列表形状
+  const rows = Array.isArray(data) ? data : [data];
+  flowList.value = rows.map(item => ({ name: item.name ?? '' }));
 }
 
 /**
@@ -658,7 +658,7 @@ watch(
           <NButton type="primary" @click="getDataList">{{ $t('page.personalSetting.resContent.text9') }}</NButton>
           <div v-if="relevantDataList.length > 0" style="margin-top: 8px; margin-left: 16px">
             <div v-for="(item, index) in relevantDataList" :key="index" style="margin-bottom: 8px">
-              <NTag color="blue">{{ item.moduleName }}</NTag>
+              <NTag type="info">{{ item.moduleName }}</NTag>
               <span
                 class="titleNowrap"
                 style="padding-bottom: 10px; display: inline-block"

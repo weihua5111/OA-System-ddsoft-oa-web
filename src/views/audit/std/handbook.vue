@@ -370,18 +370,24 @@ const itemColumns = [
       if (item.status !== 'PUBLISHED' && item.status !== 'OBSOLETE') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'warning', size: 'tiny', onClick: () => changeStatus(item, 'OBSOLETE') },
-            () => '废止'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(item, 'OBSOLETE') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '废止'),
+              default: () => `确认废止手册条目「${item.bizItemName}」？废止后不再作为现行依据。`
+            }
           )
         );
       }
       if (item.status === 'OBSOLETE') {
         btns.push(
           h(
-            NButton,
-            { text: true, type: 'success', size: 'tiny', onClick: () => changeStatus(item, 'DRAFT') },
-            () => '恢复'
+            NPopconfirm,
+            { onPositiveClick: () => changeStatus(item, 'DRAFT') },
+            {
+              trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '恢复'),
+              default: () => `确认将条目「${item.bizItemName}」恢复为草稿？`
+            }
           )
         );
       }
@@ -442,7 +448,7 @@ const itemColumns = [
           size="small"
           placeholder="状态"
           clearable
-          :options="HANDBOOK_STATUS_OPTIONS"
+          :options="HANDBOOK_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
           style="width: 110px"
           @update:value="search"
         />

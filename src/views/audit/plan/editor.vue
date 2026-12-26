@@ -4,7 +4,7 @@
 // 校验提示：必审对象遗漏（黄）、工时超预算 / 重复对象（红）；预算工时汇总；保存草稿 / 提交审批。
 import { computed, defineOptions, h, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NDatePicker, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDatePicker, NEmpty, NInputNumber, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { planningApi } from '../api/planning-ext-api';
@@ -26,6 +26,7 @@ interface EditorEntry extends EntryCmd {
 }
 
 const loading = ref(false);
+const saving = ref(false);
 const err = ref('');
 const plan = ref<AuditPlan | null>(null);
 const entries = ref<EditorEntry[]>([]);
@@ -87,6 +88,13 @@ async function load(): Promise<void> {
 
 onMounted(load);
 
+function dateText(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 function addFromPool(item: { objectId: string; objectName: string }): void {
   if (entries.value.some(e => e.objectId === item.objectId)) return;
   entries.value.push({
@@ -94,8 +102,8 @@ function addFromPool(item: { objectId: string; objectName: string }): void {
     objectName: item.objectName,
     projectType: '常规审计',
     planHours: 80,
-    startDate: '2026-03-01',
-    endDate: '2026-06-30',
+    startDate: dateText(0),
+    endDate: dateText(90),
     team: '审计一组',
     required: requiredIds.value.includes(item.objectId)
   });
@@ -116,31 +124,55 @@ function toCmd(): EntryCmd[] {
   }));
 }
 
+function validateEntries(forSubmit: boolean): string {
+  if (!entries.value.length) return '请至少从建议池加入一个审计对象';
+  if (duplicateIds.value.size) return '存在重复对象，请先移除重复条目';
+  for (const e of entries.value) {
+    const name = `「${e.objectName}」`;
+    if (!e.projectType) return `${name}未选择项目类型`;
+    if (!e.team) return `${name}未选择审计组`;
+    if (!Number(e.planHours) || Number(e.planHours) <= 0) return `${name}计划工时必须大于 0`;
+    if (forSubmit) {
+      if (!e.startDate || !e.endDate) return `${name}未设置审计起止日期`;
+      if (e.endDate < e.startDate) return `${name}结束日期不能早于开始日期`;
+    }
+  }
+  if (forSubmit && overBudget.value) return `计划工时超预算 ${totalHours.value - (plan.value?.budgetHours || 0)} 工时，请核减后再提交`;
+  return '';
+}
+
 async function saveDraft(): Promise<void> {
-  if (!plan.value) return;
+  if (!plan.value || saving.value) return;
+  saving.value = true;
   try {
     await planningApi.plan.saveEntries(plan.value.id, toCmd());
     saved.value = true;
-    toastOk('草稿已保存，条目已写入计划');
+    toastOk('草稿已保存，条目已写入计划并留痕');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    saving.value = false;
   }
 }
 
 async function submitReview(): Promise<void> {
-  if (!plan.value) return;
-  if (duplicateIds.value.size) {
-    toastError('存在重复对象，请先移除重复条目');
+  if (!plan.value || saving.value) return;
+  const message = validateEntries(true);
+  if (message) {
+    toastError(message);
     return;
   }
+  saving.value = true;
   try {
     await planningApi.plan.saveEntries(plan.value.id, toCmd());
     await planningApi.plan.submitReview(plan.value.id);
-    toastOk('计划已提交审批');
+    toastOk('计划已提交审批，提交记录已留痕');
     router.push('/audit/plan/list');
   } catch (e) {
     toastError(e);
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -177,13 +209,16 @@ const columns = [
     key: 'planHours',
     width: 100,
     render: (e: EditorEntry) =>
-      h(NInput, {
-        value: String(e.planHours),
+      h(NInputNumber, {
+        value: Number(e.planHours) || 0,
         size: 'tiny',
+        min: 0,
+        step: 10,
+        showButton: false,
         disabled: readOnly.value,
         class: 'hour-input',
-        onUpdateValue: (v: string) => {
-          e.planHours = Number(v) || 0;
+        onUpdateValue: (v: number | null) => {
+          e.planHours = v ?? 0;
         }
       })
   },
@@ -257,11 +292,14 @@ const columns = [
   >
     <template #actions>
       <NButton size="small" @click="router.push('/audit/plan/list')">返回列表</NButton>
-      <NButton size="small" :disabled="readOnly" @click="saveDraft">保存草稿</NButton>
-      <NButton size="small" type="primary" :disabled="readOnly" @click="submitReview">提交审批</NButton>
+      <NButton size="small" :disabled="readOnly || saving" :loading="saving" @click="saveDraft">保存草稿</NButton>
+      <NButton size="small" type="primary" :disabled="readOnly || saving" :loading="saving" @click="submitReview">提交审批</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <div v-if="plan" class="editor">
@@ -442,6 +480,10 @@ const columns = [
   width: 72px;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

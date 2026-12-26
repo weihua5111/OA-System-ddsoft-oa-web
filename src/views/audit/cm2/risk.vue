@@ -17,6 +17,7 @@ import {
   NTabs,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
@@ -26,6 +27,30 @@ import { errText, toastError, toastOk } from '../feedback';
 import type { CompDomain, CompRisk, Obligation, RiskLevel } from '../demo/ext/cm2-core';
 
 defineOptions({ name: 'Cm2Risk' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -100,8 +125,26 @@ function openObligationEdit(o?: Obligation): void {
 }
 
 async function saveObligation(): Promise<void> {
+  if (!oDrawer.form.name.trim()) {
+    toastError('请填写义务名称');
+    return;
+  }
+  if (oDrawer.form.domain !== '境内' && !oDrawer.form.country.trim()) {
+    toastError('境外业务义务必须填写国别');
+    return;
+  }
+  if (!oDrawer.form.regulator.trim()) {
+    toastError('请填写监管机构');
+    return;
+  }
   try {
-    await cm2CoreApi.obligation.save({ id: oDrawer.editing?.id, ...oDrawer.form });
+    await cm2CoreApi.obligation.save({
+      id: oDrawer.editing?.id,
+      ...oDrawer.form,
+      name: oDrawer.form.name.trim(),
+      country: oDrawer.form.country.trim(),
+      regulator: oDrawer.form.regulator.trim()
+    });
     toastOk('义务已保存');
     oDrawer.show = false;
     await loadObligations();
@@ -175,15 +218,23 @@ function openRisk(r: CompRisk): void {
 
 async function saveRisk(): Promise<void> {
   if (!rDrawer.item) return;
+  if (!rDrawer.cause.trim()) {
+    toastError('请填写风险原因机制');
+    return;
+  }
+  if (!rDrawer.measure.trim()) {
+    toastError('请填写应对措施');
+    return;
+  }
   try {
     await cm2CoreApi.risk.reassess(rDrawer.item.id, {
       likelihood: rDrawer.likelihood,
       impact: rDrawer.impact,
-      cause: rDrawer.cause,
-      suggestion: rDrawer.suggestion,
-      measure: rDrawer.measure
+      cause: rDrawer.cause.trim(),
+      suggestion: rDrawer.suggestion.trim(),
+      measure: rDrawer.measure.trim()
     });
-    toastOk('风险评估已更新');
+    toastOk('风险评估已更新并留痕');
     rDrawer.show = false;
     await loadRisks();
   } catch (e) {
@@ -206,6 +257,101 @@ async function openReport(): Promise<void> {
     reportShow.value = true;
   } catch (e) {
     toastError(e);
+  }
+}
+
+/** 导出合规风险评估报告（Word 兼容 HTML，六部分全文 + 当前风险清单附表） */
+function exportReportWord(): void {
+  const sections = report.value.sections
+    .map(s => `<h2>${escapeHtml(s.title)}</h2><p>${escapeHtml(s.body).replace(/\n/g, '<br/>')}</p>`)
+    .join('');
+  const riskRows = risks.value
+    .map(
+      r =>
+        `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.obligationRef)}</td><td>${escapeHtml(r.level)}</td><td>${r.likelihood}×${r.impact}</td><td>${escapeHtml(r.owner)}</td><td>${escapeHtml(r.status)}</td></tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>合规风险评估报告</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}h2{font-size:13pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;font-size:10pt;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>合规风险评估报告</h1>
+<p>导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}（演示数据，仅用于产品验收）</p>
+${sections || '<p>暂无报告章节</p>'}
+<h2>附：合规风险清单（${risks.value.length} 项）</h2>
+<table><thead><tr><th>风险</th><th>义务依据</th><th>等级</th><th>可能性×影响</th><th>责任部门</th><th>状态</th></tr></thead>
+<tbody>${riskRows || '<tr><td colspan="6">暂无风险</td></tr>'}</tbody></table>
+</body></html>`;
+  downloadBlob(
+    `合规风险评估报告-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('合规风险评估报告 Word 已开始下载');
+}
+
+/** 按当前 Tab 导出义务库 / 风险清单 CSV */
+function exportCurrentCsv(): void {
+  if (activeTab.value === 'obligation') {
+    const header = ['义务名称', '来源', '监管机构', '国别', '领域', '关联制度', '关联控制', '效力', '近期变化'];
+    const rows = obligationFiltered.value.map(o =>
+      [
+        o.name,
+        o.source,
+        o.regulator,
+        o.country,
+        o.domain,
+        o.linkedSystem,
+        o.linkedControl,
+        o.status,
+        o.changedFlag ? '是' : '否'
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `合规义务库-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${rows.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk('义务库 CSV 已开始下载');
+  } else {
+    const header = [
+      '风险名称',
+      '义务依据',
+      '等级',
+      '可能性',
+      '影响',
+      '风险值',
+      '责任部门',
+      '状态',
+      '原因机制',
+      '处置建议',
+      '应对措施'
+    ];
+    const rows = riskFiltered.value.map(r =>
+      [
+        r.name,
+        r.obligationRef,
+        r.level,
+        r.likelihood,
+        r.impact,
+        r.likelihood * r.impact,
+        r.owner,
+        r.status,
+        r.cause,
+        r.suggestion,
+        r.measure
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `合规风险清单-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${rows.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk('风险清单 CSV 已开始下载');
   }
 }
 
@@ -346,6 +492,7 @@ const riskColumns = [
         <NButton size="small" type="primary" @click="openObligationEdit()">新增义务</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportCurrentCsv">导出当前台账（CSV）</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -520,6 +667,7 @@ const riskColumns = [
 
     <!-- 评估报告预览 -->
     <NModal v-model:show="reportShow" preset="card" :style="{ width: '640px' }" title="合规风险评估报告（预览）">
+      <NEmpty v-if="!report.sections.length" description="暂无报告章节" size="small" />
       <div v-for="(s, i) in report.sections" :key="i" class="report-section">
         <div class="rs-title">{{ i + 1 }}. {{ s.title }}</div>
         <p class="rs-body">{{ s.body }}</p>
@@ -527,7 +675,9 @@ const riskColumns = [
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="reportShow = false">关闭</NButton>
-          <NButton size="small" type="primary" @click="toastOk('评估报告已导出（含脱敏水印）')">导出报告</NButton>
+          <NButton size="small" type="primary" :disabled="!report.sections.length" @click="exportReportWord">
+            导出报告（Word）
+          </NButton>
         </div>
       </template>
     </NModal>

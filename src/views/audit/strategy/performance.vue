@@ -36,7 +36,10 @@ const unitOptions = computed(() => {
   const set = new Set(rows.value.map(r => r.unit));
   return [...set].map(u => ({ label: u, value: u }));
 });
-const yearOptions = [2026, 2025].map(y => ({ label: `${y} 年`, value: y }));
+const yearOptions = computed(() => {
+  const y = new Date().getFullYear();
+  return [y, y - 1].map(v => ({ label: `${v} 年`, value: v }));
+});
 
 const overCount = computed(() => rows.value.filter(r => r.deviation > 10).length);
 
@@ -108,7 +111,7 @@ const modal = reactive({
   saving: false,
   form: {
     unit: '',
-    year: 2026,
+    year: new Date().getFullYear(),
     indicator: '',
     unitLabel: '亿元',
     target: 0,
@@ -120,7 +123,7 @@ const modal = reactive({
 function openCreate(): void {
   modal.form = {
     unit: '',
-    year: 2026,
+    year: new Date().getFullYear(),
     indicator: '',
     unitLabel: '亿元',
     target: 0,
@@ -140,9 +143,19 @@ async function submit(): Promise<void> {
     toastError('请填写指标名称');
     return;
   }
+  const target = Number(f.target);
+  const actual = Number(f.actual);
+  if (!Number.isFinite(target) || target <= 0) {
+    toastError('目标值必须为大于 0 的数字');
+    return;
+  }
+  if (!Number.isFinite(actual) || actual < 0) {
+    toastError('实际值必须为不小于 0 的数字');
+    return;
+  }
   modal.saving = true;
   try {
-    await stratCoreApi.perf.create(f);
+    await stratCoreApi.perf.create({ ...f, target, actual });
     toastOk('绩效指标已录入');
     modal.show = false;
     await load();

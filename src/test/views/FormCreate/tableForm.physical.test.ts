@@ -21,7 +21,8 @@ describe('tableForm - G2 行级子表物理化入口', () => {
   it('parseRule 将设计态 props.physical 提升到 rule 顶层（发布态）', () => {
     const rule = { type: 'tableForm', props: { physical: true }, children: [] };
     tableForm.parseRule(rule);
-    expect(rule.physical).toBe(true);
+    // parseRule 会在运行时给 rule 顶层追加 physical，字面量推断类型未声明该字段，按可变结构断言
+    expect((rule as { physical?: boolean }).physical).toBe(true);
     expect(rule.props).not.toHaveProperty('physical');
   });
 
@@ -34,7 +35,7 @@ describe('tableForm - G2 行级子表物理化入口', () => {
   it('loadRule 将发布态顶层 physical 回灌到 props（面板回显）', () => {
     const rule = { type: 'tableForm', physical: true, props: {}, children: [] };
     tableForm.loadRule(rule);
-    expect(rule.props.physical).toBe(true);
+    expect((rule.props as { physical?: boolean }).physical).toBe(true);
     expect(rule).not.toHaveProperty('physical');
   });
 
@@ -48,7 +49,7 @@ describe('tableForm - G2 行级子表物理化入口', () => {
   it('parseRule -> loadRule 往返后 physical 值不丢失', () => {
     const published = { type: 'tableForm', children: [], props: { physical: true } };
     tableForm.parseRule(published);
-    expect(published.physical).toBe(true);
+    expect((published as { physical?: boolean }).physical).toBe(true);
 
     tableForm.loadRule(published);
     expect(published.props.physical).toBe(true);

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W04-02（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-H03 底稿编辑器（动态 id）。
 // 底稿头信息 + 可编辑字段区（审计目标 / 程序执行记录 / 审计发现 / 结论，内存保存）；证据引用区跳证据详情；
 // 编制 / 复核流转（保存草稿 → 提交复核 → 复核通过 / 退回）；复核意见时间线；支持添加审计记录行。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { workpaperApi } from '../api/workpaper-ext-api';
@@ -34,7 +35,89 @@ const recordColumns = [
   { title: '记录人', key: 'operator', width: 100 },
   { title: '记录内容', key: 'content', minWidth: 200 }
 ];
-const opinionModal = reactive({ show: false, mode: 'approve' as 'approve' | 'reject', opinion: '' });
+const opinionModal = reactive({ show: false, saving: false, mode: 'approve' as 'approve' | 'reject', opinion: '' });
+const saveSaving = ref(false);
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function workpaperMarkdown(): string {
+  const w = wp.value;
+  if (!w) return '';
+  return [
+    `# 审计工作底稿 ${w.name}`,
+    '',
+    `- 索引号：${w.indexNo} 编号：${w.code}`,
+    `- 所属项目：${w.projectName} 业务循环：${w.cycle}`,
+    `- 编制人：${w.preparer} 编制日期：${w.prepareDate}`,
+    `- 复核人：${w.reviewer || '—'} 复核状态：${REVIEW_STATUS_MAP[w.reviewStatus]}`,
+    `- 审计结论：${WP_CONCLUSION_MAP[w.conclusion]}`,
+    '',
+    '## 审计程序',
+    w.procedure || '—',
+    '',
+    '## 审计目标',
+    form.objective || '—',
+    '',
+    '## 审计程序执行记录',
+    form.procedureRecord || '—',
+    '',
+    '## 审计发现',
+    form.findings || '—',
+    '',
+    '## 审计结论',
+    form.conclusionText || '—',
+    '',
+    '## 审计记录行',
+    ...w.records.map(r => `- [${r.date}] ${r.operator}：${r.content}`),
+    '',
+    '## 复核流转',
+    ...w.timeline.map(t => `- [${t.time}] ${t.actor} ${t.action}${t.opinion ? `：${t.opinion}` : ''}`)
+  ].join('\n');
+}
+
+function exportMarkdown(): void {
+  if (!wp.value) return;
+  downloadBlob(`${wp.value.code}-${wp.value.name}.md`, workpaperMarkdown(), 'text/markdown;charset=utf-8');
+  toastOk('已导出底稿 Markdown');
+}
+
+function exportWord(): void {
+  const w = wp.value;
+  if (!w) return;
+  const rows = w.records
+    .map(r => `<tr><td>${r.date}</td><td>${r.operator}</td><td>${r.content}</td></tr>`)
+    .join('');
+  const trails = w.timeline
+    .map(t => `<li>[${t.time}] ${t.actor} ${t.action}${t.opinion ? `：${t.opinion}` : ''}</li>`)
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${w.name}</title>
+<style>body{font-family:'SimSun',serif;font-size:11pt;line-height:1.7}h1{font-size:16pt;text-align:center}h2{font-size:13pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;font-size:10pt}.meta{color:#444}</style>
+</head><body>
+<h1>审计工作底稿：${w.name}</h1>
+<p class="meta">索引号：${w.indexNo} 编号：${w.code} 项目：${w.projectName} 循环：${w.cycle}<br/>编制：${w.preparer} ${w.prepareDate} 复核：${w.reviewer || '—'}（${REVIEW_STATUS_MAP[w.reviewStatus]}） 结论：${WP_CONCLUSION_MAP[w.conclusion]}</p>
+<h2>一、审计程序</h2><p>${(w.procedure || '—').replace(/\n/g, '<br/>')}</p>
+<h2>二、审计目标</h2><p>${(form.objective || '—').replace(/\n/g, '<br/>')}</p>
+<h2>三、程序执行记录</h2><p>${(form.procedureRecord || '—').replace(/\n/g, '<br/>')}</p>
+<h2>四、审计发现</h2><p>${(form.findings || '—').replace(/\n/g, '<br/>')}</p>
+<h2>五、审计结论</h2><p>${(form.conclusionText || '—').replace(/\n/g, '<br/>')}</p>
+<h2>六、审计记录行</h2>
+<table><thead><tr><th>日期</th><th>记录人</th><th>内容</th></tr></thead><tbody>${rows || '<tr><td colspan="3">无</td></tr>'}</tbody></table>
+<h2>七、复核流转</h2><ul>${trails || '<li>无</li>'}</ul>
+</body></html>`;
+  downloadBlob(`${w.code}-${w.name}.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('已导出底稿 Word（.doc）');
+}
 
 const readonly = computed(() => wp.value?.status === 'ARCHIVED');
 const canReview = computed(() => wp.value?.reviewStatus === 'REVIEWING');
@@ -68,13 +151,16 @@ async function load(): Promise<void> {
 onMounted(load);
 
 async function saveDraft(): Promise<void> {
-  if (!wp.value) return;
+  if (!wp.value || saveSaving.value) return;
+  saveSaving.value = true;
   try {
     await workpaperApi.workpaper.saveDraft(wp.value.id, { ...form });
     toastOk('草稿已保存');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    saveSaving.value = false;
   }
 }
 
@@ -96,23 +182,26 @@ function openOpinion(mode: 'approve' | 'reject'): void {
 }
 
 async function submitOpinion(): Promise<void> {
-  if (!wp.value) return;
+  if (!wp.value || opinionModal.saving) return;
   if (!opinionModal.opinion.trim()) {
     toastError('请填写复核意见');
     return;
   }
+  opinionModal.saving = true;
   try {
     if (opinionModal.mode === 'approve') {
-      await workpaperApi.workpaper.approve(wp.value.id, opinionModal.opinion);
-      toastOk('复核已通过');
+      await workpaperApi.workpaper.approve(wp.value.id, opinionModal.opinion.trim());
+      toastOk('复核已通过，意见已写入流转记录');
     } else {
-      await workpaperApi.workpaper.reject(wp.value.id, opinionModal.opinion);
-      toastOk('已退回编制人');
+      await workpaperApi.workpaper.reject(wp.value.id, opinionModal.opinion.trim());
+      toastOk('已退回编制人，退回意见已留痕');
     }
     opinionModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    opinionModal.saving = false;
   }
 }
 
@@ -144,8 +233,21 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
   <AuditPage title="底稿编辑器" desc="底稿编制、证据引用与复核流转">
     <template #actions>
       <NButton size="small" @click="router.push('/audit/workpaper/library')">返回底稿库</NButton>
-      <NButton size="small" :disabled="readonly" @click="saveDraft">保存草稿</NButton>
-      <NButton size="small" type="primary" :disabled="readonly || !canReview" @click="submitReview">提交复核</NButton>
+      <NButton size="small" :disabled="!wp" @click="exportWord">导出 Word</NButton>
+      <NButton size="small" :disabled="!wp" @click="exportMarkdown">导出 Markdown</NButton>
+      <NButton size="small" :loading="saveSaving" :disabled="readonly" @click="saveDraft">保存草稿</NButton>
+      <NPopconfirm
+        v-if="!readonly && wp?.reviewStatus !== 'REVIEWING'"
+        positive-text="提交"
+        negative-text="取消"
+        @positive-click="submitReview"
+      >
+        <template #trigger>
+          <NButton size="small" type="primary">提交复核</NButton>
+        </template>
+        提交后底稿进入复核流程，复核通过前不可再编辑，确认提交？
+      </NPopconfirm>
+      <NButton v-else size="small" type="primary" disabled>提交复核</NButton>
     </template>
 
     <NSpin :show="loading">
@@ -303,7 +405,7 @@ function reviewTagType(s: Workpaper['reviewStatus']): 'default' | 'info' | 'succ
       <template #footer>
         <div class="m-foot">
           <NButton size="small" @click="opinionModal.show = false">取消</NButton>
-          <NButton size="small" type="primary" @click="submitOpinion">提交</NButton>
+          <NButton size="small" type="primary" :loading="opinionModal.saving" @click="submitOpinion">提交</NButton>
         </div>
       </template>
     </NModal>

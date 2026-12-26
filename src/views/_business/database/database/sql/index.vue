@@ -51,6 +51,7 @@ import { useAuth } from '@/hooks/business/auth';
 import {
   DATABASE_TYPE_LABELS,
   type DatabaseConnection,
+  type SaveConnectionParams,
   type SqlHistory,
   type SqlResultData,
   type TableInfo
@@ -629,7 +630,8 @@ async function handleConfigSave() {
   }
   configSaving.value = true;
   try {
-    await fetchSaveConnection(configFormData.value as DatabaseConnection);
+    // 表单校验通过后 name/type 必填项已存在；Partial 仅为弹窗初始态，这里按保存契约断言
+    await fetchSaveConnection(configFormData.value as SaveConnectionParams);
     message.success('保存成功');
     configModalVisible.value = false;
     loadConnections();

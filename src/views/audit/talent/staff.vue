@@ -17,6 +17,14 @@ import {
 import type { AuditStaff, StaffTitle, TrainStatus } from '../demo/ext/talent-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'TalentStaff' });
 
 const loading = ref(false);
@@ -152,6 +160,11 @@ async function submit(): Promise<void> {
   }
   if (!modal.form.dept.trim()) {
     toastError('请填写部门');
+    return;
+  }
+  const hours = Number(modal.form.trainHours);
+  if (Number.isNaN(hours) || hours < 0) {
+    toastError('年度培训学时必须为不小于 0 的数字');
     return;
   }
   modal.saving = true;
@@ -440,7 +453,13 @@ const trainingColumns = [
           </div>
           <div class="f-row">
             <label>年度学时</label>
-            <NInput v-model:value="modal.form.trainHours" size="small" type="number" min="0" />
+            <NInput
+              :value="inputText(modal.form.trainHours)"
+              size="small"
+              :type="numberInputType"
+              min="0"
+              @update:value="(v: string) => setInputValue(modal.form, 'trainHours', v)"
+            />
           </div>
         </div>
         <template #footer>

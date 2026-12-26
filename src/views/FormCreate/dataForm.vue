@@ -30,6 +30,11 @@ const designerRef = ref<any>(null);
 // 20261003-chenweihua-当前选中字段的 prop（fc-designer @active 事件，供物理列预览挂件匹配）
 const activeField = ref<string | null>(null);
 
+// 表单数据（提前声明：重试同步、草稿调度等前置函数体都会引用）
+const formId = ref<string>((route.query.formId as string) || (route.query.id as string) || '');
+const formName = ref<string>((route.query.formName as string) || '未命名表单');
+const isSaved = ref(Boolean(formId.value));
+
 /** 20261003-chenweihua-设计器选中字段变化：rule.field 即表单字段名（物理列按此映射） */
 function onDesignerActive(rule: any) {
   activeField.value = rule && rule.field ? String(rule.field) : null;
@@ -56,10 +61,12 @@ const {
  * ensurePhysicalTable 是幂等的（表已存在则只同步差异列）。
  */
 async function handleRetryTableSync() {
-  if (!currentFormIdNum) return;
+  // currentFormIdNum 是 handleSaveCommand 内的局部变量，这里用组件级 formId 判定
+  if (!formId.value) return;
   try {
     ElMessage.info('正在重新同步物理表…');
-    await handleDesignerSave();
+    // 历史代码以 0 参调用设计器保存事件处理函数，运行时入参为 undefined，保持原调用方式
+    await (handleDesignerSave as any)();
   } catch (e: any) {
     ElMessage.error(e?.message || '重新同步失败');
   }
@@ -144,10 +151,7 @@ function scheduleDraftSave() {
   }, 800);
 }
 
-// 表单数据
-const formId = ref<string>((route.query.formId as string) || (route.query.id as string) || '');
-const formName = ref<string>((route.query.formName as string) || '未命名表单');
-const isSaved = ref(Boolean(formId.value));
+// 表单数据（formId/formName/isSaved 已在脚本顶部声明）
 
 /**
  * 已经同步到服务端的表单名（保存链路上的一次性台账）。
@@ -503,11 +507,11 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
     // 第一步：保存或更新表单基本信息（旧版 API：/admin/formDesign/formSave）
     if (!formIdNum) {
       // 新建场景：调用旧版 formSave 创建表单
-      const saveRes = await saveFormDesignInfo({
+      const saveRes = (await saveFormDesignInfo({
         formName: formName.value,
         formGroup: '',
         description: ''
-      });
+      })) as unknown as { code?: string | number; msg?: string; message?: string; data?: any };
       if (saveRes.code !== 200 && saveRes.code !== '200' && saveRes.code !== 0 && saveRes.code !== '0') {
         throw new Error(saveRes.msg || saveRes.message || '创建表单失败');
       }
@@ -542,7 +546,7 @@ async function handleSaveCommand(command: 'current' | 'newVersion') {
     // 期望 data: { version } —— transform 已解包一层，这里直接取 version
     // 后端未返回版本号时回退到请求版本（不能当失败：表单内容确实已保存）
     const savedVersionRes = await saveFormContent({
-      formId: currentFormIdNum,
+      formId: currentFormIdNum as number,
       formVersion: requestedVersion,
       formContent: contentJson
     });

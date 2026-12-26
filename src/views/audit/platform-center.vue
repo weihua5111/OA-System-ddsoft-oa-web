@@ -1,9 +1,13 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W36-04（需求口径闭链补录，仅注释，不改逻辑）
+// 20261226：需求追溯 FE-W36-03（需求口径闭链补录，仅注释，不改逻辑）
+// 20261226-chenweihua：FE-AUDIT-112 新增第 6 个 Tab「风险台账」（name="ledger"，演示数据 12 行，NDataTable + NEmpty）。
+// 20261226-chenweihua：FE-AUDIT-113 新增第 7 个 Tab「督查督办」（name="supervise"，督办事项/状态/时限/催办统计，NDataTable + NEmpty）。
 // 20261225-chenweihua：GRC 平台运营中心（W36-01~12，R4 运营支撑）：报告中心、管理建议书/提示函台账、巡检风险单、整改考核、全平台搜索。
 // 依赖：api-grc.ts（/platform/report-center、/letter、/patrol/ticket、/appraise/eval）；被依赖：GRC 驾驶舱待办入口。
 // 约束：状态一律中文映射；动作按钮只对合法前置状态可用（服务端亦校验）；发布/发函/派单/核实/关闭为写操作并留痕。
-import { computed, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NSpin, NTabPane, NTabs } from 'naive-ui';
+import { computed, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NEmpty, NInput, NSelect, NSpin, NTabPane, NTabs } from 'naive-ui';
 import AuditPage from './components/AuditPage.vue';
 import PanelCard from './components/PanelCard.vue';
 import LightTag from './components/LightTag.vue';
@@ -11,6 +15,16 @@ import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
 import { errText, toastOk } from './feedback';
 import type { AiAdviceData, AppraiseRow, LetterRow, PatrolTicket, ReportRow } from './types-grc';
+import {
+  LEDGER_RISKS,
+  type LedgerLevel,
+  type LedgerRisk,
+  type LedgerStatus,
+  SUPERVISE_TASKS,
+  type SupervisePriority,
+  type SuperviseStatus,
+  type SuperviseTask
+} from './demo/ext/fe-audit-107-114';
 
 const loading = ref(false);
 const err = ref('');
@@ -340,6 +354,264 @@ const counts = computed(() => ({
   autoClosed: tickets.value.filter(t => t.autoClosed).length
 }));
 
+// ---------------- FE-AUDIT-112 风险台账（演示数据，独立于 grcApi 加载） ----------------
+
+const ledgerRows = ref<LedgerRisk[]>(LEDGER_RISKS.map(r => ({ ...r })));
+const ledgerQuery = reactive({ keyword: '', level: null as LedgerLevel | null, status: null as LedgerStatus | null });
+const ledgerApplied = reactive({ keyword: '', level: null as LedgerLevel | null, status: null as LedgerStatus | null });
+
+const LEDGER_LEVEL_META: Record<LedgerLevel, { text: string; tone: 'red' | 'yellow' | 'neutral' }> = {
+  MAJOR: { text: '重大', tone: 'red' },
+  IMPORTANT: { text: '重要', tone: 'yellow' },
+  GENERAL: { text: '一般', tone: 'neutral' }
+};
+const LEDGER_STATUS_META: Record<LedgerStatus, { text: string; tone: 'neutral' | 'info' | 'yellow' | 'green' }> = {
+  OPEN: { text: '待处置', tone: 'neutral' },
+  RESPONDING: { text: '应对中', tone: 'info' },
+  MONITORING: { text: '监控中', tone: 'yellow' },
+  CLOSED: { text: '已关闭', tone: 'green' }
+};
+const LEDGER_LEVEL_OPTIONS = (Object.keys(LEDGER_LEVEL_META) as LedgerLevel[]).map(k => ({
+  label: LEDGER_LEVEL_META[k].text,
+  value: k
+}));
+const LEDGER_STATUS_OPTIONS = (Object.keys(LEDGER_STATUS_META) as LedgerStatus[]).map(k => ({
+  label: LEDGER_STATUS_META[k].text,
+  value: k
+}));
+
+function searchLedger(): void {
+  ledgerApplied.keyword = ledgerQuery.keyword;
+  ledgerApplied.level = ledgerQuery.level;
+  ledgerApplied.status = ledgerQuery.status;
+}
+function resetLedger(): void {
+  ledgerQuery.keyword = '';
+  ledgerQuery.level = null;
+  ledgerQuery.status = null;
+  searchLedger();
+}
+
+const ledgerFiltered = computed(() => {
+  const kw = ledgerApplied.keyword.trim().toLowerCase();
+  return ledgerRows.value.filter(r => {
+    if (ledgerApplied.level && r.level !== ledgerApplied.level) return false;
+    if (ledgerApplied.status && r.status !== ledgerApplied.status) return false;
+    if (
+      kw &&
+      !`${r.riskNo} ${r.name} ${r.categoryL1} ${r.categoryL2} ${r.categoryL3} ${r.org} ${r.owner}`
+        .toLowerCase()
+        .includes(kw)
+    )
+      return false;
+    return true;
+  });
+});
+
+const ledgerStats = computed(() => ({
+  total: ledgerRows.value.length,
+  majorOpen: ledgerRows.value.filter(r => r.level === 'MAJOR' && r.status !== 'CLOSED').length,
+  responding: ledgerRows.value.filter(r => r.status === 'RESPONDING').length,
+  exposure: ledgerRows.value.reduce((s, r) => s + r.exposureWan, 0)
+}));
+
+const ledgerCols = [
+  { title: '风险编号', key: 'riskNo', width: 120, render: (r: LedgerRisk) => h('span', { class: 'mono' }, r.riskNo) },
+  {
+    title: '风险名称 / 三级分类',
+    key: 'name',
+    minWidth: 250,
+    render: (r: LedgerRisk) =>
+      h('div', { class: 'cell-main' }, [
+        h('span', { class: 'c-org' }, r.name),
+        h('span', { class: 'c-sub' }, `${r.categoryL1} / ${r.categoryL2} / ${r.categoryL3}`)
+      ])
+  },
+  { title: '所属组织', key: 'org', minWidth: 190, ellipsis: { tooltip: true } },
+  {
+    title: '等级',
+    key: 'level',
+    width: 76,
+    render: (r: LedgerRisk) =>
+      h(LightTag, { tone: LEDGER_LEVEL_META[r.level].tone, text: LEDGER_LEVEL_META[r.level].text })
+  },
+  { title: '来源', key: 'source', width: 96 },
+  {
+    title: '敞口(万元)',
+    key: 'exposureWan',
+    width: 104,
+    render: (r: LedgerRisk) => h('span', { class: 'num' }, r.exposureWan ? r.exposureWan.toLocaleString() : '—')
+  },
+  { title: '责任人', key: 'owner', width: 90 },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (r: LedgerRisk) =>
+      h(LightTag, { tone: LEDGER_STATUS_META[r.status].tone, text: LEDGER_STATUS_META[r.status].text })
+  },
+  { title: '应对措施', key: 'response', minWidth: 230, ellipsis: { tooltip: true } },
+  {
+    title: '更新时间',
+    key: 'updatedAt',
+    width: 140,
+    render: (r: LedgerRisk) => h('span', { class: 'num' }, r.updatedAt)
+  }
+];
+
+// ---------------- FE-AUDIT-113 督查督办（演示数据，独立于 grcApi 加载） ----------------
+
+const superviseRows = ref<SuperviseTask[]>(SUPERVISE_TASKS.map(t => ({ ...t })));
+const superviseQuery = reactive({
+  keyword: '',
+  status: null as SuperviseStatus | null,
+  priority: null as SupervisePriority | null
+});
+const superviseApplied = reactive({
+  keyword: '',
+  status: null as SuperviseStatus | null,
+  priority: null as SupervisePriority | null
+});
+
+const SUPERVISE_STATUS_META: Record<
+  SuperviseStatus,
+  { text: string; tone: 'neutral' | 'info' | 'yellow' | 'red' | 'green' }
+> = {
+  NOT_STARTED: { text: '未启动', tone: 'neutral' },
+  DOING: { text: '推进中', tone: 'info' },
+  NEAR_OVERDUE: { text: '临期', tone: 'yellow' },
+  OVERDUE: { text: '已逾期', tone: 'red' },
+  DONE: { text: '已办结', tone: 'green' }
+};
+const PRIORITY_META: Record<SupervisePriority, { text: string; tone: 'red' | 'yellow' | 'neutral' }> = {
+  HIGH: { text: '高', tone: 'red' },
+  MID: { text: '中', tone: 'yellow' },
+  LOW: { text: '低', tone: 'neutral' }
+};
+const SUPERVISE_STATUS_OPTIONS = (Object.keys(SUPERVISE_STATUS_META) as SuperviseStatus[]).map(k => ({
+  label: SUPERVISE_STATUS_META[k].text,
+  value: k
+}));
+const PRIORITY_OPTIONS = (Object.keys(PRIORITY_META) as SupervisePriority[]).map(k => ({
+  label: `优先级·${PRIORITY_META[k].text}`,
+  value: k
+}));
+
+function searchSupervise(): void {
+  superviseApplied.keyword = superviseQuery.keyword;
+  superviseApplied.status = superviseQuery.status;
+  superviseApplied.priority = superviseQuery.priority;
+}
+function resetSupervise(): void {
+  superviseQuery.keyword = '';
+  superviseQuery.status = null;
+  superviseQuery.priority = null;
+  searchSupervise();
+}
+
+const superviseFiltered = computed(() => {
+  const kw = superviseApplied.keyword.trim().toLowerCase();
+  return superviseRows.value.filter(t => {
+    if (superviseApplied.status && t.status !== superviseApplied.status) return false;
+    if (superviseApplied.priority && t.priority !== superviseApplied.priority) return false;
+    if (kw && !`${t.taskNo} ${t.title} ${t.source} ${t.org} ${t.owner} ${t.requirement}`.toLowerCase().includes(kw))
+      return false;
+    return true;
+  });
+});
+
+const superviseStats = computed(() => ({
+  total: superviseRows.value.length,
+  doing: superviseRows.value.filter(t => t.status === 'DOING' || t.status === 'NOT_STARTED').length,
+  nearOrOverdue: superviseRows.value.filter(t => t.status === 'NEAR_OVERDUE' || t.status === 'OVERDUE').length,
+  done: superviseRows.value.filter(t => t.status === 'DONE').length,
+  urgeTotal: superviseRows.value.reduce((s, t) => s + t.urgeCount, 0),
+  overdue: superviseRows.value.filter(t => t.status === 'OVERDUE').length
+}));
+
+function urgeTask(t: SuperviseTask): void {
+  t.urgeCount += 1;
+  t.lastUrgeAt = '2026-12-26 10:30';
+  toastOk(`已向 ${t.owner}（${t.org}）发送第 ${t.urgeCount} 次催办提醒（演示态）`);
+}
+
+const superviseCols = [
+  {
+    title: '督办编号',
+    key: 'taskNo',
+    width: 120,
+    render: (t: SuperviseTask) => h('span', { class: 'mono' }, t.taskNo)
+  },
+  {
+    title: '督办事项 / 要求',
+    key: 'title',
+    minWidth: 250,
+    render: (t: SuperviseTask) =>
+      h('div', { class: 'cell-main' }, [
+        h('span', { class: 'c-org' }, t.title),
+        h('span', { class: 'c-sub' }, t.requirement)
+      ])
+  },
+  { title: '来源', key: 'source', width: 130, ellipsis: { tooltip: true } },
+  { title: '责任单位', key: 'org', minWidth: 170, ellipsis: { tooltip: true } },
+  { title: '责任人', key: 'owner', width: 90 },
+  {
+    title: '办理时限',
+    key: 'deadline',
+    width: 104,
+    render: (t: SuperviseTask) => h('span', { class: 'num' }, t.deadline)
+  },
+  {
+    title: '进度',
+    key: 'progress',
+    width: 130,
+    render: (t: SuperviseTask) =>
+      h('div', { class: 'prog' }, [
+        h('div', { class: 'prog-track' }, [
+          h('div', {
+            class: ['prog-bar', t.status === 'OVERDUE' ? 'prog-danger' : ''],
+            style: { width: `${t.progress}%` }
+          })
+        ]),
+        h('span', { class: 'prog-num num' }, `${t.progress}%`)
+      ])
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (t: SuperviseTask) =>
+      h(LightTag, { tone: SUPERVISE_STATUS_META[t.status].tone, text: SUPERVISE_STATUS_META[t.status].text })
+  },
+  {
+    title: '优先级',
+    key: 'priority',
+    width: 76,
+    render: (t: SuperviseTask) =>
+      h(LightTag, { tone: PRIORITY_META[t.priority].tone, text: PRIORITY_META[t.priority].text })
+  },
+  {
+    title: '催办统计',
+    key: 'urgeCount',
+    width: 130,
+    render: (t: SuperviseTask) =>
+      h('div', { class: 'cell-main' }, [
+        h('span', { class: 'num' }, `催办 ${t.urgeCount} 次`),
+        h('span', { class: 'c-sub num' }, t.lastUrgeAt ? `最近 ${t.lastUrgeAt.slice(5, 16)}` : '尚未催办')
+      ])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 80,
+    fixed: 'right' as const,
+    render: (t: SuperviseTask) =>
+      t.status === 'DONE'
+        ? h('span', { class: 'c-sub' }, '已办结')
+        : h(NButton, { size: 'tiny', type: 'warning', secondary: true, onClick: () => urgeTask(t) }, () => '催办')
+  }
+];
+
 const advice = computed<AiAdviceData>(() => ({
   title: '平台运营解读',
   text:
@@ -480,6 +752,138 @@ const advice = computed<AiAdviceData>(() => ({
               </div>
             </div>
           </NTabPane>
+          <!-- FE-AUDIT-112 风险台账（演示数据，12 行） -->
+          <NTabPane name="ledger" :tab="`风险台账（${ledgerRows.length}）`">
+            <div class="mini-kpis">
+              <div class="mini-kpi">
+                <span>台账风险</span>
+                <b>{{ ledgerStats.total }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>重大未闭环</span>
+                <b class="num-danger">{{ ledgerStats.majorOpen }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>应对中</span>
+                <b>{{ ledgerStats.responding }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>风险敞口合计(万元)</span>
+                <b class="num">{{ ledgerStats.exposure.toLocaleString() }}</b>
+              </div>
+            </div>
+            <div class="sub-filters">
+              <NInput
+                v-model:value="ledgerQuery.keyword"
+                size="small"
+                placeholder="风险编号 / 名称 / 三级分类 / 组织 / 责任人"
+                clearable
+                class="sf-keyword"
+                @keyup.enter="searchLedger"
+              />
+              <NSelect
+                v-model:value="ledgerQuery.level"
+                size="small"
+                placeholder="风险等级"
+                clearable
+                :options="LEDGER_LEVEL_OPTIONS"
+                class="sf-select"
+                @update:value="searchLedger"
+              />
+              <NSelect
+                v-model:value="ledgerQuery.status"
+                size="small"
+                placeholder="处置状态"
+                clearable
+                :options="LEDGER_STATUS_OPTIONS"
+                class="sf-select"
+                @update:value="searchLedger"
+              />
+              <NButton size="small" type="primary" @click="searchLedger">查询</NButton>
+              <NButton size="small" @click="resetLedger">重置</NButton>
+            </div>
+            <NDataTable
+              :columns="ledgerCols"
+              :data="ledgerFiltered"
+              :bordered="false"
+              size="small"
+              :max-height="560"
+              :row-key="(r: LedgerRisk) => r.id"
+              :scroll-x="1560"
+            >
+              <template #empty>
+                <NEmpty description="暂无符合条件的风险台账记录" size="small" />
+              </template>
+            </NDataTable>
+          </NTabPane>
+          <!-- FE-AUDIT-113 督查督办（演示数据，12 行） -->
+          <NTabPane name="supervise" :tab="`督查督办（${superviseRows.length}）`">
+            <div class="mini-kpis">
+              <div class="mini-kpi">
+                <span>督办事项</span>
+                <b>{{ superviseStats.total }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>推进 / 未启动</span>
+                <b>{{ superviseStats.doing }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>临期 / 逾期</span>
+                <b class="num-danger">{{ superviseStats.nearOrOverdue }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>已办结</span>
+                <b class="num-good">{{ superviseStats.done }}</b>
+              </div>
+              <div class="mini-kpi">
+                <span>累计催办(次)</span>
+                <b>{{ superviseStats.urgeTotal }}</b>
+              </div>
+            </div>
+            <div class="sub-filters">
+              <NInput
+                v-model:value="superviseQuery.keyword"
+                size="small"
+                placeholder="督办编号 / 事项 / 来源 / 责任单位 / 责任人"
+                clearable
+                class="sf-keyword"
+                @keyup.enter="searchSupervise"
+              />
+              <NSelect
+                v-model:value="superviseQuery.status"
+                size="small"
+                placeholder="办理状态"
+                clearable
+                :options="SUPERVISE_STATUS_OPTIONS"
+                class="sf-select"
+                @update:value="searchSupervise"
+              />
+              <NSelect
+                v-model:value="superviseQuery.priority"
+                size="small"
+                placeholder="优先级"
+                clearable
+                :options="PRIORITY_OPTIONS"
+                class="sf-select"
+                @update:value="searchSupervise"
+              />
+              <NButton size="small" type="primary" @click="searchSupervise">查询</NButton>
+              <NButton size="small" @click="resetSupervise">重置</NButton>
+            </div>
+            <NDataTable
+              :columns="superviseCols"
+              :data="superviseFiltered"
+              :bordered="false"
+              size="small"
+              :max-height="560"
+              :row-key="(t: SuperviseTask) => t.id"
+              :scroll-x="1620"
+            >
+              <template #empty>
+                <NEmpty description="暂无符合条件的督查督办事项" size="small" />
+              </template>
+            </NDataTable>
+          </NTabPane>
         </NTabs>
       </PanelCard>
 
@@ -601,5 +1005,83 @@ const advice = computed<AiAdviceData>(() => ({
 }
 :deep(.num) {
   font-variant-numeric: tabular-nums;
+}
+/* FE-AUDIT-112 / FE-AUDIT-113 新增 Tab 样式（间距与字号遵循页面规范白名单） */
+.mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.mini-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  background: var(--pv-fill);
+}
+.mini-kpi span {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.mini-kpi b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.mini-kpi b.num-danger {
+  color: rgb(var(--error-color));
+}
+.mini-kpi b.num-good {
+  color: rgb(var(--success-color));
+}
+.sub-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sf-keyword {
+  width: 260px;
+}
+.sf-select {
+  width: 130px;
+}
+:deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+:deep(.prog) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:deep(.prog-track) {
+  flex: 1 1 auto;
+  min-width: 60px;
+  height: 8px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+  overflow: hidden;
+}
+:deep(.prog-bar) {
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-primary);
+}
+:deep(.prog-bar.prog-danger) {
+  background: rgb(var(--error-color));
+}
+:deep(.prog-num) {
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 </style>

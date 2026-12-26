@@ -162,7 +162,7 @@ function deepClone(obj: any) {
             :group="{ name: 'form' }"
             ghost-class="ghost"
             :animation="200"
-            @add="handleWidgetAdd($event, groupIndex)"
+            @add="handleWidgetAdd($event, Number(groupIndex))"
           >
             <template v-for="(column, index) in group.column" :key="index">
               <div
@@ -178,7 +178,7 @@ function deepClone(obj: any) {
                 <WidgetFormTable
                   :data="group"
                   :column="column"
-                  :index="index"
+                  :index="Number(index)"
                   :select="selectWidget"
                   @update:select="handleTableSelectUpdate"
                 ></WidgetFormTable>
@@ -199,7 +199,7 @@ function deepClone(obj: any) {
                     v-if="selectWidget.prop == column.prop"
                     class="widget-form-group__item--delete"
                     circle
-                    @click.stop="handleWidgetDelete(group.column, index)"
+                    @click.stop="handleWidgetDelete(group.column, Number(index))"
                     plain
                     size="small"
                     type="danger"
@@ -211,7 +211,7 @@ function deepClone(obj: any) {
                     v-if="selectWidget.prop == column.prop"
                     class="widget-form-group__item--clone"
                     circle
-                    @click.stop="handleWidgetClone(groupIndex, index)"
+                    @click.stop="handleWidgetClone(Number(groupIndex), Number(index))"
                     plain
                     size="small"
                     type="primary"
@@ -230,7 +230,7 @@ function deepClone(obj: any) {
             plain
             size="small"
             type="danger"
-            @click.stop="handleWidgetGroupDelete(groupIndex)"
+            @click.stop="handleWidgetGroupDelete(Number(groupIndex))"
           >
             <i class="iconfont icon-delete"></i>
           </ElButton>
@@ -242,7 +242,7 @@ function deepClone(obj: any) {
             plain
             size="small"
             type="warning"
-            @click.stop="handleWidgetGroupClear(groupIndex)"
+            @click.stop="handleWidgetGroupClear(Number(groupIndex))"
           >
             <i class="iconfont icon-clear"></i>
           </ElButton>
@@ -254,7 +254,7 @@ function deepClone(obj: any) {
             plain
             size="small"
             type="primary"
-            @click.stop="handleWidgetCloneGroup(groupIndex)"
+            @click.stop="handleWidgetCloneGroup(Number(groupIndex))"
           >
             <i class="iconfont icon-copy"></i>
           </ElButton>

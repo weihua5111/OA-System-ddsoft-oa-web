@@ -1,7 +1,7 @@
 // 20261225-chenweihua：外审发现（FE-W01-10）。外审 / 监管 / 复核发现台账，整改状态流转与转问题台账。
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NDatePicker, NDrawer, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -22,7 +22,7 @@ const rows = ref<ExternalFinding[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const err = ref('');
-const filters = reactive<FindingQuery>({
+const filters = reactive<FindingQuery & { pageNum: number; pageSize: number }>({
   keyword: '',
   status: '',
   sourceType: '',
@@ -266,9 +266,13 @@ const columns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(f) }, () => '编辑'),
         nextStatus[f.status]
           ? h(
-              NButton,
-              { text: true, type: 'primary', size: 'tiny', onClick: () => advanceStatus(f) },
-              () => STATUS_MAP[nextStatus[f.status]]
+              NPopconfirm,
+              { onPositiveClick: () => advanceStatus(f) },
+              {
+                trigger: () =>
+                  h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => STATUS_MAP[nextStatus[f.status]]),
+                default: () => `确认将该外审发现流转至「${STATUS_MAP[nextStatus[f.status]]}」？流转后不可逆向回退。`
+              }
             )
           : null,
         f.toIssueStatus === 'NONE'
@@ -307,6 +311,7 @@ const columns = [
           placeholder="来源"
           :options="SOURCE_OPTIONS"
           style="width: 120px"
+          @update:value="search"
         />
         <NSelect
           v-model:value="filters.status"
@@ -315,6 +320,7 @@ const columns = [
           placeholder="整改状态"
           :options="STATUS_OPTIONS"
           style="width: 120px"
+          @update:value="search"
         />
         <NSelect
           v-model:value="filters.toIssueStatus"
@@ -323,6 +329,7 @@ const columns = [
           placeholder="转台账"
           :options="ISSUE_OPTIONS"
           style="width: 120px"
+          @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
@@ -380,11 +387,29 @@ const columns = [
         </div>
         <div class="f-row">
           <label>期间起</label>
-          <NInput v-model:value="modal.form.periodStart" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            :formatted-value="modal.form.periodStart || null"
+            type="date"
+            size="small"
+            value-format="yyyy-MM-dd"
+            clearable
+            placeholder="选择开始日期"
+            style="width: 100%"
+            @update:formatted-value="(v: string | null) => (modal.form.periodStart = v || '')"
+          />
         </div>
         <div class="f-row">
           <label>期间止</label>
-          <NInput v-model:value="modal.form.periodEnd" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            :formatted-value="modal.form.periodEnd || null"
+            type="date"
+            size="small"
+            value-format="yyyy-MM-dd"
+            clearable
+            placeholder="选择结束日期"
+            style="width: 100%"
+            @update:formatted-value="(v: string | null) => (modal.form.periodEnd = v || '')"
+          />
         </div>
         <div class="f-row">
           <label>金额（元）</label>

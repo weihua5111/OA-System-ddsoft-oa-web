@@ -9,6 +9,7 @@
  * 不是未读数；所以 emitUnread 关掉避免覆盖，手动用 readFlag:'0' 单独查未读 emit。
  */
 import { onMounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { SysMessage } from '@/service/api/notification';
 import { fetchMessageList } from '@/service/api/notification';
 import { useMessageList } from '@/composables/use-message-list';
@@ -23,6 +24,9 @@ const emit = defineEmits<{
   (e: 'unreadCountChange', count: number): void;
   (e: 'viewDetails', message: SysMessage): void;
 }>();
+
+const { t } = useI18n();
+const win = window;
 
 defineOptions({ name: 'CarbonCopyTab' });
 
@@ -131,15 +135,15 @@ watch(
     :is-indeterminate="isIndeterminate"
     :show-read-filter="true"
     :show-checkbox="true"
-    :empty-text="$t('page.notification.noCarbonCopy')"
+    :empty-text="t('page.notification.noCarbonCopy')"
     @update:page="handlePageChange"
     @update:page-size="handlePageSizeChange"
     @check="handleCheck"
     @select-all="handleSelectAll"
     @mark-selected-read="handleMarkSelectedReadWrapper"
     @mark-all-read="handleMarkAllReadWrapper"
-    @delete-selected="$message?.warning($t('page.notification.deleteNotSupported'))"
-    @delete-one="$message?.warning($t('page.notification.deleteNotSupported'))"
+    @delete-selected="win.$message?.warning(t('page.notification.deleteNotSupported'))"
+    @delete-one="win.$message?.warning(t('page.notification.deleteNotSupported'))"
     @mark-one="handleMarkOneWrapper"
     @view-details="handleViewDetails"
     @refresh="fetch"

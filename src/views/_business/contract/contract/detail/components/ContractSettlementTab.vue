@@ -45,7 +45,7 @@ import {
   NText,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import type { DataTableColumns, FormRules } from 'naive-ui';
 // 20261105-chenweihua 补齐本文件用到的图标导入（原先没导入：写在 <script setup> 里会直接抛
 // ReferenceError 让整个组件崩掉，写在模板里则是 render warn + 图标不显示）
 import {
@@ -414,7 +414,7 @@ const applyFormData = ref<SettlementFormData>({
 });
 
 /** 表单验证规则 */
-const formRules = {
+const formRules: FormRules = {
   amount: {
     required: true,
     type: 'number',
@@ -719,7 +719,7 @@ function formatAmount(value: number | undefined): string {
       <NDrawerContent title="结算详情" closable>
         <template v-if="currentSettlement">
           <!-- 基本信息 -->
-          <NDescriptions label-placement="left" column="1" bordered size="small">
+          <NDescriptions label-placement="left" :column="1" bordered size="small">
             <NDescriptionsItem label="结算编号">
               {{ currentSettlement.settlementNo }}
             </NDescriptionsItem>
@@ -746,7 +746,7 @@ function formatAmount(value: number | undefined): string {
             </NDescriptionsItem>
             <NDescriptionsItem label="结算方式">
               {{
-                SETTLEMENT_METHOD_OPTIONS.find(m => m.value === currentSettlement.settlementMethod)?.label ||
+                SETTLEMENT_METHOD_OPTIONS.find(m => m.value === currentSettlement?.settlementMethod)?.label ||
                 currentSettlement.settlementMethod ||
                 '-'
               }}
@@ -774,10 +774,10 @@ function formatAmount(value: number | undefined): string {
           <!-- 关联信息 -->
           <template v-if="currentSettlement.relatedPaymentPlanId || currentSettlement.relatedInvoiceId">
             <h4 class="section-title">关联信息</h4>
-            <NDescriptions label-placement="left" column="1" bordered size="small">
+            <NDescriptions label-placement="left" :column="1" bordered size="small">
               <NDescriptionsItem v-if="currentSettlement.relatedPaymentPlanId" label="关联付款计划">
                 {{
-                  paymentPlanOptions.find(p => p.value === currentSettlement.relatedPaymentPlanId)?.label ||
+                  paymentPlanOptions.find(p => p.value === currentSettlement?.relatedPaymentPlanId)?.label ||
                   currentSettlement.relatedPaymentPlanId
                 }}
               </NDescriptionsItem>

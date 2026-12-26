@@ -105,12 +105,14 @@ export interface UserInfo {
   officeId?: string;
   /** 部门名称 */
   officeName?: string;
-  /** 副部门名称 */
-  viceOfficeName?: string;
   /** 岗位信息 */
   position?: Position;
   /** 岗位名称 */
   positionName?: string;
+  /** 岗位摘要（部分列表接口以 { id, name } 下发，视图兼容读取） */
+  post?: { id?: string; name?: string };
+  /** 联系地址（视图抽屉使用，后端用户详情可能回传）；当前地址字段见上方 currentAddress */
+  address?: string;
   /** 岗位级别 */
   postLevel?: string;
   /** 所有角色Map */

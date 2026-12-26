@@ -5,7 +5,16 @@
  * / 发起评价实时改写本内存库，resetBoardCoreDemo() 复位；返回形状与后台接口一致。
  */
 import { reactive } from 'vue';
+import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+
+/** 演示态当前时间戳（新增/流转留痕统一取真实当前时间，种子数据保持不变） */
+function nowText(): string {
+  return dayjs().format('YYYY-MM-DD HH:mm');
+}
+function todayText(): string {
+  return dayjs().format('YYYY-MM-DD');
+}
 
 // ---------------- 类型定义 ----------------
 
@@ -1269,24 +1278,37 @@ export function packCreate(cmd: { title: string; meetingDate: string; scope: str
   if (!title) throw new Error('AUD-BOARD-400 审计包名称不能为空');
   const id = `PACK-${String(state.packs.length + 1).padStart(2, '0')}`;
   const no = `BP-2026-${String(state.packs.length + 1).padStart(2, '0')}`;
+  const ts = nowText();
   state.packs.unshift({
     id,
     no,
     title,
-    meetingDate: cmd.meetingDate || '2027-01-31',
+    meetingDate: cmd.meetingDate || dayjs().add(14, 'day').format('YYYY-MM-DD'),
     status: 'DRAFT',
     scope: cmd.scope || '集团本部及二级单位',
     materials: [
-      { kind: '审计报告', title: '审计报告（待编制）', ready: false, updatedAt: '2026-12-25 09:00' },
-      { kind: '问题清单', title: '问题清单（待整理）', ready: false, updatedAt: '2026-12-25 09:00' },
-      { kind: '整改情况', title: '整改情况说明（待补充）', ready: false, updatedAt: '2026-12-25 09:00' },
-      { kind: '风险提示', title: '风险提示材料（待编制）', ready: false, updatedAt: '2026-12-25 09:00' }
+      { kind: '审计报告', title: '审计报告（待编制）', ready: false, updatedAt: ts },
+      { kind: '问题清单', title: '问题清单（待整理）', ready: false, updatedAt: ts },
+      { kind: '整改情况', title: '整改情况说明（待补充）', ready: false, updatedAt: ts },
+      { kind: '风险提示', title: '风险提示材料（待编制）', ready: false, updatedAt: ts }
     ],
     summary: cmd.summary || '',
-    createdAt: '2026-12-25',
+    createdAt: todayText(),
     submittedAt: null
   });
   return id;
+}
+
+/** 切换审计包材料就绪状态（演示态留痕，供详情抽屉勾选后再提交） */
+export function packMaterialToggle(id: string, materialIndex: number): AuditPack {
+  const p = state.packs.find(x => x.id === id);
+  if (!p) throw new Error('AUD-BOARD-404 审计包不存在');
+  const m = p.materials[materialIndex];
+  if (!m) throw new Error('AUD-BOARD-404 材料不存在');
+  if (p.status === 'SUBMITTED') throw new Error('AUD-BOARD-409 审计包已提交，材料不可变更');
+  m.ready = !m.ready;
+  m.updatedAt = nowText();
+  return p;
 }
 
 export function packSubmit(id: string): void {
@@ -1296,7 +1318,7 @@ export function packSubmit(id: string): void {
   const missing = p.materials.filter(m => !m.ready);
   if (missing.length) throw new Error(`AUD-BOARD-409 尚有 ${missing.length} 份材料未就绪，不能提交`);
   p.status = 'SUBMITTED';
-  p.submittedAt = '2026-12-25 09:30';
+  p.submittedAt = nowText();
 }
 
 // ---------------- 董事会会议 ----------------
@@ -1349,7 +1371,7 @@ export function meetingCreate(cmd: {
     attendees: [],
     topics: [],
     minutes: cmd.minutes || '',
-    createdAt: '2026-12-25'
+    createdAt: todayText()
   });
   return id;
 }
@@ -1425,7 +1447,7 @@ export function resolutionUpdateProgress(id: string, cmd: { progress: number; no
   if (r.status === 'DONE') throw new Error('AUD-BOARD-409 已完成决议不可再更新进度');
   const progress = Math.max(0, Math.min(100, Number(cmd.progress) || 0));
   r.progress = progress;
-  r.updates.push({ date: '2026-12-25', note: cmd.note || '进度更新', progress });
+  r.updates.push({ date: todayText(), note: cmd.note || '进度更新', progress });
   if (progress >= 100) r.status = 'DONE';
   else if (r.status !== 'OVERDUE') r.status = 'DOING';
 }
@@ -1473,7 +1495,7 @@ export function opinionCreate(cmd: {
     itemType: cmd.itemType || '专项审计',
     opinionType: cmd.opinionType,
     issuer: cmd.issuer || '董事会',
-    issuedAt: '2026-12-25',
+    issuedAt: todayText(),
     implementation: cmd.implementation || '',
     status: 'ISSUED',
     attachments: []
@@ -1500,23 +1522,19 @@ export function dutyRecordPage(params: {
   pageNum?: number;
   pageSize?: number;
 }): PageData<DutyRecord & { directorName: string; role: string }> {
-  const rows: Array<DutyRecord & { directorName: string; role: string }> = [];
+  let rows: Array<DutyRecord & { directorName: string; role: string }> = [];
   state.directors.forEach(d => {
     d.records.forEach(r => {
       rows.push({ ...r, directorName: d.name, role: d.role });
     });
   });
-  if (params.year)
-    rows.forEach((r, i) => {
-      if (r.year !== Number(params.year)) rows.splice(i, 1);
-    });
+  let filtered = rows;
+  if (params.year) filtered = filtered.filter(r => r.year === Number(params.year));
   if (params.directorId) {
     const d = state.directors.find(x => x.id === params.directorId);
-    if (d)
-      rows.forEach((r, i) => {
-        if (r.directorName !== d.name) rows.splice(i, 1);
-      });
+    if (d) filtered = filtered.filter(r => r.directorName === d.name);
   }
+  rows = filtered;
   rows.sort((a, b) => b.year - a.year);
   return paginate(rows, params.pageNum, params.pageSize);
 }
@@ -1568,8 +1586,8 @@ export function inquiryCreate(cmd: {
     asker: cmd.asker || '未署名董事',
     targetDept: cmd.targetDept || '未登记部门',
     question,
-    submittedAt: '2026-12-25 09:00',
-    replyDeadline: cmd.replyDeadline || '2027-01-10',
+    submittedAt: nowText(),
+    replyDeadline: cmd.replyDeadline || dayjs().add(15, 'day').format('YYYY-MM-DD'),
     status: 'PENDING',
     reply: '',
     repliedAt: null,
@@ -1585,7 +1603,7 @@ export function inquiryReply(id: string, cmd: { reply: string }): void {
   const reply = (cmd.reply || '').trim();
   if (!reply) throw new Error('AUD-BOARD-400 答复内容不能为空');
   i.reply = reply;
-  i.repliedAt = '2026-12-25 09:30';
+  i.repliedAt = nowText();
   i.status = 'REPLIED';
 }
 
@@ -1645,7 +1663,7 @@ export function evaluationCreate(cmd: {
     level,
     dimensions: [...cmd.dimensions],
     conclusions: cmd.conclusions || '',
-    date: '2026-12-25'
+    date: todayText()
   });
   return id;
 }

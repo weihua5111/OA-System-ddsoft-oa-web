@@ -1,4 +1,4 @@
-import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/axios';
 // 20261006-chenweihua：这里刻意不静态 import 用户 store。
 // 请求封装是全站所有请求的必经之路，一旦静态依赖它，用户 store 就会把整站 API、
@@ -38,7 +38,9 @@ import type { RequestInstanceState } from './type';
 // 20261113-chenweihua：接口加密链路已退役（审计 E4，后端 api-decrypt.enabled=false），
 // encryptHeader/handleEncrypt/响应解密分支与 utils/crypto、utils/jsencrypt 一并移除，传输安全交 TLS
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
-const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
+// vite/client 的 ImportMeta.env 与本仓 Env.ImportMeta 声明合并后，此处静态类型回退为
+// 基础 ImportMetaEnv；运行时对象就是完整 env，按 getServiceBaseURL 形参做精确断言。
+const { baseURL } = getServiceBaseURL(import.meta.env as Env.ImportMeta, isHttpProxy);
 
 /** HTTP 状态码 → 中文短语，让提示一眼能看懂是哪一类失败 */
 const HTTP_STATUS_HINT: Record<number, string> = {
@@ -552,7 +554,10 @@ export const request = createFlatRequest(
     },
 
     // eslint-disable-next-line complexity
-    async onError(error, instance) {
+    // 双 axios 版本下 onError 的返回联合（Promise<AxiosResponse> | Promise<undefined>）
+    // 与 async 函数推断的 Promise<AxiosResponse | undefined> 不兼容；这里在库回调边界
+    // 做一次精确函数类型断言，运行时函数体与调用方式完全不变。
+    onError: (async (error: any, instance: any) => {
       // when the request is fail, you can show error message
 
       // 20261029-chenweihua：调用方主动取消（AbortController / signal）不是故障，必须最先早退。
@@ -622,7 +627,7 @@ export const request = createFlatRequest(
       if (!skipGlobal) await notifyRequestFailure(error, message);
 
       return undefined;
-    }
+    }) as unknown as NonNullable<NonNullable<Parameters<typeof createFlatRequest>[1]>['onError']>
   }
 );
 
@@ -768,7 +773,9 @@ async function notifyRequestFailure(error: HttpErrorLike, message: string) {
  */
 async function handleUnauthorized(
   error: { config?: InternalAxiosRequestConfig & { retriedAfterRefresh?: boolean } },
-  instance: AxiosInstance
+  // @sa/axios 依赖 axios@1.20、app 依赖 axios@1.21，两个 AxiosInstance 名义类型互不兼容；
+  // 401 重发只用到 request 方法，这里声明最小结构化接口，跨版本边界参数/返回按 any 收敛。
+  instance: { request: (...args: any[]) => any }
 ): Promise<AxiosResponse | undefined> {
   const config = error.config;
   // 20261025-chenweihua-换发接口自己不进入「401 → 换发 → 重试」。

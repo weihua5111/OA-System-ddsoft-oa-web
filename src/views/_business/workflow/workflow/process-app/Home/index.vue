@@ -5,6 +5,7 @@ import { fetchGetFlowableInfo, fetchGuideConfigList } from '@/service/api/workfl
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Top from '../components/Top.vue';
 import ProcessLeft from '../components/ProcessLeft.vue';
+import type { HeadSetting } from '../types';
 
 /** 流程统计数据 */
 interface FlowInfo {
@@ -14,12 +15,11 @@ interface FlowInfo {
   nowMothTH: number;
 }
 
-/** 头部按钮项 */
-interface HeadSettingItem {
-  title: string;
-  icon: string;
-  fileList: any[];
-  content: string;
+/** 头部按钮项：在 Top 组件契约 HeadSetting（id/title/icon）基础上保留后端额外字段 */
+interface HeadSettingItem extends HeadSetting {
+  icon?: string;
+  fileList?: any[];
+  content?: string;
 }
 
 /** Tab步骤项 */
@@ -180,11 +180,12 @@ async function loadFlowInfo(dateStr: string = '') {
       data: dateStr
     };
     const res = await fetchGetFlowableInfo(params);
-    if (res) {
-      flowInfo.nowMoth = Number(res.nowMoth || 0);
-      flowInfo.nowMothJB = Number(res.nowMothJB || 0);
-      flowInfo.nowMothYD = Number(res.nowMothYD || 0);
-      flowInfo.nowMothTH = Number(res.nowMothTH || 0);
+    const info = res?.data;
+    if (info) {
+      flowInfo.nowMoth = Number(info.nowMoth || 0);
+      flowInfo.nowMothJB = Number(info.nowMothJB || 0);
+      flowInfo.nowMothYD = Number(info.nowMothYD || 0);
+      flowInfo.nowMothTH = Number(info.nowMothTH || 0);
     }
   } catch {
     // 统计加载失败不影响主流程

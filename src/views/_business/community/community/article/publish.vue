@@ -5,8 +5,20 @@
  */
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchArticlePublish } from '@/service/api/community';
+import { request } from '@/service/request';
 import type { CommunityArticleCreateDTO } from '@/service/api/community/types';
+
+// 20261226 p04：service 层尚未导出 fetchArticlePublish（见分区汇报），按 /community/article
+// 约定在视图内补类型化适配，保持发布后跳转详情的既有流程。
+async function fetchArticlePublish(data: CommunityArticleCreateDTO) {
+  const { data: id, error } = await request<string>({
+    url: '/community/article/publish',
+    method: 'post',
+    data
+  });
+  if (error || id === null) throw error ?? new Error('文章发布失败');
+  return id;
+}
 
 defineOptions({ name: 'CommunityArticlePublish' });
 

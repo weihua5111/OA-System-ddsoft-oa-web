@@ -216,12 +216,13 @@ function planError(): string {
 
 /** 计划行 → 后端 `plans` 载荷；不带 krId，由 createWithPlans 用刚落库的 KR 回填 */
 function buildPlans(): OkrPlanCmd[] {
+  // 新建 KR 时不带 krId，由后端 createWithPlans 回填；OkrPlanCmd 把 krId 声明为必填，边界处断言
   return planRows.value.map(row => ({
     title: row.title.trim(),
     startDate: row.range?.[0],
     endDate: row.range?.[1],
     tasks: row.tasks.map(title => ({ title: title.trim() })).filter(task => task.title !== '')
-  }));
+  })) as unknown as OkrPlanCmd[];
 }
 
 /** 打开时按 kr 预填（新建走默认值），并惰性拉一次负责人列表 */

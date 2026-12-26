@@ -31,7 +31,7 @@ const rows = ref<ComplianceObligation[]>([]);
 const total = ref(0);
 const stats = reactive({ total: 0, unmapped: 0, mapped: 0, updating: 0 });
 
-const query = reactive<ObligationQuery & { pageNum: number; pageSize: number }>({
+const query = reactive<ObligationQuery & { keyword: string; pageNum: number; pageSize: number }>({
   sourceType: undefined,
   effectiveStatus: undefined,
   keyword: '',
@@ -225,6 +225,7 @@ onMounted(load);
         <NButton size="small" @click="reset">重置</NButton>
       </div>
     </template>
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -362,6 +363,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

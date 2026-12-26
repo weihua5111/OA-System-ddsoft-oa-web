@@ -49,7 +49,11 @@ vi.mock('@/service/request', async () => {
  * toast 换成 spy：本文件要断言「一次写入只弹一条」，
  * 真 `createDiscreteApi` 在 jsdom 里会真挂 DOM、且无法计数调用次数。
  */
-const notifyMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warn: vi.fn() }));
+const notifyMocks = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warn: vi.fn()
+}));
 
 vi.mock('@/views/okr/utils/notify', () => ({
   notifySuccess: notifyMocks.success,
@@ -86,7 +90,7 @@ async function mountPage(path: string, component: unknown) {
 }
 
 /** 按可见文案找按钮：替身把 NButton 渲染成原生 button，写入口的文案本身就是断言对象 */
-function buttonByText(nodes: Array<{ text: () => string }>, text: string) {
+function buttonByText<T extends { text: () => string }>(nodes: T[], text: string): T | undefined {
   return nodes.find(item => item.text() === text);
 }
 
@@ -94,10 +98,9 @@ function buttonByText(nodes: Array<{ text: () => string }>, text: string) {
  * 可见性下拉的定位器。
  * 表单里有多个 NSelect（周期 / 上级目标 / 目标类型 / 可见性），替身渲染的是原生 `<select>`，
  * 按「只有可见性这一档才有的选项文本」定位，既不依赖列序也不依赖 class。
- * 形参取「有 text() 的节点数组」而不是具体 wrapper 类型：页面级用例传整页、
- * 表单级用例传单个组件，两处的 findAll 结果都能直接进来。
+ * 泛型保留调用方节点类型（DOMWrapper 等），使 trigger/setValue 等测试方法不被抹掉。
  */
-function visibilitySelect(nodes: Array<{ text: () => string }>) {
+function visibilitySelect<T extends { text: () => string }>(nodes: T[]): T | undefined {
   return nodes.find(item => item.text().includes('本部门及下级可见'));
 }
 
@@ -260,13 +263,16 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
       { id: 'u3', name: '王五' }
     ]);
     await settle();
-    expect(wrapper.find('input[placeholder="点击选择可见成员"]').element.value).toContain('李四');
-    expect(wrapper.find('input[placeholder="点击选择参与人（可多选）"]').element.value).toBe('');
+    expect((wrapper.find('input[placeholder="点击选择可见成员"]').element as HTMLInputElement).value).toContain('李四');
+    expect((wrapper.find('input[placeholder="点击选择参与人（可多选）"]').element as HTMLInputElement).value).toBe('');
 
     await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
     await settle();
     const created = calls.find(call => call.url === '/okr/goal' && call.method === 'POST');
-    expect(created?.data).toMatchObject({ visibility: 'specified', collaboratorIds: ['u2', 'u3'] });
+    expect(created?.data).toMatchObject({
+      visibility: 'specified',
+      collaboratorIds: ['u2', 'u3']
+    });
   });
 
   it('🔴 列表行「编辑」走 update 端点且带上 id（不是再建一条）', async () => {
@@ -275,15 +281,24 @@ describe('🔴 目标新建：点进去 → 填下来 → 真的发出 POST /okr
     await edit[0].trigger('click');
     await settle();
     // 名单只有 id 没有姓名，回填后界面上给的是人数而不是 19 位雪花 id（提交后抽屉收起，断言必须在提交前）
-    expect(wrapper.find('input[placeholder="点击选择可见成员"]').element.value).toBe('已指定 2 人');
+    expect((wrapper.find('input[placeholder="点击选择可见成员"]').element as HTMLInputElement).value).toBe(
+      '已指定 2 人'
+    );
     await buttonByText(wrapper.findAll('button'), '提交')?.trigger('click');
     await settle();
 
     const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
     expect(updated).toBeTruthy();
-    expect(updated?.data).toMatchObject({ id: 'o1', title: '把新用户首日激活率做成行业标杆', ownerId: 'u1' });
+    expect(updated?.data).toMatchObject({
+      id: 'o1',
+      title: '把新用户首日激活率做成行业标杆',
+      ownerId: 'u1'
+    });
     // 档位与指定成员名单回填后原样提交（后端是全量覆盖）：漏带名单等于把别人的指定成员清空
-    expect(updated?.data).toMatchObject({ visibility: 'specified', collaboratorIds: ['u2', 'u3'] });
+    expect(updated?.data).toMatchObject({
+      visibility: 'specified',
+      collaboratorIds: ['u2', 'u3']
+    });
     // 编辑不该同时打创建端点
     expect(calls.some(call => call.url === '/okr/goal')).toBe(false);
   });
@@ -332,7 +347,11 @@ describe('🔴 档位/名单不可信时不带键，用户亲手选过才带', (
     const updated = calls.find(call => call.url === '/okr/goal/update' && call.method === 'POST');
     expect(updated).toBeTruthy();
     // 其余字段照常提交（证明「不带键」是刻意的，不是整份 cmd 漏了）
-    expect(updated?.data).toMatchObject({ id: 'o2', title: '搭建自助式新手引导体系', ownerId: 'u2' });
+    expect(updated?.data).toMatchObject({
+      id: 'o2',
+      title: '搭建自助式新手引导体系',
+      ownerId: 'u2'
+    });
     expect(updated?.data).not.toHaveProperty('visibility');
     expect(updated?.data).not.toHaveProperty('collaboratorIds');
   });
@@ -453,7 +472,11 @@ describe('🔴 写请求形态：method / query 参数 / body 的归属逐个钉
     });
     const call = lastCall('/okr/keyResult');
     expect(call?.method).toBe('POST');
-    expect(call?.data).toMatchObject({ objectiveId: 'o1', title: '新用户数', targetValue: 100 });
+    expect(call?.data).toMatchObject({
+      objectiveId: 'o1',
+      title: '新用户数',
+      targetValue: 100
+    });
     expect(call?.params).toBeUndefined();
   });
 
@@ -467,14 +490,21 @@ describe('🔴 写请求形态：method / query 参数 / body 的归属逐个钉
     });
     const call = lastCall('/okr/checkin');
     expect(call?.method).toBe('POST');
-    expect(call?.data).toMatchObject({ keyResultId: 'kr1', currentValue: 48, cycleWeek: 11 });
+    expect(call?.data).toMatchObject({
+      keyResultId: 'kr1',
+      currentValue: 48,
+      cycleWeek: 11
+    });
   });
 
   it('改打卡说明：POST /okr/checkin/{id}/narrative，两项走 query（后端 @RequestParam）', async () => {
     await updateCheckinNarrative('ck1', 'at_risk', '埋点口径待确认');
     const call = lastCall('/okr/checkin/ck1/narrative');
     expect(call?.method).toBe('POST');
-    expect(call?.params).toEqual({ confidence: 'at_risk', progressDesc: '埋点口径待确认' });
+    expect(call?.params).toEqual({
+      confidence: 'at_risk',
+      progressDesc: '埋点口径待确认'
+    });
     expect(call?.data).toBeUndefined();
   });
 
@@ -489,23 +519,33 @@ describe('🔴 写请求形态：method / query 参数 / body 的归属逐个钉
     await decideIntervention('kr3', 'adjust_resource', '增派两名前端');
     const call = lastCall('/okr/intervention/decide/kr3');
     expect(call?.method).toBe('POST');
-    expect(call?.params).toEqual({ type: 'adjust_resource', reason: '增派两名前端' });
+    expect(call?.params).toEqual({
+      type: 'adjust_resource',
+      reason: '增派两名前端'
+    });
   });
 
   it('评分定稿：POST /okr/score/{id}/finalize?finalScore=&adjustReason=（后端按 @RequestParam 收）', async () => {
     await finalizeScore('sc1', 0.8, '口径修正后上调');
     const call = lastCall('/okr/score/sc1/finalize');
-    expect(call?.params).toEqual({ finalScore: 0.8, adjustReason: '口径修正后上调' });
+    expect(call?.params).toEqual({
+      finalScore: 0.8,
+      adjustReason: '口径修正后上调'
+    });
   });
 
   it('阻塞升级：POST /okr/blocker/{id}/escalate?escalateTo=', async () => {
     await escalateBlocker('b1', 'u1');
-    expect(lastCall('/okr/blocker/b1/escalate')?.params).toEqual({ escalateTo: 'u1' });
+    expect(lastCall('/okr/blocker/b1/escalate')?.params).toEqual({
+      escalateTo: 'u1'
+    });
   });
 
   it('周期状态流转 / 设为当前：POST 路径带 id，无参数', async () => {
     await changeCycleStatus('c1', 'active');
-    expect(lastCall('/okr/cycle/c1/status')?.params).toEqual({ status: 'active' });
+    expect(lastCall('/okr/cycle/c1/status')?.params).toEqual({
+      status: 'active'
+    });
     await setCurrentCycle('c1');
     const current = lastCall('/okr/cycle/c1/current');
     expect(current?.method).toBe('POST');

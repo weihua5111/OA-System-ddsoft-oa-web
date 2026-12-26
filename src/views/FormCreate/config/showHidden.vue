@@ -52,7 +52,7 @@ watch(
       <ElSwitch v-model="data.border"></ElSwitch>
     </ElFormItem>
     <ElFormItem v-if="data.border" label="尺寸">
-      <ElRadioGroup v-model="data.size" size="mini">
+      <ElRadioGroup v-model="data.size" :size="'mini' as any">
         <ElRadioButton label="medium">正常</ElRadioButton>
         <ElRadioButton label="small">小</ElRadioButton>
         <ElRadioButton label="mini">超小</ElRadioButton>

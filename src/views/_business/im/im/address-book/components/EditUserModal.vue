@@ -5,6 +5,7 @@
  * @author chenweihua
  */
 import { computed, ref, watch } from 'vue';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import {
   NButton,
   NDatePicker,
@@ -34,27 +35,7 @@ import {
   fetchUserDetail
 } from '../api';
 import { resolveImAvatarUrl } from '../../utils/media-url';
-
-interface AddressUser {
-  id: string;
-  name: string;
-  loginName?: string;
-  no?: string;
-  mobile?: string;
-  email?: string;
-  phone?: string;
-  wechatId?: string;
-  photo?: string;
-  loginFlag?: string;
-  onTheJob?: number;
-  userRoles?: string[];
-  roleIdList?: string[];
-  post?: { id?: string; name?: string };
-  officeId?: string;
-  companyId?: string;
-  officeName?: string;
-  companyName?: string;
-}
+import type { UserInfo as AddressUser } from '../types';
 
 interface Props {
   show: boolean;
@@ -181,8 +162,9 @@ async function loadDepts(companyId: string) {
 }
 
 // 上传头像
-async function handleUploadAvatar(options: { file: File }) {
-  const { file } = options;
+async function handleUploadAvatar(options: UploadCustomRequestOptions) {
+  const file = options.file.file;
+  if (!file) return;
   avatarLoading.value = true;
   try {
     const formDataUpload = new FormData();
@@ -210,7 +192,8 @@ async function loadUserDetail() {
   loading.value = true;
   try {
     const res = await fetchUserDetail({ id: props.user.id });
-    const userData = res.data;
+    // 沿用原实现：data 为空时下方访问抛错并由 catch 统一提示；非空断言仅用于收窄类型
+    const userData = res.data!;
     formData.value = {
       id: userData.id || '',
       loginName: userData.loginName || '',
@@ -222,7 +205,8 @@ async function loadUserDetail() {
       wechatId: userData.wechatId || '',
       photo: userData.photo || '',
       loginFlag: userData.loginFlag || '1',
-      onTheJob: userData.onTheJob ?? 1,
+      // 后端 onTheJob 可能以字符串 "0"/"1" 下发，表单 NSelect 使用数字值；缺省回退 1
+      onTheJob: Number(userData.onTheJob ?? 1),
       userRoles: userData.roleIdList || [],
       post: userData.position?.id || null,
       officeId: userData.officeId || null,
@@ -251,6 +235,8 @@ async function handleSubmit() {
   try {
     const submitData = {
       ...formData.value,
+      // 视图 UserEditForm.onTheJob 为 string，提交时将表单数字值归一化
+      onTheJob: String(formData.value.onTheJob),
       company: { id: formData.value.companyId },
       office: { id: formData.value.officeId },
       roleList: formData.value.userRoles.map(id => ({ id })),

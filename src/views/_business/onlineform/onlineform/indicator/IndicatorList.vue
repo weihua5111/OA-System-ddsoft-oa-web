@@ -5,6 +5,7 @@
  * @description 指标列表管理，包含分类树、搜索筛选、预警状态展示等功能
  */
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   NButton,
@@ -27,7 +28,8 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, PaginationProps, TreeOption } from 'naive-ui';
+import type { DataTableColumns, PaginationProps, SelectOption, TreeOption } from 'naive-ui';
+import { Heart as HeartFilledIcon, HeartOutline as HeartIcon } from '@vicons/ionicons5';
 import {
   type IndicatorItem,
   type TreeNode,
@@ -98,6 +100,14 @@ const searchParams = reactive({
 const showUserSelector = ref(false);
 const showDeptSelector = ref(false);
 
+/** 预警状态选项（“全部”用 null 表达，NSelect 选项 value 类型不收 null，边界转换） */
+const warningStatusOptions = [
+  { label: '全部', value: null },
+  { label: '正常', value: 0 },
+  { label: '预警', value: 1 },
+  { label: '超限', value: 2 }
+] as unknown as SelectOption[];
+
 // 预警状态颜色
 const warningStatusColor = computed(() => (status: number | undefined) => {
   if (status === 2) return '#f5222d'; // 超限 - 红色
@@ -119,7 +129,7 @@ const columns: DataTableColumns<IndicatorItem> = [
     width: 60,
     align: 'center',
     render(row, index) {
-      return (pagination.page - 1) * (pagination.pageSize as number) + index + 1;
+      return ((pagination.page ?? 1) - 1) * (pagination.pageSize as number) + index + 1;
     }
   },
   {
@@ -213,7 +223,7 @@ const columns: DataTableColumns<IndicatorItem> = [
     width: 280,
     fixed: 'right',
     render(row) {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       // 指标开关开启时显示分析按钮
       if (row.startSwitch === 1) {
@@ -285,8 +295,9 @@ async function fetchTreeData() {
   treeLoading.value = true;
   try {
     const res = await fetchIndicatorOverview({ type: 1 });
-    if (res?.data) {
-      const data = res.data;
+    // 服务层泛型声明载荷为 { data: IndicatorOverview }，flat 响应需再取一层 data
+    const data = res?.data?.data;
+    if (data) {
       // 转换树形数据
       treeData.value = convertToTreeOptions(data.treeData || []);
       categoryCount.value = data.categoryCount || 0;
@@ -317,8 +328,9 @@ async function fetchData() {
       pageSize: pagination.pageSize as number
     };
     const res = await fetchIndicatorList(params);
-    if (res?.data) {
-      const data = res.data;
+    // 服务层泛型声明载荷为 { data: IndicatorListResult }，flat 响应需再取一层 data
+    const data = res?.data?.data;
+    if (data) {
       tableData.value = data.list || [];
       totalCount.value = data.count || 0;
     }
@@ -398,9 +410,10 @@ async function handleToggleFollow(row: IndicatorItem) {
   followLoading.value = row.id;
   try {
     const res = await toggleIndicatorFollow(row.id);
-    if (res?.data !== undefined) {
-      row.ifFollowWithInterest = res.data;
-      message.success(res.data ? '关注成功' : '取消关注');
+    const followed = res?.data?.data;
+    if (followed !== undefined) {
+      row.ifFollowWithInterest = followed;
+      message.success(followed ? '关注成功' : '取消关注');
     }
   } catch {
     message.error('操作失败');
@@ -472,7 +485,7 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
       <NSpin :show="treeLoading">
         <NTree
           v-model:expanded-keys="expandedKeys"
-          v-model:selected-keys="selectedGroupId"
+          :selected-keys="selectedGroupId ? [selectedGroupId] : []"
           :data="treeData"
           :selectable="true"
           block-line
@@ -540,12 +553,7 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
 
               <NSelect
                 v-model:value="searchParams.warningStatus"
-                :options="[
-                  { label: '全部', value: null },
-                  { label: '正常', value: 0 },
-                  { label: '预警', value: 1 },
-                  { label: '超限', value: 2 }
-                ]"
+                :options="warningStatusOptions"
                 placeholder="预警状态"
                 clearable
                 style="width: 120px"
@@ -579,7 +587,7 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
           :data="tableData"
           :loading="loading"
           :pagination="pagination"
-          :row-key="(row: IndicatorItem) => row.id"
+          :row-key="(row: IndicatorItem) => row.id ?? ''"
           :scroll-x="1400"
           striped
         />

@@ -42,12 +42,16 @@ const stats = ref<MemberReportStat[]>([]);
 const reports = ref<TaskReport[]>([]);
 
 /** 是否任务负责人（后端只允许负责人结项/评价，故按钮显隐同口径） */
-const isOwner = computed(() => Boolean(props.task) && String(props.task.assigneeId || '') === me.value);
+const isOwner = computed(() => {
+  const task = props.task;
+  return task ? String(task.assigneeId || '') === me.value : false;
+});
 /** 是否任务成员（负责人或参与人），成员才能提交完成情况汇报 */
-const isMember = computed(
-  () =>
-    Boolean(props.task) && [props.task.assigneeId, ...(props.task.participantIds || [])].map(String).includes(me.value)
-);
+const isMember = computed(() => {
+  const task = props.task;
+  if (!task) return false;
+  return [task.assigneeId, ...(task.participantIds || [])].map(String).includes(me.value);
+});
 
 /** 参与人汇报（结项时要逐条评价，负责人自己的结项汇报不再参与评价） */
 const memberReports = computed(() => reports.value.filter(r => r.reportCategory !== 'OWNER'));

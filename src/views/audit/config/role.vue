@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W11-01（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W11 角色与权限。左侧角色列表（人数徽标），右侧模块→操作权限树与字段级权限，
 // 下方用户授权列表（角色 / 部门 / 状态 + 关键词 + 分页），互斥提示条；保存权限、新增 / 编辑角色弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
@@ -169,7 +170,7 @@ async function submitRole(): Promise<void> {
   }
 }
 
-async function toggleRole(): void {
+async function toggleRole(): Promise<void> {
   if (!detail.value) return;
   try {
     await cfgAccessApi.role.toggleStatus(detail.value.id);

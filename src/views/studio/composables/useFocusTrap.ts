@@ -16,7 +16,7 @@ export function useFocusTrap(containerRef: Ref<HTMLElement | null>, active: Ref<
   function list(): HTMLElement[] {
     const root = boundEl ?? containerRef.value;
     if (!root) return [];
-    return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.tabIndex !== -1);
+    return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => el.tabIndex !== -1);
   }
 
   function onKeydown(event: KeyboardEvent) {

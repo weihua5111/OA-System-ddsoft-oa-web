@@ -844,11 +844,17 @@ const columns: DataTableColumns<TaskItem> = [
     width: 120,
     render(row) {
       const percent = row.progress || 0;
-      const status = row.status === 'completed' ? 'success' : row.status === 'processing' ? 'active' : 'default';
+      // 历史代码在进行中传 'active'（NProgress 类型未声明，运行时按默认态处理），类型边界收窄但保留原入参
+      let status: string = 'default';
+      if (row.status === 'completed') {
+        status = 'success';
+      } else if (row.status === 'processing') {
+        status = 'active';
+      }
       return h(NProgress, {
         type: 'line',
         percentage: percent,
-        status,
+        status: status as 'default' | 'success',
         showIndicator: false,
         height: 6,
         borderRadius: 3

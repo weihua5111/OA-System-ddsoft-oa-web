@@ -4,7 +4,7 @@
 // 通过 / 退回 / 交下一级；审核记录时间线。样例报告 RPT-2026-01。
 import { computed, defineOptions, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NPopconfirm, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -23,6 +23,7 @@ const notFound = ref(false);
 const report = ref<AuditReport | null>(null);
 const review = ref<ReviewRecord | null>(null);
 const opinion = ref('');
+const saving = ref(false);
 
 const roleIndex = computed(() => (review.value ? review.value.roles.indexOf(review.value.currentRole) : -1));
 const checklistAllChecked = computed(() => (review.value?.checklist || []).every(c => c.checked));
@@ -55,14 +56,31 @@ async function toggleCheck(key: string): Promise<void> {
   }
 }
 
+const DECISION_TEXT: Record<'APPROVE' | 'REJECT' | 'NEXT', string> = {
+  APPROVE: '复核通过',
+  REJECT: '退回修改',
+  NEXT: '交下一级复核'
+};
+
 async function submitOpinion(decision: 'APPROVE' | 'REJECT' | 'NEXT'): Promise<void> {
+  if (!opinion.value.trim()) {
+    toastError('请填写复核意见');
+    return;
+  }
+  if (!checklistAllChecked.value) {
+    toastError('请先完成审核要点检查清单');
+    return;
+  }
+  saving.value = true;
   try {
-    await findingReportApi.review.addOpinion(reportId, opinion.value, decision);
-    toastOk('审核意见已提交');
+    await findingReportApi.review.addOpinion(reportId, opinion.value.trim(), decision);
+    toastOk(`${DECISION_TEXT[decision]}已提交，复核意见已留痕`);
     opinion.value = '';
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    saving.value = false;
   }
 }
 </script>
@@ -139,13 +157,29 @@ async function submitOpinion(decision: 'APPROVE' | 'REJECT' | 'NEXT'): Promise<v
               placeholder="填写复核意见、修改建议或退回理由"
             />
             <div class="opinion-ops">
-              <NButton size="small" :disabled="!checklistAllChecked" @click="submitOpinion('NEXT')">
-                交下一级复核
-              </NButton>
-              <NButton size="small" type="success" :disabled="!checklistAllChecked" @click="submitOpinion('APPROVE')">
-                复核通过
-              </NButton>
-              <NButton size="small" type="error" @click="submitOpinion('REJECT')">退回修改</NButton>
+              <NPopconfirm
+                :disabled="!checklistAllChecked"
+                @positive-click="submitOpinion('NEXT')"
+              >
+                <template #trigger>
+                  <NButton size="small" :disabled="!checklistAllChecked" :loading="saving">交下一级复核</NButton>
+                </template>
+                确认将报告交至下一级复核角色？意见将随复核记录留痕。
+              </NPopconfirm>
+              <NPopconfirm :disabled="!checklistAllChecked" @positive-click="submitOpinion('APPROVE')">
+                <template #trigger>
+                  <NButton size="small" type="success" :disabled="!checklistAllChecked" :loading="saving">
+                    复核通过
+                  </NButton>
+                </template>
+                确认复核通过？通过后将进入下一环节，复核意见留痕。
+              </NPopconfirm>
+              <NPopconfirm @positive-click="submitOpinion('REJECT')">
+                <template #trigger>
+                  <NButton size="small" type="error" :loading="saving">退回修改</NButton>
+                </template>
+                确认退回报告修改？退回理由将记录在复核时间线中。
+              </NPopconfirm>
             </div>
           </section>
         </div>

@@ -100,7 +100,7 @@ export const warnOpsApi = {
     advance: (id: string, stage: WarnTicketStageKey, opinion: string) =>
       via(
         () => demo.ticketAdvance(id, stage, opinion),
-        () => http<WarnTicket>({ url: `${BASE}/warn/ticket/${id}/advance`, method: 'post', data: { stage, opinion } })
+        () => http({ url: `${BASE}/warn/ticket/${id}/advance`, method: 'post', data: { stage, opinion } })
       ),
     upload: (id: string) =>
       via(

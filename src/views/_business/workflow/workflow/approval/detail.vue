@@ -35,10 +35,8 @@ import {
 import { CheckCircleOutlined, CloseCircleOutlined, SendOutlined, SwapOutlined } from '@vicons/antd';
 import {
   type FlowApprovalData,
-  type OpinionRecord,
-  type UserOperationAuth,
+  type SaveApprovalParams,
   fetchApprovalDetail,
-  fetchDelegateTask,
   fetchOpinionUpdateRecord,
   fetchSaveApproval,
   fetchUserOperationAuth
@@ -60,8 +58,31 @@ const message = useMessage();
 const loading = ref(false);
 const submitting = ref(false);
 const approvalData = ref<FlowApprovalData | null>(null);
-const authData = ref<UserOperationAuth | null>(null);
-const opinionRecords = ref<OpinionRecord[]>([]);
+// 服务层 fetchUserOperationAuth 返回 any，页面实际消费 canApprove 等权限字段
+interface UserOperationAuthLike {
+  canApprove?: boolean;
+  [key: string]: unknown;
+}
+const authData = ref<UserOperationAuthLike | null>(null);
+// 后端 findOpinionUpdateRecord 旧端口径字段（newOpinion/oldOpinion/modifyUserName 等），
+// 服务层 OpinionRecord 类型为新口径（newContent/updateUserName 等），视图侧同时兼容两套字段
+interface ApprovalOpinionRow {
+  id: string;
+  flowDataId?: string;
+  opinionId?: string;
+  oldContent?: string;
+  newContent?: string;
+  oldOpinion?: string;
+  newOpinion?: string;
+  updateUserId?: string;
+  updateUserName?: string;
+  modifyUserName?: string;
+  updateTime?: string;
+  modifyTime?: string;
+  approvalDataId?: string;
+  reason?: string;
+}
+const opinionRecords = ref<ApprovalOpinionRow[]>([]);
 const showUrgeHistory = ref(false);
 
 // 审批表单
@@ -95,16 +116,16 @@ async function loadData() {
       return;
     }
 
-    // 并行请求详情、权限和审批记录
+    // 并行请求详情、权限和审批记录（flat request 统一取 .data）
     const [detailRes, authRes, recordRes] = await Promise.all([
-      fetchApprovalDetail(dataId, formId),
-      fetchUserOperationAuth(dataId, formId),
+      fetchApprovalDetail(dataId),
+      fetchUserOperationAuth(dataId),
       fetchOpinionUpdateRecord(dataId)
     ]);
 
-    approvalData.value = detailRes;
-    authData.value = authRes;
-    opinionRecords.value = recordRes || [];
+    approvalData.value = detailRes.data;
+    authData.value = (authRes.data ?? null) as UserOperationAuthLike | null;
+    opinionRecords.value = (recordRes.data ?? []) as ApprovalOpinionRow[];
   } catch {
     message.error('加载数据失败');
   } finally {
@@ -193,7 +214,16 @@ async function handleSubmit() {
 
   submitting.value = true;
   try {
-    await fetchSaveApproval({
+    // 使用服务层 SaveApprovalParams 契约，并保留旧页面额外携带、但服务函数当前未转发的字段
+    type ApprovalSubmitPayload = SaveApprovalParams & {
+      // 服务函数参数要求 taskId（后端 TaskActionDTO @NotBlank），SaveApprovalParams 未声明，本地补齐
+      taskId: string;
+      approvalEnd?: number;
+      urgency?: string;
+      businessTitle?: string;
+      businessKey?: string;
+    };
+    const payload: ApprovalSubmitPayload = {
       // taskId 必传：后端 TaskActionDTO 对它做 @NotBlank 校验，缺失会 400。
       // 审批列表页的旧接口不一定回传 taskId，退回 dataId，与下方转交逻辑同一兜底口径。
       taskId: approvalData.value.taskId || approvalData.value.dataId,
@@ -209,7 +239,8 @@ async function handleSubmit() {
       urgency: approvalData.value.urgency,
       businessTitle: approvalData.value.businessTitle,
       businessKey: approvalData.value.businessKey
-    });
+    };
+    await fetchSaveApproval(payload);
 
     message.success('提交成功');
     router.back();
@@ -419,7 +450,6 @@ onMounted(() => {
     <!-- 转交选择器弹窗（20260717-新增转交功能） -->
     <TransferSelector
       v-model:visible="showTransferModal"
-      :visible="showTransferModal"
       :inst-id="approvalData?.instanceId || ''"
       :task-id="approvalData?.taskId || approvalData?.dataId || ''"
       :step-id="approvalData?.stepId || ''"

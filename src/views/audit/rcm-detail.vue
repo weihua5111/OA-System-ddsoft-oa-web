@@ -477,7 +477,11 @@ const versionColumns = [
         </div>
         <div class="f-row">
           <label>测试方法</label>
-          <NSelect v-model:value="modal.form.testMethod" size="small" :options="TEST_METHOD_OPTIONS" />
+          <NSelect
+            v-model:value="modal.form.testMethod"
+            size="small"
+            :options="TEST_METHOD_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
+          />
         </div>
         <div class="f-row">
           <label>

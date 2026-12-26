@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/business/auth';
 import type { AiCenterActionManifest, AiCenterMeshAgent } from '@/types/api/ai-center';
 import { AI_PERMS } from '../perms';
 import { formatNumber } from '../shared';
+import DomainLedgerPanel from './DomainLedgerPanel.vue';
 import {
   deriveGovernanceKpis,
   domainLabel,
@@ -33,10 +34,10 @@ interface KpiItem {
   sub: string;
   warn?: boolean;
 }
-interface SelectOption {
+type SelectOption = {
   label: string;
   value: string;
-}
+};
 
 /** 渲染函数里的 Naive 组件由 unplugin-vue-components 在编译期按需导入；双引号写法用于命中插件匹配，勿改为单引号 */
 // prettier-ignore
@@ -354,6 +355,9 @@ const meshColumns = computed<DataTableColumns<AiCenterMeshAgent>>(() => [
                 <NEmpty description="暂无 Agent Mesh 注册记录" />
               </template>
             </NDataTable>
+          </NTabPane>
+          <NTabPane name="ledger" tab="接入域登记">
+            <DomainLedgerPanel :derived="domainRows" />
           </NTabPane>
         </NTabs>
       </section>

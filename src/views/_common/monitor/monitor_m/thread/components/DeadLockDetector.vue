@@ -11,7 +11,6 @@ import { computed, defineOptions, h, onMounted, onUnmounted, ref } from 'vue';
 import { NAlert, NButton, NCard, NDataTable, NDivider, NEmpty, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { AlertCircleOutline, RefreshOutline } from '@vicons/ionicons5';
-import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
 import {
   type DeadLockResult,
   type DeadLockThread,
@@ -122,9 +121,21 @@ function updateChart() {
     return;
   }
 
-  // 构建死锁关系图
-  const nodes: echarts.EChartsOption[] = [];
-  const links: echarts.EChartsOption[] = [];
+  // 构建死锁关系图（节点/连线使用图系列数据的精确本地结构，不能标注为整个 EChartsOption）
+  interface GraphNodeDatum {
+    id: string;
+    name: string;
+    category: number;
+    draggable: boolean;
+    itemStyle: { color: string };
+  }
+  interface GraphLinkDatum {
+    source: string;
+    target: string;
+    lineStyle: { color?: string; type?: 'solid' | 'dashed' | 'dotted' };
+  }
+  const nodes: GraphNodeDatum[] = [];
+  const links: GraphLinkDatum[] = [];
 
   // 添加死锁线程节点
   deadLockThreads.forEach(thread => {
@@ -190,11 +201,18 @@ function updateChart() {
       left: 'center'
     },
     tooltip: {
-      formatter: (params: TooltipComponentFormatterCallbackParameters) => {
-        if (params.dataType === 'node') {
-          return `${params.name}`;
+      formatter: (params: unknown) => {
+        const item = (Array.isArray(params) ? params[0] : params) as {
+          dataType?: string;
+          name?: string;
+          data?: unknown;
+        };
+        if (item.dataType === 'node') {
+          return `${item.name ?? ''}`;
         }
-        return `${params.data.source} -> ${params.data.target}`;
+        const edge =
+          item.data && typeof item.data === 'object' ? (item.data as GraphLinkDatum) : undefined;
+        return `${edge?.source ?? ''} -> ${edge?.target ?? ''}`;
       }
     },
     legend: [

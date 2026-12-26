@@ -5,7 +5,7 @@
 // 约束：比价得分 / 节约额 / 响应率 / 定标周期一律取数据层派生函数，页面不重算；
 //       定标份额校验在数据层 awardRfq（页面绕过也一样拦得住）；
 //       页面只做列表与编排，新增 / 报价 / 取消等表单放在 PvRfq* 弹窗组件里。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NPopconfirm, NTag } from 'naive-ui';
 import type { Rfq, RfqStatus, RfqStrategy } from './demo/sourcing';
@@ -54,7 +54,11 @@ const filtered = computed(() =>
   )
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const statCards = computed(
   () =>

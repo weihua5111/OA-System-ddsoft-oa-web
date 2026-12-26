@@ -5,6 +5,7 @@
  */
 import { defineOptions } from 'vue';
 import { computed, h, onMounted, reactive, ref } from 'vue';
+import type { VNode } from 'vue';
 import { useRouter } from 'vue-router';
 import { NBadge, NButton, NCard, NDataTable, NEmpty, NSpace, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -111,7 +112,7 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
     width: 180,
     fixed: 'right',
     render: row => {
-      const buttons = [];
+      const buttons: VNode[] = [];
 
       // 处理按钮
       buttons.push(
@@ -159,6 +160,12 @@ const columns = computed<DataTableColumns<FlowTask>>(() => [
 
 // 方法
 
+/** 兼容服务层嵌套 R 与 transform 解包后的分页对象，取 total */
+function pickNotificationTotal(res: { data?: unknown } | null | undefined): number {
+  const data = res?.data as { total?: number; data?: { total?: number } } | null | undefined;
+  return Number(data?.total ?? data?.data?.total ?? 0);
+}
+
 /** 加载统计数量 */
 async function loadCounts() {
   try {
@@ -169,9 +176,9 @@ async function loadCounts() {
     ]);
 
     notificationCounts.value = {
-      todoCount: Number(todoRes?.data?.total || 0),
-      urgeCount: Number(urgeRes?.data?.total || 0),
-      ccCount: Number(ccRes?.data?.total || 0)
+      todoCount: pickNotificationTotal(todoRes),
+      urgeCount: pickNotificationTotal(urgeRes),
+      ccCount: pickNotificationTotal(ccRes)
     };
   } catch {
     notificationCounts.value = {

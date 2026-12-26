@@ -43,6 +43,11 @@ import {
   fetchNotesMyList
 } from '@/service/api/community';
 
+// 20261226 p04：service 层 CommunityNote 未声明 userName、CommunityNoteLabel 未声明
+// noteCount（后端实际可能回传），视图侧以交叉类型补齐展示字段。
+type NoteItem = CommunityNote & { userName?: string };
+type NoteLabelItem = CommunityNoteLabel & { noteCount?: number };
+
 defineOptions({ name: 'CommunityNotesIndex' });
 
 const message = useMessage();
@@ -50,7 +55,7 @@ const message = useMessage();
 // 列表数据
 const loading = ref(false);
 const noteList = ref<CommunityNote[]>([]);
-const labelList = ref<CommunityNoteLabel[]>([]);
+const labelList = ref<NoteLabelItem[]>([]);
 const pagination = reactive({
   page: 1,
   pageSize: 20,
@@ -73,7 +78,7 @@ const modalLoading = ref(false);
 const isEdit = ref(false);
 const editId = ref<string | number | null>(null);
 const detailVisible = ref(false);
-const detailNote = ref<CommunityNote | null>(null);
+const detailNote = ref<NoteItem | null>(null);
 
 const formData = reactive({
   title: '',
@@ -400,7 +405,7 @@ onMounted(() => {
             pageSizes: [10, 20, 50],
             showSizePicker: true,
             showQuickJumper: true,
-            total: pagination.total,
+            itemCount: pagination.total,
             onUpdatePage: handlePageChange,
             onUpdatePageSize: (size: number) => {
               pagination.pageSize = size;

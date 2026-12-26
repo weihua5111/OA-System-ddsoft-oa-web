@@ -3,7 +3,7 @@
 // 接口：/audit/v1/csa/task/**、/audit/v1/csa/scheme/{id}（取题目快照）。
 // 20261225-chenweihua：演示态无文件服务，证据以「证据编号 / 链接」记录型录入（不做文件上传）；后台态若契约提供 upload 接口再接入。
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { csaTestApi } from '../api/csa-test-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +11,7 @@ import { CSA_DIMENSION_MAP, CSA_TASK_STATUS_MAP, taskTagType } from '../constant
 import type { CsaQuestion, CsaSchemeDetail, CsaTask, CsaTaskQuery } from '../types/csa-test';
 
 const loading = ref(false);
+const submitting = ref(false);
 const err = ref('');
 const rows = ref<CsaTask[]>([]);
 const total = ref(0);
@@ -188,20 +189,23 @@ function validateSubmit(): string | null {
 }
 
 async function submitTask(): Promise<void> {
-  if (!drawer.task) return;
+  if (!drawer.task || submitting.value) return;
   const invalid = validateSubmit();
   if (invalid) {
     toastError(invalid);
     return;
   }
+  submitting.value = true;
   try {
     const updated = await csaTestApi.csa.submit(drawer.task.id, { responses: buildResponses() });
     drawer.task = updated;
     drawer.lastSavedAt = '';
-    toastOk('答卷已提交，待复核');
+    toastOk('答卷已提交，提交记录已留痕，等待复核');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    submitting.value = false;
   }
 }
 
@@ -245,7 +249,7 @@ async function submitReview(): Promise<void> {
 
 async function openTaskForReview(t: CsaTask): Promise<void> {
   await openTask(t);
-  openReview();
+  if (drawer.task && drawer.scheme) openReview();
 }
 
 function progressText(t: CsaTask): string {
@@ -359,7 +363,10 @@ const columns = [
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -478,10 +485,25 @@ const columns = [
           <NButton v-if="drawer.task && reviewable(drawer.task.status)" size="small" type="primary" @click="openReview">
             复核
           </NButton>
-          <NButton v-if="drawer.task && editable(drawer.task.status)" size="small" @click="saveDraft">存草稿</NButton>
-          <NButton v-if="drawer.task && editable(drawer.task.status)" size="small" type="primary" @click="submitTask">
-            提交答卷
+          <NButton
+            v-if="drawer.task && editable(drawer.task.status)"
+            size="small"
+            :loading="drawer.savingDraft"
+            @click="saveDraft"
+          >
+            存草稿
           </NButton>
+          <NPopconfirm
+            v-if="drawer.task && editable(drawer.task.status)"
+            @positive-click="submitTask"
+            positive-text="确认提交"
+            negative-text="再检查一下"
+          >
+            <template #trigger>
+              <NButton size="small" type="primary" :loading="submitting">提交答卷</NButton>
+            </template>
+            提交后答卷将进入复核流程，确认提交当前评分与证据吗？
+          </NPopconfirm>
         </div>
       </template>
     </NModal>
@@ -600,6 +622,10 @@ const columns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);

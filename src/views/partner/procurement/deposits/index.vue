@@ -2,8 +2,7 @@
 // 20261115-mavis：投标保证金管理作业台（台账统计 / 缴款登记 / 退还办理）。
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）、demo/store（提示）。被依赖：/partner/procurement/deposits。
 // 约束：金额上限按 DEPOSIT_CAP_RATIO 校验且失败要显示原因；状态推进只走 registerDeposit / refundDeposit；状态映射中文。
-import { computed, h, reactive, ref, watch } from 'vue';
-import type { VNode } from 'vue';
+import { type ComponentPublicInstance, type VNode, computed, h, reactive, ref, watch } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -117,7 +116,11 @@ watch(
   { deep: true }
 );
 // 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
-const { setTable } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 /** 缴款登记弹窗 */
 const formOpen = ref(false);

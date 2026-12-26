@@ -199,7 +199,8 @@ async function openConfig() {
   await nextTick();
   const modal = document.querySelector('.config-dialog .n-card-header');
   if (modal) {
-    modal.addEventListener('mousedown', onConfigHeaderMouseDown);
+    // addEventListener 的监听参数是 Event，具体 MouseEvent 处理函数需精确断言（运行时不变）
+    modal.addEventListener('mousedown', onConfigHeaderMouseDown as EventListener);
   }
 }
 

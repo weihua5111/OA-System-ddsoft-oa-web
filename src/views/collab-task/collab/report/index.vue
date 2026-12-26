@@ -114,7 +114,8 @@ const columns = computed(() => [
     render: (r: TaskReport) =>
       h(
         NTag,
-        { size: 'small', bordered: false, color: '#e8f3ff', 'text-color': '#2080f0' },
+        // naive-ui 2.45 的 NTag color 仅接受 TagColor 对象
+        { size: 'small', bordered: false, color: { color: '#e8f3ff', textColor: '#2080f0' } },
         { default: () => REPORT_TYPE_LABEL[r.type] }
       )
   },
@@ -162,7 +163,7 @@ const columns = computed(() => [
     title: '操作',
     key: 'actions',
     width: 120,
-    fixed: 'right',
+    fixed: 'right' as const,
     render: (r: TaskReport) =>
       h(
         NSpace,

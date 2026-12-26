@@ -8,13 +8,12 @@ import { NDataTable, NFormItem, NIcon, NInput, NModal, NPagination, NSpace, NTag
 import type { DataTableColumns } from 'naive-ui';
 import { request } from '@/service/request';
 defineOptions({
+  name: 'ActivitySelector',
   inheritAttrs: false
 });
 </script>
 
 <script lang="ts">
-defineOptions({ name: 'ActivitySelector' });
-
 /** 活动项接口 */
 interface ActivityItem {
   infoId: string | number;
@@ -100,16 +99,18 @@ watch(showModal, val => {
 async function loadData() {
   loading.value = true;
   try {
-    const res = await request.post<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>(
-      '/fe/vote/activity/list',
-      {
+    const { data, error } = await request<{ rows?: ActivityItem[]; list?: ActivityItem[]; total?: number }>({
+      url: '/fe/vote/activity/list',
+      method: 'post',
+      data: {
         keyword: keyword.value || undefined,
         pageNo: pagination.pageNo,
         pageSize: pagination.pageSize
       }
-    );
-    tableData.value = res.rows || res.list || [];
-    pagination.total = res.total || 0;
+    });
+    if (error) throw error;
+    tableData.value = data?.rows ?? data?.list ?? [];
+    pagination.total = data?.total ?? 0;
     pagination.totalPage = Math.ceil(pagination.total / pagination.pageSize);
   } catch {
     message.error('加载活动列表失败');

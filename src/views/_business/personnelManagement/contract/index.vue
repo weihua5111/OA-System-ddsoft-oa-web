@@ -39,6 +39,7 @@ import {
   fetchContractList,
   fetchContractStats
 } from '@/service/api/modules/personnel';
+import { getDeptTree } from '@/service/api/im-contacts';
 import {
   CONTRACT_STATUS_OPTIONS,
   CONTRACT_TYPE_OPTIONS,
@@ -90,6 +91,9 @@ const searchForm = reactive<ContractQuery>({
   pageSize: 20
 });
 
+// 签订时间区间（仅 UI 状态，经 handleDateChange 映射到 startDate/endDate，不属于 ContractQuery）
+const dateRange = ref<[number, number] | null>(null);
+
 // 部门树数据
 const deptOptions = ref<{ label: string; value: number; children?: any[] }[]>([]);
 
@@ -98,6 +102,8 @@ const tableData = ref<ContractPO[]>([]);
 const pagination = reactive<PaginationProps>({
   page: 1,
   pageSize: 20,
+  // naive-ui 分页总数属性为 itemCount（PaginationProps 无 total 字段）
+  itemCount: 0,
   showSizePicker: true,
   pageSizes: [10, 20, 50, 100],
   showQuickJumper: true,
@@ -285,7 +291,7 @@ const currentContract = ref<ContractPO | null>(null);
 async function loadStats() {
   statsLoading.value = true;
   try {
-    const res = await fetchContractStats();
+    const { data: res } = await fetchContractStats();
     if (res) {
       stats.formalCount = res.formalCount || 0;
       stats.tempCount = res.tempCount || 0;
@@ -305,11 +311,11 @@ async function loadStats() {
 async function loadData() {
   tableLoading.value = true;
   try {
-    const res = await fetchContractList(searchForm);
+    const { data: res } = await fetchContractList(searchForm);
     if (res) {
       tableData.value = res.contractList || [];
       totalCount.value = res.totalCount || 0;
-      pagination.page && (pagination.total = res.totalCount || 0);
+      pagination.page && (pagination.itemCount = res.totalCount || 0);
     }
   } catch (e) {
     message.error('加载数据失败');
@@ -321,9 +327,9 @@ async function loadData() {
 // 加载部门树
 async function loadDeptTree() {
   try {
-    const res = await getDeptTree();
-    if (res) {
-      deptOptions.value = formatDeptTree(res);
+    const { data } = await getDeptTree();
+    if (data) {
+      deptOptions.value = formatDeptTree(data);
     }
   } catch (e) {
     console.error('加载部门失败', e);
@@ -359,6 +365,7 @@ function handleReset() {
     endDate: undefined,
     YM: undefined
   });
+  dateRange.value = null;
   handleSearch();
 }
 
@@ -616,7 +623,7 @@ onMounted(() => {
           <NGi span="4">
             <NFormItem label="签订时间" path="dateRange">
               <NDatePicker
-                v-model:value="searchForm.dateRange"
+                v-model:value="dateRange"
                 type="daterange"
                 clearable
                 style="width: 100%"

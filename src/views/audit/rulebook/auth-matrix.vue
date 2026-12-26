@@ -10,6 +10,14 @@ import { rulebookApi } from '../api/rulebook-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AuthMatrixRow, AuthViolation, RulebookDomain } from '../demo/ext/rulebook-ext';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditRulebookAuthMatrix' });
 
 const loading = ref(false);
@@ -259,11 +267,12 @@ const columns = [
             style="width: 240px"
           />
           <NInput
-            v-model:value="trial.amount"
+            :value="inputText(trial.amount)"
             size="small"
-            type="number"
+            :type="numberInputType"
             placeholder="金额（元）"
             style="width: 160px"
+            @update:value="(v: string) => setInputValue(trial, 'amount', v)"
           />
           <NButton size="small" type="primary" @click="runTrial">试算审批链</NButton>
         </div>
@@ -331,11 +340,21 @@ const columns = [
         </div>
         <div class="f-row">
           <label>金额下限（元）</label>
-          <NInput v-model:value="modal.form.amountMin" type="number" size="small" />
+          <NInput
+            :value="inputText(modal.form.amountMin)"
+            :type="numberInputType"
+            size="small"
+            @update:value="(v: string) => setInputValue(modal.form, 'amountMin', v)"
+          />
         </div>
         <div class="f-row">
           <label>金额上限（元）</label>
-          <NInput v-model:value="modal.form.amountMax" type="number" size="small" />
+          <NInput
+            :value="inputText(modal.form.amountMax)"
+            :type="numberInputType"
+            size="small"
+            @update:value="(v: string) => setInputValue(modal.form, 'amountMax', v)"
+          />
         </div>
         <div class="f-row span2">
           <label>

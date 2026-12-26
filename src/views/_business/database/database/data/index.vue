@@ -239,11 +239,15 @@ async function runSequential(connectionId: string, sqls: string[]): Promise<Appl
     try {
       // eslint-disable-next-line no-await-in-loop -- 必须串行，见上方注释
       const r = await fetchExecuteSql({ connectionId, sql, returnResult: true });
-      if (r.success) {
-        done += 1;
-      } else {
-        return { done, failedAt: done + 1, error: r.message || '执行失败' };
+      // flat 请求：业务/HTTP 失败在 r.error；成功时 r.data 为 SqlExecuteResult
+      if (r.error) {
+        const backendMsg = (r.error.response?.data as { msg?: string } | undefined)?.msg;
+        return { done, failedAt: done + 1, error: backendMsg || '执行失败' };
       }
+      if (r.data && r.data.success === false) {
+        return { done, failedAt: done + 1, error: r.data.message || '执行失败' };
+      }
+      done += 1;
     } catch (e) {
       return { done, failedAt: done + 1, error: e instanceof Error ? e.message : String(e) };
     }

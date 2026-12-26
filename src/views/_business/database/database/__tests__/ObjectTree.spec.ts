@@ -108,8 +108,11 @@ async function clickNode(wrapper: Awaited<ReturnType<typeof mountTree>>, text: s
  * 也让 DOM 回复到与 {@code data} 一致的真实状态。</p>
  */
 async function endTreeAnimation(wrapper: Awaited<ReturnType<typeof mountTree>>) {
-  const setupState = wrapper.findComponent(NTree).vm.$?.setupState as { aip: boolean } | undefined;
-  if (setupState) setupState.aip = false;
+  // Vue 3.5 公开类型的 ComponentInternalInstance 未声明 setupState（运行时存在），测试内局部结构断言
+  const internal = wrapper.findComponent(NTree).vm.$ as unknown as {
+    setupState?: { aip?: boolean };
+  };
+  if (internal.setupState) internal.setupState.aip = false;
   await flushPromises();
 }
 
@@ -178,7 +181,7 @@ describe('ObjectTree —— 节点点击与展开', () => {
 
     const events = wrapper.emitted('select');
     expect(events).toBeTruthy();
-    expect(events![0][0].name).toBe('sys_role');
+    expect((events![0][0] as { name: string }).name).toBe('sys_role');
   });
 
   it('点表首次展开时懒加载字段（建树时不拉，几百张表的库会卡死）', async () => {

@@ -41,10 +41,10 @@ async function loadMenus() {
     }
 
     const res = await fetchGetMenuByMenuType(menuTypeId as string, { parentId: 0 });
-    if (res.code === 0) {
-      menus.value = res.data || [];
-    } else {
-      message.error(res.msg || '加载菜单失败');
+    if (!res.error && res.data) {
+      menus.value = res.data.menuList ?? [];
+    } else if (res.error) {
+      message.error(res.error?.message || '加载菜单失败');
     }
   } catch (error) {
     message.error('加载菜单失败');

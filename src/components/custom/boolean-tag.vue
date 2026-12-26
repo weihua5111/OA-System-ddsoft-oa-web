@@ -14,7 +14,7 @@ const tagMap: Record<'0' | '1', NaiveUI.ThemeColor> = {
   1: 'error'
 };
 
-const attrs: TagProps = useAttrs();
+const attrs = useAttrs() as TagProps;
 </script>
 
 <template>

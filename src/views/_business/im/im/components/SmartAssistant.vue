@@ -47,6 +47,14 @@ function openAssistantFile(file: any) {
 // 响应式数据
 
 /** 消息列表 */
+/** 头像加载失败回退默认图 / 机器人图 */
+function handleAvatarError(e: Event) {
+  (e.target as HTMLImageElement).src = '/image/touxiang.svg';
+}
+function handleRobotError(e: Event) {
+  (e.target as HTMLImageElement).src = '/image/robot.svg';
+}
+
 const messageList = ref<any[]>([]);
 
 /** 输入内容 */
@@ -223,7 +231,7 @@ async function fetchAssistantSetting() {
     });
 
     if (isOk(res)) {
-      assistantSetting.value = res;
+      assistantSetting.value = res.data as AssistantSetting | null;
     }
   } catch (err) {
     console.error('获取小助手设置失败:', err);
@@ -298,7 +306,13 @@ async function handleSend() {
     });
 
     if (isOk(res)) {
-      const reply = res;
+      const reply = res.data as {
+        msgId?: string | number;
+        id?: string | number;
+        cid?: string | number;
+        contentType?: string;
+        content?: string;
+      } | null;
       if (reply) {
         // 添加小助手回复
         const assistantMsg: any = {
@@ -511,7 +525,7 @@ watch(inputText, () => {
           :src="assistantSetting?.robotImageAddress || '/image/robot.svg'"
           width="32"
           height="32"
-          :img-props="{ style: 'border-radius: 50%;', onerror: 'this.src=\'/image/robot.svg\'' }"
+          :img-props="{ style: 'border-radius: 50%;', onError: handleRobotError }"
         />
         <div class="header-info">
           <span class="header-name">{{ assistantSetting?.name || '智能助手' }}</span>
@@ -541,7 +555,7 @@ watch(inputText, () => {
             :src="assistantSetting?.logoImageAddress || assistantSetting?.robotImageAddress || '/image/robot.svg'"
             width="80"
             height="80"
-            :img-props="{ style: 'border-radius: 50%; opacity: 0.6;', onerror: 'this.src=\'/image/robot.svg\'' }"
+            :img-props="{ style: 'border-radius: 50%; opacity: 0.6;', onError: handleRobotError }"
           />
           <p class="welcome-text">{{ assistantSetting?.help || '您好，有什么可以帮您的吗？' }}</p>
         </div>
@@ -570,7 +584,7 @@ watch(inputText, () => {
                 :src="msg.mine ? resolveImStaticUrl(currentUser.avatar) : resolveImStaticUrl(msg.fromAvatar)"
                 width="40"
                 height="40"
-                :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
+                :img-props="{ style: 'border-radius: 4px;', onError: handleAvatarError }"
               />
             </div>
 

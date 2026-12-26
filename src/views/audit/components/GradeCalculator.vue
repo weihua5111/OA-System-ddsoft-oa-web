@@ -103,6 +103,9 @@ function apply(): void {
 
     <div v-if="err" class="gc-err">{{ err }}</div>
 
+    <div v-if="loading" class="gc-hint">定级计算中…</div>
+    <div v-else-if="!result && !err" class="gc-hint">填写影响金额、性质分与可能性分后自动定级</div>
+
     <div v-if="result" class="gc-result">
       <div class="gc-score">
         <span class="num">{{ result.totalScore }}</span>
@@ -143,6 +146,13 @@ function apply(): void {
 .gc-err {
   font-size: 12px;
   color: var(--pv-error);
+}
+.gc-hint {
+  font-size: 12px;
+  color: var(--pv-muted);
+  padding: 8px 12px;
+  border: 1px dashed var(--pv-border);
+  border-radius: var(--pv-radius-sm);
 }
 .gc-result {
   display: flex;

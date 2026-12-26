@@ -9,6 +9,7 @@ import {
   NEmpty,
   NInput,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NSwitch,
@@ -44,6 +45,7 @@ const selectedId = ref('');
 const detail = ref<ControlTestDetail | null>(null);
 const extractResult = ref<SampleExtractResult | null>(null);
 const submitting = ref(false);
+const savingAll = ref(false);
 
 interface SampleRow {
   id: string;
@@ -197,8 +199,9 @@ async function saveSample(row: SampleRow): Promise<void> {
 }
 
 async function saveAllSamples(): Promise<void> {
-  if (!selectedId.value) return;
+  if (!selectedId.value || savingAll.value) return;
   const planId = selectedId.value;
+  savingAll.value = true;
   try {
     const tasks = samples.value.map(row => {
       const payload: SampleItem = {
@@ -211,18 +214,35 @@ async function saveAllSamples(): Promise<void> {
       return csaTestApi.test.sampleSave(planId, payload);
     });
     await Promise.all(tasks);
-    toastOk(`已保存 ${samples.value.length} 个样本记录`);
+    toastOk(`已保存 ${samples.value.length} 个样本记录并留痕`);
   } catch (e) {
     toastError(e);
+  } finally {
+    savingAll.value = false;
   }
 }
 
 // ---------------- 提交执行 ----------------
 
-async function submitExecute(): Promise<void> {
-  if (!selectedId.value || !current.value) return;
+function validateExecute(): string {
+  if (!samples.value.length) return '请先在抽样计算器中抽取样本并完成执行记录';
+  for (const s of samples.value) {
+    if (s.result === 'DEVIATION') {
+      if (!s.exceptionNote.trim()) return `样本 ${s.sampleNo} 标记为偏差，必须填写例外说明`;
+      if (!s.evidenceId.trim()) return `样本 ${s.sampleNo} 标记为偏差，必须登记证据编号或链接`;
+    }
+  }
   if (conclusion.value === 'INEFFECTIVE' && !conclusionNote.value.trim()) {
-    toastError('结论为「无效」时必须填写结论理由');
+    return '结论为「无效」时必须填写结论理由';
+  }
+  return '';
+}
+
+async function submitExecute(): Promise<void> {
+  if (!selectedId.value || !current.value || submitting.value) return;
+  const invalid = validateExecute();
+  if (invalid) {
+    toastError(invalid);
     return;
   }
   const cmd: TestExecuteCmd = {
@@ -249,7 +269,7 @@ async function submitExecute(): Promise<void> {
     const updated = await csaTestApi.test.execute(selectedId.value, cmd);
     // 结论回写：调用 result/feedback 通知后台回写 audit_control 有效性字段
     await csaTestApi.test.feedback(selectedId.value);
-    toastOk('执行结果已提交，结论已回写受测控制有效性字段');
+    toastOk('执行结果已提交并留痕，结论已回写受测控制有效性字段');
     if (updated.deficiencyCandidate === 1) {
       toastOk('关键控制结论为无效，已生成缺陷候选');
     }
@@ -431,9 +451,13 @@ const stepColumns = [
       <NButton size="small" :loading="loading" @click="loadDetail(selectedId)">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="loadDetail(selectedId)">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
+      <NEmpty v-if="!current && !err" class="no-plan" description="请先选择或新建控制测试计划" size="large" />
       <div v-if="current" class="exec">
         <div class="panel">
           <div class="panel-head">
@@ -452,7 +476,7 @@ const stepColumns = [
             <span>期间：{{ current.periodStart }} ~ {{ current.periodEnd }}</span>
             <span>总体：{{ current.populationSize }}</span>
             <span>样本：{{ current.sampleSize }}</span>
-            <span>偏差：{{ current.deviationCount }}</span>
+            <span>偏差：{{ deviationCount }}</span>
             <span>测试人：{{ current.testerName || '-' }}</span>
             <span>复核人：{{ current.reviewerName || '-' }}</span>
           </div>
@@ -478,7 +502,7 @@ const stepColumns = [
           <div class="panel-head">
             <div class="panel-title">样本执行记录（{{ samples.length }}）</div>
             <div class="panel-tags">
-              <NButton v-if="editable" size="tiny" @click="saveAllSamples">保存全部样本</NButton>
+              <NButton v-if="editable" size="tiny" :loading="savingAll" @click="saveAllSamples">保存全部样本</NButton>
             </div>
           </div>
           <NDataTable
@@ -530,7 +554,7 @@ const stepColumns = [
               v-model:value="conclusion"
               size="small"
               :disabled="!editable"
-              :options="TEST_CONCLUSION_OPTIONS"
+              :options="TEST_CONCLUSION_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
               style="width: 180px"
             />
             <span v-if="deviationCount" class="deviation-hint">偏差样本 {{ deviationCount }} 个</span>
@@ -550,7 +574,12 @@ const stepColumns = [
         </div>
 
         <div class="foot-bar">
-          <NButton v-if="editable" type="primary" :loading="submitting" @click="submitExecute">提交执行结果</NButton>
+          <NPopconfirm v-if="editable" @positive-click="submitExecute" positive-text="确认提交" negative-text="再检查一下">
+            <template #trigger>
+              <NButton type="primary" :loading="submitting">提交执行结果</NButton>
+            </template>
+            提交后执行记录将进入复核流程，确认提交当前样本、步骤与结论吗？
+          </NPopconfirm>
           <NButton v-if="reviewable" type="primary" @click="openReview">复核签字</NButton>
         </div>
       </div>
@@ -683,11 +712,21 @@ const stepColumns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.no-plan {
+  padding: 48px 0;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
 }
 .conclusion-row {
   display: flex;

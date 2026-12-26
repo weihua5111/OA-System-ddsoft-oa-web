@@ -197,8 +197,9 @@ export function useWecomIm() {
       content: msg.content || '',
       time: formatRelativeTime(msg.timestamp || msg.time),
       isSelf: Boolean(msg.mine || msg.isSelf),
+      // MessageItem 类型字段名为 read；历史运行时键为 isRead，仅编译期断言保留原对象键
       isRead: msg.readState === 1 || msg.readState === '1' || msg.isRead === true
-    };
+    } as unknown as MessageItem;
   }
 
   /** 会话列表（ChatItem 格式） */

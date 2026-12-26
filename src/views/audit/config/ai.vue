@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W11-04（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W11 AI 配置。Tab1 模型供应商（列表 + 新增/编辑/停用/测试连接，不绑定厂商）；
 // Tab2 Agent 配置（启停、prompt 摘要、阈值）；Tab3 评测集与用量成本（用量表 + 成本统计条）。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
@@ -93,6 +94,11 @@ async function submitProvider(): Promise<void> {
   }
   if (!providerModal.form.model.trim()) {
     toastError('请填写模型名称');
+    return;
+  }
+  const endpoint = providerModal.form.endpoint.trim();
+  if (endpoint && !/^https?:\/\/\S+$/i.test(endpoint)) {
+    toastError('接入地址需以 http:// 或 https:// 开头且不能包含空格');
     return;
   }
   providerModal.saving = true;

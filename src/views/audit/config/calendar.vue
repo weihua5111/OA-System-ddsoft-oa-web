@@ -1,8 +1,9 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W11-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：W11 日历与节假日。年度日历网格（周末 / 节假日 / 工作日高亮），节假日列表新增编辑，
 // 审计工作时点设置与年度筛选。
 import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
-import { NButton, NInput, NModal, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
+import { NButton, NDatePicker, NInput, NModal, NSelect, NSpin, NSwitch, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { cfgOpsApi } from '../api/cfg-ops-ext-api';
@@ -13,7 +14,12 @@ defineOptions({ name: 'AuditConfigCalendar' });
 
 const loading = ref(false);
 const err = ref('');
-const year = ref(2026);
+const currentYear = new Date().getFullYear();
+const year = ref(currentYear);
+const yearOptions = [currentYear - 1, currentYear, currentYear + 1].map(y => ({
+  label: `${y} 年`,
+  value: y
+}));
 const holidays = ref<Holiday[]>([]);
 const milestones = ref<Milestone[]>([]);
 
@@ -104,6 +110,10 @@ async function submitHoliday(): Promise<void> {
     toastError('请选择起止日期');
     return;
   }
+  if (holidayModal.form.end < holidayModal.form.start) {
+    toastError('结束日期不能早于开始日期');
+    return;
+  }
   try {
     await cfgOpsApi.calendar.holidaySave(holidayModal.form);
     toastOk('节假日已保存');
@@ -127,15 +137,7 @@ async function toggleMilestone(ms: Milestone): Promise<void> {
 <template>
   <AuditPage title="日历与节假日" desc="年度工作日 / 周末 / 节假日口径，以及手册定稿、风险本地化等审计关键时点设置">
     <template #actions>
-      <NSelect
-        v-model:value="year"
-        size="small"
-        style="width: 120px"
-        :options="[
-          { label: '2026 年', value: 2026 },
-          { label: '2027 年', value: 2027 }
-        ]"
-      />
+      <NSelect v-model:value="year" size="small" style="width: 120px" :options="yearOptions" />
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -205,11 +207,25 @@ async function toggleMilestone(ms: Milestone): Promise<void> {
         </div>
         <div class="f-row">
           <label>开始日期</label>
-          <NInput v-model:value="holidayModal.form.start" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            v-model:formatted-value="holidayModal.form.start"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            placeholder="选择开始日期"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row">
           <label>结束日期</label>
-          <NInput v-model:value="holidayModal.form.end" size="small" placeholder="YYYY-MM-DD" />
+          <NDatePicker
+            v-model:formatted-value="holidayModal.form.end"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            placeholder="选择结束日期"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>

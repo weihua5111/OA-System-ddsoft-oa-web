@@ -400,7 +400,7 @@ onMounted(() => {
         :loading="tableLoading"
         :pagination="pagination"
         :scroll-x="1400"
-        :row-key="(row: BusinessConfigDTO) => row.id"
+        :row-key="(row: BusinessConfigDTO) => row.id ?? ''"
         @update:page="handlePageChange"
       />
     </NCard>

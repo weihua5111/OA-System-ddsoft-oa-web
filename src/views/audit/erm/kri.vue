@@ -1,16 +1,54 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W14-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：FE-ERM-03 关键风险指标 KRI。
 // 指标口径、数据来源部门、三级阈值（正常/关注/预警）、当期值与趋势、超阈值状态；
 // 支持新增指标、录入当期值并触发超限提示，与预警指标、限额监测模块互链。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmKri, KriStatus } from '../demo/ext/erm';
 
 defineOptions({ name: 'ErmKri' });
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
 
 const router = useRouter();
 
@@ -182,6 +220,90 @@ function trendPoints(trend: number[], width = 120, height = 36): string {
     .join(' ');
 }
 
+/** 导出 KRI 台账 CSV（当前筛选全量） */
+async function exportLedger(): Promise<void> {
+  try {
+    const page = await ermApi.kri.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      sourceDept: query.sourceDept || undefined,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    const list = page.rows || [];
+    if (!list.length) {
+      toastError('当前筛选条件下暂无指标可导出');
+      return;
+    }
+    const header = [
+      '编号',
+      '指标名称',
+      '口径',
+      '来源部门',
+      '单位',
+      '正常线',
+      '关注线',
+      '预警线',
+      '当期值',
+      '状态',
+      '责任人',
+      '更新时间'
+    ];
+    const lines = list.map(k =>
+      [
+        k.code,
+        k.name,
+        k.caliber,
+        k.sourceDept,
+        k.unit,
+        k.thresholdNormal,
+        k.thresholdWatch,
+        k.thresholdWarn,
+        k.currentValue,
+        STATUS_MAP[k.status],
+        k.ownerName,
+        k.updatedAt
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `关键风险指标台账-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${list.length} 项 KRI（CSV）`);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+/** 导出单项 KRI 监测卡 Word */
+function exportKriWord(k: ErmKri): void {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>KRI 监测卡 ${escapeHtml(k.code)}</title>
+<style>body{font-family:"SimSun",serif;font-size:11pt;line-height:1.8;}h1{text-align:center;font-size:18pt;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:5px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>关键风险指标监测卡</h1>
+<table>
+<tr><th>编号</th><td>${escapeHtml(k.code)}</td><th>状态</th><td>${escapeHtml(STATUS_MAP[k.status])}</td></tr>
+<tr><th>指标名称</th><td colspan="3">${escapeHtml(k.name)}</td></tr>
+<tr><th>指标口径</th><td colspan="3">${escapeHtml(k.caliber || '—').replace(/\n/g, '<br/>')}</td></tr>
+<tr><th>来源部门</th><td>${escapeHtml(k.sourceDept)}</td><th>责任人</th><td>${escapeHtml(k.ownerName || '—')}</td></tr>
+<tr><th>阈值（正常/关注/预警）</th><td>${k.thresholdNormal} / ${k.thresholdWatch} / ${k.thresholdWarn} ${escapeHtml(k.unit)}</td><th>当期值</th><td>${k.currentValue} ${escapeHtml(k.unit)}</td></tr>
+<tr><th>近期趋势</th><td colspan="3">${(k.trend || []).join(' → ') || '暂无趋势数据'}</td></tr>
+<tr><th>更新时间</th><td colspan="3">${escapeHtml(k.updatedAt)}</td></tr>
+</table>
+<p style="margin-top:24px;">监测人：____________&emsp;审核人：____________&emsp;日期：${dayjs().format('YYYY年MM月DD日')}</p>
+</body></html>`;
+  downloadBlob(
+    `KRI监测卡-${k.code}-${dayjs().format('YYYYMMDD-HHmm')}.doc`,
+    `\uFEFF${html}`,
+    'application/msword;charset=utf-8'
+  );
+  toastOk('KRI 监测卡 Word 已开始下载');
+}
+
 // ---------------- 详情 ----------------
 
 const detail = reactive({ show: false, item: null as ErmKri | null });
@@ -207,6 +329,10 @@ function openValue(item: ErmKri): void {
 }
 
 async function submitValue(): Promise<void> {
+  if (valueModal.value === null || valueModal.value === undefined || Number.isNaN(Number(valueModal.value))) {
+    toastError('请输入有效的当期数值');
+    return;
+  }
   try {
     await ermApi.kri.recordValue(valueModal.id, Number(valueModal.value));
     toastOk('当期值已录入');
@@ -256,6 +382,27 @@ async function submitCreate(): Promise<void> {
   }
   if (!createModal.form.sourceDept) {
     toastError('请选择数据来源部门');
+    return;
+  }
+  if (!createModal.form.unit.trim()) {
+    toastError('请填写计量单位（如 % / 次 / 亿元）');
+    return;
+  }
+  if (!createModal.form.ownerName.trim()) {
+    toastError('请填写指标责任人');
+    return;
+  }
+  if (!createModal.form.caliber.trim()) {
+    toastError('请填写指标口径与数据来源说明');
+    return;
+  }
+  const t = createModal.form;
+  if (
+    [t.thresholdNormal, t.thresholdWatch, t.thresholdWarn].some(
+      v => v === null || v === undefined || Number.isNaN(Number(v)) || Number(v) < 0
+    )
+  ) {
+    toastError('三级阈值须为不小于 0 的数字');
     return;
   }
   createModal.saving = true;
@@ -311,6 +458,7 @@ function jumpTo(path: string): void {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportLedger">KRI 台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>
 
@@ -412,15 +560,23 @@ function jumpTo(path: string): void {
 
         <div class="block">
           <label>近期趋势</label>
-          <svg viewBox="0 0 240 60" class="trend-lg">
+          <svg v-if="detail.item.trend && detail.item.trend.length" viewBox="0 0 240 60" class="trend-lg">
             <polyline :points="trendPoints(detail.item.trend, 240, 60)" fill="none" class="trend-line" />
           </svg>
+          <NEmpty v-else description="暂无趋势数据" size="small" />
         </div>
 
         <div class="rel-links">
           <NButton text type="primary" size="small" @click="jumpTo('/audit/warn/indicator')">查看预警指标字典</NButton>
           <NButton text type="primary" size="small" @click="jumpTo('/audit/erm/limit-monitor')">查看限额监测</NButton>
         </div>
+
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="detail.show = false">关闭</NButton>
+            <NButton size="small" type="primary" @click="exportKriWord(detail.item)">导出监测卡（Word）</NButton>
+          </div>
+        </template>
       </NDrawerContent>
     </NDrawer>
 
@@ -433,12 +589,17 @@ function jumpTo(path: string): void {
         </div>
         <div class="f-row">
           <label>当期值</label>
-          <NInput v-model:value="valueModal.value" type="number" size="small" />
+          <NInputNumber v-model:value="valueModal.value" :step="1" size="small" class="full-input" />
         </div>
         <template #footer>
           <div class="m-foot">
             <NButton size="small" @click="valueModal.show = false">取消</NButton>
-            <NButton size="small" type="primary" @click="submitValue">保存</NButton>
+            <NPopconfirm @positive-click="submitValue">
+              <template #trigger>
+                <NButton size="small" type="primary">保存并判定状态</NButton>
+              </template>
+              确认录入当期值？系统将按三级阈值自动判定正常 / 关注 / 预警状态。
+            </NPopconfirm>
           </div>
         </template>
       </NDrawerContent>
@@ -466,15 +627,33 @@ function jumpTo(path: string): void {
           </div>
           <div class="f-row">
             <label>正常线</label>
-            <NInput v-model:value="createModal.form.thresholdNormal" type="number" size="small" />
+            <NInputNumber
+              v-model:value="createModal.form.thresholdNormal"
+              :min="0"
+              :step="1"
+              size="small"
+              class="full-input"
+            />
           </div>
           <div class="f-row">
             <label>关注线</label>
-            <NInput v-model:value="createModal.form.thresholdWatch" type="number" size="small" />
+            <NInputNumber
+              v-model:value="createModal.form.thresholdWatch"
+              :min="0"
+              :step="1"
+              size="small"
+              class="full-input"
+            />
           </div>
           <div class="f-row">
             <label>预警线</label>
-            <NInput v-model:value="createModal.form.thresholdWarn" type="number" size="small" />
+            <NInputNumber
+              v-model:value="createModal.form.thresholdWarn"
+              :min="0"
+              :step="1"
+              size="small"
+              class="full-input"
+            />
           </div>
           <div class="f-row">
             <label>责任人</label>
@@ -716,5 +895,8 @@ function jumpTo(path: string): void {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
+}
+.full-input {
+  width: 100%;
 }
 </style>

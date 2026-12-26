@@ -142,8 +142,8 @@ async function loadRows(): Promise<void> {
         shareCode: item.shareCode,
         fileName: item.shareName ?? '',
         fileType: item.shareTypeIcon ?? '',
-        fromUserName: item.fromUserName,
-        createTime: item.createTime,
+        fromUserName: item.fromUserName ?? '',
+        createTime: item.createTime ?? '',
         shareRange: item.shareRange ?? ''
       }));
       total.value = list.length;
@@ -315,7 +315,8 @@ const folders = ref<FolderItem[]>([]);
 
 async function loadFolders(): Promise<void> {
   try {
-    folders.value = (await fileFolders()) ?? [];
+    const res = await fileFolders();
+    folders.value = res.data ?? [];
   } catch {
     // 20261030-chenweihua：失败已冒泡；上传面板的目标目录此时只有「我的文档」。
   }

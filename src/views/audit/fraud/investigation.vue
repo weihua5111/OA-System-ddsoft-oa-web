@@ -6,6 +6,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -22,6 +23,32 @@ import { errText, toastError, toastOk } from '../feedback';
 import type { FraudInvestigation, InvStage } from '../demo/ext/fraud-core';
 
 defineOptions({ name: 'FraudInvestigation' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function dateOffset(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function dateToStr(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function parseDate(s?: string): number | null {
+  if (!s) return null;
+  const t = new Date(`${s}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+function nowText(): string {
+  const d = new Date();
+  return `${dateOffset(0)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+// 演示态阶段推进轨迹（模块级响应式，会话内保留；定义在 STAGE_MAP 之后）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
 
 const loading = ref(false);
 const err = ref('');
@@ -48,6 +75,28 @@ const STAGE_OPTIONS = (Object.keys(STAGE_MAP) as InvStage[]).map(v => ({
   label: STAGE_MAP[v].label,
   value: v
 }));
+
+function ensureTrail(item: FraudInvestigation): TrailEntry[] {
+  if (!trailMap[item.id]) {
+    trailMap[item.id] = [
+      { at: item.startDate, action: '调查项目立项', operator: item.leader || '审计组', note: item.name },
+      ...(item.stage !== 'PLANNING'
+        ? [
+            {
+              at: item.startDate,
+              action: `当前阶段：${STAGE_MAP[item.stage].label}（演示初始状态）`,
+              operator: item.leader || '审计组'
+            }
+          ]
+        : [])
+    ];
+  }
+  return trailMap[item.id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  trailMap[id].unshift({ at: nowText(), action, operator: '审计监察部（演示）', note });
+}
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -108,6 +157,7 @@ const detail = reactive({ show: false, item: null as FraudInvestigation | null }
 async function openDetail(row: FraudInvestigation): Promise<void> {
   try {
     detail.item = await fraudCoreApi.investigation.detail(row.id);
+    ensureTrail(detail.item);
     detail.show = true;
   } catch (e) {
     toastError(e);
@@ -119,11 +169,11 @@ async function openDetail(row: FraudInvestigation): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { name: '', leader: '', members: '', ticketCode: '', deadline: '2027-01-15' }
+  form: { name: '', leader: '', members: '', ticketCode: '', deadline: dateOffset(14) }
 });
 
 function openCreate(): void {
-  modal.form = { name: '', leader: '', members: '', ticketCode: '', deadline: '2027-01-15' };
+  modal.form = { name: '', leader: '', members: '', ticketCode: '', deadline: dateOffset(14) };
   modal.show = true;
 }
 
@@ -134,6 +184,10 @@ async function submit(): Promise<void> {
   }
   if (!modal.form.leader.trim()) {
     toastError('请填写牵头人');
+    return;
+  }
+  if (!modal.form.deadline) {
+    toastError('请选择截止日期');
     return;
   }
   modal.saving = true;
@@ -159,10 +213,18 @@ async function submit(): Promise<void> {
 }
 
 async function advance(row: FraudInvestigation): Promise<void> {
+  const prevLabel = STAGE_MAP[row.stage].label;
   try {
     await fraudCoreApi.investigation.advance(row.id);
-    toastOk('阶段已推进');
     await load();
+    const refreshed = rows.value.find(r => r.id === row.id);
+    const nextLabel = refreshed ? STAGE_MAP[refreshed.stage].label : '下一阶段';
+    pushTrail(row.id, '阶段推进', `${prevLabel} → ${nextLabel}`);
+    toastOk('阶段已推进，轨迹已记录');
+    if (detail.item && detail.item.id === row.id) {
+      detail.item = await fraudCoreApi.investigation.detail(row.id);
+      ensureTrail(detail.item);
+    }
   } catch (e) {
     toastError(e);
   }
@@ -351,6 +413,25 @@ const investigationColumns = [
           <label>调查结论</label>
           <p>{{ detail.item.conclusion }}</p>
         </div>
+        <div class="d-block">
+          <label>推进轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无推进轨迹" size="small" />
+        </div>
       </NDrawerContent>
     </NDrawer>
 
@@ -380,8 +461,19 @@ const investigationColumns = [
           <NInput v-model:value="modal.form.members" size="small" placeholder="多人以顿号或逗号分隔" />
         </div>
         <div class="f-row">
-          <label>截止日期</label>
-          <NInput v-model:value="modal.form.deadline" size="small" placeholder="2027-01-15" />
+          <label>
+            截止日期
+            <i>*</i>
+          </label>
+          <NDatePicker
+            :value="parseDate(modal.form.deadline)"
+            type="date"
+            size="small"
+            clearable
+            class="w-full"
+            placeholder="选择截止日期"
+            @update:value="(v: number | null) => (modal.form.deadline = v ? dateToStr(v) : '')"
+          />
         </div>
       </div>
       <template #footer>
@@ -549,5 +641,53 @@ const investigationColumns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.w-full {
+  width: 100%;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 </style>

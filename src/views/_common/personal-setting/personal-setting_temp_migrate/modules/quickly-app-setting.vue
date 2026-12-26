@@ -93,6 +93,8 @@ const isEditing = ref(false);
 
 const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
 const userSelectorType = ref<'user' | 'dept' | 'role'>('user');
+// design 版 UserSelector 暴露的用户项契约
+type SelectorUser = NonNullable<Parameters<InstanceType<typeof UserSelector>['show']>[0]>[number];
 
 // 表格列定义
 const columns: DataTableColumns<QuicklyApp> = [
@@ -186,8 +188,8 @@ async function loadData() {
   loading.value = true;
   try {
     const [appRes, quicklyRes] = await Promise.all([
-      request<{ data: AppItem[] }>({ url: '/system/application/list', method: 'get' }),
-      request<{ data: QuicklyApp[] }>({ url: '/system/quicklyApp/list', method: 'get' })
+      request<AppItem[]>({ url: '/system/application/list', method: 'get' }),
+      request<QuicklyApp[]>({ url: '/system/quicklyApp/list', method: 'get' })
     ]);
 
     if (appRes.data) {
@@ -198,7 +200,8 @@ async function loadData() {
       quicklyAppList.value = quicklyRes.data.map((item: QuicklyApp) => ({
         ...item,
         iconPreview: item.icon ? `/api/file/download?filePath=${item.icon}` : undefined,
-        searchSwitch: item.searchSwitch === true || item.searchSwitch === '1',
+        // 后端历史数据可能以 '1' 字符串返回布尔开关，保留两种判定
+        searchSwitch: item.searchSwitch === true || (item.searchSwitch as unknown) === '1',
         permissionType: item.permissionType || 'all'
       }));
     }
@@ -308,9 +311,10 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
       data: formData,
       headers: { 'Content-Type': 'multipart/form-data' }
     })
-      .then((res: { data?: { url?: string } }) => {
-        if (res.data) {
-          currentEditItem.icon = res.data.url || res.data.filePath;
+      .then(res => {
+        const uploadData = res.data as { url?: string; filePath?: string } | null | undefined;
+        if (uploadData) {
+          currentEditItem.icon = uploadData.url || uploadData.filePath;
           currentEditItem.iconPreview = `/api/file/download?filePath=${currentEditItem.icon}`;
           message.success($t('common.uploadSuccess'));
         }
@@ -330,16 +334,18 @@ function openUserSelector(type: 'user' | 'dept' | 'role') {
       id: u.userId,
       name: u.nickName || u.userName || '',
       photo: undefined
-    }));
+    })) as unknown as SelectorUser[];
     userSelectorRef.value?.show(preselected);
   }
   // Note: 'dept' and 'role' types are not supported by UserSelector, skip for now
 }
 
-function handleUserSelect(users: PermissionUser[] | PermissionDept[] | PermissionRole[]) {
+function handleUserSelect(users: SelectorUser[]) {
   if (userSelectorType.value === 'user') {
-    currentEditItem.permissionUserList = users as PermissionUser[];
-    currentEditItem.permissionUserNames = (users as PermissionUser[]).map(u => u.nickName || u.userName).join(',');
+    currentEditItem.permissionUserList = users as unknown as PermissionUser[];
+    currentEditItem.permissionUserNames = (users as unknown as PermissionUser[])
+      .map(u => u.nickName || u.userName)
+      .join(',');
   }
   // Note: 'dept' and 'role' types are handled by other selectors
 }

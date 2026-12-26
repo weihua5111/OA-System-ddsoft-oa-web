@@ -30,6 +30,7 @@ import {
   fetchStepFormList,
   fetchWorkNameExpression
 } from '@/service/api/workflow';
+import type { WorkNameExpressionConfig } from '@/service/api/workflow/types';
 import Icon from '@/components/common/Icon.vue';
 import type { StepInfo } from '../types';
 
@@ -114,13 +115,24 @@ const filteredVariables = computed(() => expressionVariables);
 
 // 方法
 
+/**
+ * 编号配置运行时结构：共享 WorkNameExpressionConfig 仅声明 expression 等基础字段，
+ * 后端实际还返回起始编号/编号长度/工作名称表达式；组件内补充本地运行时类型（共享 types 只读不改）。
+ */
+interface WorkNameExpressionRuntime extends WorkNameExpressionConfig {
+  autoBeginNumber?: number;
+  autoNumberLength?: number;
+  workNameExpression?: string;
+}
+
 /** 加载配置 */
 async function loadConfig() {
   loading.value = true;
 
   try {
-    // 调用API加载配置
-    const config = await fetchWorkNameExpression(props.modelId || props.flowId || '');
+    // 调用API加载配置（flatRequest  resolve { data, error }，transform 后 data 为配置本体）
+    const res = await fetchWorkNameExpression(props.modelId || props.flowId || '');
+    const config = res?.data as WorkNameExpressionRuntime | null | undefined;
 
     if (config) {
       autoBeginNumber.value = config.autoBeginNumber || 1;
@@ -253,7 +265,17 @@ async function saveConfig() {
       console.error('[NumberConfig] 保存失败(请求级):', res.error);
       return;
     }
-    const saved = res?.data?.saved ?? res?.saved;
+    // 保存接口类型声明 data 为 string|number，但后端在 data 为空时 transform 会透传整个 R 对象，
+    // 历史代码同时兼容 res.data.saved / res.saved 与 res.data.msg，按真实联合形状局部断言
+    const saveResult = res as unknown as {
+      data?: { saved?: boolean; msg?: string } | string | number | null;
+      saved?: boolean;
+    };
+    const dataSaved =
+      saveResult.data && typeof saveResult.data === 'object' && 'saved' in saveResult.data
+        ? (saveResult.data as { saved?: boolean }).saved
+        : undefined;
+    const saved = dataSaved ?? saveResult.saved;
     if (saved !== true) {
       // 即便后端透回 R.fail，全局 onError 也已弹过具体 msg；这里只 console 留痕。
       console.error('[NumberConfig] 保存未确认入库:', res);
@@ -261,7 +283,11 @@ async function saveConfig() {
     }
 
     emit('success', config);
-    message.success(res?.data?.msg || '保存成功');
+    const dataMsg =
+      saveResult.data && typeof saveResult.data === 'object' && 'msg' in saveResult.data
+        ? (saveResult.data as { msg?: string }).msg
+        : undefined;
+    message.success(dataMsg || '保存成功');
   } catch (error) {
     console.error('[NumberConfig] 保存失败(本地异常):', error);
     // 本地异常（非 flatRequest 报错）才自己弹提示。

@@ -16,7 +16,7 @@ import type {
   UserExportParams,
   UserInfo,
   UserQueryParams
-} from './types';
+} from '../types';
 
 /** 通讯录相关 */
 
@@ -309,7 +309,7 @@ export function fetchDeleteUser(params: { id: string }) {
  * @description 下载用户导入模板
  */
 export function fetchUserTemplate() {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/api/user/import/template',
     method: 'get',
     responseType: 'blob'
@@ -321,7 +321,7 @@ export function fetchUserTemplate() {
  * @description 下载用户导入模板
  */
 export function fetchImportTemplate() {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/api/user/import/template',
     method: 'get',
     responseType: 'blob'
@@ -359,7 +359,7 @@ export function fetchImportUsers(data: FormData) {
  * @description 导出用户信息到Excel
  */
 export function fetchExportUsers(params?: UserExportParams) {
-  return request<Blob>({
+  return request<Blob, 'blob'>({
     url: '/api/personnelManagement/export',
     method: 'get',
     params,

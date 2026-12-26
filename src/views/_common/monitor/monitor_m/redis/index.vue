@@ -86,7 +86,7 @@ import {
   fetchSetRedisHash,
   fetchSetRedisString
 } from '@/service/api/monitor/redis';
-import { useEcharts } from '@/hooks/common/echarts';
+import { type ECOption, useEcharts } from '@/hooks/common/echarts';
 import { useAuth } from '@/hooks/business/auth';
 import RedisTerminal from '@/components/common/RedisTerminal.vue';
 
@@ -96,13 +96,43 @@ const { hasAuth } = useAuth();
 // 20261114（审计 H4）：Web CLI 属命令执行级能力，无写权限不展示入口
 const canUseRedisCli = computed(() => hasAuth('monitor:redis:edit'));
 
+// ── 视图本地契约 ──
+// 说明：src/typings 尚未声明 Api.Redis 命名空间（service 层 redis.ts 同样引用，属 p08/typings 协作项），
+// 此处按页面实际消费字段定义本地类型，运行时数据形状不变；待全局类型补齐后可回切 Api.Redis.*。
+interface RedisServerInfo {
+  status?: string;
+  error?: string;
+  redisVersion?: string;
+  redisMode?: string;
+  uptimeInDays?: number | string;
+  usedMemoryHuman?: string;
+  usedMemoryPeakHuman?: string;
+  memUsage?: string;
+  connectedClients?: number;
+  keyCount?: number;
+}
+interface RedisKeyInfo {
+  key: string;
+  preview?: string;
+  type?: string;
+  ttl?: number;
+  ttlText?: string;
+  sizeText?: string;
+  elements?: number;
+}
+interface RedisValueResponse {
+  type: string;
+  size?: number;
+  value?: unknown;
+}
+
 // ── 状态 ──
 const loading = ref(false);
 const keyLoading = ref(false);
 const valueLoading = ref(false);
 const scriptLoading = ref(false);
-const serverInfo = ref<Api.Redis.ServerInfo | null>(null);
-const keyList = ref<Api.Redis.KeyInfo[]>([]);
+const serverInfo = ref<RedisServerInfo | null>(null);
+const keyList = ref<RedisKeyInfo[]>([]);
 const totalKeys = ref(0);
 const currentPage = ref(1);
 const pageSize = ref(50);
@@ -110,7 +140,7 @@ const searchPattern = ref('*');
 
 // 选中的键
 const selectedKey = ref<string | null>(null);
-const keyValueData = ref<Api.Redis.ValueResponse | null>(null);
+const keyValueData = ref<RedisValueResponse | null>(null);
 const detailActiveTab = ref('string');
 
 // 自动刷新
@@ -127,7 +157,7 @@ interface ChartRecord {
 const chartHistory = ref<ChartRecord[]>([]);
 const maxChartPoints = 30;
 
-const memChartOptionsFactory = () => {
+const memChartOptionsFactory = (): ECOption => {
   const data = chartHistory.value;
   return {
     tooltip: { trigger: 'axis' },
@@ -147,7 +177,7 @@ const memChartOptionsFactory = () => {
   };
 };
 
-const clientsChartOptionsFactory = () => {
+const clientsChartOptionsFactory = (): ECOption => {
   const data = chartHistory.value;
   return {
     tooltip: { trigger: 'axis' },
@@ -160,7 +190,7 @@ const clientsChartOptionsFactory = () => {
   };
 };
 
-const keysChartOptionsFactory = () => {
+const keysChartOptionsFactory = (): ECOption => {
   const data = chartHistory.value;
   return {
     tooltip: { trigger: 'axis' },
@@ -261,9 +291,10 @@ const keyTypeOptions = [
   { label: 'hash', value: 'hash', type: 'info' }
 ];
 
-function getKeyTypeInfo(type: string) {
-  const info = keyTypeOptions.find(item => item.value === type);
-  return { label: info?.label || type, type: info?.type || 'default' };
+function getKeyTypeInfo(type?: string) {
+  const key = type ?? '';
+  const info = keyTypeOptions.find(item => item.value === key);
+  return { label: info?.label || key, type: info?.type || 'default' };
 }
 
 // ── 数据加载 ──
@@ -311,9 +342,13 @@ async function loadKeys() {
       page: currentPage.value,
       size: pageSize.value
     });
-    if (res.data && res.data.list) {
-      keyList.value = res.data.list;
-      totalKeys.value = res.data.total || 0;
+    if (res.data) {
+      // service 响应以索引签名承接后端 list 字段，这里按视图契约精确收窄
+      const data = res.data as { list?: RedisKeyInfo[]; total?: number };
+      if (data.list) {
+        keyList.value = data.list;
+        totalKeys.value = data.total || 0;
+      }
     }
   } catch (error) {
     console.error('获取键列表失败', error);
@@ -337,11 +372,17 @@ async function viewKey(key: string) {
   try {
     const res = await fetchRedisValue(key);
     if (res.data) {
-      keyValueData.value = res.data;
-      if (res.data.type === 'hash') detailActiveTab.value = 'hash';
-      else if (res.data.type === 'list') detailActiveTab.value = 'list';
-      else if (res.data.type === 'set') detailActiveTab.value = 'set';
-      else if (res.data.type === 'zset') detailActiveTab.value = 'zset';
+      // service 响应 type 可选，视图详情模型要求 string，缺失时归一为空串（模板按非 hash/list/set/zset 走 string 分支）
+      const data = res.data;
+      keyValueData.value = {
+        type: data.type ?? '',
+        size: typeof data.size === 'number' ? data.size : undefined,
+        value: data.value
+      };
+      if (data.type === 'hash') detailActiveTab.value = 'hash';
+      else if (data.type === 'list') detailActiveTab.value = 'list';
+      else if (data.type === 'set') detailActiveTab.value = 'set';
+      else if (data.type === 'zset') detailActiveTab.value = 'zset';
       else detailActiveTab.value = 'string';
     } else {
       console.warn('[viewKey] res.data missing', res);
@@ -744,7 +785,8 @@ async function doImport() {
       };
       loadKeys();
     } else {
-      message.error(res.data?.error || res.data?.msg || '导入失败');
+      // 导入结果契约为 { success, imported, skipped, failed, error? }，无 msg 字段
+      message.error(res.data?.error || '导入失败');
     }
   } catch (error: any) {
     message.error(error?.message || '导入失败');
@@ -780,7 +822,7 @@ function formatValueForDisplay(value: any, type: string): string {
 }
 
 // ── 表格列 ──
-const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
+const keyColumns: DataTableColumns<RedisKeyInfo> = [
   {
     title: '键名',
     key: 'key',
@@ -788,8 +830,7 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
     ellipsis: { tooltip: true },
     render: row => (
       <NSpace align="center" size="small">
-        <NText
-          code
+        <span
           style={{
             maxWidth: '180px',
             overflow: 'hidden',
@@ -800,8 +841,8 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
           }}
           onClick={() => viewKey(row.key)}
         >
-          {row.key}
-        </NText>
+          <NText code>{row.key}</NText>
+        </span>
         <NTooltip v-slots={{ default: () => '复制键名' }}>
           <NButton
             quaternary
@@ -823,7 +864,7 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
     title: '值',
     key: 'preview',
     width: 200,
-    ellipsis: { tooltip: { style: 'max-width: 300px; word-break: break-all;', delay: 300 } },
+    ellipsis: { tooltip: { contentStyle: 'max-width: 300px; word-break: break-all;', delay: 300 } },
     render: row => (
       <NText depth={3} code style={{ fontSize: '11px' }}>
         {row.preview || '-'}
@@ -844,7 +885,7 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
     title: 'TTL',
     key: 'ttlText',
     width: 90,
-    render: row => <NText type={row.ttl < 0 ? 'success' : row.ttl < 300 ? 'warning' : 'default'}>{row.ttlText}</NText>
+    render: row => <NText type={(row.ttl ?? 0) < 0 ? 'success' : (row.ttl ?? 0) < 300 ? 'warning' : 'default'}>{row.ttlText}</NText>
   },
   { title: '大小', key: 'sizeText', width: 80, render: row => <NText depth={3}>{row.sizeText || '-'}</NText> },
   { title: '元素', key: 'elements', width: 60, render: row => <NText depth={3}>{row.elements ?? '-'}</NText> },
@@ -917,7 +958,7 @@ const listColumns = (key: string) =>
         </NTooltip>
       )
     }
-  ] as DataTableColumns<any>[];
+  ] as DataTableColumns<any>;
 
 const setColumns = (key: string) =>
   [
@@ -946,7 +987,7 @@ const setColumns = (key: string) =>
         </NTooltip>
       )
     }
-  ] as DataTableColumns<any>[];
+  ] as DataTableColumns<any>;
 
 const zsetColumns = (key: string) =>
   [
@@ -976,7 +1017,7 @@ const zsetColumns = (key: string) =>
         </NTooltip>
       )
     }
-  ] as DataTableColumns<any>[];
+  ] as DataTableColumns<any>;
 
 const hashColumns = (key: string) =>
   [
@@ -1006,7 +1047,7 @@ const hashColumns = (key: string) =>
         </NTooltip>
       )
     }
-  ] as DataTableColumns<any>[];
+  ] as DataTableColumns<any>;
 
 // ── 解析内存使用率 ──
 function getMemUsagePct(): number {
@@ -1180,8 +1221,8 @@ onUnmounted(() => {
                 loadKeys();
               }
             }"
-            :row-key="(row: Api.Redis.KeyInfo) => row.key"
-            :row-props="(row: Api.Redis.KeyInfo) => ({ style: 'cursor: pointer', onClick: () => viewKey(row.key) })"
+            :row-key="(row: RedisKeyInfo) => row.key"
+            :row-props="(row: RedisKeyInfo) => ({ style: 'cursor: pointer', onClick: () => viewKey(row.key) })"
             :scroll-x="900"
             striped
           />
@@ -1245,7 +1286,7 @@ onUnmounted(() => {
                 <NDataTable
                   :columns="listColumns(selectedKey!)"
                   :data="
-                    (Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v, i) => ({
+                    (Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v: unknown, i: number) => ({
                       index: i,
                       value: v
                     }))
@@ -1266,7 +1307,7 @@ onUnmounted(() => {
                 </NSpace>
                 <NDataTable
                   :columns="setColumns(selectedKey!)"
-                  :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v }))"
+                  :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v: unknown) => ({ value: v }))"
                   size="small"
                   scroll-x="400"
                   :pagination="{ pageSize: 20 }"
@@ -1284,7 +1325,7 @@ onUnmounted(() => {
                 <NDataTable
                   :columns="zsetColumns(selectedKey!)"
                   :data="
-                    (Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v, score: 0 }))
+                    (Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v: unknown) => ({ value: v, score: 0 }))
                   "
                   size="small"
                   scroll-x="500"

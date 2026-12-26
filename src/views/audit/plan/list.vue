@@ -3,7 +3,7 @@
 // 年度 / 状态筛选；计划条目数、预算工时、版本日期；进入编辑器、征求意见、提交审批、发布（确认弹窗后只读）、新建计划。
 import { defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -66,7 +66,7 @@ function goEditor(plan: AuditPlan): void {
 async function submitReview(plan: AuditPlan): Promise<void> {
   try {
     await planningApi.plan.submitReview(plan.id);
-    toastOk('已提交审批，等待审批发布');
+    toastOk('已提交审批，提交记录已留痕');
     await load();
   } catch (e) {
     toastError(e);
@@ -83,8 +83,69 @@ async function publish(plan: AuditPlan): Promise<void> {
   }
 }
 
+// ---------------- 征求意见（演示态：会话级登记与历史，不做 toast 假动作） ----------------
+
+interface OpinionEntry {
+  time: string;
+  depts: string;
+  content: string;
+  actor: string;
+}
+
+const opinionMap = reactive<Record<string, OpinionEntry[]>>({});
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const opinionModal = reactive({
+  show: false,
+  saving: false,
+  planId: '',
+  planTitle: '',
+  depts: '',
+  content: ''
+});
+
 function requestOpinion(plan: AuditPlan): void {
-  toastOk(`已向相关部门发起「${plan.title}」征求意见，意见汇总后回写计划`);
+  opinionModal.planId = plan.id;
+  opinionModal.planTitle = plan.title;
+  opinionModal.depts = '';
+  opinionModal.content = '';
+  opinionModal.show = true;
+}
+
+async function submitOpinion(): Promise<void> {
+  if (!opinionModal.depts.trim()) {
+    toastError('请填写征求意见部门');
+    return;
+  }
+  if (!opinionModal.content.trim()) {
+    toastError('请填写征求意见说明');
+    return;
+  }
+  opinionModal.saving = true;
+  try {
+    const entry: OpinionEntry = {
+      time: nowText(),
+      depts: opinionModal.depts.trim(),
+      content: opinionModal.content.trim(),
+      actor: '当前审计人员'
+    };
+    let list = opinionMap[opinionModal.planId];
+    if (!list) {
+      list = [];
+      opinionMap[opinionModal.planId] = list;
+    }
+    list.unshift(entry);
+    toastOk('征求意见已登记，可在本弹窗历史中查看（演示会话留痕）');
+    opinionModal.depts = '';
+    opinionModal.content = '';
+  } finally {
+    opinionModal.saving = false;
+  }
 }
 
 // ---------------- 新建计划 ----------------
@@ -106,7 +167,7 @@ async function submit(): Promise<void> {
     const id = await planningApi.plan.create({
       year: modal.form.year,
       title: modal.form.title.trim(),
-      budgetHours: Number(modal.form.budgetHours) || 0,
+      budgetHours: modal.form.budgetHours || 0,
       remark: modal.form.remark
     });
     toastOk('计划草稿已创建');
@@ -173,17 +234,16 @@ const columns = [
           },
           () => '征求意见'
         ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'warning',
-            size: 'tiny',
-            disabled: p.status !== 'DRAFT',
-            onClick: () => submitReview(p)
-          },
-          () => '提交审批'
-        )
+        p.status === 'DRAFT'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => submitReview(p) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '提交审批'),
+                default: () => `确认提交「${p.title}」进入审批？提交后草稿将锁定编辑。`
+              }
+            )
+          : null
       ];
       if (p.status === 'REVIEWING') {
         btns.push(
@@ -275,7 +335,14 @@ const columns = [
         </div>
         <div class="f-row">
           <label>预算工时</label>
-          <NInput v-model:value="modal.form.budgetHours" size="small" placeholder="如：720" />
+          <NInputNumber
+            v-model:value="modal.form.budgetHours"
+            size="small"
+            :min="0"
+            :step="10"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>说明</label>
@@ -286,6 +353,48 @@ const columns = [
         <div class="m-foot">
           <NButton size="small" @click="modal.show = false">取消</NButton>
           <NButton size="small" type="primary" :loading="modal.saving" @click="submit">创建并编排</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <NModal v-model:show="opinionModal.show" preset="card" :title="`征求意见 · ${opinionModal.planTitle}`" style="width: 580px">
+      <div class="form">
+        <div class="f-row">
+          <label>
+            征求意见部门<i>*</i>
+          </label>
+          <NInput v-model:value="opinionModal.depts" size="small" placeholder="多个部门用顿号或逗号分隔" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            征求意见说明<i>*</i>
+          </label>
+          <NInput
+            v-model:value="opinionModal.content"
+            type="textarea"
+            size="small"
+            :rows="3"
+            placeholder="说明征求意见范围、反馈时限与重点内容"
+          />
+        </div>
+        <div v-if="opinionMap[opinionModal.planId] && opinionMap[opinionModal.planId].length" class="opinion-history">
+          <div class="history-title">本次会话征求意见记录（{{ opinionMap[opinionModal.planId].length }}）</div>
+          <ul>
+            <li v-for="(o, i) in opinionMap[opinionModal.planId]" :key="i">
+              <div class="history-head">
+                <span class="mono">{{ o.time }}</span>
+                <span>{{ o.depts }}</span>
+                <span class="sub-text">{{ o.actor }}</span>
+              </div>
+              <p>{{ o.content }}</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="opinionModal.show = false">关闭</NButton>
+          <NButton size="small" type="primary" :loading="opinionModal.saving" @click="submitOpinion">登记征求意见</NButton>
         </div>
       </template>
     </NModal>
@@ -385,5 +494,43 @@ const columns = [
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+.opinion-history {
+  border-top: 1px dashed var(--pv-border);
+  padding-top: 10px;
+}
+.history-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.opinion-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.opinion-history li {
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  padding: 8px 10px;
+}
+.history-head {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  flex-wrap: wrap;
+}
+.opinion-history p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

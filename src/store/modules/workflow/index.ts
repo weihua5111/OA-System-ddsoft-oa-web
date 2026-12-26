@@ -80,7 +80,8 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchDefinitionList(params);
-      definitions.value = res.data?.list || [];
+      // API 元素类型与 store 本地宽松类型（索引签名）存在差异，断言保持运行时赋值不变
+      definitions.value = (res.data?.list || []) as unknown as FlowDefinition[];
       return definitions.value;
     } catch (e: any) {
       error.value = e.message || '加载流程定义列表失败';
@@ -95,7 +96,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchDefinitionDetail(id);
-      currentDefinition.value = res.data;
+      currentDefinition.value = res.data as FlowDefinition | null;
       return currentDefinition.value;
     } catch (e: any) {
       error.value = e.message || '加载流程定义详情失败';
@@ -109,7 +110,9 @@ export const useWorkflowStore = defineStore('workflow', () => {
     loading.value = true;
     error.value = null;
     try {
-      const res = await fetchStartProcess(dto);
+      // store 本地 StartProcessDTO(processDefinitionId) 与 API StartProcessParams(procId) 不同，
+      // 历史原样透传，仅断言，不做字段映射。
+      const res = await fetchStartProcess(dto as unknown as Parameters<typeof fetchStartProcess>[0]);
       return res.data;
     } catch (e: any) {
       error.value = e.message || '启动流程失败';
@@ -124,7 +127,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchProcessInstance(id);
-      currentInstance.value = res.data;
+      currentInstance.value = res.data as FlowInstance | null;
       return currentInstance.value;
     } catch (e: any) {
       error.value = e.message || '获取流程实例失败';
@@ -181,7 +184,8 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchTodoTasks(params);
-      todoTasks.value = res.data?.list || [];
+      // 联合类型（数组 | 分页外壳）统一按 .list 读取；断言仅为过类型，运行时表达式不变
+      todoTasks.value = (res.data as unknown as { list?: FlowTask[] } | null | undefined)?.list || [];
       return todoTasks.value;
     } catch (e: any) {
       error.value = e.message || '加载待办任务失败';
@@ -196,7 +200,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchDoneTasks(params);
-      doneTasks.value = res.data?.list || [];
+      doneTasks.value = (res.data?.list || []) as unknown as FlowTask[];
       return doneTasks.value;
     } catch (e: any) {
       error.value = e.message || '加载已办任务失败';
@@ -211,7 +215,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchMyProcess(params);
-      myProcess.value = res.data?.list || [];
+      myProcess.value = (res.data?.list || []) as unknown as FlowTask[];
       return myProcess.value;
     } catch (e: any) {
       error.value = e.message || '加载我的申请失败';
@@ -238,7 +242,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
     error.value = null;
     try {
       const res = await fetchTaskDetail(taskId);
-      currentTask.value = res.data;
+      currentTask.value = res.data as FlowTask | null;
       return currentTask.value;
     } catch (e: any) {
       error.value = e.message || '加载任务详情失败';

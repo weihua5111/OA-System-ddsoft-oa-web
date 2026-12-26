@@ -6,6 +6,7 @@ import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NDrawer,
   NDrawerContent,
   NEmpty,
@@ -16,6 +17,7 @@ import {
   NTabs,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -60,12 +62,26 @@ const pageSize = 8;
 
 const detail = reactive({ show: false, title: '', rows: [] as Array<{ label: string; value: string }> });
 
-const planModal = reactive({ show: false, saving: false, form: { title: '', scope: '', owner: '', plannedAt: '' } });
+const planModal = reactive({
+  show: false,
+  saving: false,
+  form: { title: '', scope: '', owner: '', plannedAt: dayjs().format('YYYY-MM-DD') }
+});
 const findingModal = reactive({
   show: false,
   saving: false,
   form: { title: '', source: '', level: 'GENERAL' as FindingLevel, owner: '' }
 });
+
+function openPlanCreate(): void {
+  planModal.form = { title: '', scope: '', owner: '', plannedAt: dayjs().format('YYYY-MM-DD') };
+  planModal.show = true;
+}
+
+function openFindingCreate(): void {
+  findingModal.form = { title: '', source: '', level: 'GENERAL' as FindingLevel, owner: '' };
+  findingModal.show = true;
+}
 
 const findingStatusOptions = (Object.keys(FINDING_STATUS_MAP) as FindingStatus[]).map(k => ({
   label: FINDING_STATUS_MAP[k],
@@ -195,6 +211,10 @@ async function submitPlan(): Promise<void> {
     toastError('检查计划标题不能为空');
     return;
   }
+  if (!planModal.form.plannedAt || !/^\d{4}-\d{2}-\d{2}$/.test(planModal.form.plannedAt)) {
+    toastError('请选择正确的计划日期');
+    return;
+  }
   planModal.saving = true;
   try {
     await qaCoreApi.program.planCreate(planModal.form);
@@ -208,7 +228,7 @@ async function submitPlan(): Promise<void> {
   }
 }
 
-async function submitFinding(): void {
+async function submitFinding(): Promise<void> {
   if (!findingModal.form.title.trim()) {
     toastError('发现事项标题不能为空');
     return;
@@ -406,8 +426,8 @@ const findingColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </div>
-      <NButton size="small" @click="planModal.show = true">发起检查</NButton>
-      <NButton size="small" type="primary" @click="findingModal.show = true">登记发现</NButton>
+      <NButton size="small" @click="openPlanCreate">发起检查</NButton>
+      <NButton size="small" type="primary" @click="openFindingCreate">登记发现</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -543,7 +563,13 @@ const findingColumns = [
           </div>
           <div class="f-row">
             <label>计划日期</label>
-            <NInput v-model:value="planModal.form.plannedAt" size="small" placeholder="2027-01-15" />
+            <NDatePicker
+              v-model:formatted-value="planModal.form.plannedAt"
+              type="date"
+              value-format="yyyy-MM-dd"
+              size="small"
+              class="date-picker-full"
+            />
           </div>
         </div>
         <template #footer>
@@ -609,6 +635,9 @@ const findingColumns = [
 </template>
 
 <style scoped>
+.date-picker-full {
+  width: 100%;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

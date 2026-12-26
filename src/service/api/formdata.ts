@@ -347,7 +347,7 @@ export async function fetchRealRowCount(formKey: string, version: number) {
  *    所以这里拿到的 Blob 是全量的，大表单导出前应提示用户。
  */
 export async function fetchExportFormDataCsv(formKey: string, formVersion: number) {
-  const { data } = await request<Blob>({
+  const { data } = await request<Blob, 'blob'>({
     url: '/workflow/formdata/report/export',
     method: 'get',
     params: { formKey, formVersion },

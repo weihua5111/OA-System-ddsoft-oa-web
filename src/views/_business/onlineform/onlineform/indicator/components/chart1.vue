@@ -6,6 +6,7 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NIcon, NNumberAnimation, NSpace, NTag, NText } from 'naive-ui';
+import { ArrowDownOutline as DownIcon, ArrowUpOutline as UpIcon } from '@vicons/ionicons5';
 import type { OneFieldData } from '@/service/api/onlineform/indicator';
 import { getLocale } from '@/utils/format';
 

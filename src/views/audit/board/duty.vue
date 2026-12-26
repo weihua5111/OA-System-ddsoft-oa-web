@@ -4,12 +4,75 @@
 // 履职评价详情抽屉。数据出口：boardCoreApi.duty。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
-import { errText, toastError } from '../feedback';
+import { errText, toastError, toastOk } from '../feedback';
 import type { DirectorDuty, DutyRecord } from '../demo/ext/board-core';
 
 defineOptions({ name: 'AuditBoardDuty' });
+
+const query = reactive({
+  year: null as number | null,
+  directorId: null as string | null,
+  pageNum: 1,
+  pageSize: 8
+});
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+}
+
+/** 按当前筛选导出董事履职明细 CSV */
+async function exportRecords(): Promise<void> {
+  try {
+    const p = await boardCoreApi.duty.records({
+      year: query.year,
+      directorId: query.directorId,
+      pageNum: 1,
+      pageSize: 9999
+    });
+    if (!p.rows.length) {
+      toastError('当前筛选无履职明细可导出');
+      return;
+    }
+    const header = ['年度', '董事', '职务', '参会次数', '应参会次数', '出席率(%)', '发表意见数', '年度说明'];
+    const lines = p.rows.map(r =>
+      [
+        r.year,
+        r.directorName,
+        r.role,
+        r.attended,
+        r.total,
+        r.total ? Math.round((r.attended / r.total) * 100) : 0,
+        r.opinions,
+        r.remark
+      ]
+        .map(csvCell)
+        .join(',')
+    );
+    downloadBlob(
+      `董事履职明细-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+      `\uFEFF${header.map(csvCell).join(',')}\n${lines.join('\n')}`,
+      'text/csv;charset=utf-8'
+    );
+    toastOk(`已导出 ${p.rows.length} 条履职明细`);
+  } catch (e) {
+    toastError(e);
+  }
+}
 
 interface DutyRow extends DutyRecord {
   directorName: string;
@@ -22,18 +85,10 @@ const directors = ref<DirectorDuty[]>([]);
 const records = ref<DutyRow[]>([]);
 const total = ref(0);
 
-const query = reactive({
-  year: null as number | null,
-  directorId: null as string | null,
-  pageNum: 1,
-  pageSize: 8
-});
-
-const yearOptions = [
-  { label: '2026 年度', value: 2026 },
-  { label: '2025 年度', value: 2025 },
-  { label: '2024 年度', value: 2024 }
-];
+const currentYear = dayjs().year();
+const yearOptions = computed(() =>
+  [currentYear, currentYear - 1, currentYear - 2, currentYear - 3].map(y => ({ label: `${y} 年度`, value: y }))
+);
 
 const directorOptions = computed(() => directors.value.map(d => ({ label: `${d.name}（${d.role}）`, value: d.id })));
 
@@ -172,11 +227,13 @@ async function openDetail(item: DirectorDuty): Promise<void> {
         <NButton size="small" @click="reset">重置</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="exportRecords">导出履职明细（CSV）</NButton>
     </template>
 
     <div class="card">
       <NSpin :show="loading">
-        <div class="dir-grid">
+        <NEmpty v-if="!loading && !directors.length" description="暂无董事履职档案" size="small" class="grid-empty" />
+        <div v-else class="dir-grid">
           <button v-for="d in directors" :key="d.id" class="dir-card" @click="openDetail(d)">
             <div class="dir-top">
               <span class="dir-name">{{ d.name }}</span>
@@ -206,19 +263,21 @@ async function openDetail(item: DirectorDuty): Promise<void> {
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
-      <NDataTable
-        class="rec-table"
-        :columns="recordColumns"
-        :data="records"
-        :bordered="false"
-        size="small"
-        :pagination="false"
-        :row-key="(r: DutyRow) => `${r.year}-${r.directorName}`"
-      >
-        <template #empty>
-          <NEmpty description="暂无年度履职明细" size="small" />
-        </template>
-      </NDataTable>
+      <NSpin :show="loading">
+        <NDataTable
+          class="rec-table"
+          :columns="recordColumns"
+          :data="records"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: DutyRow) => `${r.year}-${r.directorName}`"
+        >
+          <template #empty>
+            <NEmpty description="暂无年度履职明细" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
 
       <div class="pager">
         <span class="pager-text">{{ rangeText }}</span>
@@ -301,6 +360,9 @@ async function openDetail(item: DirectorDuty): Promise<void> {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 16px;
+}
+.grid-empty {
+  padding: 24px 0;
 }
 .dir-card {
   min-width: 0;

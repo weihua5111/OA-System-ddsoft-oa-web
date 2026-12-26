@@ -3,25 +3,61 @@
 // 审计包列表（期次/会议日期/材料数/状态，状态与关键词筛选 + 分页）；详情抽屉展示材料清单与编制说明；
 // 新建审计包弹窗；材料齐备后提交。数据出口：boardCoreApi.pack。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import {
-  NButton,
-  NDataTable,
-  NDrawer,
-  NDrawerContent,
-  NEmpty,
-  NInput,
-  NModal,
-  NPopconfirm,
-  NSelect,
-  NSpin,
-  NTag
-} from 'naive-ui';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { PACK_STATUS_MAP, PACK_STATUS_OPTIONS } from '../demo/ext/board-core';
+import { PACK_STATUS_MAP, PACK_STATUS_OPTIONS, packMaterialToggle } from '../demo/ext/board-core';
 import type { AuditPack, PackStatus } from '../demo/ext/board-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+
+/** 真实文件下载（Word 兼容 HTML / CSV 等 Blob），禁止 toast 模拟导出 */
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '').replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string
+  );
+}
+
+/** 导出董事会审计包为 Word 可打开的 HTML 文档 */
+function exportPackWord(item: AuditPack): void {
+  const rows = item.materials
+    .map(
+      (m, i) =>
+        `<tr><td>${i + 1}</td><td>${escapeHtml(m.kind)}</td><td>${escapeHtml(m.title)}</td>` +
+        `<td>${m.ready ? '已就绪' : '待补充'}</td><td>${escapeHtml(m.updatedAt)}</td></tr>`
+    )
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title>
+<style>body{font-family:"SimSun",serif;font-size:12pt;}h1{font-size:18pt;text-align:center;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:6px;}th{background:#f0f0f0;}</style></head>
+<body>
+<h1>董事会审计包</h1>
+<p>包编号：${escapeHtml(item.no)}&emsp;会议日期：${escapeHtml(item.meetingDate)}&emsp;状态：${escapeHtml(PACK_STATUS_MAP[item.status])}</p>
+<p>审计包名称：${escapeHtml(item.title)}</p>
+<p>覆盖范围：${escapeHtml(item.scope)}</p>
+<p>编制日期：${escapeHtml(item.createdAt)}&emsp;提交时间：${escapeHtml(item.submittedAt || '尚未提交')}</p>
+<h3>一、编制说明</h3><p>${escapeHtml(item.summary || '无')}</p>
+<h3>二、材料清单（${item.materials.length}）</h3>
+<table><thead><tr><th>序号</th><th>材料类别</th><th>材料名称</th><th>就绪状态</th><th>更新时间</th></tr></thead><tbody>${rows}</tbody></table>
+<p style="margin-top:24px;">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+</body></html>`;
+  downloadBlob(`${item.no}-董事会审计包.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('审计包 Word 文档已开始下载');
+}
 
 defineOptions({ name: 'AuditBoardPack' });
 
@@ -77,8 +113,7 @@ const columns = [
     title: '状态',
     key: 'status',
     width: 100,
-    render: (r: AuditPack) =>
-      h(NTag, { size: 'tiny', bordered: false, type: packTagType(r.status) }, () => PACK_STATUS_MAP[r.status])
+    render: (r: AuditPack) => h('span', { class: ['pill', `pill-${packTagType(r.status)}`] }, PACK_STATUS_MAP[r.status])
   },
   {
     title: '操作',
@@ -88,17 +123,16 @@ const columns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
         h(
-          NPopconfirm,
-          { disabled: r.status === 'SUBMITTED', onPositiveClick: () => submitPack(r) },
+          NButton,
           {
-            trigger: () =>
-              h(
-                NButton,
-                { text: true, type: 'success', size: 'tiny', disabled: r.status === 'SUBMITTED' },
-                () => '提交'
-              ),
-            default: () => '确认提交该审计包？材料须全部就绪。'
-          }
+            text: true,
+            type: 'success',
+            size: 'tiny',
+            disabled: r.status === 'SUBMITTED',
+            // 20261226：大数据量下逐行 NPopconfirm 会实例化上千个浮层组件，改为页面级单一确认弹窗
+            onClick: () => askSubmit(r)
+          },
+          () => '提交'
         )
       ])
   }
@@ -161,17 +195,34 @@ async function openDetail(item: AuditPack): Promise<void> {
 const modal = reactive({
   show: false,
   saving: false,
-  form: { title: '', meetingDate: '2027-01-31', scope: '', summary: '' }
+  form: { title: '', meetingDate: dayjs().add(14, 'day').format('YYYY-MM-DD'), scope: '', summary: '' }
 });
 
 function openCreate(): void {
-  modal.form = { title: '', meetingDate: '2027-01-31', scope: '', summary: '' };
+  modal.form = {
+    title: '',
+    meetingDate: dayjs().add(14, 'day').format('YYYY-MM-DD'),
+    scope: '',
+    summary: ''
+  };
   modal.show = true;
+}
+
+function isValidDate(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && dayjs(s, 'YYYY-MM-DD', true).isValid();
 }
 
 async function submit(): Promise<void> {
   if (!modal.form.title.trim()) {
     toastError('请填写审计包名称');
+    return;
+  }
+  if (!isValidDate(modal.form.meetingDate.trim())) {
+    toastError('请填写正确的会议日期（YYYY-MM-DD）');
+    return;
+  }
+  if (!modal.form.scope.trim()) {
+    toastError('请填写覆盖范围');
     return;
   }
   modal.saving = true;
@@ -187,13 +238,52 @@ async function submit(): Promise<void> {
   }
 }
 
+// 提交确认（单一页面级弹窗，替代逐行 NPopconfirm）
+const confirmItem = ref<AuditPack | null>(null);
+
+function askSubmit(item: AuditPack): void {
+  confirmItem.value = item;
+}
+
+async function confirmSubmit(): Promise<void> {
+  const item = confirmItem.value;
+  if (!item) return;
+  confirmItem.value = null;
+  await submitPack(item);
+}
+
 async function submitPack(item: AuditPack): Promise<void> {
   try {
     await boardCoreApi.pack.submit(item.id);
     toastOk('审计包已提交');
+    if (detail.item?.id === item.id) await openDetail(item);
     await load();
   } catch (e) {
     toastError(e);
+  }
+}
+
+/** 确认弹窗中待就绪材料数（列表行已含 materials 快照） */
+const confirmMissing = computed(() => confirmItem.value?.materials.filter(m => !m.ready).length ?? 0);
+
+// ---------------- 材料就绪切换（演示态直连内存库，留痕更新时间） ----------------
+
+const materialToggling = ref(false);
+
+async function toggleMaterial(index: number): Promise<void> {
+  const item = detail.item;
+  if (!item || materialToggling.value) return;
+  materialToggling.value = true;
+  try {
+    // api 层不在本次修改范围，演示态直接调用 demo 写函数；后台态由对应接口承接
+    const updated = packMaterialToggle(item.id, index);
+    detail.item = { ...updated, materials: [...updated.materials] };
+    toastOk('材料就绪状态已更新并留痕');
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    materialToggling.value = false;
   }
 }
 </script>
@@ -257,6 +347,28 @@ async function submitPack(item: AuditPack): Promise<void> {
       </div>
     </div>
 
+    <!-- 提交确认（页面级单一弹窗，替代逐行 NPopconfirm） -->
+    <NModal
+      :show="!!confirmItem"
+      preset="card"
+      title="提交审计包"
+      :style="{ width: '420px' }"
+      @update:show="(v: boolean) => !v && (confirmItem = null)"
+    >
+      <div class="c-body">
+        确认提交审计包「{{ confirmItem?.title }}」？提交后材料将锁定，不可再变更。
+        <div v-if="confirmMissing > 0" class="c-warn">
+          尚有 {{ confirmMissing }} 份材料未就绪，请先在详情中勾选就绪后再提交。
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="confirmItem = null">取消</NButton>
+          <NButton size="small" type="primary" :disabled="confirmMissing > 0" @click="confirmSubmit">确认提交</NButton>
+        </div>
+      </template>
+    </NModal>
+
     <!-- 详情抽屉 -->
     <NDrawer v-model:show="detail.show" :width="600" placement="right">
       <NDrawerContent v-if="detail.item" closable>
@@ -268,6 +380,9 @@ async function submitPack(item: AuditPack): Promise<void> {
             </NTag>
             <span class="mono">{{ detail.item.no }}</span>
             <span>会议日期：{{ detail.item.meetingDate }}</span>
+          </div>
+          <div class="d-actions">
+            <NButton size="tiny" @click="exportPackWord(detail.item)">导出审计包（Word）</NButton>
           </div>
         </div>
 
@@ -293,12 +408,24 @@ async function submitPack(item: AuditPack): Promise<void> {
 
         <div class="d-block">
           <label>材料清单（{{ detail.item.materials.length }}）</label>
-          <div v-for="m in detail.item.materials" :key="m.kind + m.title" class="material-row">
+          <div v-for="(m, idx) in detail.item.materials" :key="m.kind + m.title" class="material-row">
             <div class="material-top">
               <span class="material-kind">{{ m.kind }}</span>
-              <NTag size="tiny" :bordered="false" :type="m.ready ? 'success' : 'warning'">
-                {{ m.ready ? '已就绪' : '待补充' }}
-              </NTag>
+              <span class="material-ops">
+                <NTag size="tiny" :bordered="false" :type="m.ready ? 'success' : 'warning'">
+                  {{ m.ready ? '已就绪' : '待补充' }}
+                </NTag>
+                <NButton
+                  size="tiny"
+                  text
+                  :type="m.ready ? 'warning' : 'primary'"
+                  :loading="materialToggling"
+                  :disabled="detail.item.status === 'SUBMITTED'"
+                  @click="toggleMaterial(idx)"
+                >
+                  {{ m.ready ? '取消就绪' : '标记就绪' }}
+                </NButton>
+              </span>
             </div>
             <div class="material-title">{{ m.title }}</div>
             <div class="material-time">更新于 {{ m.updatedAt }}</div>
@@ -319,7 +446,7 @@ async function submitPack(item: AuditPack): Promise<void> {
         </div>
         <div class="f-row">
           <label>会议日期</label>
-          <NInput v-model:value="modal.form.meetingDate" size="small" placeholder="2027-01-31" />
+          <NInput v-model:value="modal.form.meetingDate" size="small" placeholder="YYYY-MM-DD" />
         </div>
         <div class="f-row">
           <label>覆盖范围</label>
@@ -400,6 +527,52 @@ async function submitPack(item: AuditPack): Promise<void> {
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+.dt :deep(.pill) {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: var(--pv-radius-sm);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dt :deep(.pill-success) {
+  color: rgb(var(--success-color));
+  background: rgb(var(--success-color) / 0.12);
+}
+.dt :deep(.pill-info) {
+  color: rgb(var(--info-color));
+  background: rgb(var(--info-color) / 0.12);
+}
+.dt :deep(.pill-warning) {
+  color: rgb(var(--warning-color));
+  background: rgb(var(--warning-color) / 0.12);
+}
+.dt :deep(.pill-default) {
+  color: var(--pv-text-2);
+  background: var(--pv-fill);
+}
+.c-body {
+  font-size: 13px;
+  color: var(--pv-text);
+  line-height: 1.6;
+}
+.c-warn {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--pv-warning);
+  border-radius: var(--pv-radius-sm);
+  color: var(--pv-warning);
+  font-size: 12px;
+}
+.d-actions {
+  margin-top: 10px;
+}
+.material-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .pager {
   display: flex;

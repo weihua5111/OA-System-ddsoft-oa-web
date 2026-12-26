@@ -48,3 +48,7 @@ export { dispatchRealtimePayload, isHeartbeatMessage } from './utils/im-realtime
 // 类型导出
 export type * from './types/im';
 export type * from './address-book/types/index';
+// 两个类型模块均导出 UserInfo，star 重导出会产生 TS2308 歧义：
+// 显式指定 IM 主类型为桶导出的 UserInfo，通讯录版本以别名保留。
+export type { UserInfo } from './types/im';
+export type { UserInfo as AddressBookUserInfo } from './address-book/types/index';

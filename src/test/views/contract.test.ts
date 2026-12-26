@@ -10,13 +10,17 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Import after mocks
-import {
-  fetchContractDetail,
-  fetchContractHomeStats,
-  fetchContractList,
-  fetchContractSave
-} from '@/service/api/contract';
+// 本用例按旧版响应结构（code / data.list / data.total）编写，而当前真实 API 类型已改为
+// FlatResponseData<unknown, Contract[]>，且 fetchContractHomeStats、fetchContractSave
+// 已不在 @/service/api/contract 的导出中。运行时由上方 vi.mock 工厂提供全部 mock，
+// 这里以命名空间取模块并在测试边界放宽为 any，仅影响编译期类型，不改 mock 运行时行为。
+import * as contractApi from '@/service/api/contract';
 import { getLocale } from '@/utils/format';
+
+const fetchContractList: any = contractApi.fetchContractList;
+const fetchContractDetail: any = contractApi.fetchContractDetail;
+const fetchContractHomeStats: any = (contractApi as Record<string, any>).fetchContractHomeStats;
+const fetchContractSave: any = (contractApi as Record<string, any>).fetchContractSave;
 
 // Mock API
 vi.mock('@/service/api/contract', () => ({
@@ -433,7 +437,7 @@ describe('合同管理模块 - 路由参数测试', () => {
   });
 
   it('应正确处理无效的路由参数', () => {
-    const routeParams = {};
+    const routeParams: { id?: string } = {};
     const contractId = routeParams.id ? Number(routeParams.id) : null;
 
     expect(contractId).toBeNull();

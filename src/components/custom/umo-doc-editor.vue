@@ -10,7 +10,7 @@ defineOptions({
   name: 'UmoDocEditor'
 });
 
-const attrs: UmoEditorOptions = useAttrs();
+const attrs = useAttrs() as UmoEditorOptions;
 const appStore = useAppStore();
 const themeStore = useThemeStore();
 const umoEditorRef = ref<InstanceType<typeof UmoEditor>>();

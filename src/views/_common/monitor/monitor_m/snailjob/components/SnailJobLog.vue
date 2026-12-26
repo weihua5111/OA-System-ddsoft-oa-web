@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, ref } from 'vue';
+import { type VNode, computed, h, ref } from 'vue';
 import {
   NButton,
   NCard,
@@ -14,7 +14,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
+import type { DataTableColumns, TagProps } from 'naive-ui';
 import {
   type SnailJobLog,
   type SnailJobLogQuery,
@@ -52,9 +52,16 @@ const searchParams = ref<SnailJobLogQuery>({
   executeStatus: undefined
 });
 
-const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+// NInput 只能绑定字符串，jobId 查询参数为 number，使用独立字符串输入态并在取数时转换
+const jobIdInput = ref('');
+
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
-    api: () => fetchSnailJobLogList(searchParams.value),
+    api: () =>
+      fetchSnailJobLogList({
+        ...searchParams.value,
+        jobId: jobIdInput.value ? Number(jobIdInput.value) : undefined
+      }),
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.pageNum = params.page;
@@ -67,10 +74,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 48
       },
       {
-        type: 'index',
+        key: 'index',
         title: $t('common.index'),
         align: 'center',
-        width: 64
+        width: 64,
+        render: (_row: SnailJobLog, index: number) => index + 1
       },
       {
         title: '任务名称',
@@ -110,7 +118,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             label: row.executeStatus,
             type: 'default'
           };
-          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
+          return h(NTag, { type: config.type as TagProps['type'], size: 'small' }, () => config.label);
         }
       },
       {
@@ -158,7 +166,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 100,
         render: (row: SnailJobLog) => {
-          const btns = [];
+          const btns: VNode[] = [];
           if (hasAuth('snailjob:log:query')) {
             btns.push(
               h(ButtonIcon, {
@@ -187,6 +195,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
     ]
   });
 
+// useNaivePaginatedTable 不返回 checkedRowKeys，选择态由页面自持并通过 v-model 绑定表格
+const checkedRowKeys = ref<Array<string | number>>([]);
+
 const detailVisible = ref(false);
 const logDetail = ref<SnailJobLog | null>(null);
 
@@ -197,8 +208,8 @@ const drawerWidth = computed(() => `${Math.round(window.innerWidth * 0.8)}px`);
 
 async function viewLogDetail(logId: number) {
   try {
-    const data = await fetchSnailJobLogDetail(logId);
-    logDetail.value = data;
+    const { data: detail } = await fetchSnailJobLogDetail(logId);
+    if (detail) logDetail.value = detail;
     detailVisible.value = true;
   } catch {
     message.error('加载日志详情失败');
@@ -257,6 +268,7 @@ function handleSearch() {
 }
 
 function handleReset() {
+  jobIdInput.value = '';
   searchParams.value = {
     pageNum: 1,
     pageSize: 10,
@@ -278,7 +290,7 @@ function handleExport() {
       <NForm :model="searchParams" :show-feedback="false" inline label-placement="left">
         <NFormItem label="任务ID">
           <NInput
-            v-model:value="searchParams.jobId"
+            v-model:value="jobIdInput"
             placeholder="请输入任务ID"
             clearable
             class="w-150px"
@@ -340,7 +352,7 @@ function handleExport() {
         :loading="loading"
         :pagination="mobilePagination"
         :remote="true"
-        :row-key="(row: SnailJobLog) => row.logId"
+        :row-key="(row: SnailJobLog) => row.logId ?? 0"
         :scroll-x="scrollX"
         class="sm:h-full"
       />
@@ -359,7 +371,7 @@ function handleExport() {
             </NDescriptionsItem>
             <NDescriptionsItem label="执行状态">
               <NTag
-                :type="(EXECUTE_STATUS_MAP[logDetail.executeStatus as string]?.type as NTagType) || 'default'"
+                :type="(EXECUTE_STATUS_MAP[logDetail.executeStatus as string]?.type as TagProps['type']) || 'default'"
                 size="small"
               >
                 {{ EXECUTE_STATUS_MAP[logDetail.executeStatus as string]?.label || logDetail.executeStatus }}

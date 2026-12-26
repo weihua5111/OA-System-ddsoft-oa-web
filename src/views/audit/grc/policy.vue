@@ -225,9 +225,13 @@ const columns = [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(p) }, () => '详情'),
         h(
-          NButton,
-          { text: true, type: 'success', size: 'tiny', disabled: p.status === 'EFFECTIVE', onClick: () => publish(p) },
-          () => '发布'
+          NPopconfirm,
+          { onPositiveClick: () => publish(p) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'success', size: 'tiny', disabled: p.status === 'EFFECTIVE' }, () => '发布'),
+            default: () => `确认发布制度「${p.name}」？发布后状态变更为现行有效。`
+          }
         ),
         h(
           NPopconfirm,
@@ -284,7 +288,7 @@ const columns = [
     <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard :extra="rangeText">
+      <PanelCard title="" :extra="rangeText">
         <NDataTable
           class="dt"
           :columns="columns"

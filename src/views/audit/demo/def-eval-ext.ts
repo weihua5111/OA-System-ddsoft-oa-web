@@ -11,6 +11,7 @@ import type {
   AccessCmd,
   AccessExpireScanResult,
   AccessPage,
+  AccessQuery,
   ActionVerifyCmd,
   CertControl,
   Certification,
@@ -27,6 +28,7 @@ import type {
   DeficiencyQuery,
   EvaluationCmd,
   EvaluationDetail,
+  EvaluationQuery,
   EvaluationReconcile,
   EvaluationReport,
   EvaluationReportPage,
@@ -84,16 +86,17 @@ export const state = reactive({
 // ---------------- 播种 / 复位 ----------------
 
 export function resetDefEvalExtDemo(): void {
-  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-  state.deficiencies = clone(SRC.deficiency) as Deficiency[];
-  state.actions = clone(SRC.deficiencyActions) as DeficiencyAction[];
-  state.certs = clone(SRC.certifications) as Certification[];
-  state.certControls = clone(SRC.certControls) as CertControl[];
-  state.reports = clone(SRC.evaluationReports) as EvaluationReport[];
-  state.sections = clone(SRC.evaluationSections) as EvaluationSection[];
-  state.accesses = clone(SRC.externalAccesses) as ExternalAccess[];
-  state.requests = clone(SRC.externalRequests) as ExternalRequest[];
-  state.findings = clone(SRC.externalFindings) as ExternalFinding[];
+  // 20261226：种子 JSON 类型为 Record<string, unknown>[]，clone 改为 unknown 入参 + 显式目标类型（运行时仍为深拷贝）
+  const clone = <T>(v: unknown): T => JSON.parse(JSON.stringify(v)) as T;
+  state.deficiencies = clone<Deficiency[]>(SRC.deficiency);
+  state.actions = clone<DeficiencyAction[]>(SRC.deficiencyActions);
+  state.certs = clone<Certification[]>(SRC.certifications);
+  state.certControls = clone<CertControl[]>(SRC.certControls);
+  state.reports = clone<EvaluationReport[]>(SRC.evaluationReports);
+  state.sections = clone<EvaluationSection[]>(SRC.evaluationSections);
+  state.accesses = clone<ExternalAccess[]>(SRC.externalAccesses);
+  state.requests = clone<ExternalRequest[]>(SRC.externalRequests);
+  state.findings = clone<ExternalFinding[]>(SRC.externalFindings);
   state.deficiencies.forEach(d => {
     d.isOverdue = Number(d.isOverdue) || 0;
     d.isEscalated = Number(d.isEscalated) || 0;

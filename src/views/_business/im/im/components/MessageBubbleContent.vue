@@ -427,11 +427,13 @@ function handleFilePreview(msg: any) {
     window.$message?.warning('文件地址不存在');
     return;
   }
+  const rawFileSize = getMessageFileSize(msg);
+  const parsedFileSize = Number(rawFileSize);
   openFilePreview({
     fileName: msg.fileName || getFileNameFromPath(raw) || getFileNameFromPath(viewer) || '文件',
     fileHref: raw || viewer,
     viewerUrl: viewer || resolveImStaticUrl(raw),
-    fileSize: getMessageFileSize(msg)
+    fileSize: Number.isFinite(parsedFileSize) && parsedFileSize > 0 ? parsedFileSize : null
   });
 }
 

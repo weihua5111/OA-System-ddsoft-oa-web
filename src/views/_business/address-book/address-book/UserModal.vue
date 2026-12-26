@@ -20,7 +20,7 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'UserModal' });
 
-useDict('sys_user_sex');
+const { record: sexRecord } = useDict('sys_user_sex');
 
 interface Props {
   /** 弹窗是否可见 */
@@ -62,7 +62,8 @@ function getDisplayPosition(user: AddressBookUser | null): string {
 /** 计算用户在职状态 */
 function getJobStatus(user: AddressBookUser | null): { text: string; type: 'success' | 'warning' | 'error' } {
   if (!user) return { text: '未知', type: 'warning' };
-  const status = user.onTheJob;
+  // 历史后端可能返回数字状态码，联合类型保留两种运行时形态
+  const status = user.onTheJob as string | number | undefined;
   if (status === '1' || status === 1) {
     return { text: '在职', type: 'success' };
   } else if (status === '2' || status === 2) {
@@ -71,6 +72,12 @@ function getJobStatus(user: AddressBookUser | null): { text: string; type: 'succ
     return { text: '离职', type: 'error' };
   }
   return { text: '未知', type: 'warning' };
+}
+
+/** 性别文案：优先字典映射，缺字典时回退原始值 */
+function getSexText(user: AddressBookUser | null): string {
+  if (!user?.sex) return '-';
+  return sexRecord.value[user.sex] || user.sex;
 }
 
 /** 关闭弹窗 */

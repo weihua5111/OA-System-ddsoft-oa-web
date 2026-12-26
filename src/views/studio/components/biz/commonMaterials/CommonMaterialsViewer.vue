@@ -25,6 +25,8 @@ interface MaterialItemData {
 
 interface CommonMaterialsConfig {
   title?: string;
+  /** 是否显示内置标题栏（默认 true），与全局 BusinessComponentConfig 契约对齐 */
+  showBuiltinTitle?: boolean;
   showMore?: boolean;
   moreUrl?: string;
   /**

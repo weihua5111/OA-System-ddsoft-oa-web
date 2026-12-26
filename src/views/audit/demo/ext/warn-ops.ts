@@ -1562,7 +1562,7 @@ function aggregateReport(): Pick<
   const handled = events.filter(
     e =>
       e.status === 'CONFIRMED' ||
-      e.status === 'CLOSED' ||
+      String(e.status) === 'CLOSED' ||
       e.status === 'MERGED' ||
       e.status === 'FALSE' ||
       e.status === 'IGNORED'

@@ -7,14 +7,16 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, 
 import AuditPage from '../components/AuditPage.vue';
 import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
-import { SUB_FREQ_MAP } from '../demo/ext/insight-core';
+import { SUB_FREQ_MAP, subRemind as demoSubRemind } from '../demo/ext/insight-core';
 import type { SubFreq, Subscription } from '../demo/ext/insight-core';
+import { getOperator } from './insight-common';
 
 defineOptions({ name: 'AuditInsightSubscription' });
 
 const loading = ref(false);
 const err = ref('');
 const rows = ref<Subscription[]>([]);
+const operator = ref(getOperator());
 
 const CONTENT_TYPES = ['专报', '问题通报', '风险提示', '整改通知'];
 const FREQ_OPTIONS = (Object.keys(SUB_FREQ_MAP) as SubFreq[]).map(k => ({ label: SUB_FREQ_MAP[k], value: k }));
@@ -28,10 +30,11 @@ const modal = reactive({
 
 const summary = computed(() => {
   const total = rows.value.length;
+  const enabled = rows.value.filter(r => r.enabled).length;
   const read = rows.value.reduce((s, r) => s + r.read, 0);
   const all = rows.value.reduce((s, r) => s + r.total, 0);
   const rate = all ? Math.round((read / all) * 1000) / 10 : 0;
-  return { total, read, unread: all - read, rate };
+  return { total, enabled, disabled: total - enabled, read, unread: all - read, rate };
 });
 
 async function load(): Promise<void> {
@@ -71,6 +74,10 @@ async function submit(): Promise<void> {
     toastError('订阅人不能为空');
     return;
   }
+  if (!modal.form.contentTypes.length) {
+    toastError('请至少选择一种推送内容类型');
+    return;
+  }
   try {
     if (modal.mode === 'create') {
       await insightCoreApi.subscription.create(modal.form);
@@ -88,8 +95,10 @@ async function submit(): Promise<void> {
 
 async function remind(s: Subscription): Promise<void> {
   try {
-    await insightCoreApi.subscription.remind(s.id);
-    toastOk(`已向 ${s.subscriber} 发送催阅提醒`);
+    // 扩展能力直连演示内存库：携带操作人，累计催阅次数并写入时间线
+    const log = demoSubRemind(s.id, operator.value);
+    toastOk(`已向 ${s.subscriber} 发送催阅提醒（第 ${s.remindCount + 1} 次 · ${log.time}）`);
+    await load();
   } catch (e) {
     toastError(e);
   }
@@ -136,6 +145,18 @@ const columns = [
       ])
   },
   {
+    title: '最近催阅',
+    key: 'lastRemindAt',
+    width: 172,
+    render: (s: Subscription) =>
+      s.lastRemindAt
+        ? h('div', { class: 'remind-cell' }, [
+            h('span', { class: 'num remind-time' }, s.lastRemindAt),
+            h(NTag, { size: 'tiny', bordered: false, type: 'warning' }, () => `${s.remindCount} 次`)
+          ])
+        : h('span', { class: 'muted' }, '未催阅')
+  },
+  {
     title: '状态',
     key: 'enabled',
     width: 100,
@@ -166,18 +187,22 @@ onMounted(load);
 <template>
   <AuditPage title="分发订阅与阅读回执" desc="审计要情与通报的订阅配置、阅读回执统计与未读催阅">
     <template #actions>
+      <NInput v-model:value="operator" size="small" class="operator-input" placeholder="操作人" />
       <NButton size="small" @click="openCreate">新增订阅</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <NSpin :show="loading">
       <section class="kpi-row">
         <div class="kpi">
-          <div class="kpi-label">订阅人数</div>
+          <div class="kpi-label">订阅配置总数</div>
           <div class="kpi-value">{{ summary.total }}</div>
-          <div class="kpi-sub">当前生效订阅配置</div>
+          <div class="kpi-sub">启用 {{ summary.enabled }} · 停用 {{ summary.disabled }}（含停用配置）</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">已读条目</div>
@@ -388,10 +413,33 @@ onMounted(load);
   gap: 12px;
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
+  font-size: 12px;
+}
+.operator-input {
+  width: 150px;
+}
+.remind-cell,
+.dt :deep(.remind-cell) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.remind-time,
+.dt :deep(.remind-time) {
+  font-size: 11px;
+}
+.muted,
+.dt :deep(.muted) {
+  color: var(--pv-muted);
   font-size: 12px;
 }
 </style>

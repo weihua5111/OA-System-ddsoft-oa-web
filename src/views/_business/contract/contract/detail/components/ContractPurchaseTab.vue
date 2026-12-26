@@ -134,6 +134,8 @@ interface DeliveryAcceptance {
   acceptedQuantity?: number;
   rejectedQuantity?: number;
   qualityCheck: QualityCheckStatus;
+  /** 入库状态（后端聚合字段，如 warehoused；本地类型补充为可选，不影响既有取值） */
+  status?: string;
   acceptanceDate?: string;
   inspector?: string;
   remark?: string;

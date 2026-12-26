@@ -6,7 +6,6 @@
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NIcon, NModal, NSpace, NSpin } from 'naive-ui';
-import type { ImagePreviewGroup } from 'naive-ui';
 import { ChevronBackOutline, ChevronForwardOutline, CloseOutline } from '@vicons/ionicons5';
 
 const props = withDefaults(

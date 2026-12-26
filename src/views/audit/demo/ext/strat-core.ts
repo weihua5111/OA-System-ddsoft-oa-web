@@ -8,6 +8,19 @@
 import { reactive } from 'vue';
 import type { PageData } from '../../types';
 
+/** 演示态操作日期取浏览器真实当天（yyyy-MM-dd），新增/流转记录不写死日期 */
+function demoToday(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function demoYearLater(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + 1);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 // ---------------- 类型定义 ----------------
 
 export type ActionStatus = 'ONGOING' | 'MILESTONE' | 'DELAYED' | 'DONE';
@@ -991,8 +1004,8 @@ export function actionCreate(cmd: {
     progress: 0,
     status: 'ONGOING',
     targetDesc: cmd.targetDesc.trim(),
-    startedAt: '2026-01-01',
-    dueAt: cmd.dueAt || '2026-12-31',
+    startedAt: demoToday(),
+    dueAt: cmd.dueAt || demoYearLater(),
     riskLevel: 'MEDIUM',
     riskNote: cmd.riskNote.trim() || '暂未识别重大风险'
   });
@@ -1116,8 +1129,8 @@ export function mgmtProjectCreate(cmd: {
     phase: 'PLAN',
     status: 'OPEN',
     ownerName: cmd.ownerName.trim() || '未指定',
-    startAt: cmd.startAt || '2026-01-01',
-    endAt: cmd.endAt || '2026-12-31',
+    startAt: cmd.startAt || demoToday(),
+    endAt: cmd.endAt || demoYearLater(),
     conclusion: '审计方案已编制，待进场实施'
   });
   return id;
@@ -1173,7 +1186,7 @@ export function defectCreate(cmd: {
     suggestion: cmd.suggestion.trim() || '待提出整改建议',
     priority: cmd.priority || 'MEDIUM',
     status: 'OPEN',
-    foundAt: '2026-01-01'
+    foundAt: demoToday()
   });
   return id;
 }
@@ -1237,5 +1250,5 @@ export function valueRecognize(id: string, status: ValueStatus): void {
   if (!item) throw new Error('AUD-STRAT-404 价值贡献记录不存在');
   if (!['PENDING', 'CONFIRMED', 'REJECTED'].includes(status)) throw new Error('AUD-STRAT-400 认定状态取值非法');
   item.status = status;
-  item.recognizedAt = status === 'PENDING' ? null : '2026-01-01';
+  item.recognizedAt = status === 'PENDING' ? null : demoToday();
 }

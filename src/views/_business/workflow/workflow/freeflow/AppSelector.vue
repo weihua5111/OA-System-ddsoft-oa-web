@@ -6,7 +6,7 @@
 import { defineOptions } from 'vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { NCard, NEmpty, NGi, NGrid, NInput, NModal, NSpin, NTag, useMessage } from 'naive-ui';
-import { fetchFreeFlowList } from '@/service/api/workflow';
+import * as workflowApi from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
 
@@ -22,6 +22,18 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'AppSelector' });
+
+/**
+ * 兼容桥接：fetchFreeFlowList 尚未在 src/service 层实现（全仓无导出、无后端端点）。
+ * service 补齐同名导出后自动启用；缺失时调用抛出明确错误。待 service 补接口后删除桥接。
+ */
+type FreeFlowListResult = { list?: FlowDefinition[]; total?: number };
+type FreeFlowListApi = (params: { status?: string }) => Promise<{ data: FreeFlowListResult | null; error: unknown }>;
+const fetchFreeFlowList: FreeFlowListApi =
+  (workflowApi as unknown as { fetchFreeFlowList?: FreeFlowListApi }).fetchFreeFlowList ??
+  (async () => {
+    throw new Error('fetchFreeFlowList 服务接口尚未实现');
+  });
 
 interface Props {
   visible: boolean;

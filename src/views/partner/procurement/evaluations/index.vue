@@ -3,7 +3,7 @@
 // 依赖：demo/procurement（评标记录与字典）、PqEvalDetail.vue（详情抽屉与抽取/打分/报告动作）。
 // 被依赖：路由 /partner/procurement/evaluations。
 // 约束：状态推进全部在 PqEvalDetail 内走数据层动作函数；颜色只用 --pv-* 变量。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import PvPage from '@/views/partner/components/PvPage.vue';
@@ -85,7 +85,11 @@ const filtered = computed<EvalRow[]>(() => {
   });
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 详情
 const detailId = ref<string>('');

@@ -371,8 +371,9 @@ async function exportLedger(): Promise<void> {
                 clearable
               />
               <NSwitch v-else-if="attr.type === 'boolean'" v-model:value="form.ext[attr.key]" />
+              <!-- 类型联合未含 textarea，但后端属性类型可能下发该值，按字符串比较保留运行时分支 -->
               <NInput
-                v-else-if="attr.type === 'textarea'"
+                v-else-if="(attr.type as string) === 'textarea'"
                 v-model:value="form.ext[attr.key]"
                 type="textarea"
                 :rows="2"

@@ -51,8 +51,18 @@ watch(
   }
 );
 
+// 工资项中数值型字段键（收入/扣除明细均为 number?）
+// -? 去掉可选修饰符，否则映射结果按 keyof 索引时会把 undefined 并入联合，导致 field.key 不能作索引
+type WageNumberKey = {
+  [K in keyof WageItemPO]-?: NonNullable<WageItemPO[K]> extends number ? K : never;
+}[keyof WageItemPO];
+interface WageField {
+  key: WageNumberKey;
+  label: string;
+}
+
 // 收入项
-const incomeFields = [
+const incomeFields: WageField[] = [
   { key: 'basePay', label: '基本工资' },
   { key: 'meritPay', label: '绩效工资' },
   { key: 'bonus', label: '奖金' },
@@ -66,7 +76,7 @@ const incomeFields = [
 ];
 
 // 扣除项
-const deductionFields = [
+const deductionFields: WageField[] = [
   { key: 'socialSecurity', label: '社保扣款' },
   { key: 'providentFund', label: '公积金' },
   { key: 'individualTax', label: '个人所得税' },
@@ -167,14 +177,15 @@ function handleCancel() {
             <span class="field-label">{{ field.label }}</span>
             <div v-if="isEditing" class="field-input">
               <NInputNumber
-                v-model:value="editData[field.key as keyof WageItemPO]"
+                :value="editData[field.key] ?? null"
+                @update:value="v => { editData[field.key] = v ?? undefined; }"
                 :min="0"
                 :precision="2"
                 size="small"
               />
             </div>
             <span v-else class="field-value">
-              {{ formatMoney(displayData[field.key as keyof WageItemPO] as number) }}
+              {{ formatMoney(displayData[field.key]) }}
             </span>
           </div>
         </NGi>
@@ -192,14 +203,15 @@ function handleCancel() {
             <span class="field-label">{{ field.label }}</span>
             <div v-if="isEditing" class="field-input">
               <NInputNumber
-                v-model:value="editData[field.key as keyof WageItemPO]"
+                :value="editData[field.key] ?? null"
+                @update:value="v => { editData[field.key] = v ?? undefined; }"
                 :min="0"
                 :precision="2"
                 size="small"
               />
             </div>
             <span v-else class="field-value deduction">
-              -{{ formatMoney(displayData[field.key as keyof WageItemPO] as number) }}
+              -{{ formatMoney(displayData[field.key]) }}
             </span>
           </div>
         </NGi>

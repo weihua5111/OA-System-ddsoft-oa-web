@@ -195,8 +195,8 @@ async function loadMonitorData() {
 async function loadMonitorConfig() {
   try {
     const res = await fetchMonitorConfig();
-    if (res) {
-      monitorConfig.value = res;
+    if (!res.error && res.data) {
+      monitorConfig.value = res.data;
     }
   } catch (error) {
     console.error('加载监控配置失败:', error);
@@ -209,8 +209,8 @@ async function loadMonitorConfig() {
 async function loadSystemInfo() {
   try {
     const res = await fetchSystemInfo();
-    if (res) {
-      systemInfo.value = res;
+    if (!res.error && res.data) {
+      systemInfo.value = res.data;
     }
   } catch (error) {
     console.error('加载系统信息失败:', error);
@@ -223,8 +223,8 @@ async function loadSystemInfo() {
 async function loadResourceStats() {
   try {
     const res = await fetchResourceStats();
-    if (res) {
-      resourceStats.value = res;
+    if (!res.error && res.data) {
+      resourceStats.value = res.data;
     }
   } catch (error) {
     console.error('加载资源统计失败:', error);
@@ -237,8 +237,8 @@ async function loadResourceStats() {
 async function loadAlerts() {
   try {
     const res = await fetchAlerts();
-    if (res) {
-      alertList.value = res;
+    if (!res.error && res.data) {
+      alertList.value = res.data;
     }
   } catch (error) {
     console.error('加载告警列表失败:', error);
@@ -251,8 +251,8 @@ async function loadAlerts() {
 async function loadUnresolvedAlerts() {
   try {
     const res = await fetchUnresolvedAlerts();
-    if (res) {
-      unresolvedCount.value = res.length;
+    if (!res.error) {
+      unresolvedCount.value = res.data?.length ?? 0;
     }
   } catch (error) {
     console.error('加载未处理告警失败:', error);
@@ -265,8 +265,8 @@ async function loadUnresolvedAlerts() {
 async function loadCleanupHistory() {
   try {
     const res = await fetchCleanupHistory();
-    if (res) {
-      cleanupHistory.value = res;
+    if (!res.error && res.data) {
+      cleanupHistory.value = res.data;
     }
   } catch (error) {
     console.error('加载清理历史失败:', error);
@@ -555,7 +555,7 @@ const formatMB = (value?: number) => {
               :columns="alertColumns"
               :data="alertList"
               :pagination="{ pageSize: 10 }"
-              :row-key="(row: SysMonitorAlert) => row.id"
+              :row-key="(row: SysMonitorAlert) => row.id ?? ''"
             />
             <NEmpty v-if="alertList.length === 0" description="暂无告警记录" />
           </NSpin>
@@ -582,7 +582,7 @@ const formatMB = (value?: number) => {
               :columns="cleanupColumns"
               :data="cleanupHistory"
               :pagination="{ pageSize: 10 }"
-              :row-key="(row: SysMonitorCleanupHistory) => row.id"
+              :row-key="(row: SysMonitorCleanupHistory) => row.id ?? ''"
             />
             <NEmpty v-if="cleanupHistory.length === 0" description="暂无清理历史" />
           </NSpin>

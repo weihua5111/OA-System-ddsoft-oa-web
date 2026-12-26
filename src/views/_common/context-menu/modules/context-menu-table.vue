@@ -153,8 +153,8 @@ const columns = computed<DataTableColumns<ContextMenuConfig>>(() => [
                 size: 'tiny',
                 type: 'info',
                 text: true,
-                onClick: () => {
-                  const dup = duplicateConfig(row.id);
+                onClick: async () => {
+                  const dup = await duplicateConfig(row.id);
                   if (dup) message.success('已复制');
                 }
               },
@@ -238,7 +238,7 @@ function rowClassName(row: ContextMenuConfig) {
       :single-line="false"
       flex-height
       style="margin-top: 12px"
-      @update:checked-row-keys="(keys: string[]) => (checkedRowKeys = keys)"
+      @update:checked-row-keys="(keys) => (checkedRowKeys = keys.map(String))"
     />
   </div>
 </template>

@@ -3,7 +3,19 @@
 // 新兴风险雷达清单（领域/趋势/应对状态筛选 + 分页）+ 风险热力气泡（纯 SVG）+ 详情抽屉；「登记风险」弹窗。
 // 数据出口：govEmergingApi。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { govEmergingApi } from '../api/gov-emerging-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -22,6 +34,7 @@ defineOptions({ name: 'AuditGovEmerging' });
 const loading = ref(false);
 const err = ref('');
 const rows = ref<EmergingRisk[]>([]);
+const allRows = ref<EmergingRisk[]>([]);
 const domains = ref<string[]>([]);
 const total = ref(0);
 
@@ -69,7 +82,7 @@ async function load(): Promise<void> {
   loading.value = true;
   err.value = '';
   try {
-    const [page, domainList] = await Promise.all([
+    const [page, domainList, allPage] = await Promise.all([
       govEmergingApi.page({
         domain: query.domain || undefined,
         trend: query.trend || undefined,
@@ -78,14 +91,18 @@ async function load(): Promise<void> {
         pageNum: query.pageNum,
         pageSize: query.pageSize
       }),
-      govEmergingApi.domains()
+      govEmergingApi.domains(),
+      // 风险热力气泡为全量视图，不能只渲染当前分页
+      govEmergingApi.page({ pageNum: 1, pageSize: 500 })
     ]);
     rows.value = page.rows || [];
     total.value = page.total || 0;
     domains.value = domainList || [];
+    allRows.value = allPage.rows || [];
   } catch (e) {
     err.value = errText(e);
     rows.value = [];
+    allRows.value = [];
     total.value = 0;
   } finally {
     loading.value = false;
@@ -146,6 +163,14 @@ async function submit(): Promise<void> {
   }
   if (!modal.form.domain.trim()) {
     toastError('请填写风险领域');
+    return;
+  }
+  if (!Number.isInteger(modal.form.impact) || modal.form.impact < 1 || modal.form.impact > 5) {
+    toastError('影响度须为 1-5 的整数');
+    return;
+  }
+  if (!Number.isInteger(modal.form.uncertainty) || modal.form.uncertainty < 1 || modal.form.uncertainty > 5) {
+    toastError('不确定性须为 1-5 的整数');
     return;
   }
   modal.saving = true;
@@ -277,7 +302,7 @@ const columns = [
           <text x="476" y="284" class="axis-text" text-anchor="end">不确定性 →</text>
           <text x="44" y="16" class="axis-text">影响度 ↑</text>
           <circle
-            v-for="r in rows"
+            v-for="r in allRows"
             :key="r.id"
             :cx="bubble(r).x"
             :cy="bubble(r).y"
@@ -395,11 +420,18 @@ const columns = [
         </div>
         <div class="f-row">
           <label>影响度（1-5）</label>
-          <NInput v-model:value="modal.form.impact" size="small" type="number" :min="1" :max="5" />
+          <NInputNumber v-model:value="modal.form.impact" size="small" :min="1" :max="5" :show-button="false" style="width: 100%" />
         </div>
         <div class="f-row">
           <label>不确定性（1-5）</label>
-          <NInput v-model:value="modal.form.uncertainty" size="small" type="number" :min="1" :max="5" />
+          <NInputNumber
+            v-model:value="modal.form.uncertainty"
+            size="small"
+            :min="1"
+            :max="5"
+            :show-button="false"
+            style="width: 100%"
+          />
         </div>
         <div class="f-row span2">
           <label>风险描述</label>

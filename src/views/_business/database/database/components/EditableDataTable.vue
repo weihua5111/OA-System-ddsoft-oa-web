@@ -29,6 +29,20 @@ const emit = defineEmits<{
 }>();
 
 /**
+ * NDataTable 的 row-key 回调只接收 row（拿不到 index），且查询行通常无主键字段。
+ * 用 WeakMap 按行对象分配稳定 key，避免每行 key 为 undefined 导致虚拟滚动复用异常。
+ */
+const rowKeyMap = new WeakMap<object, number>();
+let rowKeySeq = 0;
+function getRowKey(row: Record<string, unknown>): number {
+  const cached = rowKeyMap.get(row);
+  if (cached !== undefined) return cached;
+  const key = ++rowKeySeq;
+  rowKeyMap.set(row, key);
+  return key;
+}
+
+/**
  * 20261014-chenweihua: 非法 JSON 的单元格（key = `${rowIndex}::${column}` → 原因）
  *
  * <p>只用于标红提示。真正的拦截在 {@code onUpdateValue} 里<b>不登记这次修改</b> ——
@@ -264,7 +278,7 @@ const pageRows = computed(() => props.data?.rows || []);
         :loading="loading"
         :pagination="false"
         :scroll-x="Math.max(900, (data.columns.length + 1) * 150)"
-        :row-key="(row: Record<string, any>, index: number) => index"
+        :row-key="getRowKey"
         size="small"
         striped
         virtual-scroll

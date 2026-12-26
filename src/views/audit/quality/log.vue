@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W10-04 操作日志检索。
-// 操作人 / 动作 / 对象类型 / 结果筛选 + 关键词 + 分页；日志详情抽屉；链校验（模拟通过并展示链哈希）。
+// 操作人 / 动作 / 对象类型 / 结果筛选 + 关键词 + 分页；日志详情抽屉；链校验（内存哈希链重算并展示链哈希）。
 // 数据出口：qaCoreApi.log。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -27,7 +28,7 @@ const query = reactive({
 
 const detail = ref<AuditLog | null>(null);
 const detailDrawer = ref(false);
-const verify = reactive({ show: false, hash: '', count: 0, ok: false });
+const verify = reactive({ show: false, hash: '', count: 0, ok: false, at: '' });
 
 const ACTION_OPTIONS = ['查看', '编辑', '导出', '删除', '登录', '签发', '审批', '下载', '配置'].map(a => ({
   label: a,
@@ -94,8 +95,10 @@ async function runVerify(): Promise<void> {
     verify.hash = res.hash;
     verify.count = res.count;
     verify.ok = res.ok;
+    verify.at = dayjs().format('YYYY-MM-DD HH:mm:ss');
     verify.show = true;
     if (res.ok) toastOk('日志链校验通过，未发现断链或篡改');
+    else toastError('日志链校验未通过，存在断链或篡改痕迹');
   } catch (e) {
     toastError(e);
   }
@@ -278,7 +281,7 @@ onMounted(load);
           <NTag size="small" :bordered="false" :type="verify.ok ? 'success' : 'error'">
             {{ verify.ok ? '校验通过' : '校验未通过' }}
           </NTag>
-          <div class="verify-meta">纳入校验日志 {{ verify.count }} 条 · 校验时间 2026-12-25 09:00</div>
+          <div class="verify-meta">纳入校验日志 {{ verify.count }} 条 · 校验时间 {{ verify.at || '—' }}</div>
           <div class="d-item span2">
             <label>最新链哈希</label>
             <span class="mono hash">{{ verify.hash }}</span>

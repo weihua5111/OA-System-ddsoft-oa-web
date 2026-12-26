@@ -33,7 +33,7 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import type { DataTableColumns, DataTableRowData, PaginationProps } from 'naive-ui';
 import { CardOutline, HourglassOutline, TimeOutline, WalletOutline } from '@vicons/ionicons5';
 import { getLocale } from '@/utils/format';
 import CrmKpiCards from '../components/CrmKpiCards.vue';
@@ -411,8 +411,8 @@ function handleDelete(row: CrmPayment) {
 
 const selectedRows = ref<CrmPayment[]>([]);
 
-function handleSelectionChange(keys: any, rows: CrmPayment[]) {
-  selectedRows.value = rows;
+function handleSelectionChange(_keys: Array<string | number>, rows: DataTableRowData[]) {
+  selectedRows.value = rows as CrmPayment[];
 }
 
 function handleBatchDelete() {
@@ -727,7 +727,8 @@ onMounted(() => {
           <NGridItem>
             <NFormItem label="付款日期" path="paymentDate" required>
               <NDatePicker
-                v-model:value="formData.paymentDate"
+                v-model:formatted-value="formData.paymentDate"
+                value-format="yyyy-MM-dd"
                 type="date"
                 style="width: 100%"
                 placeholder="选择日期"

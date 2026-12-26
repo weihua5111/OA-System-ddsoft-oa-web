@@ -81,17 +81,24 @@ const filteredFileList = computed(() => {
   return fileList.value.filter(f => f.fileShowName.toLowerCase().includes(keyword));
 });
 
+// 从 flat 请求错误体中取后端提示（AxiosError.response.data 为 unknown）
+function pickBackendMessage(error: unknown, fallback: string): string {
+  const data = (error as { response?: { data?: { msg?: string; message?: string } } } | null)?.response
+    ?.data;
+  return data?.msg || data?.message || fallback;
+}
+
 // 加载根目录
 async function loadRootFiles() {
   loading.value = true;
   try {
     const res = await fetchGetRoot();
-    if (res.code === 0 || res.code === '0') {
+    if (res.error) {
+      message.error(pickBackendMessage(res.error, '加载文件失败'));
+    } else if (res.data) {
       fileList.value = res.data.fileDatas || [];
       currentFolderId.value = res.data.rootId;
       parentFolders.value = [];
-    } else {
-      message.error(res.message || res.msg || '加载文件失败');
     }
   } catch (error) {
     console.error('加载文件失败:', error);
@@ -106,7 +113,9 @@ async function loadFolderFiles(folderId: string | number) {
   loading.value = true;
   try {
     const res = await fetchGetFileInfoById({ fileId: folderId });
-    if (res.code === 0 || res.code === '0') {
+    if (res.error) {
+      message.error(pickBackendMessage(res.error, '加载文件夹失败'));
+    } else if (res.data) {
       fileList.value = res.data.fileDatas || [];
       currentFolderId.value = folderId;
 
@@ -118,8 +127,6 @@ async function loadFolderFiles(folderId: string | number) {
           name: currentFolder.fileShowName
         });
       }
-    } else {
-      message.error(res.message || res.msg || '加载文件夹失败');
     }
   } catch (error) {
     console.error('加载文件夹失败:', error);

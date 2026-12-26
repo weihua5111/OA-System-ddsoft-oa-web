@@ -23,6 +23,7 @@ const overview = ref<{
 
 const weights = reactive<Array<{ code: string; name: string; weight: number }>>([]);
 const weightsLoading = ref(false);
+const weightsSaving = ref(false);
 
 const query = reactive({
   keyword: '',
@@ -100,7 +101,60 @@ onMounted(loadAll);
 
 function search(): void {
   query.pageNum = 1;
-  loadUnits();
+  loadUnits().catch(e => toastError(e));
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前筛选的单位健康评分（最多 500 条） */
+async function exportUnits(): Promise<void> {
+  try {
+    const page = await quantAnalyticsApi.health.unitPage({
+      keyword: query.keyword.trim() || undefined,
+      grade: query.grade,
+      pageNum: 1,
+      pageSize: 500
+    });
+    if (!page.rows.length) {
+      toastError('当前筛选条件下没有可导出的单位');
+      return;
+    }
+    const header = ['单位编码', '单位名称', '行业', '综合得分', '评级', '风险项', '控制项', '评价日期'];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...page.rows.map(u =>
+        [
+          u.orgCode,
+          u.orgName,
+          u.industry,
+          u.totalScore,
+          GRADE_META[u.grade].label,
+          u.riskCount,
+          u.controlCount,
+          u.evaluateDate
+        ]
+          .map(csvCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+      type: 'text/csv;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `企业健康度评分-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastOk(`已导出 ${page.rows.length} 家单位评分`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 function resetQuery(): void {
@@ -114,12 +168,15 @@ async function saveWeights(): Promise<void> {
     toastError(`权重合计 ${weightTotal.value}%，须等于 100% 才能保存`);
     return;
   }
+  weightsSaving.value = true;
   try {
     await quantAnalyticsApi.health.saveWeights(weights.map(w => ({ code: w.code, weight: Number(w.weight) })));
-    toastOk('权重配置已保存');
+    toastOk('权重配置已保存，综合得分口径已更新');
     await Promise.all([loadOverview(), loadWeights()]);
   } catch (e) {
     toastError(e);
+  } finally {
+    weightsSaving.value = false;
   }
 }
 
@@ -135,7 +192,14 @@ async function openDetail(u: HealthUnit): Promise<void> {
 // 趋势折线：viewBox 560×180，6 期
 const trendLine = computed(() => {
   const trend = overview.value?.trend || [];
-  if (!trend.length) return { points: '', max: 100, min: 0, labels: [] as string[] };
+  if (!trend.length)
+    return {
+      points: '',
+      max: 100,
+      min: 0,
+      labels: [] as string[],
+      pts: [] as Array<{ x: number; y: number; v: number }>
+    };
   const W = 560;
   const H = 160;
   const pad = 24;
@@ -214,7 +278,12 @@ const unitColumns = [
     width: 110,
     render: (r: HealthUnit) => h(LightTag, { tone: GRADE_META[r.grade].tone, text: GRADE_META[r.grade].label })
   },
-  { title: '风险项', key: 'riskCount', width: 90, render: (r: HealthUnit) => h('span', { class: 'num' }, String(r.riskCount)) },
+  {
+    title: '风险项',
+    key: 'riskCount',
+    width: 90,
+    render: (r: HealthUnit) => h('span', { class: 'num' }, String(r.riskCount))
+  },
   {
     title: '控制项',
     key: 'controlCount',
@@ -364,7 +433,7 @@ const unitColumns = [
               type="primary"
               :disabled="weightSaveDisabled"
               :title="weightSaveDisabled ? '权重合计须等于 100% 才能保存' : '保存权重配置'"
-              :loading="weightsLoading"
+              :loading="weightsSaving"
               @click="saveWeights"
             >
               保存权重
@@ -406,7 +475,11 @@ const unitColumns = [
         </PanelCard>
       </section>
 
-      <PanelCard title="单位健康评分列表" extra="点击单位查看评分详情与维度拆解">
+      <PanelCard title="单位健康评分列表">
+        <template #extra>
+          <span class="pc-note">点击单位查看评分详情与维度拆解</span>
+          <NButton size="tiny" ghost type="primary" @click="exportUnits">导出 CSV</NButton>
+        </template>
         <NDataTable
           class="dt"
           :columns="unitColumns"
@@ -675,6 +748,11 @@ const unitColumns = [
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
 }
 .f-keyword {
   width: 230px;

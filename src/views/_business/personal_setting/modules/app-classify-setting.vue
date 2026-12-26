@@ -628,6 +628,16 @@ async function loadAllData() {
   }
 }
 
+// 保存类接口 flat 响应成功判定：服务层泛型多为 boolean，但 R.data 为 null 时拦截器会回传完整 R 信封
+function isMutationSuccess(data: unknown): boolean {
+  if (data === true) return true;
+  if (data && typeof data === 'object' && 'code' in data) {
+    const code = (data as { code?: number | string }).code;
+    return code === 0 || code === 200 || code === '0' || code === '200';
+  }
+  return false;
+}
+
 // 保存个人信息
 async function savePersonalInfo() {
   loadingStates.value.personal = true;
@@ -638,7 +648,7 @@ async function savePersonalInfo() {
       id: infoId
     };
     const saveRes = await savePersion(params);
-    if (saveRes.data?.code !== 200) {
+    if (!isMutationSuccess(saveRes.data)) {
       throw new Error('个人信息保存失败');
     }
     message.success($t('page.personalSetting.appClassify.text4'));
@@ -907,7 +917,7 @@ async function deleteItem(list: any[], index: number, id: string | number | unde
   if (id) {
     try {
       const delRes = await delAppUrlSettin({ id });
-      if (delRes.data?.code !== 200) {
+      if (!isMutationSuccess(delRes.data)) {
         throw new Error('删除失败');
       }
       list.splice(index, 1);
@@ -1036,14 +1046,21 @@ function handleDesignerChange(data: any, cls: string) {
 }
 
 // 上传图片
-async function handleImageUpload(file: File, type: string, index: number) {
+async function handleImageUpload(file: File | null | undefined, type: string, index: number) {
+  if (!file) return;
   // 20261126-chenweihua：拦截可执行文件
   if (!beforeUploadGuard(file)) return;
   const formData = new FormData();
   formData.append('file', file);
 
   try {
-    const res: any = await window.$http.post(`${fileAction.value}?direName=${uploadDirName}`, formData, {
+    // 旧版通过 window.$http 直传；当前工程未全局注入 $http，此处仅做精确类型断言，运行时行为保持不变
+    const $http = (
+      window as unknown as {
+        $http?: { post: (url: string, data: FormData, config?: Record<string, unknown>) => Promise<any> };
+      }
+    ).$http;
+    const res: any = await $http!.post(`${fileAction.value}?direName=${uploadDirName}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }
@@ -1504,7 +1521,7 @@ onMounted(() => {
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/*"
-                    @finish="options => handleImageUpload(options.file.file, 'specialColumnList', index)"
+                    @finish="options => { void handleImageUpload(options.file.file, 'specialColumnList', index); }"
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
@@ -1699,7 +1716,7 @@ onMounted(() => {
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/*"
-                    @finish="options => handleImageUpload(options.file.file, 'specialList', index)"
+                    @finish="options => { void handleImageUpload(options.file.file, 'specialList', index); }"
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
@@ -1775,7 +1792,7 @@ onMounted(() => {
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/*"
-                    @finish="options => handleImageUpload(options.file.file, 'appPictureList', index)"
+                    @finish="options => { void handleImageUpload(options.file.file, 'appPictureList', index); }"
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>

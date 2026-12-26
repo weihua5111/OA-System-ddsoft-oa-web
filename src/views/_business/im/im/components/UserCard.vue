@@ -7,6 +7,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NDivider, NImage, NSpin } from 'naive-ui';
 import { request } from '@/service/request';
+import { isOk } from '@/utils/response';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
 import { resolveImStaticUrl } from '../utils/media-url';
@@ -72,7 +73,7 @@ async function fetchUserDetail() {
       params: { userId: props.userId }
     });
 
-    if (res?.code === 0 || res?.code === '0') {
+    if (isOk(res)) {
       userInfo.value = res.data;
     } else {
       userInfo.value = null;
@@ -124,7 +125,7 @@ watch(
               height="64"
               :img-props="{
                 style: 'border-radius: 8px;',
-                onerror: handleAvatarError
+                onError: handleAvatarError
               }"
             />
             <span class="online-badge" :class="[{ online: isOnline }]">

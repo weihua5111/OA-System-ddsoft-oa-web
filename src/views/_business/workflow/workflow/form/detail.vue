@@ -81,6 +81,7 @@ import {
   fetchActivateProcess,
   fetchChangeUrgency,
   fetchRelatedData,
+  fetchSaveRelatedData,
   fetchAddOpinion,
   fetchDeleteAttachment,
   fetchUploadAttachment,
@@ -113,7 +114,9 @@ import type {
   FlowStep,
   FunButton,
   HeadField,
-  MoreForm
+  MoreForm,
+  SaveFormDataResp,
+  StepStatus
 } from '@/service/api/workflow/types';
 import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
@@ -123,6 +126,12 @@ import { resolvePreviewFileUrl } from '@/components/file-viewer/resolve-file-url
 // 20261004-chenweihua：下载链接由后端接口返回，统一走协议白名单
 // 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
 import FormBody from './components/FormBody.vue';
+
+/** 附件行在旧后端字段中同时存在 fileId/fileName，服务类型仅声明 filename */
+type DetailAttachmentItem = FlowAttachmentItem & {
+  fileId?: string | number;
+  fileName?: string;
+};
 
 // 异步加载重型子组件 - 100% 对齐 tr 中 ref 引用的 8 个子组件
 const ProcessImage = defineAsyncComponent(() => import('../components/ProcessImage.vue'));
@@ -1357,7 +1366,8 @@ function getUrgencyTag(urgency: string | undefined | null) {
 }
 
 function getStepStatus(step: FlowStep): 'process' | 'finish' | 'wait' | 'error' {
-  switch (step.status) {
+  // 后端步骤状态可能返回 error，服务 StepStatus 联合暂未声明
+  switch (step.status as StepStatus | 'error') {
     case 'completed':
     case 'finish':
       return 'finish';
@@ -1365,7 +1375,7 @@ function getStepStatus(step: FlowStep): 'process' | 'finish' | 'wait' | 'error' 
     case 'process':
       return 'process';
     case 'error':
-      return 'error';
+      return 'error' as 'process' | 'finish' | 'wait' | 'error';
     default:
       return 'wait';
   }
@@ -1866,7 +1876,9 @@ async function loadRelatedData() {
       stepId: curClickStepId.value || stepId.value || undefined
     });
     if (token !== relatedDataReqToken) return;
-    const list = (res.data?.list || res.data || []) as any[];
+    // 服务类型声明 data 为数组，历史响应可能为 { list } 分页结构，做兼容归一
+    const relatedData = res.data as unknown as FlowRelatedDataItem[] | { list?: FlowRelatedDataItem[] } | null;
+    const list = (Array.isArray(relatedData) ? relatedData : relatedData?.list) || [];
     relatedDataList.value = Array.isArray(list)
       ? list.filter((x: any) => x && typeof x === 'object' && (x.moduleName || x.dataContent))
       : [];
@@ -1911,7 +1923,7 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
     scheduleDeferredWrite(() => {
       recordOperationLog(
         'STEP_SWITCH',
-        `切换步骤：${s.stepName || s.id || ''}`,
+        `切换步骤：${(s as FlowStep & { stepName?: string }).stepName || s.id || ''}`,
         { fromStepId: prevStepId, toStepId, stepIndex: idx },
         undefined,
         undefined,
@@ -2383,7 +2395,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: true,
           fieldCount: Object.keys(target.formData || {}).length
         };
-        const saveBizRes = await fetchSaveFormData({
+        const saveBizResRaw = await fetchSaveFormData({
           instId: instanceId.value,
           procId: (profile.value as any)?.definitionId || '',
           procKey: (profile.value as any)?.definitionKey || '',
@@ -2396,6 +2408,11 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           isDraft: true,
           operator: ''
         });
+        // flat 请求：业务响应在 data 中；兼容 transform 未剥壳时 data 仍为整包 R 的形态
+        const saveBizRes = (saveBizResRaw?.data ?? {}) as SaveFormDataResp & {
+          code?: number;
+          data?: SaveFormDataResp;
+        };
         // 20260729-新增：诊断日志——打印整个 saveBizRes 看字段映射
         // 20260801-bug-fix：诊断 effectiveStepId 真值
         // 20260801-诊断记录：暂存响应（落控制台，页面不渲染）
@@ -2423,7 +2440,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         // 兼容两种形态：
         //   (a) { success: true, ... }       data 里的 success
         //   (b) { data: { success: true, ... } }  偶发 transform 没剥
-        const inner =
+        const inner: (SaveFormDataResp & { code?: number }) | undefined =
           saveBizRes && typeof saveBizRes.success !== 'boolean' && saveBizRes.data ? saveBizRes.data : saveBizRes;
         const isBizSuccess = (inner?.success === true || inner?.code === 200) && !hasError;
         if (!isBizSuccess) {
@@ -2459,14 +2476,15 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
             deepStrip(opiattaches.value.filter((f: any) => f.url).map((f: any) => ({ url: f.url, name: f.name })))
           );
         })();
-        const attRes = await fetchAddOpinion({
+        // 服务泛型为 string|number（flat 包装），旧逻辑按 R.code/message 判断，边界处保持原访问形态
+        const attRes = (await fetchAddOpinion({
           instanceId: instanceId.value,
           stepId: curClickStepId.value || stepId.value,
           content: '',
           opinionType: 'attachment',
           attachments,
           saveType: 'draft'
-        });
+        })) as unknown as { code?: number; message?: string };
         if (attRes.code !== 200 && attRes.code !== 0 && attRes.code !== undefined) {
           throw new Error(`公共附件保存失败: ${attRes.message}`);
         }
@@ -2490,14 +2508,15 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
             .filter(v => v)
             .join(',');
         }
-        const opinionRes = await fetchAddOpinion({
+        // 服务泛型为 string|number（flat 包装），旧逻辑按 R.code/message 判断，边界处保持原访问形态
+        const opinionRes = (await fetchAddOpinion({
           instanceId: instanceId.value,
           stepId: curClickStepId.value || stepId.value,
           content: opinionTxt.value,
           opinionType: 'normal',
           approvalResult: approvalCsv,
           saveType: 'draft'
-        });
+        })) as unknown as { code?: number; message?: string };
         if (opinionRes.code !== 200 && opinionRes.code !== 0 && opinionRes.code !== undefined) {
           throw new Error(`意见保存失败: ${opinionRes.message}`);
         }
@@ -2528,12 +2547,13 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
 
     // 辅助链路：草稿表/Flowable 变量（失败只记 warn，不阻断）
     try {
-      const saveRes = await fetchSaveDraftCallback({
+      const saveResRaw = await fetchSaveDraftCallback({
         instId: instanceId.value,
         draftData: formDataJson,
         autoSave: opts.silent ?? false
       });
-      if (saveRes.code !== 200 && saveRes.code !== 0 && saveRes.code !== undefined) {
+      const saveRes = saveResRaw.data;
+      if (saveRes?.code !== 200 && saveRes?.code !== 0 && saveRes?.code !== undefined) {
         console.warn('[savedraft] ⚠ 草稿表保存失败（表单/附件/意见已保存，可忽略）:', saveRes);
       }
     } catch (e: any) {
@@ -2831,8 +2851,8 @@ async function submitstp(isRuleJump: boolean) {
     if (nextSteps.length > 0 && nextSteps.every((s: any) => s.recordOnly === true)) {
       const collabMsg = await submitTaskToStep({ opinion: opinionTxt.value });
       message.success(collabMsg.data || '会签意见已记录');
-      manualActiveStepId.value = null;
-      curClickStepId.value = null;
+      manualActiveStepId.value = '';
+      curClickStepId.value = '';
       await Promise.all([loadProfile(), loadOpinions()]);
       resetAfterSubmit();
       return;
@@ -2912,8 +2932,8 @@ async function submitstp(isRuleJump: boolean) {
     message.success(submitSuccessText(submitMsg, step?.stepId === 'end'));
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
     //   否则 manualActiveStepId 还在，导致 steps 始终显示老的高亮步骤。
-    manualActiveStepId.value = null;
-    curClickStepId.value = null;
+    manualActiveStepId.value = '';
+    curClickStepId.value = '';
     // 20260729-新增：提交成功后在日志面板也记录一条（前端 diff + 后端 extraData 下一步骤信息）
     try {
       const user = getCurrentUser();
@@ -3573,11 +3593,12 @@ async function onUserSelectorConfirm(users: any[]) {
        * 改为逐个调用，多选也能正常加签。
        */
       for (const u of normalized) {
+        // reason 为后端加签备注字段，服务参数类型暂未声明，按真实载荷做精确边界断言（运行时保持不变）
         await fetchAddTempSignUser({
           taskId: taskId.value,
-          targetUserIds: u.id,
+          targetUserId: u.id,
           reason: '临时加签'
-        });
+        } as unknown as Parameters<typeof fetchAddTempSignUser>[0]);
       }
       message.success('加签成功');
       // 20260731-追加：记录加签日志
@@ -3698,8 +3719,8 @@ async function onStepSelectorOk(payload: {
     message.success(submitSuccessText(collabMsg, payload.isFlowEnd));
     showStepSelector.value = false;
     // 20260731-新增：提交成功后清空手动选中的步骤，让 loadProfile 自动定位到最新激活步骤
-    manualActiveStepId.value = null;
-    curClickStepId.value = null;
+    manualActiveStepId.value = '';
+    curClickStepId.value = '';
 
     // 20260729-新增：提交成功后在日志面板也记录一条（前端 diff + 后端 extraData 下一步骤信息）
     try {
@@ -4003,7 +4024,7 @@ async function removeatt(att: FlowAttachmentItem) {
 
 // 20260721-修复：下载走鉴权 download-url 接口，避免 403 拒绝访问；
 // 已读和编辑打开预览（保留 fileurl 直连）。同时降级兜底 + 错误提示。
-async function downloadAttachment(att: FlowAttachmentItem) {
+async function downloadAttachment(att: DetailAttachmentItem) {
   if (!att) {
     message.warning('附件为空');
     return;
@@ -4019,7 +4040,7 @@ async function downloadAttachment(att: FlowAttachmentItem) {
   }
   let url = '';
   try {
-    const res = await fetchAttachmentDownloadUrl(att.fileId);
+    const res = await fetchAttachmentDownloadUrl(String(att.fileId));
     // 后端 R.ok(String) → response.data.data = "url"；request 包装后 res.data = "url"。
     // 兼容后端未来可能直接返回 {downloadUrl: "..."} 结构。
     const data: any = res.data;
@@ -4056,7 +4077,7 @@ async function downloadAttachment(att: FlowAttachmentItem) {
     fileName: att.filename
   }).catch(e => console.warn('[downloadAttachment] 记录下载日志失败:', e));
 }
-function readAtt(att: FlowAttachmentItem) {
+function readAtt(att: DetailAttachmentItem) {
   if (!att || !att.fileurl) {
     message.warning('附件无预览链接');
     return;
@@ -4073,7 +4094,7 @@ function readAtt(att: FlowAttachmentItem) {
     fileName: att.filename
   }).catch(e => console.warn('[readAtt] 记录预览日志失败:', e));
 }
-function editAtt(att: FlowAttachmentItem) {
+function editAtt(att: DetailAttachmentItem) {
   if (!att || !att.fileurl) {
     message.warning('附件无预览链接');
     return;

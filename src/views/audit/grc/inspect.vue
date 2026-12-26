@@ -3,7 +3,21 @@
 // 检查任务列表（任务名 / 检查对象 / 检查组 / 检查时间 / 发现问题数 / 状态；状态 + 年度 + 关键词筛选 + 分页）+
 // 选中任务问题明细（问题 / 等级 / 整改状态）+ 详情抽屉 + 发起检查弹窗 + 登记问题操作。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
@@ -52,7 +66,23 @@ const query = reactive({
   pageNum: 1,
   pageSize: 8
 });
-const YEAR_OPTIONS = [2026, 2027].map(y => ({ label: String(y), value: y }));
+const yearOptions = ref<Array<{ label: string; value: number }>>([]);
+
+async function loadYearOptions(): Promise<void> {
+  try {
+    const all = await grcOpsApi.inspect.page({ pageNum: 1, pageSize: 500 });
+    // 检查任务无独立年度字段，年度筛选在演示库中按 time 文本匹配，选项同样从 time 派生
+    const years = new Set<number>();
+    (all.rows || []).forEach(t => {
+      const m = /(20\d{2})/.exec(t.time || '');
+      if (m) years.add(Number(m[1]));
+    });
+    yearOptions.value = [...years].sort((a, b) => b - a).map(y => ({ label: `${y} 年`, value: y }));
+  } catch {
+    // 年度筛选项为辅助能力，失败时保留空选项，不阻塞主列表
+    yearOptions.value = [];
+  }
+}
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
 const rangeText = computed(() => {
@@ -86,7 +116,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadYearOptions();
+});
 
 function search(): void {
   query.pageNum = 1;
@@ -198,8 +231,24 @@ const taskModal = reactive({
   form: { name: '', target: '', team: '', time: '' }
 });
 
+/** 表单 time 为「起 至 止」字符串，日期区间选择器通过该计算属性双向代理 */
+const taskTimeRange = computed<[string, string] | null>({
+  get: () => {
+    const m = /^(\d{4}-\d{2}-\d{2})\s*至\s*(\d{4}-\d{2}-\d{2})$/.exec(taskModal.form.time);
+    return m ? [m[1], m[2]] : null;
+  },
+  set: (v: [string, string] | null) => {
+    taskModal.form.time = v && v.length === 2 && v[0] && v[1] ? `${v[0]} 至 ${v[1]}` : '';
+  }
+});
+
 function openTaskModal(): void {
-  taskModal.form = { name: '', target: '', team: '', time: '' };
+  taskModal.form = {
+    name: '',
+    target: '',
+    team: '',
+    time: `${dayjs().format('YYYY-MM-DD')} 至 ${dayjs().add(14, 'day').format('YYYY-MM-DD')}`
+  };
   taskModal.show = true;
 }
 
@@ -207,6 +256,10 @@ async function submitTask(): Promise<void> {
   const f = taskModal.form;
   if (!f.name.trim()) {
     toastError('请填写任务名称');
+    return;
+  }
+  if (!f.time.trim()) {
+    toastError('请选择检查时间区间');
     return;
   }
   taskModal.saving = true;
@@ -287,14 +340,22 @@ const taskColumns = [
       h('div', { class: 'ops', onClick: (e: Event) => e.stopPropagation() }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(t) }, () => '详情'),
         h(
-          NButton,
-          { text: true, type: 'primary', size: 'tiny', disabled: t.status !== 'PLANNING', onClick: () => startTask(t) },
-          () => '启动'
+          NPopconfirm,
+          { onPositiveClick: () => startTask(t) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'primary', size: 'tiny', disabled: t.status !== 'PLANNING' }, () => '启动'),
+            default: () => `确认启动检查任务「${t.name}」？`
+          }
         ),
         h(
-          NButton,
-          { text: true, type: 'success', size: 'tiny', disabled: t.status === 'DONE', onClick: () => finishTask(t) },
-          () => '完成'
+          NPopconfirm,
+          { onPositiveClick: () => finishTask(t) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'success', size: 'tiny', disabled: t.status === 'DONE' }, () => '完成'),
+            default: () => `确认将检查任务「${t.name}」标记为已完成？`
+          }
         )
       ])
   }
@@ -337,7 +398,7 @@ const issueColumns = [
           size="small"
           placeholder="年度"
           clearable
-          :options="YEAR_OPTIONS"
+          :options="yearOptions"
           style="width: 110px"
           @update:value="search"
         />
@@ -413,24 +474,18 @@ const issueColumns = [
               </div>
               <div class="issue-problem">{{ issue.problem }}</div>
               <div class="issue-ops">
-                <NButton
-                  text
-                  type="warning"
-                  size="tiny"
-                  :disabled="issue.status === 'CLOSED'"
-                  @click="advanceIssue(selected, issue, 'RECTIFYING')"
-                >
-                  转整改中
-                </NButton>
-                <NButton
-                  text
-                  type="success"
-                  size="tiny"
-                  :disabled="issue.status === 'CLOSED'"
-                  @click="advanceIssue(selected, issue, 'CLOSED')"
-                >
-                  关闭
-                </NButton>
+                <NPopconfirm @positive-click="advanceIssue(selected, issue, 'RECTIFYING')">
+                  <template #trigger>
+                    <NButton text type="warning" size="tiny" :disabled="issue.status === 'CLOSED'">转整改中</NButton>
+                  </template>
+                  确认将该问题转入整改中？
+                </NPopconfirm>
+                <NPopconfirm @positive-click="advanceIssue(selected, issue, 'CLOSED')">
+                  <template #trigger>
+                    <NButton text type="success" size="tiny" :disabled="issue.status === 'CLOSED'">关闭</NButton>
+                  </template>
+                  确认关闭该问题？关闭后整改流程结束。
+                </NPopconfirm>
               </div>
             </div>
           </div>
@@ -526,9 +581,18 @@ const issueColumns = [
           <label>检查组</label>
           <NInput v-model:value="taskModal.form.team" size="small" />
         </div>
-        <div class="f-row">
-          <label>检查时间</label>
-          <NInput v-model:value="taskModal.form.time" size="small" placeholder="2027-01-10 至 2027-01-25" />
+        <div class="f-row span2">
+          <label>检查时间区间</label>
+          <NDatePicker
+            v-model:formatted-value="taskTimeRange"
+            type="daterange"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            style="width: 100%"
+          />
         </div>
       </div>
       <template #footer>

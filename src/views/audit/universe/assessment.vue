@@ -3,7 +3,7 @@
 // 权重配置（5 维度，实时校验合计 100%）、批量评分表（1–5 分可编辑）、按风险分排序与 A/B/C/D 等级、
 // 人工调整（必填理由，弹窗留痕）、定稿、Top N 推送年度计划建议池。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NSpin, NTag, NText } from 'naive-ui';
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, NPopconfirm, NSpin, NTag, NText } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { planningApi } from '../api/planning-ext-api';
@@ -193,9 +193,17 @@ const columns = computed(() => [
       h('div', { class: 'ops' }, [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openAdjust(row) }, () => '人工调整'),
         h(
-          NButton,
-          { text: true, type: 'primary', size: 'tiny', disabled: row.pushed, onClick: () => pushOne(row) },
-          () => (row.pushed ? '已入池' : '推送建议池')
+          NPopconfirm,
+          { onPositiveClick: () => pushOne(row) },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                { text: true, type: 'primary', size: 'tiny', disabled: row.pushed },
+                () => (row.pushed ? '已入池' : '推送建议池')
+              ),
+            default: () => `确认将审计对象「${row.objectName}」推送至年度计划建议池？`
+          }
         )
       ])
   }
@@ -209,10 +217,20 @@ const columns = computed(() => [
   >
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" :disabled="!weightsValid" @click="pushTopN(5)">推送 Top5 至建议池</NButton>
-      <NButton size="small" type="primary" :disabled="!weightsValid || finalized" @click="finalize">
-        {{ finalized ? '已定稿' : '定稿评估结果' }}
-      </NButton>
+      <NPopconfirm @positive-click="pushTopN(5)">
+        <template #trigger>
+          <NButton size="small" :disabled="!weightsValid">推送 Top5 至建议池</NButton>
+        </template>
+        确认按当前风险分将前 5 名未入池对象批量推送至年度计划建议池？
+      </NPopconfirm>
+      <NPopconfirm @positive-click="finalize">
+        <template #trigger>
+          <NButton size="small" type="primary" :disabled="!weightsValid || finalized">
+            {{ finalized ? '已定稿' : '定稿评估结果' }}
+          </NButton>
+        </template>
+        确认定稿本次对象风险评估？定稿后结果将用于年度审计计划编排，如需调整须走人工调整留痕。
+      </NPopconfirm>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

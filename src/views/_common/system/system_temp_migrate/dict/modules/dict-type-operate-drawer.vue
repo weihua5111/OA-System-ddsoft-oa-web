@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { fetchCreateDictType, fetchUpdateDictType } from '@/service/api/system/dict';
+import type { DictType, DictTypeOperateParams } from '@/service/api/system/types';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
@@ -17,7 +18,7 @@ interface Props {
   /** the type of operation */
   operateType: NaiveUI.TableOperateType;
   /** the edit row data */
-  rowData?: Api.System.DictType | null;
+  rowData?: DictType | null;
 }
 
 interface Emits {
@@ -34,12 +35,13 @@ const { createRequiredRule } = useFormRules();
 const title = computed(() => {
   const titles: Record<NaiveUI.TableOperateType, string> = {
     add: $t('page.system.dict.addDictType'),
-    edit: $t('page.system.dict.editDictType')
+    edit: $t('page.system.dict.editDictType'),
+    view: $t('common.view')
   };
   return titles[props.operateType];
 });
 
-type Model = Api.System.DictTypeOperateParams;
+type Model = DictTypeOperateParams;
 
 const model = ref<Model>(createDefaultModel());
 

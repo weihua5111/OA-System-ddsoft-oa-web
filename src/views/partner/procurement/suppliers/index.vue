@@ -4,7 +4,7 @@
 // 被依赖：采购门户内部作业台「供应商名录」路由。
 // 约束：只读采购数据层，不改供应商状态；分级/黑名单/报名状态一律映射中文；
 //       资质与不良行为明细放在抽屉，页面不重复做资质库。
-import { computed, h, ref } from 'vue';
+import { type ComponentPublicInstance, computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { PROJECT_CATEGORIES, pdb, projectCategoryLabel } from '../../demo/procurement';
@@ -133,7 +133,11 @@ const filtered = computed(() =>
   pdb.suppliers.filter(s => matchKeyword(s) && matchCategory(s) && matchGrade(s) && matchBlack(s))
 );
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 function onFilter(key: string, value: string | null): void {
   if (key === 'category') categoryFilter.value = value;

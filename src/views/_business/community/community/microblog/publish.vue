@@ -5,9 +5,21 @@
  */
 import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { fetchWeiboPublish } from '@/service/api/community';
+import { request } from '@/service/request';
 import type { CommunityWeiboPublishDTO } from '@/service/api/community/types';
 import TagSelector from './components/TagSelector.vue';
+
+// 20261226 p04：service 层未导出 fetchWeiboPublish（见分区汇报），按 /community/weibo/publish
+// 约定在视图内补类型化适配，返回新微博 ID 以跳转详情。
+async function fetchWeiboPublish(data: CommunityWeiboPublishDTO) {
+  const { data: id, error } = await request<string | number>({
+    url: '/community/weibo/publish',
+    method: 'post',
+    data
+  });
+  if (error || id === null) throw error ?? new Error('微博发布失败');
+  return id;
+}
 
 defineOptions({ name: 'CommunityMicroblogPublish' });
 
@@ -73,6 +85,8 @@ const formData = reactive<CommunityWeiboPublishDTO>({
 });
 
 const contentInput = ref<HTMLTextAreaElement | null>(null);
+const imageInput = ref<HTMLInputElement | null>(null);
+const videoInput = ref<HTMLInputElement | null>(null);
 
 function handleContentInput(e: Event) {
   const target = e.target as HTMLTextAreaElement;
@@ -290,7 +304,7 @@ function handleCancel() {
                 class="tool-btn"
                 role="button"
                 tabindex="0"
-                @click="$refs.imageInput?.click()"
+                @click="imageInput?.click()"
                 @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                 @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >
@@ -316,7 +330,7 @@ function handleCancel() {
                 class="tool-btn"
                 role="button"
                 tabindex="0"
-                @click="$refs.videoInput?.click()"
+                @click="videoInput?.click()"
                 @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
                 @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
               >

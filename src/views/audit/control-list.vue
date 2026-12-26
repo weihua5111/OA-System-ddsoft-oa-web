@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 20261226：需求追溯 FE-W01-03（需求口径闭链补录，仅注释，不改逻辑）
 // 20261225-chenweihua：控制库（W1）。检索 + 分页 + 新增/编辑 + 启停/失效 + 删除 + 详情。
 // 规则：自动控制必须填系统名称；关键控制不可删除、不可置为失效；已失效控制不可编辑、不可入 RCM。
 import { computed, h, onMounted, reactive, ref } from 'vue';
@@ -329,7 +330,7 @@ const columns = [
           size="small"
           placeholder="控制类型"
           clearable
-          :options="CONTROL_TYPE_OPTIONS"
+          :options="CONTROL_TYPE_OPTIONS as { label: string; value: string }[]"
           style="width: 120px"
         />
         <NSelect
@@ -337,7 +338,7 @@ const columns = [
           size="small"
           placeholder="执行方式"
           clearable
-          :options="CONTROL_MODE_OPTIONS"
+          :options="CONTROL_MODE_OPTIONS as { label: string; value: string }[]"
           style="width: 110px"
         />
         <NSelect
@@ -345,7 +346,7 @@ const columns = [
           size="small"
           placeholder="频率"
           clearable
-          :options="FREQUENCY_OPTIONS"
+          :options="FREQUENCY_OPTIONS as { label: string; value: string }[]"
           style="width: 110px"
         />
         <NSelect
@@ -353,7 +354,7 @@ const columns = [
           size="small"
           placeholder="状态"
           clearable
-          :options="CONTROL_STATUS_OPTIONS"
+          :options="CONTROL_STATUS_OPTIONS as { label: string; value: string }[]"
           style="width: 110px"
         />
         <NSelect
@@ -433,15 +434,15 @@ const columns = [
         </div>
         <div class="f-row">
           <label>控制类型</label>
-          <NSelect v-model:value="modal.form.controlType" size="small" :options="CONTROL_TYPE_OPTIONS" />
+          <NSelect v-model:value="modal.form.controlType" size="small" :options="CONTROL_TYPE_OPTIONS as { label: string; value: string }[]" />
         </div>
         <div class="f-row">
           <label>执行方式</label>
-          <NSelect v-model:value="modal.form.controlMode" size="small" :options="CONTROL_MODE_OPTIONS" />
+          <NSelect v-model:value="modal.form.controlMode" size="small" :options="CONTROL_MODE_OPTIONS as { label: string; value: string }[]" />
         </div>
         <div class="f-row">
           <label>执行频率</label>
-          <NSelect v-model:value="modal.form.frequency" size="small" :options="FREQUENCY_OPTIONS" />
+          <NSelect v-model:value="modal.form.frequency" size="small" :options="FREQUENCY_OPTIONS as { label: string; value: string }[]" />
         </div>
         <div class="f-row">
           <label>系统名称</label>
@@ -453,11 +454,11 @@ const columns = [
         </div>
         <div class="f-row">
           <label>设计有效性</label>
-          <NSelect v-model:value="modal.form.designEffectiveness" size="small" :options="EFFECTIVENESS_OPTIONS" />
+          <NSelect v-model:value="modal.form.designEffectiveness" size="small" :options="EFFECTIVENESS_OPTIONS as { label: string; value: string }[]" />
         </div>
         <div class="f-row">
           <label>运行有效性</label>
-          <NSelect v-model:value="modal.form.operatingEffectiveness" size="small" :options="EFFECTIVENESS_OPTIONS" />
+          <NSelect v-model:value="modal.form.operatingEffectiveness" size="small" :options="EFFECTIVENESS_OPTIONS as { label: string; value: string }[]" />
         </div>
         <div class="f-row">
           <label>关键控制</label>

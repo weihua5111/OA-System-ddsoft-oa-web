@@ -128,7 +128,9 @@ async function loadDeptTree() {
     const { error, data } = await fetchGetDeptTree();
     if (error) return;
     if (data) {
-      treeData.value = transformDeptTree(data);
+      // 全局 Api.Common.CommonTreeRecord 的递归 children 类型声明有误（children 被写成数组的数组），
+      // 与运行时 lazyTree 实际节点结构不一致；这里在边界按本组件 RawDeptItem 归一化，运行时不变。
+      treeData.value = transformDeptTree(data as unknown as RawDeptItem[]);
     }
   } catch (err) {
     console.error('加载部门树失败', err);
@@ -218,22 +220,24 @@ function handleClearAll() {
  * 决定，延迟赋值会让树上的勾与右侧列表错开 100ms，连点时多个定时器还会相互覆盖旧值。
  * 超限/单选裁剪时改为直接回写裁剪后的键，NTree 受控重渲染即可取消多余的勾。
  */
-function handleCheck(keys: DeptKey[], options: DeptItem[]) {
-  if (props.single && options.length > 1) {
-    const lastOption = options[options.length - 1];
+function handleCheck(keys: Array<string | number>, options: Array<TreeOption | null>) {
+  // naive-ui 回传的 options 类型含 null，实际勾选节点均为 TreeOption；本组件节点为 DeptItem，边界收窄一次
+  const deptOptions = options as DeptItem[];
+  if (props.single && deptOptions.length > 1) {
+    const lastOption = deptOptions[deptOptions.length - 1];
     selectedDepts.value = [lastOption];
     checkedKeys.value = [lastOption.id];
     message.warning('最多选择1个部门');
     return;
   }
-  if (!props.single && props.limit > 0 && options.length > props.limit) {
-    const limitedOptions = options.slice(0, props.limit);
+  if (!props.single && props.limit > 0 && deptOptions.length > props.limit) {
+    const limitedOptions = deptOptions.slice(0, props.limit);
     selectedDepts.value = limitedOptions;
     checkedKeys.value = limitedOptions.map(o => o.id);
     message.warning(`最多选择${props.limit}个部门`);
     return;
   }
-  selectedDepts.value = options;
+  selectedDepts.value = deptOptions;
   checkedKeys.value = keys;
 }
 
@@ -336,6 +340,8 @@ export interface DeptItem {
   parentId?: DeptKey;
   children?: DeptItem[];
   isLeaf?: boolean;
+  /** 兼容 naive-ui TreeOption 的 Record<string, unknown> 索引签名 */
+  [key: string]: unknown;
 }
 </script>
 

@@ -291,8 +291,7 @@ export function reflowFromIds(components: ComponentSchema[], seedIds: readonly s
  */
 export function reflowPage(components: ComponentSchema[]): boolean {
   if (components.length === 0) return false;
-  const ids = Array.from({ length: components.length });
-  for (let i = 0; i < components.length; i += 1) ids[i] = components[i].id;
+  const ids = components.map(component => component.id);
   return reflowFromIds(components, ids);
 }
 

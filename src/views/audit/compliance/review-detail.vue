@@ -193,6 +193,7 @@ onMounted(load);
 
 <template>
   <AuditPage title="合规审查详情" desc="送审要点核对、义务条款匹配、意见书出具与 CGO 签批留痕">
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">
       <div v-if="notFound" class="not-found">
         <NEmpty description="未找到对应审查记录">
@@ -381,6 +382,13 @@ onMounted(load);
 </template>
 
 <style scoped>
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
 .not-found {
   padding: 32px 0;
   display: flex;

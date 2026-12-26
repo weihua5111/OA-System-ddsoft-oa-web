@@ -8,7 +8,8 @@
  * @author weihua (v3.0 重构)
  * @since 2026-08-05
  */
-import { request } from '@/utils/request';
+// 旧路径 @/utils/request 已合并到统一请求层 @/service/request（同名命名导出）
+import { request } from '@/service/request';
 
 /** GET /configs/tree 响应 */
 export interface ConfigTreeVO {

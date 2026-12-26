@@ -328,7 +328,7 @@ onMounted(() => {
           :columns="columns"
           :data="tableData"
           :pagination="pagination"
-          :row-key="(row: Application) => row.id"
+          :row-key="(row: Application) => row.id ?? ''"
           :scroll-x="1200"
           striped
         />

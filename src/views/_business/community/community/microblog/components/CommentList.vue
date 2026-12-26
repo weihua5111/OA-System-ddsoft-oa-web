@@ -2,8 +2,34 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { NIcon } from 'naive-ui';
+import { request } from '@/service/request';
 import type { CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出微博评论列表/点赞接口（见分区汇报），按 /community/weibo
+// 约定在视图内补精确类型化适配。
+async function fetchWeiboCommentList(
+  weiboId: string | number,
+  params: { pageNo: number; pageSize: number }
+): Promise<{ list: CommunityWeiboComment[]; total: number }> {
+  const { data, error } = await request<{ list: CommunityWeiboComment[]; total: number }>({
+    url: '/community/weibo/comment/list',
+    method: 'get',
+    params: { weiboId, ...params }
+  });
+  if (error || !data) throw error ?? new Error('评论列表加载失败');
+  return data;
+}
+
+async function fetchWeiboLike(weiboId: string | number) {
+  const { data, error } = await request<{ liked: boolean; likeCount: number }>({
+    url: '/community/weibo/like',
+    method: 'post',
+    data: { weiboId }
+  });
+  if (error || !data) throw error ?? new Error('点赞操作失败');
+  return data;
+}
 
 const props = defineProps<{
   /** 微博ID */
@@ -16,6 +42,7 @@ const emit = defineEmits<{
   (e: 'load-more'): void;
   (e: 'reply', comment: CommunityWeiboComment): void;
   (e: 'update-count', count: number): void;
+  (e: 'go-user', userId: string | number): void;
 }>();
 
 defineOptions({ name: 'CommentList' });

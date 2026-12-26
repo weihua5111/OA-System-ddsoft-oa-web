@@ -4,7 +4,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NEmpty, NIcon, NProgress, NTag } from 'naive-ui';
-import { ArrowForwardOutline, CheckmarkCircleOutline, TimeOutline } from '@vicons/ionicons5';
+import { ArrowForwardOutline, CheckmarkCircleOutline, EllipseOutline, TimeOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -122,7 +122,7 @@ onMounted(() => {
           >
             <div class="todo-checkbox">
               <NIcon :size="20" :depth="3" aria-hidden="true">
-                <component :is="CircleOutline" />
+                <component :is="EllipseOutline" />
               </NIcon>
             </div>
             <div class="todo-content">

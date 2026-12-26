@@ -11,6 +11,14 @@ import { quantCoreApi } from '../api/quant-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ConductionChain, ConductionResultRow } from '../demo/ext/quant-core';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'QuantConduction' });
 
 const loading = ref(false);
@@ -24,6 +32,43 @@ const computing = ref(false);
 const active = computed(() => chains.value.find(c => c.id === activeId.value) || chains.value[0]);
 
 const nodePos = (idx: number): { x: number; y: number } => ({ x: 90 + idx * 180, y: 120 });
+
+/** 节点较多时画布宽度自适应，避免横向溢出 */
+const graphWidth = computed(() => Math.max(720, (active.value?.nodes.length || 1) * 180 + 60));
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出本次传导计算结果 CSV */
+function exportResult(): void {
+  if (!result.value.length) {
+    toastError('请先运行传导计算');
+    return;
+  }
+  const lines = [
+    ['传导链', active.value?.name || ''].map(csvCell).join(','),
+    ['初始冲击(%)', shock.value].map(csvCell).join(','),
+    [],
+    ['节点', '影响值(%)', '当前值', '预测值', 'P50', 'P90'].map(csvCell).join(','),
+    ...result.value.map(r =>
+      [r.name, r.impactPct, r.currentValue, r.predictedValue, r.p50, r.p90].map(csvCell).join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `风险传导测算-${active.value?.name || 'chain'}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${result.value.length} 个节点的传导结果`);
+}
 
 const nodeOptions = computed(() =>
   active.value ? active.value.nodes.map(n => ({ label: `${n.name}（权重 ${n.weight}）`, value: n.id })) : []
@@ -124,10 +169,30 @@ const resultColumns = [
     render: (r: ConductionResultRow) =>
       h('span', { class: ['num', r.impactPct < 0 ? 'neg' : 'pos'] }, `${r.impactPct.toFixed(2)}%`)
   },
-  { title: '当前值', key: 'currentValue', width: 120, render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.currentValue.toFixed(2)) },
-  { title: '预测值', key: 'predictedValue', width: 120, render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.predictedValue.toFixed(2)) },
-  { title: 'P50', key: 'p50', width: 120, render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.p50.toFixed(2)) },
-  { title: 'P90', key: 'p90', width: 120, render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.p90.toFixed(2)) }
+  {
+    title: '当前值',
+    key: 'currentValue',
+    width: 120,
+    render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.currentValue.toFixed(2))
+  },
+  {
+    title: '预测值',
+    key: 'predictedValue',
+    width: 120,
+    render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.predictedValue.toFixed(2))
+  },
+  {
+    title: 'P50',
+    key: 'p50',
+    width: 120,
+    render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.p50.toFixed(2))
+  },
+  {
+    title: 'P90',
+    key: 'p90',
+    width: 120,
+    render: (r: ConductionResultRow) => h('span', { class: 'num' }, r.p90.toFixed(2))
+  }
 ];
 </script>
 
@@ -158,7 +223,7 @@ const resultColumns = [
 
       <PanelCard title="传导结构图" :extra="active ? `更新于 ${active.updatedAt}` : ''">
         <div v-if="active" class="graph-wrap">
-          <svg viewBox="0 0 720 240" class="graph" role="img">
+          <svg :viewBox="`0 0 ${graphWidth} 240`" class="graph" role="img">
             <g v-for="(n, i) in active.nodes" :key="`edge-${n.id}`">
               <template v-if="i < active.nodes.length - 1">
                 <line
@@ -194,15 +259,24 @@ const resultColumns = [
             v-model:value="activeId"
             size="small"
             placeholder="选择传导链"
+            class="chain-select"
             :options="chains.map(c => ({ label: c.name, value: c.id }))"
-            style="width: 300px"
             @update:value="switchChain"
           />
           <div class="calc-input">
             <label>初始冲击（%）</label>
-            <NInput v-model:value="shock" size="small" type="number" style="width: 120px" />
+            <NInput
+              :value="inputText(shock)"
+              size="small"
+              :type="numberInputType"
+              class="shock-input"
+              @update:value="(v: string) => (shock = v as unknown as number)"
+            />
           </div>
           <NButton size="small" type="primary" :loading="computing" @click="compute">运行传导计算</NButton>
+          <NButton size="small" ghost type="primary" :disabled="!result.length" @click="exportResult">
+            导出结果 CSV
+          </NButton>
         </div>
 
         <NDataTable
@@ -222,7 +296,7 @@ const resultColumns = [
     </NSpin>
 
     <!-- 节点参数编辑弹窗 -->
-    <NModal v-model:show="editModal.show" preset="card" :style="{ width: '480px' }" title="节点参数编辑">
+    <NModal v-model:show="editModal.show" preset="card" class="node-modal" title="节点参数编辑">
       <div class="form-grid">
         <div class="f-row">
           <label>链路节点</label>
@@ -230,15 +304,30 @@ const resultColumns = [
         </div>
         <div class="f-row">
           <label>权重（0–1）</label>
-          <NInput v-model:value="editModal.weight" size="small" type="number" />
+          <NInput
+            :value="inputText(editModal.weight)"
+            size="small"
+            :type="numberInputType"
+            @update:value="(v: string) => setInputValue(editModal, 'weight', v)"
+          />
         </div>
         <div class="f-row">
           <label>弹性（0–2）</label>
-          <NInput v-model:value="editModal.elasticity" size="small" type="number" />
+          <NInput
+            :value="inputText(editModal.elasticity)"
+            size="small"
+            :type="numberInputType"
+            @update:value="(v: string) => setInputValue(editModal, 'elasticity', v)"
+          />
         </div>
         <div class="f-row">
           <label>当前值</label>
-          <NInput v-model:value="editModal.currentValue" size="small" type="number" />
+          <NInput
+            :value="inputText(editModal.currentValue)"
+            size="small"
+            :type="numberInputType"
+            @update:value="(v: string) => setInputValue(editModal, 'currentValue', v)"
+          />
         </div>
       </div>
       <template #footer>
@@ -291,6 +380,10 @@ const resultColumns = [
   flex-direction: column;
   align-items: center;
   gap: 8px;
+}
+.node-modal {
+  width: 480px;
+  max-width: calc(100vw - 32px);
 }
 .graph {
   width: 100%;
@@ -348,6 +441,13 @@ const resultColumns = [
   gap: 8px;
   font-size: 12px;
   color: var(--pv-text-2);
+}
+.chain-select {
+  width: 300px;
+  max-width: 100%;
+}
+.shock-input {
+  width: 120px;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

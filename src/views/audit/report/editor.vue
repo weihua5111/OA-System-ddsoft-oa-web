@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // 20261225-chenweihua：G2-审计报告编辑器（动态 id）。
 // 左侧章节导航，右侧分节可编辑内容；字数统计、发现引用清单、保存草稿、提交审核、模拟导出。
-import { computed, defineOptions, onMounted, ref } from 'vue';
+import { computed, defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NEmpty, NInput, NSpin, NTag } from 'naive-ui';
+import { NButton, NEmpty, NInput, NModal, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -11,6 +11,30 @@ import { REPORT_STATUS_MAP } from '../demo/ext/finding-report';
 import type { AuditReport } from '../demo/ext/finding-report';
 
 defineOptions({ name: 'AuditReportEditor' });
+
+interface TrailEntry {
+  time: string;
+  action: string;
+  opinion: string;
+}
+
+function nowText(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 const route = useRoute();
 const router = useRouter();
@@ -59,35 +83,127 @@ function selectSection(key: string): void {
   activeKey.value = key;
 }
 
-async function saveDraft(): Promise<void> {
+const saving = ref(false);
+const trail = ref<TrailEntry[]>([]);
+
+async function persistSections(): Promise<void> {
   if (!report.value) return;
+  await Promise.all(
+    report.value.sections.map(s =>
+      findingReportApi.report.saveSection(report.value!.id, s.key, draft.value[s.key] || '')
+    )
+  );
+  await findingReportApi.report.saveDraft(report.value.id);
+}
+
+async function saveDraft(): Promise<void> {
+  if (!report.value || saving.value) return;
+  saving.value = true;
   try {
-    await Promise.all(
-      report.value.sections.map(s =>
-        findingReportApi.report.saveSection(report.value!.id, s.key, draft.value[s.key] || '')
-      )
-    );
-    await findingReportApi.report.saveDraft(report.value.id);
+    await persistSections();
     toastOk('草稿已保存');
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    saving.value = false;
   }
 }
 
-async function submitReview(): Promise<void> {
+const submitModal = reactive({ show: false, saving: false, opinion: '' });
+
+function openSubmit(): void {
+  submitModal.opinion = '';
+  submitModal.show = true;
+}
+
+async function confirmSubmit(): Promise<void> {
   if (!report.value) return;
+  if (!submitModal.opinion.trim()) {
+    toastError('请填写提交说明');
+    return;
+  }
+  submitModal.saving = true;
   try {
+    // 提交前先持久化当前编辑内容，避免未保存章节丢失
+    await persistSections();
     await findingReportApi.report.submitReview(report.value.id);
-    toastOk('已提交内部审核');
+    trail.value.unshift({ time: nowText(), action: '提交内部审核', opinion: submitModal.opinion.trim() });
+    toastOk('已提交内部审核，提交说明已留痕');
+    submitModal.show = false;
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    submitModal.saving = false;
   }
 }
 
-function exportMock(): void {
-  toastOk('已模拟导出报告 PDF（内存）');
+// ---------------- 真实导出：Word HTML .doc / Markdown / 打印 PDF ----------------
+
+function sectionText(): Array<{ title: string; content: string }> {
+  if (!report.value) return [];
+  return report.value.sections.map(s => ({ title: s.title, content: draft.value[s.key] ?? s.content ?? '' }));
+}
+
+function reportMarkdown(): string {
+  const r = report.value;
+  if (!r) return '';
+  const lines = [
+    `# ${r.title}`,
+    '',
+    `- 报告编号：${r.id}`,
+    `- 状态：${REPORT_STATUS_MAP[r.status]}`,
+    `- 关联发现：${(r.findingRefs || []).join('、') || '无'}`,
+    '',
+    ...sectionText().flatMap(s => [`## ${s.title}`, s.content || '—', ''])
+  ];
+  return lines.join('\n');
+}
+
+function exportMarkdown(): void {
+  if (!report.value) return;
+  downloadBlob(`${report.value.id}-${report.value.title}.md`, reportMarkdown(), 'text/markdown;charset=utf-8');
+  toastOk('已导出 Markdown 报告');
+}
+
+function exportWord(): void {
+  const r = report.value;
+  if (!r) return;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${r.title}</title>
+<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.8}h1{font-size:18pt;text-align:center}h2{font-size:14pt;margin-top:18px}.meta{text-align:center;color:#555}</style>
+</head><body>
+<h1>${r.title}</h1>
+<p class="meta">编号：${r.id}\u3000状态：${REPORT_STATUS_MAP[r.status]}\u3000关联发现：${(r.findingRefs || []).length} 项</p>
+${sectionText()
+  .map(s => `<h2>${s.title}</h2><p>${(s.content || '—').replace(/\n/g, '<br/>')}</p>`)
+  .join('')}
+</body></html>`;
+  downloadBlob(`${r.id}-${r.title}.doc`, `\uFEFF${html}`, 'application/msword;charset=utf-8');
+  toastOk('已导出 Word 报告（.doc）');
+}
+
+function printPdf(): void {
+  const r = report.value;
+  if (!r) return;
+  const win = window.open('', '_blank', 'width=900,height=1000');
+  if (!win) {
+    toastError('浏览器拦截了打印窗口，请允许弹出窗口后重试');
+    return;
+  }
+  win.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${r.title}</title>
+<style>body{font-family:'SimSun',serif;font-size:12pt;line-height:1.8;max-width:760px;margin:24px auto;padding:0 24px;color:#111}h1{font-size:18pt;text-align:center}h2{font-size:14pt;margin-top:18px}.meta{text-align:center;color:#555;font-size:10pt}@media print{body{margin:0}}</style>
+</head><body><h1>${r.title}</h1><p class="meta">编号：${r.id}\u3000状态：${REPORT_STATUS_MAP[r.status]}\u3000关联发现：${(r.findingRefs || []).length} 项</p>
+${sectionText()
+  .map(s => `<h2>${s.title}</h2><p>${(s.content || '—').replace(/\n/g, '<br/>')}</p>`)
+  .join('')}
+</body></html>`);
+  win.document.close();
+  win.focus();
+  window.setTimeout(() => {
+    win.print();
+  }, 300);
 }
 
 function goFinding(id: string): void {
@@ -102,13 +218,15 @@ function goFinding(id: string): void {
   >
     <template #actions>
       <NButton size="small" @click="router.push('/audit/report/list')">返回报告列表</NButton>
-      <NButton size="small" @click="exportMock">模拟导出</NButton>
-      <NButton size="small" @click="saveDraft">保存草稿</NButton>
+      <NButton size="small" @click="exportWord">导出 Word</NButton>
+      <NButton size="small" @click="exportMarkdown">导出 Markdown</NButton>
+      <NButton size="small" @click="printPdf">打印 / PDF</NButton>
+      <NButton size="small" :loading="saving" @click="saveDraft">保存草稿</NButton>
       <NButton
         size="small"
         type="primary"
         :disabled="report?.status === 'ARCHIVED' || report?.status === 'ISSUED'"
-        @click="submitReview"
+        @click="openSubmit"
       >
         提交审核
       </NButton>
@@ -165,7 +283,38 @@ function goFinding(id: string): void {
           />
         </section>
       </div>
+
+      <div v-if="trail.length" class="trail-panel">
+        <div class="trail-title">操作留痕（本次会话）</div>
+        <div v-for="(t, i) in trail" :key="i" class="trail-row">
+          <span class="trail-time mono">{{ t.time }}</span>
+          <NTag size="tiny" :bordered="false" type="info">{{ t.action }}</NTag>
+          <span class="trail-opinion">{{ t.opinion }}</span>
+        </div>
+      </div>
     </NSpin>
+
+    <NModal v-model:show="submitModal.show" preset="card" title="提交报告审核" style="width: 520px">
+      <div class="submit-form">
+        <label>
+          提交说明
+          <i>*</i>
+        </label>
+        <NInput
+          v-model:value="submitModal.opinion"
+          type="textarea"
+          size="small"
+          :rows="4"
+          placeholder="提交前将自动保存全部章节；说明将随报告进入三级复核"
+        />
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="submitModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="submitModal.saving" @click="confirmSubmit">确认提交</NButton>
+        </div>
+      </template>
+    </NModal>
   </AuditPage>
 </template>
 
@@ -296,6 +445,53 @@ function goFinding(id: string): void {
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.trail-panel {
+  margin-top: 16px;
+  padding: 14px 18px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.trail-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+  margin-bottom: 10px;
+}
+.trail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 12px;
+  border-bottom: 1px dashed var(--pv-border-soft);
+}
+.trail-row:last-child {
+  border-bottom: 0;
+}
+.trail-time {
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.trail-opinion {
+  color: var(--pv-text-2);
+  min-width: 0;
+}
+.submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.submit-form label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 @media (max-width: 1280px) {
   .editor {

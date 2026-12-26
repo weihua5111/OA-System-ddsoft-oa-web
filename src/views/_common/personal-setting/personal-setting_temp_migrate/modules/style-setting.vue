@@ -41,7 +41,11 @@ import {
 import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
+import type { DeptItem as ModalDeptItem } from '@/components/DeptSelectorModal.vue';
 import { getSessionToken } from '@/utils/auth/tokenStore';
+
+// design 版 UserSelector 确认回调的用户项契约
+type SelectorUser = NonNullable<Parameters<InstanceType<typeof UserSelector>['show']>[0]>[number];
 
 defineOptions({
   name: 'StyleSetting'
@@ -172,7 +176,7 @@ function openDeptSelector(index: number) {
   deptSelectorVisible.value = true;
 }
 
-// 用户选择确认
+// 用户选择确认（本地 SkinItem 契约）
 function handleUserConfirm(users: UserItem[]) {
   if (skinList.value[currentSkinIndex.value]) {
     skinList.value[currentSkinIndex.value].useMemberList = users.map(u => ({
@@ -183,14 +187,24 @@ function handleUserConfirm(users: UserItem[]) {
   }
 }
 
-// 部门选择确认
-function handleDeptConfirm(depts: DeptItem[]) {
+// UserSelector 事件载荷为 design 组件用户项，边界适配后复用本地处理
+function handleUserSelectorConfirm(users: SelectorUser[]) {
+  handleUserConfirm(users as unknown as UserItem[]);
+}
+
+// 部门选择器回显值：本地 DeptItem 与组件导出的 DeptItem 主键类型不同，边界转换
+function getDeptModelValue(): ModalDeptItem[] {
+  return (skinList.value[currentSkinIndex.value]?.departmentList || []) as unknown as ModalDeptItem[];
+}
+
+// 部门选择确认（组件契约 -> 本地 SkinItem 契约）
+function handleDeptConfirm(depts: ModalDeptItem[]) {
   if (skinList.value[currentSkinIndex.value]) {
     skinList.value[currentSkinIndex.value].departmentList = depts.map(d => ({
       ...d,
       key: d.deptId || d.id,
       title: d.deptName || d.name || ''
-    }));
+    })) as unknown as DeptItem[];
   }
 }
 
@@ -280,7 +294,7 @@ async function handleSaveSkin(item: SkinItem, index: number) {
   try {
     const userList = item.useMemberList.map(u => ({
       userId: u.id,
-      userName: u.name || u.nickName || u.userName
+      userName: u.name || u.nickName || u.userName || ''
     }));
     const deptList = item.departmentList.map(d => ({
       departmentId: d.key || d.id
@@ -600,12 +614,12 @@ onMounted(() => {
     </NCard>
 
     <!-- 用户选择器 -->
-    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelectorConfirm" />
 
     <!-- 部门选择器 -->
     <DeptSelectorModal
       v-model:visible="deptSelectorVisible"
-      :model-value="skinList[currentSkinIndex]?.departmentList || []"
+      :model-value="getDeptModelValue()"
       :limit="0"
       @confirm="handleDeptConfirm"
     />

@@ -23,6 +23,7 @@ import {
   NSpin,
   useMessage
 } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import { fetchFormFieldList } from '@/service/api/workflow';
 import Icon from '@/components/common/Icon.vue';
 import type { FormField, ProcessParam } from '../types';
@@ -34,6 +35,9 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'StartProcessConfig' });
+
+// 模板沿用 $t 写法，显式取全局 i18n 的 t 暴露给模板（与全局 $t 同一实例）
+const { t: $t } = useI18n();
 
 interface Props {
   flowId: string;
@@ -295,7 +299,7 @@ function resetConfig() {
               <template #trigger>
                 <Icon icon="material-symbols:help" class="help-icon" aria-hidden="true" />
               </template>
-              <template #content>
+              <template #default>
                 <div class="help-content">
                   <p>
                     <strong>传值组件：</strong>

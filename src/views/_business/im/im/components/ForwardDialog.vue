@@ -17,6 +17,9 @@ interface MessageItem {
   msgId?: string;
   cid?: string;
   id?: string;
+  /** 发送者 ID（父级传入的完整 Message 携带，messageFromId 读取） */
+  fromId?: string | number;
+  userId?: string | number;
   content?: string;
   contentType?: string;
   fileName?: string;
@@ -83,10 +86,10 @@ async function getSenderNameByFromId(msg: MessageItem): Promise<string> {
       return info.nickName || info.userName || '未知用户';
     }
 
-    // 从 store 获取
+    // 从 store 获取（ImUserProfile 真实字段为 nickName/realName）
     const profile = systemDesignStore.getImUserProfileById(fromId);
-    if (profile?.name || profile?.nickName || profile?.userName) {
-      return profile.name || profile.nickName || profile.userName;
+    if (profile?.nickName || profile?.realName) {
+      return profile.nickName || profile.realName || '未知用户';
     }
 
     // 20260911：优先内存/本地缓存；缺省再走单用户 userInfo（合并转发场景已用 usersInfo 批量预热）
@@ -126,8 +129,8 @@ function getSenderNameByFromIdSync(msg: MessageItem): string {
     }
 
     const profile = systemDesignStore.getImUserProfileById(fromId);
-    if (profile?.name || profile?.nickName || profile?.userName) {
-      return profile.name || profile.nickName || profile.userName;
+    if (profile?.nickName || profile?.realName) {
+      return profile.nickName || profile.realName || `用户${idStr}`;
     }
 
     // 缓存和 profile 都找不到，返回"用户"+ID

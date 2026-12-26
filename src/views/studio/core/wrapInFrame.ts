@@ -92,6 +92,8 @@ export function planWrapInFrame(
     hidden: false,
     groupId: null,
     parentId,
+    radius: 0,
+    opacity: 1,
     style: {
       fill: { type: 'solid', color: FILL, opacity: 1 },
       stroke: { color: STROKE, width: 1 }

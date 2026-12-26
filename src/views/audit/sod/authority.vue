@@ -5,6 +5,7 @@ import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
   NButton,
   NDataTable,
+  NDatePicker,
   NEmpty,
   NInput,
   NInputNumber,
@@ -15,6 +16,7 @@ import {
   NSwitch,
   NTag
 } from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -25,6 +27,23 @@ import type {
   AuthorityMatrixCmd,
   AuthorityMatrixDetail
 } from '../types/process-sod';
+
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(v: unknown): string {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 
 const STATUS_OPTIONS = [
   { value: 'DRAFT', label: '草稿' },
@@ -141,6 +160,10 @@ async function submitMatrix(): Promise<void> {
     toastError('请填写矩阵名称');
     return;
   }
+  if (f.effectiveDate && !dayjs(f.effectiveDate, 'YYYY-MM-DD', true).isValid()) {
+    toastError('生效日格式不正确，请通过日期选择器选择');
+    return;
+  }
   const cmd: AuthorityMatrixCmd = {
     code: f.code.trim(),
     name: f.name.trim(),
@@ -248,6 +271,22 @@ async function submitItem(): Promise<void> {
     toastError('请填写事项名称');
     return;
   }
+  if (!f.orgLevel.trim()) {
+    toastError('请填写组织层级（部门级 / 公司级 / 集团级）');
+    return;
+  }
+  if (!f.approvalPost.trim()) {
+    toastError('请填写审批岗位');
+    return;
+  }
+  if (f.amountMin !== null && f.amountMax !== null && f.amountMax < f.amountMin) {
+    toastError('金额上限不能小于金额下限');
+    return;
+  }
+  if (f.countersign && !f.countersignPost.trim()) {
+    toastError('已启用会签，请填写会签岗位');
+    return;
+  }
   const cmd: AuthorityItemCmd = {
     id: itemModal.id || null,
     itemName: f.itemName.trim(),
@@ -286,6 +325,50 @@ async function removeItem(it: AuthorityItem): Promise<void> {
 
 const currentMatrix = computed(() => matrices.value.find(m => m.id === currentId.value) || null);
 
+/** 导出当前矩阵条目 CSV（含金额区间、审批岗位、会签与时限） */
+function exportCurrentItems(): void {
+  const items = detail.value?.items || [];
+  if (!items.length) {
+    toastError('当前矩阵暂无条目可导出');
+    return;
+  }
+  const header = [
+    '事项',
+    '金额下限(元)',
+    '金额上限(元)',
+    '组织层级',
+    '审批岗位',
+    '是否会签',
+    '会签岗位',
+    '审批天数',
+    '排序',
+    '备注'
+  ];
+  const lines = items.map(it =>
+    [
+      it.itemName,
+      it.amountMin ?? '',
+      it.amountMax ?? '',
+      it.orgLevel,
+      it.approvalPost,
+      Number(it.countersign) === 1 ? '是' : '否',
+      it.countersignPost || '',
+      it.approvalDays,
+      it.sort,
+      it.remark || ''
+    ]
+      .map(csvCell)
+      .join(',')
+  );
+  const name = currentMatrix.value?.name || currentId.value || '授权矩阵';
+  downloadBlob(
+    `授权矩阵条目-${name}-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+    `\uFEFF${header.join(',')}\n${lines.join('\n')}`,
+    'text/csv;charset=utf-8'
+  );
+  toastOk(`已导出 ${items.length} 条授权条目（CSV）`);
+}
+
 const itemColumns = [
   { title: '事项', key: 'itemName', width: 150 },
   { title: '金额区间', key: 'amountRange', width: 150, render: (it: AuthorityItem) => amountRange(it) },
@@ -323,7 +406,8 @@ const itemColumns = [
   <AuditPage title="授权矩阵" desc="事项 × 金额区间 × 组织层级 × 审批岗位 × 会签 × 审批时限；按版本维护分级授权规则">
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" @click="openCreateMatrix">新增矩阵版本</NButton>
+      <NButton size="small" :disabled="!currentId" @click="exportCurrentItems">导出当前矩阵（CSV）</NButton>
+      <NButton size="small" type="primary" @click="openCreateMatrix">新增矩阵版本</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
@@ -417,7 +501,15 @@ const itemColumns = [
         </div>
         <div class="f-row">
           <label>生效日</label>
-          <NInput v-model:value="matrixModal.form.effectiveDate" size="small" placeholder="yyyy-MM-dd" />
+          <NDatePicker
+            v-model:formatted-value="matrixModal.form.effectiveDate"
+            type="date"
+            value-format="yyyy-MM-dd"
+            size="small"
+            clearable
+            style="width: 100%"
+            placeholder="选择生效日期"
+          />
         </div>
         <div class="f-row">
           <label>责任人</label>

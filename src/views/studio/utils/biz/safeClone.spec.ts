@@ -19,7 +19,8 @@ import { deepToRaw, toRawRows } from './safeClone';
 describe('deepToRaw', () => {
   it('剥掉 ref 外壳并把整棵响应式树还原成纯对象', () => {
     const source = ref({ apps: [{ id: 'a1', nested: { deep: 1 } }] });
-    const out = deepToRaw(source);
+    // deepToRaw 运行时会剥掉 Ref 外壳，但泛型签名按入参原样返回，测试侧按实际纯对象形状收窄
+    const out = deepToRaw(source) as unknown as { apps: { id: string; nested: { deep: number } }[] };
 
     expect(isProxy(out)).toBe(false);
     expect(isProxy(out.apps)).toBe(false);
@@ -41,10 +42,11 @@ describe('deepToRaw', () => {
 
   it('输出与源完全隔离：改输出不会回写响应式数据', () => {
     const source = ref([{ id: '1', color: { h: 1 } }]);
-    const out = deepToRaw(source);
+    // 同上：运行时已剥壳为纯数组，泛型签名未表达 Ref 解包，测试侧显式收窄
+    const out = deepToRaw(source) as unknown as { id: string; color: { h: number } }[];
 
     out[0].color.h = 999;
-    out.push({ id: '2' });
+    out.push({ id: '2', color: { h: 0 } });
 
     expect(source.value[0].color.h).toBe(1);
     expect(source.value).toHaveLength(1);

@@ -6,7 +6,7 @@
  * 但不是必填 —— 刚录入一条竞争对手时往往只知道名字和行业，
  * 逼着人当场编一段策略只会得到一堆占位文字。
  */
-import { computed, reactive, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import type { CrmCompetitor, CrmCompetitorCmd } from '@/types/api/crms';
 import type { CrmPickerOption } from '@/views/crms/utils/crm-picker';
@@ -30,7 +30,7 @@ const show = defineModel<boolean>('show', { required: true });
 
 const message = useMessage();
 
-const form = reactive({
+const form = ref({
   competitorName: '',
   website: '',
   industry: '',
@@ -49,22 +49,22 @@ const isEdit = computed(() => props.competitor !== null);
 
 /** 竞争对手档案字段 */
 function fillCompetitorProfile(source: CrmCompetitor | null): void {
-  form.competitorName = source?.competitorName ?? '';
-  form.website = source?.website ?? '';
-  form.industry = source?.industry ?? '';
-  form.scale = source?.scale ?? '';
-  form.province = source?.province ?? '';
-  form.city = source?.city ?? '';
+  form.value.competitorName = source?.competitorName ?? '';
+  form.value.website = source?.website ?? '';
+  form.value.industry = source?.industry ?? '';
+  form.value.scale = source?.scale ?? '';
+  form.value.province = source?.province ?? '';
+  form.value.city = source?.city ?? '';
 }
 
 /** 竞争分析字段 */
 function fillCompetitorAnalysis(source: CrmCompetitor | null): void {
-  form.companyIntro = source?.companyIntro ?? '';
-  form.advantage = source?.advantage ?? '';
-  form.disadvantage = source?.disadvantage ?? '';
-  form.strategy = source?.strategy ?? '';
-  form.ownerId = source?.ownerId ?? null;
-  form.remark = source?.remark ?? '';
+  form.value.companyIntro = source?.companyIntro ?? '';
+  form.value.advantage = source?.advantage ?? '';
+  form.value.disadvantage = source?.disadvantage ?? '';
+  form.value.strategy = source?.strategy ?? '';
+  form.value.ownerId = source?.ownerId ?? null;
+  form.value.remark = source?.remark ?? '';
 }
 
 /** 打开时按原始记录回填；新增时用空表单 */
@@ -79,27 +79,27 @@ watch(
 );
 
 function handleSubmit(): void {
-  const competitorName = form.competitorName.trim();
+  const competitorName = form.value.competitorName.trim();
   if (!competitorName) {
     message.warning('请填写竞争对手名称');
     return;
   }
-  const owner = props.userOptions.find(item => item.value === form.ownerId);
+  const owner = props.userOptions.find(item => item.value === form.value.ownerId);
   const payload: CrmCompetitorCmd = {
     competitorName,
-    website: form.website.trim() || undefined,
-    industry: form.industry.trim() || undefined,
-    scale: form.scale.trim() || undefined,
-    province: form.province.trim() || undefined,
-    city: form.city.trim() || undefined,
-    companyIntro: form.companyIntro.trim() || undefined,
-    advantage: form.advantage.trim() || undefined,
-    disadvantage: form.disadvantage.trim() || undefined,
-    strategy: form.strategy.trim() || undefined,
-    ownerId: form.ownerId ?? undefined,
+    website: form.value.website.trim() || undefined,
+    industry: form.value.industry.trim() || undefined,
+    scale: form.value.scale.trim() || undefined,
+    province: form.value.province.trim() || undefined,
+    city: form.value.city.trim() || undefined,
+    companyIntro: form.value.companyIntro.trim() || undefined,
+    advantage: form.value.advantage.trim() || undefined,
+    disadvantage: form.value.disadvantage.trim() || undefined,
+    strategy: form.value.strategy.trim() || undefined,
+    ownerId: form.value.ownerId ?? undefined,
     ownerName: owner?.name ?? owner?.label,
     deptId: owner?.deptId ?? undefined,
-    remark: form.remark.trim() || undefined
+    remark: form.value.remark.trim() || undefined
   };
   if (props.competitor) payload.id = props.competitor.id;
   emit('submit', payload);
@@ -126,7 +126,7 @@ function handleSubmit(): void {
         />
       </NFormItem>
       <NFormItem label="官网">
-        <NInput :value="form.website" placeholder="https://" @update:value="v => (form.website = v)" />
+        <NInput :value="form.website" placeholder="https://" @update:value="(v: string) => (form.website = v)" />
       </NFormItem>
       <NFormItem label="行业">
         <NInput :value="form.industry" placeholder="如：智能制造" @update:value="v => (form.industry = v)" />

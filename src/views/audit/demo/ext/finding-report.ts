@@ -8,6 +8,7 @@
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
 import type { PageData } from '../../types';
+import { archiveChecklist, findingC5Missing } from './rules-engine';
 
 // ---------------- 类型定义 ----------------
 
@@ -1327,6 +1328,9 @@ export function findingConfirm(id: string): void {
   const f = frState.findings.find(x => x.id === id);
   if (!f) throw new Error('审计发现不存在');
   if (f.status !== 'PENDING_CONFIRM' && f.status !== 'DRAFT') throw new Error('当前状态不可确认');
+  // R-PRJ-005：5C 要素（事实 / 依据 / 原因 / 影响 / 建议）缺一不可确认
+  const missing = findingC5Missing({ ...f });
+  if (missing.length) throw new Error(`R-PRJ-005 审计发现 5C 要素不完整：${missing.join('、')}`);
   f.status = 'CONFIRMED';
   f.timeline.push({ time: now(), actor: '项目主审', action: '确认审计发现' });
 }
@@ -1468,26 +1472,48 @@ export function reviewAddOpinion(reportId: string, comment: string, decision: 'A
   const text = (comment || '').trim();
   if (!text) throw new Error('审核意见不能为空');
   if (r.checklist.some(c => !c.checked)) throw new Error('请先完成审核要点检查清单');
-  const seq = r.opinions.length + 1;
+  const report = frState.reports.find(x => x.id === reportId);
+  const idx = r.roles.indexOf(r.currentRole);
+  const isLastRole = idx === r.roles.length - 1;
+  // R-PRJ-003：终审环节不得再「转下一级」，必须明确通过或退回
+  if (isLastRole && decision === 'NEXT') {
+    throw new Error(`R-PRJ-003 当前已是终审（${r.currentRole}），须明确「通过」或「退回」，不能继续流转`);
+  }
+  // 三级复核意见逐条留痕（记录前不做状态变更，避免校验失败后留下脏数据）
+  if (decision === 'REJECT') {
+    r.opinions.push({
+      id: `REV-2026-${String(r.opinions.length + 1).padStart(3, '0')}`,
+      role: r.currentRole,
+      actor: '当前用户',
+      time: now(),
+      comment: text,
+      decision
+    });
+    if (report) report.status = 'DRAFT';
+    return;
+  }
+  // R-PRJ-003：签发前项目主审 / 部门负责人 / 总审计师三级必须全部给出「通过」意见
+  const projected = [...r.opinions, { role: r.currentRole, decision }];
+  if (isLastRole) {
+    const notApproved = r.roles.filter(role => !projected.some(o => o.role === role && o.decision === 'APPROVE'));
+    if (notApproved.length) {
+      throw new Error(`R-PRJ-003 三级复核未全部通过（缺：${notApproved.join('、')}），报告不可签发`);
+    }
+  }
   r.opinions.push({
-    id: `REV-2026-${String(seq).padStart(3, '0')}`,
+    id: `REV-2026-${String(r.opinions.length + 1).padStart(3, '0')}`,
     role: r.currentRole,
     actor: '当前用户',
     time: now(),
     comment: text,
     decision
   });
-  const report = frState.reports.find(x => x.id === reportId);
-  if (decision === 'REJECT') {
-    if (report) report.status = 'DRAFT';
-    return;
-  }
-  const idx = r.roles.indexOf(r.currentRole);
-  if (idx >= 0 && idx < r.roles.length - 1) {
+  if (!isLastRole) {
     r.currentRole = r.roles[idx + 1];
-  } else if (decision === 'APPROVE') {
-    if (report) report.status = 'ISSUED';
-  } else if (report) report.status = 'ISSUED';
+  } else if (report) {
+    report.status = 'ISSUED';
+    report.issueDate = dayjs().format('YYYY-MM-DD');
+  }
 }
 
 // ---------------- 档案归档 ----------------
@@ -1523,7 +1549,14 @@ export function archiveSubmit(id: string): void {
   if (!a) throw new Error('档案记录不存在');
   if (a.status !== 'ORGANIZING' && a.status !== 'RETURNED' && a.status !== 'PENDING')
     throw new Error('当前状态不可提交归档');
-  if (!a.fileCount) throw new Error('电子文件数为 0，请先整理归档材料');
+  // R-PRJ-004：归档清单逐项校验（电子文件数 / 案卷数 / 报告已签发），缺项列出并阻断提交归档
+  const reportIssued = frState.reports.some(
+    r => r.projectId === a.projectId && (r.status === 'ISSUED' || r.status === 'ARCHIVED')
+  );
+  const missing = archiveChecklist({ fileCount: a.fileCount, volumes: a.volumes, reportIssued })
+    .filter(i => !i.pass)
+    .map(i => i.label);
+  if (missing.length) throw new Error(`R-PRJ-004 归档清单缺项，不可提交归档：${missing.join('、')}`);
   a.status = 'SUBMITTED';
   a.archiveDate = dayjs().format('YYYY-MM-DD');
 }

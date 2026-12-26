@@ -3,7 +3,18 @@
 // 诊断指标体系（财务 / 客户 / 运营 / 成长四维得分条）+ 问题诊断清单（维度 / 优先级 / 状态筛选 + 分页）；
 // 诊断报告、问题详情抽屉、发起诊断内存操作与问题跟踪闭环。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
@@ -21,6 +32,42 @@ import {
 } from '../demo/ext/strat-ops';
 
 defineOptions({ name: 'AuditStrategyDiagnosis' });
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+function nowText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fileDate(): string {
+  const d = new Date();
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+}
+function downloadBlob(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// 演示态问题处理轨迹（模块级响应式，会话内保留）
+type TrailEntry = { at: string; action: string; operator: string; note?: string };
+const trailMap = reactive<Record<string, TrailEntry[]>>({});
+function ensureTrail(id: string, seed: TrailEntry[]): TrailEntry[] {
+  if (!trailMap[id]) trailMap[id] = seed;
+  return trailMap[id];
+}
+function pushTrail(id: string, action: string, note?: string): void {
+  trailMap[id] ||= [];
+  const list = trailMap[id];
+  list.unshift({ at: nowText(), action, operator: '审计专员（演示）', note });
+}
 
 const loading = ref(false);
 const err = ref('');
@@ -140,6 +187,18 @@ async function rerun(): Promise<void> {
 const detail = reactive({ show: false, item: null as DiagnosisIssue | null });
 
 function openDetail(item: DiagnosisIssue): void {
+  ensureTrail(item.id, [
+    { at: item.foundAt, action: '诊断问题登记', operator: '审计组' },
+    ...(item.status !== 'OPEN'
+      ? [
+          {
+            at: item.foundAt,
+            action: item.status === 'CLOSED' ? '问题闭环（演示初始状态）' : '转入跟踪（演示初始状态）',
+            operator: '审计组'
+          }
+        ]
+      : [])
+  ]);
   detail.item = item;
   detail.show = true;
 }
@@ -148,12 +207,63 @@ async function advanceIssue(item: DiagnosisIssue): Promise<void> {
   const next: IssueStatus = item.status === 'OPEN' ? 'TRACKING' : 'CLOSED';
   try {
     await stratOpsApi.diagnosis.issueStatus(item.id, next);
-    toastOk(next === 'CLOSED' ? '问题已闭环' : '已转入跟踪');
+    pushTrail(
+      item.id,
+      next === 'CLOSED' ? '问题闭环' : '转入跟踪',
+      `状态流转：${ISSUE_STATUS_MAP[item.status]} → ${ISSUE_STATUS_MAP[next]}`
+    );
+    toastOk(next === 'CLOSED' ? '问题已闭环，轨迹已记录' : '已转入跟踪，轨迹已记录');
     await loadIssues();
     if (detail.item && detail.item.id === item.id) detail.item = { ...detail.item, status: next };
   } catch (e) {
     toastError(e);
   }
+}
+
+function escHtml(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** 真实下载 Word 可打开的 HTML 报告（Blob + a.download），禁止 toast 模拟导出 */
+function exportReport(): void {
+  const rowsHtml = issues.value
+    .map(
+      i => `<tr>
+        <td>${escHtml(i.code)}</td><td>${escHtml(i.problem)}</td>
+        <td>${escHtml(DIAG_DIMENSION_MAP[i.dimension])}</td>
+        <td>${escHtml(ISSUE_PRIORITY_MAP[i.priority])}</td>
+        <td>${escHtml(ISSUE_STATUS_MAP[i.status])}</td>
+        <td>${escHtml(i.rootCause)}</td><td>${escHtml(i.suggestion)}</td>
+      </tr>`
+    )
+    .join('');
+  const dimsHtml = dimensions.value
+    .map(d => `<tr><td>${escHtml(d.name)}</td><td>${d.score}</td><td>${d.target}</td><td>${escHtml(d.note)}</td></tr>`)
+    .join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>战略诊断报告</title>
+<style>body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;color:#222} h1{font-size:18px} h2{font-size:14px} table{border-collapse:collapse;width:100%;margin-bottom:12px} th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top} th{background:#f2f2f2}</style></head>
+<body>
+<h1>战略诊断报告</h1>
+<p>生成时间：${nowText()}（前端演示数据，仅用于审计演示）</p>
+<h2>一、综合诊断结论</h2>
+<p>综合诊断得分：${summary.value.avg} 分；短板维度：${escHtml(summary.value.weakest?.name ?? '-')}（${summary.value.weakest?.score ?? '-'} 分）；在跟踪问题 ${summary.value.open} 项 / 共 ${summary.value.total} 项。</p>
+<p>${escHtml(
+    `本次诊断覆盖财务、客户、运营、成长四个维度，综合得分 ${summary.value.avg} 分；短板集中在${
+      summary.value.weakest ? summary.value.weakest.name : '各维度'
+    }，建议按优先级跟踪根因整改与措施落地，并在下一诊断周期复核改进成效。`
+  )}</p>
+<h2>二、维度评分</h2>
+<table><thead><tr><th>维度</th><th>得分</th><th>目标</th><th>说明</th></tr></thead><tbody>${dimsHtml}</tbody></table>
+<h2>三、诊断问题清单（当前筛选结果 ${issues.value.length} 条）</h2>
+<table><thead><tr><th>编号</th><th>问题</th><th>维度</th><th>优先级</th><th>状态</th><th>根因分析</th><th>建议措施</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+</body></html>`;
+  downloadBlob(`战略诊断报告-${fileDate()}.doc`, html, 'application/msword;charset=utf-8');
+  toastOk(`诊断报告已下载（${issues.value.length} 条问题，Word HTML）`);
 }
 
 const issueColumns = [
@@ -267,7 +377,10 @@ const issueColumns = [
     </div>
 
     <div class="card report-card">
-      <div class="card-title">诊断报告</div>
+      <div class="report-head">
+        <div class="card-title">诊断报告</div>
+        <NButton size="tiny" type="primary" ghost @click="exportReport">下载诊断报告</NButton>
+      </div>
       <div class="report-body">
         <div class="report-row">
           <span class="report-k">综合诊断得分</span>
@@ -359,15 +472,34 @@ const issueColumns = [
           <label>建议措施</label>
           <p>{{ detail.item.suggestion || '-' }}</p>
         </div>
+        <div class="d-block">
+          <label>处理轨迹（{{ trailMap[detail.item.id]?.length || 0 }}）</label>
+          <ul v-if="trailMap[detail.item.id]?.length" class="trail-list">
+            <li v-for="(t, i) in trailMap[detail.item.id]" :key="i" class="trail-item">
+              <span class="trail-dot" />
+              <div class="trail-body">
+                <div class="trail-head">
+                  <b>{{ t.action }}</b>
+                  <span class="mono">{{ t.at }}</span>
+                </div>
+                <div class="trail-meta">
+                  {{ t.operator }}
+                  <template v-if="t.note">· {{ t.note }}</template>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <NEmpty v-else description="暂无处理轨迹" size="small" />
+        </div>
         <div class="m-foot">
-          <NButton
-            v-if="detail.item.status !== 'CLOSED'"
-            size="small"
-            type="warning"
-            @click="advanceIssue(detail.item)"
-          >
-            {{ detail.item.status === 'OPEN' ? '转入跟踪' : '闭环问题' }}
-          </NButton>
+          <NPopconfirm v-if="detail.item.status !== 'CLOSED'" @positive-click="advanceIssue(detail.item)">
+            <template #trigger>
+              <NButton size="small" type="warning">
+                {{ detail.item.status === 'OPEN' ? '转入跟踪' : '闭环问题' }}
+              </NButton>
+            </template>
+            确认推进该问题状态？操作将记录处理轨迹。
+          </NPopconfirm>
         </div>
       </NDrawerContent>
     </NDrawer>
@@ -441,6 +573,16 @@ const issueColumns = [
 }
 .report-card {
   padding: 16px 20px;
+}
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.report-head .card-title {
+  margin-bottom: 0;
 }
 .card-title {
   margin-bottom: 12px;
@@ -612,5 +754,50 @@ const issueColumns = [
   justify-content: flex-end;
   gap: 12px;
   margin-top: 12px;
+}
+.trail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+.trail-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 14px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.trail-item:last-child {
+  padding-bottom: 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pv-primary);
+}
+.trail-body {
+  min-width: 0;
+}
+.trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.trail-head .mono {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.trail-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  line-height: 1.5;
 }
 </style>

@@ -2,7 +2,18 @@
 // 20261225-chenweihua：FE-W06-08 数据监测方案。监测对象、触发条件（阈值/周期/事件）、频率与触发记录；
 // 新增/编辑方案弹窗、启用停用、触发记录抽屉、关键词/启用状态筛选 + 分页。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
@@ -119,6 +130,14 @@ async function submit(): Promise<void> {
     toastError('请填写方案名称');
     return;
   }
+  if (!f.object.trim()) {
+    toastError('请填写监测对象');
+    return;
+  }
+  if (!f.triggerCondition.trim()) {
+    toastError('请填写触发条件（阈值 / 周期 / 事件规则）');
+    return;
+  }
   modal.saving = true;
   try {
     if (modal.mode === 'create') {
@@ -137,13 +156,18 @@ async function submit(): Promise<void> {
   }
 }
 
+const toggleId = ref('');
+
 async function toggle(item: MonitorScheme): Promise<void> {
+  toggleId.value = item.id;
   try {
     await analyticsCoreApi.monitor.toggle(item.id);
-    toastOk(item.enabled ? '方案已停用' : '方案已启用');
+    toastOk(item.enabled ? `方案「${item.name}」已停用` : `方案「${item.name}」已启用`);
     await load();
   } catch (e) {
     toastError(e);
+  } finally {
+    toggleId.value = '';
   }
 }
 
@@ -214,9 +238,25 @@ const columns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '记录'),
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openEdit(r) }, () => '编辑'),
         h(
-          NButton,
-          { text: true, type: r.enabled ? 'warning' : 'success', size: 'tiny', onClick: () => toggle(r) },
-          () => (r.enabled ? '停用' : '启用')
+          NPopconfirm,
+          { onPositiveClick: () => toggle(r), positiveText: '确认', negativeText: '取消' },
+          {
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: r.enabled ? 'warning' : 'success',
+                  size: 'tiny',
+                  loading: toggleId.value === r.id
+                },
+                () => (r.enabled ? '停用' : '启用')
+              ),
+            default: () =>
+              r.enabled
+                ? `确认停用监测方案「${r.name}」？停用后不再产生新的触发记录。`
+                : `确认启用监测方案「${r.name}」？启用后按频率持续监测。`
+          }
         )
       ])
   }
@@ -237,12 +277,12 @@ const columns = [
           @keyup.enter="search"
         />
         <NSelect
-          v-model:value="query.enabled"
+          v-model:value="query.enabled as unknown as string | null"
           size="small"
           placeholder="启用状态"
           clearable
           class="f-select"
-          :options="enabledOptions"
+          :options="enabledOptions as unknown as { label: string; value: string | number }[]"
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
@@ -293,16 +333,28 @@ const columns = [
             <NInput v-model:value="modal.form.name" size="small" maxlength="80" />
           </div>
           <div class="f-row">
-            <label>监测对象</label>
-            <NInput v-model:value="modal.form.object" size="small" />
+            <label>
+              监测对象
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.object" size="small" placeholder="如 应付账款余额 / 合同付款节点" />
           </div>
           <div class="f-row">
             <label>触发方式</label>
             <NSelect v-model:value="modal.form.triggerKind" size="small" :options="TRIGGER_KIND_OPTIONS" />
           </div>
           <div class="f-row span2">
-            <label>触发条件</label>
-            <NInput v-model:value="modal.form.triggerCondition" type="textarea" size="small" :rows="2" />
+            <label>
+              触发条件
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="modal.form.triggerCondition"
+              type="textarea"
+              size="small"
+              :rows="2"
+              placeholder="如 单月发生额超过 5000 万元或环比增长超过 30%"
+            />
           </div>
           <div class="f-row">
             <label>监测频率</label>

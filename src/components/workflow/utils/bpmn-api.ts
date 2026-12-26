@@ -2,7 +2,17 @@
  * BPMN 模型 API 调用封装
  * 复用现有的 ModelController 接口，不修改后端代码
  */
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
+
+/**
+ * 全局 request 运行时 resolve flat 信封 { data, error, response }（响应 transform 已提取内层 data）。
+ * 本模块历史函数签名按“已解包业务数据”暴露给调用方；为保持既有调用方代码与运行时取值方式不变，
+ * 在模块边界做一次精确断言，不在这里做 .data 解包（解包会改变当前运行时返回值）。
+ */
+function asUnwrapped<T>(promise: Promise<FlatResponseData<unknown, T>>): Promise<T> {
+  return promise as unknown as Promise<T>;
+}
 
 /**
  * 模型编辑器 JSON 响应
@@ -75,10 +85,12 @@ export interface SaveModelParams {
  * 这是旧设计器使用的接口，返回 Flowable 格式的流程图 JSON
  */
 export function getModelEditorJson(modelId: string): Promise<ModelEditorJsonResp> {
-  return request<ModelEditorJsonResp>({
-    url: `/flowable/rest/models/${modelId}/editor/json`,
-    method: 'get'
-  });
+  return asUnwrapped(
+    request<ModelEditorJsonResp>({
+      url: `/flowable/rest/models/${modelId}/editor/json`,
+      method: 'get'
+    })
+  );
 }
 
 /**
@@ -86,11 +98,13 @@ export function getModelEditorJson(modelId: string): Promise<ModelEditorJsonResp
  * 调用后端接口: GET /model/findOne
  */
 export function getModel(modelId: string): Promise<ModelInfo> {
-  return request<ModelInfo>({
-    url: '/model/findOne',
-    method: 'get',
-    params: { id: modelId }
-  });
+  return asUnwrapped(
+    request<ModelInfo>({
+      url: '/model/findOne',
+      method: 'get',
+      params: { id: modelId }
+    })
+  );
 }
 
 /**
@@ -98,14 +112,16 @@ export function getModel(modelId: string): Promise<ModelInfo> {
  * 调用后端接口: PUT /flowable/rest/models/{modelId}/editor/json
  */
 export function saveModelEditorJson(modelId: string, editorJsonNode: any): Promise<void> {
-  return request<void>({
-    url: `/flowable/rest/models/${modelId}/editor/json`,
-    method: 'put',
-    data: editorJsonNode,
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    }
-  });
+  return asUnwrapped(
+    request<void>({
+      url: `/flowable/rest/models/${modelId}/editor/json`,
+      method: 'put',
+      data: editorJsonNode,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8'
+      }
+    })
+  );
 }
 
 /**
@@ -113,14 +129,16 @@ export function saveModelEditorJson(modelId: string, editorJsonNode: any): Promi
  * 调用后端接口: POST /model/save
  */
 export function saveModelInfo(params: SaveModelParams): Promise<void> {
-  return request<void>({
-    url: '/model/save',
-    method: 'post',
-    data: params,
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    }
-  });
+  return asUnwrapped(
+    request<void>({
+      url: '/model/save',
+      method: 'post',
+      data: params,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8'
+      }
+    })
+  );
 }
 
 /**
@@ -128,11 +146,13 @@ export function saveModelInfo(params: SaveModelParams): Promise<void> {
  * 调用后端接口: GET /model/list
  */
 export function getModelList(params?: ModelListQuery): Promise<ModelListResp> {
-  return request<ModelListResp>({
-    url: '/model/list',
-    method: 'get',
-    params
-  });
+  return asUnwrapped(
+    request<ModelListResp>({
+      url: '/model/list',
+      method: 'get',
+      params
+    })
+  );
 }
 
 /**
@@ -140,11 +160,13 @@ export function getModelList(params?: ModelListQuery): Promise<ModelListResp> {
  * 调用后端接口: POST /model/deleteModel
  */
 export function deleteModel(modelId: string): Promise<void> {
-  return request<void>({
-    url: '/model/deleteModel',
-    method: 'post',
-    params: { modelId }
-  });
+  return asUnwrapped(
+    request<void>({
+      url: '/model/deleteModel',
+      method: 'post',
+      params: { modelId }
+    })
+  );
 }
 
 /**
@@ -152,9 +174,11 @@ export function deleteModel(modelId: string): Promise<void> {
  * 调用后端接口: POST /model/deploy
  */
 export function deployModel(modelId: string): Promise<void> {
-  return request<void>({
-    url: '/model/deploy',
-    method: 'post',
-    params: { modelid: modelId }
-  });
+  return asUnwrapped(
+    request<void>({
+      url: '/model/deploy',
+      method: 'post',
+      params: { modelid: modelId }
+    })
+  );
 }

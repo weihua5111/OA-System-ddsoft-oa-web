@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, h, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NLayout, NLayoutContent, NLayoutSider, NMenu, NScrollbar } from 'naive-ui';
+import { NLayout, NLayoutContent, NLayoutSider, NMenu, NScrollbar, type MenuOption as NMenuOption } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import { $t } from '@/locales';
-import { localizeDeep } from '@/views/wecom/utils/localize';
+import { localizeDeep, type LangPair } from '@/views/wecom/utils/localize';
 import Process from './modules/process-setting.vue';
 import Style from './modules/style-setting.vue';
 import System from './modules/system-setting.vue';
@@ -57,14 +57,14 @@ const componentMap: Record<string, ReturnType<typeof shallowRef>> = {
 
 const activeComponent = computed(() => componentMap[activeKey.value]?.value || null);
 
-interface MenuOption {
-  label: string;
+interface RawMenuOption {
+  label: string | LangPair;
   key: string;
   icon?: () => ReturnType<typeof h>;
-  children?: MenuOption[];
+  children?: RawMenuOption[];
 }
 
-const _menuOptions: MenuOption[] = [
+const _menuOptions: RawMenuOption[] = [
   {
     label: { zh: '系统设置', en: 'System Settings' },
     key: 'system',
@@ -147,7 +147,9 @@ const _menuOptions: MenuOption[] = [
   }
 ];
 
-const menuOptions = computed<MenuOption[]>(() => localizeDeep(_menuOptions, lang.value));
+const menuOptions = computed<NMenuOption[]>(
+  () => localizeDeep(_menuOptions, lang.value) as unknown as NMenuOption[]
+);
 
 function handleMenuUpdate(key: string) {
   activeKey.value = key;

@@ -3,5 +3,5 @@
  * 统一导出所有版本管理相关 API
  */
 
-export * from './formVersion';
-export { default as formVersionApi } from './formVersion';
+export * from '../formVersion';
+export { default as formVersionApi } from '../formVersion';

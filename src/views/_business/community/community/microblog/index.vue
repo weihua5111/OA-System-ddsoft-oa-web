@@ -6,12 +6,47 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
+import { request } from '@/service/request';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import PullRefresh from '@/components/common/PullRefresh.vue';
 import CommentList from './components/CommentList.vue';
 import CommentInput from './components/CommentInput.vue';
+
+// 20261226 p04：service 层未导出微博列表/点赞/删除接口（见分区汇报），按 /community/weibo
+// 约定在视图内补精确类型化适配，保持页面既有数据流程不变。
+interface WeiboPageResp {
+  list: CommunityWeibo[];
+  total: number;
+}
+
+async function fetchWeiboList(params: { keyword?: string; pageNo: number; pageSize: number }) {
+  const { data, error } = await request<WeiboPageResp>({ url: '/community/weibo/list', method: 'get', params });
+  if (error || !data) throw error ?? new Error('微博列表加载失败');
+  return data;
+}
+
+async function fetchWeiboMyList(params: { keyword?: string; pageNo: number; pageSize: number }) {
+  const { data, error } = await request<WeiboPageResp>({ url: '/community/weibo/my/list', method: 'get', params });
+  if (error || !data) throw error ?? new Error('我的微博加载失败');
+  return data;
+}
+
+async function fetchWeiboLike(weiboId: string | number) {
+  const { data, error } = await request<{ liked: boolean; likeCount: number }>({
+    url: '/community/weibo/like',
+    method: 'post',
+    data: { weiboId }
+  });
+  if (error || !data) throw error ?? new Error('点赞操作失败');
+  return data;
+}
+
+async function fetchWeiboDelete(weiboId: string | number) {
+  const { error } = await request<void>({ url: `/community/weibo/${weiboId}`, method: 'delete' });
+  if (error) throw error;
+}
 
 defineOptions({ name: 'CommunityMicroblogIndex' });
 
@@ -199,7 +234,7 @@ function applyFilter() {
 
 async function handleDelete(weibo: CommunityWeibo, e: Event) {
   e.stopPropagation();
-  window.$dialog.warning({
+  window.$dialog?.warning({
     title: '确认删除',
     content: '确定要删除这条动态吗？删除后无法恢复。',
     positiveText: '删除',

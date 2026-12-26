@@ -3,10 +3,7 @@ import { ref } from 'vue';
 
 const props = withDefaults(
   defineProps<{
-    dataSource: {
-      type: object;
-      default: () => {};
-    };
+    dataSource?: Record<string, any>;
   }>(),
   {
     dataSource: () => ({})

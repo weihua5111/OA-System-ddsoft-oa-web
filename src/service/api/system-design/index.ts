@@ -2,8 +2,8 @@
  * 系统设计 - 右键菜单功能配置模块
  * 右键菜单功能配置、页面设计器、组件拖拽配置等功能
  */
-import type { AxiosResponse } from 'axios';
 import { request } from '@/service/request';
+import type { PageResult } from '../types';
 
 export namespace SystemDesignApi {
   /** 系统设计页搜索参数 */
@@ -74,7 +74,7 @@ export namespace SystemDesignApi {
 
 /** 获取系统设计列表 */
 export function fetchGetSystemDesignList(params: SystemDesignApi.SearchParams) {
-  return request.get<Api.PageResult<SystemDesignApi.SystemDesign>>('/system-design/list', {
+  return request.get<PageResult<SystemDesignApi.SystemDesign>>('/system-design/list', {
     params
   });
 }
@@ -106,7 +106,7 @@ export function fetchBatchDeleteSystemDesign(ids: number[]) {
 
 /** 获取右键菜单列表 */
 export function fetchGetContextMenuList(params: SystemDesignApi.SearchParams) {
-  return request.get<Api.PageResult<SystemDesignApi.ContextMenuConfig>>('/system-design/context-menu/list', {
+  return request.get<PageResult<SystemDesignApi.ContextMenuConfig>>('/system-design/context-menu/list', {
     params
   });
 }
@@ -138,7 +138,7 @@ export function fetchBatchDeleteContextMenu(ids: number[]) {
 
 /** 获取页面设计列表 */
 export function fetchGetPageDesignList(params: SystemDesignApi.SearchParams) {
-  return request.get<Api.PageResult<SystemDesignApi.PageDesign>>('/system-design/page/list', {
+  return request.get<PageResult<SystemDesignApi.PageDesign>>('/system-design/page/list', {
     params
   });
 }

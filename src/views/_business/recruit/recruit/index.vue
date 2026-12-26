@@ -132,7 +132,16 @@ async function loadData() {
       workAddress: searchParams.workAddress || undefined
     };
 
-    const res = await fetchPublicRecruitList(params);
+    // 历史 R 信封读取方式（res.code/res.data.list|rows/total|totalCount），flat 请求层下仅做类型收敛，访问路径不变
+    const res = (await fetchPublicRecruitList(params)) as unknown as {
+      code?: number;
+      data?: {
+        list?: RecruitPost[];
+        rows?: RecruitPost[];
+        total?: number;
+        totalCount?: number;
+      };
+    };
     if (res.code === 200 && res.data) {
       dataList.value = res.data.list || res.data.rows || [];
       total.value = res.data.total || res.data.totalCount || 0;

@@ -208,7 +208,7 @@ onMounted(async () => {
     <NDropdown
       trigger="click"
       :disabled="disabled"
-      placement="bottom-right"
+      placement="bottom-end"
       @update:show="(val: boolean) => (popoverShow = val)"
     >
       <div class="tabs-trigger">

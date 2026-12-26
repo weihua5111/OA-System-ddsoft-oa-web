@@ -15,7 +15,8 @@ function fakeChain(...tags: (string | null)[]): EventTarget {
     parentElement: null
   }));
   for (let i = 0; i < nodes.length - 1; i += 1) nodes[i].parentElement = nodes[i + 1];
-  return nodes[0] as EventTarget;
+  // 假 DOM 只实现 hasNativeFormControl 读取的字段，与 EventTarget 无结构重叠，边界处双重断言
+  return nodes[0] as unknown as EventTarget;
 }
 
 describe('hasNativeFormControl —— 预览态指针事件是否要让给浏览器', () => {

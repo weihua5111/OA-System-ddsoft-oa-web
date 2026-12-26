@@ -4,6 +4,9 @@ import { ref, watch } from 'vue';
 import { NDrawer, useMessage } from 'naive-ui';
 import LightUpItem from './components/LightUpItem.vue';
 
+/** 子组件 LightUpItem 的 item 精确契约（其内部接口未导出，从实例 props 派生） */
+type LightUpItemModel = InstanceType<typeof LightUpItem>['$props']['item'];
+
 const props = defineProps<{
   /** 步骤列表 */
   stepList: Array<{ key: string; label: string }>;
@@ -190,7 +193,7 @@ watch(
       <LightUpItem
         v-for="(item, index) in lightWarningList"
         :key="index"
-        :item="item"
+        :item="item as unknown as LightUpItemModel"
         :index="index"
         :total="lightWarningList.length"
         :step-list="stepList"

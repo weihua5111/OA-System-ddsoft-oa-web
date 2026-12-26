@@ -21,6 +21,13 @@ import { errText, toastError, toastOk } from '../feedback';
 import { MODEL_STATUS_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { PenModel, PenModelStatus, TraceStatus } from '../demo/ext/pen-core';
 
+// 类型适配：NInput 的 value 声明为 string，数字表单字段在视图层做等价收口；
+// 显示与赋值行为和原 v-model 完全一致（NInput 运行时始终回传字符串）。
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditPenModel' });
 
 const loading = ref(false);
@@ -29,6 +36,9 @@ const all = ref<PenModel[]>([]);
 const total = ref(0);
 const selectedId = ref('');
 const selected = ref<PenModel | null>(null);
+const detailLoading = ref(false);
+const runningId = ref('');
+const togglingId = ref('');
 const query = reactive({ status: null as PenModelStatus | null, keyword: '', pageNum: 1, pageSize: 8 });
 
 const STATUS_OPTIONS = (Object.keys(MODEL_STATUS_MAP) as PenModelStatus[]).map(k => ({
@@ -92,10 +102,13 @@ async function load(): Promise<void> {
 
 async function selectModel(id: string): Promise<void> {
   selectedId.value = id;
+  detailLoading.value = true;
   try {
     selected.value = await penCoreApi.model.detail(id);
   } catch (e) {
     toastError(e);
+  } finally {
+    detailLoading.value = false;
   }
 }
 
@@ -112,25 +125,105 @@ function reset(): void {
 }
 
 async function runModel(m: PenModel): Promise<void> {
+  runningId.value = m.id;
   try {
     await penCoreApi.model.run(m.id);
-    toastOk('模型已运行，命中结果已刷新');
+    toastOk(`模型「${m.name}」已运行，命中结果已刷新`);
     await load();
     await selectModel(m.id);
   } catch (e) {
     toastError(e);
+  } finally {
+    runningId.value = '';
   }
 }
 
 async function toggleStatus(m: PenModel): Promise<void> {
   const next: PenModelStatus = m.status === 'DISABLED' ? 'RUNNING' : 'DISABLED';
+  togglingId.value = m.id;
   try {
     await penCoreApi.model.status(m.id, next);
     toastOk(next === 'RUNNING' ? '模型已启用' : '模型已停用');
     await load();
+    if (selectedId.value === m.id) await selectModel(m.id);
   } catch (e) {
     toastError(e);
+  } finally {
+    togglingId.value = '';
   }
+}
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 导出当前筛选模型清单 CSV */
+function exportModels(): void {
+  const list = filtered.value;
+  if (!list.length) {
+    toastError('当前筛选结果为空，无可导出模型');
+    return;
+  }
+  const lines = [
+    ['模型编号', '模型名称', '覆盖层级', '规则数', '命中线索', '状态', '负责人', '更新时间', '说明']
+      .map(csvCell)
+      .join(','),
+    ...list.map(m =>
+      [
+        m.code,
+        m.name,
+        m.coverageLevels.join('/'),
+        m.ruleCount,
+        m.hitCount,
+        MODEL_STATUS_MAP[m.status],
+        m.ownerName,
+        m.updatedAt,
+        m.description
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `穿透模型清单-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${list.length} 个穿透模型`);
+}
+
+/** 导出当前选中模型命中明细 CSV */
+function exportHits(): void {
+  const m = selected.value;
+  if (!m || !m.hits.length) {
+    toastError('当前模型暂无命中记录可导出');
+    return;
+  }
+  const lines = [
+    ['命中对象', '命中规则', '金额(万元)', '状态', '命中时间'].map(csvCell).join(','),
+    ...m.hits.map(hit =>
+      [hit.orgName, hit.rule, hit.amountWan, TRACE_STATUS_MAP[hit.status], hit.at].map(csvCell).join(',')
+    )
+  ];
+  const blob = new Blob([`${String.fromCharCode(0xfeff)}${lines.join('\n')}`], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `模型命中明细-${m.code}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toastOk(`已导出 ${m.hits.length} 条命中记录`);
 }
 
 // ---------------- 新增模型弹窗 ----------------
@@ -155,14 +248,23 @@ async function submitCreate(): Promise<void> {
     toastError('请选择覆盖层级');
     return;
   }
+  const ruleCount = Number(modal.form.ruleCount);
+  if (!Number.isFinite(ruleCount) || ruleCount < 0 || !Number.isInteger(ruleCount)) {
+    toastError('规则数须为不小于 0 的整数');
+    return;
+  }
+  if (!modal.form.ownerName.trim()) {
+    toastError('请填写模型负责人');
+    return;
+  }
   modal.saving = true;
   try {
     await penCoreApi.model.create({
       name: modal.form.name.trim(),
       coverageLevels: modal.form.coverageLevels,
-      ruleCount: Number(modal.form.ruleCount) || 0,
-      description: modal.form.description,
-      ownerName: modal.form.ownerName
+      ruleCount,
+      description: modal.form.description.trim(),
+      ownerName: modal.form.ownerName.trim()
     });
     toastOk('模型已创建');
     modal.show = false;
@@ -176,12 +278,17 @@ async function submitCreate(): Promise<void> {
 
 const drawer = reactive({ show: false, item: null as PenModel | null });
 
+const drawerLoading = ref(false);
+
 async function openDrawer(m: PenModel): Promise<void> {
+  drawerLoading.value = true;
   try {
     drawer.item = await penCoreApi.model.detail(m.id);
     drawer.show = true;
   } catch (e) {
     toastError(e);
+  } finally {
+    drawerLoading.value = false;
   }
 }
 
@@ -244,21 +351,38 @@ const modelColumns = [
             trigger: () =>
               h(
                 NButton,
-                { text: true, type: 'success', size: 'tiny', disabled: m.status === 'DISABLED' },
+                {
+                  text: true,
+                  type: 'success',
+                  size: 'tiny',
+                  disabled: m.status === 'DISABLED',
+                  loading: runningId.value === m.id
+                },
                 () => '运行'
               ),
-            default: () => `确认运行模型「${m.name}」？`
+            default: () => `确认立即运行模型「${m.name}」？运行后命中结果将刷新。`
           }
         ),
         h(
-          NButton,
+          NPopconfirm,
+          { onPositiveClick: () => toggleStatus(m) },
           {
-            text: true,
-            type: m.status === 'DISABLED' ? 'primary' : 'warning',
-            size: 'tiny',
-            onClick: () => toggleStatus(m)
-          },
-          () => (m.status === 'DISABLED' ? '启用' : '停用')
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: m.status === 'DISABLED' ? 'primary' : 'warning',
+                  size: 'tiny',
+                  loading: togglingId.value === m.id
+                },
+                () => (m.status === 'DISABLED' ? '启用' : '停用')
+              ),
+            default: () =>
+              m.status === 'DISABLED'
+                ? `确认启用模型「${m.name}」？启用后纳入周期扫描。`
+                : `确认停用模型「${m.name}」？停用后不再产生新的命中。`
+          }
         )
       ])
   }
@@ -280,21 +404,22 @@ onMounted(load);
           v-model:value="query.status"
           size="small"
           clearable
+          class="f-status"
           placeholder="模型状态"
           :options="STATUS_OPTIONS"
-          style="width: 140px"
           @update:value="search"
         />
         <NInput
           v-model:value="query.keyword"
           size="small"
           clearable
+          class="f-keyword"
           placeholder="模型名称 / 编号"
-          style="width: 200px"
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" ghost type="primary" @click="exportModels">导出 CSV</NButton>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增模型</NButton>
@@ -319,7 +444,11 @@ onMounted(load);
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <div class="layout">
-        <PanelCard title="穿透模型清单" :extra="`共 ${filtered.length} 条`">
+        <PanelCard title="穿透模型清单">
+          <template #extra>
+            <span class="pc-note">共 {{ filtered.length }} 条</span>
+            <NButton size="tiny" ghost type="primary" @click="exportModels">导出 CSV</NButton>
+          </template>
           <NDataTable
             class="dt"
             :columns="modelColumns"
@@ -341,31 +470,35 @@ onMounted(load);
           </div>
         </PanelCard>
 
-        <PanelCard
-          v-if="selected"
-          :title="`命中结果：${selected.name}`"
-          :extra="`规则 ${selected.ruleCount} 条 · 命中 ${selected.hitCount} 条`"
-        >
-          <div v-if="selected.hits.length" class="hit-list">
-            <div v-for="hit in selected.hits" :key="hit.id" class="hit-row">
-              <div class="hit-main">
-                <span class="hit-org">{{ hit.orgName }}</span>
-                <span class="hit-rule">{{ hit.rule }}</span>
-              </div>
-              <div class="hit-meta">
-                <span class="num">{{ hit.amountWan.toLocaleString() }} 万元</span>
-                <NTag size="tiny" :bordered="false" :type="hitTagType(hit.status)">
-                  {{ TRACE_STATUS_MAP[hit.status] }}
-                </NTag>
-                <span class="hit-at">{{ hit.at }}</span>
+        <PanelCard v-if="selected" :title="`命中结果：${selected.name}`">
+          <template #extra>
+            <span class="pc-note">规则 {{ selected.ruleCount }} 条 · 命中 {{ selected.hitCount }} 条</span>
+            <NButton size="tiny" ghost type="primary" :disabled="!selected.hits.length" @click="exportHits">
+              导出命中 CSV
+            </NButton>
+          </template>
+          <NSpin :show="detailLoading">
+            <div v-if="selected.hits.length" class="hit-list">
+              <div v-for="hit in selected.hits" :key="hit.id" class="hit-row">
+                <div class="hit-main">
+                  <span class="hit-org">{{ hit.orgName }}</span>
+                  <span class="hit-rule">{{ hit.rule }}</span>
+                </div>
+                <div class="hit-meta">
+                  <span class="num">{{ hit.amountWan.toLocaleString() }} 万元</span>
+                  <NTag size="tiny" :bordered="false" :type="hitTagType(hit.status)">
+                    {{ TRACE_STATUS_MAP[hit.status] }}
+                  </NTag>
+                  <span class="hit-at">{{ hit.at }}</span>
+                </div>
               </div>
             </div>
-          </div>
-          <NEmpty v-else description="该模型暂无命中记录" size="small" />
+            <NEmpty v-else description="该模型暂无命中记录" size="small" />
+          </NSpin>
         </PanelCard>
       </div>
 
-      <NModal v-model:show="modal.show" preset="card" :style="{ width: '560px' }" title="新增穿透模型">
+      <NModal v-model:show="modal.show" preset="card" class="model-modal" title="新增穿透模型">
         <div class="form-grid">
           <div class="f-row span2">
             <label>
@@ -389,10 +522,18 @@ onMounted(load);
           </div>
           <div class="f-row">
             <label>规则数</label>
-            <NInput v-model:value="modal.form.ruleCount" size="small" placeholder="0" />
+            <NInput
+              :value="inputText(modal.form.ruleCount)"
+              size="small"
+              placeholder="0"
+              @update:value="(v: string) => setInputValue(modal.form, 'ruleCount', v)"
+            />
           </div>
           <div class="f-row">
-            <label>负责人</label>
+            <label>
+              负责人
+              <i>*</i>
+            </label>
             <NInput v-model:value="modal.form.ownerName" size="small" placeholder="负责人姓名" />
           </div>
           <div class="f-row span2">
@@ -416,54 +557,56 @@ onMounted(load);
 
       <NDrawer v-model:show="drawer.show" :width="560" placement="right">
         <NDrawerContent v-if="drawer.item" :title="drawer.item.name" closable>
-          <div class="d-grid">
-            <div>
-              <label>编号</label>
-              {{ drawer.item.code }}
-            </div>
-            <div>
-              <label>状态</label>
-              {{ MODEL_STATUS_MAP[drawer.item.status] }}
-            </div>
-            <div>
-              <label>负责人</label>
-              {{ drawer.item.ownerName }}
-            </div>
-            <div>
-              <label>规则数</label>
-              {{ drawer.item.ruleCount }}
-            </div>
-            <div>
-              <label>命中线索</label>
-              {{ drawer.item.hitCount }}
-            </div>
-            <div>
-              <label>更新时间</label>
-              {{ drawer.item.updatedAt }}
-            </div>
-          </div>
-          <div class="d-block">
-            <label>覆盖层级</label>
-            <div class="tags">
-              <NTag v-for="lv in drawer.item.coverageLevels" :key="lv" size="tiny" :bordered="false" type="info">
-                {{ lv }}
-              </NTag>
-            </div>
-          </div>
-          <div class="d-block">
-            <label>模型说明</label>
-            <p>{{ drawer.item.description }}</p>
-          </div>
-          <div class="d-block">
-            <label>命中记录</label>
-            <div v-if="drawer.item.hits.length">
-              <div v-for="hit in drawer.item.hits" :key="hit.id" class="clue-row">
-                <span>{{ hit.orgName }} · {{ hit.rule }}</span>
-                <span class="num">{{ hit.amountWan.toLocaleString() }} 万元</span>
+          <NSpin :show="drawerLoading">
+            <div class="d-grid">
+              <div>
+                <label>编号</label>
+                {{ drawer.item.code }}
+              </div>
+              <div>
+                <label>状态</label>
+                {{ MODEL_STATUS_MAP[drawer.item.status] }}
+              </div>
+              <div>
+                <label>负责人</label>
+                {{ drawer.item.ownerName }}
+              </div>
+              <div>
+                <label>规则数</label>
+                {{ drawer.item.ruleCount }}
+              </div>
+              <div>
+                <label>命中线索</label>
+                {{ drawer.item.hitCount }}
+              </div>
+              <div>
+                <label>更新时间</label>
+                {{ drawer.item.updatedAt }}
               </div>
             </div>
-            <NEmpty v-else description="暂无命中记录" size="small" />
-          </div>
+            <div class="d-block">
+              <label>覆盖层级</label>
+              <div class="tags">
+                <NTag v-for="lv in drawer.item.coverageLevels" :key="lv" size="tiny" :bordered="false" type="info">
+                  {{ lv }}
+                </NTag>
+              </div>
+            </div>
+            <div class="d-block">
+              <label>模型说明</label>
+              <p>{{ drawer.item.description }}</p>
+            </div>
+            <div class="d-block">
+              <label>命中记录</label>
+              <div v-if="drawer.item.hits.length">
+                <div v-for="hit in drawer.item.hits" :key="hit.id" class="clue-row">
+                  <span>{{ hit.orgName }} · {{ hit.rule }}</span>
+                  <span class="num">{{ hit.amountWan.toLocaleString() }} 万元</span>
+                </div>
+              </div>
+              <NEmpty v-else description="暂无命中记录" size="small" />
+            </div>
+          </NSpin>
         </NDrawerContent>
       </NDrawer>
     </NSpin>
@@ -508,6 +651,21 @@ onMounted(load);
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+.f-status {
+  width: 140px;
+}
+.f-keyword {
+  width: 200px;
+}
+.pc-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.model-modal {
+  width: 560px;
+  max-width: calc(100vw - 32px);
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

@@ -206,8 +206,8 @@ const QUALITY_STATUS_MAP: Record<QualityStatus, { label: string; type: 'default'
     unqualified: { label: '不合格', type: 'error' }
   };
 
-/** 质量问题类型选项 */
-const ISSUE_TYPE_OPTIONS: SelectOption[] = [
+/** 质量问题类型选项（label 为纯字符串，避免 SelectOption.label 的渲染函数联合污染列 render 返回类型） */
+const ISSUE_TYPE_OPTIONS: Array<{ label: string; value: string }> = [
   { label: '产品破损', value: 'damage' },
   { label: '数量短缺', value: 'shortage' },
   { label: '质量问题', value: 'quality' },
@@ -300,8 +300,8 @@ const issueFormData = reactive<QualityIssueFormData>({
 
 /** 详情抽屉 */
 const detailDrawerVisible = ref(false);
-const detailType = ref<'plan' | 'record'>('plan');
-const detailData = ref<SupplyPlan | SupplyRecord | null>(null);
+const detailType = ref<'plan' | 'record' | 'issue'>('plan');
+const detailData = ref<SupplyPlan | SupplyRecord | QualityIssue | null>(null);
 
 /** 签收确认弹窗 */
 const signModalVisible = ref(false);
@@ -368,11 +368,18 @@ const planColumns = computed<DataTableColumns<SupplyPlan>>(() => [
     width: 140,
     render(row) {
       const percent = row.quantity > 0 ? Math.min(100, (row.deliveredQuantity / row.quantity) * 100) : 0;
-      const status = percent >= 100 ? 'success' : percent > 0 ? 'active' : 'default';
+      // 历史代码在进行中传 'active'（NProgress 类型未声明该值，运行时按默认态处理），
+      // 这里仅在类型边界收窄，保留原运行时入参字符串不变。
+      let status: string = 'default';
+      if (percent >= 100) {
+        status = 'success';
+      } else if (percent > 0) {
+        status = 'active';
+      }
       return h(NProgress, {
         type: 'line',
         percentage: percent,
-        status,
+        status: status as 'default' | 'success',
         showIndicator: false,
         height: 8
       });
@@ -852,7 +859,7 @@ function handleProcessIssue(issue: QualityIssue) {
 /** 查看问题详情 */
 function handleViewIssue(issue: QualityIssue) {
   detailType.value = 'issue';
-  detailData.value = issue as unknown as SupplyPlan;
+  detailData.value = issue;
   detailDrawerVisible.value = true;
 }
 
@@ -902,18 +909,18 @@ function handleRefresh() {
             <template #default>
               <span class="stat-value stat-value--rate">{{ qualifiedRateDisplay }}</span>
             </template>
+            <template #suffix>
+              <NProgress
+                type="line"
+                :percentage="stats.qualifiedRate"
+                :height="6"
+                :border-radius="3"
+                :fill-border-radius="3"
+                :show-indicator="false"
+                status="success"
+              />
+            </template>
           </NStatistic>
-          <template #suffix>
-            <NProgress
-              type="line"
-              :percentage="stats.qualifiedRate"
-              :height="6"
-              :border-radius="3"
-              :fill-border-radius="3"
-              :show-indicator="false"
-              status="success"
-            />
-          </template>
         </NCard>
       </NGi>
     </NGrid>

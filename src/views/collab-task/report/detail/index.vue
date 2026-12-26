@@ -355,7 +355,7 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
   if (!task.value) return;
   // 项目任务评论落 pm_comment（项目页与统一详情同一条），普通任务走任务中心评论表
   if (pmTask.value) {
-    await addPmComment(task.value.id, task.value.projectId, payload.content);
+    await addPmComment(task.value.id, task.value.projectId as string, payload.content);
     comments.value = await fetchPmComments(task.value.id);
     return;
   }
@@ -377,7 +377,7 @@ async function onLikeComment(id: string) {
 function loadDepOptions() {
   const t = task.value;
   if (!t || !isPmTask(t)) return;
-  fetchPmDependencyOptions(t.projectId, t.id)
+  fetchPmDependencyOptions(t.projectId as string, t.id)
     .then(list => {
       depOptions.value = list;
     })
@@ -394,7 +394,7 @@ async function addPmDep() {
   depSaving.value = true;
   try {
     await addPmDependency({
-      projectId: t.projectId,
+      projectId: t.projectId as string,
       predId: depForm.value.predId,
       succId: t.id,
       depType: depForm.value.depType,

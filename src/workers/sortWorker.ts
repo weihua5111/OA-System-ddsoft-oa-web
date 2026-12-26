@@ -111,7 +111,8 @@ function sortFiles(list: any[], sortKey: SortType, ascending: boolean): any[] {
 function deduplicateById(list: WorkerFileItem[]): WorkerFileItem[] {
   if (!list || list.length === 0) return [];
 
-  const seen = new Map<string, WorkerFileItem>();
+  // 仅用 has 判重，值写入 true；Map 值类型按实际写入声明为 boolean（原泛型误写为 WorkerFileItem）
+  const seen = new Map<string, boolean>();
   const result: WorkerFileItem[] = [];
 
   for (const item of list) {

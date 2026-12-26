@@ -37,8 +37,8 @@ const copyCondition = () => {
   });
 };
 
-const delCondition = (index: number) => {
-  props.data.condition.splice(index, 1);
+const delCondition = (index: number | string) => {
+  props.data.condition.splice(Number(index), 1);
   forceUpdate();
 };
 
@@ -55,8 +55,13 @@ const handleChange = (controlFields: any) => {
     <ElFormItem label="自定义">
       <ElButton link class="danger" @click="handleDicClear">清空</ElButton>
       <div v-for="(item, index) in data.dicData" :key="index" class="dic">
-        <ElInput v-model="item.label" size="mini" placeholder="自定义文字" style="margin-right: 5px"></ElInput>
-        <ElInput v-model="item.value" size="mini" placeholder="自定义值"></ElInput>
+        <ElInput
+          v-model="item.label"
+          :size="'mini' as any"
+          placeholder="自定义文字"
+          style="margin-right: 5px"
+        ></ElInput>
+        <ElInput v-model="item.value" :size="'mini' as any" placeholder="自定义值"></ElInput>
       </div>
     </ElFormItem>
     <ElFormItem label="是否只读">

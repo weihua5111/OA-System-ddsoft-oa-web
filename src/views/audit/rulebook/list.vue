@@ -151,7 +151,7 @@ onMounted(load);
     </template>
 
     <NSpin :show="loading">
-      <PanelCard>
+      <PanelCard title="">
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
         <div class="cards">

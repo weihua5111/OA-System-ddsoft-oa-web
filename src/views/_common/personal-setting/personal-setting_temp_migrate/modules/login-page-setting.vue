@@ -72,33 +72,35 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetSystemConfig();
     if (!error && data) {
-      if (data.loginBackgroundColor) loginStyleData.loginBackgroundColor = data.loginBackgroundColor;
-      if (data.loginBackgroundImage) {
-        loginStyleData.loginBackgroundImage = data.loginBackgroundImage;
-        loginBgData.backgroundImagePreview = `/api/file/download?filePath=${data.loginBackgroundImage}`;
+      // 系统配置为后端动态 JSON，按本页消费的登录页字段在边界收窄
+      const cfg = data as unknown as Record<string, any>;
+      if (cfg.loginBackgroundColor) loginStyleData.loginBackgroundColor = cfg.loginBackgroundColor;
+      if (cfg.loginBackgroundImage) {
+        loginStyleData.loginBackgroundImage = cfg.loginBackgroundImage;
+        loginBgData.backgroundImagePreview = `/api/file/download?filePath=${cfg.loginBackgroundImage}`;
       }
-      if (data.loginLogo) {
-        loginStyleData.loginLogo = data.loginLogo;
-        loginStyleData.loginLogoPreview = `/api/file/download?filePath=${data.loginLogo}`;
+      if (cfg.loginLogo) {
+        loginStyleData.loginLogo = cfg.loginLogo;
+        loginStyleData.loginLogoPreview = `/api/file/download?filePath=${cfg.loginLogo}`;
       }
-      if (data.loginTitle) loginStyleData.loginTitle = data.loginTitle;
-      if (data.loginSubtitle) loginStyleData.loginSubtitle = data.loginSubtitle;
-      if (data.loginFooterText) loginStyleData.loginFooterText = data.loginFooterText;
-      if (data.enableRegister !== undefined) loginStyleData.enableRegister = data.enableRegister === '1';
-      if (data.enableForgotPassword !== undefined)
-        loginStyleData.enableForgotPassword = data.enableForgotPassword === '1';
-      if (data.enableSocialLogin !== undefined) loginStyleData.enableSocialLogin = data.enableSocialLogin === '1';
-      if (data.loginPageSkin) loginStyleData.loginPageSkin = data.loginPageSkin;
-      if (data.customSkinBgColor) loginStyleData.customSkinBgColor = data.customSkinBgColor;
-      if (data.customSkinTextColor) loginStyleData.customSkinTextColor = data.customSkinTextColor;
-      if (data.companyName) companyData.companyName = data.companyName;
-      if (data.companyLogo) {
-        companyData.companyLogo = data.companyLogo;
-        companyData.companyLogoPreview = `/api/file/download?filePath=${data.companyLogo}`;
+      if (cfg.loginTitle) loginStyleData.loginTitle = cfg.loginTitle;
+      if (cfg.loginSubtitle) loginStyleData.loginSubtitle = cfg.loginSubtitle;
+      if (cfg.loginFooterText) loginStyleData.loginFooterText = cfg.loginFooterText;
+      if (cfg.enableRegister !== undefined) loginStyleData.enableRegister = cfg.enableRegister === '1';
+      if (cfg.enableForgotPassword !== undefined)
+        loginStyleData.enableForgotPassword = cfg.enableForgotPassword === '1';
+      if (cfg.enableSocialLogin !== undefined) loginStyleData.enableSocialLogin = cfg.enableSocialLogin === '1';
+      if (cfg.loginPageSkin) loginStyleData.loginPageSkin = cfg.loginPageSkin;
+      if (cfg.customSkinBgColor) loginStyleData.customSkinBgColor = cfg.customSkinBgColor;
+      if (cfg.customSkinTextColor) loginStyleData.customSkinTextColor = cfg.customSkinTextColor;
+      if (cfg.companyName) companyData.companyName = cfg.companyName;
+      if (cfg.companyLogo) {
+        companyData.companyLogo = cfg.companyLogo;
+        companyData.companyLogoPreview = `/api/file/download?filePath=${cfg.companyLogo}`;
       }
-      if (data.companyWebsite) companyData.companyWebsite = data.companyWebsite;
-      if (data.companyDesc) companyData.companyDesc = data.companyDesc;
-      if (data.carouselList) loginBgData.carouselList = data.carouselList;
+      if (cfg.companyWebsite) companyData.companyWebsite = cfg.companyWebsite;
+      if (cfg.companyDesc) companyData.companyDesc = cfg.companyDesc;
+      if (cfg.carouselList) loginBgData.carouselList = cfg.carouselList;
     }
   } finally {
     loading.value = false;

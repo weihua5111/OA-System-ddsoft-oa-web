@@ -59,7 +59,7 @@ function staticSpecsOf(file: string): string[] {
       if (!clause || (!clause.isTypeOnly && !allType)) out.push(node.moduleSpecifier.text);
     } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
       const named = node.exportClause;
-      const allType = Boolean(named) && ts.isNamedExports(named) && named!.elements.every(e => e.isTypeOnly);
+      const allType = Boolean(named) && ts.isNamedExports(named!) && named!.elements.every(e => e.isTypeOnly);
       if (!node.isTypeOnly && !allType) out.push(node.moduleSpecifier.text);
     }
     ts.forEachChild(node, visit);

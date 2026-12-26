@@ -5,7 +5,7 @@
  * @see docs/08-前端性能优化规范.md#4.3-接口幂等Token
  */
 
-import type { InternalAxiosRequestConfig } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { genUUID } from '@/utils/uuid';
 
 interface IdempotentCache {
@@ -75,7 +75,9 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
       const pending = pendingMap.get(cacheKey);
       if (pending) {
         return new Promise<InternalAxiosRequestConfig>((resolve, reject) => {
-          pending.push({ resolve, reject });
+          // PendingRequest.resolve 形参为 unknown（响应拦截器回传 response.data），
+          // Promise 的 resolve 只接受 Config，这里包一层断言适配，运行时行为不变。
+          pending.push({ resolve: value => resolve(value as InternalAxiosRequestConfig), reject });
           pendingMap.set(cacheKey, pending);
         });
       }
@@ -93,7 +95,7 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
     const existingPending = pendingMap.get(cacheKey);
     if (existingPending) {
       return new Promise<InternalAxiosRequestConfig>((resolve, reject) => {
-        existingPending.push({ resolve, reject });
+        existingPending.push({ resolve: value => resolve(value as InternalAxiosRequestConfig), reject });
         pendingMap.set(cacheKey, existingPending);
       });
     }
@@ -103,7 +105,8 @@ export function createIdempotentInterceptor(config: IdempotentConfig = {}) {
     return axiosConfig;
   };
 
-  const responseInterceptor = (response: { config: InternalAxiosRequestConfig; data: unknown }): unknown => {
+  // 形参/返回值对齐 axios 响应拦截器契约（AxiosInterceptorFulfilled），运行时仍原样返回 response。
+  const responseInterceptor = (response: AxiosResponse): AxiosResponse => {
     const method = response.config.method?.toLowerCase() ?? '';
     if (!['post', 'put', 'patch'].includes(method)) {
       return response;

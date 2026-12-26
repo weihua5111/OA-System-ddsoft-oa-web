@@ -235,7 +235,7 @@ export const workpaperApi = {
     addAttachment: (id: string, name: string) =>
       via(
         () => demo.evidenceAddAttachment(id, name),
-        () => http<EvidenceAttachment>({ url: `${BASE}/evidences/${id}/attachments`, method: 'post', data: { name } })
+        () => http({ url: `${BASE}/evidences/${id}/attachments`, method: 'post', data: { name } })
       )
   },
 

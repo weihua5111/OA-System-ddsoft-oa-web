@@ -111,6 +111,27 @@ function formatTime(time?: string): string {
   }
 }
 
+/** 元数据落流程实例附件表；失败仅警告，不影响已完成的文件上传 */
+async function persistAttachmentMeta(file: UploadCustomRequestOptions['file'], fileUrl: string): Promise<string | number> {
+  let attachmentId: string | number = String(Date.now());
+  if (!props.instanceId) return attachmentId;
+  try {
+    const persisted = await fetchUploadAttachment({
+      instId: props.instanceId,
+      stepId: props.stepId,
+      fileName: file.name,
+      fileUrl,
+      fileSize: file.file?.size
+    } as any);
+    attachmentId =
+      (persisted as any)?.id || (persisted as any)?.data?.id || (persisted as any)?.fileId || attachmentId;
+  } catch (persistErr) {
+    console.warn('[PublicAttachment] 元数据落库失败:', persistErr);
+    message.warning('已上传文件，但关联到流程实例失败');
+  }
+  return attachmentId;
+}
+
 /**
  * 处理上传 —— 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：
  *   1) 走统一接口 /flowengine/file/upload?module=workflow
@@ -142,29 +163,13 @@ async function handleUpload(options: UploadCustomRequestOptions) {
   }
 
   // 2) 元数据落流程实例附件表
-  let attachmentId: string | number = String(Date.now());
-  try {
-    if (props.instanceId) {
-      const persisted = await fetchUploadAttachment({
-        instId: props.instanceId,
-        stepId: props.stepId,
-        fileName: file.name,
-        fileUrl,
-        fileSize: file.file?.size
-      } as any);
-      attachmentId =
-        (persisted as any)?.id || (persisted as any)?.data?.id || (persisted as any)?.fileId || attachmentId;
-    }
-  } catch (persistErr) {
-    console.warn('[PublicAttachment] 元数据落库失败:', persistErr);
-    message.warning('已上传文件，但关联到流程实例失败');
-  }
+  const attachmentId = await persistAttachmentMeta(file, fileUrl);
 
   const attachment: AttachmentRecord = {
     id: String(attachmentId),
     fileName: file.name,
     fileSize: file.file?.size,
-    fileType: file.type,
+    fileType: file.type ?? undefined,
     fileUrl,
     createTime: new Date().toISOString(),
     instanceId: props.instanceId,
@@ -213,9 +218,11 @@ function handleDownload(attachment: AttachmentRecord) {
 
 function handlePreview(attachment: AttachmentRecord) {
   if (!attachment) return;
+  // 旧附件记录可能带 url/fileHref 字段，服务层 AttachmentRecord 未声明，局部兼容
+  const legacyAttachment = attachment as AttachmentRecord & { url?: string; fileHref?: string };
   openFilePreview({
     fileName: attachment.fileName || '文件',
-    fileHref: attachment.fileUrl || attachment.url || attachment.fileHref || '',
+    fileHref: attachment.fileUrl || legacyAttachment.url || legacyAttachment.fileHref || '',
     // 勿把流程附件表主键当 filemanager fileId
     fileId: (attachment as any).fileId ?? (attachment as any).file_id ?? null,
     fileSize: attachment.fileSize ?? (attachment as any).size ?? null

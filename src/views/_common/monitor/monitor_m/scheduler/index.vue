@@ -20,11 +20,20 @@ const tabs = computed(() => [
   { key: 'log', label: '执行日志', icon: 'material-symbols:article-outline' }
 ]);
 
+// 统计卡片配置：suffix 仅成功率卡片存在，显式声明可选字段避免联合类型收窄
+const statCards: Array<{ key: string; label: string; icon: string; suffix?: string }> = [
+  { key: 'totalTasks', label: '总任务数', icon: 'material-symbols:task-outline' },
+  { key: 'runningTasks', label: '运行中', icon: 'material-symbols:play-circle-outline' },
+  { key: 'pausedTasks', label: '已暂停', icon: 'material-symbols:pause-circle-outline' },
+  { key: 'todayExecCount', label: '今日执行', icon: 'material-symbols:event-upcoming-outline' },
+  { key: 'successRate', label: '成功率', icon: 'material-symbols:percent', suffix: '%' }
+];
+
 async function loadStatistics() {
   if (!hasAuth('monitor:scheduler:statistic')) return;
   loading.value = true;
   try {
-    const data = await fetchTaskStatistics();
+    const { data } = await fetchTaskStatistics();
     statistics.value = data || {};
   } catch {
     statistics.value = {};
@@ -53,13 +62,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <NGrid :cols="5" :x-gap="16" :y-gap="16" responsive="screen" :item-responsive="true">
           <NGi
-            v-for="stat in [
-              { key: 'totalTasks', label: '总任务数', icon: 'material-symbols:task-outline' },
-              { key: 'runningTasks', label: '运行中', icon: 'material-symbols:play-circle-outline' },
-              { key: 'pausedTasks', label: '已暂停', icon: 'material-symbols:pause-circle-outline' },
-              { key: 'todayExecCount', label: '今日执行', icon: 'material-symbols:event-upcoming-outline' },
-              { key: 'successRate', label: '成功率', icon: 'material-symbols:percent', suffix: '%' }
-            ]"
+            v-for="stat in statCards"
             :key="stat.key"
             span="0:5 s:5 m:3 l:3"
           >

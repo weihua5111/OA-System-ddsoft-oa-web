@@ -177,8 +177,10 @@ const statCardList = computed(() => [
  */
 async function loadHomeStat() {
   try {
-    const res = await fetchContractHomeStat();
-    homeStat.value = res;
+    const { data, error } = await fetchContractHomeStat();
+    if (!error && data) {
+      homeStat.value = data;
+    }
   } catch (error) {
     console.error('加载首页统计失败:', error);
   }
@@ -189,8 +191,10 @@ async function loadHomeStat() {
  */
 async function loadRecentContracts() {
   try {
-    const res = await fetchContractList({ pageNo: 1, pageSize: 5 });
-    recentContracts.value = res.list;
+    const { data, error } = await fetchContractList({ pageNo: 1, pageSize: 5 });
+    if (!error && data) {
+      recentContracts.value = data.list;
+    }
   } catch (error) {
     console.error('加载最近合同失败:', error);
   }
@@ -251,7 +255,9 @@ function handleViewDetail(id: string) {
 /**
  * 编辑合同
  */
-function handleEdit(id: string) {
+function handleEdit(target: string | Contract) {
+  // ContractList 的 edit 事件回传 id 字符串，ContractDetail 回传 Contract 对象，统一归一化为 id
+  const id = typeof target === 'string' ? target : target.id;
   router.push({ name: 'oa_contract_add', query: { id, type: 'edit' } });
 }
 

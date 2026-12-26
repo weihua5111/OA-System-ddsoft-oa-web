@@ -33,6 +33,7 @@ import {
   updateContract,
   uploadContractFile
 } from '@/service/api/modules/personnel';
+import { getDeptTree } from '@/service/api/im-contacts';
 import {
   CONTRACT_TYPE_OPTIONS,
   type ContractFilePO,
@@ -158,9 +159,9 @@ function generateTitle() {
 // 加载部门树
 async function loadDeptTree() {
   try {
-    const res = await getDeptTree();
-    if (res) {
-      deptOptions.value = formatDeptTree(res);
+    const { data } = await getDeptTree();
+    if (data) {
+      deptOptions.value = formatDeptTree(data);
     }
   } catch (e) {
     console.error('加载部门失败', e);
@@ -288,7 +289,7 @@ function handleEntryTimeChange(value: number | null) {
 function openUserSelector(type: 'employee' | 'expire' | 'overdue') {
   userSelectorType.value = type;
   const preselectedUsers = getPreselectedUsers(type);
-  userSelectorRef.value?.show(preselectedUsers);
+  userSelectorRef.value?.show(preselectedUsers.map(u => ({ id: u.id ?? '', name: u.name ?? '' })));
 }
 
 // 获取预选用户列表
@@ -349,11 +350,17 @@ async function handleUpload(options: { file: UploadFileInfo; fileList: UploadFil
 
   if (options.file.status === 'finished') {
     try {
-      const formData = new FormData();
-      formData.append('file', options.file.file as Blob);
-      formData.append('direName', 'contract');
+      // 注意：局部 FormData 不可命名为 formData，否则遮蔽外层 reactive 表单
+      const uploadFormData = new FormData();
+      uploadFormData.append('file', options.file.file as Blob);
+      uploadFormData.append('direName', 'contract');
 
-      const res = await uploadContractFile(formData);
+      // uploadContractFile 新契约要求 contractId（新建合同尚无 ID），运行时旧调用仅传 FormData；
+      // 边界以 undefined 占位保持原请求形态，待服务层提供不依赖合同 ID 的上传接口
+      const { data: res } = await uploadContractFile(
+        undefined as unknown as string,
+        uploadFormData
+      );
       if (res) {
         const fileInfo: ContractFilePO = {
           fileId: res.fileId || res.id,
@@ -362,7 +369,7 @@ async function handleUpload(options: { file: UploadFileInfo; fileList: UploadFil
           fileSize: res.fileSize,
           fileType: res.fileType
         };
-        formData.dataFileList.push(fileInfo);
+        formData.dataFileList?.push(fileInfo);
         message.success('上传成功');
       }
     } catch (e) {
@@ -382,17 +389,19 @@ async function handleRemoveFile(file: ContractFilePO, index: number) {
       // 忽略删除错误
     }
   }
-  formData.dataFileList.splice(index, 1);
+  formData.dataFileList?.splice(index, 1);
   message.success('删除成功');
 }
 
 // 预览附件
 function handlePreviewFile(file: ContractFilePO) {
   if (!file) return;
+  // 兼容旧附件对象上的 name/fileHref/fileUrl 冗余字段
+  const legacy = file as ContractFilePO & { name?: string; fileHref?: string; fileUrl?: string };
   openFilePreview({
-    fileName: file.fileName || file.name || '文件',
-    fileHref: file.filePath || file.fileHref || file.fileUrl || '',
-    fileSize: (file as any).fileSize ?? (file as any).size ?? null
+    fileName: file.fileName || legacy.name || '文件',
+    fileHref: file.filePath || legacy.fileHref || legacy.fileUrl || '',
+    fileSize: (file as ContractFilePO & { size?: number }).fileSize ?? (file as ContractFilePO & { size?: number }).size ?? null
   });
 }
 

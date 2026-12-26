@@ -4,8 +4,9 @@
  * 对应j前端 taskMini/viewWeek.vue
  */
 import { defineOptions } from 'vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NDatePicker, NIcon, NInput, NSelect, NSpace, NTag, useMessage } from 'naive-ui';
+import dayjs from 'dayjs';
 import { fetchTaskMiniExport, fetchTaskMiniWeek } from '@/service/api/oa';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { $t } from '@/locales';
@@ -81,7 +82,8 @@ const columns = [
     title: '新建人',
     key: 'createUser',
     width: 200,
-    align: 'center' as const
+    align: 'center' as const,
+    render: (row: any) => h('span', row.createUser?.name ?? '')
   },
   {
     title: '办理人',
@@ -98,7 +100,25 @@ const columns = [
   {
     title: '工作内容',
     key: 'title',
-    width: 300
+    width: 300,
+    render: (row: any) =>
+      h(
+        'div',
+        {
+          class: 'task-title',
+          style: { color: row.color },
+          role: 'button',
+          tabindex: 0,
+          onClick: () => handleDetail(row),
+          onKeydown: (e: KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleDetail(row);
+            }
+          }
+        },
+        row.title
+      )
   },
   {
     title: '截止时间',
@@ -115,7 +135,8 @@ const columns = [
     title: '完成情况',
     key: 'statusText',
     width: 150,
-    align: 'center' as const
+    align: 'center' as const,
+    render: (row: any) => h('span', { style: { color: getStatusColor(row.status) } }, row.statusText ?? '')
   },
   {
     title: '完成说明',
@@ -140,7 +161,7 @@ onMounted(() => {
 /** 初始化周信息 */
 function initWeek() {
   if (taskMiniStore.config?.searchWeek === '1') {
-    weekString.value = `${moment().format('YYYY-MM-DD')} / 本周`;
+    weekString.value = `${dayjs().format('YYYY-MM-DD')} / 本周`;
   } else {
     weekString.value = '全部任务';
   }
@@ -201,7 +222,7 @@ function getStatusColor(status: string): string {
 /** 日期变化 */
 function handleDateChange(date: number | null, dateString: string) {
   if (date && dateString) {
-    weekString.value = `${moment(date).format('YYYY-MM-DD')} / ${dateString}`;
+    weekString.value = `${dayjs(date).format('YYYY-MM-DD')} / ${dateString}`;
     // 解析周信息
     const idx = dateString.lastIndexOf('周');
     let weekDate = dateString.substring(0, idx);
@@ -209,10 +230,10 @@ function handleDateChange(date: number | null, dateString: string) {
       const idx2 = weekDate.lastIndexOf('-');
       weekDate = `${weekDate.substring(0, idx2)}0${weekDate.substring(idx2)}`;
     }
-    weekDate = weekDate.split('-');
-    searchForm.value.searchYearWeek = weekDate[0] + weekDate[1];
+    const weekParts = weekDate.split('-');
+    searchForm.value.searchYearWeek = weekParts[0] + weekParts[1];
   } else {
-    weekString.value = `${moment().format('YYYY-MM-DD')} / 本周`;
+    weekString.value = `${dayjs().format('YYYY-MM-DD')} / 本周`;
     searchForm.value.searchYearWeek = undefined;
   }
   loadData();
@@ -293,11 +314,13 @@ function handleDetail(row: any) {
 /** 导出 */
 async function handleExport() {
   try {
-    const blob = await fetchTaskMiniExport(searchForm.value);
+    const exportRes = await fetchTaskMiniExport(searchForm.value);
+    const blob = exportRes.data;
+    if (!blob) throw new Error('导出数据为空');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `周工作安排表${moment().format('YYYYMMDDHHmmss')}.xlsx`;
+    a.download = `周工作安排表${dayjs().format('YYYYMMDDHHmmss')}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
     message.success('导出成功');
@@ -382,31 +405,8 @@ async function handleExport() {
         :loading="loading"
         :scroll="{ x: 2100 }"
         :pagination="false"
-        row-key="id"
+        :row-key="(row: any) => row.id ?? ''"
       >
-        <template #createUser="{ row }">
-          <span>{{ row.createUser?.name }}</span>
-        </template>
-
-        <template #title="{ row }">
-          <div
-            class="task-title"
-            :style="{ color: row.color }"
-            role="button"
-            tabindex="0"
-            @click="handleDetail(row)"
-            @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-            @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
-          >
-            {{ row.title }}
-          </div>
-        </template>
-
-        <template #statusText="{ row }">
-          <span :style="{ color: getStatusColor(row.status) }">
-            {{ row.statusText }}
-          </span>
-        </template>
       </NDataTable>
     </NCard>
 

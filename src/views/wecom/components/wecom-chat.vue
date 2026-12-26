@@ -25,6 +25,7 @@ import FavoriteList from '@/views/_business/im/im/components/FavoriteList.vue';
 import MentionListPanel from '@/views/_business/im/im/components/MentionListPanel.vue';
 import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue';
 import OfflineBanner from '@/views/_business/im/im/components/OfflineBanner.vue';
+import ImAiNativeBar from '@/views/_business/im/im/components/ImAiNativeBar.vue';
 import { useImNetworkStatus } from '@/views/_business/im/im/composables/useImNetworkStatus';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import type { ChatItem } from '../data';
@@ -78,7 +79,11 @@ const favoriteVisible = ref(false);
 const mentionVisible = ref(false);
 
 // 20260901-新增：SendBox 引用，用于父组件直接调用 setReplyMessage 进入"回复 X"模式
-const sendBoxRef = ref<{ setReplyMessage?: (msg: any) => void; cancelReply?: () => void } | null>(null);
+const sendBoxRef = ref<{
+  setReplyMessage?: (msg: any) => void;
+  cancelReply?: () => void;
+  setDraftText?: (text: string) => void;
+} | null>(null);
 
 // MessageArea：搜索/历史跳转定位
 const messageAreaRef = ref<{ scrollToMessage?: (msgId: string) => Promise<boolean> | boolean } | null>(null);
@@ -113,6 +118,8 @@ const activeSessionData = computed(() => {
     !isGroupSession && toUserId
       ? im.store.imUserProfileMap?.[String(toUserId)] || im.store.imUserProfileMap?.[Number(toUserId)] || null
       : null;
+  // ImUserProfile 未声明 dept/title/lastLoginTime/loginTime 等通讯录扩展字段（运行时合并），按宽松结构访问
+  const profileExtra = profile as (NonNullable<typeof profile> & Record<string, any>) | null;
 
   // 20261204-chenweihua：会话快照里的名称常是「用户<ID>」兜底串（后端建会话时写死），
   // 通讯录里有真名时以真名为准，单聊头部/信息卡片才看得出聊的是谁。
@@ -127,11 +134,12 @@ const activeSessionData = computed(() => {
     // 合并 imUserProfileMap 详细资料（优先用 profile，兜底 session 原值）
     phone: profile?.phonenumber || profile?.phoneNumber || profile?.mobile || session.phone || '',
     email: session.email || '', // email 不在 imUserProfileMap 中，从 session 原值取
-    dept: profile?.deptName || profile?.dept || session.dept || '',
-    title: profile?.positionName || profile?.postName || profile?.title || session.position || '',
+    dept: profileExtra?.deptName || profileExtra?.dept || session.dept || '',
+    title: profileExtra?.positionName || profileExtra?.postName || profileExtra?.title || session.position || '',
     companyName: session.company || session.companyName || '',
     jobNo: session.jobNo || session.workNo || session.employeeNo || '',
-    lastLoginTime: profile?.lastLoginTime || profile?.loginTime || session.lastLoginTime || session.loginTime || ''
+    lastLoginTime:
+      profileExtra?.lastLoginTime || profileExtra?.loginTime || session.lastLoginTime || session.loginTime || ''
   };
 });
 
@@ -180,8 +188,22 @@ watch(headerAvatarUrl, () => {
   headerAvatarLoadFailed.value = false;
 });
 
-const activeSessionType = computed(() => {
-  return im.store.selectMsgType || 'friend';
+const activeSessionType = computed<'group' | 'friend' | undefined>(() => {
+  return (im.store.selectMsgType as 'group' | 'friend' | undefined) || 'friend';
+});
+
+/** 20261226-chenweihua：AI 投影必须使用真实会话 ID；selectMsgIndex 在部分入口为会话对象，需解包。 */
+const activeAiSessionId = computed(() => {
+  const raw: any = im.activeSessionId;
+  if (raw && typeof raw === 'object') {
+    const unpacked = String(raw.sessionId || raw.msgSessionId || raw.chatSessionId || raw.id || '');
+    if (unpacked && unpacked !== '[object Object]') return unpacked;
+  }
+  const session: any = activeSessionData.value;
+  if (session) {
+    return String(session.sessionId || session.msgSessionId || session.chatSessionId || session.id || '');
+  }
+  return raw ? String(raw) : '';
 });
 
 const activeSessionOnline = computed(() => {
@@ -430,6 +452,27 @@ async function handleSend(payload: {
   } catch (e) {
     console.error('[wecom-chat] 发送失败:', e);
   }
+}
+
+/** 20261226-chenweihua：AI 草稿只回填输入框，发送仍走原有 handleSend。 */
+function handleAiDraft(text: string) {
+  sendBoxRef.value?.setDraftText?.(text);
+}
+
+/** 20261226-chenweihua：转人工时把会话、已填要点、规则结果与 traceId 回填原输入框，由人工继续办理。 */
+function handleImAiHandoff(payload: {
+  sessionId: string;
+  sessionType: string;
+  action: string;
+  traceId?: string;
+  context: Array<{ label: string; text: string }>;
+}) {
+  const details = payload.context.map(item => `${item.label}：${item.text}`).join('；');
+  const lines = [
+    `【人工接手】会话 ${payload.sessionId}${payload.traceId ? ` · traceId ${payload.traceId}` : ''}`,
+    details || 'AI 投影暂不可用，请直接输入消息'
+  ];
+  sendBoxRef.value?.setDraftText?.(lines.join('\n'));
 }
 
 /* ────────── 20260901-新增：监听 MessageArea 的右键菜单事件（撤回/转发/回复/多选转发） ────────── */
@@ -847,6 +890,15 @@ const statusLabelMap: Record<string, string> = {
                 @forward="handleMessageForward"
               />
             </div>
+
+            <!-- 20261226-chenweihua：AI 投影条只展示投影与回填草稿，不接管发送 -->
+            <ImAiNativeBar
+              :session-id="activeAiSessionId"
+              :session-type="activeSessionType"
+              :disabled="isOffline"
+              @draft="handleAiDraft"
+              @handoff="handleImAiHandoff"
+            />
 
             <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
             <div class="sendbox-wrapper">

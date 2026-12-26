@@ -97,20 +97,7 @@ export async function testStudioAiProvider(id: string): Promise<string> {
   return unwrap(request<string>({ url: `${BASE}/providers/${id}/test`, method: 'post', headers: WRITE_HEADERS }));
 }
 
-/** 人工确认应用草稿：后端在同一事务内做版本快照与页面补丁 */
-export async function applyStudioAiDraft(
-  draftId: string,
-  body: { versionLabel?: string } = {}
-): Promise<{ draftId: string; pageId: string; revision: number; status: string }> {
-  return unwrap(
-    request({
-      url: `${BASE}/drafts/${encodeURIComponent(draftId)}/apply`,
-      method: 'post',
-      data: body,
-      headers: WRITE_HEADERS
-    })
-  );
-}
+// AI 写操作统一经 /action/invoke（src/service/api/ai-action.ts）执行，本模块只负责生成与配置读取。
 
 /** 发起 SSE 生成请求，返回可读 Response（调用方负责 abort signal） */
 export async function postStudioAiGenerateStream(body: AiGenerateRequest, signal: AbortSignal): Promise<Response> {

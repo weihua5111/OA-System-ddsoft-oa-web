@@ -3,7 +3,19 @@
 // 连接器列表（名称 / 类型 / 目标系统 / 状态 / 最近同步）；类型与状态筛选 + 分页；
 // 测试连接、同步内存操作；同步日志抽屉；新增连接器弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
@@ -71,6 +83,8 @@ function search(): void {
   load();
 }
 
+const detail = reactive({ show: false, conn: null as Connector | null, logs: [] as ConnLog[] });
+
 async function testConn(c: Connector): Promise<void> {
   try {
     const res = await procAiApi.conn.test(c.id);
@@ -84,16 +98,19 @@ async function testConn(c: Connector): Promise<void> {
 async function syncConn(c: Connector): Promise<void> {
   try {
     await procAiApi.conn.sync(c.id);
-    toastOk('同步完成');
+    toastOk('同步完成，同步日志已更新');
     await load();
+    if (detail.show && detail.conn && detail.conn.id === c.id) {
+      const full = await procAiApi.conn.get(c.id);
+      detail.conn = full;
+      detail.logs = full.logs;
+    }
   } catch (e) {
     toastError(e);
   }
 }
 
 // ---------------- 日志抽屉 ----------------
-
-const detail = reactive({ show: false, conn: null as Connector | null, logs: [] as ConnLog[] });
 
 async function openLogs(c: Connector): Promise<void> {
   try {
@@ -126,6 +143,10 @@ async function submitCreate(): Promise<void> {
   }
   if (!modal.form.targetSystem.trim()) {
     toastError('请填写目标系统');
+    return;
+  }
+  if (!modal.form.owner.trim()) {
+    toastError('请填写责任人');
     return;
   }
   modal.saving = true;
@@ -177,15 +198,22 @@ const connColumns = [
         h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openLogs(c) }, () => '日志'),
         h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => testConn(c) }, () => '测试连接'),
         h(
-          NButton,
+          NPopconfirm,
+          { onPositiveClick: () => syncConn(c) },
           {
-            text: true,
-            type: 'warning',
-            size: 'tiny',
-            disabled: c.status === 'DISCONNECTED',
-            onClick: () => syncConn(c)
-          },
-          () => '同步'
+            trigger: () =>
+              h(
+                NButton,
+                {
+                  text: true,
+                  type: 'warning',
+                  size: 'tiny',
+                  disabled: c.status === 'DISCONNECTED'
+                },
+                () => '同步'
+              ),
+            default: () => `确认立即从「${c.targetSystem}」同步数据？同步过程将写入同步日志。`
+          }
         )
       ])
   }
@@ -348,7 +376,10 @@ const connColumns = [
           />
         </div>
         <div class="f-row">
-          <label>责任人</label>
+          <label>
+            责任人
+            <i>*</i>
+          </label>
           <NInput v-model:value="modal.form.owner" size="small" placeholder="责任人姓名" />
         </div>
         <div class="f-row span2">

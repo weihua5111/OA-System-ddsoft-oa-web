@@ -5,9 +5,48 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchWeiboComment, fetchWeiboCommentList, fetchWeiboDetail, fetchWeiboLike } from '@/service/api/community';
+import { request } from '@/service/request';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
+
+// 20261226 p04：service 层未导出微博详情/评论/点赞接口（见分区汇报），按 /community/weibo
+// 约定在视图内补精确类型化适配，保持页面既有调用与数据流程不变。
+type WeiboDetail = CommunityWeibo & { liked?: boolean; likeCount?: number };
+
+async function fetchWeiboDetail(id: string | number): Promise<WeiboDetail> {
+  const { data, error } = await request<WeiboDetail>({ url: `/community/weibo/${id}`, method: 'get' });
+  if (error || !data) throw error ?? new Error('微博详情加载失败');
+  return data;
+}
+
+async function fetchWeiboCommentList(weiboId: string | number, pageNo: number, pageSize: number) {
+  const { data, error } = await request<{ list: CommunityWeiboComment[]; total: number }>({
+    url: '/community/weibo/comment/list',
+    method: 'get',
+    params: { weiboId, pageNo, pageSize }
+  });
+  if (error || !data) throw error ?? new Error('评论列表加载失败');
+  return data;
+}
+
+async function fetchWeiboLike(weiboId: string | number) {
+  const { data, error } = await request<{ liked: boolean; likeCount: number }>({
+    url: '/community/weibo/like',
+    method: 'post',
+    data: { weiboId }
+  });
+  if (error || !data) throw error ?? new Error('点赞操作失败');
+  return data;
+}
+
+async function fetchWeiboComment(weiboId: string | number, content: string) {
+  const { error } = await request<void>({
+    url: '/community/weibo/comment',
+    method: 'post',
+    data: { weiboId, content }
+  });
+  if (error) throw error;
+}
 
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 defineOptions({ name: 'CommunityMicroblogDetail' });

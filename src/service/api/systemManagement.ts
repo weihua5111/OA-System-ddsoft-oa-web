@@ -1,5 +1,5 @@
 import { request } from '@/service/request';
-import type { ApiResult } from '#/global';
+import type { ApiResult } from '@/service/api/types';
 
 /** 获取模块树 */
 export function fetchGetModuleTree() {

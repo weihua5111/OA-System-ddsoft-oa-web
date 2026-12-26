@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W07-03 线上举报入口。
-// 匿名开关、举报分类、被举报对象/单位、事项描述、附件清单模拟、4 位验证码；
+// 匿名开关、举报分类、被举报对象/单位、事项描述、本地附件选择（记录元数据）、4 位验证码；
 // 提交后生成工单与查询码，回执卡片展示查询码并跳转进度查询。数据出口：fraudCoreApi.report。
 import { defineOptions, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -30,8 +30,27 @@ const form = reactive({
 
 const attachments = ref<TicketAttachment[]>([]);
 const receipt = ref<{ ticketCode: string; queryCode: string } | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
 
 const CAPTCHA_CODE = '6284';
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_FILE_COUNT = 10;
+const ACCEPT_EXT = [
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'zip',
+  'rar',
+  '7z',
+  'jpg',
+  'jpeg',
+  'png',
+  'txt'
+];
 
 async function loadCategories(): Promise<void> {
   try {
@@ -43,9 +62,37 @@ async function loadCategories(): Promise<void> {
 
 onMounted(loadCategories);
 
-function addAttachment(): void {
-  const idx = attachments.value.length + 1;
-  attachments.value.push({ name: `举报附件_${idx}.pdf`, size: `${120 + idx * 40} KB` });
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function pickAttachment(): void {
+  fileInput.value?.click();
+}
+
+function onPickFiles(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const picked = Array.from(input.files || []);
+  input.value = '';
+  picked.forEach(file => {
+    if (attachments.value.length >= MAX_FILE_COUNT) {
+      toastError(`最多上传 ${MAX_FILE_COUNT} 个附件`);
+      return;
+    }
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!ACCEPT_EXT.includes(ext)) {
+      toastError(`不支持的文件类型：${file.name}`);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      toastError(`文件超过 20MB 限制：${file.name}`);
+      return;
+    }
+    if (attachments.value.some(a => a.name === file.name && a.size === formatFileSize(file.size))) return;
+    attachments.value.push({ name: file.name, size: formatFileSize(file.size) });
+  });
 }
 
 function removeAttachment(idx: number): void {
@@ -65,8 +112,16 @@ async function submit(): Promise<void> {
     toastError('请填写举报事项描述');
     return;
   }
+  if (!form.anonymous && !form.reporter.trim()) {
+    toastError('实名举报请填写举报人姓名');
+    return;
+  }
   if (form.captcha.trim().length !== 4) {
     toastError('请输入 4 位验证码');
+    return;
+  }
+  if (form.captcha.trim() !== CAPTCHA_CODE) {
+    toastError('验证码不正确，请按右侧字符输入');
     return;
   }
   loading.value = true;
@@ -176,7 +231,10 @@ function goQuery(): void {
             <NInput v-model:value="form.targetUnit" size="small" placeholder="如：华东分公司" maxlength="60" />
           </div>
           <div v-if="!form.anonymous" class="f-row">
-            <label>举报人姓名</label>
+            <label>
+              举报人姓名
+              <i>*</i>
+            </label>
             <NInput v-model:value="form.reporter" size="small" placeholder="实名举报人姓名" maxlength="30" />
           </div>
           <div class="f-row span2">
@@ -196,13 +254,25 @@ function goQuery(): void {
           <div class="f-row span2">
             <label>附件材料</label>
             <div class="attach-box">
-              <div v-for="(a, i) in attachments" :key="i" class="attach-row">
+              <input
+                ref="fileInput"
+                type="file"
+                multiple
+                class="hidden-file"
+                :accept="ACCEPT_EXT.map(e => `.${e}`).join(',')"
+                @change="onPickFiles"
+              />
+              <div v-for="(a, i) in attachments" :key="`${a.name}-${i}`" class="attach-row">
                 <NTag size="tiny" :bordered="false">附件</NTag>
-                <span class="attach-name">{{ a.name }}</span>
+                <span class="attach-name" :title="a.name">{{ a.name }}</span>
                 <span class="attach-size">{{ a.size }}</span>
                 <NButton text type="error" size="tiny" @click="removeAttachment(i)">移除</NButton>
               </div>
-              <NButton size="small" @click="addAttachment">添加附件（模拟）</NButton>
+              <div class="attach-actions">
+                <NButton size="small" @click="pickAttachment">选择附件</NButton>
+                <span class="attach-hint">支持 PDF / Office / 压缩包 / 图片，单个不超过 20MB，最多 10 个</span>
+              </div>
+              <div v-if="!attachments.length" class="attach-empty">暂未选择附件（演示态仅记录文件名与大小）</div>
             </div>
           </div>
           <div class="f-row">
@@ -276,6 +346,9 @@ function goQuery(): void {
   flex-direction: column;
   gap: 8px;
 }
+.hidden-file {
+  display: none;
+}
 .attach-row {
   display: flex;
   align-items: center;
@@ -283,11 +356,34 @@ function goQuery(): void {
   font-size: 12px;
 }
 .attach-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--pv-text);
 }
 .attach-size {
+  flex: 0 0 auto;
   color: var(--pv-muted);
   font-size: 11px;
+}
+.attach-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.attach-hint {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.attach-empty {
+  font-size: 12px;
+  color: var(--pv-muted);
+  padding: 8px 10px;
+  border: 1px dashed var(--pv-border);
+  border-radius: var(--pv-radius-sm);
 }
 .captcha-line {
   display: flex;

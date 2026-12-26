@@ -10,6 +10,7 @@ import {
   NDrawerContent,
   NEmpty,
   NModal,
+  NPopconfirm,
   NSelect,
   NSpin,
   NTabPane,
@@ -133,12 +134,17 @@ async function submitRun(): Promise<void> {
 
 // ---------------- 门禁重检 ----------------
 
+const gateLoading = ref(false);
+
 async function rerunGate(): Promise<void> {
+  gateLoading.value = true;
   try {
     gates.value = await copilotApi.eval.rerunGate();
-    toastOk('门禁检查已重新执行');
+    toastOk('门禁检查已重新执行，检查时间已刷新');
   } catch (e) {
     toastError(e);
+  } finally {
+    gateLoading.value = false;
   }
 }
 
@@ -265,14 +271,19 @@ const redColumns = [
           style="width: 240px"
         />
       </div>
-      <NButton size="small" @click="rerunGate">门禁重新检查</NButton>
+      <NPopconfirm @positive-click="rerunGate">
+        <template #trigger>
+          <NButton size="small" :loading="gateLoading">门禁重新检查</NButton>
+        </template>
+        确认重新执行全部发布门禁检查？检查时间将刷新为当前时间。
+      </NPopconfirm>
       <NButton size="small" type="primary" @click="openRun">发起评测</NButton>
     </template>
 
     <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-      <PanelCard>
+      <PanelCard title="">
         <NTabs v-model:value="activeTab" type="line" size="small">
           <!-- 评测结果 -->
           <NTabPane name="batches" tab="评测结果">

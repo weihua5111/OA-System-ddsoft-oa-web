@@ -1504,7 +1504,15 @@ function syncCheckGroupSize(gap: number, count: number) {
   const type = first.value?.type;
   const targets = selected.value.filter(node => node.type === type);
   for (const node of targets) {
-    const box = measureCheckGroupBox(count, direction, gap, node.width);
+    // 预存契约错配：本面板 direction 复用分割线的 DividerDirection（horizontal/vertical），
+    // 而 measureCheckGroupBox 收 CheckDirection（h/v）；此处仅做边界断言保持现有运行时传参不变，
+    // 词汇表统一（含纵排尺寸修正）需与 read.ts 契约一并处理。
+    const box = measureCheckGroupBox(
+      count,
+      direction.value as unknown as Parameters<typeof measureCheckGroupBox>[1],
+      gap,
+      node.width
+    );
     if (box.height === node.height && box.width === node.width) continue;
     document.setNodeField([node.id], { width: box.width, height: box.height });
   }

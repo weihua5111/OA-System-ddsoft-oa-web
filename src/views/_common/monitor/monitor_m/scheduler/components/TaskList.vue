@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type VNode, computed, h, ref } from 'vue';
 import { NButton, NDrawer, NDrawerContent, NPopconfirm, NSpace, NTag, useDialog, useMessage } from 'naive-ui';
-import type { DataTableColumns, NTagType } from 'naive-ui';
+import type { DataTableColumns, TagProps } from 'naive-ui';
 import {
   type SchedulerTask,
   type SchedulerTaskQuery,
@@ -48,7 +48,7 @@ const searchParams = ref<SchedulerTaskQuery>({
   status: undefined
 });
 
-const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX, checkedRowKeys } =
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchSchedulerTaskList(searchParams.value),
     transform: response => defaultTransform(response),
@@ -63,10 +63,11 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 48
       },
       {
-        type: 'index',
+        key: 'index',
         title: $t('common.index'),
         align: 'center',
-        width: 64
+        width: 64,
+        render: (_row: SchedulerTask, index: number) => index + 1
       },
       {
         title: '任务名称',
@@ -106,7 +107,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 100,
         render: (row: SchedulerTask) => {
           const config = TASK_STATUS_OPTIONS[row.status as TaskStatus] || { label: row.status, type: 'default' };
-          return h(NTag, { type: config.type as NTagType, size: 'small' }, () => config.label);
+          return h(NTag, { type: config.type as TagProps['type'], size: 'small' }, () => config.label);
         }
       },
       {
@@ -197,6 +198,9 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
       }
     ]
   });
+
+// useNaivePaginatedTable 不返回 checkedRowKeys，选择态由页面自持并通过 v-model 绑定表格
+const checkedRowKeys = ref<Array<string | number>>([]);
 
 const { drawerVisible, editingData, handleEdit, onBatchDeleted } = useTableOperate(data, 'taskId', getData);
 
@@ -431,7 +435,7 @@ function handleExport() {
         :loading="loading"
         :pagination="mobilePagination"
         :remote="true"
-        :row-key="(row: SchedulerTask) => row.taskId"
+        :row-key="(row: SchedulerTask) => row.taskId ?? ''"
         :scroll-x="scrollX"
         class="sm:h-full"
       />

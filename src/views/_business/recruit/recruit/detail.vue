@@ -130,7 +130,12 @@ async function loadDetail() {
 
   startLoading();
   try {
-    const res = await fetchPublicRecruitDetail(id);
+    // 历史 R 信封读取方式（res.code/res.data/res.msg），flat 请求层下仅做类型收敛，访问路径不变
+    const res = (await fetchPublicRecruitDetail(id)) as unknown as {
+      code?: number;
+      msg?: string;
+      data?: RecruitPost;
+    };
     if (res.code === 200 && res.data) {
       recruitDetail.value = res.data;
     } else {
@@ -161,7 +166,7 @@ async function handleSubmitResume(formData: Partial<Resume>) {
       targetPostName: recruitDetail.value.postName
     };
 
-    const res = await fetchSubmitResume(data);
+    const res = (await fetchSubmitResume(data)) as unknown as { code?: number; msg?: string };
     if (res.code === 200) {
       message.success('简历投递成功！');
       showResumeModal.value = false;

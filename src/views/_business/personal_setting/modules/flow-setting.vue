@@ -530,13 +530,37 @@ const userPlanningList = reactive<UserPlanningItem[]>([
 ]);
 
 // 数据加载与保存
+
+/**
+ * 保存/删除类接口的 flat 响应成功判定。
+ * 服务层泛型多声明为 boolean，但响应拦截器在 R.data 为 null 时会把完整 R 信封
+ * （{ code, msg }）作为 data 返回；两种运行时形状都需兼容。
+ */
+function isMutationSuccess(data: unknown): boolean {
+  if (data === true) return true;
+  if (data && typeof data === 'object' && 'code' in data) {
+    const code = (data as { code?: number }).code;
+    return code === 0 || code === 200;
+  }
+  return false;
+}
+
+/** 从保存/删除类响应中取后端提示消息，缺省回退到 fallback */
+function mutationMessage(data: unknown, fallback: string): string {
+  if (data && typeof data === 'object' && 'msg' in data) {
+    return (data as { msg?: string }).msg || fallback;
+  }
+  return fallback;
+}
+
 async function loadData() {
   loading.value = true;
   try {
     const { data: configData, error: configError } = await fetchGetProcessConfig();
     if (!configError && configData) {
-      if (configData.defaultStartFlow) flowPreference.defaultStartFlow = configData.defaultStartFlow;
-      if (configData.defaultStartFlowName) flowPreference.defaultStartFlowName = configData.defaultStartFlowName;
+      if (configData.defaultStartFlow) flowPreference.defaultStartFlow = String(configData.defaultStartFlow);
+      if (configData.defaultStartFlowName)
+        flowPreference.defaultStartFlowName = String(configData.defaultStartFlowName);
       if (configData.autoSaveInterval) flowPreference.autoSaveInterval = Number(configData.autoSaveInterval);
       if (configData.showProcessDiagram !== undefined)
         flowPreference.showProcessDiagram = configData.showProcessDiagram === '1';
@@ -544,8 +568,8 @@ async function loadData() {
         flowPreference.confirmBeforeSubmit = configData.confirmBeforeSubmit === '1';
       if (configData.enableDraftSave !== undefined) flowPreference.enableDraftSave = configData.enableDraftSave === '1';
       if (configData.defaultViewMode) flowPreference.defaultViewMode = Number(configData.defaultViewMode);
-      if (configData.processSortField) flowPreference.processSortField = configData.processSortField;
-      if (configData.processSortOrder) flowPreference.processSortOrder = configData.processSortOrder;
+      if (configData.processSortField) flowPreference.processSortField = String(configData.processSortField);
+      if (configData.processSortOrder) flowPreference.processSortOrder = String(configData.processSortOrder);
 
       if (configData.quickComments) {
         try {
@@ -575,12 +599,14 @@ async function loadData() {
       if (configData.notifyOnReject !== undefined) flowNotifyConfig.notifyOnReject = configData.notifyOnReject === '1';
       if (configData.notifyOnCancel !== undefined) flowNotifyConfig.notifyOnCancel = configData.notifyOnCancel === '1';
       if (configData.notifyOnCC !== undefined) flowNotifyConfig.notifyOnCC = configData.notifyOnCC === '1';
-      if (configData.emailNotifyAddress) flowNotifyConfig.emailNotifyAddress = configData.emailNotifyAddress;
-      if (configData.smsNotifyPhones) flowNotifyConfig.smsNotifyPhones = configData.smsNotifyPhones;
-      if (configData.notifyFilterKeywords) flowNotifyConfig.notifyFilterKeywords = configData.notifyFilterKeywords;
+      if (configData.emailNotifyAddress)
+        flowNotifyConfig.emailNotifyAddress = String(configData.emailNotifyAddress);
+      if (configData.smsNotifyPhones) flowNotifyConfig.smsNotifyPhones = String(configData.smsNotifyPhones);
+      if (configData.notifyFilterKeywords)
+        flowNotifyConfig.notifyFilterKeywords = String(configData.notifyFilterKeywords);
       if (configData.enableDndMode !== undefined) flowNotifyConfig.enableDndMode = configData.enableDndMode === '1';
-      if (configData.dndStartTime) flowNotifyConfig.dndStartTime = configData.dndStartTime;
-      if (configData.dndEndTime) flowNotifyConfig.dndEndTime = configData.dndEndTime;
+      if (configData.dndStartTime) flowNotifyConfig.dndStartTime = String(configData.dndStartTime);
+      if (configData.dndEndTime) flowNotifyConfig.dndEndTime = String(configData.dndEndTime);
 
       if (configData.allowAddSign !== undefined) signPreference.allowAddSign = configData.allowAddSign === '1';
       if (configData.allowRemoveSign !== undefined) signPreference.allowRemoveSign = configData.allowRemoveSign === '1';
@@ -613,10 +639,10 @@ async function handleSavePreference() {
       processSortOrder: flowPreference.processSortOrder
     };
     const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (saveRes.data?.code === 200) {
+    if (isMutationSuccess(saveRes.data)) {
       window.$message?.success($t('common.saveSuccess'));
     } else {
-      window.$message?.error(saveRes.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(saveRes.data, '保存失败'));
     }
   } finally {
     saving.value = false;
@@ -628,10 +654,10 @@ async function handleSaveQuickComments() {
   try {
     const data = { quickComments: JSON.stringify(quickComments) };
     const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (saveRes.data?.code === 200) {
+    if (isMutationSuccess(saveRes.data)) {
       window.$message?.success($t('common.saveSuccess'));
     } else {
-      window.$message?.error(saveRes.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(saveRes.data, '保存失败'));
     }
   } finally {
     saving.value = false;
@@ -662,10 +688,10 @@ async function handleSaveNotifyConfig() {
       dndEndTime: flowNotifyConfig.dndEndTime
     };
     const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (saveRes.data?.code === 200) {
+    if (isMutationSuccess(saveRes.data)) {
       window.$message?.success($t('common.saveSuccess'));
     } else {
-      window.$message?.error(saveRes.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(saveRes.data, '保存失败'));
     }
   } finally {
     saving.value = false;
@@ -685,10 +711,10 @@ async function handleSaveSignPreference() {
       keepOriginalApprovers: signPreference.keepOriginalApprovers ? '1' : '0'
     };
     const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (saveRes.data?.code === 200) {
+    if (isMutationSuccess(saveRes.data)) {
       window.$message?.success($t('common.saveSuccess'));
     } else {
-      window.$message?.error(saveRes.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(saveRes.data, '保存失败'));
     }
   } finally {
     saving.value = false;
@@ -753,11 +779,11 @@ function deleteOaPlanning(index: number, id?: string | number | null) {
           try {
             const res = await fetchDeletePlanning(id);
             // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
-            if (res.data?.code === 200) {
+            if (isMutationSuccess(res.data)) {
               window.$message?.success('删除成功');
               oaPlanningList.splice(index, 1);
             } else {
-              window.$message?.error(res.data?.msg || '保存失败');
+              window.$message?.error(mutationMessage(res.data, '保存失败'));
             }
           } catch (e) {
             window.$message?.error('删除失败');
@@ -782,11 +808,11 @@ async function saveOaPlanning(index: number) {
     };
     const res = await fetchSaveTimePlanning(data);
     // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
-    if (res.data?.code === 200) {
+    if (isMutationSuccess(res.data)) {
       window.$message?.success('新增成功');
       loadOaPlanning();
     } else {
-      window.$message?.error(res.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(res.data, '保存失败'));
       loadOaPlanning();
     }
   } finally {
@@ -833,11 +859,11 @@ function deleteFilePlanning(index: number, id?: string | number | null) {
           try {
             const res = await fetchDeletePlanning(id);
             // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
-            if (res.data?.code === 200) {
+            if (isMutationSuccess(res.data)) {
               window.$message?.success('删除成功');
               filePlanningList.splice(index, 1);
             } else {
-              window.$message?.error(res.data?.msg || '保存失败');
+              window.$message?.error(mutationMessage(res.data, '保存失败'));
             }
           } catch (e) {
             window.$message?.error('删除失败');
@@ -869,11 +895,11 @@ async function saveFilePlanning(index: number) {
     };
     const res = await fetchSaveFilePlanning(data);
     // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
-    if (res.data?.code === 200) {
+    if (isMutationSuccess(res.data)) {
       window.$message?.success('新增成功');
       loadOaPlanning();
     } else {
-      window.$message?.error(res.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(res.data, '保存失败'));
       loadOaPlanning();
     }
   } finally {
@@ -911,11 +937,11 @@ function deleteUserPlanning(index: number, id?: string | number | null) {
           try {
             const res = await fetchDeletePlanning(id);
             // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
-            if (res.data?.code === 200) {
+            if (isMutationSuccess(res.data)) {
               window.$message?.success('删除成功');
               userPlanningList.splice(index, 1);
             } else {
-              window.$message?.error(res.data?.msg || '保存失败');
+              window.$message?.error(mutationMessage(res.data, '保存失败'));
             }
           } catch (e) {
             window.$message?.error('删除失败');
@@ -935,11 +961,11 @@ async function saveUserPlanning(index: number) {
     const item = userPlanningList[index];
     const res = await fetchSaveUserPlanning(item);
     // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
-    if (res.data?.code === 200) {
+    if (isMutationSuccess(res.data)) {
       window.$message?.success('新增成功');
       loadOaPlanning();
     } else {
-      window.$message?.error(res.data?.msg || '保存失败');
+      window.$message?.error(mutationMessage(res.data, '保存失败'));
       loadOaPlanning();
     }
   } finally {
@@ -953,7 +979,12 @@ async function loadOaPlanning() {
     const res = await fetchGetOaPlanning();
     // 【20261002-整改: 查询类 res.data 已剥壳为 {oaplanning,fileplanning,userplanning}】
     if (res.data) {
-      const data = res.data;
+      // 服务层泛型声明为 OaPlanning[]，但后端实际返回三计划聚合对象，按真实形状局部断言
+      const data = res.data as unknown as {
+        oaplanning?: Record<string, unknown>[];
+        fileplanning?: Record<string, unknown>[];
+        userplanning?: Record<string, unknown>[];
+      };
       if (data) {
         const oaplanning = data.oaplanning || [];
         const fileplanning = data.fileplanning || [];
@@ -961,19 +992,17 @@ async function loadOaPlanning() {
 
         // 【对齐旧tr: if (oaplanning.length > 0) 而不是 if (data.oaplanning && data.oaplanning.length > 0)】
         if (oaplanning.length > 0) {
-          oaPlanningList.splice(
-            0,
-            oaPlanningList.length,
-            ...oaplanning.map((item: Record<string, unknown>) => ({
-              ...item,
-              // 【对齐旧tr: moment(item.time, 'HH:mm')】
-              time: item.time ? parseTime(item.time as string) : null,
-              planningValue: {
-                ...createDefaultPlanningValue(),
-                ...((item.planningValue as Record<string, unknown>) || {})
-              }
-            }))
-          );
+          // 后端聚合记录为无类型 JSON，dateType/planningType 等必填字段由后端下发，边界处按 UI 模型精确断言
+          const mappedOaPlanning = oaplanning.map((item: Record<string, unknown>) => ({
+            ...item,
+            // 【对齐旧tr: moment(item.time, 'HH:mm')】
+            time: item.time ? parseTime(item.time as string) : null,
+            planningValue: {
+              ...createDefaultPlanningValue(),
+              ...((item.planningValue as Record<string, unknown>) || {})
+            }
+          })) as unknown as OaPlanningItem[];
+          oaPlanningList.splice(0, oaPlanningList.length, ...mappedOaPlanning);
         }
         // 【对齐旧tr: if (fileplanning.length > 0) 循环内部逐项解析，最后统一赋值】
         if (fileplanning.length > 0) {
@@ -1003,11 +1032,19 @@ async function loadOaPlanning() {
             }
             return processedItem;
           });
-          filePlanningList.splice(0, filePlanningList.length, ...processedFileplanning);
+          filePlanningList.splice(
+            0,
+            filePlanningList.length,
+            ...(processedFileplanning as unknown as FilePlanningItem[])
+          );
         }
         // 【对齐旧tr: if (userplanning.length > 0) 直接赋值】
         if (userplanning.length > 0) {
-          userPlanningList.splice(0, userPlanningList.length, ...userplanning);
+          userPlanningList.splice(
+            0,
+            userPlanningList.length,
+            ...(userplanning as unknown as UserPlanningItem[])
+          );
         }
       }
     }
@@ -1249,7 +1286,8 @@ function setExecutorUser(userType: string, index: number, type: string) {
 function setFlowModal(value: { id: string; name: string }[]) {
   if (value.length > 0) {
     const flowData = value[0];
-    const index = value[1];
+    // 旧版选择器回调把行下标放在数组第二位；保持原取值逻辑，仅做精确类型断言
+    const index = value[1] as unknown as number;
     if (flowType.value === 'oaplanning') {
       oaPlanningList[index].planningValue.processName = flowData.name;
       oaPlanningList[index].planningValue.startFlowId = flowData.id;
@@ -1264,7 +1302,8 @@ function setFlowModal(value: { id: string; name: string }[]) {
 function setAppcation(value: { id: string; appName: string }[]) {
   if (value.length > 0) {
     const flowData = value[0];
-    const index = value[1];
+    // 旧版选择器回调把行下标放在数组第二位；保持原取值逻辑，仅做精确类型断言
+    const index = value[1] as unknown as number;
     if (flowType.value === 'oaplanning') {
       oaPlanningList[index].planningValue.processName = flowData.appName;
       oaPlanningList[index].planningValue.startFlowId = flowData.id;

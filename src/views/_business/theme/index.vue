@@ -11,7 +11,7 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, h, onMounted, reactive, ref, watch } from 'vue';
 import { NButton, NCard, NColorPicker, NDataTable, NEmpty, NForm, NFormItem, NGi, NGrid, NIcon, NInput, NModal, NSelect, NSpace, NSpin, NTabPane, NTabs, NTag, NTooltip, useDialog, useMessage } from 'naive-ui';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 import {
@@ -59,10 +59,33 @@ const editForm = ref<SysThemeOption>({});
 const presetThemes = ref<SysThemeOption[]>([]);
 
 // 表格列定义
-// 列定义改为纯配置（slot 由模板 <template #columns-* /> 提供）。
+// naive-ui NDataTable 不支持 #columns-* 具名插槽（仅 empty/default/loading），
+// 原模板插槽不会渲染，统一改为 columns.render 输出。
+function renderIconAction(options: {
+  icon: unknown;
+  tooltip: string;
+  onClick: () => void;
+  type?: 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error';
+}) {
+  const { icon, tooltip, onClick, type = 'primary' } = options;
+  return h(
+    NTooltip,
+    null,
+    {
+      trigger: () =>
+        h(
+          NButton,
+          { size: 'small', quaternary: true, type, onClick },
+          { icon: () => h(NIcon, null, { default: () => h(icon as never) }) }
+        ),
+      default: () => tooltip
+    }
+  );
+}
+
 const columns: DataTableColumns<SysThemeOption> = [
-  { title: '主题名称', key: 'name', width: 150 },
-  { title: '主题标识', key: 'code', width: 120 },
+  { title: '主题名称', key: 'name', width: 150, render: row => h('span', null, row.name) },
+  { title: '主题标识', key: 'code', width: 120, render: row => h('span', null, row.code) },
   { title: '类型', key: 'themeType', width: 100, render: (row) => {
     const typeMap: Record<string, string> = {
       light: '浅色',
@@ -77,13 +100,44 @@ const columns: DataTableColumns<SysThemeOption> = [
     width: 80,
     render: (row) => (row.isDefault === 1 ? '是' : '否')
   },
-  { title: '颜色预览', key: 'colors', width: 120 },
-  { title: '创建时间', key: 'createTime', width: 180 },
+  {
+    title: '颜色预览',
+    key: 'colors',
+    width: 120,
+    render: row => {
+      const colors = parseColors(row.colors);
+      return h('div', { class: 'color-preview-row' }, [
+        h('span', { class: 'color-dot', style: getColorDotStyle(colors.primaryColor) }),
+        h('span', { class: 'color-dot', style: getColorDotStyle(colors.successColor) }),
+        h('span', { class: 'color-dot', style: getColorDotStyle(colors.warningColor) }),
+        h('span', { class: 'color-dot', style: getColorDotStyle(colors.errorColor) })
+      ]);
+    }
+  },
+  { title: '创建时间', key: 'createTime', width: 180, render: row => h('span', null, row.createTime) },
   {
     title: '操作',
     key: 'actions',
     width: 280,
-    fixed: 'right'
+    fixed: 'right',
+    render: row =>
+      h(NSpace, { size: 4 }, {
+        default: () => [
+          renderIconAction({ icon: EyeOutline, tooltip: '预览', onClick: () => handlePreview(row) }),
+          row.isDefault !== 1
+            ? renderIconAction({ icon: StarOutline, tooltip: '设为默认', onClick: () => handleSetDefault(row) })
+            : null,
+          renderIconAction({ icon: CreateOutline, tooltip: '编辑', onClick: () => handleEdit(row) }),
+          row.isDefault !== 1
+            ? renderIconAction({
+                icon: TrashOutline,
+                tooltip: '删除',
+                type: 'error',
+                onClick: () => handleDelete(row)
+              })
+            : null
+        ]
+      })
   }
 ];
 
@@ -128,8 +182,8 @@ async function loadThemeList() {
   loading.value = true;
   try {
     const res = await fetchThemeList();
-    if (res) {
-      themeList.value = res;
+    if (!res.error && res.data) {
+      themeList.value = res.data;
     }
   } catch (error) {
     console.error('加载主题列表失败:', error);
@@ -146,10 +200,10 @@ async function loadCurrentTheme() {
   try {
     const userId = authStore.userInfo.user?.userId;
     const res = await fetchCurrentTheme(userId);
-    if (res) {
-      currentTheme.value = res;
+    if (!res.error && res.data) {
+      currentTheme.value = res.data;
       // 更新颜色表单
-      const colors = parseColors(res.colors);
+      const colors = parseColors(res.data.colors);
       Object.assign(colorForm, colors);
     }
   } catch (error) {
@@ -163,8 +217,8 @@ async function loadCurrentTheme() {
 async function loadPresetThemes() {
   try {
     const res = await fetchPresetThemes();
-    if (res) {
-      presetThemes.value = res;
+    if (!res.error && res.data) {
+      presetThemes.value = res.data;
     }
   } catch (error) {
     console.error('加载预设主题失败:', error);
@@ -385,82 +439,6 @@ onMounted(() => {
             >
               <template #empty>
                 <NEmpty description="暂无主题，点击新建按钮添加" />
-              </template>
-              <!-- 主题名称 -->
-              <template #columns-name="{ row }">
-                <span>{{ row.name }}</span>
-              </template>
-              <!-- 主题标识 -->
-              <template #columns-code="{ row }">
-                <span>{{ row.code }}</span>
-              </template>
-              <!-- 类型 -->
-              <template #columns-themeType="{ row }">
-                <span>{{ ({ light: '浅色', dark: '深色', custom: '自定义' } as Record<string, string>)[row.themeType || ''] || row.themeType || '' }}</span>
-              </template>
-              <!-- 是否默认 -->
-              <template #columns-isDefault="{ row }">
-                <NTag :type="row.isDefault === 1 ? 'success' : 'default'" size="small">
-                  {{ row.isDefault === 1 ? '是' : '否' }}
-                </NTag>
-              </template>
-              <!-- 颜色预览 -->
-              <template #columns-colors="{ row }">
-                <div class="color-preview-row">
-                  <span class="color-dot" :style="getColorDotStyle(parseColors(row.colors).primaryColor)" />
-                  <span class="color-dot" :style="getColorDotStyle(parseColors(row.colors).successColor)" />
-                  <span class="color-dot" :style="getColorDotStyle(parseColors(row.colors).warningColor)" />
-                  <span class="color-dot" :style="getColorDotStyle(parseColors(row.colors).errorColor)" />
-                </div>
-              </template>
-              <!-- 创建时间 -->
-              <template #columns-createTime="{ row }">
-                <span>{{ row.createTime }}</span>
-              </template>
-              <!-- 操作列 -->
-              <template #columns-actions="{ row }">
-                <NSpace :size="4">
-                  <NTooltip>
-                    <template #trigger>
-                      <NButton size="small" quaternary @click="handlePreview(row)">
-                        <template #icon>
-                          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
-                        </template>
-                      </NButton>
-                    </template>
-                    预览
-                  </NTooltip>
-                  <NTooltip v-if="row.isDefault !== 1">
-                    <template #trigger>
-                      <NButton size="small" quaternary @click="handleSetDefault(row)">
-                        <template #icon>
-                          <NIcon aria-hidden="true"><StarOutline /></NIcon>
-                        </template>
-                      </NButton>
-                    </template>
-                    设为默认
-                  </NTooltip>
-                  <NTooltip>
-                    <template #trigger>
-                      <NButton size="small" quaternary @click="handleEdit(row)">
-                        <template #icon>
-                          <NIcon aria-hidden="true"><CreateOutline /></NIcon>
-                        </template>
-                      </NButton>
-                    </template>
-                    编辑
-                  </NTooltip>
-                  <NTooltip v-if="row.isDefault !== 1">
-                    <template #trigger>
-                      <NButton size="small" quaternary type="error" @click="handleDelete(row)">
-                        <template #icon>
-                          <NIcon aria-hidden="true"><TrashOutline /></NIcon>
-                        </template>
-                      </NButton>
-                    </template>
-                    删除
-                  </NTooltip>
-                </NSpace>
               </template>
             </NDataTable>
           </NSpin>

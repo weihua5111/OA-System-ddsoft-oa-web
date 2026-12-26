@@ -19,6 +19,8 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
+// 模板 aria-label 等文案使用统一 i18n 方法（<script setup> 导入后可直接在模板调用）
+import { $t } from '@/locales';
 
 // 自定义翻译模块（用于BpmnJS国际化）
 import customTranslate from './utils/custom-translate';

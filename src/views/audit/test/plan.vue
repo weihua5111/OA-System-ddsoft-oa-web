@@ -186,14 +186,42 @@ function openEdit(t: ControlTest): void {
   editModal.show = true;
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDateText(v: string): boolean {
+  if (!DATE_RE.test(v)) return false;
+  const d = new Date(`${v}T00:00:00`);
+  return !Number.isNaN(d.getTime());
+}
+
 async function submitEdit(): Promise<void> {
   const f = editModal.form;
   if (!f.controlId) {
     toastError('请选择受测控制');
     return;
   }
+  if (!f.periodStart || !f.periodEnd) {
+    toastError('请完整填写测试期间起止日期');
+    return;
+  }
+  if (!isValidDateText(f.periodStart) || !isValidDateText(f.periodEnd)) {
+    toastError('测试期间日期格式应为 YYYY-MM-DD');
+    return;
+  }
+  if (f.periodEnd < f.periodStart) {
+    toastError('测试期间结束日期不能早于开始日期');
+    return;
+  }
+  if (!(Number(f.populationSize) > 0)) {
+    toastError('总体条数必须大于 0');
+    return;
+  }
   if (!(f.sampleSize > 0 && f.sampleSize <= f.populationSize)) {
-    toastError('样本量须满足下限且不超过总体条数');
+    toastError('样本量须大于 0 且不超过总体条数');
+    return;
+  }
+  if (!f.testerName.trim()) {
+    toastError('请填写测试人姓名');
     return;
   }
   const cmd: ControlTestCmd = {
@@ -239,19 +267,26 @@ async function removePlan(t: ControlTest): Promise<void> {
 
 // ---------------- 详情 ----------------
 
-const detail = reactive({ show: false, loading: false, data: null as ControlTestDetail | null });
+const detail = reactive({ show: false, loading: false, err: '', data: null as ControlTestDetail | null });
+let detailId = '';
 
 async function openDetail(t: ControlTest): Promise<void> {
+  detailId = t.id;
   detail.show = true;
   detail.loading = true;
+  detail.err = '';
   detail.data = null;
   try {
     detail.data = await csaTestApi.test.planDetail(t.id);
   } catch (e) {
-    toastError(e);
+    detail.err = errText(e);
   } finally {
     detail.loading = false;
   }
+}
+
+async function retryDetail(): Promise<void> {
+  if (detailId) await openDetail({ id: detailId } as ControlTest);
 }
 
 function goExecute(t: ControlTest): void {
@@ -420,7 +455,10 @@ const stepColumns = [
       <NButton size="small" type="primary" @click="openCreate">新建计划</NButton>
     </template>
 
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
+    <div v-if="err" class="err">
+      <span>加载失败：{{ err }}</span>
+      <NButton size="tiny" @click="load">重试</NButton>
+    </div>
 
     <div class="card">
       <NSpin :show="loading">
@@ -490,12 +528,16 @@ const stepColumns = [
           ]" />
         </div>
         <div class="f-row">
-          <label>测试期间起</label>
-          <NInput v-model:value="editModal.form.periodStart" size="small" placeholder="YYYY-MM-DD" maxlength="10" />
+          <label>
+            测试期间起<i>*</i>
+          </label>
+          <input v-model="editModal.form.periodStart" type="date" class="date-native" />
         </div>
         <div class="f-row">
-          <label>测试期间止</label>
-          <NInput v-model:value="editModal.form.periodEnd" size="small" placeholder="YYYY-MM-DD" maxlength="10" />
+          <label>
+            测试期间止<i>*</i>
+          </label>
+          <input v-model="editModal.form.periodEnd" type="date" class="date-native" />
         </div>
         <div class="f-row">
           <label>总体条数</label>
@@ -522,7 +564,9 @@ const stepColumns = [
           <NInput v-model:value="editModal.form.seed" size="small" placeholder="可空，如 SEED-2026-0005" />
         </div>
         <div class="f-row">
-          <label>测试人</label>
+          <label>
+            测试人<i>*</i>
+          </label>
           <NInput v-model:value="editModal.form.testerName" size="small" placeholder="姓名" />
         </div>
         <div class="f-row span2">
@@ -546,7 +590,11 @@ const stepColumns = [
       style="width: 880px"
     >
       <NSpin :show="detail.loading">
-        <template v-if="detail.data">
+        <div v-if="detail.err" class="err detail-err">
+          <span>详情加载失败：{{ detail.err }}</span>
+          <NButton size="tiny" @click="retryDetail">重试</NButton>
+        </div>
+        <template v-else-if="detail.data">
           <div class="d-meta">
             <NTag size="small" :bordered="false" :type="planTagType(detail.data.test.status)">
               {{ TEST_PLAN_STATUS_MAP[detail.data.test.status] || detail.data.test.status }}
@@ -663,11 +711,33 @@ const stepColumns = [
   color: var(--pv-text-2);
 }
 .err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid var(--pv-error);
   border-radius: var(--pv-radius);
   color: var(--pv-error);
   font-size: 12px;
+}
+.detail-err {
+  margin-bottom: 12px;
+}
+.date-native {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--pv-border);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.date-native:focus {
+  outline: none;
+  border-color: var(--pv-primary);
 }
 .form-grid {
   display: grid;

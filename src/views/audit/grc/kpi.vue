@@ -2,7 +2,20 @@
 // 20261225-chenweihua：FE-W30-06 内控 KPI。
 // KPI 指标卡（目标 / 实际 / 达成率条）+ 指标明细表（类别筛选 + 分页）+ 纯 SVG 趋势图 + 详情抽屉 + 新增指标弹窗。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
-import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
@@ -146,6 +159,8 @@ async function openDetail(item: Kpi): Promise<void> {
 
 // ---------------- 新增指标 ----------------
 
+const currentPeriod = `${dayjs().year()} 年度`;
+
 const modal = reactive({
   show: false,
   saving: false,
@@ -156,7 +171,7 @@ const modal = reactive({
     actual: 0,
     unit: '项',
     ownerName: '',
-    period: '2026 年度',
+    period: currentPeriod,
     remark: ''
   }
 });
@@ -169,7 +184,7 @@ function openCreate(): void {
     actual: 0,
     unit: '项',
     ownerName: '',
-    period: '2026 年度',
+    period: `${dayjs().year()} 年度`,
     remark: ''
   };
   modal.show = true;
@@ -181,13 +196,25 @@ async function submitCreate(): Promise<void> {
     toastError('请填写指标名称');
     return;
   }
+  if (!Number.isFinite(f.target) || f.target <= 0) {
+    toastError('目标值须为大于 0 的数字');
+    return;
+  }
+  if (!Number.isFinite(f.actual) || f.actual < 0) {
+    toastError('实际值须为不小于 0 的数字');
+    return;
+  }
+  if (!f.period.trim()) {
+    toastError('请填写指标周期');
+    return;
+  }
   modal.saving = true;
   try {
     await grcMainApi.kpi.create({
       name: f.name.trim(),
       category: f.category,
-      target: Number(f.target) || 0,
-      actual: Number(f.actual) || 0,
+      target: f.target,
+      actual: f.actual,
       unit: f.unit.trim() || '项',
       ownerName: f.ownerName.trim(),
       period: f.period.trim(),
@@ -493,11 +520,11 @@ const columns = [
         </div>
         <div class="f-row">
           <label>目标值</label>
-          <NInput v-model:value="modal.form.target" size="small" />
+          <NInputNumber v-model:value="modal.form.target" size="small" :min="0" :show-button="false" style="width: 100%" />
         </div>
         <div class="f-row">
           <label>实际值</label>
-          <NInput v-model:value="modal.form.actual" size="small" />
+          <NInputNumber v-model:value="modal.form.actual" size="small" :min="0" :show-button="false" style="width: 100%" />
         </div>
         <div class="f-row">
           <label>责任人</label>

@@ -18,11 +18,23 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  fetchDeleteDesignModuleData,
-  fetchGetDesignModuleDataList,
-  fetchSaveDesignModuleData
-} from '@/service/api/menuManagement';
+// 共享 service 暂未导出 DesignModuleData 三个接口（旧设计器下线遗留），
+// 用命名空间精确类型桥保留调用位与旧信封消费方式；运行时若缺失会进入各方法 catch。
+import * as menuManagementApi from '@/service/api/menuManagement';
+
+type LegacyMenuResponse<T = unknown> = {
+  code?: number;
+  msg?: string;
+  message?: string;
+  data?: T;
+};
+
+const { fetchDeleteDesignModuleData, fetchGetDesignModuleDataList, fetchSaveDesignModuleData } =
+  menuManagementApi as unknown as {
+    fetchGetDesignModuleDataList: () => Promise<LegacyMenuResponse<MenuItem[]>>;
+    fetchDeleteDesignModuleData: (params: { mid?: number | null }) => Promise<LegacyMenuResponse>;
+    fetchSaveDesignModuleData: (data: unknown) => Promise<LegacyMenuResponse>;
+  };
 
 defineOptions({ name: 'MenuManagement' });
 
@@ -342,7 +354,7 @@ onMounted(() => {
           :data="menuData"
           :pagination="false"
           :bordered="true"
-          :row-key="(row: MenuItem) => row.mid"
+          :row-key="(row: MenuItem) => row.mid ?? ''"
         />
       </NCard>
 

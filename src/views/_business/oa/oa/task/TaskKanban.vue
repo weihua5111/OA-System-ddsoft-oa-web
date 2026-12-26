@@ -45,12 +45,20 @@ const emit = defineEmits<{
 
 const message = useMessage();
 
+// 模板静态属性里直接写含 “//” 的 URL、以及内联 TS 断言表达式，会触发当前 Volar 虚拟代码生成缺陷
+// （v-for 别名 TS2304）；统一改为脚本常量/函数绑定，渲染与交互行为不变。
+const DEFAULT_AVATAR_FALLBACK = 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg';
+
+function handleCardKeydown(event: KeyboardEvent) {
+  (event.currentTarget as HTMLElement).click();
+}
+
 // 看板列定义
 const kanbanColumns = computed<KanbanColumn[]>(() => {
   const statuses: TaskStatus[] = [1, 2, 3, 4, 5, 9]; // 待分配、未开始、进行中、已超时、已完成、已暂停
 
   return statuses.map(status => {
-    const statusInfo = TASK_STATUS_MAP.value[status];
+    const statusInfo = TASK_STATUS_MAP.value[status as keyof typeof TASK_STATUS_MAP.value];
     const tasks = props.taskList.filter(t => t.status === status);
 
     return {
@@ -208,8 +216,8 @@ function handleCreate() {
               @dragstart="handleDragStart(task)"
               @dragend="handleDragEnd"
               @click="handleTaskClick(task)"
-              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.enter.prevent="handleCardKeydown"
+              @keydown.space.prevent="handleCardKeydown"
             >
               <!-- 任务标题 -->
               <div class="card-title" :style="{ color: task.color || undefined }">
@@ -250,13 +258,13 @@ function handleCreate() {
                 <NTooltip v-if="task.executor" placement="bottom">
                   <template #trigger>
                     <NAvatar
-                      :src="task.executor.photo"
+                      :src="task.executor?.photo"
                       :size="24"
                       round
-                      fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                      :fallback-src="DEFAULT_AVATAR_FALLBACK"
                     />
                   </template>
-                  {{ task.executor.name }}
+                  {{ task.executor?.name }}
                 </NTooltip>
                 <div v-else class="no-executor">
                   <NIcon :component="PersonOutline" aria-hidden="true" />
@@ -295,8 +303,8 @@ function handleCreate() {
               role="button"
               tabindex="0"
               @click="handleCreate"
-              @keydown.enter.prevent="($event.currentTarget as HTMLElement).click()"
-              @keydown.space.prevent="($event.currentTarget as HTMLElement).click()"
+              @keydown.enter.prevent="handleCardKeydown"
+              @keydown.space.prevent="handleCardKeydown"
             >
               <NIcon :component="AddOutline" aria-hidden="true" />
               <span>{{ $t('oa.task.addTask') }}</span>

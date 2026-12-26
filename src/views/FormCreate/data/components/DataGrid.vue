@@ -142,7 +142,7 @@ function handleSorterChange(value: DataTableSortState | null) {
       :columns="columns"
       :data="rows"
       :loading="loading === true"
-      :pagination="pagination"
+      :pagination="pagination as any"
       :sorter="sorter ?? null"
       :row-key="(row: DataRow) => String(row.id ?? JSON.stringify(row).slice(0, 64))"
       :bordered="false"

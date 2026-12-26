@@ -18,9 +18,31 @@
  */
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { NAvatar, NButton, NEmpty, NIcon, NModal, NSelect, NSpin, NTag } from 'naive-ui';
-import { CalendarOutline, PersonOutline } from '@vicons/ionicons5';
-import type { DutyRecord, DutyUser } from '@/types/api/portal-panel-enhanced';
+import { CalendarOutline, ChevronBackOutline, ChevronForwardOutline, PersonOutline } from '@vicons/ionicons5';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/** 值班人员视图模型（共享类型缺失，视图内补齐） */
+interface DutyUser {
+  id: number;
+  name?: string;
+  photo?: string;
+  [key: string]: any;
+}
+
+/** 值班记录视图模型（共享类型缺失，视图内补齐） */
+interface DutyRecord {
+  id?: number | string;
+  isEdit?: number;
+  type?: string;
+  date?: string;
+  time?: string;
+  leaderList: DutyUser[];
+  ontudyList: DutyUser[];
+  [key: string]: any;
+}
+
+/** 旧版值班接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+type DutyEnvelope<T = any> = { code?: number | string; message?: string; data?: T | null };
 // Props & Emits
 
 interface Props {
@@ -37,6 +59,14 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
 }>();
 
+declare const updateDutyPerson: (params: {
+  id: number | string | undefined;
+  leaderIds: number[];
+  ontudyIds: number[];
+}) => Promise<DutyEnvelope>;
+declare const fetchDutyUsers: () => Promise<DutyEnvelope<{ leaderList?: DutyUser[]; ontudyList?: DutyUser[] }>>;
+declare const fetchDutyByMonth: (year: number, month: number) => Promise<DutyEnvelope<DutyRecord[]>>;
+
 // 状态定义
 
 /** 加载状态 */
@@ -50,7 +80,7 @@ const dutyType = ref<string | null>(null);
 const dutyList = shallowRef<DutyRecord[]>([]);
 /** 值班类型选项 */
 const dutyTypeOptions = [
-  { label: '全部', value: null },
+  { label: '全部', value: '' },
   { label: '白班', value: '白班' },
   { label: '夜班', value: '夜班' }
 ];
@@ -253,11 +283,11 @@ onMounted(() => {
         <!-- 月份切换 -->
         <div class="month-selector">
           <NButton text :disabled="loading" @click="prevMonth">
-            <NIcon :component="ChevronLeftOutline" aria-hidden="true" />
+            <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </NButton>
           <span class="month-display">{{ monthDisplay }}</span>
           <NButton text :disabled="loading" @click="nextMonth">
-            <NIcon :component="ChevronRightOutline" aria-hidden="true" />
+            <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </NButton>
         </div>
 
@@ -293,7 +323,7 @@ onMounted(() => {
           <!-- 日期 -->
           <div class="duty-date">
             <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
-            <span>{{ formatDate(duty.date || duty.time) }}</span>
+            <span>{{ formatDate(duty.date || duty.time || '') }}</span>
           </div>
 
           <!-- 时段标签 -->

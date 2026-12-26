@@ -2,6 +2,7 @@
  * IM 应用内消息弹窗（与站内信同款右上角通知）。
  * 从 useImWebSocket 抽出，连接层只负责调用。
  */
+import { h } from 'vue';
 import { createDiscreteApi } from 'naive-ui';
 import { useNoticeStore } from '@/store/modules/notice';
 import { openImChatPage } from '@/views/_business/im/im/utils/im-open-chat';
@@ -69,10 +70,27 @@ export function showImMessagePopup(opts: {
 
   n = api.create({
     title: '消息',
-    content,
+    // 当前 naive-ui 版本 NotificationOptions 不支持整卡 onClick，
+    // 用可点击的内容 VNode 保留「点击消息进入会话」的交互。
+    content: () =>
+      h(
+        'span',
+        {
+          role: 'button',
+          tabindex: 0,
+          style: 'cursor: pointer;',
+          onClick: goChat,
+          onKeydown: (e: KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              goChat();
+            }
+          }
+        },
+        content
+      ),
     type: 'success',
-    duration: 5000,
-    onClick: goChat
+    duration: 5000
   });
 
   if (n && typeof n.destroy === 'function') {

@@ -8,9 +8,10 @@
     "paths": {
       "@/*": ["./src/*"],
       "@elegant-router/types": ["./src/types/elegant-router.d.ts"],
-      "@/service/request": ["./docs/ai-native/shims/request.d.ts"]
+      "@/service/request": ["./tests/typecheck-shims/request.d.ts"],
+      "@/router": ["./tests/typecheck-shims/router.d.ts"]
     },
-    "types": [],
+    "types": ["node"],
     "allowJs": false,
     "strict": true,
     "skipLibCheck": true,

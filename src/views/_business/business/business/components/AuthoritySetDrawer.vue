@@ -80,6 +80,14 @@ function isUserSelected(id: string | number) {
   return userSelectedIds.value.includes(String(id));
 }
 
+/** 点击选择器条目切换勾选（模板此前引用了不存在的处理函数，导致点击无反应） */
+function handleUserClick(id: string | number) {
+  const key = String(id);
+  const idx = userSelectedIds.value.indexOf(key);
+  if (idx >= 0) userSelectedIds.value.splice(idx, 1);
+  else userSelectedIds.value.push(key);
+}
+
 function openUserSelector() {
   userSelectList.value = [...mockUsers];
   userSelectedIds.value = [];
@@ -105,6 +113,14 @@ function isDeptSelected(id: string | number) {
   return deptSelectedIds.value.includes(String(id));
 }
 
+/** 点击部门条目切换勾选 */
+function handleDeptClick(id: string | number) {
+  const key = String(id);
+  const idx = deptSelectedIds.value.indexOf(key);
+  if (idx >= 0) deptSelectedIds.value.splice(idx, 1);
+  else deptSelectedIds.value.push(key);
+}
+
 function openDeptSelector() {
   deptSelectList.value = [...mockDepts];
   deptSelectedIds.value = [];
@@ -128,6 +144,14 @@ const roleSelectedIds = ref<string[]>([]);
 
 function isRoleSelected(id: string | number) {
   return roleSelectedIds.value.includes(String(id));
+}
+
+/** 点击角色条目切换勾选 */
+function handleRoleClick(id: string | number) {
+  const key = String(id);
+  const idx = roleSelectedIds.value.indexOf(key);
+  if (idx >= 0) roleSelectedIds.value.splice(idx, 1);
+  else roleSelectedIds.value.push(key);
 }
 
 function openRoleSelector() {

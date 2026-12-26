@@ -15,7 +15,7 @@
  * 20261216-chenweihua：浏览器标签标题改为当前页面名称（原为路由 meta 的静态标题）。
  */
 
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { type CSSProperties, computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 // 20261216-chenweihua：标签标题统一走该工具写入（含应用窗口的标题锁），本处不直接改 document.title
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
         画布 DOM 里带着隐藏页的文案与结构，留着它就等于没拦。20261216-chenweihua
       -->
       <PreviewAccessGate v-else-if="!loading && !pageAllowed" :page="gatePage" />
-      <div v-else-if="!loading" ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
+      <div v-else-if="!loading" ref="frameEl" class="studio-preview-app__frame" :style="frameStyle as CSSProperties">
         <div
           v-if="fromLayerHtml"
           class="studio-preview-fx studio-preview-fx--from"

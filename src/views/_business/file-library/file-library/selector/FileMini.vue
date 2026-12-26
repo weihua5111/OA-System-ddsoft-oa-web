@@ -110,7 +110,7 @@ function handleEnter() {
     </div>
 
     <!-- 文件名称 -->
-    <NTooltip :trigger="props.file.fileShowName.length > 12 ? 'hover' : null">
+    <NTooltip :trigger="props.file.fileShowName.length > 12 ? 'hover' : undefined">
       <template #trigger>
         <div class="file-name">{{ props.file.fileShowName }}</div>
       </template>

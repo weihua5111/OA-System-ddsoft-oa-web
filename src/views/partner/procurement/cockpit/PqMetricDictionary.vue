@@ -2,7 +2,7 @@
 // 20261115-mavis：指标字典抽屉（全部指标的名称、口径、公式、来源、频率、责任人与目标值）。
 // 依赖：demo/procurement-metrics.ts（metricDictionary/METRIC_TARGETS）。被依赖：procurement/cockpit/index.vue。
 // 约束：字典条目与目标值一律取自指标层，页面不新增/不修改口径；未在目标表内的指标标注「未设目标值」。
-import { computed, h } from 'vue';
+import { type ComponentPublicInstance, computed, h } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { METRIC_TARGETS, metricDictionary } from '../../demo/procurement-metrics';
@@ -29,7 +29,11 @@ function targetOf(key: string): string {
 }
 
 // 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
-const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => metricDictionary.length });
+const { setTable: setTableRaw, pagination } = useFitPageSize({ fallback: 10, count: () => metricDictionary.length });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 const columns = computed<DataTableColumns<MetricDef>>(() => [
   {

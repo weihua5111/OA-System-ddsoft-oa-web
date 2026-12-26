@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261113-chenweihua：伙伴主数据列表（演示核心 CRUD，决策 D4 临时演示层）。
-import { computed, h, reactive, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, h, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type DataTableColumns, NButton, NGi, NGrid, NPopconfirm, NSpace } from 'naive-ui';
 import {
@@ -97,7 +97,11 @@ watch([keyword, roleFilter, statusFilter, gradeFilter], () => {
   pagination.page = 1;
 });
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页（兜底 10 条，写回 pagination.pageSize）
-const { setTable } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
+const { setTable: setTableRaw } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
+// Vue 3.5 函数 ref 入参为 Element | ComponentPublicInstance | null；useFitPageSize 的 setTable 形参是仅含可选 $el 的弱类型，这里在边界精确转发，运行时行为不变。
+const setTable = (el: Element | ComponentPublicInstance | null): void => {
+  setTableRaw(el as unknown as Parameters<typeof setTableRaw>[0]);
+};
 
 // 20261115-chenweihua：新建/编辑表单已抽到 PvPartnerFormModal，本页只负责「打开哪个对象」。
 function openCreate(): void {

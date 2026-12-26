@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NDivider, NEllipsis, NTooltip } from 'naive-ui';
-import type { TreeOption } from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteDictData,
@@ -11,6 +11,7 @@ import {
   fetchGetDictTypeOption,
   fetchRefreshCache
 } from '@/service/api/system';
+import type { DictType } from '@/service/api/system/types';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
@@ -38,7 +39,7 @@ const { download } = useDownload();
 const route = useRoute();
 
 const selectedKeys = ref<string[]>([]);
-const dictTypeData = ref<Api.System.DictType>();
+const dictTypeData = ref<DictType>();
 const dictOperateType = ref<NaiveUI.TableOperateType>('add');
 const { bool: dictTypeDrawerVisible, setTrue: openDictTypeDrawer } = useBoolean();
 
@@ -215,7 +216,7 @@ async function handleRefreshCache() {
 
 const { loading: treeLoading, startLoading: startTreeLoading, endLoading: endTreeLoading } = useLoading();
 const dictPattern = ref<string>();
-const dictData = ref<Api.System.DictType[]>([]);
+const dictData = ref<DictType[]>([]);
 
 function dictFilter(pattern: string, node: TreeOption) {
   const dictName = node.dictName as string;
@@ -283,7 +284,7 @@ function renderSuffix({ option }: { option: TreeOption }) {
         tooltip-content={$t('common.edit')}
         onClick={(event: Event) => {
           event.stopPropagation();
-          handleEditType(option as Api.System.DictType);
+          handleEditType(option as DictType);
         }}
       />
       <ButtonIcon
@@ -293,7 +294,7 @@ function renderSuffix({ option }: { option: TreeOption }) {
         tooltip-content={$t('common.delete')}
         popconfirm-content={`${$t('page.system.dict.confirmDeleteDictType')} ${option.dictType} ?`}
         onClick={(event: Event) => event.stopPropagation()}
-        onPositiveClick={() => handleDeleteType(option as Api.System.DictType)}
+        onPositiveClick={() => handleDeleteType(option as DictType)}
       />
     </div>
   );
@@ -305,14 +306,14 @@ function handleAddType() {
   openDictTypeDrawer();
 }
 
-function handleEditType(dictType: Api.System.DictType) {
+function handleEditType(dictType: DictType) {
   dictTypeData.value = dictType;
   dictOperateType.value = 'edit';
   openDictTypeDrawer();
 }
 
-async function handleDeleteType(dictType: Api.System.DictType) {
-  const { error } = await fetchBatchDeleteDictType([dictType.dictId]);
+async function handleDeleteType(dictType: DictType) {
+  const { error } = await fetchBatchDeleteDictType([dictType.dictId as CommonType.IdType]);
   if (error) return;
   window.$message?.success($t('common.deleteSuccess'));
   getTreeData();
@@ -433,7 +434,7 @@ const tableTitle = computed(() => {
         <DictDataSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
         <NDataTable
           v-model:checked-row-keys="checkedRowKeys"
-          :columns="columns"
+          :columns="columns as DataTableColumns<any>"
           :data="data"
           size="small"
           :flex-height="!appStore.isMobile"

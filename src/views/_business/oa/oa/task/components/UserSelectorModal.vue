@@ -7,14 +7,12 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NEmpty, NInput, NModal, NSpace, NSpin, NTag, NTree, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-import { fetchGetUserTree } from '@/service/api/system';
+import { fetchGetUserSelect } from '@/service/api/system';
 
-interface UserItem {
-  userId: string;
-  userName: string;
-  nickName: string;
-  deptName?: string;
+/** 树节点额外携带的用户信息（NTree TreeOption 基础类型不含这些字段） */
+interface UserTreeNode extends TreeOption {
   avatar?: string;
+  deptName?: string;
 }
 
 interface SelectedUser {
@@ -40,7 +38,7 @@ const message = useMessage();
 // 状态
 const loading = ref(false);
 const searchKeyword = ref('');
-const treeData = ref<TreeOption[]>([]);
+const treeData = ref<UserTreeNode[]>([]);
 const selectedUsers = ref<SelectedUser[]>([]);
 
 // 监听默认值变化
@@ -66,12 +64,27 @@ watch(
   }
 );
 
-// 加载用户树数据
+// 加载用户列表并组装为单一根节点树（/system/user/optionselect 返回扁平用户数组）
 async function loadUserTree() {
   loading.value = true;
   try {
-    const res = await fetchGetUserTree();
-    treeData.value = res || [];
+    const { data, error } = await fetchGetUserSelect();
+    if (error || !data) {
+      treeData.value = [];
+      return;
+    }
+    treeData.value = [
+      {
+        key: 'all-users',
+        label: '全部用户',
+        children: data.map((user: Api.System.User) => ({
+          key: String(user.userId),
+          label: user.nickName || user.userName,
+          avatar: user.avatar,
+          deptName: user.deptName
+        }))
+      }
+    ];
   } catch (error) {
     message.error('加载用户列表失败');
   } finally {
@@ -80,13 +93,13 @@ async function loadUserTree() {
 }
 
 // 搜索过滤
-const filteredTreeData = computed(() => {
+const filteredTreeData = computed<UserTreeNode[]>(() => {
   if (!searchKeyword.value) {
     return treeData.value;
   }
   const keyword = searchKeyword.value.toLowerCase();
 
-  const filterNode = (nodes: TreeOption[]): TreeOption[] => {
+  const filterNode = (nodes: UserTreeNode[]): UserTreeNode[] => {
     return nodes
       .map(node => {
         const label = String(node.label || '').toLowerCase();
@@ -94,28 +107,28 @@ const filteredTreeData = computed(() => {
           return node;
         }
         if (node.children && node.children.length > 0) {
-          const filteredChildren = filterNode(node.children);
+          const filteredChildren = filterNode(node.children as UserTreeNode[]);
           if (filteredChildren.length > 0) {
             return { ...node, children: filteredChildren };
           }
         }
         return null;
       })
-      .filter(Boolean) as TreeOption[];
+      .filter((node): node is UserTreeNode => node !== null);
   };
 
   return filterNode(treeData.value);
 });
 
-// 树节点点击
-function handleNodeClick(option: TreeOption) {
+// 树节点点击（NTree node-props 回调，仅叶子用户节点生效）
+function handleNodeClick(option: UserTreeNode) {
   // 如果是叶子节点（用户）
   if (!option.children || option.children.length === 0) {
     const user: SelectedUser = {
       id: String(option.key),
       name: String(option.label),
-      photo: (option as any).avatar,
-      deptName: (option as any).deptName
+      photo: option.avatar,
+      deptName: option.deptName
     };
 
     if (props.multiple) {
@@ -129,6 +142,13 @@ function handleNodeClick(option: TreeOption) {
       selectedUsers.value = [user];
     }
   }
+}
+
+// NTree 节点属性：通过 node-props 绑定节点点击（组件根节点 @click 只能拿到鼠标事件）
+function handleNodeProps({ option }: { option: TreeOption }) {
+  return {
+    onClick: () => handleNodeClick(option as UserTreeNode)
+  };
 }
 
 // 确认选择
@@ -217,7 +237,7 @@ watch(
             :default-expand-all="true"
             :selectable="true"
             block-node
-            @click="handleNodeClick"
+            :node-props="handleNodeProps"
           />
         </NSpin>
       </div>

@@ -8,8 +8,9 @@
  * @适配说明 从axios迁移到新前端的request封装
  */
 
+import type { FlatResponseData } from '@sa/axios';
 import { request } from '@/service/request';
-import type { ApiResult, PageResult } from '#/global';
+import type { PageResult } from '@/service/api/types';
 
 /**
  * 表单分类查询参数
@@ -56,14 +57,14 @@ export type FormGroupPageResult = PageResult<FormGroupVo>;
  * 保存表单分类
  * @param data 分类数据
  */
-export function saveFormGroup(data: Partial<FormGroupVo>): Promise<ApiResult<void>> {
+export function saveFormGroup(data: Partial<FormGroupVo>): Promise<FlatResponseData<unknown,void>> {
   return request.post('/admin/formDesign/group/save', data);
 }
 
 /**
  * 获取表单分类树结构
  */
-export function getTreeData(): Promise<ApiResult<FormGroupTreeNode[]>> {
+export function getTreeData(): Promise<FlatResponseData<unknown,FormGroupTreeNode[]>> {
   return request.get('/admin/formDesign/group/treeData');
 }
 
@@ -71,7 +72,7 @@ export function getTreeData(): Promise<ApiResult<FormGroupTreeNode[]>> {
  * 获取表单分类列表（分页）
  * @param params 查询参数
  */
-export function getFormGroupPage(params?: FormGroupQuery): Promise<ApiResult<FormGroupPageResult>> {
+export function getFormGroupPage(params?: FormGroupQuery): Promise<FlatResponseData<unknown,FormGroupPageResult>> {
   return request.get('/admin/formDesign/group/findPage', { params });
 }
 
@@ -79,14 +80,14 @@ export function getFormGroupPage(params?: FormGroupQuery): Promise<ApiResult<For
  * 删除表单分类
  * @param params 分类ID
  */
-export function deleteGroup(params: { id: string | number }): Promise<ApiResult<void>> {
+export function deleteGroup(params: { id: string | number }): Promise<FlatResponseData<unknown,void>> {
   return request.delete('/admin/formDesign/group/delete', { params });
 }
 
 /**
  * 获取指标分类树结构
  */
-export function getTargetTreeData(): Promise<ApiResult<FormGroupTreeNode[]>> {
+export function getTargetTreeData(): Promise<FlatResponseData<unknown,FormGroupTreeNode[]>> {
   return request.get('/admin/formDesign/group/treeIndexData');
 }
 

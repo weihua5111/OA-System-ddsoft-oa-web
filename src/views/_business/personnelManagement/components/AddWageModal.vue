@@ -23,6 +23,11 @@ import {
 import { getLocale } from '@/utils/format';
 import type { EmployeePO } from '@/types/api/personnel';
 
+// 服务层未迁移旧工资新增接口 createSalary（现网仅有 saveWage 且请求体为 { wage, items } 新契约）。
+// 保留同名局部声明维持旧调用失败语义，待服务层补齐/确认映射后替换。
+const createSalary = (_data: Record<string, unknown>): Promise<never> =>
+  Promise.reject(new Error('createSalary 服务接口尚未迁移'));
+
 const props = defineProps<{
   visible: boolean;
   employeeId?: string;

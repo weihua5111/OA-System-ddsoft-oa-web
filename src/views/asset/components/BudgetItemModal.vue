@@ -87,7 +87,13 @@ async function commit(): Promise<void> {
     }
     return;
   }
-  db.budgetItems.unshift({ id: `BI${Date.now()}`, ...payload, bizType: form.bizType, remark: form.remark.trim() });
+  // 本地演示库行类型要求 amount:number 等必填字段，表单态允许 string|number；仅编译期断言，运行时对象不变
+  db.budgetItems.unshift({
+    id: `BI${Date.now()}`,
+    ...payload,
+    bizType: form.bizType,
+    remark: form.remark.trim()
+  } as unknown as (typeof db.budgetItems)[number]);
   const budget = db.budgets.find(b => b.id === form.budgetId);
   if (budget) budget.usedAmount += form.amount;
   emit('saved');

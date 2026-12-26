@@ -14,7 +14,7 @@ import { NAlert, NButton, NCard, NDataTable, NSpace, NSpin, NTag, useMessage } f
 import type { DataTableColumns } from 'naive-ui';
 import { CloudDownloadOutline, DocumentOutline, FolderOutline, HomeOutline, RefreshOutline } from '@vicons/ionicons5';
 import type { ProjectType } from '@/service/api/monitor';
-import type { LogFile } from '@/service/api/monitor/alert';
+import type { AlertProjectKey, LogFile } from '@/service/api/monitor/alert';
 import { downloadLogFile, fetchLogFiles } from '@/service/api/monitor/alert';
 
 const props = defineProps<{
@@ -27,6 +27,10 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'LogViewer' });
+
+/** alert.ts 仅支持 srjeeping/flowsvc；父级可能传入 monitor 项目键，未知值按 service 默认 srjeeping 归一 */
+const asMonitorProject = (project: string | undefined): AlertProjectKey =>
+  project === 'flowsvc' ? 'flowsvc' : 'srjeeping';
 
 const message = useMessage();
 
@@ -134,7 +138,7 @@ const pathBreadcrumbs = computed(() => {
 async function loadLogFiles(path?: string) {
   loading.value = true;
   try {
-    const res = await fetchLogFiles(props.currentProject || 'srjeeping', path);
+    const res = await fetchLogFiles(asMonitorProject(props.currentProject), path);
     if (res) {
       const data = res as any;
       logFiles.value = (data.files || []).filter((f: LogFile) => f.exists !== false);
@@ -221,7 +225,7 @@ function navigateTo(path: string) {
 // 下载日志文件
 async function handleDownload(file: LogFile) {
   try {
-    const res = await downloadLogFile(props.currentProject || 'srjeeping', file.path);
+    const res = await downloadLogFile(asMonitorProject(props.currentProject), file.path);
     if (res) {
       const blob = new Blob([res as any]);
       const url = URL.createObjectURL(blob);

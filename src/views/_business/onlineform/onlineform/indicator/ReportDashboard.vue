@@ -82,6 +82,18 @@ const timeRangeOptions = [
 
 const selectedTimeRange = ref<string | null>('month');
 
+/** 自定义日期区间（NDatePicker daterange 的 value 为时间戳元组，与查询参数 startTime/endTime 桥接） */
+const customDateRange = ref<[number, number] | null>(null);
+watch(customDateRange, range => {
+  if (range) {
+    searchParams.startTime = range[0];
+    searchParams.endTime = range[1];
+  } else {
+    searchParams.startTime = null;
+    searchParams.endTime = null;
+  }
+});
+
 // 部门列表 (placeholder)
 const deptOptions = ref<{ label: string; value: string }[]>([]);
 
@@ -145,9 +157,11 @@ async function fetchReportData() {
       endTime: searchParams.endTime ? formatDate(searchParams.endTime) : undefined
     });
 
-    if (res?.data) {
-      reportData.value = res.data;
-      isFollowed.value = res.data.ifFollowWithInterest || false;
+    // 服务层泛型声明载荷为 { data: IndicatorReport }，flat 响应需再取一层 data
+    const data = res?.data?.data;
+    if (data) {
+      reportData.value = data;
+      isFollowed.value = data.ifFollowWithInterest || false;
       // 更新图表
       nextTick(() => {
         updateCharts();
@@ -456,9 +470,10 @@ async function handleToggleFollow() {
   followLoading.value = true;
   try {
     const res = await toggleIndicatorFollow(formId.value);
-    if (res?.data !== undefined) {
-      isFollowed.value = res.data;
-      message.success(res.data ? '关注成功' : '取消关注');
+    const followed = res?.data?.data;
+    if (followed !== undefined) {
+      isFollowed.value = followed;
+      message.success(followed ? '关注成功' : '取消关注');
     }
   } catch {
     message.error('操作失败');
@@ -523,9 +538,11 @@ async function fetchWarningHistoryData() {
       pageNo: warningPagination.page,
       pageSize: warningPagination.pageSize
     });
-    if (res?.data) {
-      warningHistoryData.value = res.data.list || [];
-      warningHistoryTotal.value = res.data.totalCount || 0;
+    // 服务层泛型声明载荷为 { data: { list, totalCount } }，flat 响应需再取一层 data
+    const historyData = res?.data?.data;
+    if (historyData) {
+      warningHistoryData.value = historyData.list || [];
+      warningHistoryTotal.value = historyData.totalCount || 0;
     }
   } catch {
     message.error('获取预警历史失败');
@@ -609,7 +626,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
             <!-- 自定义时间 -->
             <NDatePicker
               v-if="selectedTimeRange === 'custom'"
-              v-model:formatted-value="searchParams.startTime"
+              v-model:value="customDateRange"
               type="daterange"
               clearable
               style="width: 240px"
@@ -711,7 +728,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
         :pagination="{
           page: warningPagination.page,
           pageSize: warningPagination.pageSize,
-          total: warningHistoryTotal,
+          itemCount: warningHistoryTotal,
           onChange: (page: number) => {
             warningPagination.page = page;
             fetchWarningHistoryData();

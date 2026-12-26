@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 20261225-chenweihua：FE-W12-02 AI 轨迹查看。
-// 场景 / 处置 / 关键词筛选 + 分页；详情抽屉分输入、检索片段、输出、人工处置四段展示；复制轨迹 ID 与导出为模拟动作。
+// 场景 / 处置 / 关键词筛选 + 分页；详情抽屉分输入、检索片段、输出、人工处置四段展示；复制轨迹 ID 与真实 JSON 导出。
 // 数据出口：copilotApi.trace。
 import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
 import {
@@ -128,8 +128,27 @@ async function copyId(row: AiTrace): Promise<void> {
   }
 }
 
-function exportTrace(row: AiTrace): void {
-  toastOk(`轨迹 ${row.code} 导出任务已生成（演示）`);
+function downloadBlob(content: string, filename: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function exportTrace(row: AiTrace): Promise<void> {
+  try {
+    const full = await copilotApi.trace.detail(row.id);
+    const payload = { exportedAt: new Date().toISOString(), trace: full };
+    downloadBlob(JSON.stringify(payload, null, 2), `ai-trace-${row.code}.json`, 'application/json;charset=utf-8');
+    toastOk(`轨迹 ${row.code} 已导出为 JSON 文件`);
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 onMounted(load);

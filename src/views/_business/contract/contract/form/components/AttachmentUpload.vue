@@ -159,30 +159,6 @@ function handleDownload(file: ContractFile) {
   link.click();
 }
 
-/** 获取文件类型图标 */
-function getFileIcon(fileName?: string): string {
-  if (!fileName) return DocumentOutline;
-
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  const iconMap: Record<string, string> = {
-    pdf: 'pdf',
-    doc: 'word',
-    docx: 'word',
-    xls: 'excel',
-    xlsx: 'excel',
-    ppt: 'ppt',
-    pptx: 'ppt',
-    jpg: 'image',
-    jpeg: 'image',
-    png: 'image',
-    gif: 'image',
-    zip: 'archive',
-    rar: 'archive'
-  };
-
-  return iconMap[ext] || 'file';
-}
-
 /** 获取文件类型颜色 */
 function getFileColor(fileName?: string): string {
   if (!fileName) return '#909399';

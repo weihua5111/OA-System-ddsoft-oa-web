@@ -9,7 +9,7 @@
 import { defineOptions } from 'vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NSpin } from 'naive-ui';
-import type { EChartsOption, TooltipComponentFormatterCallbackParameters } from 'echarts';
+import type { EChartsOption, TooltipComponentFormatterCallbackParams } from 'echarts';
 import type { AlertThreshold, SystemMetrics } from '@/service/api/system-compare';
 import * as echarts from '@/utils/echarts';
 
@@ -121,12 +121,13 @@ function getBarOption(): EChartsOption {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      formatter: (params: TooltipComponentFormatterCallbackParameters[]) => {
-        if (!Array.isArray(params) || params.length === 0) return '';
-        const metric = params[0].name;
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const list = Array.isArray(params) ? params : [params];
+        if (list.length === 0) return '';
+        const metric = list[0].name;
         let result = `<strong>${metric}</strong><br/>`;
-        params.forEach(item => {
-          const unit = data.units[item.seriesName] || '';
+        list.forEach(item => {
+          const unit = data.units[item.seriesName ?? ''] || '';
           result += `${item.marker} ${item.seriesName}: ${item.value}${unit}<br/>`;
         });
         return result;
@@ -190,9 +191,10 @@ function getRadarOption(): EChartsOption {
   return {
     tooltip: {
       trigger: 'item',
-      formatter: (params: TooltipComponentFormatterCallbackParameters) => {
-        const values = params.value || [];
-        let result = `<strong>${params.name}</strong><br/>`;
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const p = Array.isArray(params) ? params[0] : params;
+        const values = (p?.value as number[] | undefined) || [];
+        let result = `<strong>${p?.name ?? ''}</strong><br/>`;
         values.forEach((v: number, i: number) => {
           result += `${RADAR_INDICATORS[i].name}: ${v}<br/>`;
         });

@@ -63,23 +63,23 @@ const loading = ref(false);
 const allRoles = ref<RoleItem[]>([]);
 
 // Table columns
-const columns: DataTableColumns<RoleItem> = computed(() => [
-  ...(props.multiple
-    ? [
-        {
-          type: 'selection',
-          width: 55,
-          align: 'center' as const
-        }
-      ]
-    : []),
-  {
+const columns = computed<DataTableColumns<RoleItem>>(() => {
+  // 显式标注局部数组，使 type 字面量与 render 行参数按 naive 列契约上下文推断
+  const cols: DataTableColumns<RoleItem> = [];
+  if (props.multiple) {
+    cols.push({
+      type: 'selection',
+      width: 55,
+      align: 'center'
+    });
+  }
+  cols.push({
     title: '序号',
     type: 'index',
     width: 60,
-    align: 'center' as const
-  },
-  {
+    align: 'center'
+  });
+  cols.push({
     title: '角色名称',
     key: 'name',
     width: 150,
@@ -87,16 +87,17 @@ const columns: DataTableColumns<RoleItem> = computed(() => [
       tooltip: true
     },
     render: row => row.name || row.roleName || '-'
-  },
-  {
+  });
+  cols.push({
     title: '角色标识',
     key: 'roleKey',
     width: 150,
     ellipsis: {
       tooltip: true
     }
-  }
-]);
+  });
+  return cols;
+});
 
 // 2026-06-08 从j前端旧tr迁移：从API获取角色列表（之前是mock数据）
 async function fetchRoles() {

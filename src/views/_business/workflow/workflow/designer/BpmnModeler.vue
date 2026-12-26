@@ -41,7 +41,9 @@ import {
   useDialog,
   useMessage
 } from 'naive-ui';
-import type { Element as BpmnElement, BpmnModeler as BpmnModelerType, Modeling } from 'bpmn-js';
+import type { Element as BpmnElement } from 'bpmn-js';
+import type { BpmnModeler as BpmnModelerType } from 'bpmn-js/lib/Modeler';
+import type Modeling from 'diagram-js/lib/features/modeling/Modeling';
 import {
   fetchDeployModel,
   fetchModelDetail,
@@ -197,6 +199,18 @@ export default defineComponent({
       name?: string;
       documentation?: unknown[];
     }
+
+    /** Flowable 任务监听器配置（视图内最小结构声明） */
+    interface TaskListener {
+      event?: string;
+      class?: string;
+      expression?: string;
+      delegateExpression?: string;
+      [key: string]: unknown;
+    }
+
+    /** 带坐标的 BPMN 图形元素（bpmn-js 运行时元素含 x/y，垫片类型未声明） */
+    type PositionedBpmnElement = BpmnElement & { x?: number; y?: number };
 
     /** 版本列表表格列 */
     const versionColumns = [
@@ -435,6 +449,10 @@ export default defineComponent({
 
         // 获取复制元素的配置
         const sourceBo = copiedElement.value.businessObject;
+        if (!sourceBo?.$type) {
+          message.warning('复制元素信息不完整');
+          return;
+        }
         const newBo = elementFactory.create(sourceBo.$type, {
           ...sourceBo,
           id: generateId(),
@@ -448,11 +466,12 @@ export default defineComponent({
         newPosition.y += 50;
 
         // 创建新元素
+        const copiedShape = copiedElement.value as PositionedBpmnElement;
         const newElement = modeling.createShape(
           newBo,
           {
-            x: copiedElement.value.x + 50,
-            y: copiedElement.value.y + 50
+            x: (copiedShape.x ?? 0) + 50,
+            y: (copiedShape.y ?? 0) + 50
           },
           rootElement
         );
@@ -486,7 +505,7 @@ export default defineComponent({
       const allElements = elementRegistry.getAll();
 
       // 过滤出可选择的元素
-      const selectable = allElements.filter(el => el.type !== 'label' && el.type !== 'BpmnLabel');
+      const selectable = allElements.filter((el: BpmnElement) => el.type !== 'label' && el.type !== 'BpmnLabel');
 
       selection.select(selectable);
     }
@@ -539,6 +558,10 @@ export default defineComponent({
       }
 
       const bo = element.businessObject;
+      if (!bo?.$type) {
+        message.warning('元素业务对象信息不完整');
+        return;
+      }
       const template: ElementTemplate = {
         id: `template_${Date.now()}`,
         name,
@@ -561,8 +584,8 @@ export default defineComponent({
       // 基础属性
       if (bo.name) properties.name = bo.name;
       if (bo.documentation) {
-        const docs = bo.get('documentation');
-        if (docs && docs.length > 0) {
+        const docs = bo.get('documentation') as Array<{ get: (key: string) => unknown }> | undefined;
+        if (Array.isArray(docs) && docs.length > 0) {
           properties.documentation = docs[0].get('text');
         }
       }
@@ -694,13 +717,13 @@ export default defineComponent({
         const selectedElements = selection.get();
         if (selectedElements && selectedElements.length > 0) {
           // 不能删除开始和结束事件
-          const elementsToDelete = selectedElements.filter(el => {
+          const elementsToDelete = selectedElements.filter((el: BpmnElement) => {
             const type = el.type;
             return type !== 'bpmn:StartEvent' && type !== 'bpmn:EndEvent';
           });
 
           if (elementsToDelete.length > 0) {
-            elementsToDelete.forEach(element => {
+            elementsToDelete.forEach((element: BpmnElement) => {
               elementFactory.removeElement(element);
             });
             selection.deselectAll();
@@ -722,8 +745,9 @@ export default defineComponent({
       try {
         loading.value = true;
 
-        // 获取模型详情
-        const modelDetail = await fetchModelDetail(modelId.value);
+        // 获取模型详情（flat 请求，业务数据在 data 中）
+        const modelDetailRes = await fetchModelDetail(modelId.value);
+        const modelDetail = modelDetailRes?.data;
         if (modelDetail) {
           modelName.value = modelDetail.name || '未命名流程';
           currentVersion.value = modelDetail.version || 1;
@@ -894,7 +918,8 @@ export default defineComponent({
             return;
           }
           try {
-            const detail = await fetchModelDetail(modelId.value);
+            const detailRes = await fetchModelDetail(modelId.value);
+            const detail = detailRes?.data;
             currentRev.value = detail?.rev ?? currentRev.value;
             await fetchSaveModelBpmnXml(modelId.value, currentXml, currentRev.value);
             if (currentRev.value != null) currentRev.value += 1;
@@ -906,7 +931,8 @@ export default defineComponent({
         },
         onNegativeClick: async () => {
           try {
-            const detail = await fetchModelDetail(modelId.value);
+            const detailRes = await fetchModelDetail(modelId.value);
+            const detail = detailRes?.data;
             const latestXml = await fetchModelXml(modelId.value);
             if (latestXml && modeler.value) {
               await modeler.value.importXML(latestXml);
@@ -1107,15 +1133,16 @@ export default defineComponent({
       versionLoading.value = true;
 
       try {
-        // 获取版本列表
-        const resp = await fetchModelList({ keyword: modelName.value });
-        if (resp && resp.list) {
-          versionList.value = resp.list
+        // 获取版本列表（服务形参为 name；flat 响应业务分页在 data 中）
+        const resp = await fetchModelList({ name: modelName.value });
+        const page = resp?.data;
+        if (page && page.list) {
+          versionList.value = page.list
             .filter(item => item.name === modelName.value)
             .map((item, index) => ({
               version: item.version || index + 1,
-              name: item.name,
-              createTime: item.createTime,
+              name: item.name ?? '',
+              createTime: item.createTime ?? '',
               isCurrent: item.version === currentVersion.value
             }))
             .sort((a, b) => b.version - a.version);
@@ -1150,12 +1177,13 @@ export default defineComponent({
               message.error('获取XML失败');
               return;
             }
-            const result = await fetchModelSaveAs(modelId.value, xml);
+            const saveAsRes = await fetchModelSaveAs(modelId.value, xml);
+            const result = saveAsRes?.data;
             if (result && result.version) {
               currentVersion.value = result.version;
               message.success(`已另存为版本 ${result.version}`);
-              // 刷新版本列表
-              await loadVersionList();
+              // 刷新版本列表（复用版本管理加载逻辑）
+              await handleVersionManage();
             }
           } catch (error) {
             console.error('另存为失败:', error);
@@ -1173,7 +1201,7 @@ export default defineComponent({
     async function handleViewVersion(row: VersionItem) {
       try {
         const bpmnXml = await fetchModelXml(modelId.value);
-        previewXml.value = bpmnXml;
+        previewXml.value = bpmnXml ?? '';
         showPreviewModal.value = true;
       } catch (error) {
         console.error('获取版本XML失败:', error);
@@ -1222,14 +1250,15 @@ export default defineComponent({
         negativeText: '取消',
         onPositiveClick: async () => {
           try {
-            // 调用API获取指定版本的XML
-            const bpmnXml = await fetchModelVersionXml(modelId.value, row.version);
+            // 调用API获取指定版本的XML（flat request 包装，XML 字符串在 res.data）
+            const versionXmlRes = await fetchModelVersionXml(modelId.value, row.version);
+            const bpmnXml = versionXmlRes.data ?? '';
             // 在Modeler中导入XML
             await modeler.value!.importXML(bpmnXml);
             // 更新当前版本
             currentVersion.value = row.version;
             // 标记为未保存状态
-            isDirty.value = true;
+            hasChanges.value = true;
             showVersionModal.value = false;
             message.success(`已切换到版本 ${row.version}`);
           } catch (error) {
@@ -1685,12 +1714,12 @@ export default defineComponent({
       if (!modeler.value || !element) return;
 
       const modeling: Modeling = modeler.value.get('modeling');
-      const bo = modeling.getBusinessObject(element);
+      const bo = element.businessObject;
 
       if (!bo) return;
 
-      // 获取现有监听器
-      let listeners = bo.get('flowable:taskListeners') || [];
+      // 获取现有监听器（moddle 扩展元素，服务类型未覆盖，按 unknown[] 精确归一）
+      let listeners: unknown[] = (bo.get('flowable:taskListeners') as unknown[] | undefined) ?? [];
 
       // 创建新监听器
       const moddle = modeler.value.get('moddle');
@@ -1715,11 +1744,11 @@ export default defineComponent({
       if (!modeler.value || !element) return;
 
       const modeling: Modeling = modeler.value.get('modeling');
-      const bo = modeling.getBusinessObject(element);
+      const bo = element.businessObject;
 
       if (!bo) return;
 
-      let listeners = bo.get('flowable:taskListeners') || [];
+      let listeners: unknown[] = (bo.get('flowable:taskListeners') as unknown[] | undefined) ?? [];
       listeners = listeners.filter((_: unknown, i: number) => i !== index);
 
       modeling.updateProperties(element, {
@@ -1739,15 +1768,15 @@ export default defineComponent({
       if (!modeler.value || !element) return;
 
       const modeling: Modeling = modeler.value.get('modeling');
-      const bo = modeling.getBusinessObject(element);
+      const bo = element.businessObject;
 
       if (!bo) return;
 
       const moddle = modeler.value.get('moddle');
-      let listeners = bo.get('flowable:taskListeners') || [];
+      let listeners: unknown[] = (bo.get('flowable:taskListeners') as unknown[] | undefined) ?? [];
 
       const newListener = moddle.create('flowable:TaskListener', listener);
-      listeners = listeners.map((l: TaskListener, i: number) => (i === index ? newListener : l));
+      listeners = listeners.map((l, i) => (i === index ? newListener : l));
 
       modeling.updateProperties(element, {
         'flowable:taskListeners': listeners
@@ -2056,6 +2085,7 @@ export default defineComponent({
       // 预览相关
       showPreviewModal,
       previewXml,
+      selectedElement,
 
       // 版本相关
       showVersionModal,
@@ -2260,7 +2290,13 @@ export default defineComponent({
               </div>
             </div>
             <NSpace>
-              <NButton size="tiny" type="primary" @click="applyTemplate(selectedElement, template)">应用</NButton>
+              <NButton
+                size="tiny"
+                type="primary"
+                @click="selectedElement && applyTemplate(selectedElement, template)"
+              >
+                应用
+              </NButton>
               <NButton size="tiny" type="error" @click="deleteTemplate(template.id)">删除</NButton>
             </NSpace>
           </div>

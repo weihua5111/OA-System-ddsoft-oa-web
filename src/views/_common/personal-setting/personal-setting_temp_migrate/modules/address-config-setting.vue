@@ -40,16 +40,29 @@ async function loadData() {
   try {
     const { data, error } = await fetchGetSystemConfig();
     if (!error && data) {
-      if (data.dataLevel !== undefined) addressData.dataLevel = Number(data.dataLevel);
-      if (data.deptUserName) addressData.deptUserName = data.deptUserName;
-      if (data.deptUserId) addressData.deptUserId = data.deptUserId;
-      if (data.deptUserList) addressData.deptUserList = data.deptUserList || [];
-      if (data.companyUserName) addressData.companyUserName = data.companyUserName;
-      if (data.companyUserId) addressData.companyUserId = data.companyUserId;
-      if (data.companyUserList) addressData.companyUserList = data.companyUserList || [];
-      if (data.organizationUserName) addressData.organizationUserName = data.organizationUserName;
-      if (data.organizationUserId) addressData.organizationUserId = data.organizationUserId;
-      if (data.organizationUserList) addressData.organizationUserList = data.organizationUserList || [];
+      // 系统配置为后端动态 JSON，按本页消费的通讯录权限字段在边界收窄
+      const config = data as unknown as {
+        dataLevel?: number | string;
+        deptUserName?: string;
+        deptUserId?: string;
+        deptUserList?: any[];
+        companyUserName?: string;
+        companyUserId?: string;
+        companyUserList?: any[];
+        organizationUserName?: string;
+        organizationUserId?: string;
+        organizationUserList?: any[];
+      };
+      if (config.dataLevel !== undefined) addressData.dataLevel = Number(config.dataLevel);
+      if (config.deptUserName) addressData.deptUserName = config.deptUserName;
+      if (config.deptUserId) addressData.deptUserId = config.deptUserId;
+      if (config.deptUserList) addressData.deptUserList = config.deptUserList || [];
+      if (config.companyUserName) addressData.companyUserName = config.companyUserName;
+      if (config.companyUserId) addressData.companyUserId = config.companyUserId;
+      if (config.companyUserList) addressData.companyUserList = config.companyUserList || [];
+      if (config.organizationUserName) addressData.organizationUserName = config.organizationUserName;
+      if (config.organizationUserId) addressData.organizationUserId = config.organizationUserId;
+      if (config.organizationUserList) addressData.organizationUserList = config.organizationUserList || [];
     }
   } finally {
     loading.value = false;
@@ -62,7 +75,8 @@ function openUserSelector(type: string) {
   if (type === 'dept') list = addressData.deptUserList;
   else if (type === 'company') list = addressData.companyUserList;
   else if (type === 'organization') list = addressData.organizationUserList;
-  userSelectorRef.value?.open({ multiple: true, selectedList: list });
+  // design 版 UserSelector 仅暴露 show(users)，多选能力由 :limit="0" 承载，预选人员通过参数传入
+  userSelectorRef.value?.show(list);
 }
 
 function userSelectorCallback(users: any[]) {

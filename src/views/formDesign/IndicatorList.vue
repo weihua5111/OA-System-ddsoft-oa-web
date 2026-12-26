@@ -18,15 +18,15 @@ import {
   NTree,
   useMessage
 } from 'naive-ui';
-import { VXETable } from 'vxe-table';
 import formDesignApi from '@/service/api/formDesign';
 import formDesignGroupApi from '@/service/api/formDesign/formGroup';
-import { useAutoHeight } from '@/composables/useAutoHeight';
 
 defineOptions({ name: 'IndicatorList' });
 
 const message = useMessage();
-const { enabled: autoHeightEnabled } = useAutoHeight();
+// 原 @/composables/useAutoHeight 在仓库中不存在（全仓无此模块、git 历史也无），
+// 该变量仅用于侧栏 v-if；此处内联本地兜底，默认启用，保持模板分支可见。
+const autoHeightEnabled = ref(true);
 
 const activeTab = ref('1');
 const treeData = ref<any[]>([]);
@@ -77,7 +77,8 @@ function convertTreeNode(node: any): any {
 
 async function loadTreeData() {
   try {
-    const res = await formDesignGroupApi.getTargetTreeData();
+    // 分类树接口在标准 R 信封外额外返回 followStatus/subscriptNumber，调用边界放宽
+    const res = (await formDesignGroupApi.getTargetTreeData()) as any;
     if (res.code === 200) {
       treeData.value = res.data || [];
       followStatus.value = res.followStatus || 0;
@@ -91,7 +92,8 @@ async function loadTreeData() {
 async function loadTableData() {
   loading.value = true;
   try {
-    const res = await formDesignApi.getFormDataReportList(queryParam);
+    // 报表接口在标准信封外额外返回 totalCount，调用边界放宽
+    const res = (await formDesignApi.getFormDataReportList(queryParam as any)) as any;
     if (res.code === 200) {
       tableData.value = res.data || [];
       totalCount.value = res.totalCount || 0;

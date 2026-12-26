@@ -10,13 +10,34 @@ import { CheckmarkDoneOutline, PauseOutline, PersonOutline, PlayOutline, TimeOut
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 import type { TaskFinishRecord, TaskLog } from '../api';
-interface LogItem extends TaskLog {
+
+/** 完工记录在日志时间线中消费的扩展字段（服务层 CompletionHistory 类型偏薄） */
+type FinishHistoryRow = TaskFinishRecord & {
+  createDate?: string;
+  createBy?: string;
+  createName?: string;
+  content?: string;
+  auditStatus?: string;
+};
+
+/** 时间线统一视图模型：操作日志与完工记录合并后的形状 */
+interface LogItem extends Partial<TaskLog> {
+  id: string;
   type: 'log' | 'finish';
+  logType?: string;
+  createDate?: string;
+  createBy?: string;
+  createName?: string;
+  content?: string;
+  status?: string | number;
+  auditStatus?: string;
 }
+
+type TimelineTagType = 'default' | 'info' | 'success' | 'warning' | 'error';
 
 const props = defineProps<{
   logList?: TaskLog[];
-  finishList?: TaskFinishRecord[];
+  finishList?: FinishHistoryRow[];
 }>();
 
 // 合并日志和完成记录
@@ -32,12 +53,12 @@ const combinedLogs = computed<LogItem[]>(() => {
       ...props.finishList.map(record => ({
         id: record.id,
         type: 'finish' as const,
-        createDate: record.createDate,
+        createDate: record.createDate ?? record.finishDate,
         createBy: record.createBy,
-        createName: record.createName,
-        content: record.content,
+        createName: record.createName ?? record.finishUser?.name,
+        content: record.content ?? record.finishMemo,
         status: record.status,
-        // @ts-ignore
+        auditStatus: record.auditStatus,
         logType: 'finish'
       }))
     );
@@ -69,7 +90,7 @@ function getLogIcon(log: LogItem): typeof TimeOutline {
 }
 
 // 获取日志颜色
-function getLogColor(log: LogItem): string {
+function getLogColor(log: LogItem): TimelineTagType {
   const type = log.logType;
   switch (type) {
     case 'complete':
@@ -128,7 +149,7 @@ function getLogTypeTag(log: LogItem): string {
         <template #header>
           <div class="log-header">
             <span class="log-creator">{{ log.createName || log.createBy }}</span>
-            <NTag :type="getLogColor(log) as any" size="small">
+            <NTag :type="getLogColor(log)" size="small">
               {{ getLogTypeTag(log) }}
             </NTag>
           </div>
@@ -137,11 +158,11 @@ function getLogTypeTag(log: LogItem): string {
           <div v-if="log.content" class="log-text" v-html="sanitizeRichTextHtml(log.content)"></div>
 
           <!-- 完工申请详情 -->
-          <div v-if="log.type === 'finish' && (log as any).auditStatus" class="finish-detail">
+          <div v-if="log.type === 'finish' && log.auditStatus" class="finish-detail">
             <div class="audit-status">
-              <NTag :type="(log as any).auditStatus === '1' ? 'success' : 'warning'" size="small">
+              <NTag :type="log.auditStatus === '1' ? 'success' : 'warning'" size="small">
                 {{
-                  (log as any).auditStatus === '1'
+                  log.auditStatus === '1'
                     ? $t('oa.task.approval.approved')
                     : $t('oa.task.approval.pendingReview')
                 }}

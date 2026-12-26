@@ -9,6 +9,14 @@ import { errText, toastError, toastOk } from '../feedback';
 import { IAQ_GRADE_MAP, IAQ_GRADE_OPTIONS, IAQ_STATUS_MAP } from '../demo/ext/qms-core';
 import type { IaqDimension, QmsIaqAssessment } from '../demo/ext/qms-core';
 
+// 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
+// 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
+const numberInputType = 'number' as string as 'text';
+const inputText = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
+const setInputValue = (target: object, key: string, value: string): void => {
+  (target as Record<string, unknown>)[key] = value;
+};
+
 defineOptions({ name: 'AuditQmsIaq' });
 
 const DIMENSIONS: Array<{ key: keyof IaqDimension; label: string }> = [
@@ -386,7 +394,14 @@ onMounted(load);
       <div class="form-grid">
         <div v-for="dim in DIMENSIONS" :key="dim.key" class="f-row">
           <label>{{ dim.label }}</label>
-          <NInput v-model:value="resultModal.form[dim.key]" type="number" size="small" :min="0" :max="100" />
+          <NInput
+            :value="inputText(resultModal.form[dim.key])"
+            :type="numberInputType"
+            size="small"
+            :min="0"
+            :max="100"
+            @update:value="(v: string) => setInputValue(resultModal.form, dim.key, v)"
+          />
         </div>
         <div class="f-row span2">
           <label>评估结论</label>

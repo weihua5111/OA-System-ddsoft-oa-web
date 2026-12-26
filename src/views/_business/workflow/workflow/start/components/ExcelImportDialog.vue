@@ -21,9 +21,9 @@ import { Icon } from '@iconify/vue';
 import { getExcelId, getExcelNameAndSheetList } from '@/service/api/common';
 import LinkExpression from '@/views/_business/workflow/workflow/settings/definitionConfig/components/LinkExpression.vue';
 
-// 事件定义
+// 事件定义（配置形状在下方 config 声明后以类型别名 ExcelImportConfig 引用，类型位置可前向引用）
 const emit = defineEmits<{
-  (e: 'ok', conditionName: string, index: number, key: string, config: typeof config, dataGroup: string): void;
+  (e: 'ok', conditionName: string, index: number, key: string, config: ExcelImportConfig, dataGroup: string): void;
   (e: 'cancel'): void;
 }>();
 
@@ -83,10 +83,14 @@ const config = reactive({
       filterFileSheet: undefined as string | undefined,
       filterFileSheetCell: '',
       filterSortNo: '',
-      sheetList: [] as { label: string; value: string }[]
+      sheetList: [] as { label: string; value: string }[],
+      // valueType === 2（表单字段）时挂载的步骤选项，仅视图态使用
+      stepList: undefined as { key: string; label: string }[] | undefined
     }
   ]
 });
+
+type ExcelImportConfig = typeof config;
 
 // 索引
 const configIndex = ref(0);
@@ -147,7 +151,9 @@ function initFilterParam() {
     filterFileSheet: undefined as string | undefined,
     filterFileSheetCell: '',
     filterSortNo: '',
-    sheetList: [] as { label: string; value: string }[]
+    sheetList: [] as { label: string; value: string }[],
+    // 与 config.filterParam 初始元素契约保持一致（valueType===2 时挂载的步骤选项）
+    stepList: undefined as { key: string; label: string }[] | undefined
   };
 }
 

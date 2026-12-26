@@ -48,9 +48,28 @@ import type {
 } from '../../types';
 import { CONTRACT_MEMBER_TYPE_MAP, CONTRACT_STATUS_MAP, CONTRACT_TYPE_MAP, PAYMENT_TYPE_MAP } from '../../types';
 
+/**
+ * 后端详情实际会下发、但共享 ContractDetail 尚未声明的联系人/项目字段。
+ * 仅在本视图做交叉类型补全（字段均可选），不改变运行时取值。
+ */
+type BasicContractDetail = ContractDetail & {
+  partyAContact?: string;
+  partyAPhone?: string;
+  partyBContact?: string;
+  partyBPhone?: string;
+  projectId?: string | number;
+  projectName?: string;
+};
+
+/** 成员对象在部分后端聚合数据里以 name/photo 而非 userName/userImage 下发 */
+type BasicContractMember = ContractMember & {
+  name?: string;
+  photo?: string;
+};
+
 interface Props {
   /** 合同详情数据 */
-  data: ContractDetail;
+  data: BasicContractDetail;
   /** 加载状态 */
   loading?: boolean;
 }
@@ -138,7 +157,7 @@ function getMemberTypeConfig(type?: string) {
 }
 
 /** 负责人列表 */
-const principals = computed<ContractMember[]>(() => {
+const principals = computed<BasicContractMember[]>(() => {
   if (!props.data.contractMember) {
     return [];
   }
@@ -146,7 +165,7 @@ const principals = computed<ContractMember[]>(() => {
 });
 
 /** 参与人列表 */
-const participants = computed<ContractMember[]>(() => {
+const participants = computed<BasicContractMember[]>(() => {
   if (!props.data.contractMember) {
     return [];
   }
@@ -154,7 +173,7 @@ const participants = computed<ContractMember[]>(() => {
 });
 
 /** 抄送人列表 */
-const ccPersonnel = computed<ContractMember[]>(() => {
+const ccPersonnel = computed<BasicContractMember[]>(() => {
   if (!props.data.cCpersonnel) {
     return props.data.contractMember?.filter(m => m.type === '1') || [];
   }
@@ -229,7 +248,7 @@ const contractProgress = computed(() => {
 });
 
 /** 获取头像URL */
-function getAvatarUrl(member: ContractMember): string {
+function getAvatarUrl(member: BasicContractMember): string {
   if (member.userImage) {
     return `/api${member.userImage}`;
   }

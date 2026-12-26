@@ -83,6 +83,11 @@ function handlePreview(file: UploadFileInfo) {
   previewVisible.value = true;
 }
 
+/** naive-ui 当前版本 UploadFileInfo 类型未声明 response，自定义上传完成后运行时挂载该字段，按后端信封精确描述 */
+type UploadFileWithResponse = UploadFileInfo & {
+  response?: { data?: { url?: string } | string };
+};
+
 // 上传变化
 function handleChange({ fileList: newFileList }: { fileList: UploadFileInfo[] }) {
   fileList.value = newFileList;
@@ -90,8 +95,15 @@ function handleChange({ fileList: newFileList }: { fileList: UploadFileInfo[] })
   const urls = newFileList
     .filter(file => file.status === 'finished')
     .map(file => {
-      if (file.response) {
-        return file.response.data?.url || file.response.data || file.url || '';
+      const fileWithResponse = file as UploadFileWithResponse;
+      if (fileWithResponse.response) {
+        const responseData = fileWithResponse.response.data;
+        return (
+          (typeof responseData === 'object' && responseData ? responseData.url : undefined) ||
+          (typeof responseData === 'string' ? responseData : '') ||
+          file.url ||
+          ''
+        );
       }
       return file.url || '';
     })

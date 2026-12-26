@@ -12,6 +12,8 @@ import type {
   CrmCustomerFull,
   CrmCustomerLevel,
   CrmCustomerQuery,
+  CrmFollowupQuery,
+  CrmLeadQuery,
   CrmOpportunityQuery,
   CrmCustomerStatus,
   CrmDashboardStats,
@@ -145,7 +147,7 @@ export function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-export function randomElement<T>(arr: T[]): T {
+export function randomElement<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
@@ -562,10 +564,10 @@ export function getMockCustomerDetail(id: string): CrmCustomerFull | null {
 
   // 模拟salesFollow数据
   const salesFollow = {
-    ownerId: customer.ownerId,
-    ownerName: customer.ownerName,
-    teamId: customer.teamId,
-    teamName: customer.teamName,
+    ownerId: customer.ownerId ?? '',
+    ownerName: customer.ownerName ?? '',
+    teamId: customer.teamId ?? '',
+    teamName: customer.teamName ?? '',
     followStatus:
       customer.customerStatus === 'active'
         ? ('completed' as const)
@@ -597,11 +599,11 @@ export function getMockPublicPoolCustomers(query: any): { rows: CrmPublicPoolCus
       customerName: c.customerName,
       contactName: c.contactName,
       contactPhone: c.contactPhone,
-      industry: c.industry,
-      city: c.city,
+      industry: c.industry ?? '',
+      city: c.city ?? '',
       lastFollowTime: c.lastFollowTime || '',
       followCount: c.followCount,
-      source: c.source,
+      source: c.source ?? '',
       intoPoolTime: randomDate(new Date('2025-01-01'), new Date()),
       daysInPool: randomInt(1, 90)
     }));
@@ -615,10 +617,25 @@ export function getMockPublicPoolCustomers(query: any): { rows: CrmPublicPoolCus
 
 /** 获取仪表盘统计 */
 export function getMockDashboardStats(): CrmDashboardStats {
+  const now = new Date();
+  const isThisMonth = (dateText?: string) => {
+    if (!dateText) return false;
+    const d = new Date(dateText);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  };
+  const activeCustomers = allCustomers.filter(c => c.customerStatus === 'active').length;
+  const churnedCustomers = allCustomers.filter(c => c.customerStatus === 'churned').length;
+  const totalContractAmount = allContracts.reduce((sum, c) => sum + c.contractAmount, 0);
+  const collectedAmount = allContracts.reduce((sum, c) => sum + c.receivedAmount, 0);
+  const monthFollowups = allFollowupRecords.filter(f => isThisMonth(f.followTime)).length;
+  const monthContracts = allContracts.filter(c => isThisMonth(c.signedDate)).length;
+  const monthContractAmount = allContracts
+    .filter(c => isThisMonth(c.signedDate))
+    .reduce((sum, c) => sum + c.contractAmount, 0);
   return {
     totalCustomers: allCustomers.length,
     newCustomersThisMonth: randomInt(10, 30),
-    activeCustomers: allCustomers.filter(c => c.customerStatus === 'active').length,
+    activeCustomers,
     totalRevenue: allContracts.reduce((sum, c) => sum + c.receivedAmount, 0),
     revenueThisMonth: randomInt(50, 200) * 10000,
     pendingAmount: allContracts.reduce((sum, c) => sum + c.unreceivedAmount, 0),
@@ -629,7 +646,25 @@ export function getMockDashboardStats(): CrmDashboardStats {
     lostOpportunities: allOpportunities.filter(o => o.stage === 'lost').length,
     conversionRate: Math.round(
       (allOpportunities.filter(o => o.stage === 'won').length / Math.max(allOpportunities.length, 1)) * 100
-    )
+    ),
+    followupsThisMonth: Math.max(monthFollowups, randomInt(12, 48)),
+    newFollowupsThisMonth: Math.max(monthFollowups, randomInt(4, 20)),
+    totalFollowups: allFollowupRecords.length,
+    followupChainGrowth: randomInt(-8, 35),
+    followupYearGrowth: randomInt(-5, 45),
+    newOpportunities: Math.max(allOpportunities.length, randomInt(6, 24)),
+    opportunityGrowth: randomInt(-6, 30),
+    activeRate: Math.round((activeCustomers / Math.max(allCustomers.length, 1)) * 100),
+    contractsThisMonth: Math.max(monthContracts, randomInt(2, 12)),
+    contractAmount: monthContractAmount || randomInt(50, 500) * 10000,
+    churnedCustomers,
+    churnRate: Math.round((churnedCustomers / Math.max(allCustomers.length, 1)) * 100),
+    totalContracts: allContracts.length,
+    newContractsThisMonth: Math.max(monthContracts, randomInt(2, 12)),
+    totalContractAmount,
+    contractAmountGrowth: randomInt(-10, 40),
+    collectedAmount,
+    collectionRate: Math.round((collectedAmount / Math.max(totalContractAmount, 1)) * 100)
   };
 }
 

@@ -105,7 +105,7 @@ const isEdit = computed(() => Boolean(props.editData?.id));
  */
 async function loadParentOptions() {
   try {
-    const res = await fetchAppGroupTree({ typeStatus: 1 });
+    const res = await fetchAppGroupTree({ typeStatus: 1 } as Parameters<typeof fetchAppGroupTree>[0] & { typeStatus?: number });
     const data = res.data || [];
     parentOptions.value = [
       { label: '无父分类（顶级）', value: '' },

@@ -40,7 +40,10 @@ const { appConfig } = useAppLauncher();
 const showLeftApp = computed(() => appConfig.value?.pos === 'left');
 const showRightApp = computed(() => appConfig.value?.pos === 'right');
 
-const tenantId = ref<CommonType.IdType>(authStore.userInfo?.user?.tenantId || '000000');
+// 后端用户对象可能下发 tenantId，但前端 UserInfo 类型尚未声明该字段，按本地扩展字段精确收窄
+const tenantId = ref<CommonType.IdType>(
+  (authStore.userInfo?.user as { tenantId?: CommonType.IdType } | undefined)?.tenantId || '000000'
+);
 
 /**
  * 20260903-陈伟华-顶栏菜单容器样式：菜单背景与系统菜单通用变量合并下发。

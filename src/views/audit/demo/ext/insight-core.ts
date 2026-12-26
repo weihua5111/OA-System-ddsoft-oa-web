@@ -33,27 +33,116 @@ export interface TrendPoint {
   audits: number;
 }
 
+/** 报告章节内可插入的数据块：指标 / 图表 / 表格 / 文本摘要，插入时对洞察总览数据做快照 */
+export type CommitteeBlockKind = 'METRIC' | 'CHART' | 'TABLE' | 'TEXT';
+
+export interface CommitteeBlock {
+  id: string;
+  kind: CommitteeBlockKind;
+  title: string;
+  source: string;
+  /** METRIC：展示值与单位 */
+  value?: string;
+  unit?: string;
+  /** CHART：图表类型与数据点 */
+  chartType?: BiChartType | 'LINE' | 'HBAR' | 'BAR' | 'PIE';
+  chartData?: NameValue[];
+  /** TABLE：表头与行（单元格均为字符串，便于 Word / Markdown / 预览同源渲染） */
+  columns?: string[];
+  rows?: string[][];
+  /** 可编辑备注 */
+  note?: string;
+}
+
 export interface CommitteeChapter {
   id: string;
   no: string;
   title: string;
   content: string;
+  /** 兼容旧字段：数据块纯文本摘要，保存时由 blocks 同步生成 */
   dataBlock: string | null;
+  blocks: CommitteeBlock[];
+  updatedAt: string | null;
+  updatedBy: string | null;
 }
 
-export type TopicStatus = 'PASSED' | 'REJECTED' | 'VOTING';
+export type TopicStatus = 'VOTING' | 'PASSED' | 'REJECTED' | 'POSTPONED';
+
+export type VoteChoice = 'FOR' | 'AGAINST' | 'ABSTAIN';
+
+export interface CommitteeMember {
+  id: string;
+  name: string;
+  role: string;
+}
+
+export interface TopicBallot {
+  memberId: string;
+  memberName: string;
+  choice: VoteChoice;
+  time: string;
+}
+
+export type TopicLogAction = 'CREATE' | 'VOTE' | 'PASS' | 'REJECT' | 'POSTPONE' | 'RESUME' | 'UPDATE';
+
+export interface TopicLog {
+  id: string;
+  time: string;
+  operator: string;
+  action: TopicLogAction;
+  detail: string;
+}
 
 export interface CommitteeTopic {
   id: string;
   title: string;
+  /** 议题类型：审计报告 / 整改方案 / 立项 / 预算 / 制度等 */
+  type: string;
   proposer: string;
   dept: string;
   date: string;
   status: TopicStatus;
   summary: string;
+  /** 表决要求，如“全体委员过半数同意”“三分之二以上同意” */
+  voteRule: string;
+  shouldAttend: number;
+  attendees: number;
   votesFor: number;
   votesAgainst: number;
+  votesAbstain: number;
+  ballots: TopicBallot[];
+  logs: TopicLog[];
   resolution: string;
+  postponeReason: string;
+  decidedAt: string | null;
+  operator: string | null;
+}
+
+export interface CommitteeReportMeta {
+  title: string;
+  period: string;
+  meetingName: string;
+  reportDate: string;
+  issuer: string;
+  status: 'DRAFT' | 'SAVED';
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface CommitteeExportLog {
+  id: string;
+  time: string;
+  operator: string;
+  format: string;
+  filename: string;
+  scope: string;
+}
+
+export interface CommitteeBlockOption {
+  id: string;
+  group: 'METRIC' | 'CHART' | 'TABLE';
+  label: string;
+  hint: string;
 }
 
 export interface StatRow {
@@ -107,6 +196,14 @@ export interface BriefingRemark {
   status: 'REGISTERED' | 'IMPL' | 'CLOSED';
 }
 
+export interface BriefingLog {
+  id: string;
+  time: string;
+  operator: string;
+  action: 'CREATE' | 'SIGN' | 'REMARK' | 'CLOSE';
+  detail: string;
+}
+
 export interface Briefing {
   id: string;
   serial: string;
@@ -118,10 +215,17 @@ export interface Briefing {
   signedAt: string | null;
   body: string;
   remarks: BriefingRemark[];
+  logs: BriefingLog[];
   progress: number;
 }
 
 export type SubFreq = 'WEEKLY' | 'MONTHLY' | 'QUARTERLY';
+
+export interface SubRemindLog {
+  id: string;
+  time: string;
+  operator: string;
+}
 
 export interface Subscription {
   id: string;
@@ -133,6 +237,9 @@ export interface Subscription {
   total: number;
   read: number;
   lastReadAt: string | null;
+  lastRemindAt: string | null;
+  remindCount: number;
+  remindLogs: SubRemindLog[];
 }
 
 export type BiChartType = 'BAR' | 'LINE' | 'PIE' | 'METRIC' | 'HBAR';
@@ -194,20 +301,49 @@ export const BI_CHART_MAP: Record<BiChartType, string> = {
 // ---------------- 内存状态 ----------------
 
 const state = reactive({
+  reportMeta: null as CommitteeReportMeta | null,
+  members: [] as CommitteeMember[],
   chapters: [] as CommitteeChapter[],
   topics: [] as CommitteeTopic[],
+  exportLogs: [] as CommitteeExportLog[],
   statRows: [] as StatRow[],
   profiles: [] as UnitProfile[],
   briefings: [] as Briefing[],
   subs: [] as Subscription[],
   biCards: [] as BiCard[],
-  biTemplates: [] as BiTemplate[]
+  biTemplates: [] as BiTemplate[],
+  biLastSavedAt: null as string | null
 });
+
+// ---------------- 时间工具（新增记录一律取真实当前时间，禁止写死日期） ----------------
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+export function todayDate(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+export function nowDateTime(): string {
+  const d = new Date();
+  return `${todayDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function nextSeq(list: Array<{ id: string }>, prefix: string): number {
+  let max = 0;
+  list.forEach(item => {
+    const m = item.id.match(new RegExp(`^${prefix}-(\\d+)$`));
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  return max + 1;
+}
 
 // ---------------- 播种 / 复位 ----------------
 
 function seedChapters(): CommitteeChapter[] {
-  return [
+  const base = [
     {
       id: 'CH-01',
       no: '一',
@@ -241,13 +377,69 @@ function seedChapters(): CommitteeChapter[] {
       dataBlock: '计划项目 28 个 · 新增专项 5 个'
     }
   ];
+  return base.map(c => ({ ...c, blocks: [] as CommitteeBlock[], updatedAt: '2026-12-18 17:30', updatedBy: '陈志远' }));
+}
+
+function seedMembers(): CommitteeMember[] {
+  return [
+    { id: 'MB-01', name: '陈志远', role: '主任委员 · 审计与风控部' },
+    { id: 'MB-02', name: '王建国', role: '副主任委员 · 监事会办公室' },
+    { id: 'MB-03', name: '林淑华', role: '委员 · 采购中心' },
+    { id: 'MB-04', name: '周建国', role: '委员 · 法务合规部' },
+    { id: 'MB-05', name: '赵启铭', role: '委员 · 财务共享中心' },
+    { id: 'MB-06', name: '黄雅琴', role: '委员 · 信息技术中心' },
+    { id: 'MB-07', name: '王海涛', role: '委员 · 供应链中心' },
+    { id: 'MB-08', name: '李慧敏', role: '委员 · 人力资源部' },
+    { id: 'MB-09', name: '张伟', role: '委员 · 战略投资部' },
+    { id: 'MB-10', name: '陈静', role: '委员 · 纪检监察室' },
+    { id: 'MB-11', name: '吴国强', role: '委员 · 风险管理部' }
+  ];
+}
+
+function seedReportMeta(): CommitteeReportMeta {
+  return {
+    title: '2026 年度审计委员会工作报告',
+    period: '2026 年度（2026-01-01 至 2026-12-31）',
+    meetingName: '审计委员会 2026 年第 4 次会议',
+    reportDate: '2026-12-18',
+    issuer: '审计委员会',
+    status: 'SAVED',
+    updatedAt: '2026-12-18 17:30',
+    updatedBy: '陈志远'
+  };
+}
+
+/** 按赞成 / 反对 / 弃权票数生成委员表决明细（演示播种数据，与票数保持一致） */
+function seedBallots(opts: { forN: number; againstN: number; abstainN: number; time: string }): TopicBallot[] {
+  const { forN, againstN, abstainN, time } = opts;
+  const members = seedMembers();
+  const choices: VoteChoice[] = [
+    ...Array<VoteChoice>(forN).fill('FOR'),
+    ...Array<VoteChoice>(againstN).fill('AGAINST'),
+    ...Array<VoteChoice>(abstainN).fill('ABSTAIN')
+  ];
+  return choices.slice(0, members.length).map((choice, i) => ({
+    memberId: members[i].id,
+    memberName: members[i].name,
+    choice,
+    time
+  }));
 }
 
 function seedTopics(): CommitteeTopic[] {
+  const common = {
+    shouldAttend: 11,
+    attendees: 11,
+    voteRule: '全体委员过半数同意',
+    postponeReason: '',
+    operator: '审计委员会办公室'
+  };
   return [
     {
+      ...common,
       id: 'TOP-01',
       title: '关于审议《2026 年度内部审计工作报告》的议案',
+      type: '审计报告审议',
       proposer: '陈志远',
       dept: '审计与风控部',
       date: '2026-12-18',
@@ -255,11 +447,39 @@ function seedTopics(): CommitteeTopic[] {
       summary: '报告全面回顾年度审计开展情况、问题整改与重点风险提示，经审议同意按程序提交董事会审议。',
       votesFor: 11,
       votesAgainst: 0,
-      resolution: '表决通过，同意报告内容及下一年度审计安排。'
+      votesAbstain: 0,
+      ballots: seedBallots({ forN: 11, againstN: 0, abstainN: 0, time: '2026-12-18 10:32' }),
+      resolution: '表决通过，同意报告内容及下一年度审计安排。',
+      decidedAt: '2026-12-18 10:35',
+      logs: [
+        {
+          id: 'LOG-0101',
+          time: '2026-12-18 09:05',
+          operator: '陈志远',
+          action: 'CREATE',
+          detail: '议题提交审计委员会审议'
+        },
+        {
+          id: 'LOG-0102',
+          time: '2026-12-18 10:32',
+          operator: '审计委员会办公室',
+          action: 'VOTE',
+          detail: '委员表决：赞成 11 票、反对 0 票、弃权 0 票'
+        },
+        {
+          id: 'LOG-0103',
+          time: '2026-12-18 10:35',
+          operator: '王建国',
+          action: 'PASS',
+          detail: '表决通过，同意报告内容及下一年度审计安排。'
+        }
+      ]
     },
     {
+      ...common,
       id: 'TOP-02',
       title: '关于采购与供应链专项审计发现问题整改方案的议案',
+      type: '整改方案审议',
       proposer: '林淑华',
       dept: '采购中心',
       date: '2026-12-18',
@@ -267,11 +487,39 @@ function seedTopics(): CommitteeTopic[] {
       summary: '针对供应商集中度、询价记录不完整等问题，采购中心提交整改方案，明确责任部门与时限节点。',
       votesFor: 10,
       votesAgainst: 1,
-      resolution: '表决通过，整改方案报审计委员会备案并按节点跟踪闭环。'
+      votesAbstain: 0,
+      ballots: seedBallots({ forN: 10, againstN: 1, abstainN: 0, time: '2026-12-18 11:02' }),
+      resolution: '表决通过，整改方案报审计委员会备案并按节点跟踪闭环。',
+      decidedAt: '2026-12-18 11:05',
+      logs: [
+        {
+          id: 'LOG-0201',
+          time: '2026-12-18 09:20',
+          operator: '林淑华',
+          action: 'CREATE',
+          detail: '议题提交审计委员会审议'
+        },
+        {
+          id: 'LOG-0202',
+          time: '2026-12-18 11:02',
+          operator: '审计委员会办公室',
+          action: 'VOTE',
+          detail: '委员表决：赞成 10 票、反对 1 票、弃权 0 票'
+        },
+        {
+          id: 'LOG-0203',
+          time: '2026-12-18 11:05',
+          operator: '王建国',
+          action: 'PASS',
+          detail: '表决通过，整改方案报审计委员会备案并按节点跟踪闭环。'
+        }
+      ]
     },
     {
+      ...common,
       id: 'TOP-03',
       title: '关于海外业务合规边界专项审计立项的议案',
+      type: '审计立项',
       proposer: '周建国',
       dept: '法务合规部',
       date: '2026-12-18',
@@ -279,11 +527,32 @@ function seedTopics(): CommitteeTopic[] {
       summary: '拟将海外业务合规边界纳入下一年度专项审计范围，重点核查当地法规遵从、合同条款与授权链条。',
       votesFor: 6,
       votesAgainst: 2,
-      resolution: ''
+      votesAbstain: 3,
+      ballots: seedBallots({ forN: 6, againstN: 2, abstainN: 3, time: '2026-12-18 11:40' }),
+      resolution: '',
+      decidedAt: null,
+      logs: [
+        {
+          id: 'LOG-0301',
+          time: '2026-12-18 09:40',
+          operator: '周建国',
+          action: 'CREATE',
+          detail: '议题提交审计委员会审议'
+        },
+        {
+          id: 'LOG-0302',
+          time: '2026-12-18 11:40',
+          operator: '审计委员会办公室',
+          action: 'VOTE',
+          detail: '现场表决进行中：已登记赞成 6 票、反对 2 票、弃权 3 票，待主持人宣布结果'
+        }
+      ]
     },
     {
+      ...common,
       id: 'TOP-04',
       title: '关于调整审计部门年度项目预算的议案',
+      type: '预算调整',
       proposer: '赵启铭',
       dept: '财务共享中心',
       date: '2026-11-26',
@@ -291,7 +560,33 @@ function seedTopics(): CommitteeTopic[] {
       summary: '拟调增审计差旅费与外部专家咨询费用，经审议认为现有预算可保障项目开展，暂不调整。',
       votesFor: 3,
       votesAgainst: 8,
-      resolution: '表决未通过，预算维持原额度，如需追加另行专题报批。'
+      votesAbstain: 0,
+      ballots: seedBallots({ forN: 3, againstN: 8, abstainN: 0, time: '2026-11-26 15:10' }),
+      resolution: '表决未通过，预算维持原额度，如需追加另行专题报批。',
+      decidedAt: '2026-11-26 15:15',
+      logs: [
+        {
+          id: 'LOG-0401',
+          time: '2026-11-26 14:30',
+          operator: '赵启铭',
+          action: 'CREATE',
+          detail: '议题提交审计委员会审议'
+        },
+        {
+          id: 'LOG-0402',
+          time: '2026-11-26 15:10',
+          operator: '审计委员会办公室',
+          action: 'VOTE',
+          detail: '委员表决：赞成 3 票、反对 8 票、弃权 0 票'
+        },
+        {
+          id: 'LOG-0403',
+          time: '2026-11-26 15:15',
+          operator: '王建国',
+          action: 'REJECT',
+          detail: '表决未通过，预算维持原额度，如需追加另行专题报批。'
+        }
+      ]
     }
   ];
 }
@@ -488,7 +783,7 @@ function seedProfiles(): UnitProfile[] {
 }
 
 function seedBriefings(): Briefing[] {
-  return [
+  const list: Omit<Briefing, 'logs'>[] = [
     {
       id: 'BR-01',
       serial: 'YB-2026-018',
@@ -593,10 +888,37 @@ function seedBriefings(): Briefing[] {
       progress: 52
     }
   ];
+  return list.map((b): Briefing => ({
+    ...b,
+    logs: [
+      { id: `${b.id}-LOG1`, time: b.createdAt, operator: b.author, action: 'CREATE', detail: '专报起草完成并提交' },
+      ...(b.signedAt
+        ? [{ id: `${b.id}-LOG2`, time: b.signedAt, operator: '分管领导', action: 'SIGN' as const, detail: '专报签发' }]
+        : []),
+      ...b.remarks.map((r, i) => ({
+        id: `${b.id}-LOG-R${i + 1}`,
+        time: r.date,
+        operator: r.leader,
+        action: 'REMARK' as const,
+        detail: `登记批示：${r.content}`
+      })),
+      ...(b.status === 'CLOSED'
+        ? [
+            {
+              id: `${b.id}-LOG3`,
+              time: b.signedAt || b.createdAt,
+              operator: '审计与风控部',
+              action: 'CLOSE' as const,
+              detail: '专报办结归档'
+            }
+          ]
+        : [])
+    ]
+  }));
 }
 
 function seedSubs(): Subscription[] {
-  return [
+  const list: Omit<Subscription, 'lastRemindAt' | 'remindCount' | 'remindLogs'>[] = [
     {
       id: 'SUB-01',
       subscriber: '陈志远',
@@ -664,6 +986,7 @@ function seedSubs(): Subscription[] {
       lastReadAt: '2026-12-22 17:31'
     }
   ];
+  return list.map(s => ({ ...s, lastRemindAt: null, remindCount: 0, remindLogs: [] }));
 }
 
 function seedBiTemplates(): BiTemplate[] {
@@ -731,14 +1054,20 @@ function seedBiCards(): BiCard[] {
 }
 
 export function resetInsightCoreDemo(): void {
+  state.reportMeta = seedReportMeta();
+  state.members = seedMembers();
   state.chapters = seedChapters();
   state.topics = seedTopics();
+  state.exportLogs = [];
   state.statRows = seedStatRows();
   state.profiles = seedProfiles();
   state.briefings = seedBriefings();
   state.subs = seedSubs();
   state.biCards = seedBiCards();
   state.biTemplates = seedBiTemplates();
+  state.biLastSavedAt = null;
+  // 章节默认数据块依赖 statRows / biCards / dashboard 数据，必须在上述播种完成后填充
+  seedDefaultChapterBlocks();
 }
 
 resetInsightCoreDemo();
@@ -801,59 +1130,441 @@ export function dashboardTypeDist(): NameValue[] {
 
 // ---------------- 审计委员会 ----------------
 
-export function committeeChapters(): CommitteeChapter[] {
-  return [...state.chapters];
+function clone<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
 }
 
-export function committeeUpdateChapter(
-  id: string,
-  cmd: { title: string; content: string; dataBlock: string | null }
-): void {
+export function committeeMembers(): CommitteeMember[] {
+  return clone(state.members);
+}
+
+export function committeeReportMeta(): CommitteeReportMeta {
+  if (!state.reportMeta) state.reportMeta = seedReportMeta();
+  return clone(state.reportMeta);
+}
+
+export function committeeSaveReportMeta(
+  cmd: Partial<Omit<CommitteeReportMeta, 'status' | 'updatedAt' | 'updatedBy'>> & { operator?: string }
+): CommitteeReportMeta {
+  const meta = committeeReportMeta();
+  const title = (cmd.title ?? meta.title).trim();
+  if (!title) throw new Error('AUD-INS-400 报告标题不能为空');
+  meta.title = title;
+  meta.period = (cmd.period ?? meta.period).trim();
+  meta.meetingName = (cmd.meetingName ?? meta.meetingName).trim();
+  meta.reportDate = cmd.reportDate || meta.reportDate;
+  meta.issuer = (cmd.issuer ?? meta.issuer).trim();
+  meta.status = 'SAVED';
+  meta.updatedAt = nowDateTime();
+  meta.updatedBy = cmd.operator?.trim() || meta.updatedBy || '审计委员会办公室';
+  state.reportMeta = meta;
+  return clone(meta);
+}
+
+export function committeeChapters(): CommitteeChapter[] {
+  return clone(state.chapters);
+}
+
+export interface CommitteeChapterCmd {
+  title: string;
+  content: string;
+  /** 兼容旧接口：纯文本摘要；新页面优先传 blocks，保存时自动同步摘要 */
+  dataBlock?: string | null;
+  blocks?: CommitteeBlock[];
+  operator?: string;
+}
+
+export function committeeUpdateChapter(id: string, cmd: CommitteeChapterCmd): void {
   const ch = state.chapters.find(c => c.id === id);
   if (!ch) throw new Error('AUD-INS-404 章节不存在');
   const title = (cmd.title || '').trim();
   if (!title) throw new Error('AUD-INS-400 章节标题不能为空');
   ch.title = title;
   ch.content = cmd.content || '';
-  ch.dataBlock = cmd.dataBlock || null;
+  if (Array.isArray(cmd.blocks)) ch.blocks = clone(cmd.blocks);
+  const blockSummary = ch.blocks
+    .map(b => b.title)
+    .filter(Boolean)
+    .join('；');
+  ch.dataBlock = cmd.dataBlock !== undefined ? cmd.dataBlock : blockSummary || null;
+  ch.updatedAt = nowDateTime();
+  ch.updatedBy = cmd.operator?.trim() || '审计委员会办公室';
 }
 
 export function committeeTopics(): CommitteeTopic[] {
-  return [...state.topics];
+  return clone(state.topics);
 }
 
-export function committeeTopicCreate(cmd: { title: string; proposer: string; dept: string; summary: string }): string {
+export interface CommitteeTopicCreateCmd {
+  title: string;
+  type?: string;
+  proposer: string;
+  dept: string;
+  summary: string;
+  voteRule?: string;
+  shouldAttend?: number;
+  attendees?: number;
+  operator?: string;
+}
+
+export function committeeTopicCreate(cmd: CommitteeTopicCreateCmd): string {
   const title = (cmd.title || '').trim();
   if (!title) throw new Error('AUD-INS-400 议题标题不能为空');
-  const id = `TOP-${String(state.topics.length + 1).padStart(2, '0')}`;
-  state.topics.unshift({
+  const id = `TOP-${String(nextSeq(state.topics, 'TOP')).padStart(2, '0')}`;
+  const total = Math.max(1, Number(cmd.shouldAttend) || state.members.length);
+  const attendees = Math.min(total, Math.max(0, Number(cmd.attendees) || total));
+  const operator = cmd.operator?.trim() || '审计委员会办公室';
+  const t: CommitteeTopic = {
     id,
     title,
-    proposer: cmd.proposer || '未署名',
-    dept: cmd.dept || '未登记部门',
-    date: '2026-12-25',
+    type: cmd.type?.trim() || '综合议案',
+    proposer: cmd.proposer?.trim() || '未署名',
+    dept: cmd.dept?.trim() || '未登记部门',
+    date: todayDate(),
     status: 'VOTING',
     summary: cmd.summary || '',
+    voteRule: cmd.voteRule?.trim() || '全体委员过半数同意',
+    shouldAttend: total,
+    attendees,
     votesFor: 0,
     votesAgainst: 0,
-    resolution: ''
-  });
+    votesAbstain: 0,
+    ballots: [],
+    logs: [
+      {
+        id: `${id}-LOG1`,
+        time: nowDateTime(),
+        operator,
+        action: 'CREATE',
+        detail: `议题提交审计委员会审议（类型：${cmd.type?.trim() || '综合议案'}；表决要求：${cmd.voteRule?.trim() || '全体委员过半数同意'}）`
+      }
+    ],
+    resolution: '',
+    postponeReason: '',
+    decidedAt: null,
+    operator: null
+  };
+  state.topics.unshift(t);
   return id;
 }
 
-export function committeeTopicVote(id: string, decision: 'PASSED' | 'REJECTED'): void {
+export interface CommitteeVoteCmd {
+  decision: 'PASSED' | 'REJECTED' | 'POSTPONED';
+  operator?: string;
+  ballots?: TopicBallot[];
+  attendees?: number;
+  resolution?: string;
+  reason?: string;
+}
+
+function voteThreshold(t: CommitteeTopic): number {
+  const total = t.shouldAttend || state.members.length;
+  return t.voteRule.includes('三分之二') ? Math.ceil((total * 2) / 3) : Math.ceil(total / 2);
+}
+
+/** 以委员明细重算票数；无明细时兼容旧版两参调用（api 层 committeeTopicVote）单次登记一票 */
+function applyTopicBallots(t: CommitteeTopic, cmd: CommitteeVoteCmd, time: string): void {
+  if (Array.isArray(cmd.ballots) && cmd.ballots.length) {
+    const seen = new Set<string>();
+    cmd.ballots.forEach(b => {
+      if (!b.memberId || seen.has(b.memberId)) throw new Error('AUD-INS-400 表决明细存在重复或缺失委员');
+      seen.add(b.memberId);
+      if (!['FOR', 'AGAINST', 'ABSTAIN'].includes(b.choice)) throw new Error('AUD-INS-400 表决意见不合法');
+    });
+    t.ballots = clone(cmd.ballots).map(b => ({ ...b, time: b.time || time }));
+    t.votesFor = t.ballots.filter(b => b.choice === 'FOR').length;
+    t.votesAgainst = t.ballots.filter(b => b.choice === 'AGAINST').length;
+    t.votesAbstain = t.ballots.filter(b => b.choice === 'ABSTAIN').length;
+    t.attendees = cmd.attendees ?? t.ballots.length;
+    return;
+  }
+  if (cmd.decision === 'PASSED') t.votesFor += 1;
+  else t.votesAgainst += 1;
+}
+
+/** 校验通过门槛并写入最终状态、决议与留痕 */
+function finalizeTopicDecision(ctx: {
+  t: CommitteeTopic;
+  cmd: CommitteeVoteCmd;
+  operator: string;
+  time: string;
+  threshold: number;
+}): void {
+  const { t, cmd, operator, time, threshold } = ctx;
+  const voteSummary = `委员表决：赞成 ${t.votesFor} 票、反对 ${t.votesAgainst} 票、弃权 ${t.votesAbstain} 票（应到 ${t.shouldAttend} 人 / 实到 ${t.attendees} 人，通过门槛 ${threshold} 票）`;
+  t.logs.push({ id: `${t.id}-LOG-${t.logs.length + 1}`, time, operator, action: 'VOTE', detail: voteSummary });
+
+  if (cmd.decision === 'PASSED') {
+    if (t.ballots.length && t.votesFor < threshold) {
+      throw new Error(`AUD-INS-409 赞成 ${t.votesFor} 票未达到「${t.voteRule}」要求的 ${threshold} 票，不能登记通过`);
+    }
+    t.status = 'PASSED';
+    t.decidedAt = time;
+    t.operator = operator;
+    t.resolution =
+      cmd.resolution?.trim() ||
+      `表决通过（赞成 ${t.votesFor} 票、反对 ${t.votesAgainst} 票、弃权 ${t.votesAbstain} 票），同意按议题内容提交后续程序办理。`;
+    t.logs.push({ id: `${t.id}-LOG-${t.logs.length + 1}`, time, operator, action: 'PASS', detail: t.resolution });
+    return;
+  }
+
+  if (t.ballots.length && t.votesFor >= threshold) {
+    throw new Error(`AUD-INS-409 赞成 ${t.votesFor} 票已达到通过门槛 ${threshold} 票，不能登记为驳回`);
+  }
+  t.status = 'REJECTED';
+  t.decidedAt = time;
+  t.operator = operator;
+  t.resolution =
+    cmd.resolution?.trim() ||
+    `表决未通过（赞成 ${t.votesFor} 票、反对 ${t.votesAgainst} 票、弃权 ${t.votesAbstain} 票），议题事项不予通过。`;
+  t.logs.push({ id: `${t.id}-LOG-${t.logs.length + 1}`, time, operator, action: 'REJECT', detail: t.resolution });
+}
+
+/** 议题表决 / 驳回 / 暂缓登记，全部写操作留痕；ballots 存在时以委员明细重算票数并校验通过门槛 */
+export function committeeTopicDecide(id: string, cmd: CommitteeVoteCmd): void {
   const t = state.topics.find(x => x.id === id);
   if (!t) throw new Error('AUD-INS-404 议题不存在');
-  if (t.status !== 'VOTING') throw new Error('AUD-INS-409 议题已表决，不可重复操作');
-  if (decision === 'PASSED') {
-    t.votesFor += 1;
-    t.status = 'PASSED';
-    t.resolution = '表决通过，同意按议题内容提交后续程序办理。';
-  } else {
-    t.votesAgainst += 1;
-    t.status = 'REJECTED';
-    t.resolution = '表决未通过，议题事项暂缓办理。';
+  const operator = cmd.operator?.trim() || '审计委员会办公室';
+  const time = nowDateTime();
+
+  if (cmd.decision === 'POSTPONED') {
+    if (t.status !== 'VOTING') throw new Error('AUD-INS-409 当前议题状态不可暂缓');
+    const reason = (cmd.reason || '').trim();
+    if (!reason) throw new Error('AUD-INS-400 暂缓议题必须填写原因');
+    t.status = 'POSTPONED';
+    t.postponeReason = reason;
+    t.operator = operator;
+    t.logs.push({
+      id: `${t.id}-LOG-${t.logs.length + 1}`,
+      time,
+      operator,
+      action: 'POSTPONE',
+      detail: `议题暂缓审议：${reason}`
+    });
+    return;
   }
+
+  if (t.status !== 'VOTING') throw new Error('AUD-INS-409 议题已表决，不可重复操作');
+
+  applyTopicBallots(t, cmd, time);
+  finalizeTopicDecision({ t, cmd, operator, time, threshold: voteThreshold(t) });
+}
+
+/** 兼容 api 层旧签名 committeeTopicVote(id, decision) */
+export function committeeTopicVote(id: string, decision: 'PASSED' | 'REJECTED', cmd?: CommitteeVoteCmd): void {
+  committeeTopicDecide(id, { ...(cmd || {}), decision });
+}
+
+export function committeeTopicResume(id: string, operator?: string): void {
+  const t = state.topics.find(x => x.id === id);
+  if (!t) throw new Error('AUD-INS-404 议题不存在');
+  if (t.status !== 'POSTPONED') throw new Error('AUD-INS-409 仅暂缓议题可恢复审议');
+  t.status = 'VOTING';
+  t.postponeReason = '';
+  t.logs.push({
+    id: `${t.id}-LOG-${t.logs.length + 1}`,
+    time: nowDateTime(),
+    operator: operator?.trim() || '审计委员会办公室',
+    action: 'RESUME',
+    detail: '议题恢复审议，可继续登记表决'
+  });
+}
+
+// ---------------- 报告数据块（从洞察总览动态取数并快照） ----------------
+
+export function committeeBlockOptions(): {
+  metrics: CommitteeBlockOption[];
+  charts: CommitteeBlockOption[];
+  tables: CommitteeBlockOption[];
+} {
+  const kpi = dashboardOverview();
+  const metrics: CommitteeBlockOption[] = [
+    {
+      id: 'metric:yearPlanCompleteRate',
+      group: 'METRIC',
+      label: '年度计划完成率',
+      hint: `当前 ${kpi.yearPlanCompleteRate}%`
+    },
+    { id: 'metric:auditCount', group: 'METRIC', label: '已完成审计项目', hint: `当前 ${kpi.auditCount} 个` },
+    { id: 'metric:findingCount', group: 'METRIC', label: '发现问题数', hint: `当前 ${kpi.findingCount} 项` },
+    { id: 'metric:rectifyRate', group: 'METRIC', label: '整改闭环率', hint: `当前 ${kpi.rectifyRate}%` },
+    { id: 'metric:recoveredAmount', group: 'METRIC', label: '追回挽回金额', hint: `当前 ${kpi.recoveredAmount} 万元` },
+    { id: 'metric:majorRiskCount', group: 'METRIC', label: '重大风险数', hint: `当前 ${kpi.majorRiskCount} 项` },
+    { id: 'metric:overdueCount', group: 'METRIC', label: '超期未闭环事项', hint: `当前 ${kpi.overdueCount} 项` }
+  ];
+  const charts: CommitteeBlockOption[] = [
+    { id: 'chart:trend', group: 'CHART', label: '近 12 个月审计趋势', hint: '发现 / 整改 / 追回 / 项目' },
+    { id: 'chart:org', group: 'CHART', label: '问题数量按单位分布', hint: '洞察总览 · 单位分布' },
+    { id: 'chart:type', group: 'CHART', label: '问题数量按类型分布', hint: '洞察总览 · 类型分布' },
+    ...state.biCards.map(c => ({
+      id: `chart:bi:${c.id}`,
+      group: 'CHART' as const,
+      label: c.title,
+      hint: `自助看板 · ${BI_CHART_MAP[c.chartType]}`
+    }))
+  ];
+  const tables: CommitteeBlockOption[] = [
+    { id: 'table:unit', group: 'TABLE', label: '各单位问题统计明细表', hint: '多维统计 · 单位维度' },
+    { id: 'table:type', group: 'TABLE', label: '问题类型统计明细表', hint: '多维统计 · 类型维度' },
+    { id: 'table:severity', group: 'TABLE', label: '严重程度统计明细表', hint: '多维统计 · 严重程度' },
+    { id: 'table:year', group: 'TABLE', label: '年度对比统计明细表', hint: '多维统计 · 年度维度' }
+  ];
+  return { metrics, charts, tables };
+}
+
+function newBlockId(): string {
+  return `BLK-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`;
+}
+
+/** 按选择器选项构造数据块快照（插入后与洞察总览解耦，章节保存时随报告持久化） */
+export function committeeBuildBlock(optionId: string): CommitteeBlock {
+  const [kind, key, sub] = optionId.split(':');
+  if (kind === 'metric') {
+    const kpi = dashboardOverview();
+    const map: Record<string, { title: string; value: string; unit: string }> = {
+      yearPlanCompleteRate: { title: '年度计划完成率', value: kpi.yearPlanCompleteRate.toFixed(1), unit: '%' },
+      auditCount: { title: '已完成审计项目', value: String(kpi.auditCount), unit: '个' },
+      findingCount: { title: '发现问题数', value: String(kpi.findingCount), unit: '项' },
+      rectifyRate: { title: '整改闭环率', value: kpi.rectifyRate.toFixed(1), unit: '%' },
+      recoveredAmount: { title: '追回及挽回金额', value: kpi.recoveredAmount.toFixed(1), unit: '万元' },
+      majorRiskCount: { title: '重大风险数', value: String(kpi.majorRiskCount), unit: '项' },
+      overdueCount: { title: '超期未闭环事项', value: String(kpi.overdueCount), unit: '项' }
+    };
+    const m = map[key];
+    if (!m) throw new Error('AUD-INS-404 指标不存在');
+    return {
+      id: newBlockId(),
+      kind: 'METRIC',
+      title: m.title,
+      source: '领导审计驾驶舱 · 核心指标',
+      value: m.value,
+      unit: m.unit
+    };
+  }
+  if (kind === 'chart') {
+    if (key === 'trend') {
+      const trend = dashboardTrend();
+      return {
+        id: newBlockId(),
+        kind: 'CHART',
+        title: '近 12 个月审计趋势',
+        source: '领导审计驾驶舱 · 趋势分析',
+        chartType: 'LINE',
+        chartData: trend.map(p => ({ code: p.period, label: p.period.slice(5), value: p.findings })),
+        columns: ['月份', '发现问题', '整改完成', '追回金额(万元)', '审计项目'],
+        rows: trend.map(p => [
+          p.period,
+          String(p.findings),
+          String(p.rectified),
+          p.recovered.toFixed(1),
+          String(p.audits)
+        ])
+      };
+    }
+    if (key === 'org' || key === 'type') {
+      const data = key === 'org' ? dashboardOrgDist() : dashboardTypeDist();
+      return {
+        id: newBlockId(),
+        kind: 'CHART',
+        title: key === 'org' ? '问题数量按单位分布' : '问题数量按类型分布',
+        source: key === 'org' ? '领导审计驾驶舱 · 单位分布' : '领导审计驾驶舱 · 类型分布',
+        chartType: 'HBAR',
+        chartData: clone(data),
+        columns: ['分组', '问题数'],
+        rows: data.map(d => [d.label, String(d.value)])
+      };
+    }
+    if (key === 'bi') {
+      const card = state.biCards.find(c => c.id === sub);
+      if (!card) throw new Error('AUD-INS-404 看板卡片不存在');
+      return {
+        id: newBlockId(),
+        kind: 'CHART',
+        title: card.title,
+        source: `自助看板 BI · ${card.source}`,
+        chartType: card.chartType,
+        chartData: clone(card.dataset),
+        columns: ['项目', '数值'],
+        rows: card.dataset.map(d => [d.label, String(d.value)])
+      };
+    }
+  }
+  if (kind === 'table') {
+    const dimMap: Record<string, StatRow['dimension']> = {
+      unit: 'UNIT',
+      type: 'TYPE',
+      severity: 'SEVERITY',
+      year: 'YEAR'
+    };
+    const dim = dimMap[key];
+    if (!dim) throw new Error('AUD-INS-404 统计表不存在');
+    const rows = statisticsRows({ dimensions: [dim], metric: 'PROBLEM' });
+    const titleMap: Record<string, string> = {
+      unit: '各单位问题统计明细表',
+      type: '问题类型统计明细表',
+      severity: '严重程度统计明细表',
+      year: '年度对比统计明细表'
+    };
+    return {
+      id: newBlockId(),
+      kind: 'TABLE',
+      title: titleMap[key],
+      source: '审计多维统计 · 分组汇总',
+      columns: ['分组', '问题数', '金额(万元)', '整改率', '同比', '环比'],
+      rows: rows.map(r => [
+        r.label,
+        String(r.problemCount),
+        r.amount.toFixed(1),
+        `${r.rectifyRate.toFixed(1)}%`,
+        `${r.yoy > 0 ? '+' : ''}${r.yoy.toFixed(1)}%`,
+        `${r.mom > 0 ? '+' : ''}${r.mom.toFixed(1)}%`
+      ])
+    };
+  }
+  throw new Error('AUD-INS-404 数据块不存在');
+}
+
+/**
+ * 首屏默认报告数据块：每个章节至少 1 个，全部由 committeeBuildBlock 从洞察总览 / 多维统计 / BI
+ * 演示数据快照生成，保证首次打开 committee 页面预览与导出即包含数据块；用户仍可在页面内编辑 / 删除 / 插入。
+ * 注意：仅填充 blocks，保留章节原有 dataBlock 摘要字符串与 CH-01~04 既有 ID。
+ */
+function seedDefaultChapterBlocks(): void {
+  const plan: Record<string, string[]> = {
+    'CH-01': ['metric:yearPlanCompleteRate', 'metric:auditCount', 'chart:trend'],
+    'CH-02': ['metric:findingCount', 'metric:rectifyRate', 'metric:recoveredAmount', 'table:type'],
+    'CH-03': ['metric:majorRiskCount', 'chart:org', 'table:severity'],
+    'CH-04': ['metric:overdueCount', 'table:year']
+  };
+  state.chapters.forEach(ch => {
+    const optionIds = plan[ch.id] || [];
+    ch.blocks = optionIds.map(id => committeeBuildBlock(id));
+  });
+}
+
+// ---------------- 报告导出留痕 ----------------
+
+export function committeeAddExportLog(entry: {
+  format: string;
+  filename: string;
+  scope: string;
+  operator?: string;
+}): CommitteeExportLog {
+  const log: CommitteeExportLog = {
+    id: `EXP-${String(nextSeq(state.exportLogs, 'EXP')).padStart(3, '0')}`,
+    time: nowDateTime(),
+    operator: entry.operator?.trim() || '审计委员会办公室',
+    format: entry.format,
+    filename: entry.filename,
+    scope: entry.scope
+  };
+  state.exportLogs.unshift(log);
+  if (state.exportLogs.length > 50) state.exportLogs.length = 50;
+  return clone(log);
+}
+
+export function committeeExportLogs(): CommitteeExportLog[] {
+  return clone(state.exportLogs);
 }
 
 // ---------------- 多维统计 ----------------
@@ -926,11 +1637,17 @@ export function briefingDetail(id: string): Briefing {
   return { ...b, remarks: [...b.remarks] };
 }
 
-export function briefingCreate(cmd: BriefingCmd): string {
+export interface BriefingCreateCmd extends BriefingCmd {
+  operator?: string;
+}
+
+export function briefingCreate(cmd: BriefingCreateCmd): string {
   const title = (cmd.title || '').trim();
   if (!title) throw new Error('AUD-INS-400 专报标题不能为空');
-  const id = `BR-${String(state.briefings.length + 1).padStart(2, '0')}`;
-  const serial = `YB-2026-${String(state.briefings.length + 1).padStart(3, '0')}`;
+  const id = `BR-${String(nextSeq(state.briefings, 'BR')).padStart(2, '0')}`;
+  const serial = `YB-${new Date().getFullYear()}-${String(nextSeq(state.briefings, 'BR')).padStart(3, '0')}`;
+  const now = nowDateTime();
+  const operator = cmd.operator?.trim() || cmd.author?.trim() || '审计与风控部';
   state.briefings.unshift({
     id,
     serial,
@@ -938,45 +1655,65 @@ export function briefingCreate(cmd: BriefingCmd): string {
     status: 'DRAFT',
     dept: cmd.dept || '未登记部门',
     author: cmd.author || '未署名',
-    createdAt: '2026-12-25',
+    createdAt: todayDate(),
     signedAt: null,
     body: cmd.body || '',
     remarks: [],
+    logs: [{ id: `${id}-LOG1`, time: now, operator, action: 'CREATE', detail: '专报起草完成并保存为草稿' }],
     progress: 0
   });
   return id;
 }
 
-export function briefingSign(id: string): void {
+export function briefingSign(id: string, operator?: string): void {
   const b = state.briefings.find(x => x.id === id);
   if (!b) throw new Error('AUD-INS-404 专报不存在');
   if (b.status !== 'PENDING_SIGN' && b.status !== 'DRAFT') throw new Error('AUD-INS-409 当前状态不可签发');
+  const now = nowDateTime();
+  const who = operator?.trim() || '分管领导';
   b.status = 'SIGNED';
-  b.signedAt = '2026-12-25';
+  b.signedAt = todayDate();
   b.progress = Math.max(b.progress, 20);
+  b.logs.push({ id: `${b.id}-LOG-${b.logs.length + 1}`, time: now, operator: who, action: 'SIGN', detail: '专报签发' });
 }
 
-export function briefingRegisterRemark(id: string, cmd: { leader: string; content: string }): void {
+export function briefingRegisterRemark(id: string, cmd: { leader: string; content: string; operator?: string }): void {
   const b = state.briefings.find(x => x.id === id);
   if (!b) throw new Error('AUD-INS-404 专报不存在');
   const content = (cmd.content || '').trim();
   if (!content) throw new Error('AUD-INS-400 批示内容不能为空');
+  const now = nowDateTime();
+  const leader = cmd.leader?.trim() || '未署名领导';
   b.remarks.push({
     id: `RM-${b.remarks.length + 1}`,
-    leader: cmd.leader || '未署名领导',
+    leader,
     content,
-    date: '2026-12-25',
+    date: todayDate(),
     status: 'REGISTERED'
+  });
+  b.logs.push({
+    id: `${b.id}-LOG-${b.logs.length + 1}`,
+    time: now,
+    operator: cmd.operator?.trim() || leader,
+    action: 'REMARK',
+    detail: `登记领导批示（${leader}）：${content}`
   });
   if (b.status === 'SIGNED') b.status = 'IMPLEMENTING';
 }
 
-export function briefingClose(id: string): void {
+export function briefingClose(id: string, operator?: string): void {
   const b = state.briefings.find(x => x.id === id);
   if (!b) throw new Error('AUD-INS-404 专报不存在');
   b.status = 'CLOSED';
   b.progress = 100;
   b.remarks.forEach(r => (r.status = 'CLOSED'));
+  b.logs.push({
+    id: `${b.id}-LOG-${b.logs.length + 1}`,
+    time: nowDateTime(),
+    operator: operator?.trim() || '审计与风控部',
+    action: 'CLOSE',
+    detail: '专报办结归档，全部批示标记为已办结'
+  });
 }
 
 // ---------------- 订阅与回执 ----------------
@@ -998,7 +1735,7 @@ export function subUpdate(id: string, cmd: SubCmd): void {
 
 export function subCreate(cmd: SubCmd): string {
   if (!cmd.subscriber.trim()) throw new Error('AUD-INS-400 订阅人不能为空');
-  const id = `SUB-${String(state.subs.length + 1).padStart(2, '0')}`;
+  const id = `SUB-${String(nextSeq(state.subs, 'SUB')).padStart(2, '0')}`;
   state.subs.unshift({
     id,
     subscriber: cmd.subscriber.trim(),
@@ -1008,15 +1745,27 @@ export function subCreate(cmd: SubCmd): string {
     enabled: cmd.enabled,
     total: 0,
     read: 0,
-    lastReadAt: null
+    lastReadAt: null,
+    lastRemindAt: null,
+    remindCount: 0,
+    remindLogs: []
   });
   return id;
 }
 
-export function subRemind(id: string): void {
+export function subRemind(id: string, operator?: string): SubRemindLog {
   const s = state.subs.find(x => x.id === id);
   if (!s) throw new Error('AUD-INS-404 订阅记录不存在');
   if (s.read >= s.total) throw new Error('AUD-INS-409 已全部阅读，无需催阅');
+  const log: SubRemindLog = {
+    id: `RM-${s.id}-${s.remindLogs.length + 1}`,
+    time: nowDateTime(),
+    operator: operator?.trim() || '审计与风控部'
+  };
+  s.remindLogs.unshift(log);
+  s.remindCount += 1;
+  s.lastRemindAt = log.time;
+  return clone(log);
 }
 
 // ---------------- 自助看板 BI ----------------
@@ -1069,7 +1818,17 @@ export function biSetChartType(id: string, chartType: BiChartType): void {
   card.chartType = chartType;
 }
 
-export function biPublish(): { cardCount: number } {
+export function biSaveLayout(): { savedAt: string; cardCount: number } {
+  if (!state.biCards.length) throw new Error('AUD-INS-409 画布为空，无法保存');
+  state.biLastSavedAt = nowDateTime();
+  return { savedAt: state.biLastSavedAt, cardCount: state.biCards.length };
+}
+
+export function biLastSaved(): string | null {
+  return state.biLastSavedAt;
+}
+
+export function biPublish(): { cardCount: number; publishedAt: string } {
   if (!state.biCards.length) throw new Error('AUD-INS-409 画布为空，无法发布');
-  return { cardCount: state.biCards.length };
+  return { cardCount: state.biCards.length, publishedAt: nowDateTime() };
 }

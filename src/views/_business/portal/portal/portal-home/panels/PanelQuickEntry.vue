@@ -31,8 +31,23 @@ import {
   SettingsOutline,
   StarOutline
 } from '@vicons/ionicons5';
-import type { QuickEntry } from '@/types/api/portal-panel-enhanced';
 import PanelContainer from '../../components/PanelContainer.vue';
+
+/** 快捷入口视图模型（共享类型缺失，视图内补齐） */
+interface QuickEntry {
+  id?: string | number;
+  name?: string;
+  icon?: string;
+  path?: string;
+  url?: string;
+  category?: string;
+  sortOrder?: number;
+  isSystem?: boolean;
+  [key: string]: any;
+}
+
+/** 旧版快捷入口接口在共享 service 中已移除，仅做类型桥（无运行时代码），调用按原逻辑进 catch */
+type QuickEntryEnvelope<T = any> = { code?: number | string; message?: string; data?: T | null };
 // Props & Emits
 
 interface Props {
@@ -49,6 +64,10 @@ const emit = defineEmits<{
   (e: 'refresh'): void;
   (e: 'entryClick', entry: QuickEntry): void;
 }>();
+
+declare const saveQuickEntryConfig: (params: { entries: QuickEntry[] }) => Promise<QuickEntryEnvelope>;
+declare const fetchQuickEntryList: () => Promise<QuickEntryEnvelope<QuickEntry[] | { list?: QuickEntry[] }>>;
+declare const fetchUserQuickEntries: () => Promise<QuickEntryEnvelope<QuickEntry[] | { list?: QuickEntry[] }>>;
 
 // 状态定义
 
@@ -226,7 +245,7 @@ async function loadQuickEntries() {
     // 处理系统快捷入口
     if (systemRes.status === 'fulfilled' && (systemRes.value.code === 0 || systemRes.value.code === '0')) {
       const data = systemRes.value.data;
-      if (data?.list && Array.isArray(data.list)) {
+      if (!Array.isArray(data) && data?.list && Array.isArray(data.list)) {
         entries.push(...data.list.map((e: QuickEntry) => ({ ...e, isSystem: true })));
       } else if (Array.isArray(data)) {
         entries.push(...data.map((e: QuickEntry) => ({ ...e, isSystem: true })));
@@ -364,7 +383,7 @@ onMounted(() => {
             >
             <div class="entry-icon" :style="{ background: shortcut.color + '18', color: shortcut.color }">
               <NIcon :size="24" aria-hidden="true">
-                <component :is="getIconComponent(shortcut.icon)" />
+                <component :is="getIconComponent(shortcut.icon ?? '')" />
               </NIcon>
             </div>
             <span v-if="showLabels" class="entry-name">{{ shortcut.name }}</span>
