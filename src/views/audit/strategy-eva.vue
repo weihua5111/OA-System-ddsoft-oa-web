@@ -406,7 +406,8 @@ function investmentNeedingDecision(): number {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  /* 20261226-chenweihua：两列卡片同高，默认 stretch 让 PanelCard 撑满行高 */
+  align-items: stretch;
 }
 .eva-nums {
   display: grid;
