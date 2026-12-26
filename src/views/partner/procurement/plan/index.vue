@@ -67,6 +67,12 @@ const filtered = computed(() =>
   })
 );
 
+/** 20261226-chenweihua：表格分页（每页 10 条）；筛选条件变化回到第 1 页，避免停在空页 */
+const pagination = reactive({ page: 1, pageSize: 10 });
+watch([keyword, categoryFilter, statusFilter], () => {
+  pagination.page = 1;
+});
+
 const methodOptions = PROCURE_METHODS.map(k => ({ label: procureMethodLabel[k], value: k }));
 const evalMethodOptions = EVAL_METHODS.map(k => ({ label: evalMethodLabel[k], value: k }));
 
@@ -245,6 +251,7 @@ watch(drawerShow, show => {
       :bordered="false"
       size="small"
       :max-height="560"
+      :pagination="pagination"
     />
 
     <NDrawer :show="drawerShow" :width="600" placement="right" @update:show="onDrawerShow">
@@ -326,6 +333,7 @@ watch(drawerShow, show => {
             :row-key="(row: DraftLot) => row.id"
             :bordered="false"
             size="small"
+            :pagination="{ pageSize: 10 }"
           />
         </div>
 

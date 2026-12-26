@@ -2,7 +2,7 @@
 // 20261115-mavis：投标保证金管理作业台（台账统计 / 缴款登记 / 退还办理）。
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）、demo/store（提示）。被依赖：/partner/procurement/deposits。
 // 约束：金额上限按 DEPOSIT_CAP_RATIO 校验且失败要显示原因；状态推进只走 registerDeposit / refundDeposit；状态映射中文。
-import { computed, h, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import type { VNode } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -102,6 +102,16 @@ const rows = computed<Deposit[]>(() => {
     return haystack.includes(kw);
   });
 });
+
+/** 20261226-chenweihua：表格分页（每页 10 条）；筛选条件变化回到第 1 页，避免停在空页 */
+const pagination = reactive({ page: 1, pageSize: 10 });
+watch(
+  [keyword, filterValues],
+  () => {
+    pagination.page = 1;
+  },
+  { deep: true }
+);
 
 /** 缴款登记弹窗 */
 const formOpen = ref(false);
@@ -247,7 +257,15 @@ const columns = computed<DataTableColumns<Deposit>>(() => [
       </NGi>
     </NGrid>
 
-    <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
+    <NDataTable
+      :columns="columns"
+      :data="rows"
+      :row-key="rowKey"
+      :bordered="false"
+      size="small"
+      :max-height="560"
+      :pagination="pagination"
+    >
       <template #empty>
         <NEmpty description="没有符合条件的保证金记录" />
       </template>

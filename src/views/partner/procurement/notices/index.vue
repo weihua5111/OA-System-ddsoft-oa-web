@@ -3,7 +3,7 @@
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）。被依赖：/partner/procurement/notices。
 // 约束：状态推进只走 publishNotice；状态必须映射中文；颜色只用 --pv-*；单文件 ≤ 500 行；
 //       动作失败提示由数据层 fail() 统一推送，页面 catch 只兜异常不重复提示。
-import { computed, h, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { noticeTypeLabel, pdb, projectOf, publishNotice } from '../../demo/procurement';
@@ -66,6 +66,16 @@ const rows = computed<TenderNotice[]>(() => {
     return haystack.includes(kw);
   });
 });
+
+/** 20261226-chenweihua：表格分页（每页 10 条）；筛选条件变化回到第 1 页，避免停在空页 */
+const pagination = reactive({ page: 1, pageSize: 10 });
+watch(
+  [keyword, filterValues],
+  () => {
+    pagination.page = 1;
+  },
+  { deep: true }
+);
 
 function fmtTime(value?: string): string {
   if (!value) return '—';
@@ -196,7 +206,15 @@ const columns = computed<DataTableColumns<TenderNotice>>(() => [
       />
     </template>
 
-    <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
+    <NDataTable
+      :columns="columns"
+      :data="rows"
+      :row-key="rowKey"
+      :bordered="false"
+      size="small"
+      :max-height="560"
+      :pagination="pagination"
+    >
       <template #empty>
         <NEmpty description="没有符合条件的公告" />
       </template>

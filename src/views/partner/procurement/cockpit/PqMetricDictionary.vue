@@ -75,7 +75,7 @@ const columns = computed<DataTableColumns<MetricDef>>(() => [
       :bordered="false"
       size="small"
       :max-height="560"
-      :pagination="false"
+      :pagination="{ pageSize: 10 }"
       :scroll-x="1420"
     />
   </NDrawer>

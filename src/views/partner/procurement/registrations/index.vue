@@ -2,7 +2,7 @@
 // 20261115-mavis：报名与资格审查作业台（统计 / 筛选 / 资格预审 / 报名材料查看）。
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）、demo/store（提示）。被依赖：/partner/procurement/registrations。
 // 约束：状态推进只走 qualifyRegistration；否决必须写明理由；状态必须映射中文；颜色只用 --pv-*。
-import { computed, h, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import type { VNode } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -97,6 +97,16 @@ const rows = computed<Registration[]>(() => {
     return haystack.includes(kw);
   });
 });
+
+/** 20261226-chenweihua：表格分页（每页 10 条）；筛选条件变化回到第 1 页，避免停在空页 */
+const pagination = reactive({ page: 1, pageSize: 10 });
+watch(
+  [keyword, filterValues],
+  () => {
+    pagination.page = 1;
+  },
+  { deep: true }
+);
 
 /** 详情抽屉 */
 const detailOpen = ref(false);
@@ -242,7 +252,15 @@ const columns = computed<DataTableColumns<Registration>>(() => [
       </NGi>
     </NGrid>
 
-    <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
+    <NDataTable
+      :columns="columns"
+      :data="rows"
+      :row-key="rowKey"
+      :bordered="false"
+      size="small"
+      :max-height="560"
+      :pagination="pagination"
+    >
       <template #empty>
         <NEmpty description="没有符合条件的报名记录" />
       </template>

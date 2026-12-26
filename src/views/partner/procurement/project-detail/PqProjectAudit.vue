@@ -56,5 +56,6 @@ const columns: DataTableColumns<AuditEntry> = [
     :bordered="false"
     size="small"
     :max-height="560"
+    :pagination="{ pageSize: 10 }"
   />
 </template>

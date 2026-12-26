@@ -3,7 +3,7 @@
 // 依赖：demo/procurement（数据与动作）、demo/identity（权限）。被依赖：/partner/procurement/bids。
 // 约束：状态推进只走 withdrawBid；撤回必须二次确认；状态一律经 bidStatusLabel 映射中文；颜色只用 --pv-*；
 //       动作失败提示由数据层 fail() 统一推送，页面 catch 只兜异常不重复提示。
-import { computed, h, ref } from 'vue';
+import { computed, h, reactive, ref, watch } from 'vue';
 import type { VNode } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -80,6 +80,16 @@ const rows = computed<Bid[]>(() => {
     return haystack.includes(kw);
   });
 });
+
+/** 20261226-chenweihua：表格分页（每页 10 条）；筛选条件变化回到第 1 页，避免停在空页 */
+const pagination = reactive({ page: 1, pageSize: 10 });
+watch(
+  [keyword, filterValues],
+  () => {
+    pagination.page = 1;
+  },
+  { deep: true }
+);
 
 /** 标书详情弹窗 */
 const detailOpen = ref(false);
@@ -187,7 +197,15 @@ const columns = computed<DataTableColumns<Bid>>(() => [
       />
     </template>
 
-    <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
+    <NDataTable
+      :columns="columns"
+      :data="rows"
+      :row-key="rowKey"
+      :bordered="false"
+      size="small"
+      :max-height="560"
+      :pagination="pagination"
+    >
       <template #empty>
         <NEmpty description="没有符合条件的投标记录" />
       </template>

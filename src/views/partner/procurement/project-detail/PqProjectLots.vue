@@ -71,5 +71,6 @@ const columns: DataTableColumns<TenderLot> = [
     :bordered="false"
     size="small"
     :max-height="560"
+    :pagination="{ pageSize: 10 }"
   />
 </template>

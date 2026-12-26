@@ -218,6 +218,7 @@ const modalStyle = { width: '560px' };
             size="small"
             :max-height="560"
             :scroll-x="1000"
+            :pagination="{ pageSize: 10 }"
           >
             <template #empty>
               <NEmpty description="暂无评审任务" />

@@ -300,6 +300,7 @@ const modalStyle = { width: '640px' };
         :bordered="false"
         size="small"
         :max-height="560"
+        :pagination="{ pageSize: 10 }"
       />
 
       <div class="sec-title">打分汇总</div>
@@ -310,6 +311,7 @@ const modalStyle = { width: '640px' };
         :bordered="false"
         size="small"
         :max-height="560"
+        :pagination="{ pageSize: 10 }"
       />
 
       <div class="sec-title">偏离度预警</div>

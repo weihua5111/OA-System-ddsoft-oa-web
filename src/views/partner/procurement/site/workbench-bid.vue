@@ -239,6 +239,7 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           :bordered="false"
           size="small"
           :max-height="560"
+          :pagination="{ pageSize: 10 }"
         >
           <template #empty>
             <NEmpty description="暂无可参与的标段" />
@@ -257,6 +258,7 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           :bordered="false"
           size="small"
           :max-height="560"
+          :pagination="{ pageSize: 10 }"
         >
           <template #empty>
             <NEmpty description="暂无报名记录" />
@@ -275,6 +277,7 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           :bordered="false"
           size="small"
           :max-height="560"
+          :pagination="{ pageSize: 10 }"
         >
           <template #empty>
             <NEmpty description="暂无保证金记录" />
@@ -293,6 +296,7 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           :bordered="false"
           size="small"
           :max-height="560"
+          :pagination="{ pageSize: 10 }"
         >
           <template #empty>
             <NEmpty description="暂无投标记录" />
