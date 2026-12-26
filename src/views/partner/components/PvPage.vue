@@ -39,6 +39,9 @@ provide('pvNavEl', navEl);
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* 20261226-chenweihua：页面根至少撑满 main 内容区高度，页内主表格才能吃满剩余空间、卡片底边贴 main 底部；
+     内容超过一屏时按自然高度撑开，由 main 滚动，不压缩内容 */
+  min-height: 100%;
 }
 /*
 20261113-chenweihua：页头压成一行。原来标题与描述各占一行，加上操作区换行能吃掉三行高度，
@@ -100,6 +103,8 @@ provide('pvNavEl', navEl);
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* 20261226-chenweihua：吃掉页头之外的剩余高度，供主表格 flex-grow 使用 */
+  flex: 1 1 auto;
   min-height: 0;
 }
 </style>

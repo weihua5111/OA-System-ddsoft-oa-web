@@ -9,6 +9,7 @@
 // 别名），随主题色与明暗模式联动； // 嵌入主项目真实 ThemeDrawer，主题设置与主系统共用同一 store。后端落地后整层移除。
 // 20261114-chenweihua：导航/徽标与顶栏已拆到子组件，外壳只保留布局、主题注入、内容路由出口与全局提示，
 // 避免单文件超过 500 行硬约束；子组件只上抛事件，路由跳转与数据源切换仍由外壳统一发起。
+// 20261226-chenweihua：挂接伙伴域 AI 原生入口一次，覆盖侧栏全部页面；外壳只维护抽屉显隐与同源导航，不含业务规则。
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
@@ -18,6 +19,7 @@ import { demoMode, setDemoMode } from './demo/mode';
 import { ensurePartnerData, reloadPartnerData } from './demo/source';
 import PvPartnerSidebar from './components/PvPartnerSidebar.vue';
 import PvPartnerTopbar from './components/PvPartnerTopbar.vue';
+import PvAiNativeEntry from './ai-native/PvAiNativeEntry.vue';
 
 const ThemeDrawer = defineAsyncComponent(() => import('@/layouts/modules/theme-drawer/index.vue'));
 
@@ -52,6 +54,7 @@ const pageTitle = computed(() => (route.meta.title as string) || '生态伙伴�
   否则旧页撑出的 scrollHeight 会把 scrollTop 夹回非 0 值。
 */
 const contentEl = ref<HTMLElement | null>(null);
+const aiEntryVisible = ref(false);
 watch(
   () => route.path,
   () => {
@@ -60,6 +63,9 @@ watch(
     });
   }
 );
+function navigateAi(routePath: string): void {
+  router.push(routePath).catch(() => undefined);
+}
 
 function doSearch(keyword: string): void {
   router.push({ path: '/partner/list', query: keyword ? { keyword } : {} });
@@ -97,6 +103,7 @@ ensurePartnerData();
         @search="doSearch"
         @toggle-demo="onToggleDemo"
         @open-theme="openTheme"
+        @open-ai="aiEntryVisible = true"
       />
 
       <main ref="contentEl" class="pv-content">
@@ -133,6 +140,14 @@ ensurePartnerData();
     </TransitionGroup>
 
     <ThemeDrawer />
+
+    <!-- 20261226-chenweihua：伙伴域全局语义入口，与经典工作台同源双轨，任一页面可打开并回退 -->
+    <PvAiNativeEntry
+      :show="aiEntryVisible"
+      :current-route="route.path"
+      @update:show="aiEntryVisible = $event"
+      @navigate="navigateAi"
+    />
   </div>
 </template>
 
@@ -288,6 +303,73 @@ ensurePartnerData();
 :deep(.pv-body .n-data-table .n-data-table__pagination) {
   padding: 12px 16px;
   border-top: 1px solid var(--pv-border-soft);
+  /* 20261226-chenweihua：分页条不参与压缩，始终贴卡片底 */
+  flex: 0 0 auto;
+}
+
+/*
+  20261226-chenweihua：页内主表格沉到底部——不管有没有数据，卡片底边都与 main 内容区底边对齐。
+  链路：.pv-page 至少撑满 main → .pv-body 吃满页头之外的高度 → 主表格卡片（连同包它的面板 / 页签 / PvCrud）
+  flex-grow 吃掉剩余高度 → 表体改内部滚动（去掉 :max-height 的封顶），分页条贴卡片底。
+  主表格的挂法：直接放 .pv-body；包一层面板/区块；PvEntity/PvCrud；页签里直接放；页签 .tab-body 里；页签面板组件里。
+  内容自然高度超过一屏时不压缩，由 main 正常滚动。
+*/
+:deep(.pv-body > .n-data-table),
+:deep(.pv-body > :has(> .n-data-table)),
+:deep(.pv-body > :has(> .n-data-table) > .n-data-table),
+:deep(.pv-body > :has(> .crud)),
+:deep(.pv-body > :has(> .crud) > .crud),
+:deep(.pv-body > :has(> .crud) > .crud > .n-data-table),
+:deep(.pv-body > .n-tabs),
+:deep(.pv-body > .n-tabs > .n-tabs-pane-wrapper),
+:deep(.pv-body > .n-tabs .n-tab-pane),
+:deep(.pv-body > .n-tabs .n-tab-pane > .n-data-table),
+:deep(.pv-body > .n-tabs .n-tab-pane > .tab-body),
+:deep(.pv-body > .n-tabs .n-tab-pane > .tab-body > .n-data-table),
+:deep(.pv-body > .n-tabs .n-tab-pane > :has(> .n-data-table)),
+:deep(.pv-body > .n-tabs .n-tab-pane > :has(> .n-data-table) > .n-data-table) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 被拉伸的表格：wrapper / base-table 逐层放开 min-height，表体（滚动区）吃满剩余高度并去掉 max-height 封顶 */
+:deep(.pv-body > .n-data-table > .n-data-table-wrapper),
+:deep(.pv-body > :has(> .n-data-table) > .n-data-table > .n-data-table-wrapper),
+:deep(.pv-body > :has(> .crud) > .crud > .n-data-table > .n-data-table-wrapper),
+:deep(.pv-body > .n-tabs .n-tab-pane > .n-data-table > .n-data-table-wrapper),
+:deep(.pv-body > .n-tabs .n-tab-pane > .tab-body > .n-data-table > .n-data-table-wrapper),
+:deep(.pv-body > .n-tabs .n-tab-pane > :has(> .n-data-table) > .n-data-table > .n-data-table-wrapper) {
+  min-height: 0;
+}
+:deep(.pv-body > .n-data-table > .n-data-table-wrapper > .n-data-table-base-table),
+:deep(.pv-body > :has(> .n-data-table) > .n-data-table > .n-data-table-wrapper > .n-data-table-base-table),
+:deep(.pv-body > :has(> .crud) > .crud > .n-data-table > .n-data-table-wrapper > .n-data-table-base-table),
+:deep(.pv-body > .n-tabs .n-tab-pane > .n-data-table > .n-data-table-wrapper > .n-data-table-base-table),
+:deep(.pv-body > .n-tabs .n-tab-pane > .tab-body > .n-data-table > .n-data-table-wrapper > .n-data-table-base-table),
+:deep(
+  .pv-body
+    > .n-tabs
+    .n-tab-pane
+    > :has(> .n-data-table)
+    > .n-data-table
+    > .n-data-table-wrapper
+    > .n-data-table-base-table
+) {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+}
+:deep(.pv-body > .n-data-table .n-data-table-base-table-body),
+:deep(.pv-body > :has(> .n-data-table) > .n-data-table .n-data-table-base-table-body),
+:deep(.pv-body > :has(> .crud) > .crud > .n-data-table .n-data-table-base-table-body),
+:deep(.pv-body > .n-tabs .n-tab-pane > .n-data-table .n-data-table-base-table-body),
+:deep(.pv-body > .n-tabs .n-tab-pane > .tab-body > .n-data-table .n-data-table-base-table-body),
+:deep(.pv-body > .n-tabs .n-tab-pane > :has(> .n-data-table) > .n-data-table .n-data-table-base-table-body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
 }
 
 .toast-wrap {
