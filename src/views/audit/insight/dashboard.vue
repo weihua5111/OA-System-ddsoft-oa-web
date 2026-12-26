@@ -2,7 +2,7 @@
 // 20261225-chenweihua：FE-W09-01 领导审计驾驶舱。
 // KPI 总览 + 近 12 个月趋势 + 问题按单位 / 类型分布 + 整改率仪表；卡片与分布行可下钻到既有问题 / 整改 / 风险列表。
 // 数据出口：insightCoreApi.dashboard（演示态走内存库）。
-import { computed, defineOptions, onMounted, ref } from 'vue';
+import { computed, defineOptions, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NEmpty, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
@@ -58,18 +58,37 @@ function go(path: string, query?: Record<string, string>): void {
 
 // ---------------- 趋势折线 ----------------
 
-const SVG_W = 720;
+// 20261226-chenweihua：趋势图 viewBox 宽度跟随容器实际宽度，1:1 映射像素，
+// 避免固定 viewBox 等比居中导致左右出现大片空白。
 const SVG_H = 230;
 const PAD_L = 36;
 const PAD_R = 12;
 const PAD_T = 16;
 const PAD_B = 28;
 
+const chartEl = ref<HTMLElement | null>(null);
+const chartW = ref(720);
+let ro: ResizeObserver | null = null;
+
+watch(chartEl, el => {
+  ro?.disconnect();
+  ro = null;
+  if (!el) return;
+  // 容器宽度下限 360，过窄时图例会整体缩小而不是挤压标签
+  chartW.value = Math.max(360, el.clientWidth);
+  ro = new ResizeObserver(([entry]) => {
+    chartW.value = Math.max(360, entry.contentRect.width);
+  });
+  ro.observe(el);
+});
+
+onBeforeUnmount(() => ro?.disconnect());
+
 const trendMax = computed(() => Math.max(1, ...trend.value.flatMap(p => [p.findings, p.rectified])));
 
 function xAt(idx: number, count: number): number {
-  if (count <= 1) return PAD_L + (SVG_W - PAD_L - PAD_R) / 2;
-  return PAD_L + ((SVG_W - PAD_L - PAD_R) * idx) / (count - 1);
+  if (count <= 1) return PAD_L + (chartW.value - PAD_L - PAD_R) / 2;
+  return PAD_L + ((chartW.value - PAD_L - PAD_R) * idx) / (count - 1);
 }
 
 function yAt(value: number): number {
@@ -178,10 +197,10 @@ function pct(v: number | null | undefined): string {
               </span>
             </div>
           </div>
-          <div v-if="trend.length" class="trend-chart">
-            <svg :viewBox="`0 0 ${SVG_W} ${SVG_H}`" class="trend-svg">
+          <div v-if="trend.length" ref="chartEl" class="trend-chart">
+            <svg :viewBox="`0 0 ${chartW} ${SVG_H}`" class="trend-svg">
               <g v-for="t in yTicks" :key="`t${t}`">
-                <line :x1="PAD_L" :x2="SVG_W - PAD_R" :y1="yAt(t)" :y2="yAt(t)" class="grid-line" />
+                <line :x1="PAD_L" :x2="chartW - PAD_R" :y1="yAt(t)" :y2="yAt(t)" class="grid-line" />
                 <text :x="PAD_L - 6" :y="yAt(t) + 4" class="axis-text" text-anchor="end">{{ t }}</text>
               </g>
               <text
