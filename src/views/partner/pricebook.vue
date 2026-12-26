@@ -238,6 +238,31 @@ function onReset(): void {
     title="价格与政策管理"
     desc="价盘四级价格（标准 / 渠道 / 授权 / 促销）+ 有效期 + 变更审批 + 返利政策绑定；一致性校验守住渠道价格秩序。"
   >
+    <!-- 20261226-chenweihua：页级检索条从「价盘清单」面板提到页头行，与标题同排，面板只留标题与表格 -->
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索 SKU / 产品"
+        :filters="[
+          { key: 'category', label: '品类', options: categoryOptions },
+          { key: 'status', label: '状态', options: statusOptions },
+          {
+            key: 'special',
+            label: '专项',
+            options: [
+              { label: '仅一致性异常', value: 'issue' },
+              { label: '仅即将到期', value: 'expiring' },
+              { label: '仅有待审变更', value: 'changing' }
+            ]
+          }
+        ]"
+        :values="searchValues"
+        @update:keyword="onKeyword"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="modals?.openCreate()">＋ 新建价盘</NButton>
     </template>
@@ -264,27 +289,6 @@ function onReset(): void {
 
     <section class="panel">
       <h3 class="p-title">价盘清单</h3>
-      <PvSearchBar
-        :keyword="keyword"
-        placeholder="搜索 SKU / 产品"
-        :filters="[
-          { key: 'category', label: '品类', options: categoryOptions },
-          { key: 'status', label: '状态', options: statusOptions },
-          {
-            key: 'special',
-            label: '专项',
-            options: [
-              { label: '仅一致性异常', value: 'issue' },
-              { label: '仅即将到期', value: 'expiring' },
-              { label: '仅有待审变更', value: 'changing' }
-            ]
-          }
-        ]"
-        :values="searchValues"
-        @update:keyword="onKeyword"
-        @filter="onFilter"
-        @reset="onReset"
-      />
       <NDataTable
         size="small"
         :bordered="false"

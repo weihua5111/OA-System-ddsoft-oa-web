@@ -216,6 +216,30 @@ function onReset(): void {
     title="经销商授权管理"
     desc="授权区域 / 产品线 / 有效期 / 授信额度四要素 + 续期审批 + 额度占用 + 越权下单拦截；授权是渠道订单的总开关。"
   >
+    <!-- 20261226-chenweihua：页级检索条从「授权清单」面板提到页头行，与标题同排，面板只留标题与表格 -->
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索授权号 / 伙伴"
+        :filters="[
+          { key: 'grade', label: '等级', options: gradeOptions },
+          { key: 'status', label: '状态', options: statusOptions },
+          {
+            key: 'special',
+            label: '专项',
+            options: [
+              { label: '仅即将到期', value: 'expiring' },
+              { label: '仅结构异常', value: 'issue' }
+            ]
+          }
+        ]"
+        :values="searchValues"
+        @update:keyword="onKeyword"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="modals?.openCreate()">＋ 新建授权</NButton>
     </template>
@@ -242,26 +266,6 @@ function onReset(): void {
 
     <section class="panel">
       <h3 class="p-title">授权清单</h3>
-      <PvSearchBar
-        :keyword="keyword"
-        placeholder="搜索授权号 / 伙伴"
-        :filters="[
-          { key: 'grade', label: '等级', options: gradeOptions },
-          { key: 'status', label: '状态', options: statusOptions },
-          {
-            key: 'special',
-            label: '专项',
-            options: [
-              { label: '仅即将到期', value: 'expiring' },
-              { label: '仅结构异常', value: 'issue' }
-            ]
-          }
-        ]"
-        :values="searchValues"
-        @update:keyword="onKeyword"
-        @filter="onFilter"
-        @reset="onReset"
-      />
       <NDataTable
         size="small"
         :bordered="false"
