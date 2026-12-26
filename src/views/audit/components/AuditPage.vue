@@ -72,9 +72,11 @@ defineProps<{ title: string; desc?: string }>();
   align-items: center;
   gap: 8px;
 }
-/* 20261226-chenweihua：筛选区放进页头后强制单行，避免内部控件换行把页头撑成两行 */
+/* 20261226-chenweihua：筛选区放进页头后强制单行，并清除原主体布局残留的外边距，保证控件在页头内上下居中 */
 .ap-actions :deep(.filters) {
   flex-wrap: nowrap;
+  margin: 0;
+  align-items: center;
 }
 .ap-body {
   display: flex;
