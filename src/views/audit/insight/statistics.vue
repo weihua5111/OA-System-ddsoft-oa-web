@@ -146,14 +146,8 @@ const columns = [
 
 <template>
   <AuditPage title="审计多维统计" desc="按单位、问题类型、严重程度与年度交叉汇总问题数、金额与整改率，支持同比环比对比">
+    <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、刷新/导出按钮同一行 -->
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="exportCsv">导出</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
       <div class="filters">
         <div class="filter-item">
           <span class="filter-label">统计维度</span>
@@ -177,7 +171,13 @@ const columns = [
           />
         </div>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="exportCsv">导出</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <section class="kpi-row">
         <div class="kpi">
           <div class="kpi-label">合计问题数</div>
@@ -220,9 +220,10 @@ const columns = [
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：筛选区嵌在页头操作区，横向不换行保证同一行显示 */
 .filters {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 16px;
 }
