@@ -166,6 +166,28 @@ const engColumns = [
 <template>
   <AuditPage title="工程审计" desc="工程项目全过程节点核查、概算偏差预警与委外协审跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="项目状态"
+          clearable
+          :options="ENG_STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目名 / 编号 / 地点"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -186,28 +208,6 @@ const engColumns = [
         <span class="kpi-num">{{ stats.reviewers }}</span>
         <span class="kpi-label">委外协审机构</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="项目状态"
-        clearable
-        :options="ENG_STATUS_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="项目名 / 编号 / 地点"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

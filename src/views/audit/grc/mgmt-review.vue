@@ -183,31 +183,31 @@ const columns = [
 <template>
   <AuditPage title="管理评审" desc="管理评审会议输入材料、输出决议与决议事项闭环跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度 / 期次关键词"
+          clearable
+          style="width: 180px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="REVIEW_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建评审</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度 / 期次关键词"
-        clearable
-        style="width: 180px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="REVIEW_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

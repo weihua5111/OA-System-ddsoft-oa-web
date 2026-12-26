@@ -192,29 +192,7 @@ const caseColumns = [
     desc="归集工程建设、供应链、制造等领域真实案例，披露案情、舞弊手法与处理结果，配套在线学习与案例考试"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div class="stats">
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.total }}</span>
-        <span class="stat-label">案例总数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.learned }}</span>
-        <span class="stat-label">已学案例</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.learners.toLocaleString() }}</span>
-        <span class="stat-label">累计学习人数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.avgPass }}%</span>
-        <span class="stat-label">平均通过率</span>
-      </div>
-    </div>
-
-    <PanelCard title="案例清单">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.industry"
@@ -254,7 +232,29 @@ const caseColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.total }}</span>
+        <span class="stat-label">案例总数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.learned }}</span>
+        <span class="stat-label">已学案例</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.learners.toLocaleString() }}</span>
+        <span class="stat-label">累计学习人数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.avgPass }}%</span>
+        <span class="stat-label">平均通过率</span>
+      </div>
+    </div>
+
+    <PanelCard title="案例清单">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <NDataTable

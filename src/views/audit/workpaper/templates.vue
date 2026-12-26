@@ -214,6 +214,46 @@ const fieldColumns = [
 <template>
   <AuditPage title="底稿模板库" desc="标准化底稿模板：适用业务循环、底稿类型、版本与字段结构，可复制复用">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="模板编号 / 名称"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.cycle"
+          size="small"
+          placeholder="业务循环"
+          clearable
+          :options="CYCLE_OPTIONS.map(v => ({ label: v, value: v }))"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.wpType"
+          size="small"
+          placeholder="底稿类型"
+          clearable
+          :options="TEMPLATE_TYPE_OPTIONS.map(v => ({ label: v, value: v }))"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="TEMPLATE_STATUS_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建模板</NButton>
     </template>
@@ -235,46 +275,6 @@ const fieldColumns = [
         <span class="stat-num">{{ stats.useCount }}</span>
         <span class="stat-label">累计使用次数</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="模板编号 / 名称"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.cycle"
-        size="small"
-        placeholder="业务循环"
-        clearable
-        :options="CYCLE_OPTIONS.map(v => ({ label: v, value: v }))"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.wpType"
-        size="small"
-        placeholder="底稿类型"
-        clearable
-        :options="TEMPLATE_TYPE_OPTIONS.map(v => ({ label: v, value: v }))"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="TEMPLATE_STATUS_OPTIONS"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

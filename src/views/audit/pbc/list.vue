@@ -261,41 +261,41 @@ const columns = [
 <template>
   <AuditPage title="PBC 资料需求清单" desc="审计方向被审计单位调取资料（PBC）的需求台账：提交状态、对接人与附件情况">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.projectId"
+          size="small"
+          placeholder="所属项目"
+          clearable
+          :options="projectOptions"
+          style="width: 280px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="资料名称 / 部门 / 对接人 / 单位"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" @click="router.push('/audit/portal/pbc')">打开被审计单位填报门户</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建需求</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.projectId"
-        size="small"
-        placeholder="所属项目"
-        clearable
-        :options="projectOptions"
-        style="width: 280px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="statusOptions"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="资料名称 / 部门 / 对接人 / 单位"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

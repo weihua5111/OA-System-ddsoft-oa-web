@@ -216,39 +216,39 @@ async function submitProgress(): Promise<void> {
 <template>
   <AuditPage title="决议跟踪" desc="董事会审议通过决议事项的责任分解、完成期限、进度与闭环状态跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="RESOLUTION_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.ownerDept"
+          size="small"
+          placeholder="责任部门"
+          clearable
+          :options="DEPT_OPTIONS"
+          style="width: 160px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="决议编号 / 事项 / 部门"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="RESOLUTION_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.ownerDept"
-        size="small"
-        placeholder="责任部门"
-        clearable
-        :options="DEPT_OPTIONS"
-        style="width: 160px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="决议编号 / 事项 / 部门"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

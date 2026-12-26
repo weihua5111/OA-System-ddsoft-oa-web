@@ -162,6 +162,30 @@ const deliveryColumns = [
 <template>
   <AuditPage title="开放应用与 Webhook" desc="第三方应用接入凭证、事件订阅回调地址与投递重试记录；已成功记录无需重放">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          clearable
+          placeholder="投递状态"
+          style="width: 120px"
+          :options="[
+            { label: '成功', value: 'SUCCESS' },
+            { label: '失败', value: 'FAIL' },
+            { label: '重试中', value: 'RETRY' }
+          ]"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          clearable
+          placeholder="事件 / 目标地址"
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增应用</NButton>
     </template>
@@ -202,30 +226,6 @@ const deliveryColumns = [
         </PanelCard>
 
         <PanelCard title="投递日志">
-          <div class="filters">
-            <NSelect
-              v-model:value="query.status"
-              size="small"
-              clearable
-              placeholder="投递状态"
-              style="width: 120px"
-              :options="[
-                { label: '成功', value: 'SUCCESS' },
-                { label: '失败', value: 'FAIL' },
-                { label: '重试中', value: 'RETRY' }
-              ]"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              clearable
-              placeholder="事件 / 目标地址"
-              style="width: 200px"
-              @keyup.enter="search"
-            />
-          </div>
-
           <NDataTable
             class="dt"
             :columns="deliveryColumns"

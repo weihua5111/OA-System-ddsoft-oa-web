@@ -206,40 +206,40 @@ const experimentColumns = [
     desc="模型版本 A/B 对比实验：指标、样本量与结论留痕；评测集按场景维护，作为准入与版本升级的评测基准"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="实验状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.conclusion"
+          size="small"
+          placeholder="实验结论"
+          clearable
+          :options="CONCLUSION_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="实验名称 / 对比版本 / 指标 / 负责人"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建实验</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="实验状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.conclusion"
-        size="small"
-        placeholder="实验结论"
-        clearable
-        :options="CONCLUSION_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="实验名称 / 对比版本 / 指标 / 负责人"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

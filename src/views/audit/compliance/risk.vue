@@ -255,6 +255,46 @@ onMounted(load);
     desc="按业务类别归集的合规风险点，含年度评估结论、固有 / 剩余风险打分与缓解控制；TOP 风险按剩余分值排序"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="风险分类"
+          clearable
+          :options="CATEGORY_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="LEVEL_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="评估年度"
+          clearable
+          :options="YEAR_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 责任人"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增风险点</NButton>
     </template>
@@ -262,46 +302,6 @@ onMounted(load);
     <NSpin :show="loading">
       <div class="layout">
         <PanelCard title="风险点清单">
-          <div class="filters">
-            <NSelect
-              v-model:value="query.category"
-              size="small"
-              placeholder="风险分类"
-              clearable
-              :options="CATEGORY_OPTIONS"
-              style="width: 140px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.level"
-              size="small"
-              placeholder="风险等级"
-              clearable
-              :options="LEVEL_OPTIONS"
-              style="width: 110px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.year"
-              size="small"
-              placeholder="评估年度"
-              clearable
-              :options="YEAR_OPTIONS"
-              style="width: 130px"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="编号 / 名称 / 责任人"
-              clearable
-              style="width: 200px"
-              @keyup.enter="search"
-            />
-            <NButton size="small" type="primary" @click="search">查询</NButton>
-            <NButton size="small" @click="reset">重置</NButton>
-          </div>
-
           <NDataTable
             class="dt"
             :columns="columns"

@@ -192,6 +192,39 @@ onMounted(load);
     title="合规义务库"
     desc="外部法规与内部制度拆解出的合规义务条款；映射链路贯通义务 → 制度 → 流程 → 控制 → 风险，未映射义务纳入缺口整改"
   >
+    <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+    <template #actions>
+      <div class="filters">
+        <NSelect
+          v-model:value="query.sourceType"
+          size="small"
+          placeholder="来源类型"
+          clearable
+          :options="SOURCE_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.effectiveStatus"
+          size="small"
+          placeholder="效力状态"
+          clearable
+          :options="EFFECTIVE_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 法规 / 条款 / 责任部门"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
+    </template>
     <NSpin :show="loading">
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -217,37 +250,6 @@ onMounted(load);
         <template #extra>
           <NCheckbox v-model:checked="query.unmappedOnly" @update:checked="search">仅看未映射</NCheckbox>
         </template>
-        <div class="filters">
-          <NSelect
-            v-model:value="query.sourceType"
-            size="small"
-            placeholder="来源类型"
-            clearable
-            :options="SOURCE_OPTIONS"
-            style="width: 140px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.effectiveStatus"
-            size="small"
-            placeholder="效力状态"
-            clearable
-            :options="EFFECTIVE_OPTIONS"
-            style="width: 130px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 法规 / 条款 / 责任部门"
-            clearable
-            style="width: 240px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="columns"

@@ -185,40 +185,40 @@ const columns = [
 <template>
   <AuditPage title="GRC 语言与定义" desc="风险、内控、合规、审计与治理领域统一术语口径、别名与关联对象">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.domain"
+          size="small"
+          placeholder="所属域"
+          clearable
+          :options="DOMAIN_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="TERM_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="术语 / 英文 / 定义 / 别名"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增术语</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.domain"
-        size="small"
-        placeholder="所属域"
-        clearable
-        :options="DOMAIN_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="TERM_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="术语 / 英文 / 定义 / 别名"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

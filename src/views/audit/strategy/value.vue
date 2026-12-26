@@ -174,6 +174,37 @@ const valueColumns = [
 <template>
   <AuditPage title="价值审计" desc="价值创造指标与贡献认定；EVA、经济增加值、降本增效与管理提升项按口径复核认定">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="价值类型"
+          clearable
+          :options="VALUE_TYPE_OPTIONS"
+          class="w-120"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="认定状态"
+          clearable
+          :options="statusOptions"
+          class="w-110"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目 / 部门 / 责任人"
+          clearable
+          class="w-220"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -198,37 +229,6 @@ const valueColumns = [
         <span class="kpi-num">{{ summary.confirmed }}</span>
         <span class="kpi-label">已认定记录（项）</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.type"
-        size="small"
-        placeholder="价值类型"
-        clearable
-        :options="VALUE_TYPE_OPTIONS"
-        class="w-120"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="认定状态"
-        clearable
-        :options="statusOptions"
-        class="w-110"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="项目 / 部门 / 责任人"
-        clearable
-        class="w-220"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

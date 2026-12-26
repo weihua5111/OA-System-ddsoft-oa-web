@@ -194,6 +194,19 @@ const positionColumns = [
     desc="内控治理层级、职责分工与岗位人员安排，覆盖决策层、专门委员会、主责部门、业务部门与所属单位"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="姓名 / 职务 / 部门"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="openDetail">详情</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" :disabled="!selected" @click="openEdit">编辑职责</NButton>
     </template>
@@ -233,18 +246,6 @@ const positionColumns = [
           </PanelCard>
 
           <PanelCard title="岗位人员" :extra="rangeText">
-            <div class="filters">
-              <NInput
-                v-model:value="query.keyword"
-                size="small"
-                placeholder="姓名 / 职务 / 部门"
-                clearable
-                style="width: 220px"
-                @keyup.enter="search"
-              />
-              <NButton size="small" type="primary" @click="search">查询</NButton>
-              <NButton size="small" @click="openDetail">详情</NButton>
-            </div>
             <NDataTable
               class="dt"
               :columns="positionColumns"

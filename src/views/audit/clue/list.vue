@@ -277,49 +277,49 @@ const columns = [
 <template>
   <AuditPage title="问题线索管理" desc="审计发现、举报转办、巡察移交、专项检查与大数据筛查线索的受理、核查与处置跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 标题 / 涉及单位 / 人员"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="办理状态"
+          clearable
+          :options="statusOptions"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.source"
+          size="small"
+          placeholder="线索来源"
+          clearable
+          :options="sourceOptions"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.importance"
+          size="small"
+          placeholder="重要程度"
+          clearable
+          :options="importanceOptions"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记线索</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 标题 / 涉及单位 / 人员"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="办理状态"
-        clearable
-        :options="statusOptions"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.source"
-        size="small"
-        placeholder="线索来源"
-        clearable
-        :options="sourceOptions"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.importance"
-        size="small"
-        placeholder="重要程度"
-        clearable
-        :options="importanceOptions"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

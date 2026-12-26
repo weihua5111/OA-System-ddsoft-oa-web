@@ -279,6 +279,37 @@ const columns = [
     desc="违规案件立案、调查、审理、结案与移送全流程台账：线索来源、涉案单位、违规类型、涉案金额与承办人"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.source"
+          size="small"
+          placeholder="线索来源"
+          clearable
+          :options="SOURCE_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.stage"
+          size="small"
+          placeholder="办理阶段"
+          clearable
+          :options="STAGE_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 单位 / 违规类型 / 承办人"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">立案登记</NButton>
     </template>
@@ -304,37 +335,6 @@ const columns = [
 
     <NSpin :show="loading">
       <PanelCard title="案件清单">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.source"
-            size="small"
-            placeholder="线索来源"
-            clearable
-            :options="SOURCE_OPTIONS"
-            style="width: 140px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.stage"
-            size="small"
-            placeholder="办理阶段"
-            clearable
-            :options="STAGE_OPTIONS"
-            style="width: 120px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 单位 / 违规类型 / 承办人"
-            clearable
-            style="width: 230px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="columns"

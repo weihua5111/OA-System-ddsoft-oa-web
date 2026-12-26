@@ -217,6 +217,46 @@ async function submit(): Promise<void> {
   <AuditPage title="审计项目列表" desc="年度立项的审计项目台账：项目类型、被审计单位、负责人、计划周期、进度与执行状态">
     <PageAiAdvice page-key="project/list" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 被审计单位 / 负责人"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="类型"
+          clearable
+          :options="TYPE_OPTIONS"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="YEAR_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建项目</NButton>
     </template>
@@ -238,46 +278,6 @@ async function submit(): Promise<void> {
         <span class="stat-num">{{ stats.terminated }}</span>
         <span class="stat-label">已终止</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 名称 / 被审计单位 / 负责人"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.type"
-        size="small"
-        placeholder="类型"
-        clearable
-        :options="TYPE_OPTIONS"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="YEAR_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

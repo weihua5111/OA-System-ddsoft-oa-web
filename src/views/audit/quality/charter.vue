@@ -209,13 +209,7 @@ onMounted(load);
   <AuditPage title="审计章程" desc="内部审计章程版本、生效范围、条文与修订记录；修订稿经审批后替代现行版本">
     <PageAiAdvice page-key="quality/charter" />
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" :disabled="!selected" @click="openCreate">新建修订版</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -237,7 +231,13 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" :disabled="!selected" @click="openCreate">新建修订版</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <div class="grid-2">
         <PanelCard title="章程版本列表" :extra="rangeText">
           <NDataTable

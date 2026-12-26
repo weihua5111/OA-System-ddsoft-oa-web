@@ -234,6 +234,46 @@ const trainingColumns = [
   <AuditPage title="审计人才档案" desc="审计条线人员职称、专业方向、绩效等级与培养状态，以及成长轨迹、证书与培训记录">
     <PageAiAdvice page-key="talent/staff" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.title"
+          size="small"
+          placeholder="职称"
+          clearable
+          :options="STAFF_TITLE_OPTIONS"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.major"
+          size="small"
+          placeholder="专业方向"
+          clearable
+          :options="majorOptions"
+          style="width: 170px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.trainStatus"
+          size="small"
+          placeholder="培养状态"
+          clearable
+          :options="TRAIN_STATUS_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="姓名 / 编号 / 岗位 / 部门"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增档案</NButton>
     </template>
@@ -255,46 +295,6 @@ const trainingColumns = [
         <span class="stat-num">{{ stats.trainHours }}</span>
         <span class="stat-label">年度培训学时</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.title"
-        size="small"
-        placeholder="职称"
-        clearable
-        :options="STAFF_TITLE_OPTIONS"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.major"
-        size="small"
-        placeholder="专业方向"
-        clearable
-        :options="majorOptions"
-        style="width: 170px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.trainStatus"
-        size="small"
-        placeholder="培养状态"
-        clearable
-        :options="TRAIN_STATUS_OPTIONS"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="姓名 / 编号 / 岗位 / 部门"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

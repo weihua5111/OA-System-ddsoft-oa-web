@@ -178,6 +178,26 @@ const columns = [
 <template>
   <AuditPage title="审计知识库" desc="法规制度、审计方法、案例模板与经验总结的分类检索、密级管控与版本管理">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="标题 / 摘要 / 作者 / 标签"
+          clearable
+          style="width: 260px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="密级"
+          clearable
+          :options="levelOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增文档</NButton>
     </template>
@@ -209,25 +229,6 @@ const columns = [
 
       <PanelCard title="文档列表" :extra="`共 ${total} 份`">
         <template #default>
-          <div class="filters">
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="标题 / 摘要 / 作者 / 标签"
-              clearable
-              style="width: 260px"
-              @keyup.enter="search"
-            />
-            <NSelect
-              v-model:value="query.level"
-              size="small"
-              placeholder="密级"
-              clearable
-              :options="levelOptions"
-              style="width: 130px"
-              @update:value="search"
-            />
-          </div>
           <NDataTable
             class="dt"
             :columns="columns"

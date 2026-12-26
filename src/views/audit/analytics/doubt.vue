@@ -283,12 +283,7 @@ const columns = [
 <template>
   <AuditPage title="审计疑点列表" desc="模型命中的审计疑点台账：派单复核、反馈核实、转问题库或线索库、关闭归档">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <PanelCard title="疑点清单" extra="转问题 / 转线索后在对应台账跟踪闭环">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -319,7 +314,12 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="疑点清单" extra="转问题 / 转线索后在对应台账跟踪闭环">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

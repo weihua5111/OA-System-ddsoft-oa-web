@@ -280,25 +280,7 @@ const columns = [
 <template>
   <AuditPage title="授权体系" desc="分级授权事项、审批人、金额上限与期限管理，超授权事项纳入预警跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增授权</NButton>
-    </template>
-
-    <NSpin :show="loading">
-      <PanelCard title="超授权预警记录" :extra="`${overruns.length} 条预警`">
-        <div v-if="overruns.length" class="overrun-list">
-          <div v-for="(o, i) in overruns" :key="i" class="overrun-row">
-            <NTag size="tiny" :bordered="false" type="error">预警</NTag>
-            <span class="muted">{{ o.date }}</span>
-            <span class="ov-item">{{ o.item }}</span>
-            <span class="ov-amount">超授权 {{ o.amount }} 万元</span>
-            <span class="muted">审批：{{ o.approver }}</span>
-            <span class="ov-reason" :title="o.reason">{{ o.reason }}</span>
-          </div>
-        </div>
-        <div v-else><NEmpty description="暂无超授权预警记录" size="small" /></div>
-      </PanelCard>
-
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.level"
@@ -329,6 +311,24 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增授权</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <PanelCard title="超授权预警记录" :extra="`${overruns.length} 条预警`">
+        <div v-if="overruns.length" class="overrun-list">
+          <div v-for="(o, i) in overruns" :key="i" class="overrun-row">
+            <NTag size="tiny" :bordered="false" type="error">预警</NTag>
+            <span class="muted">{{ o.date }}</span>
+            <span class="ov-item">{{ o.item }}</span>
+            <span class="ov-amount">超授权 {{ o.amount }} 万元</span>
+            <span class="muted">审批：{{ o.approver }}</span>
+            <span class="ov-reason" :title="o.reason">{{ o.reason }}</span>
+          </div>
+        </div>
+        <div v-else><NEmpty description="暂无超授权预警记录" size="small" /></div>
+      </PanelCard>
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 

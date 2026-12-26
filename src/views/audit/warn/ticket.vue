@@ -217,42 +217,42 @@ const ticketColumns = [
 <template>
   <AuditPage title="预警工单" desc="预警事件转办工单：核实、整改、复核、关闭全流程跟踪，超期工单红色标识">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="工单 / 标题 / 事件 / 责任人"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STAGE_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.overdue"
+          size="small"
+          placeholder="超期"
+          clearable
+          :options="[
+            { label: '已超期', value: 1 },
+            { label: '未超期', value: 0 }
+          ]"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="工单 / 标题 / 事件 / 责任人"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STAGE_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.overdue"
-        size="small"
-        placeholder="超期"
-        clearable
-        :options="[
-          { label: '已超期', value: 1 },
-          { label: '未超期', value: 0 }
-        ]"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

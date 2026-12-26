@@ -199,30 +199,7 @@ const botColumns = [
   <AuditPage title="RPA 机器人" desc="自动化机器人台账：运行频率、最近执行与成功率跟踪，异常机器人纳入整改">
     <PageAiAdvice page-key="automation/rpa" />
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新建机器人</NButton>
-    </template>
-
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.total }}</span>
-        <span class="kpi-label">机器人总数</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.running }}</span>
-        <span class="kpi-label">运行中</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.error }}</span>
-        <span class="kpi-label">异常</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.avg }}%</span>
-        <span class="kpi-label">平均成功率</span>
-      </div>
-    </div>
-
-    <PanelCard title="机器人列表" :extra="`共 ${filtered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.status"
@@ -259,7 +236,30 @@ const botColumns = [
           @keyup.enter="search"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建机器人</NButton>
+    </template>
 
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.total }}</span>
+        <span class="kpi-label">机器人总数</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.running }}</span>
+        <span class="kpi-label">运行中</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.error }}</span>
+        <span class="kpi-label">异常</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.avg }}%</span>
+        <span class="kpi-label">平均成功率</span>
+      </div>
+    </div>
+
+    <PanelCard title="机器人列表" :extra="`共 ${filtered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

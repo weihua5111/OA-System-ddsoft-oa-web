@@ -305,6 +305,36 @@ const gapColumns = [
 <template>
   <AuditPage title="标准覆盖看板" desc="制度 / 指引 / 义务 / 风险 / 控制 / RCM 六维覆盖情况与缺口跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.domainCode"
+          size="small"
+          placeholder="业务领域"
+          clearable
+          :options="domainOptions"
+          class="w-220"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          class="w-130"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 建议措施"
+          clearable
+          class="w-220"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 
@@ -375,36 +405,6 @@ const gapColumns = [
     </div>
 
     <PanelCard title="缺口清单" extra="按缺失维度分区跟踪补建进度">
-      <div class="filters">
-        <NSelect
-          v-model:value="query.domainCode"
-          size="small"
-          placeholder="业务领域"
-          clearable
-          :options="domainOptions"
-          class="w-220"
-          @update:value="search"
-        />
-        <NSelect
-          v-model:value="query.status"
-          size="small"
-          placeholder="状态"
-          clearable
-          :options="statusOptions"
-          class="w-130"
-          @update:value="search"
-        />
-        <NInput
-          v-model:value="query.keyword"
-          size="small"
-          placeholder="编号 / 名称 / 建议措施"
-          clearable
-          class="w-220"
-          @keyup.enter="search"
-        />
-        <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
-
       <NTabs v-model:value="query.missingDim" type="line" size="small" @update:value="switchDim">
         <NTabPane v-for="opt in GAP_DIM_OPTIONS" :key="opt.value" :name="opt.value" :tab="opt.label">
           <NDataTable

@@ -292,6 +292,28 @@ function rowClassName(a: ExternalAccess): string {
 <template>
   <AuditPage title="外部账号授权" desc="外审 / 监管机构访问授权、只读与水印管控、到期自动回收、越范围访问校验">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="filters.keyword"
+          size="small"
+          placeholder="人员 / 机构 / 账号"
+          clearable
+          style="width: 190px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="filters.status"
+          size="small"
+          clearable
+          placeholder="状态"
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+        />
+        <NInput v-model:value="filters.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openCheck">越范围校验演示</NButton>
       <NButton size="small" type="warning" @click="expireScan">到期回收扫描</NButton>
@@ -316,28 +338,6 @@ function rowClassName(a: ExternalAccess): string {
         <div class="k-label">已撤销</div>
       </div>
     </section>
-
-    <div class="filters">
-      <NInput
-        v-model:value="filters.keyword"
-        size="small"
-        placeholder="人员 / 机构 / 账号"
-        clearable
-        style="width: 190px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="filters.status"
-        size="small"
-        clearable
-        placeholder="状态"
-        :options="STATUS_OPTIONS"
-        style="width: 120px"
-      />
-      <NInput v-model:value="filters.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

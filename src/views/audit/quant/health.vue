@@ -245,6 +245,28 @@ const unitColumns = [
     desc="按维度加权评价各单位经营与内控健康水平；权重可配置，合计须为 100%，评级 A/B/C/D 四档"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="单位名称 / 编码 / 行业"
+          clearable
+          class="f-keyword"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.grade"
+          size="small"
+          placeholder="评级"
+          clearable
+          class="f-grade"
+          :options="gradeOptions"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="resetQuery">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 
@@ -385,28 +407,6 @@ const unitColumns = [
       </section>
 
       <PanelCard title="单位健康评分列表" extra="点击单位查看评分详情与维度拆解">
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="单位名称 / 编码 / 行业"
-            clearable
-            class="f-keyword"
-            @keyup.enter="search"
-          />
-          <NSelect
-            v-model:value="query.grade"
-            size="small"
-            placeholder="评级"
-            clearable
-            class="f-grade"
-            :options="gradeOptions"
-            @update:value="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="resetQuery">重置</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="unitColumns"

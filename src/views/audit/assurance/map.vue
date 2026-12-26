@@ -104,6 +104,44 @@ const mapColumns = [
   >
     <PageAiAdvice page-key="assurance/map" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="[
+            { label: '2026 年度', value: 2026 },
+            { label: '2027 年度', value: 2027 }
+          ]"
+          style="width: 140px"
+          @update:value="load"
+        />
+        <NSelect
+          v-model:value="query.org"
+          size="small"
+          placeholder="责任单位"
+          clearable
+          :options="orgOptions"
+          style="width: 200px"
+          @update:value="load"
+        />
+        <div class="legend">
+          <span class="legend-item">
+            <i class="dot dot-success" />
+            覆盖
+          </span>
+          <span class="legend-item">
+            <i class="dot dot-warning" />
+            部分覆盖
+          </span>
+          <span class="legend-item">
+            <i class="dot dot-error" />
+            缺失
+          </span>
+        </div>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -127,44 +165,6 @@ const mapColumns = [
         <span class="kpi-num">{{ stats.missingCount }}</span>
         <span class="kpi-label">缺失覆盖</span>
         <span class="kpi-sub">需纳入后续监督计划</span>
-      </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="[
-          { label: '2026 年度', value: 2026 },
-          { label: '2027 年度', value: 2027 }
-        ]"
-        style="width: 140px"
-        @update:value="load"
-      />
-      <NSelect
-        v-model:value="query.org"
-        size="small"
-        placeholder="责任单位"
-        clearable
-        :options="orgOptions"
-        style="width: 200px"
-        @update:value="load"
-      />
-      <div class="legend">
-        <span class="legend-item">
-          <i class="dot dot-success" />
-          覆盖
-        </span>
-        <span class="legend-item">
-          <i class="dot dot-warning" />
-          部分覆盖
-        </span>
-        <span class="legend-item">
-          <i class="dot dot-error" />
-          缺失
-        </span>
       </div>
     </div>
 

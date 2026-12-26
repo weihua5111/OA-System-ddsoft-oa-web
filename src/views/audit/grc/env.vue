@@ -198,34 +198,7 @@ const columns = [
 <template>
   <AuditPage title="GRC 环境扫描" desc="监管政策、市场、技术、地缘政治、社会期望与供应链等外部环境要素变化跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">发起扫描</NButton>
-    </template>
-
-    <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-      <div class="factor-grid">
-        <PanelCard v-for="card in factorCards" :key="card.factor" :title="ENV_FACTOR_MAP[card.factor]">
-          <template #default>
-            <div class="card-top">
-              <span class="card-name">{{ card.name }}</span>
-              <NTag size="small" :bordered="false" :type="impactTag[card.impact]">
-                {{ ENV_TREND_MAP[card.trend] }} {{ trendIcon[card.trend] }}
-              </NTag>
-            </div>
-            <div class="impact-row">
-              <span class="impact-label">影响度</span>
-              <div class="impact-bar">
-                <span class="impact-fill" :style="{ width: (IMPACT_LEVEL[card.impact] / 3) * 100 + '%' }"></span>
-              </div>
-              <span class="num">{{ ENV_IMPACT_MAP[card.impact] }}</span>
-            </div>
-          </template>
-        </PanelCard>
-      </div>
-      <NEmpty v-if="!factorCards.length" description="暂无环境要素卡片" size="small" />
-
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.factor"
@@ -256,6 +229,33 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起扫描</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <div class="factor-grid">
+        <PanelCard v-for="card in factorCards" :key="card.factor" :title="ENV_FACTOR_MAP[card.factor]">
+          <template #default>
+            <div class="card-top">
+              <span class="card-name">{{ card.name }}</span>
+              <NTag size="small" :bordered="false" :type="impactTag[card.impact]">
+                {{ ENV_TREND_MAP[card.trend] }} {{ trendIcon[card.trend] }}
+              </NTag>
+            </div>
+            <div class="impact-row">
+              <span class="impact-label">影响度</span>
+              <div class="impact-bar">
+                <span class="impact-fill" :style="{ width: (IMPACT_LEVEL[card.impact] / 3) * 100 + '%' }"></span>
+              </div>
+              <span class="num">{{ ENV_IMPACT_MAP[card.impact] }}</span>
+            </div>
+          </template>
+        </PanelCard>
+      </div>
+      <NEmpty v-if="!factorCards.length" description="暂无环境要素卡片" size="small" />
 
       <div class="card">
         <NDataTable

@@ -321,6 +321,37 @@ const columns = [
     desc="按评估单元 / 机构开展年度合规风险评估：可能性 × 影响评分、风险等级、现有控制措施、剩余风险与复核闭环"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="评估状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="LEVEL_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="单元 / 风险域 / 责任人"
+          clearable
+          style="width: 210px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起评估</NButton>
     </template>
@@ -347,37 +378,6 @@ const columns = [
     <NSpin :show="loading">
       <div class="layout">
         <PanelCard title="评估清单">
-          <div class="filters">
-            <NSelect
-              v-model:value="query.status"
-              size="small"
-              placeholder="评估状态"
-              clearable
-              :options="STATUS_OPTIONS"
-              style="width: 120px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.level"
-              size="small"
-              placeholder="风险等级"
-              clearable
-              :options="LEVEL_OPTIONS"
-              style="width: 110px"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="单元 / 风险域 / 责任人"
-              clearable
-              style="width: 210px"
-              @keyup.enter="search"
-            />
-            <NButton size="small" type="primary" @click="search">查询</NButton>
-            <NButton size="small" @click="reset">重置</NButton>
-          </div>
-
           <NDataTable
             class="dt"
             :columns="columns"

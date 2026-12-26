@@ -234,6 +234,36 @@ const taskColumns = [
 <template>
   <AuditPage title="任务分工与进度" desc="项目任务分解、负责人 / 协办人、计划与实际完成、工时、优先级与进度跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.owner"
+          size="small"
+          placeholder="负责人"
+          clearable
+          :options="ownerOptions"
+          style="width: 140px"
+          @update:value="load"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="load"
+        />
+        <NSelect
+          v-model:value="query.priority"
+          size="small"
+          placeholder="优先级"
+          clearable
+          :options="PRIORITY_OPTIONS"
+          style="width: 120px"
+          @update:value="load"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建任务</NButton>
     </template>
@@ -256,36 +286,6 @@ const taskColumns = [
             <span class="kanban-num">{{ c.count }}</span>
             <span class="kanban-label">{{ c.label }}</span>
           </button>
-        </div>
-
-        <div class="filters">
-          <NSelect
-            v-model:value="query.owner"
-            size="small"
-            placeholder="负责人"
-            clearable
-            :options="ownerOptions"
-            style="width: 140px"
-            @update:value="load"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 130px"
-            @update:value="load"
-          />
-          <NSelect
-            v-model:value="query.priority"
-            size="small"
-            placeholder="优先级"
-            clearable
-            :options="PRIORITY_OPTIONS"
-            style="width: 120px"
-            @update:value="load"
-          />
         </div>
 
         <div class="card">

@@ -166,6 +166,31 @@ function rowProps(t: NotifyTemplate): Record<string, unknown> {
 <template>
   <AuditPage title="消息模板与订阅" desc="按事件场景维护站内信 / 邮件 / 短信模板，配置事件订阅角色；停用模板不可试发">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.channel"
+          size="small"
+          clearable
+          placeholder="渠道"
+          style="width: 130px"
+          :options="[
+            { label: '站内信', value: 'INNER' },
+            { label: '邮件', value: 'EMAIL' },
+            { label: '短信', value: 'SMS' }
+          ]"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          clearable
+          placeholder="场景 / 标题"
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -173,31 +198,6 @@ function rowProps(t: NotifyTemplate): Record<string, unknown> {
 
     <NSpin :show="loading">
       <PanelCard title="消息模板">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.channel"
-            size="small"
-            clearable
-            placeholder="渠道"
-            style="width: 130px"
-            :options="[
-              { label: '站内信', value: 'INNER' },
-              { label: '邮件', value: 'EMAIL' },
-              { label: '短信', value: 'SMS' }
-            ]"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            clearable
-            placeholder="场景 / 标题"
-            style="width: 220px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="columns"

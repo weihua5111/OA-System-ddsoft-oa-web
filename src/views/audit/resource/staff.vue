@@ -251,6 +251,46 @@ const columns = [
   <AuditPage title="审计人员库" desc="审计人员名册、专业资质、证书有效期与可投入率，证书 90 天内到期红色预警">
     <PageAiAdvice page-key="resource/staff" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.tag"
+          size="small"
+          placeholder="专业标签"
+          clearable
+          :options="tagOptions.map(t => ({ label: t, value: t }))"
+          style="width: 170px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.title"
+          size="small"
+          placeholder="职称"
+          clearable
+          :options="titleOptions.map(t => ({ label: t, value: t }))"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.certStatus"
+          size="small"
+          placeholder="持证状态"
+          clearable
+          :options="certStatusOptions"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="姓名 / 编号 / 部门 / 证书"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增人员</NButton>
     </template>
@@ -272,46 +312,6 @@ const columns = [
         <span class="stat-num err">{{ stats.expired }}</span>
         <span class="stat-label">证书已过期</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.tag"
-        size="small"
-        placeholder="专业标签"
-        clearable
-        :options="tagOptions.map(t => ({ label: t, value: t }))"
-        style="width: 170px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.title"
-        size="small"
-        placeholder="职称"
-        clearable
-        :options="titleOptions.map(t => ({ label: t, value: t }))"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.certStatus"
-        size="small"
-        placeholder="持证状态"
-        clearable
-        :options="certStatusOptions"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="姓名 / 编号 / 部门 / 证书"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

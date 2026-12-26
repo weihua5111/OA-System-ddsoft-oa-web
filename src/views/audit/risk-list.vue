@@ -416,65 +416,65 @@ const columns = [
   >
     <PageAiAdvice page-key="risk/list" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编码 / 名称 / 责任人 / 影响对象"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.dimension"
+          size="small"
+          placeholder="风险维度"
+          clearable
+          :options="DIMENSION_OPTIONS"
+          style="width: 150px"
+        />
+        <NSelect
+          v-model:value="query.categoryId"
+          size="small"
+          placeholder="风险分类（含子类）"
+          clearable
+          :options="catOptions.map(o => ({ label: o.label, value: o.value }))"
+          style="width: 210px"
+        />
+        <NSelect
+          v-model:value="query.riskLevel"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="RISK_LEVEL_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="RISK_STATUS_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.isKey"
+          size="small"
+          placeholder="是否关键"
+          clearable
+          :options="[
+            { label: '关键风险', value: '1' },
+            { label: '非关键', value: '0' }
+          ]"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增风险</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编码 / 名称 / 责任人 / 影响对象"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.dimension"
-        size="small"
-        placeholder="风险维度"
-        clearable
-        :options="DIMENSION_OPTIONS"
-        style="width: 150px"
-      />
-      <NSelect
-        v-model:value="query.categoryId"
-        size="small"
-        placeholder="风险分类（含子类）"
-        clearable
-        :options="catOptions.map(o => ({ label: o.label, value: o.value }))"
-        style="width: 210px"
-      />
-      <NSelect
-        v-model:value="query.riskLevel"
-        size="small"
-        placeholder="风险等级"
-        clearable
-        :options="RISK_LEVEL_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="RISK_STATUS_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.isKey"
-        size="small"
-        placeholder="是否关键"
-        clearable
-        :options="[
-          { label: '关键风险', value: '1' },
-          { label: '非关键', value: '0' }
-        ]"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

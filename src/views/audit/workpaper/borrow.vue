@@ -265,6 +265,37 @@ const columns = [
 <template>
   <AuditPage title="底稿借阅与调阅" desc="底稿借阅申请、审批、归还与逾期跟踪记录">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="审批状态"
+          clearable
+          :options="BORROW_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.purpose"
+          size="small"
+          placeholder="借阅用途"
+          clearable
+          :options="purposeOptions"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="单号 / 底稿 / 借阅人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openApply">发起借阅</NButton>
     </template>
@@ -286,37 +317,6 @@ const columns = [
         <span class="stat-num">{{ stats.overdue }}</span>
         <span class="stat-label">逾期未还</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="审批状态"
-        clearable
-        :options="BORROW_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.purpose"
-        size="small"
-        placeholder="借阅用途"
-        clearable
-        :options="purposeOptions"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="单号 / 底稿 / 借阅人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

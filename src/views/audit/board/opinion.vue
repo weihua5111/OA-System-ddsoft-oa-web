@@ -217,40 +217,40 @@ async function confirmImplement(item: AuditOpinion): Promise<void> {
 <template>
   <AuditPage title="审计意见" desc="董事会及审计与风险委员会出具的审计意见类型、签发与落实闭环跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.opinionType"
+          size="small"
+          placeholder="意见类型"
+          clearable
+          :options="TYPE_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="落实状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="事项 / 编号 / 签发主体"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记意见</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.opinionType"
-        size="small"
-        placeholder="意见类型"
-        clearable
-        :options="TYPE_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="落实状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="事项 / 编号 / 签发主体"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

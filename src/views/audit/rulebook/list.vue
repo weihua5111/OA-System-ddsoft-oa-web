@@ -125,33 +125,33 @@ onMounted(load);
     desc="按业务领域归集的内控实施细则：业务目标、风险、流程、控制点、授权矩阵与检查表题；点击卡片进入领域详情"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="领域名称 / 编号 / 部门 / 责任人"
+          clearable
+          style="width: 260px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" type="primary" @click="openCreate">新增领域</NButton>
     </template>
 
     <NSpin :show="loading">
       <PanelCard>
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="领域名称 / 编号 / 部门 / 责任人"
-            clearable
-            style="width: 260px"
-            @keyup.enter="search"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 120px"
-            @update:value="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
         <div class="cards">

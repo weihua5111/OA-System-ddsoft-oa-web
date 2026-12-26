@@ -291,6 +291,46 @@ async function submitCreate(): Promise<void> {
 <template>
   <AuditPage title="风险事件管理" desc="风险事件登记、调查定级、损失计量与关闭闭环跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="风险类别"
+          clearable
+          :options="categories.map(c => ({ label: c, value: c }))"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="事件状态"
+          clearable
+          :options="Object.entries(STATUS_MAP).map(([value, label]) => ({ label, value }))"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.grade"
+          size="small"
+          placeholder="事件定级"
+          clearable
+          :options="Object.entries(GRADE_MAP).map(([value, label]) => ({ label, value }))"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 单位 / 描述"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记事件</NButton>
     </template>
@@ -316,46 +356,6 @@ async function submitCreate(): Promise<void> {
         <span class="stat-num">{{ stats.loss }}</span>
         <span class="stat-label">损失合计（万元）</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.category"
-        size="small"
-        placeholder="风险类别"
-        clearable
-        :options="categories.map(c => ({ label: c, value: c }))"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="事件状态"
-        clearable
-        :options="Object.entries(STATUS_MAP).map(([value, label]) => ({ label, value }))"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.grade"
-        size="small"
-        placeholder="事件定级"
-        clearable
-        :options="Object.entries(GRADE_MAP).map(([value, label]) => ({ label, value }))"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 单位 / 描述"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

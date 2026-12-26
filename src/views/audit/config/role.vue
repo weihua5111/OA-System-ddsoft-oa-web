@@ -264,6 +264,39 @@ const userColumns = [
     desc="角色维护、模块操作权限勾选、字段级权限与用户授权；内置角色与存在授权用户的角色不可删除"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="userQuery.dept"
+          size="small"
+          clearable
+          placeholder="部门"
+          :options="deptOptions"
+          style="width: 160px"
+          @update:value="searchUsers"
+        />
+        <NSelect
+          v-model:value="userQuery.status"
+          size="small"
+          clearable
+          placeholder="授权状态"
+          style="width: 130px"
+          :options="[
+            { label: '授权中', value: 'ACTIVE' },
+            { label: '已撤销', value: 'REVOKED' }
+          ]"
+          @update:value="searchUsers"
+        />
+        <NInput
+          v-model:value="userQuery.keyword"
+          size="small"
+          clearable
+          placeholder="姓名 / 账号"
+          style="width: 200px"
+          @keyup.enter="searchUsers"
+        />
+        <NButton size="small" type="primary" @click="searchUsers">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增角色</NButton>
     </template>
@@ -346,39 +379,6 @@ const userColumns = [
           </PanelCard>
 
           <PanelCard title="用户授权" extra="按当前角色筛选">
-            <div class="filters">
-              <NSelect
-                v-model:value="userQuery.dept"
-                size="small"
-                clearable
-                placeholder="部门"
-                :options="deptOptions"
-                style="width: 160px"
-                @update:value="searchUsers"
-              />
-              <NSelect
-                v-model:value="userQuery.status"
-                size="small"
-                clearable
-                placeholder="授权状态"
-                style="width: 130px"
-                :options="[
-                  { label: '授权中', value: 'ACTIVE' },
-                  { label: '已撤销', value: 'REVOKED' }
-                ]"
-                @update:value="searchUsers"
-              />
-              <NInput
-                v-model:value="userQuery.keyword"
-                size="small"
-                clearable
-                placeholder="姓名 / 账号"
-                style="width: 200px"
-                @keyup.enter="searchUsers"
-              />
-              <NButton size="small" type="primary" @click="searchUsers">查询</NButton>
-            </div>
-
             <NDataTable
               class="dt"
               :columns="userColumns"

@@ -174,6 +174,29 @@ const conflictColumns = [
 
 <template>
   <AuditPage title="利益冲突申报" desc="员工申报与本人岗位存在关联的亲属企业、兼职与投资关系，按制度回避并提交审批">
+    <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+    <template #actions>
+      <div class="filters">
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          style="width: 110px"
+          @update:value="load"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="load"
+        />
+      </div>
+    </template>
     <div class="layout">
       <PanelCard title="填报利益冲突申报">
         <div class="form-grid">
@@ -222,27 +245,6 @@ const conflictColumns = [
       </PanelCard>
 
       <PanelCard title="我的申报历史" extra="年度 / 状态筛选">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.year"
-            size="small"
-            placeholder="年度"
-            clearable
-            :options="yearOptions"
-            style="width: 110px"
-            @update:value="load"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 120px"
-            @update:value="load"
-          />
-        </div>
-
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
         <NDataTable

@@ -353,72 +353,72 @@ const stepColumns = [
 <template>
   <AuditPage title="控制测试计划" desc="穿行 / 设计 / 运行 / ITGC 测试计划编制、样本与步骤查看、进入执行">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 控制名称"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.testType"
+          size="small"
+          placeholder="测试类型"
+          clearable
+          :options="[
+            { label: '穿行', value: 'WALKTHROUGH' },
+            { label: '设计', value: 'DESIGN' },
+            { label: '运行', value: 'OPERATING' },
+            { label: 'ITGC', value: 'ITGC' }
+          ]"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.conclusion"
+          size="small"
+          placeholder="结论"
+          clearable
+          :options="[
+            { label: '有效', value: 'EFFECTIVE' },
+            { label: '部分有效', value: 'PARTIAL' },
+            { label: '无效', value: 'INEFFECTIVE' },
+            { label: '不适用', value: 'NA' }
+          ]"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="计划状态"
+          clearable
+          :options="[
+            { label: '计划', value: 'DRAFT' },
+            { label: '执行中', value: 'EXECUTING' },
+            { label: '已提交', value: 'SUBMITTED' },
+            { label: '已复核', value: 'REVIEWED' }
+          ]"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.isKeyControl"
+          size="small"
+          placeholder="是否关键"
+          clearable
+          :options="[
+            { label: '关键控制', value: '1' },
+            { label: '非关键', value: '0' }
+          ]"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建计划</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 控制名称"
-        clearable
-        style="width: 200px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.testType"
-        size="small"
-        placeholder="测试类型"
-        clearable
-        :options="[
-          { label: '穿行', value: 'WALKTHROUGH' },
-          { label: '设计', value: 'DESIGN' },
-          { label: '运行', value: 'OPERATING' },
-          { label: 'ITGC', value: 'ITGC' }
-        ]"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.conclusion"
-        size="small"
-        placeholder="结论"
-        clearable
-        :options="[
-          { label: '有效', value: 'EFFECTIVE' },
-          { label: '部分有效', value: 'PARTIAL' },
-          { label: '无效', value: 'INEFFECTIVE' },
-          { label: '不适用', value: 'NA' }
-        ]"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="计划状态"
-        clearable
-        :options="[
-          { label: '计划', value: 'DRAFT' },
-          { label: '执行中', value: 'EXECUTING' },
-          { label: '已提交', value: 'SUBMITTED' },
-          { label: '已复核', value: 'REVIEWED' }
-        ]"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.isKeyControl"
-        size="small"
-        placeholder="是否关键"
-        clearable
-        :options="[
-          { label: '关键控制', value: '1' },
-          { label: '非关键', value: '0' }
-        ]"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

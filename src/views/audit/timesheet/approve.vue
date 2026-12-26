@@ -211,6 +211,47 @@ const columns = [
 <template>
   <AuditPage title="工时审批" desc="审批各审计人员周填报工时，通过 / 驳回均需填写意见并留痕">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.staff"
+          size="small"
+          placeholder="人员"
+          clearable
+          :options="staffs.map(s => ({ label: s, value: s }))"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.week"
+          size="small"
+          placeholder="周次"
+          clearable
+          :options="weekOptions.map(w => ({ label: w, value: w }))"
+          style="width: 260px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目 / 任务 / 编号"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" :disabled="!checked.size" @click="openBatch(true)">批量通过</NButton>
+        <NButton size="small" :disabled="!checked.size" @click="openBatch(false)">批量驳回</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -227,47 +268,6 @@ const columns = [
         <span class="stat-num">{{ stats.approved }}</span>
         <span class="stat-label">已通过记录</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.staff"
-        size="small"
-        placeholder="人员"
-        clearable
-        :options="staffs.map(s => ({ label: s, value: s }))"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="statusOptions"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.week"
-        size="small"
-        placeholder="周次"
-        clearable
-        :options="weekOptions.map(w => ({ label: w, value: w }))"
-        style="width: 260px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="项目 / 任务 / 编号"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" :disabled="!checked.size" @click="openBatch(true)">批量通过</NButton>
-      <NButton size="small" :disabled="!checked.size" @click="openBatch(false)">批量驳回</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

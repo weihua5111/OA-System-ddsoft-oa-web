@@ -148,6 +148,29 @@ async function openDetail(item: DirectorDuty): Promise<void> {
 <template>
   <AuditPage title="董事履职记录" desc="董事出席会议、发表意见与履职评价情况归集，支撑董事会履职考核与专门委员会监督">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.directorId"
+          size="small"
+          placeholder="董事"
+          clearable
+          :options="directorOptions"
+          style="width: 200px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -183,29 +206,6 @@ async function openDetail(item: DirectorDuty): Promise<void> {
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <div class="card">
-      <div class="filters">
-        <NSelect
-          v-model:value="query.year"
-          size="small"
-          placeholder="年度"
-          clearable
-          :options="yearOptions"
-          style="width: 130px"
-          @update:value="search"
-        />
-        <NSelect
-          v-model:value="query.directorId"
-          size="small"
-          placeholder="董事"
-          clearable
-          :options="directorOptions"
-          style="width: 200px"
-          @update:value="search"
-        />
-        <NButton size="small" type="primary" @click="search">查询</NButton>
-        <NButton size="small" @click="reset">重置</NButton>
-      </div>
-
       <NDataTable
         class="rec-table"
         :columns="recordColumns"

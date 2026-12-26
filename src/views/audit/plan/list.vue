@@ -209,32 +209,32 @@ const columns = [
   <AuditPage title="年度审计计划" desc="年度内部审计计划的版本、审批与发布；已发布版本锁定只读，条目在计划编辑器中编排">
     <PageAiAdvice page-key="plan/list" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          style="width: 130px"
+          @update:value="load"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="load"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建计划</NButton>
     </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="yearOptions"
-        style="width: 130px"
-        @update:value="load"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="statusOptions"
-        style="width: 130px"
-        @update:value="load"
-      />
-    </div>
 
     <NSpin :show="loading">
       <div class="card">

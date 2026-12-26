@@ -235,39 +235,39 @@ const mergedColumns = [
 <template>
   <AuditPage title="控制整合" desc="识别重复与相近控制，评估合并、保留或待评估，沉淀整合后标准控制清单">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.suggestion"
+          size="small"
+          placeholder="建议"
+          clearable
+          :options="MERGE_SUGGESTION_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="MERGE_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="控制名称 / 编号"
+          clearable
+          style="width: 200px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.suggestion"
-        size="small"
-        placeholder="建议"
-        clearable
-        :options="MERGE_SUGGESTION_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="MERGE_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="控制名称 / 编号"
-        clearable
-        style="width: 200px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

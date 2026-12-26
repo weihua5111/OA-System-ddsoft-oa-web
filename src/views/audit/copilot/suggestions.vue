@@ -295,6 +295,39 @@ const suggestionColumns = [
     title="AI 建议中心"
     desc="Copilot 在风险识别、底稿编制、问题定性、整改建议、报告润色与预警研判场景生成的建议；顶部面板承载写操作「建议→待审批→已批准→已执行/已驳回」闭环，下方为只读分析类建议的采纳处置"
   >
+    <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+    <template #actions>
+      <div class="filters">
+        <NSelect
+          v-model:value="query.scene"
+          size="small"
+          placeholder="所属场景"
+          clearable
+          :options="SCENE_OPTIONS"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="处置状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 关联对象 / 摘要"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
+    </template>
     <PageAiAdvice page-key="copilot/suggestions" />
     <GlobalApprovalPanel />
     <NSpin :show="loading">
@@ -318,37 +351,6 @@ const suggestionColumns = [
       </div>
 
       <PanelCard title="建议清单">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.scene"
-            size="small"
-            placeholder="所属场景"
-            clearable
-            :options="SCENE_OPTIONS"
-            style="width: 150px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="处置状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 130px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 关联对象 / 摘要"
-            clearable
-            style="width: 240px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
         <NDataTable

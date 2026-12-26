@@ -104,6 +104,35 @@ function exportMock(): void {
 <template>
   <AuditPage title="风险组合视图" desc="板块 / 业务线 / 风险类别维度的敞口、限额占用与等级分布汇总">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.dimType"
+          size="small"
+          placeholder="维度类型"
+          clearable
+          :options="dimensions"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          :options="[{ label: '2026 年', value: '2026' }]"
+          style="width: 130px"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="板块 / 业务线 / 类别名称"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportMock">导出模拟</NButton>
     </template>
@@ -125,35 +154,6 @@ function exportMock(): void {
         <span class="stat-num">{{ stats.risks }}</span>
         <span class="stat-label">风险事项总数</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.dimType"
-        size="small"
-        placeholder="维度类型"
-        clearable
-        :options="dimensions"
-        style="width: 150px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        :options="[{ label: '2026 年', value: '2026' }]"
-        style="width: 130px"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="板块 / 业务线 / 类别名称"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

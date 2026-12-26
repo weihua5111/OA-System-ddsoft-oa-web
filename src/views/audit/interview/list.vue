@@ -274,6 +274,46 @@ const columns = [
 <template>
   <AuditPage title="审计访谈与会议记录" desc="访谈主题、被访谈人、访谈要点与确认状态留痕">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.method"
+          size="small"
+          placeholder="访谈方式"
+          clearable
+          :options="methodOptions"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.confirmStatus"
+          size="small"
+          placeholder="确认状态"
+          clearable
+          :options="INTERVIEW_CONFIRM_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.projectId"
+          size="small"
+          placeholder="所属项目"
+          clearable
+          :options="projectOptions"
+          style="width: 240px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 主题 / 被访谈人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建访谈</NButton>
     </template>
@@ -295,46 +335,6 @@ const columns = [
         <span class="stat-num">{{ stats.objected }}</span>
         <span class="stat-label">有异议</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.method"
-        size="small"
-        placeholder="访谈方式"
-        clearable
-        :options="methodOptions"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.confirmStatus"
-        size="small"
-        placeholder="确认状态"
-        clearable
-        :options="INTERVIEW_CONFIRM_OPTIONS"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.projectId"
-        size="small"
-        placeholder="所属项目"
-        clearable
-        :options="projectOptions"
-        style="width: 240px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 主题 / 被访谈人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

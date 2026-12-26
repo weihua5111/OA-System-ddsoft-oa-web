@@ -544,6 +544,46 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
     desc="风险事项按来源 / 业务落点归集为最多 4 级地图；纳入风险库后回填风险编号，已纳入节点不可删除"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.sourceType"
+          size="small"
+          placeholder="风险来源"
+          clearable
+          :options="RISK_SOURCE_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="RISK_MAP_STATUS_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.bizNodeId"
+          size="small"
+          placeholder="业务落点"
+          clearable
+          :options="bizOptions"
+          style="width: 200px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="风险名称 / 编码"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NSelect
         v-model:value="viewMode"
         size="small"
@@ -556,46 +596,6 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
       <NButton size="small" type="primary" @click="batchSync">批量纳入风险库</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.sourceType"
-        size="small"
-        placeholder="风险来源"
-        clearable
-        :options="RISK_SOURCE_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="RISK_MAP_STATUS_OPTIONS"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.bizNodeId"
-        size="small"
-        placeholder="业务落点"
-        clearable
-        :options="bizOptions"
-        style="width: 200px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="风险名称 / 编码"
-        clearable
-        style="width: 200px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

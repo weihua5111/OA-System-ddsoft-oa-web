@@ -195,30 +195,7 @@ const connColumns = [
 <template>
   <AuditPage title="连接器管理" desc="数据库 / API / 文件 / 消息队列连接通道：连接状态、最近同步与同步日志跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增连接器</NButton>
-    </template>
-
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.total }}</span>
-        <span class="kpi-label">连接器总数</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.connected }}</span>
-        <span class="kpi-label">已连接</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.error }}</span>
-        <span class="kpi-label">异常</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.stopped }}</span>
-        <span class="kpi-label">已停用</span>
-      </div>
-    </div>
-
-    <PanelCard title="连接器列表" :extra="`共 ${filtered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.type"
@@ -255,7 +232,30 @@ const connColumns = [
           @keyup.enter="search"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增连接器</NButton>
+    </template>
 
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.total }}</span>
+        <span class="kpi-label">连接器总数</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.connected }}</span>
+        <span class="kpi-label">已连接</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.error }}</span>
+        <span class="kpi-label">异常</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.stopped }}</span>
+        <span class="kpi-label">已停用</span>
+      </div>
+    </div>
+
+    <PanelCard title="连接器列表" :extra="`共 ${filtered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

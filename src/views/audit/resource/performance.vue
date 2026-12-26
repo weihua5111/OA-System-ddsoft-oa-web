@@ -214,6 +214,44 @@ const columns = [
 <template>
   <AuditPage title="审计绩效考核" desc="年度考核方案、自评 / 上级评 / 校准 / 结果四阶段打分与等级分布">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.dept"
+          size="small"
+          placeholder="部门"
+          clearable
+          :options="depts.map(d => ({ label: d, value: d }))"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.grade"
+          size="small"
+          placeholder="等级"
+          clearable
+          :options="gradeOptions"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="姓名 / 编号 / 摘要"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -239,43 +277,6 @@ const columns = [
     <div class="cols">
       <PanelCard title="考核列表" :extra="`共 ${total} 条`">
         <template #default>
-          <div class="filters">
-            <NSelect
-              v-model:value="query.dept"
-              size="small"
-              placeholder="部门"
-              clearable
-              :options="depts.map(d => ({ label: d, value: d }))"
-              style="width: 140px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.year"
-              size="small"
-              placeholder="年度"
-              clearable
-              :options="yearOptions"
-              style="width: 120px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.grade"
-              size="small"
-              placeholder="等级"
-              clearable
-              :options="gradeOptions"
-              style="width: 110px"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="姓名 / 编号 / 摘要"
-              clearable
-              style="width: 200px"
-              @keyup.enter="search"
-            />
-          </div>
           <NDataTable
             class="dt"
             :columns="columns"

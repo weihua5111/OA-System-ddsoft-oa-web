@@ -225,13 +225,7 @@ onMounted(load);
 <template>
   <AuditPage title="要情专报" desc="审计要情专报起草、签发、领导批示登记与落实进度跟踪">
     <template #actions>
-      <NButton size="small" @click="openDraft">起草专报</NButton>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.status"
@@ -253,7 +247,13 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" @click="openDraft">起草专报</NButton>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <section class="panel">
         <NDataTable
           class="dt"

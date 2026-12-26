@@ -353,39 +353,39 @@ const columns = [
     desc="职责分离规则：互斥岗位组 / 权限对、风险等级、豁免策略；可基于授权名册立即扫描兼任冲突"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编码 / 规则名称 / 说明"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.riskLevel"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="LEVEL_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" :loading="scanning" type="warning" @click="runScan">立即扫描</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增规则</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编码 / 规则名称 / 说明"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.riskLevel"
-        size="small"
-        placeholder="风险等级"
-        clearable
-        :options="LEVEL_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

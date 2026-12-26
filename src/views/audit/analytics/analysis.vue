@@ -191,6 +191,12 @@ const savedColumns = [
 <template>
   <AuditPage title="自助分析" desc="选择数据集，勾选维度与度量，透视汇总并切换图表类型，支持下钻筛选与保存到已保存列表">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput v-model:value="drill.unit" size="small" placeholder="下钻：单位" class="f-filter" />
+        <NInput v-model:value="drill.year" size="small" placeholder="下钻：年度" class="f-filter" />
+        <NSelect v-model:value="chartType" size="small" :options="chartTypeOptions" class="f-select" />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openSave('dashboard')">保存仪表盘</NButton>
       <NButton size="small" type="primary" @click="openSave('chart')">保存图表</NButton>
@@ -252,11 +258,6 @@ const savedColumns = [
                 </NTag>
                 <NEmpty v-if="!(dataset?.measures || []).length" description="暂无度量" size="small" />
               </div>
-            </div>
-            <div class="filters">
-              <NInput v-model:value="drill.unit" size="small" placeholder="下钻：单位" class="f-filter" />
-              <NInput v-model:value="drill.year" size="small" placeholder="下钻：年度" class="f-filter" />
-              <NSelect v-model:value="chartType" size="small" :options="chartTypeOptions" class="f-select" />
             </div>
           </PanelCard>
 

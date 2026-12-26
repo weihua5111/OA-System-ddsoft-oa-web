@@ -410,6 +410,45 @@ const itemColumns = [
   >
     <PageAiAdvice page-key="std/handbook" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.handbookId"
+          size="small"
+          placeholder="手册版本"
+          :options="handbookOptions"
+          style="width: 300px"
+          @update:value="switchHandbook"
+        />
+        <NSelect
+          v-model:value="query.bizNodeId"
+          size="small"
+          placeholder="业务领域"
+          clearable
+          :options="bizOptions"
+          style="width: 200px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="业务事项 / 制度 / 指引 / 合规 / 风险"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="HANDBOOK_STATUS_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" :disabled="handbookLocked" @click="openCreate">新增条目</NButton>
       <NButton size="small" :disabled="!query.handbookId" @click="publish">发布手册</NButton>
@@ -428,45 +467,6 @@ const itemColumns = [
         <span class="stat-num">{{ stats.publishedVersions }}</span>
         <span class="stat-label">已发布版本</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.handbookId"
-        size="small"
-        placeholder="手册版本"
-        :options="handbookOptions"
-        style="width: 300px"
-        @update:value="switchHandbook"
-      />
-      <NSelect
-        v-model:value="query.bizNodeId"
-        size="small"
-        placeholder="业务领域"
-        clearable
-        :options="bizOptions"
-        style="width: 200px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="业务事项 / 制度 / 指引 / 合规 / 风险"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="HANDBOOK_STATUS_OPTIONS"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

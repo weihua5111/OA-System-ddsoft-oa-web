@@ -240,30 +240,7 @@ const columns = [
     desc="年度内控计划事项、牵头部门、里程碑与进度跟踪，覆盖制度修订、风险评估、测试与整改等专项"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增计划</NButton>
-    </template>
-
-    <NSpin :show="loading">
-      <div class="stats">
-        <div class="stat-card">
-          <span class="stat-num">{{ stats.total }}</span>
-          <span class="stat-label">计划总数</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">{{ stats.doing }}</span>
-          <span class="stat-label">进行中</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">{{ stats.done }}</span>
-          <span class="stat-label">已完成</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">{{ stats.overdue }}</span>
-          <span class="stat-label">已逾期</span>
-        </div>
-      </div>
-
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.year"
@@ -293,6 +270,29 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+      </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增计划</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div class="stats">
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.total }}</span>
+          <span class="stat-label">计划总数</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.doing }}</span>
+          <span class="stat-label">进行中</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.done }}</span>
+          <span class="stat-label">已完成</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ stats.overdue }}</span>
+          <span class="stat-label">已逾期</span>
+        </div>
       </div>
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>

@@ -72,6 +72,10 @@ defineProps<{ title: string; desc?: string }>();
   align-items: center;
   gap: 8px;
 }
+/* 20261226-chenweihua：筛选区放进页头后强制单行，避免内部控件换行把页头撑成两行 */
+.ap-actions :deep(.filters) {
+  flex-wrap: nowrap;
+}
 .ap-body {
   display: flex;
   flex-direction: column;

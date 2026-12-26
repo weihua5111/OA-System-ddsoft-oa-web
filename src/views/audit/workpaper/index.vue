@@ -160,6 +160,33 @@ function barPercent(n: number): number {
 <template>
   <AuditPage :title="`项目底稿目录 · ${projectName}`" desc="按业务循环与索引号分组的项目底稿清单、复核进度与结论分布">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          :value="projectId"
+          size="small"
+          placeholder="切换项目"
+          :options="allProjects"
+          style="width: 320px"
+          @update:value="switchProject"
+        />
+        <NSelect
+          v-model:value="query.reviewStatus"
+          size="small"
+          placeholder="复核状态"
+          clearable
+          :options="REVIEW_STATUS_OPTIONS"
+          style="width: 120px"
+        />
+        <NSelect
+          v-model:value="query.conclusion"
+          size="small"
+          placeholder="结论"
+          clearable
+          :options="WP_CONCLUSION_OPTIONS"
+          style="width: 110px"
+        />
+      </div>
       <NButton size="small" @click="router.push('/audit/workpaper/library')">返回底稿库</NButton>
       <NButton size="small" type="primary" @click="router.push('/audit/workpaper/library')">新增底稿</NButton>
     </template>
@@ -175,33 +202,6 @@ function barPercent(n: number): number {
       </div>
 
       <div v-else class="profile">
-        <div class="filters">
-          <NSelect
-            :value="projectId"
-            size="small"
-            placeholder="切换项目"
-            :options="allProjects"
-            style="width: 320px"
-            @update:value="switchProject"
-          />
-          <NSelect
-            v-model:value="query.reviewStatus"
-            size="small"
-            placeholder="复核状态"
-            clearable
-            :options="REVIEW_STATUS_OPTIONS"
-            style="width: 120px"
-          />
-          <NSelect
-            v-model:value="query.conclusion"
-            size="small"
-            placeholder="结论"
-            clearable
-            :options="WP_CONCLUSION_OPTIONS"
-            style="width: 110px"
-          />
-        </div>
-
         <div class="stats">
           <div class="stat-card">
             <span class="stat-num">{{ stats.total }}</span>

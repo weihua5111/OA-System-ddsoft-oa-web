@@ -247,6 +247,35 @@ const recordColumns = [
 <template>
   <AuditPage title="我的工时填报" desc="按周填报各审计项目工时，单日不超过 12 小时，周合计不超过 60 小时">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.week"
+          size="small"
+          placeholder="周次"
+          clearable
+          :options="weekOptions.map(w => ({ label: w, value: w }))"
+          style="width: 260px"
+          @update:value="searchRecords"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="searchRecords"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目 / 任务 / 编号"
+          clearable
+          style="width: 220px"
+          @keyup.enter="searchRecords"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" :disabled="weekTotal <= 0" @click="submitWeek">
         提交本周工时（{{ weekTotal }} 小时）
@@ -304,34 +333,6 @@ const recordColumns = [
 
     <PanelCard title="提交记录" :extra="`共 ${recordTotal} 条`">
       <template #default>
-        <div class="filters">
-          <NSelect
-            v-model:value="query.week"
-            size="small"
-            placeholder="周次"
-            clearable
-            :options="weekOptions.map(w => ({ label: w, value: w }))"
-            style="width: 260px"
-            @update:value="searchRecords"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="statusOptions"
-            style="width: 130px"
-            @update:value="searchRecords"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="项目 / 任务 / 编号"
-            clearable
-            style="width: 220px"
-            @keyup.enter="searchRecords"
-          />
-        </div>
         <NDataTable
           class="dt"
           :columns="recordColumns"

@@ -290,46 +290,46 @@ const columns = [
 <template>
   <AuditPage title="外审发现" desc="外审 / 监管 / 复核发现登记、整改跟踪与转问题台账">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="filters.keyword"
+          size="small"
+          placeholder="编号 / 标题"
+          clearable
+          style="width: 190px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="filters.sourceType"
+          size="small"
+          clearable
+          placeholder="来源"
+          :options="SOURCE_OPTIONS"
+          style="width: 120px"
+        />
+        <NSelect
+          v-model:value="filters.status"
+          size="small"
+          clearable
+          placeholder="整改状态"
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+        />
+        <NSelect
+          v-model:value="filters.toIssueStatus"
+          size="small"
+          clearable
+          placeholder="转台账"
+          :options="ISSUE_OPTIONS"
+          style="width: 120px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增发现</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="filters.keyword"
-        size="small"
-        placeholder="编号 / 标题"
-        clearable
-        style="width: 190px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="filters.sourceType"
-        size="small"
-        clearable
-        placeholder="来源"
-        :options="SOURCE_OPTIONS"
-        style="width: 120px"
-      />
-      <NSelect
-        v-model:value="filters.status"
-        size="small"
-        clearable
-        placeholder="整改状态"
-        :options="STATUS_OPTIONS"
-        style="width: 120px"
-      />
-      <NSelect
-        v-model:value="filters.toIssueStatus"
-        size="small"
-        clearable
-        placeholder="转台账"
-        :options="ISSUE_OPTIONS"
-        style="width: 120px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

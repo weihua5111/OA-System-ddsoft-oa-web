@@ -146,13 +146,7 @@ onMounted(load);
 <template>
   <AuditPage title="操作日志检索" desc="审计系统操作留痕检索、结果追踪与日志链完整性校验">
     <template #actions>
-      <NButton size="small" type="primary" @click="runVerify">链校验</NButton>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.operator"
@@ -199,7 +193,13 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </div>
+      <NButton size="small" type="primary" @click="runVerify">链校验</NButton>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <section class="panel">
         <NDataTable
           class="dt"

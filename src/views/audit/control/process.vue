@@ -325,38 +325,38 @@ function goControls(): void {
 <template>
   <AuditPage title="流程库" desc="业务流程主数据：条线归属、流程节点、输入输出、涉及系统，以及流程→风险→控制联动链路">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编码 / 名称 / 责任人 / 系统"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.businessLine"
+          size="small"
+          placeholder="业务条线"
+          clearable
+          :options="LINE_OPTIONS"
+          style="width: 130px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增流程</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编码 / 名称 / 责任人 / 系统"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.businessLine"
-        size="small"
-        placeholder="业务条线"
-        clearable
-        :options="LINE_OPTIONS"
-        style="width: 130px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

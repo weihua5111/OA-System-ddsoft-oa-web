@@ -251,6 +251,28 @@ const columns = [
     desc="内控成熟度、缺陷整改率、制度覆盖率、风险评估与自评完成率等关键指标的目标、实际与趋势跟踪"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="类别"
+          clearable
+          :options="CATEGORY_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 指标名 / 责任人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>
@@ -354,27 +376,6 @@ const columns = [
       </div>
 
       <PanelCard title="指标明细" :extra="rangeText">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.category"
-            size="small"
-            placeholder="类别"
-            clearable
-            :options="CATEGORY_OPTIONS"
-            style="width: 140px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 指标名 / 责任人"
-            clearable
-            style="width: 220px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
         <NDataTable
           class="dt"
           :columns="columns"

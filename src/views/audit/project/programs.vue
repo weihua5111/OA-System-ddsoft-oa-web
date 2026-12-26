@@ -210,6 +210,25 @@ const programColumns = [
     desc="围绕审计目标与风险设计的检查 / 观察 / 询问 / 函证 / 重新计算 / 重新执行 / 分析程序，记录执行状态与结论"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 目标 / 执行人"
+          clearable
+          style="width: 220px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="执行状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="load"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增程序</NButton>
     </template>
@@ -233,25 +252,6 @@ const programColumns = [
             <span class="stat-num">{{ stats.doing }}</span>
             <span class="stat-label">未完成</span>
           </div>
-        </div>
-
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 名称 / 目标 / 执行人"
-            clearable
-            style="width: 220px"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="执行状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 130px"
-            @update:value="load"
-          />
         </div>
 
         <div class="card">

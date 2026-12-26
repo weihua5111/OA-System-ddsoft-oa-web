@@ -327,6 +327,37 @@ const columns = [
     desc="按领域维护检查项、检查方法、抽样建议、关联控制与难度重要程度；勾选题目可批量生成 CSA 自评估问卷"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.domainId"
+          size="small"
+          placeholder="所属领域"
+          clearable
+          :options="domainOptions"
+          style="width: 220px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.method"
+          size="small"
+          placeholder="检查方法"
+          clearable
+          :options="METHOD_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="描述 / 关联控制 / 抽样建议"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :disabled="!selected.length" @click="openQuestionnaire">批量生成 CSA 问卷</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增题目</NButton>
     </template>
@@ -345,37 +376,6 @@ const columns = [
       </PanelCard>
 
       <PanelCard title="检查题目清单">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.domainId"
-            size="small"
-            placeholder="所属领域"
-            clearable
-            :options="domainOptions"
-            style="width: 220px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.method"
-            size="small"
-            placeholder="检查方法"
-            clearable
-            :options="METHOD_OPTIONS"
-            style="width: 130px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="描述 / 关联控制 / 抽样建议"
-            clearable
-            style="width: 240px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
         <NDataTable

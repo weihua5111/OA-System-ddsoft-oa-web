@@ -204,41 +204,41 @@ const perfColumns = [
 <template>
   <AuditPage title="经营绩效审计" desc="经营指标目标与实际达成对比、偏差预警与绩效责任跟踪；偏差超 10% 纳入红标关注">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.unit"
+          size="small"
+          placeholder="考核单位"
+          clearable
+          :options="unitOptions"
+          class="w-180"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          class="w-110"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="单位 / 指标名称 / 备注"
+          clearable
+          class="w-220"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+        <span class="filter-tip">偏差超 10% 红标：{{ overCount }} 项</span>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">指标录入</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.unit"
-        size="small"
-        placeholder="考核单位"
-        clearable
-        :options="unitOptions"
-        class="w-180"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="yearOptions"
-        class="w-110"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="单位 / 指标名称 / 备注"
-        clearable
-        class="w-220"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-      <span class="filter-tip">偏差超 10% 红标：{{ overCount }} 项</span>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

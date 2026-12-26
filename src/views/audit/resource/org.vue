@@ -220,6 +220,35 @@ const docColumns = [
 <template>
   <AuditPage title="审计机构与制度" desc="审计组织架构、章程与管理制度文件的版本、生效状态与修订留痕">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="文件分类"
+          clearable
+          :options="categoryOptions.map(c => ({ label: c, value: c }))"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="标题 / 编号 / 摘要"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记制度文件</NButton>
     </template>
@@ -243,34 +272,6 @@ const docColumns = [
 
       <PanelCard title="章程与制度文件" :extra="`共 ${docs.length} 份`">
         <template #default>
-          <div class="filters">
-            <NSelect
-              v-model:value="query.category"
-              size="small"
-              placeholder="文件分类"
-              clearable
-              :options="categoryOptions.map(c => ({ label: c, value: c }))"
-              style="width: 150px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.status"
-              size="small"
-              placeholder="状态"
-              clearable
-              :options="statusOptions"
-              style="width: 130px"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="标题 / 编号 / 摘要"
-              clearable
-              style="width: 220px"
-              @keyup.enter="search"
-            />
-          </div>
           <NDataTable
             class="dt"
             :columns="docColumns"

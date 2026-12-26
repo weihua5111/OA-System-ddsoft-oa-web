@@ -208,38 +208,38 @@ const columns = [
     desc="风险 → 控制 → 测试程序的风险控制矩阵台账；发布即固化版本，已发布后修改明细回草稿并需重新发布"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="矩阵名称 / 组织"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.rcmYear"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          style="width: 120px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="RCM_STATUS_OPTIONS"
+          style="width: 120px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建矩阵</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="矩阵名称 / 组织"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.rcmYear"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="yearOptions"
-        style="width: 120px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="RCM_STATUS_OPTIONS"
-        style="width: 120px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

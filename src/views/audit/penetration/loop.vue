@@ -197,6 +197,37 @@ onMounted(load);
 <template>
   <AuditPage title="穿透闭环" desc="穿透发现 → 线索登记 → 核查核实 → 整改落实 → 销号闭环全流程看板与记录跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.stage"
+          size="small"
+          clearable
+          placeholder="当前阶段"
+          :options="STAGE_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          clearable
+          placeholder="状态"
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          clearable
+          placeholder="对象 / 编号 / 来源"
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -222,36 +253,6 @@ onMounted(load);
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <PanelCard title="闭环记录列表" :extra="`共 ${filtered.length} 条`">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.stage"
-            size="small"
-            clearable
-            placeholder="当前阶段"
-            :options="STAGE_OPTIONS"
-            style="width: 140px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            clearable
-            placeholder="状态"
-            :options="STATUS_OPTIONS"
-            style="width: 130px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            clearable
-            placeholder="对象 / 编号 / 来源"
-            style="width: 200px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
         <NDataTable
           class="dt"
           :columns="loopColumns"

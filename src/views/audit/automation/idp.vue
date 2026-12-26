@@ -160,29 +160,7 @@ const docColumns = [
 <template>
   <AuditPage title="智能文档处理" desc="发票 / 合同 / 凭证 / 报告要素识别：字段抽取准确率与识别状态跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.total }}</span>
-        <span class="kpi-label">文档总数</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.done }}</span>
-        <span class="kpi-label">已识别</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.pending + stats.failed }}</span>
-        <span class="kpi-label">待处理 / 失败</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.avg }}%</span>
-        <span class="kpi-label">平均准确率</span>
-      </div>
-    </div>
-
-    <PanelCard title="识别任务列表" :extra="`共 ${filtered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.docType"
@@ -219,7 +197,29 @@ const docColumns = [
           @keyup.enter="search"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.total }}</span>
+        <span class="kpi-label">文档总数</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.done }}</span>
+        <span class="kpi-label">已识别</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.pending + stats.failed }}</span>
+        <span class="kpi-label">待处理 / 失败</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.avg }}%</span>
+        <span class="kpi-label">平均准确率</span>
+      </div>
+    </div>
+
+    <PanelCard title="识别任务列表" :extra="`共 ${filtered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

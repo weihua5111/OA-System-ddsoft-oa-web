@@ -190,6 +190,35 @@ const memberColumns = [
     desc="项目组成员、角色分工、投入工时与在岗状态；负责人 / 主审 / 审计员 / 助理 / 专家 / IT 支持"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="姓名 / 工号 / 部门 / 分工"
+          clearable
+          style="width: 220px"
+        />
+        <NSelect
+          v-model:value="query.role"
+          size="small"
+          placeholder="项目角色"
+          clearable
+          :options="ROLE_OPTIONS"
+          style="width: 150px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="[
+            { label: '在岗', value: 'ACTIVE' },
+            { label: '已退出', value: 'EXITED' }
+          ]"
+          style="width: 120px"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">添加成员</NButton>
     </template>
@@ -213,35 +242,6 @@ const memberColumns = [
             <span class="stat-num">{{ stats.experts }}</span>
             <span class="stat-label">专家 / IT 支持</span>
           </div>
-        </div>
-
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="姓名 / 工号 / 部门 / 分工"
-            clearable
-            style="width: 220px"
-          />
-          <NSelect
-            v-model:value="query.role"
-            size="small"
-            placeholder="项目角色"
-            clearable
-            :options="ROLE_OPTIONS"
-            style="width: 150px"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="[
-              { label: '在岗', value: 'ACTIVE' },
-              { label: '已退出', value: 'EXITED' }
-            ]"
-            style="width: 120px"
-          />
         </div>
 
         <div class="card">

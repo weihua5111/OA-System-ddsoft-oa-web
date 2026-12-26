@@ -192,29 +192,29 @@ const demandColumns = [
 <template>
   <AuditPage title="外部审计协同" desc="外部审计机构对接、资料需求提交、沟通会议与问题答复进度跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="(Object.keys(STATUS_MAP) as ExternalStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }))"
+          style="width: 130px"
+          @update:value="load"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="机构 / 编号 / 联系人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="load"
+        />
+        <NButton size="small" type="primary" @click="load">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="(Object.keys(STATUS_MAP) as ExternalStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }))"
-        style="width: 130px"
-        @update:value="load"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="机构 / 编号 / 联系人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="load"
-      />
-      <NButton size="small" type="primary" @click="load">查询</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

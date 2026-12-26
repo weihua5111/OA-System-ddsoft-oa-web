@@ -289,6 +289,32 @@ const supervisionColumns = [
 <template>
   <AuditPage title="内控运营工作台" desc="年度周期节点、计划任务、风险评估提名、监督共享线索与三道防线职责一览">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 问题 / 单位"
+          clearable
+          style="width: 220px"
+        />
+        <NSelect
+          v-model:value="query.sourceType"
+          size="small"
+          placeholder="来源类型"
+          clearable
+          :options="sourceOptions"
+          style="width: 150px"
+        />
+        <NSelect
+          v-model:value="query.secretLevel"
+          size="small"
+          placeholder="密级"
+          clearable
+          :options="secretOptions"
+          style="width: 120px"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -382,31 +408,6 @@ const supervisionColumns = [
         title="监督问题信息共享"
         extra="多来源线索贯通，支持去重提示与分发给整改/SoD/事件/案件/举报/缺陷域"
       >
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 问题 / 单位"
-            clearable
-            style="width: 220px"
-          />
-          <NSelect
-            v-model:value="query.sourceType"
-            size="small"
-            placeholder="来源类型"
-            clearable
-            :options="sourceOptions"
-            style="width: 150px"
-          />
-          <NSelect
-            v-model:value="query.secretLevel"
-            size="small"
-            placeholder="密级"
-            clearable
-            :options="secretOptions"
-            style="width: 120px"
-          />
-        </div>
         <NDataTable
           class="dt"
           :columns="supervisionColumns"

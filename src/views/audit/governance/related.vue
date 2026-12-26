@@ -186,6 +186,37 @@ const columns = [
 <template>
   <AuditPage title="关联交易审计" desc="关联方清单与关联交易台账：交易类型、金额占比、定价公允性、审批状态与异常标记">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="交易类型"
+          clearable
+          :options="DEAL_TYPE_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.approval"
+          size="small"
+          placeholder="审批状态"
+          clearable
+          :options="RELATED_APPROVAL_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="对手方 / 编号 / 负责人"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -209,36 +240,6 @@ const columns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">关联交易台账</span>
-          <div class="filters">
-            <NSelect
-              v-model:value="query.type"
-              size="small"
-              placeholder="交易类型"
-              clearable
-              :options="DEAL_TYPE_OPTIONS"
-              style="width: 120px"
-              @update:value="search"
-            />
-            <NSelect
-              v-model:value="query.approval"
-              size="small"
-              placeholder="审批状态"
-              clearable
-              :options="RELATED_APPROVAL_OPTIONS"
-              style="width: 120px"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="对手方 / 编号 / 负责人"
-              clearable
-              style="width: 200px"
-              @keyup.enter="search"
-            />
-            <NButton size="small" type="primary" @click="search">查询</NButton>
-            <NButton size="small" @click="reset">重置</NButton>
-          </div>
         </div>
         <NDataTable
           class="dt"

@@ -199,6 +199,37 @@ const columns = [
   <AuditPage title="AI 治理审计" desc="AI 系统与模型清单：用途、风险等级、上线状态、治理要点检查与备案留痕">
     <PageAiAdvice page-key="governance/ai" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.riskLevel"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="RISK_LEVEL_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="运行状态"
+          clearable
+          :options="AI_SYSTEM_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="系统名 / 用途 / 负责人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增系统</NButton>
     </template>
@@ -216,37 +247,6 @@ const columns = [
         <span class="stat-num">{{ stats.running }}</span>
         <span class="stat-label">运行中</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.riskLevel"
-        size="small"
-        placeholder="风险等级"
-        clearable
-        :options="RISK_LEVEL_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="运行状态"
-        clearable
-        :options="AI_SYSTEM_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="系统名 / 用途 / 负责人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

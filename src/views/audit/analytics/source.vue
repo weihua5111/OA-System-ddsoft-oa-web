@@ -288,32 +288,7 @@ const columns = [
     desc="接入财务、ERP、合同、采购、HR、资金、影像与外部数据源，统一管理连接方式、责任部门与同步状态"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增数据源</NButton>
-    </template>
-
-    <section class="kpi-row">
-      <div class="kpi">
-        <div class="kpi-label">数据源总数</div>
-        <div class="kpi-value">{{ total }}</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">已连接（本页）</div>
-        <div class="kpi-value">{{ stats.connected }}</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">连接异常（本页）</div>
-        <div class="kpi-value">{{ stats.error }}</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">待配置（本页）</div>
-        <div class="kpi-value">{{ stats.pending }}</div>
-      </div>
-    </section>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <PanelCard title="数据源清单" extra="测试连接仅校验链路与只读账号权限，不执行写入操作">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -344,7 +319,32 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增数据源</NButton>
+    </template>
 
+    <section class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">数据源总数</div>
+        <div class="kpi-value">{{ total }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">已连接（本页）</div>
+        <div class="kpi-value">{{ stats.connected }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">连接异常（本页）</div>
+        <div class="kpi-value">{{ stats.error }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">待配置（本页）</div>
+        <div class="kpi-value">{{ stats.pending }}</div>
+      </div>
+    </section>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="数据源清单" extra="测试连接仅校验链路与只读账号权限，不执行写入操作">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

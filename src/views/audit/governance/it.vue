@@ -195,6 +195,28 @@ const projectColumns = [
 <template>
   <AuditPage title="IT 治理审计" desc="IT 战略规划、组织架构、指标体系与投入占比；IT 项目组合进度与治理问题跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="项目状态"
+          clearable
+          :options="IT_PROJECT_STATUS_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目名 / 编号 / 负责人"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -222,27 +244,6 @@ const projectColumns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">IT 项目组合</span>
-          <div class="filters">
-            <NSelect
-              v-model:value="query.status"
-              size="small"
-              placeholder="项目状态"
-              clearable
-              :options="IT_PROJECT_STATUS_OPTIONS"
-              style="width: 110px"
-              @update:value="search"
-            />
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="项目名 / 编号 / 负责人"
-              clearable
-              style="width: 200px"
-              @keyup.enter="search"
-            />
-            <NButton size="small" type="primary" @click="search">查询</NButton>
-            <NButton size="small" @click="reset">重置</NButton>
-          </div>
         </div>
         <NDataTable
           class="dt"

@@ -225,12 +225,7 @@ onMounted(load);
 <template>
   <AuditPage title="档案借阅与保管" desc="审计档案台账、密级保管、借阅审批、到期提醒与销毁鉴定">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.classify"
@@ -260,7 +255,12 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <section class="panel">
         <NDataTable
           class="dt"

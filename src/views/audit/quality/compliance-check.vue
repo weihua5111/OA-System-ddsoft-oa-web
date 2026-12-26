@@ -149,6 +149,17 @@ onMounted(load);
 <template>
   <AuditPage title="合规检查" desc="制度、流程、权限与日志四类合规项自动检测与整改跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="category"
+          size="small"
+          clearable
+          placeholder="检查类别"
+          :options="CATEGORY_OPTIONS"
+          style="width: 130px"
+        />
+      </div>
       <NButton size="small" type="primary" :loading="loading" @click="runCheck">运行检查</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -170,17 +181,6 @@ onMounted(load);
           <span class="sum-label">不通过</span>
         </div>
         <div class="sum-meta">最近运行：{{ lastRunAt || '尚未运行' }}</div>
-      </div>
-
-      <div class="filters">
-        <NSelect
-          v-model:value="category"
-          size="small"
-          clearable
-          placeholder="检查类别"
-          :options="CATEGORY_OPTIONS"
-          style="width: 130px"
-        />
       </div>
 
       <section class="panel">

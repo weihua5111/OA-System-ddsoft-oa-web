@@ -235,6 +235,26 @@ const declarationColumns = [
     desc="项目组成员独立性与利益冲突申报、复核与回避记录；存在利益冲突的成员按复核结论回避相关程序"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput v-model:value="query.keyword" size="small" placeholder="成员姓名" clearable style="width: 160px" />
+        <NSelect
+          v-model:value="query.matter"
+          size="small"
+          placeholder="声明事项"
+          clearable
+          :options="MATTER_OPTIONS"
+          style="width: 150px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="复核状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 140px"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增声明</NButton>
     </template>
@@ -258,26 +278,6 @@ const declarationColumns = [
             <span class="stat-num">{{ stats.avoid }}</span>
             <span class="stat-label">需回避 / 已回避</span>
           </div>
-        </div>
-
-        <div class="filters">
-          <NInput v-model:value="query.keyword" size="small" placeholder="成员姓名" clearable style="width: 160px" />
-          <NSelect
-            v-model:value="query.matter"
-            size="small"
-            placeholder="声明事项"
-            clearable
-            :options="MATTER_OPTIONS"
-            style="width: 150px"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="复核状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 140px"
-          />
         </div>
 
         <div class="card">

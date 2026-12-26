@@ -203,6 +203,31 @@ const logColumns = [
 <template>
   <AuditPage title="项目隔离策略与外部账号" desc="组织 / 项目 / 数据多层隔离策略；外部单位账号有效期管控与访问日志摘要">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          clearable
+          placeholder="账号状态"
+          style="width: 130px"
+          :options="[
+            { label: '启用', value: 'ACTIVE' },
+            { label: '停用', value: 'DISABLED' },
+            { label: '已过期', value: 'EXPIRED' }
+          ]"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          clearable
+          placeholder="账号 / 单位名称"
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 
@@ -231,31 +256,6 @@ const logColumns = [
       </PanelCard>
 
       <PanelCard title="外部账号管理" extra="到期账号自动停用，到期前 7 天提醒">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            clearable
-            placeholder="账号状态"
-            style="width: 130px"
-            :options="[
-              { label: '启用', value: 'ACTIVE' },
-              { label: '停用', value: 'DISABLED' },
-              { label: '已过期', value: 'EXPIRED' }
-            ]"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            clearable
-            placeholder="账号 / 单位名称"
-            style="width: 220px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="accountColumns"

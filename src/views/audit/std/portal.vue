@@ -108,11 +108,7 @@ function buildEntryColumns(key: PortalTabKey) {
 <template>
   <AuditPage title="业务领域门户" desc="按业务领域浏览手册条目、风险、控制与缺陷的覆盖情况">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="current ? openDomain(current) : loadList">刷新</NButton>
-    </template>
-
-    <!-- 领域列表视图 -->
-    <template v-if="!current">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -133,7 +129,11 @@ function buildEntryColumns(key: PortalTabKey) {
         />
         <NButton size="small" type="primary" @click="loadList">查询</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="current ? openDomain(current) : loadList">刷新</NButton>
+    </template>
 
+    <!-- 领域列表视图 -->
+    <template v-if="!current">
       <div v-if="err" class="err">{{ err }}</div>
 
       <NSpin :show="loading">

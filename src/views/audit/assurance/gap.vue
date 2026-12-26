@@ -194,48 +194,48 @@ const heatColumns = [
 <template>
   <AuditPage title="保证缺口分析" desc="三道防线监督覆盖缺口：风险等级、现有覆盖与建议责任部门，缺口纳入后续补充计划">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.riskLevel"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="LEVELS.map(l => ({ label: LEVEL_MAP[l], value: l }))"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.domain"
+          size="small"
+          placeholder="风险领域"
+          clearable
+          :options="domainOptions"
+          style="width: 160px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="(Object.keys(STATUS_MAP) as GapStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }))"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 责任人"
+          clearable
+          style="width: 180px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.riskLevel"
-        size="small"
-        placeholder="风险等级"
-        clearable
-        :options="LEVELS.map(l => ({ label: LEVEL_MAP[l], value: l }))"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.domain"
-        size="small"
-        placeholder="风险领域"
-        clearable
-        :options="domainOptions"
-        style="width: 160px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="(Object.keys(STATUS_MAP) as GapStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }))"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 责任人"
-        clearable
-        style="width: 180px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

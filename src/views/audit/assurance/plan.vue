@@ -241,52 +241,52 @@ const planColumns = [
 <template>
   <AuditPage title="年度保证计划" desc="三道防线年度监督检查计划：项目安排、牵头部门、时间窗口与预算口径">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="[
+            { label: '2026 年度', value: 2026 },
+            { label: '2027 年度', value: 2027 }
+          ]"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.leadDept"
+          size="small"
+          placeholder="牵头部门"
+          clearable
+          :options="deptOptions"
+          style="width: 170px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="(Object.keys(STATUS_MAP) as PlanStatus[]).map(s => ({ label: STATUS_MAP[s], value: s }))"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 项目 / 单位"
+          clearable
+          style="width: 210px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增计划</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="[
-          { label: '2026 年度', value: 2026 },
-          { label: '2027 年度', value: 2027 }
-        ]"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.leadDept"
-        size="small"
-        placeholder="牵头部门"
-        clearable
-        :options="deptOptions"
-        style="width: 170px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="(Object.keys(STATUS_MAP) as PlanStatus[]).map(s => ({ label: STATUS_MAP[s], value: s }))"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 项目 / 单位"
-        clearable
-        style="width: 210px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

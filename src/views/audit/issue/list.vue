@@ -253,6 +253,57 @@ const columns = [
     desc="审计发现 / 内控评价 / 合规检查 / 外部监管 / 巡察问题的登记、下发、验收与销号跟踪"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 标题 / 单位 / 责任人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="整改状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.severity"
+          size="small"
+          placeholder="严重程度"
+          clearable
+          :options="severityOptions"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.unit"
+          size="small"
+          placeholder="被审计单位"
+          clearable
+          :options="unitOptions"
+          style="width: 190px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.overdue"
+          size="small"
+          placeholder="是否逾期"
+          :options="[
+            { label: '全部', value: false },
+            { label: '仅看逾期', value: true }
+          ]"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建问题</NButton>
     </template>
@@ -278,57 +329,6 @@ const columns = [
         <span class="stat-num">{{ summary.overdue }}</span>
         <span class="stat-label">已逾期</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 标题 / 单位 / 责任人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="整改状态"
-        clearable
-        :options="statusOptions"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.severity"
-        size="small"
-        placeholder="严重程度"
-        clearable
-        :options="severityOptions"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.unit"
-        size="small"
-        placeholder="被审计单位"
-        clearable
-        :options="unitOptions"
-        style="width: 190px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.overdue"
-        size="small"
-        placeholder="是否逾期"
-        :options="[
-          { label: '全部', value: false },
-          { label: '仅看逾期', value: true }
-        ]"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

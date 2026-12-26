@@ -217,12 +217,7 @@ const columns = [
     desc="监测方案与模型命中的分级预警，按红/橙/黄级别跟踪处置闭环，异常事件同步风险预警事件台账"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <PanelCard title="预警清单" extra="处置说明与忽略原因留痕，忽略预警必须填写原因">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -253,7 +248,12 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="预警清单" extra="处置说明与忽略原因留痕，忽略预警必须填写原因">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

@@ -236,11 +236,7 @@ const investigationColumns = [
     desc="舞弊线索调查项目的组建、访谈取证、证据固定与报告形成跟踪，关联举报工单与取证材料"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增调查项目</NButton>
-    </template>
-
-    <PanelCard title="项目清单">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.stage"
@@ -271,7 +267,11 @@ const investigationColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增调查项目</NButton>
+    </template>
 
+    <PanelCard title="项目清单">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <NDataTable

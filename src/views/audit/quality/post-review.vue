@@ -267,13 +267,7 @@ onMounted(load);
 <template>
   <AuditPage title="项目后评审" desc="对已结项目按规划立项、现场实施、成果交付、成果价值四个维度开展后评审与经验沉淀">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">发起后评审</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -303,7 +297,13 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起后评审</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <PanelCard title="已结项目" :extra="rangeText">
         <NDataTable
           class="dt"

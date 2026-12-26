@@ -265,39 +265,7 @@ const ticketColumns = [
     desc="举报线索受理、初核、立案与调查跟踪；举报人信息按保密要求脱敏展示，仅授权角色可见明细"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div class="secrecy-bar">保密提醒：工单涉及人员与线索信息仅限承办范围内使用，严禁对外泄露或截留举报人信息。</div>
-
-    <div class="stats">
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.pending }}</span>
-        <span class="stat-label">待受理</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.initial }}</span>
-        <span class="stat-label">初核中</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.filed }}</span>
-        <span class="stat-label">已立案</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.investigating }}</span>
-        <span class="stat-label">调查中</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.closed }}</span>
-        <span class="stat-label">已办结</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.overdue }}</span>
-        <span class="stat-label">超期工单</span>
-      </div>
-    </div>
-
-    <PanelCard title="工单清单">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.status"
@@ -337,7 +305,39 @@ const ticketColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div class="secrecy-bar">保密提醒：工单涉及人员与线索信息仅限承办范围内使用，严禁对外泄露或截留举报人信息。</div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.pending }}</span>
+        <span class="stat-label">待受理</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.initial }}</span>
+        <span class="stat-label">初核中</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.filed }}</span>
+        <span class="stat-label">已立案</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.investigating }}</span>
+        <span class="stat-label">调查中</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.closed }}</span>
+        <span class="stat-label">已办结</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.overdue }}</span>
+        <span class="stat-label">超期工单</span>
+      </div>
+    </div>
+
+    <PanelCard title="工单清单">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <NDataTable

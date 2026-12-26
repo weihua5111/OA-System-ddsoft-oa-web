@@ -292,6 +292,46 @@ function modelRowProps(row: AiModel): Record<string, unknown> {
   >
     <PageAiAdvice page-key="copilot/models" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.vendor"
+          size="small"
+          placeholder="供应商"
+          clearable
+          :options="vendors.map(v => ({ label: v, value: v }))"
+          style="width: 170px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.riskLevel"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="RISK_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="模型名称 / 编号 / 用途 / 部门"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记模型</NButton>
     </template>
@@ -317,46 +357,6 @@ function modelRowProps(row: AiModel): Record<string, unknown> {
         <div class="kpi-value">{{ stats.high }}</div>
         <div class="kpi-sub">人工复核比例保持 100%</div>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.vendor"
-        size="small"
-        placeholder="供应商"
-        clearable
-        :options="vendors.map(v => ({ label: v, value: v }))"
-        style="width: 170px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.riskLevel"
-        size="small"
-        placeholder="风险等级"
-        clearable
-        :options="RISK_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="模型名称 / 编号 / 用途 / 部门"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

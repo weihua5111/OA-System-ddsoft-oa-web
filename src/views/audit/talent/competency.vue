@@ -238,6 +238,37 @@ const columns = [
 <template>
   <AuditPage title="胜任力模型" desc="五维胜任力模型权重与人员评估结果，含维度雷达、综合得分、匹配度与差距项">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.position"
+          size="small"
+          placeholder="岗位"
+          clearable
+          :options="positionOptions"
+          style="width: 170px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="匹配等级"
+          clearable
+          :options="COMPETENCY_LEVEL_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="人员 / 编号 / 部门"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openLaunch">发起评估</NButton>
     </template>
@@ -257,37 +288,6 @@ const columns = [
         </div>
       </div>
       <NEmpty v-if="!modelDims.length" description="暂无胜任力模型维度" size="small" />
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.position"
-        size="small"
-        placeholder="岗位"
-        clearable
-        :options="positionOptions"
-        style="width: 170px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.level"
-        size="small"
-        placeholder="匹配等级"
-        clearable
-        :options="COMPETENCY_LEVEL_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="人员 / 编号 / 部门"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

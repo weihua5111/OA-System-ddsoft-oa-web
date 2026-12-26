@@ -417,6 +417,52 @@ const candidateColumns = [
 <template>
   <AuditPage title="缺陷台账" desc="缺陷认定、三维定级、整改跟踪与超期升级；候选来源：控制测试与内控自评">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 标题"
+          clearable
+          style="width: 200px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="等级"
+          clearable
+          :options="LEVEL_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.source"
+          size="small"
+          placeholder="来源"
+          clearable
+          :options="SOURCE_OPTIONS"
+          style="width: 120px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 110px"
+        />
+        <NInput v-model:value="query.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
+        <NSelect
+          v-model:value="query.overdue"
+          size="small"
+          placeholder="是否超期"
+          clearable
+          :options="[{ value: '1', label: '仅看超期' }]"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openCandidates">待转化候选</NButton>
       <NPopconfirm @positive-click="escalateAll">
@@ -448,52 +494,6 @@ const candidateColumns = [
         <div class="k-label">已超期</div>
       </div>
     </section>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 标题"
-        clearable
-        style="width: 200px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.level"
-        size="small"
-        placeholder="等级"
-        clearable
-        :options="LEVEL_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.source"
-        size="small"
-        placeholder="来源"
-        clearable
-        :options="SOURCE_OPTIONS"
-        style="width: 120px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 110px"
-      />
-      <NInput v-model:value="query.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
-      <NSelect
-        v-model:value="query.overdue"
-        size="small"
-        placeholder="是否超期"
-        clearable
-        :options="[{ value: '1', label: '仅看超期' }]"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

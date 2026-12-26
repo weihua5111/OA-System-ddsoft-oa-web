@@ -314,65 +314,65 @@ const columns = [
     desc="控制活动主数据：控制类型 / 执行方式 / 频率 / 设计有效性 / 运行有效性；关键控制不可删除"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编码 / 名称 / 目标 / 责任人 / 系统"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.controlType"
+          size="small"
+          placeholder="控制类型"
+          clearable
+          :options="CONTROL_TYPE_OPTIONS"
+          style="width: 120px"
+        />
+        <NSelect
+          v-model:value="query.controlMode"
+          size="small"
+          placeholder="执行方式"
+          clearable
+          :options="CONTROL_MODE_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.frequency"
+          size="small"
+          placeholder="频率"
+          clearable
+          :options="FREQUENCY_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="CONTROL_STATUS_OPTIONS"
+          style="width: 110px"
+        />
+        <NSelect
+          v-model:value="query.isKey"
+          size="small"
+          placeholder="是否关键"
+          clearable
+          :options="[
+            { label: '关键控制', value: '1' },
+            { label: '一般控制', value: '0' }
+          ]"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增控制</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编码 / 名称 / 目标 / 责任人 / 系统"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.controlType"
-        size="small"
-        placeholder="控制类型"
-        clearable
-        :options="CONTROL_TYPE_OPTIONS"
-        style="width: 120px"
-      />
-      <NSelect
-        v-model:value="query.controlMode"
-        size="small"
-        placeholder="执行方式"
-        clearable
-        :options="CONTROL_MODE_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.frequency"
-        size="small"
-        placeholder="频率"
-        clearable
-        :options="FREQUENCY_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="CONTROL_STATUS_OPTIONS"
-        style="width: 110px"
-      />
-      <NSelect
-        v-model:value="query.isKey"
-        size="small"
-        placeholder="是否关键"
-        clearable
-        :options="[
-          { label: '关键控制', value: '1' },
-          { label: '一般控制', value: '0' }
-        ]"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

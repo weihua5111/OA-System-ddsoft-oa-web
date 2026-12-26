@@ -385,14 +385,7 @@ const findingColumns = [
   <AuditPage title="质量体系与检查计划" desc="审计质量目标、程序文件、检查计划、检查底稿与质量发现的全过程管理">
     <PageAiAdvice page-key="quality/program" />
     <template #actions>
-      <NButton size="small" @click="planModal.show = true">发起检查</NButton>
-      <NButton size="small" type="primary" @click="findingModal.show = true">登记发现</NButton>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="keyword"
@@ -413,7 +406,14 @@ const findingColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </div>
+      <NButton size="small" @click="planModal.show = true">发起检查</NButton>
+      <NButton size="small" type="primary" @click="findingModal.show = true">登记发现</NButton>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <NTabs v-model:value="activeTab" type="line">
         <NTabPane name="OBJECTIVES" tab="质量目标" />
         <NTabPane name="DOCS" tab="程序文件" />

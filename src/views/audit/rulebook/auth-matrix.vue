@@ -214,6 +214,24 @@ const columns = [
     desc="按事项与金额区间定义审批层级链、最终审批人与备案要求；区间重叠或缺口在提示条列出，可按金额试算应走审批链"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.domainId"
+          size="small"
+          placeholder="所属领域"
+          clearable
+          :options="domainOptions"
+          style="width: 220px"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="事项 / 角色 / 审批人"
+          clearable
+          style="width: 220px"
+        />
+      </div>
       <NButton size="small" type="primary" @click="openCreate">新增授权事项</NButton>
     </template>
 
@@ -272,24 +290,6 @@ const columns = [
       </PanelCard>
 
       <PanelCard title="授权事项清单">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.domainId"
-            size="small"
-            placeholder="所属领域"
-            clearable
-            :options="domainOptions"
-            style="width: 220px"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="事项 / 角色 / 审批人"
-            clearable
-            style="width: 220px"
-          />
-        </div>
-
         <NDataTable
           class="dt"
           :columns="columns"

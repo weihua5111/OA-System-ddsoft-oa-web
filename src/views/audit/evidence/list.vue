@@ -279,6 +279,55 @@ const columns = [
 <template>
   <AuditPage title="审计证据库" desc="审计证据台账：类型、来源、证明力、入库与归档状态">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="证据类型"
+          clearable
+          :options="EVIDENCE_TYPE_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.projectId"
+          size="small"
+          placeholder="所属项目"
+          clearable
+          :options="projectOptions"
+          style="width: 240px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="EVIDENCE_STATUS_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="证明力"
+          clearable
+          :options="levelOptions"
+          style="width: 100px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 来源单位"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记证据</NButton>
     </template>
@@ -300,55 +349,6 @@ const columns = [
         <span class="stat-num">{{ stats.archived }}</span>
         <span class="stat-label">已归档</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.type"
-        size="small"
-        placeholder="证据类型"
-        clearable
-        :options="EVIDENCE_TYPE_OPTIONS"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.projectId"
-        size="small"
-        placeholder="所属项目"
-        clearable
-        :options="projectOptions"
-        style="width: 240px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="EVIDENCE_STATUS_OPTIONS"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.level"
-        size="small"
-        placeholder="证明力"
-        clearable
-        :options="levelOptions"
-        style="width: 100px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 名称 / 来源单位"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

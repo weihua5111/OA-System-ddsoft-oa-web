@@ -149,6 +149,28 @@ function importScene(): void {
 <template>
   <AuditPage title="审计场景包中心" desc="按业务场景复用审计程序、底稿模板、分析模型与资料清单">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="场景类别"
+          clearable
+          :options="SCENE_CATEGORY_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="场景名 / 类型 / 描述"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="importScene">导入场景包</NButton>
       <NButton size="small" @click="exportScene">导出场景包</NButton>
@@ -167,28 +189,6 @@ function importScene(): void {
         <span class="kpi-num">{{ stats.programs }}</span>
         <span class="kpi-label">内置审计程序</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.category"
-        size="small"
-        placeholder="场景类别"
-        clearable
-        :options="SCENE_CATEGORY_OPTIONS"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="场景名 / 类型 / 描述"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

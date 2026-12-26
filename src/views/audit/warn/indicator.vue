@@ -345,6 +345,32 @@ const indicatorColumns = [
     desc="KRI/KCI/KPI 指标口径、阈值区间、数据来源与当前值/预警值；趋势序列支撑规则引擎试运行"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 口径 / 责任人"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="[
+            { label: '启用', value: 'ENABLE' },
+            { label: '停用', value: 'DISABLE' }
+          ]"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+        <NButton size="small" @click="goLinkage">指标×风险联动</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>
@@ -378,32 +404,6 @@ const indicatorColumns = [
       >
         {{ t.label }}
       </button>
-    </div>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 名称 / 口径 / 责任人"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="[
-          { label: '启用', value: 'ENABLE' },
-          { label: '停用', value: 'DISABLE' }
-        ]"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-      <NButton size="small" @click="goLinkage">指标×风险联动</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

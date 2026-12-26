@@ -174,6 +174,32 @@ const preColumns = [
     desc="进场前对被审计单位基本情况、组织架构、业务收入、财务数据、内控现状、风险线索与信息系统的调查归集"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="结论 / 调查人 / 资料来源"
+          clearable
+          style="width: 220px"
+        />
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="调查类别"
+          clearable
+          :options="TYPE_OPTIONS"
+          style="width: 160px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="完成状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 130px"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增调查项</NButton>
     </template>
@@ -197,32 +223,6 @@ const preColumns = [
             <span class="stat-num">{{ stats.doing }}</span>
             <span class="stat-label">进行中</span>
           </div>
-        </div>
-
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="结论 / 调查人 / 资料来源"
-            clearable
-            style="width: 220px"
-          />
-          <NSelect
-            v-model:value="query.type"
-            size="small"
-            placeholder="调查类别"
-            clearable
-            :options="TYPE_OPTIONS"
-            style="width: 160px"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="完成状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 130px"
-          />
         </div>
 
         <div class="card">

@@ -256,6 +256,46 @@ const columns = [
   <AuditPage title="底稿检索库" desc="各项目审计底稿索引：编制进度、复核状态、审计结论与归档情况">
     <PageAiAdvice page-key="workpaper/library" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.projectId"
+          size="small"
+          placeholder="所属项目"
+          clearable
+          :options="projectOptions"
+          style="width: 260px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.reviewStatus"
+          size="small"
+          placeholder="复核状态"
+          clearable
+          :options="REVIEW_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.conclusion"
+          size="small"
+          placeholder="结论"
+          clearable
+          :options="WP_CONCLUSION_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 索引号 / 编制人"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建底稿</NButton>
     </template>
@@ -277,46 +317,6 @@ const columns = [
         <span class="stat-num">{{ stats.archived }}</span>
         <span class="stat-label">已归档</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.projectId"
-        size="small"
-        placeholder="所属项目"
-        clearable
-        :options="projectOptions"
-        style="width: 260px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.reviewStatus"
-        size="small"
-        placeholder="复核状态"
-        clearable
-        :options="REVIEW_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.conclusion"
-        size="small"
-        placeholder="结论"
-        clearable
-        :options="WP_CONCLUSION_OPTIONS"
-        style="width: 110px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 名称 / 索引号 / 编制人"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

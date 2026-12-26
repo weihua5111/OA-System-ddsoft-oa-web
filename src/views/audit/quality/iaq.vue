@@ -233,13 +233,7 @@ onMounted(load);
 <template>
   <AuditPage title="内部质量评估" desc="对已完成审计项目按方案、底稿、报告、整改跟踪四个维度开展内部质量评估">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">发起评估</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -269,7 +263,13 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起评估</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
       <PanelCard title="评估项目" :extra="rangeText">
         <NDataTable
           class="dt"

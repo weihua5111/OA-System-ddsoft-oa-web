@@ -232,34 +232,7 @@ const giftColumns = [
 <template>
   <AuditPage title="礼品登记与上交" desc="对外往来中收受礼品、礼金、有价证券与宴请的登记、报备、上交与退回跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">登记礼品</NButton>
-    </template>
-
-    <div class="stats">
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.total }}</span>
-        <span class="stat-label">登记总数</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.registered }}</span>
-        <span class="stat-label">已登记</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.reported }}</span>
-        <span class="stat-label">已报备</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.handed }}</span>
-        <span class="stat-label">已上交</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num">{{ stats.returned }}</span>
-        <span class="stat-label">已退回</span>
-      </div>
-    </div>
-
-    <PanelCard title="礼品台账">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.status"
@@ -290,7 +263,34 @@ const giftColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记礼品</NButton>
+    </template>
 
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.total }}</span>
+        <span class="stat-label">登记总数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.registered }}</span>
+        <span class="stat-label">已登记</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.reported }}</span>
+        <span class="stat-label">已报备</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.handed }}</span>
+        <span class="stat-label">已上交</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.returned }}</span>
+        <span class="stat-label">已退回</span>
+      </div>
+    </div>
+
+    <PanelCard title="礼品台账">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <NDataTable

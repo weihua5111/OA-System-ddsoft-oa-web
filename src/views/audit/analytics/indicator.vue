@@ -251,13 +251,7 @@ const columns = [
   <AuditPage title="审计指标库" desc="审计分析指标的业务口径、计算公式、数据来源与参考阈值，供模型设计与预警规则引用">
     <PageAiAdvice page-key="analytics/indicator" />
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <PanelCard title="指标清单" extra="指标口径与公式详情见抽屉，关联预警指标字典可跳转">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -288,7 +282,13 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="指标清单" extra="指标口径与公式详情见抽屉，关联预警指标字典可跳转">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

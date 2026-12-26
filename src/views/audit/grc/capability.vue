@@ -146,27 +146,7 @@ const columns = [
     desc="风险识别、控制设计、合规管理、审计监督、数据洞察、协同治理六大能力域与能力项等级差距"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-      <div class="domain-grid">
-        <PanelCard v-for="d in domains" :key="d.id" :title="d.name" :extra="CAP_LEVEL_MAP[d.level]">
-          <template #default>
-            <div class="score-row">
-              <div class="score-bar">
-                <span class="score-fill" :style="{ width: d.score + '%' }"></span>
-              </div>
-              <span class="num">{{ d.score }}</span>
-            </div>
-            <p class="dim-desc">{{ d.desc }}</p>
-          </template>
-        </PanelCard>
-      </div>
-      <NEmpty v-if="!domains.length" description="暂无能力域" size="small" />
-
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.domain"
@@ -197,6 +177,26 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <div class="domain-grid">
+        <PanelCard v-for="d in domains" :key="d.id" :title="d.name" :extra="CAP_LEVEL_MAP[d.level]">
+          <template #default>
+            <div class="score-row">
+              <div class="score-bar">
+                <span class="score-fill" :style="{ width: d.score + '%' }"></span>
+              </div>
+              <span class="num">{{ d.score }}</span>
+            </div>
+            <p class="dim-desc">{{ d.desc }}</p>
+          </template>
+        </PanelCard>
+      </div>
+      <NEmpty v-if="!domains.length" description="暂无能力域" size="small" />
 
       <div class="card">
         <NDataTable

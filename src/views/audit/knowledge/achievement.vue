@@ -240,6 +240,44 @@ const columns = [
 <template>
   <AuditPage title="审计成果与建议库" desc="审计建议、调研报告、优秀案例与审计模型的采纳、推广与转化跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="成果类型"
+          clearable
+          :options="typeOptions"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="采纳状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="标题 / 编号 / 负责人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记成果</NButton>
     </template>
@@ -265,44 +303,6 @@ const columns = [
         <span class="stat-num">{{ stats.adoptionRate }}%</span>
         <span class="stat-label">采纳转化率</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.type"
-        size="small"
-        placeholder="成果类型"
-        clearable
-        :options="typeOptions"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="yearOptions"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="采纳状态"
-        clearable
-        :options="statusOptions"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="标题 / 编号 / 负责人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

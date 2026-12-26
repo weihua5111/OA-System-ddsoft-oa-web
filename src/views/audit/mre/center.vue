@@ -318,6 +318,32 @@ const flowColumns = [
 <template>
   <AuditPage title="重大经营风险事件报告中心" desc="事件登记、自动定级、流转时限跟踪与销号全过程管理">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 事件 / 单位"
+          clearable
+          style="width: 220px"
+        />
+        <NSelect
+          v-model:value="query.riskType"
+          size="small"
+          placeholder="事件类型"
+          clearable
+          :options="riskTypeOptions"
+          style="width: 130px"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="报告级别"
+          clearable
+          :options="levelOptions"
+          style="width: 130px"
+        />
+      </div>
       <NButton size="small" @click="openQuick">特急即时报告</NButton>
       <NButton size="small" type="primary" @click="openWizard">登记事件</NButton>
     </template>
@@ -357,31 +383,6 @@ const flowColumns = [
       </div>
 
       <PanelCard title="事件台账" extra="倒计时：>24h 蓝色 · ≤2h 黄色 · 超期红色">
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 事件 / 单位"
-            clearable
-            style="width: 220px"
-          />
-          <NSelect
-            v-model:value="query.riskType"
-            size="small"
-            placeholder="事件类型"
-            clearable
-            :options="riskTypeOptions"
-            style="width: 130px"
-          />
-          <NSelect
-            v-model:value="query.level"
-            size="small"
-            placeholder="报告级别"
-            clearable
-            :options="levelOptions"
-            style="width: 130px"
-          />
-        </div>
         <NDataTable
           class="dt"
           :columns="eventColumns"

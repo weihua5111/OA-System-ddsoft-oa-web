@@ -567,39 +567,39 @@ const questionColumns = [
   <AuditPage title="CSA 内控自评价方案" desc="问卷/研讨/访谈/自评方案编制、题目维护、批量派单与状态跟踪">
     <PageAiAdvice page-key="csa/scheme" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 负责人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="方案状态"
+          clearable
+          :options="CSA_SCHEME_STATUS_OPTIONS"
+          style="width: 130px"
+        />
+        <NInputNumber
+          v-model:value="query.assessYear"
+          size="small"
+          placeholder="年度"
+          :min="2000"
+          :max="2100"
+          clearable
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建方案</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 名称 / 负责人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="方案状态"
-        clearable
-        :options="CSA_SCHEME_STATUS_OPTIONS"
-        style="width: 130px"
-      />
-      <NInputNumber
-        v-model:value="query.assessYear"
-        size="small"
-        placeholder="年度"
-        :min="2000"
-        :max="2100"
-        clearable
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

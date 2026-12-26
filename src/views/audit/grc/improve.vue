@@ -236,36 +236,7 @@ const columns = [
 <template>
   <AuditPage title="GRC 持续改进" desc="管理评审、成熟度评估、审计发现与自查问题形成的改进项及其推进闭环跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">登记改进项</NButton>
-    </template>
-
-    <NSpin :show="loading">
-      <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-      <div class="kpi-row">
-        <div class="kpi-item">
-          <span class="kpi-num">{{ stats.total }}</span>
-          <span class="kpi-label">改进项总数</span>
-        </div>
-        <div class="kpi-item">
-          <span class="kpi-num">{{ stats.open }}</span>
-          <span class="kpi-label">待推进</span>
-        </div>
-        <div class="kpi-item">
-          <span class="kpi-num">{{ stats.doing }}</span>
-          <span class="kpi-label">推进中</span>
-        </div>
-        <div class="kpi-item">
-          <span class="kpi-num">{{ stats.closed }}</span>
-          <span class="kpi-label">已闭环</span>
-        </div>
-        <div class="kpi-item">
-          <span class="kpi-num">{{ stats.high }}</span>
-          <span class="kpi-label">高优先级</span>
-        </div>
-      </div>
-
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.source"
@@ -295,6 +266,35 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
+      </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记改进项</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <div class="kpi-row">
+        <div class="kpi-item">
+          <span class="kpi-num">{{ stats.total }}</span>
+          <span class="kpi-label">改进项总数</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">{{ stats.open }}</span>
+          <span class="kpi-label">待推进</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">{{ stats.doing }}</span>
+          <span class="kpi-label">推进中</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">{{ stats.closed }}</span>
+          <span class="kpi-label">已闭环</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">{{ stats.high }}</span>
+          <span class="kpi-label">高优先级</span>
+        </div>
       </div>
 
       <PanelCard title="改进项清单" :extra="`共 ${filtered.length} 项`">

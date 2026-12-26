@@ -186,6 +186,37 @@ const respColumns = [
 <template>
   <AuditPage title="战略经济责任审计" desc="领导人员任期战略指标与经营指标考核、综合评价与任期责任结论生成">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          class="w-110"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.grade"
+          size="small"
+          placeholder="等级"
+          clearable
+          :options="RESP_GRADE_OPTIONS"
+          class="w-110"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="负责人 / 单位 / 任期"
+          clearable
+          class="w-220"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -202,37 +233,6 @@ const respColumns = [
         <span class="kpi-num">{{ summary.pending }}</span>
         <span class="kpi-label">待生成结论（人）</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="yearOptions"
-        class="w-110"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.grade"
-        size="small"
-        placeholder="等级"
-        clearable
-        :options="RESP_GRADE_OPTIONS"
-        class="w-110"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="负责人 / 单位 / 任期"
-        clearable
-        class="w-220"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

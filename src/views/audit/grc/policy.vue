@@ -246,11 +246,7 @@ const columns = [
 <template>
   <AuditPage title="制度管理" desc="内控制度库：归口部门、版本效力、章节摘要、修订记录与关联流程，支持发布与废止管理">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新建制度</NButton>
-    </template>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.ownerDept"
@@ -281,7 +277,11 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建制度</NButton>
+    </template>
 
+    <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <PanelCard :extra="rangeText">

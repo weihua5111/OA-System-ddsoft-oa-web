@@ -212,40 +212,40 @@ const columns = [
     desc="对抗性测试场景：越狱诱导、数据泄露、偏见歧视、幻觉虚构与提示注入的用例结果与风险评分"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="测试类别"
+          clearable
+          :options="REDTEAM_CATEGORY_OPTIONS"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.riskLevel"
+          size="small"
+          placeholder="风险等级"
+          clearable
+          :options="RISK_LEVEL_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="场景名 / 编号 / 负责人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openLaunch">发起测试</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.category"
-        size="small"
-        placeholder="测试类别"
-        clearable
-        :options="REDTEAM_CATEGORY_OPTIONS"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.riskLevel"
-        size="small"
-        placeholder="风险等级"
-        clearable
-        :options="RISK_LEVEL_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="场景名 / 编号 / 负责人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

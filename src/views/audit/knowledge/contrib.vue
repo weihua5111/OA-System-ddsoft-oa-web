@@ -208,35 +208,7 @@ const columns: DataTableColumns<ContribRecord> = [
 <template>
   <AuditPage title="知识贡献激励" desc="审计案例、法规解读、模型与方法等知识贡献的排行榜、积分审核与采纳情况">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openRegister">登记贡献</NButton>
-    </template>
-
-    <PanelCard title="贡献排行榜" :extra="`共 ${leaderboard.length} 人参与贡献`">
-      <NSpin :show="loading">
-        <div v-if="leaderboard.length" class="board">
-          <div v-for="(row, i) in leaderboard" :key="row.person" class="board-row">
-            <span class="rank">{{ i + 1 }}</span>
-            <div class="board-main">
-              <div class="board-head">
-                <span class="board-name">{{ row.person }}</span>
-                <span class="board-dept">{{ row.dept }}</span>
-              </div>
-              <div class="bar">
-                <div class="bar-fill" :style="{ width: `${Math.round((row.score / maxScore) * 100)}%` }"></div>
-              </div>
-            </div>
-            <div class="board-meta">
-              <span class="score">{{ row.score }} 分</span>
-              <span class="adopt">采纳 {{ row.adopted }} 项</span>
-            </div>
-          </div>
-        </div>
-        <div v-else><NEmpty description="暂无贡献数据" size="small" /></div>
-      </NSpin>
-    </PanelCard>
-
-    <PanelCard title="贡献记录" extra="已通过贡献计入个人积分">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.type"
@@ -267,7 +239,35 @@ const columns: DataTableColumns<ContribRecord> = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openRegister">登记贡献</NButton>
+    </template>
 
+    <PanelCard title="贡献排行榜" :extra="`共 ${leaderboard.length} 人参与贡献`">
+      <NSpin :show="loading">
+        <div v-if="leaderboard.length" class="board">
+          <div v-for="(row, i) in leaderboard" :key="row.person" class="board-row">
+            <span class="rank">{{ i + 1 }}</span>
+            <div class="board-main">
+              <div class="board-head">
+                <span class="board-name">{{ row.person }}</span>
+                <span class="board-dept">{{ row.dept }}</span>
+              </div>
+              <div class="bar">
+                <div class="bar-fill" :style="{ width: `${Math.round((row.score / maxScore) * 100)}%` }"></div>
+              </div>
+            </div>
+            <div class="board-meta">
+              <span class="score">{{ row.score }} 分</span>
+              <span class="adopt">采纳 {{ row.adopted }} 项</span>
+            </div>
+          </div>
+        </div>
+        <div v-else><NEmpty description="暂无贡献数据" size="small" /></div>
+      </NSpin>
+    </PanelCard>
+
+    <PanelCard title="贡献记录" extra="已通过贡献计入个人积分">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <NSpin :show="loading">

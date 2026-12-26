@@ -240,6 +240,37 @@ async function submitRenew(): Promise<void> {
 <template>
   <AuditPage title="证照与资质" desc="企业经营资质、体系认证与许可证照台账，临期与过期提醒及续期跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="CERT_STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.holder"
+          size="small"
+          placeholder="持有主体"
+          clearable
+          :options="HOLDER_OPTIONS"
+          style="width: 160px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="名称 / 编号 / 发证机关"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增证照</NButton>
     </template>
@@ -247,37 +278,6 @@ async function submitRenew(): Promise<void> {
     <NAlert v-if="summary.expiring || summary.expired" type="warning" :bordered="false" class="reminder">
       当前临期证照 {{ summary.expiring }} 项，过期证照 {{ summary.expired }} 项，请及时安排复评、续期或重新申报。
     </NAlert>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="CERT_STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.holder"
-        size="small"
-        placeholder="持有主体"
-        clearable
-        :options="HOLDER_OPTIONS"
-        style="width: 160px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="名称 / 编号 / 发证机关"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

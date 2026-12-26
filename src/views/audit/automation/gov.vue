@@ -210,29 +210,7 @@ const approvalColumns = [
 <template>
   <AuditPage title="自动化治理" desc="机器人 / 编排 / 智能体 / 连接器资产台账：风险分级、合规评分与变更审批跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.total }}</span>
-        <span class="kpi-label">自动化资产</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.high }}</span>
-        <span class="kpi-label">高风险资产</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.retired }}</span>
-        <span class="kpi-label">已退役</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.avg }}</span>
-        <span class="kpi-label">平均合规评分</span>
-      </div>
-    </div>
-
-    <PanelCard title="自动化资产台账" :extra="`共 ${filtered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.assetType"
@@ -269,7 +247,29 @@ const approvalColumns = [
           @keyup.enter="search"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.total }}</span>
+        <span class="kpi-label">自动化资产</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.high }}</span>
+        <span class="kpi-label">高风险资产</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.retired }}</span>
+        <span class="kpi-label">已退役</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.avg }}</span>
+        <span class="kpi-label">平均合规评分</span>
+      </div>
+    </div>
+
+    <PanelCard title="自动化资产台账" :extra="`共 ${filtered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

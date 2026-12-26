@@ -334,62 +334,62 @@ const ruleColumns = [
   <AuditPage title="预警规则配置" desc="8 类规则类型的条件表达式、严重等级与生效期；试运行仅模拟命中，不产生预警事件">
     <PageAiAdvice page-key="warn/rule" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.indicatorId"
+          size="small"
+          placeholder="关联指标"
+          clearable
+          :options="indicatorOptions"
+          style="width: 240px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.ruleType"
+          size="small"
+          placeholder="规则类型"
+          clearable
+          :options="RULE_TYPE_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.severity"
+          size="small"
+          placeholder="严重等级"
+          clearable
+          :options="RULE_SEVERITY_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="[
+            { label: '启用', value: 'ENABLE' },
+            { label: '停用', value: 'DISABLE' }
+          ]"
+          style="width: 100px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="规则名 / 表达式 / 责任人"
+          clearable
+          style="width: 210px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增规则</NButton>
       <NButton size="small" @click="goEvent">预警事件</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.indicatorId"
-        size="small"
-        placeholder="关联指标"
-        clearable
-        :options="indicatorOptions"
-        style="width: 240px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.ruleType"
-        size="small"
-        placeholder="规则类型"
-        clearable
-        :options="RULE_TYPE_OPTIONS"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.severity"
-        size="small"
-        placeholder="严重等级"
-        clearable
-        :options="RULE_SEVERITY_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="[
-          { label: '启用', value: 'ENABLE' },
-          { label: '停用', value: 'DISABLE' }
-        ]"
-        style="width: 100px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="规则名 / 表达式 / 责任人"
-        clearable
-        style="width: 210px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

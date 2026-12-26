@@ -241,6 +241,37 @@ const deviationColumns = [
 <template>
   <AuditPage title="流程挖掘" desc="基于事件日志发现标准流程模型，检测流程一致性与偏差环节，定位耗时瓶颈并支持转疑点">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="案例编号 / 活动 / 偏差类型"
+          clearable
+          class="f-keyword"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.severity"
+          size="small"
+          placeholder="严重程度"
+          clearable
+          class="f-select"
+          :options="SEV_OPTIONS"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="处理状态"
+          clearable
+          class="f-select"
+          :options="STATUS_OPTIONS"
+          @update:value="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="resetQuery">重置</NButton>
+      </div>
       <NButton size="small" @click="importLog">导入事件日志</NButton>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
@@ -355,37 +386,6 @@ const deviationColumns = [
       </section>
 
       <PanelCard title="一致性偏差清单" extra="与标准流程模型不一致的流程实例，可转为疑点进入复核台账">
-        <div class="filters">
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="案例编号 / 活动 / 偏差类型"
-            clearable
-            class="f-keyword"
-            @keyup.enter="search"
-          />
-          <NSelect
-            v-model:value="query.severity"
-            size="small"
-            placeholder="严重程度"
-            clearable
-            class="f-select"
-            :options="SEV_OPTIONS"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="处理状态"
-            clearable
-            class="f-select"
-            :options="STATUS_OPTIONS"
-            @update:value="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="resetQuery">重置</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="deviationColumns"

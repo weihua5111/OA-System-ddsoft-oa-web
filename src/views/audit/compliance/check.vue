@@ -288,6 +288,37 @@ const columns = [
     desc="年度 / 专项合规检查计划与任务台账：检查方式、被检查单位、检查人、进度、发现问题与复核办结闭环"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.method"
+          size="small"
+          placeholder="检查方式"
+          clearable
+          :options="METHOD_OPTIONS"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 事项 / 单位 / 检查人"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增检查</NButton>
     </template>
@@ -313,37 +344,6 @@ const columns = [
 
     <NSpin :show="loading">
       <PanelCard title="检查任务清单">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.method"
-            size="small"
-            placeholder="检查方式"
-            clearable
-            :options="METHOD_OPTIONS"
-            style="width: 150px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="STATUS_OPTIONS"
-            style="width: 120px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 事项 / 单位 / 检查人"
-            clearable
-            style="width: 230px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <NDataTable
           class="dt"
           :columns="columns"

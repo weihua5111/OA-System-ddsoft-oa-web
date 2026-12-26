@@ -191,40 +191,42 @@ const traceColumns = [
     title="AI 轨迹查看"
     desc="顶部为 AI 写操作执行留痕（申请人身份执行、审批单号、变更前后值、幂等键）；下方为 Copilot 每次调用的模型轨迹：请求场景、操作人、耗时与 token、检索引用及人工处置结果"
   >
+    <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+    <template #actions>
+      <div class="filters">
+        <NSelect
+          v-model:value="query.scene"
+          size="small"
+          placeholder="请求场景"
+          clearable
+          :options="SCENE_OPTIONS"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.manual"
+          size="small"
+          placeholder="人工处置"
+          clearable
+          :options="MANUAL_OPTIONS"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 操作人 / 模型 / 摘要"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
+    </template>
     <GlobalTracePanel />
     <NSpin :show="loading">
       <PanelCard title="轨迹清单">
-        <div class="filters">
-          <NSelect
-            v-model:value="query.scene"
-            size="small"
-            placeholder="请求场景"
-            clearable
-            :options="SCENE_OPTIONS"
-            style="width: 150px"
-            @update:value="search"
-          />
-          <NSelect
-            v-model:value="query.manual"
-            size="small"
-            placeholder="人工处置"
-            clearable
-            :options="MANUAL_OPTIONS"
-            style="width: 130px"
-            @update:value="search"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="编号 / 操作人 / 模型 / 摘要"
-            clearable
-            style="width: 240px"
-            @keyup.enter="search"
-          />
-          <NButton size="small" type="primary" @click="search">查询</NButton>
-          <NButton size="small" @click="reset">重置</NButton>
-        </div>
-
         <div v-if="err" class="err">加载失败：{{ err }}</div>
 
         <NDataTable

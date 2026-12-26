@@ -152,6 +152,28 @@ const columns = [
 <template>
   <AuditPage title="ESG 审计" desc="环境 E / 社会 S / 治理 G 指标清单：目标值、实际值、达成率、问题与鉴证跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.dimension"
+          size="small"
+          placeholder="维度"
+          clearable
+          :options="ESG_DIMENSION_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="指标名 / 编号 / 负责人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -168,28 +190,6 @@ const columns = [
         <span class="stat-num">{{ stats.avg }}%</span>
         <span class="stat-label">平均达成率</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.dimension"
-        size="small"
-        placeholder="维度"
-        clearable
-        :options="ESG_DIMENSION_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="指标名 / 编号 / 负责人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

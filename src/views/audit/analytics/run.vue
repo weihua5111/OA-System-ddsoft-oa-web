@@ -218,13 +218,7 @@ const hitColumns = [
 <template>
   <AuditPage title="模型运行与结果" desc="按模型、项目或对象发起审计模型运算，查看命中统计与命中明细，疑点转入复核台账">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openRun">发起运行</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <PanelCard title="运行记录" extra="运行方式：手动 / 按项目 / 按对象 / 定时">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -255,7 +249,13 @@ const hitColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openRun">发起运行</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="运行记录" extra="运行方式：手动 / 按项目 / 按对象 / 定时">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

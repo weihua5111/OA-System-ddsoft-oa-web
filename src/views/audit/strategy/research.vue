@@ -226,40 +226,40 @@ const researchColumns = [
 <template>
   <AuditPage title="战略研究" desc="战略课题立项、调研跟踪与成果交付；研究成果摘要与价值建议纳入决策参考">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.field"
+          size="small"
+          placeholder="研究领域"
+          clearable
+          :options="fieldOptions"
+          class="w-140"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="RESEARCH_STATUS_OPTIONS"
+          class="w-110"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="课题 / 领域 / 负责人 / 成果形态"
+          clearable
+          class="w-240"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记课题</NButton>
     </template>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.field"
-        size="small"
-        placeholder="研究领域"
-        clearable
-        :options="fieldOptions"
-        class="w-140"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="RESEARCH_STATUS_OPTIONS"
-        class="w-110"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="课题 / 领域 / 负责人 / 成果形态"
-        clearable
-        class="w-240"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

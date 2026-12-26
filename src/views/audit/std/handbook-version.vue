@@ -239,6 +239,27 @@ const versionColumns = [
 <template>
   <AuditPage title="内控手册版本管理" desc="手册版本编制、审批发布与版本间字段级差异对比">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="VERSION_STATUS_OPTIONS"
+          class="w-130"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="版本号 / 名称 / 编制人"
+          clearable
+          class="w-220"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">创建下一版</NButton>
     </template>
@@ -263,27 +284,6 @@ const versionColumns = [
     </div>
 
     <PanelCard title="版本列表">
-      <div class="filters">
-        <NSelect
-          v-model:value="query.status"
-          size="small"
-          placeholder="状态"
-          clearable
-          :options="VERSION_STATUS_OPTIONS"
-          class="w-130"
-          @update:value="search"
-        />
-        <NInput
-          v-model:value="query.keyword"
-          size="small"
-          placeholder="版本号 / 名称 / 编制人"
-          clearable
-          class="w-220"
-          @keyup.enter="search"
-        />
-        <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
-
       <NSpin :show="loading">
         <NDataTable
           class="dt"

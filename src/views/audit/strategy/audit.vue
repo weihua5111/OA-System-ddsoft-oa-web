@@ -225,6 +225,37 @@ const actionColumns = [
   <AuditPage title="战略审计" desc="战略举措推进跟踪、目标达成度与战略风险提示；举措执行偏差纳入审计关注">
     <PageAiAdvice page-key="strategy/audit" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="举措状态"
+          clearable
+          :options="ACTION_STATUS_OPTIONS"
+          class="w-120"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="yearOptions"
+          class="w-110"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="举措 / 部门 / 责任人 / 里程碑"
+          clearable
+          class="w-240"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起战略审计</NButton>
     </template>
@@ -241,37 +272,6 @@ const actionColumns = [
         <div class="goal-meta">目标 {{ g.target }} · 实际 {{ g.actual }}（{{ g.note }}）</div>
       </div>
       <NEmpty v-if="!goals.length" description="暂无战略目标" size="small" />
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="举措状态"
-        clearable
-        :options="ACTION_STATUS_OPTIONS"
-        class="w-120"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        placeholder="年度"
-        clearable
-        :options="yearOptions"
-        class="w-110"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="举措 / 部门 / 责任人 / 里程碑"
-        clearable
-        class="w-240"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

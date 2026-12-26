@@ -144,31 +144,7 @@ const caseColumns = [
 <template>
   <AuditPage title="智能体测试" desc="按智能体归集测试集与通过率，用例期望 / 实际输出逐条比对，失败项回流规则优化">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div class="set-grid">
-      <button
-        v-for="s in sets"
-        :key="s.name"
-        class="set-card"
-        :class="{ active: query.agentName === s.name }"
-        @click="pickAgent(s.name)"
-      >
-        <div class="set-name">{{ s.name }}</div>
-        <div class="set-rate">
-          <span class="num">{{ s.passRate }}%</span>
-          <span class="set-label">通过率</span>
-        </div>
-        <div class="set-meta">
-          <span>用例 {{ s.total }}</span>
-          <span class="ok">通过 {{ s.pass }}</span>
-          <span class="bad">失败 {{ s.fail }}</span>
-        </div>
-      </button>
-    </div>
-
-    <PanelCard title="测试用例" :extra="`共 ${filtered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.agentName"
@@ -204,7 +180,31 @@ const caseColumns = [
           @keyup.enter="search"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div class="set-grid">
+      <button
+        v-for="s in sets"
+        :key="s.name"
+        class="set-card"
+        :class="{ active: query.agentName === s.name }"
+        @click="pickAgent(s.name)"
+      >
+        <div class="set-name">{{ s.name }}</div>
+        <div class="set-rate">
+          <span class="num">{{ s.passRate }}%</span>
+          <span class="set-label">通过率</span>
+        </div>
+        <div class="set-meta">
+          <span>用例 {{ s.total }}</span>
+          <span class="ok">通过 {{ s.pass }}</span>
+          <span class="bad">失败 {{ s.fail }}</span>
+        </div>
+      </button>
+    </div>
+
+    <PanelCard title="测试用例" :extra="`共 ${filtered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

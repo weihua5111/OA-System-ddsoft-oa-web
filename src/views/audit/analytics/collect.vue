@@ -265,13 +265,7 @@ const columns = [
     desc="按数据源与调度频率采集凭证、合同、采购、报销等业务数据，记录执行结果、耗时与采集行数"
   >
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">新建采集任务</NButton>
-    </template>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <PanelCard title="任务清单" extra="立即运行与重试为内存模拟执行，执行日志实时追加">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NInput
           v-model:value="query.keyword"
@@ -302,7 +296,13 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建采集任务</NButton>
+    </template>
 
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="任务清单" extra="立即运行与重试为内存模拟执行，执行日志实时追加">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

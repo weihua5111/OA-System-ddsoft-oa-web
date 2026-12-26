@@ -406,6 +406,35 @@ const expiringColumns = [
 <template>
   <AuditPage title="制度库" desc="制度主数据：条款、版本、生效/废止、到期提醒与关联流程；临期 30 天内自动标红提醒">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="文号 / 名称 / 责任人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          placeholder="制度类别"
+          clearable
+          :options="CATEGORY_OPTIONS"
+          style="width: 130px"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 110px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增制度</NButton>
     </template>
@@ -423,35 +452,6 @@ const expiringColumns = [
         <div class="stat-label">已过期</div>
         <div class="stat-value">{{ stats.expired }}</div>
       </div>
-    </div>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="文号 / 名称 / 责任人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.category"
-        size="small"
-        placeholder="制度类别"
-        clearable
-        :options="CATEGORY_OPTIONS"
-        style="width: 130px"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 110px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

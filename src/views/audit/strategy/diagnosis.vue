@@ -205,6 +205,46 @@ const issueColumns = [
 <template>
   <AuditPage title="战略诊断" desc="财务 / 客户 / 运营 / 成长四维指标诊断；问题根因、建议措施与跟踪闭环纳入改进清单">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.dimension"
+          size="small"
+          placeholder="诊断维度"
+          clearable
+          :options="DIAG_DIMENSION_OPTIONS"
+          class="w-120"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.priority"
+          size="small"
+          placeholder="优先级"
+          clearable
+          :options="ISSUE_PRIORITY_OPTIONS"
+          class="w-100"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="跟踪状态"
+          clearable
+          :options="statusOptions"
+          class="w-110"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="问题 / 根因 / 建议"
+          clearable
+          class="w-220"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" :loading="loading" @click="rerun">发起诊断</NButton>
     </template>
@@ -249,46 +289,6 @@ const issueColumns = [
           }}，建议按优先级跟踪根因整改与措施落地， 并在下一诊断周期复核改进成效。
         </p>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.dimension"
-        size="small"
-        placeholder="诊断维度"
-        clearable
-        :options="DIAG_DIMENSION_OPTIONS"
-        class="w-120"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.priority"
-        size="small"
-        placeholder="优先级"
-        clearable
-        :options="ISSUE_PRIORITY_OPTIONS"
-        class="w-100"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="跟踪状态"
-        clearable
-        :options="statusOptions"
-        class="w-110"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="问题 / 根因 / 建议"
-        clearable
-        class="w-220"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

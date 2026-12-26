@@ -322,42 +322,42 @@ const columns = [
 <template>
   <AuditPage title="我的填报任务" desc="按方案问卷逐题评分并登记证据；草稿自动保存，低于 4 分题目须附证据后方可提交">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="任务号 / 流程 / 控制 / 填报人"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="任务状态"
+          clearable
+          :options="[
+            { label: '待填报', value: 'DRAFT' },
+            { label: '已提交', value: 'SUBMITTED' },
+            { label: '已复核', value: 'REVIEWED' },
+            { label: '退回修改', value: 'RETURNED' }
+          ]"
+          style="width: 130px"
+        />
+        <NSelect
+          v-model:value="query.orgName"
+          size="small"
+          placeholder="填报单位"
+          clearable
+          :options="orgOptions"
+          style="width: 160px"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
-
-    <div class="filters">
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="任务号 / 流程 / 控制 / 填报人"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="任务状态"
-        clearable
-        :options="[
-          { label: '待填报', value: 'DRAFT' },
-          { label: '已提交', value: 'SUBMITTED' },
-          { label: '已复核', value: 'REVIEWED' },
-          { label: '退回修改', value: 'RETURNED' }
-        ]"
-        style="width: 130px"
-      />
-      <NSelect
-        v-model:value="query.orgName"
-        size="small"
-        placeholder="填报单位"
-        clearable
-        :options="orgOptions"
-        style="width: 160px"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
-    </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

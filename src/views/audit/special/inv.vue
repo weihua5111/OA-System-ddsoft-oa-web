@@ -162,6 +162,28 @@ const invColumns = [
 <template>
   <AuditPage title="投资后评价" desc="被投项目指标目标对比、偏差归因与投后履职评价">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.postYear"
+          size="small"
+          placeholder="投后年度"
+          clearable
+          :options="yearOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目名 / 编号 / 地点"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -178,28 +200,6 @@ const invColumns = [
         <span class="kpi-num">{{ stats.findings }}</span>
         <span class="kpi-label">评价发现问题</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.postYear"
-        size="small"
-        placeholder="投后年度"
-        clearable
-        :options="yearOptions"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="项目名 / 编号 / 地点"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

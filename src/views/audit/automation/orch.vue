@@ -207,25 +207,7 @@ const execColumns = [
 <template>
   <AuditPage title="自动化编排" desc="跨机器人 / 智能体 / 连接器的流程编排：步骤时间线、执行记录与启停管理">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-    </template>
-
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.total }}</span>
-        <span class="kpi-label">编排流程</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.enabled }}</span>
-        <span class="kpi-label">已启用</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.avg }}%</span>
-        <span class="kpi-label">平均成功率</span>
-      </div>
-    </div>
-
-    <PanelCard title="编排流程列表" :extra="`共 ${filtered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.status"
@@ -252,7 +234,25 @@ const execColumns = [
           @keyup.enter="search"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.total }}</span>
+        <span class="kpi-label">编排流程</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.enabled }}</span>
+        <span class="kpi-label">已启用</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.avg }}%</span>
+        <span class="kpi-label">平均成功率</span>
+      </div>
+    </div>
+
+    <PanelCard title="编排流程列表" :extra="`共 ${filtered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

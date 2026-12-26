@@ -173,6 +173,11 @@ const relationColumns = [
 <template>
   <AuditPage title="六维贯通关联视图" desc="以主对象为中心贯通制度 / 合规义务 / 手册条目 / 风险 / 控制 / RCM 矩阵">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NCheckbox v-model:checked="onlyUnlinked" size="small">仅看未关联</NCheckbox>
+        <NButton size="small" @click="exportList">导出关联清单</NButton>
+      </div>
       <NSelect
         v-model:value="mainCode"
         size="small"
@@ -235,10 +240,6 @@ const relationColumns = [
     </PanelCard>
 
     <PanelCard title="关联清单">
-      <div class="filters">
-        <NCheckbox v-model:checked="onlyUnlinked" size="small">仅看未关联</NCheckbox>
-        <NButton size="small" @click="exportList">导出关联清单</NButton>
-      </div>
       <NDataTable
         class="dt"
         :columns="relationColumns"

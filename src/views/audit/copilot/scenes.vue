@@ -238,6 +238,37 @@ function sceneRowProps(row: AiScene): Record<string, unknown> {
     desc="AI 能力在业务部门的落地场景：绑定模型、提示词模板、使用量与人工接管指标留痕，场景启停与模型变更保持一致"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.dept"
+          size="small"
+          placeholder="应用部门"
+          clearable
+          :options="depts.map(d => ({ label: d, value: d }))"
+          style="width: 160px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="场景名称 / 编号 / 绑定模型"
+          clearable
+          style="width: 230px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增场景</NButton>
     </template>
@@ -263,37 +294,6 @@ function sceneRowProps(row: AiScene): Record<string, unknown> {
         <div class="kpi-value">{{ stats.draft }}</div>
         <div class="kpi-sub">配置调试中，未开放</div>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.dept"
-        size="small"
-        placeholder="应用部门"
-        clearable
-        :options="depts.map(d => ({ label: d, value: d }))"
-        style="width: 160px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="STATUS_OPTIONS"
-        style="width: 120px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="场景名称 / 编号 / 绑定模型"
-        clearable
-        style="width: 230px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

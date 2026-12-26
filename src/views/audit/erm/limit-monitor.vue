@@ -239,6 +239,37 @@ function jumpTo(path: string): void {
 <template>
   <AuditPage title="限额监测" desc="风险敞口/集中度/止损/流动性限额占用、预警红线与超限处置跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="限额类型"
+          clearable
+          :options="Object.entries(TYPE_MAP).map(([value, label]) => ({ label, value }))"
+          style="width: 140px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="监测状态"
+          clearable
+          :options="Object.entries(STATUS_MAP).map(([value, label]) => ({ label, value }))"
+          style="width: 130px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 名称 / 责任单位"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -259,37 +290,6 @@ function jumpTo(path: string): void {
         <span class="stat-num">{{ stats.exceed }}</span>
         <span class="stat-label">超限</span>
       </div>
-    </div>
-
-    <div class="filters">
-      <NSelect
-        v-model:value="query.type"
-        size="small"
-        placeholder="限额类型"
-        clearable
-        :options="Object.entries(TYPE_MAP).map(([value, label]) => ({ label, value }))"
-        style="width: 140px"
-        @update:value="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="监测状态"
-        clearable
-        :options="Object.entries(STATUS_MAP).map(([value, label]) => ({ label, value }))"
-        style="width: 130px"
-        @update:value="search"
-      />
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="编号 / 名称 / 责任单位"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NButton size="small" type="primary" @click="search">查询</NButton>
-      <NButton size="small" @click="reset">重置</NButton>
     </div>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>

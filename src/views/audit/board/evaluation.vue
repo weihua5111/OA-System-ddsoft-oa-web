@@ -219,27 +219,7 @@ async function submit(): Promise<void> {
 <template>
   <AuditPage title="董事会评价" desc="治理结构、决策质量、监督有效性与信息披露维度的董事会运作评价与等级跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openCreate">发起评价</NButton>
-    </template>
-
-    <div class="card">
-      <div class="dim-grid">
-        <div v-for="key in DIMENSION_KEYS" :key="key" class="dim-card">
-          <div class="dim-top">
-            <span class="dim-key">{{ key }}</span>
-            <span class="dim-score">{{ dimScore(key) }}</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" :style="{ width: `${dimScore(key)}%`, background: scoreColor(dimScore(key)) }" />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="err" class="err">加载失败：{{ err }}</div>
-
-    <div class="card">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.year"
@@ -270,7 +250,27 @@ async function submit(): Promise<void> {
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起评价</NButton>
+    </template>
 
+    <div class="card">
+      <div class="dim-grid">
+        <div v-for="key in DIMENSION_KEYS" :key="key" class="dim-card">
+          <div class="dim-top">
+            <span class="dim-key">{{ key }}</span>
+            <span class="dim-score">{{ dimScore(key) }}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" :style="{ width: `${dimScore(key)}%`, background: scoreColor(dimScore(key)) }" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
       <NDataTable
         class="dt"
         :columns="columns"

@@ -321,11 +321,7 @@ const issueColumns = [
 <template>
   <AuditPage title="内控检查" desc="内控专项检查：检查任务、问题发现与整改跟踪，支持任务发起与问题登记">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" @click="openTaskModal">发起检查</NButton>
-    </template>
-
-    <NSpin :show="loading">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="query.status"
@@ -356,7 +352,11 @@ const issueColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openTaskModal">发起检查</NButton>
+    </template>
 
+    <NSpin :show="loading">
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 
       <div class="two-col">
