@@ -17,6 +17,7 @@ import {
   solutionStatusTagType,
   submitSolution
 } from '../demo/opportunity';
+import { useFitPageSize } from './useFitPageSize';
 
 const statusFilter = ref<string | null>(null);
 const overCapOnly = ref(false);
@@ -29,6 +30,8 @@ const filtered = computed(() =>
     return true;
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 const reviewTarget = ref<JointSolution | null>(null);
 const reviewForm = reactive({ reviewer: '', note: '' });
@@ -165,13 +168,14 @@ const modalStyle = { width: '520px' };
       </div>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filtered"
       :row-key="(s: JointSolution) => s.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="1100"
       :max-height="420"
     />

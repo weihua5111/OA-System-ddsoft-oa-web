@@ -16,6 +16,7 @@ import {
   trdb
 } from '../demo/training';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 /*
   20261226-chenweihua：本面板在「考试记录」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
@@ -69,6 +70,8 @@ const filtered = computed(() => {
     })
     .sort((a, b) => b.examAt.localeCompare(a.examAt) || b.attempt - a.attempt);
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 const metrics = computed(() => trainingMetrics());
 const pct = (v: number | null): string => (v === null ? '—' : `${(v * 100).toFixed(1)}%`);
@@ -159,10 +162,11 @@ const recordModalStyle = { width: '560px' };
       </PvSearchBar>
     </Teleport>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(r: ExamRecord) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="820"
       size="small"
     />

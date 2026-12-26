@@ -12,6 +12,7 @@ import {
   gateRows,
   trainingMetrics
 } from '../demo/training';
+import { useFitPageSize } from './useFitPageSize';
 
 const metrics = computed(() => trainingMetrics());
 // 20261115-chenweihua：合规风险在前 → 金牌缺口在前 → 伙伴 ID，让最该被处理的伙伴先被看见
@@ -26,6 +27,8 @@ const rows = computed(() =>
     return a.partnerId.localeCompare(b.partnerId);
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 function renderCert(r: GateRow) {
   return h('div', [
@@ -98,10 +101,11 @@ const columns: DataTableColumns<GateRow> = [
       {{ metrics.expiringCerts }} 张。合规风险 = 持有有效 certified 及以上认证但合规课未有效结业，需优先补训。
     </NAlert>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="rows"
       :row-key="(r: GateRow) => r.partnerId"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="880"
       size="small"
     />

@@ -6,6 +6,7 @@ import { computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type AuthRenewal, adb, authOf, partnerName, renewalStatusLabel, reviewRenewal } from '../demo/authorization';
+import { useFitPageSize } from './useFitPageSize';
 
 const statusTagType: Record<AuthRenewal['status'], 'warning' | 'success' | 'error'> = {
   pending: 'warning',
@@ -98,6 +99,9 @@ const sorted = computed(() =>
   })
 );
 const modalStyle = { width: '560px' };
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => sorted.value.length });
 </script>
 
 <template>
@@ -108,13 +112,14 @@ const modalStyle = { width: '560px' };
       通过才回写有效期并升版本，驳回保持原状，复核人不得与申请人相同，每一步留人、留时间、留意见。
     </p>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="sorted"
       :row-key="(r: AuthRenewal) => r.id"
-      :pagination="{ pageSize: 6 }"
+      :pagination="pagination"
       :scroll-x="1140"
     />
 

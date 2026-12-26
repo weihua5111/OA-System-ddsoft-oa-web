@@ -6,6 +6,7 @@ import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { KB_HOT_USAGE, type KnowledgeArticle, kbUsage, svdb, ticketCategoryLabel } from '../demo/service';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 /*
   20261226-chenweihua：本面板在「知识库」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
@@ -43,6 +44,8 @@ const filtered = computed(() => {
     })
     .sort((a, b) => kbUsage(b.id) - kbUsage(a.id));
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 const totalUsage = computed(() => svdb.knowledge.reduce((s, a) => s + kbUsage(a.id), 0));
 const hotCount = computed(() => svdb.knowledge.filter(a => kbUsage(a.id) >= KB_HOT_USAGE).length);
@@ -90,10 +93,11 @@ const columns: DataTableColumns<KnowledgeArticle> = [
       />
     </Teleport>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(r: KnowledgeArticle) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       size="small"
     />
   </section>

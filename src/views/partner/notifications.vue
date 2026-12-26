@@ -26,6 +26,8 @@ import {
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PartnerNotifications' });
 
@@ -52,6 +54,8 @@ const metrics = computed(() => notifyMetrics());
 const rows = computed(() =>
   messagesOf({ category: categoryFilter.value, keyword: keyword.value, onlyUnread: onlyUnread.value })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 const expiries = computed(() => expiryItems());
 const rules = computed(() => subscriptionList());
 
@@ -291,13 +295,14 @@ const ruleColumns: DataTableColumns<SubscriptionRule> = [
     </section>
 
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="rows"
       :row-key="(r: Message) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1100"
     />
 

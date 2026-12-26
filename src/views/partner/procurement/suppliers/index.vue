@@ -12,6 +12,8 @@ import type { TenderSupplier } from '../../demo/procurement';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
 import PvStatCard from '../../components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 import type { PvStatItem } from '../../demo/theme';
 import PqSupplierDetail from './PqSupplierDetail.vue';
 
@@ -130,6 +132,8 @@ function matchBlack(supplier: TenderSupplier): boolean {
 const filtered = computed(() =>
   pdb.suppliers.filter(s => matchKeyword(s) && matchCategory(s) && matchGrade(s) && matchBlack(s))
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
 
 function onFilter(key: string, value: string | null): void {
   if (key === 'category') categoryFilter.value = value;
@@ -205,13 +209,14 @@ const columns = computed<DataTableColumns<TenderSupplier>>(() => [
     </NGrid>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(row: TenderSupplier) => row.id"
       :bordered="false"
       size="small"
       :max-height="560"
-      :pagination="{ pageSize: 12 }"
+      :pagination="pagination"
     />
 
     <PqSupplierDetail :show="detailShow" :supplier="current" @update:show="(v: boolean) => (detailShow = v)" />

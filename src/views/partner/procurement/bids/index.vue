@@ -12,6 +12,8 @@ import type { Bid, BidStatus } from '../../demo/procurement';
 import { can, currentIdentity } from '../../demo/identity';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 defineOptions({ name: 'PqBids' });
 
@@ -90,6 +92,8 @@ watch(
   },
   { deep: true }
 );
+// 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
+const { setTable } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
 
 /** 标书详情弹窗 */
 const detailOpen = ref(false);
@@ -198,6 +202,7 @@ const columns = computed<DataTableColumns<Bid>>(() => [
     </template>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="rows"
       :row-key="rowKey"

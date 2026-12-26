@@ -24,6 +24,8 @@ import PvAnalyticsDetail from './components/PvAnalyticsDetail.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PartnerAnalytics' });
 
@@ -58,6 +60,8 @@ const rows = computed(() =>
       (!keyword.value || `${a.partnerName}${a.partnerId}`.includes(keyword.value))
   )
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 const statCards = computed(() => [
   {
@@ -266,13 +270,14 @@ const columns: DataTableColumns<PartnerAnalytics> = [
     </section>
 
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="rows"
       :row-key="(r: PartnerAnalytics) => r.partnerId"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1400"
     />
 

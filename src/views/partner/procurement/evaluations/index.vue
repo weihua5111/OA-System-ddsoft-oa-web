@@ -8,6 +8,8 @@ import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import PvSearchBar from '@/views/partner/components/PvSearchBar.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '@/views/partner/components/useFitPageSize';
 import { evalMethodLabel, evaluationOf, evaluationStatusLabel, pdb, projectOf } from '@/views/partner/demo/procurement';
 import PqEvalDetail from './PqEvalDetail.vue';
 
@@ -82,6 +84,8 @@ const filtered = computed<EvalRow[]>(() => {
     );
   });
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
 
 // 详情
 const detailId = ref<string>('');
@@ -142,10 +146,11 @@ const columns: DataTableColumns<EvalRow> = [
     </template>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(r: EvalRow) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="950"
       :bordered="false"
       size="small"

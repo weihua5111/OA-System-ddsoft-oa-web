@@ -8,6 +8,7 @@ import { confirmAccrual, payoutStatusLabel, settleAccrual } from '../demo/incent
 import type { IncentiveAccrual, IncentivePolicy } from '../demo/incentive';
 import { db } from '../demo/store';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{
   accruals: IncentiveAccrual[];
@@ -53,6 +54,9 @@ const rows = computed(() =>
     return true;
   })
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 function resetAll(): void {
   keyword.value = '';
@@ -164,12 +168,13 @@ const columns: DataTableColumns<IncentiveAccrual> = [
       </PvSearchBar>
     </Teleport>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="rows"
       :row-key="(r: IncentiveAccrual) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :max-height="460"
     />
   </div>

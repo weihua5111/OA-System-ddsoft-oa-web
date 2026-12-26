@@ -25,6 +25,7 @@ import PvSampleModals from './components/PvSampleModals.vue';
 import PvSampleStats from './components/PvSampleStats.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvSamples' });
 
@@ -139,6 +140,8 @@ const filtered = computed(() => {
       return ao - bo || compareSamples(a, b);
     });
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
 
 // 表格
 const detailTarget = ref<SampleCheck | null>(null);
@@ -187,32 +190,40 @@ function renderActions(s: SampleCheck) {
   return h('div', { class: 'row-actions' }, btns);
 }
 function renderStatus(s: SampleCheck) {
-  return h('div', [
+  // 20261226-chenweihua：状态与超期标记同行显示，不再上下两行
+  return h('div', { class: 't-row' }, [
     h(NTag, { size: 'small', type: sampleStatusTagType[s.status], bordered: false }, () => sampleStatusLabel[s.status]),
-    isPendingOverdue(s) ? h('div', { class: 'overdue-flag' }, '超期未验收') : null
+    isPendingOverdue(s) ? h('span', { class: 'overdue-flag' }, '超期未验收') : null
   ]);
 }
+// 20261226-chenweihua：所有列统一单行（flex + 省略号），悬浮 title 可看完整文本
 const columns: DataTableColumns<SampleCheck> = [
   {
     title: '样品',
     key: 'sampleNo',
-    minWidth: 200,
-    render: s =>
-      h('div', [
-        h('div', { class: 't-no' }, s.sampleNo),
-        // 20261226-chenweihua：样品名与伙伴名同一行，中间用 | 隔开；窄列下各自单行省略
-        h('div', { class: 't-line' }, [
-          h('div', { class: 't-name' }, s.name),
-          h('span', { class: 't-sep' }, '|'),
-          h('div', { class: 't-sub' }, partnerName(s.partnerId))
-        ])
-      ])
+    minWidth: 280,
+    render: s => {
+      const pn = partnerName(s.partnerId);
+      return h('div', { class: 't-row', title: `${s.sampleNo} ${s.name} | ${pn}` }, [
+        h('span', { class: 't-no' }, s.sampleNo),
+        h('span', { class: 't-name' }, s.name),
+        h('span', { class: 't-sep' }, '|'),
+        h('span', { class: 't-sub' }, pn)
+      ]);
+    }
   },
   {
     title: '类别 / 规格',
     key: 'category',
-    width: 150,
-    render: s => h('div', [h('div', sampleCategoryLabel[s.category]), h('div', { class: 't-sub' }, s.spec)])
+    width: 200,
+    render: s => {
+      const cat = sampleCategoryLabel[s.category];
+      return h('div', { class: 't-row', title: `${cat} / ${s.spec}` }, [
+        h('span', { class: 't-name' }, cat),
+        h('span', { class: 't-sep' }, '/'),
+        h('span', { class: 't-sub' }, s.spec)
+      ]);
+    }
   },
   { title: '数量', key: 'quantity', width: 70, render: s => h('span', { class: 'num' }, s.quantity) },
   {
@@ -224,19 +235,27 @@ const columns: DataTableColumns<SampleCheck> = [
   {
     title: '送检',
     key: 'submit',
-    width: 130,
-    render: s => h('div', [h('div', s.submittedBy), h('div', { class: 't-sub num' }, s.submittedAt)])
+    width: 190,
+    render: s =>
+      h('div', { class: 't-row', title: `${s.submittedBy} ${s.submittedAt}` }, [
+        h('span', { class: 't-name' }, s.submittedBy),
+        h('span', { class: 't-sub num' }, s.submittedAt)
+      ])
   },
   {
     title: '验收',
     key: 'inspect',
-    width: 130,
-    render: s =>
-      s.inspector
-        ? h('div', [h('div', s.inspector), h('div', { class: 't-sub num' }, s.concludedAt ?? s.startedAt ?? '—')])
-        : h('span', { class: 'muted' }, '—')
+    width: 190,
+    render: s => {
+      if (!s.inspector) return h('span', { class: 'muted' }, '—');
+      const at = s.concludedAt ?? s.startedAt ?? '—';
+      return h('div', { class: 't-row', title: `${s.inspector} ${at}` }, [
+        h('span', { class: 't-name' }, s.inspector),
+        h('span', { class: 't-sub num' }, at)
+      ]);
+    }
   },
-  { title: '状态', key: 'status', width: 110, render: renderStatus },
+  { title: '状态', key: 'status', width: 140, render: renderStatus },
   { title: '操作', key: 'actions', width: 170, fixed: 'right', render: renderActions }
 ];
 
@@ -313,11 +332,12 @@ const summary = computed(() => {
       <NTabPane name="records" tab="送检记录" display-directive="show:lazy">
         <div class="tab-body">
           <NDataTable
+            :ref="setTable"
             :columns="columns"
             :data="filtered"
             :row-key="(r: SampleCheck) => r.id"
-            :pagination="{ pageSize: 10 }"
-            :scroll-x="1040"
+            :pagination="pagination"
+            :scroll-x="1320"
             size="small"
           />
         </div>
@@ -392,23 +412,26 @@ const summary = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 12px;
+  /* 20261226-chenweihua：去掉页签内容区顶部多余留白 */
+  padding-top: 0;
+}
+/* 20261226-chenweihua：单元格单行容器；主文本与次文本可压缩省略，分隔符与编号不压缩 */
+.t-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
 }
 .t-no {
+  flex: 0 0 auto;
   font-weight: 600;
   color: var(--pv-text);
 }
-/* 20261226-chenweihua：样品名与伙伴名同行，| 分隔；两者都可压缩省略，| 不压缩 */
-.t-line {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
 .t-name {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .t-sep {
@@ -435,14 +458,16 @@ const summary = computed(() => {
   font-weight: 600;
 }
 .overdue-flag {
-  margin-top: 2px;
+  flex: 0 0 auto;
   font-size: 12px;
   color: var(--pv-error);
+  white-space: nowrap;
 }
 .row-actions {
   display: flex;
   gap: 2px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 .chain {
   margin-top: 12px;

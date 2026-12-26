@@ -25,6 +25,7 @@ import PvPage from './components/PvPage.vue';
 import PvQuotaModals from './components/PvQuotaModals.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PartnerQuotaPage' });
 
@@ -82,6 +83,16 @@ const filtered = computed(() =>
 
 const selectedQuota = computed(() => qdb.quotas.find(q => q.id === selectedQuotaId.value) ?? filtered.value[0]);
 const usages = computed<QuotaUsage[]>(() => (selectedQuota.value ? usageOf(selectedQuota.value.id) : []));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 8,
+  count: () => filtered.value.length
+});
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 6,
+  count: () => usages.value.length
+});
 
 // 弹窗组件的 ref 要在列定义之前声明：列渲染函数里会调用它，声明在使用之后会触发 no-use-before-define
 const modals = ref<InstanceType<typeof PvQuotaModals> | null>(null);
@@ -252,13 +263,14 @@ function onReset(): void {
     <section class="panel">
       <h3 class="p-title">配额清单</h3>
       <NDataTable
+        :ref="setTableA"
         size="small"
         :bordered="false"
         striped
         :columns="columns"
         :data="filtered"
         :row-key="(q: Quota) => q.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="paginationA"
         :scroll-x="1500"
         :max-height="440"
         @update:checked-row-keys="(v: unknown) => (selectedQuotaId = (v as string[])[0] ?? '')"
@@ -274,12 +286,13 @@ function onReset(): void {
         </span>
       </h3>
       <NDataTable
+        :ref="setTableB"
         size="small"
         :bordered="false"
         :columns="usageColumns"
         :data="usages"
         :row-key="(u: QuotaUsage) => u.id"
-        :pagination="{ pageSize: 6 }"
+        :pagination="paginationB"
         :max-height="320"
       />
     </section>

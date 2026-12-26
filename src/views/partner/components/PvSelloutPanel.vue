@@ -23,6 +23,7 @@ import {
   storeOf
 } from '../demo/channel';
 import { pushToast } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -51,6 +52,8 @@ const filteredOrders = computed(() =>
     );
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredOrders.value.length });
 
 function tinyBtn(label: string, onClick: () => void, primary = false) {
   return h(
@@ -300,13 +303,14 @@ defineExpose({ showAbnormal, showOverdue, focusPartner, openCreate });
       />
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filteredOrders"
       :row-key="(o: SelloutOrder) => o.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="1300"
       :max-height="440"
     />

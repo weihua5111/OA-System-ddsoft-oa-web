@@ -27,6 +27,8 @@ import {
   registrationStatusLabel
 } from '../../demo/procurement';
 import PqSiteShell from '../components/PqSiteShell.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 defineOptions({ name: 'PqSiteWorkbenchBid' });
 
@@ -41,6 +43,23 @@ const lots = computed(() => openLotsFor(partyId.value));
 const registrations = computed(() => supplierRegistrations(partyId.value));
 const deposits = computed(() => supplierDeposits(partyId.value));
 const bids = computed(() => supplierBids(partyId.value));
+// 20261226-chenweihua：四张表每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 10,
+  count: () => lots.value.length
+});
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 10,
+  count: () => registrations.value.length
+});
+const { setTable: setTableC, pagination: paginationC } = useFitPageSize({
+  fallback: 10,
+  count: () => deposits.value.length
+});
+const { setTable: setTableD, pagination: paginationD } = useFitPageSize({
+  fallback: 10,
+  count: () => bids.value.length
+});
 
 /** 未答复的澄清事项 */
 const clarifications = computed(() =>
@@ -233,13 +252,14 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           <span class="count">预算以区间提示，限价不在对外页面披露</span>
         </div>
         <NDataTable
+          :ref="setTableA"
           :columns="lotColumns"
           :data="lots"
           :row-key="lotRowKey"
           :bordered="false"
           size="small"
           :max-height="560"
-          :pagination="{ pageSize: 10 }"
+          :pagination="paginationA"
         >
           <template #empty>
             <NEmpty description="暂无可参与的标段" />
@@ -252,13 +272,14 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           <h2>我的报名</h2>
         </div>
         <NDataTable
+          :ref="setTableB"
           :columns="registrationColumns"
           :data="registrations"
           :row-key="(row: SupplierRegistrationView) => row.registrationId"
           :bordered="false"
           size="small"
           :max-height="560"
-          :pagination="{ pageSize: 10 }"
+          :pagination="paginationB"
         >
           <template #empty>
             <NEmpty description="暂无报名记录" />
@@ -271,13 +292,14 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           <h2>我的保证金</h2>
         </div>
         <NDataTable
+          :ref="setTableC"
           :columns="depositColumns"
           :data="deposits"
           :row-key="(row: SupplierDepositView) => row.depositId"
           :bordered="false"
           size="small"
           :max-height="560"
-          :pagination="{ pageSize: 10 }"
+          :pagination="paginationC"
         >
           <template #empty>
             <NEmpty description="暂无保证金记录" />
@@ -290,13 +312,14 @@ const bidColumns = computed<DataTableColumns<SupplierBidView>>(() => [
           <h2>我的投标</h2>
         </div>
         <NDataTable
+          :ref="setTableD"
           :columns="bidColumns"
           :data="bids"
           :row-key="(row: SupplierBidView) => row.bidId"
           :bordered="false"
           size="small"
           :max-height="560"
-          :pagination="{ pageSize: 10 }"
+          :pagination="paginationD"
         >
           <template #empty>
             <NEmpty description="暂无投标记录" />

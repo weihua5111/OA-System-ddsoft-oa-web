@@ -23,6 +23,7 @@ import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 import PvTierPolicyTable from './components/PvTierPolicyTable.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 // 文件名由实现约定固定为 tier.vue，组件名显式声明以满足多词命名约束
 defineOptions({ name: 'PartnerTierPage' });
@@ -48,6 +49,8 @@ const filtered = computed(() =>
         `${pName(t.partnerId)}${t.tierName}${t.owner}${roleLabel[t.roleType] ?? ''}`.includes(keyword.value))
   )
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
 
 /**
  * 顶部指标卡：key 即象限筛选值（null＝全部伙伴），点卡片即筛选。
@@ -246,13 +249,14 @@ const columns: DataTableColumns<PartnerTier> = [
     </NCard>
 
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="filtered"
       :row-key="(t: PartnerTier) => t.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 12 }"
+      :pagination="pagination"
       :scroll-x="1600"
     />
   </PvPage>

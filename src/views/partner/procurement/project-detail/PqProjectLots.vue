@@ -7,10 +7,14 @@ import { type DataTableColumns, NTag } from 'naive-ui';
 import { evalMethodLabel, lotsOf, projectStatusLabel, supplierName } from '../../demo/procurement';
 import type { TenderLot } from '../../demo/procurement';
 import { lotSummary } from '../../demo/procurement-metrics';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 const props = defineProps<{ projectId: string }>();
 
 const lots = computed(() => lotsOf(props.projectId));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => lots.value.length });
 
 function money(value: number): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
@@ -65,12 +69,13 @@ const columns: DataTableColumns<TenderLot> = [
 
 <template>
   <NDataTable
+    :ref="setTable"
     :columns="columns"
     :data="lots"
     :row-key="(row: TenderLot) => row.id"
     :bordered="false"
     size="small"
     :max-height="560"
-    :pagination="{ pageSize: 10 }"
+    :pagination="pagination"
   />
 </template>

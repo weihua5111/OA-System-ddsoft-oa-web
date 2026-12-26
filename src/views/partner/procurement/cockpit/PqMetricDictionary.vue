@@ -7,6 +7,8 @@ import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { METRIC_TARGETS, metricDictionary } from '../../demo/procurement-metrics';
 import type { MetricDef } from '../../demo/procurement-metrics';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 const props = defineProps<{ show: boolean }>();
 
@@ -23,6 +25,9 @@ const TARGET_TEXT: Record<string, string> = {
 function targetOf(key: string): string {
   return TARGET_TEXT[key] ?? '未设目标值';
 }
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => metricDictionary.length });
 
 const columns = computed<DataTableColumns<MetricDef>>(() => [
   {
@@ -69,13 +74,14 @@ const columns = computed<DataTableColumns<MetricDef>>(() => [
       共 {{ metricDictionary.length }} 条指标，口径、计算式与责任人一并列出；未在目标表内的指标标注「未设目标值」。
     </p>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="metricDictionary"
       :row-key="(row: MetricDef) => row.key"
       :bordered="false"
       size="small"
       :max-height="560"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1420"
     />
   </NDrawer>

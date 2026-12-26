@@ -22,6 +22,8 @@ import {
 import type { Evaluation } from '../../demo/procurement';
 import { can, currentIdentity } from '../../demo/identity';
 import { pushToast } from '../../demo/store';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 const props = defineProps<{ evaluationId: string; show: boolean }>();
 
@@ -118,6 +120,15 @@ const scoreRows = computed<ScoreRow[]>(() => {
       total: avg(scores.map(s => s.total))
     };
   });
+});
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 10,
+  count: () => committeeRows.value.length
+});
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 10,
+  count: () => scoreRows.value.length
 });
 
 interface DeviationRule {
@@ -296,24 +307,26 @@ const modalStyle = { width: '640px' };
 
         <div class="sec-title">评标委员会</div>
         <NDataTable
+          :ref="setTableA"
           :columns="committeeColumns"
           :data="committeeRows"
           :row-key="(r: { expertId: string }) => r.expertId"
           :bordered="false"
           size="small"
           :max-height="560"
-          :pagination="{ pageSize: 10 }"
+          :pagination="paginationA"
         />
 
         <div class="sec-title">打分汇总</div>
         <NDataTable
+          :ref="setTableB"
           :columns="scoreColumns"
           :data="scoreRows"
           :row-key="(r: ScoreRow) => r.bidId"
           :bordered="false"
           size="small"
           :max-height="560"
-          :pagination="{ pageSize: 10 }"
+          :pagination="paginationB"
         />
 
         <div class="sec-title">偏离度预警</div>

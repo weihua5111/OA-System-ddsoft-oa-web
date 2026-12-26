@@ -30,6 +30,7 @@ import PvPriceConsistency from './components/PvPriceConsistency.vue';
 import PvPriceModals from './components/PvPriceModals.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvPricebook' });
 
@@ -88,6 +89,8 @@ const filteredPrices = computed(() =>
     return p.sku.toLowerCase().includes(k) || p.product.toLowerCase().includes(k);
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredPrices.value.length });
 
 /** 一致性面板「定位到清单」：清筛选并按 SKU 搜索，保证目标行落在第一页 */
 function locate(priceId: string): void {
@@ -290,13 +293,14 @@ function onReset(): void {
     <section class="panel">
       <h3 class="p-title">价盘清单</h3>
       <NDataTable
+        :ref="setTable"
         size="small"
         :bordered="false"
         striped
         :columns="priceColumns"
         :data="filteredPrices"
         :row-key="(p: PriceItem) => p.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="pagination"
         :scroll-x="1400"
         :max-height="440"
       />

@@ -9,6 +9,7 @@ import { pushToast } from '../demo/store';
 import { demoMode } from '../demo/mode';
 import { reloadDataset, resourceOf } from '../demo/source';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 interface FilterDef {
   key: string;
@@ -71,6 +72,12 @@ const filtered = computed(() =>
     return true;
   })
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底沿用各页传入的 pageSize），保留手选每页条数
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss -- pageSize 为静态配置，仅初始化时读取一次
+const fitFallback = props.pageSize;
+const pagination = reactive({ page: 1, pageSize: fitFallback, showSizePicker: true, pageSizes: [8, 15, 30] });
+const { setTable } = useFitPageSize({ fallback: fitFallback, count: () => filtered.value.length, pagination });
 
 async function removeRows(ids: Array<string | number>): Promise<void> {
   if (!demoMode.value) {
@@ -203,6 +210,7 @@ const tableCols = computed<DataTableColumns<any>>(() => {
       </div>
     </Transition>
     <NDataTable
+      :ref="setTable"
       :checked-row-keys="checked"
       size="small"
       :bordered="false"
@@ -210,7 +218,7 @@ const tableCols = computed<DataTableColumns<any>>(() => {
       :columns="tableCols"
       :data="filtered"
       :row-key="(r: any) => r[rowKey]"
-      :pagination="{ pageSize, showSizePicker: true, pageSizes: [8, 15, 30] }"
+      :pagination="pagination"
       :max-height="480"
       @update:checked-row-keys="(v: (string | number)[]) => (checked = v)"
     />

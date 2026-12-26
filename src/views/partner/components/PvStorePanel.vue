@@ -21,6 +21,7 @@ import {
   storeStatusTagType,
   storeTypeLabel
 } from '../demo/channel';
+import { useFitPageSize } from './useFitPageSize';
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -46,6 +47,8 @@ const filteredStores = computed(() =>
     );
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filteredStores.value.length });
 
 function covTone(ratio: number): 'success' | 'warning' | 'error' {
   if (ratio === 0) return 'error';
@@ -224,13 +227,14 @@ defineExpose({ locate, focusPartner });
       />
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filteredStores"
       :row-key="(s: TerminalStore) => s.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1350"
       :max-height="460"
     />

@@ -27,6 +27,8 @@ import PvAuditMonitor from './components/PvAuditMonitor.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvAudit' });
 
@@ -118,6 +120,8 @@ const filtered = computed(() => {
     })
     .sort(compareAudits);
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
 
 // 表格
 const completeTarget = ref<AuditPlan | null>(null);
@@ -290,10 +294,11 @@ const cancelModalStyle = { width: '460px' };
       <NTabPane name="plans" tab="审核计划" display-directive="show:lazy">
         <div class="tab-body">
           <NDataTable
+            :ref="setTable"
             :columns="columns"
             :data="filtered"
             :row-key="(r: AuditPlan) => r.id"
-            :pagination="{ pageSize: 10 }"
+            :pagination="pagination"
             :scroll-x="900"
             size="small"
           />

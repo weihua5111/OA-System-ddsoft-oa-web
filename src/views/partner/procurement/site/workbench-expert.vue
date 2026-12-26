@@ -14,6 +14,8 @@ import { evaluationStatusLabel, reportEvaluation, submitScore } from '../../demo
 import { ROLE_LABEL, can, currentIdentity, identitiesOf } from '../../demo/identity';
 import { pushToast } from '../../demo/store';
 import PqSiteShell from '../components/PqSiteShell.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 defineOptions({ name: 'PqSiteWorkbenchExpert' });
 
@@ -28,6 +30,8 @@ const partyId = computed(() => identitiesOf(role.value)[0]?.partyId ?? '');
 
 const todos = computed(() => expertTodos(partyId.value).filter(t => t.status === 'open'));
 const assignments = computed(() => expertAssignments(partyId.value));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => assignments.value.length });
 
 function fmtDate(value?: string): string {
   return value ? value.slice(0, 10) : '—';
@@ -211,6 +215,7 @@ const modalStyle = { width: '560px' };
             <span class="count">{{ assignments.length }} 个标段</span>
           </div>
           <NDataTable
+            :ref="setTable"
             :columns="columns"
             :data="assignments"
             :row-key="(row: ExpertAssignment) => row.evaluationId"
@@ -218,7 +223,7 @@ const modalStyle = { width: '560px' };
             size="small"
             :max-height="560"
             :scroll-x="1000"
-            :pagination="{ pageSize: 10 }"
+            :pagination="pagination"
           >
             <template #empty>
               <NEmpty description="暂无评审任务" />

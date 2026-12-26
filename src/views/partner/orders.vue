@@ -40,6 +40,8 @@ import PvPage from './components/PvPage.vue';
 import PvQcPanel from './components/PvQcPanel.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvPurchaseOrders' });
 
@@ -96,6 +98,8 @@ const filteredOrders = computed(() =>
     );
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredOrders.value.length });
 
 // 详情抽屉
 const detailShow = ref(false);
@@ -353,13 +357,14 @@ function onReset(): void {
     <section class="panel">
       <h3 class="p-title">订单履约台账</h3>
       <NDataTable
+        :ref="setTable"
         size="small"
         :bordered="false"
         striped
         :columns="orderColumns"
         :data="filteredOrders"
         :row-key="(o: PurchaseOrder) => o.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="pagination"
         :max-height="460"
       />
     </section>

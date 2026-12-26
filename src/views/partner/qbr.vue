@@ -11,6 +11,7 @@ import PvPage from './components/PvPage.vue';
 import PvStatCard from './components/PvStatCard.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvQbrItems from './components/PvQbrItems.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvQbrReview' });
 
@@ -83,6 +84,8 @@ const rows = computed(() =>
     return true;
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 const totalItems = computed(() => gdb.qbrs.reduce((s, q) => s + q.items.length, 0));
 const totalUnclosed = computed(() => unclosedQbrItems().length);
@@ -313,12 +316,13 @@ const columns: DataTableColumns<QbrReview> = [
     </NAlert>
 
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="rows"
       :row-key="(r: QbrReview) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :max-height="480"
     />
 

@@ -21,6 +21,7 @@ import {
   ptdb,
   submitOrder
 } from '../demo/portal';
+import { useFitPageSize } from './useFitPageSize';
 
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
@@ -43,6 +44,8 @@ const filtered = computed(() =>
     return o.orderNo.toLowerCase().includes(k) || o.product.toLowerCase().includes(k);
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 function statusCell(o: PortalOrder) {
   const tags = [
@@ -162,13 +165,14 @@ defineExpose({ openCreate, showConfirmOverdue, showToReceive, showNoTracking });
       <NButton size="small" type="primary" @click="openCreate">＋ 新建订单</NButton>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filtered"
       :row-key="(o: PortalOrder) => o.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="870"
       :max-height="420"
     />

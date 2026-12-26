@@ -8,6 +8,7 @@ import { NButton } from 'naive-ui';
 import type { EngagementMetric } from '../demo/governance';
 import { engagementLevelLabel, engagementLevelOf, saveEngagement } from '../demo/governance';
 import { pushToast } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 interface EngagementRow {
   id: string;
@@ -25,6 +26,9 @@ interface EngagementRow {
 }
 
 const props = defineProps<{ rows: EngagementRow[] }>();
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => props.rows.length });
 
 const MODAL_STYLE = { width: '520px' };
 
@@ -141,13 +145,14 @@ const columns = computed<DataTableColumns<EngagementRow>>(() => [
 <template>
   <div class="eg-panel">
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="props.rows"
       :row-key="(r: EngagementRow) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1300"
     />
 

@@ -30,6 +30,8 @@ import PvAuthRenewPanel from './components/PvAuthRenewPanel.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvAuthorization' });
 
@@ -85,6 +87,8 @@ const filteredAuths = computed(() =>
     return a.authNo.toLowerCase().includes(k) || partnerName(a.partnerId).toLowerCase().includes(k);
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredAuths.value.length });
 
 /** 一致性面板「定位到清单」：清筛选并按授权号搜索，保证目标行落在第一页 */
 function locate(authId: string): void {
@@ -267,13 +271,14 @@ function onReset(): void {
     <section class="panel">
       <h3 class="p-title">授权清单</h3>
       <NDataTable
+        :ref="setTable"
         size="small"
         :bordered="false"
         striped
         :columns="authColumns"
         :data="filteredAuths"
         :row-key="(a: Authorization) => a.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="pagination"
         :scroll-x="1400"
         :max-height="440"
       />

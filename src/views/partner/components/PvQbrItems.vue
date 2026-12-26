@@ -7,8 +7,11 @@ import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { saveQbrItem, unclosedQbrItems } from '../demo/governance';
 import type { QbrItem } from '../demo/governance';
 import { pushToast } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ qbrId: string; items: QbrItem[] }>();
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => props.items.length });
 
 const statusLabel: Record<QbrItem['status'], string> = {
   open: '待启动',
@@ -171,12 +174,13 @@ const columns = computed<DataTableColumns<QbrItem>>(() => [
       <NButton size="small" type="primary" @click="openAdd">＋ 新增改进项</NButton>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="items"
       :row-key="(r: QbrItem) => r.id"
-      :pagination="{ pageSize: 6 }"
+      :pagination="pagination"
       :max-height="320"
     />
 

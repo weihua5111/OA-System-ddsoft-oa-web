@@ -33,6 +33,8 @@ import PvOppFunnel from './components/PvOppFunnel.vue';
 import PvOppModals from './components/PvOppModals.vue';
 import PvPage from './components/PvPage.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvJointOpportunity' });
 
@@ -101,6 +103,8 @@ const filteredOpps = computed(() =>
     );
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filteredOpps.value.length });
 
 function oppActions(o: Opportunity) {
   if (isActiveOpp(o)) {
@@ -305,13 +309,14 @@ const healthIssues = computed<HealthIssue[]>(() => {
         </div>
       </div>
       <NDataTable
+        :ref="setTable"
         size="small"
         :bordered="false"
         striped
         :columns="columns"
         :data="filteredOpps"
         :row-key="(o: Opportunity) => o.id"
-        :pagination="{ pageSize: 10 }"
+        :pagination="pagination"
         :scroll-x="1250"
         :max-height="460"
       />

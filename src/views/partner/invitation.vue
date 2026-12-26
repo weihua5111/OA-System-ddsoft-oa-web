@@ -8,6 +8,8 @@ import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 // 20261114-chenweihua：文件名由路由约定固定为 invitation（单词），显式给出多词组件名以满足 vue/multi-word-component-names
 defineOptions({ name: 'PartnerInvitation' });
@@ -39,6 +41,8 @@ const filtered = computed(() =>
       (!keyword.value || `${i.partnerName}${i.inviteNo}${i.inviterName}`.includes(keyword.value))
   )
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
 /** 顶部指标卡：key 就是状态筛选值（null＝全部），点卡片即筛选 */
 const statCards = computed<
   {
@@ -151,13 +155,14 @@ const columns: DataTableColumns<Invitation> = [
       </NGi>
     </NGrid>
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="filtered"
       :row-key="(r: Invitation) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
     />
 
     <NModal

@@ -19,6 +19,7 @@ import {
 } from '../demo/audit';
 import { kybCheckTypeLabel } from '../demo/governance';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 /*
   20261226-chenweihua：本面板在「持续监控」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
@@ -83,6 +84,12 @@ const filtered = computed(() => {
       return a.title.toLowerCase().includes(k) || partnerName(a.partnerId).toLowerCase().includes(k);
     })
     .sort(compareAlerts);
+});
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 8,
+  count: () => filtered.value.length
 });
 
 // 表格
@@ -161,6 +168,11 @@ function doResolve(): void {
 
 // KYB 联动（只读）
 const kybRows = computed(() => kybRiskRows());
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 5 条），行填满一屏再翻页
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 5,
+  count: () => kybRows.value.length
+});
 const kybColumns: DataTableColumns<{ partnerId: string; checkType: string; detail: string; checkedAt: string }> = [
   { title: '伙伴', key: 'partner', width: 130, render: r => partnerName(r.partnerId) },
   { title: '核验类型', key: 'checkType', width: 130, render: r => kybCheckTypeLabel[r.checkType] ?? r.checkType },
@@ -191,10 +203,11 @@ const resolveModalStyle = { width: '480px' };
       />
     </Teleport>
     <NDataTable
+      :ref="setTableA"
       :columns="columns"
       :data="filtered"
       :row-key="(r: MonitorAlert) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="paginationA"
       :scroll-x="940"
       size="small"
     />
@@ -205,10 +218,11 @@ const resolveModalStyle = { width: '480px' };
         来自治理域 KYB 核验的失败项，共 {{ kybRows.length }} 条。此处只读联动，核验闭环请在「治理与合规」域处理。
       </p>
       <NDataTable
+        :ref="setTableB"
         :columns="kybColumns"
         :data="kybRows"
         :row-key="(r: { partnerId: string; checkType: string }) => r.partnerId + r.checkType"
-        :pagination="{ pageSize: 5 }"
+        :pagination="paginationB"
         :scroll-x="620"
         size="small"
       />

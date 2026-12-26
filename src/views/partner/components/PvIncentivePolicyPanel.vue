@@ -7,6 +7,7 @@ import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
 import { baseTypeLabel, calcTypeLabel, idb, incentiveTypeLabel, removePolicy } from '../demo/incentive';
 import type { IncentivePolicy } from '../demo/incentive';
 import { gdb } from '../demo/governance';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{
   policies: IncentivePolicy[];
@@ -69,6 +70,9 @@ const rows = computed(() =>
     return true;
   })
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => rows.value.length });
 
 const columns: DataTableColumns<IncentivePolicy> = [
   {
@@ -146,12 +150,13 @@ const columns: DataTableColumns<IncentivePolicy> = [
 
 <template>
   <NDataTable
+    :ref="setTable"
     size="small"
     :bordered="false"
     :columns="columns"
     :data="rows"
     :row-key="(r: IncentivePolicy) => r.id"
-    :pagination="{ pageSize: 6 }"
+    :pagination="pagination"
     :max-height="420"
   />
 </template>

@@ -8,6 +8,8 @@ import { ROLE_LABEL } from '../../demo/identity';
 import type { PortalRole } from '../../demo/identity';
 import { auditResultLabel, lotsOf, pdb } from '../../demo/procurement';
 import type { AuditEntry } from '../../demo/procurement';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 const props = defineProps<{ projectId: string }>();
 
@@ -16,6 +18,8 @@ const audits = computed(() => {
   const lotIds = lotsOf(props.projectId).map(l => l.id);
   return pdb.audits.filter(a => a.target === props.projectId || lotIds.includes(a.target));
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => audits.value.length });
 
 function roleText(role: string): string {
   if (role in ROLE_LABEL) return ROLE_LABEL[role as PortalRole];
@@ -50,12 +54,13 @@ const columns: DataTableColumns<AuditEntry> = [
 
 <template>
   <NDataTable
+    :ref="setTable"
     :columns="columns"
     :data="audits"
     :row-key="(row: AuditEntry) => row.id"
     :bordered="false"
     size="small"
     :max-height="560"
-    :pagination="{ pageSize: 10 }"
+    :pagination="pagination"
   />
 </template>

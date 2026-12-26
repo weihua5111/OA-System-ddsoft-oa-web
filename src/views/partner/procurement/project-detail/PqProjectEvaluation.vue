@@ -6,10 +6,14 @@ import { computed, h } from 'vue';
 import { type DataTableColumns, NDataTable, NTag } from 'naive-ui';
 import { evalMethodLabel, evaluationStatusLabel, lotOf, pdb } from '../../demo/procurement';
 import type { CommitteeMember, Evaluation } from '../../demo/procurement';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 const props = defineProps<{ projectId: string }>();
 
 const evaluations = computed(() => pdb.evaluations.filter(e => e.projectId === props.projectId));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => evaluations.value.length });
 
 function lotNo(lotId: string): string {
   return lotOf(lotId)?.lotNo ?? lotId;
@@ -84,13 +88,14 @@ const columns: DataTableColumns<Evaluation> = [
 
 <template>
   <NDataTable
+    :ref="setTable"
     :columns="columns"
     :data="evaluations"
     :row-key="(row: Evaluation) => row.id"
     :bordered="false"
     size="small"
     :max-height="560"
-    :pagination="{ pageSize: 10 }"
+    :pagination="pagination"
   />
 </template>
 

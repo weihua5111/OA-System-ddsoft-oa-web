@@ -17,6 +17,7 @@ import {
 } from '../demo/governance';
 import { db, pushToast } from '../demo/store';
 import PvSensitiveApplyModal from './PvSensitiveApplyModal.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 /** 弹窗宽度写在脚本里，模板不写内联样式（vue/no-static-inline-styles） */
 const MODAL_STYLE = { width: '520px' };
@@ -67,6 +68,8 @@ const rows = computed(() =>
     .slice()
     .sort((a, b) => statusWeight(a) - statusWeight(b) || b.submitTime.localeCompare(a.submitTime))
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 // 变更申请入口（规则的上游：没有申请单，审批与冷静期无从触发）
 
@@ -238,13 +241,14 @@ const columns: DataTableColumns<SensitiveChange> = [
       <span class="sc-tip">待复核项置顶；批准后进入冷静期，期满自动生效</span>
     </div>
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="rows"
       :row-key="(s: SensitiveChange) => s.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1700"
     />
 

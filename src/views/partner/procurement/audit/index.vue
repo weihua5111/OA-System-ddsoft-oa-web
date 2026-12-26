@@ -15,6 +15,8 @@ import type { PortalRole } from '../../demo/identity';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
 import PvStatCard from '../../components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 import type { PvStatItem } from '../../demo/theme';
 
 defineOptions({ name: 'PqAudit' });
@@ -175,6 +177,8 @@ function matchTarget(row: AuditRow): boolean {
 const filtered = computed(() =>
   rows.value.filter(row => matchKeyword(row) && matchResult(row) && matchStage(row) && matchTarget(row))
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 15 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 15, count: () => filtered.value.length });
 
 function onFilter(key: string, value: string | null): void {
   if (key === 'result') resultFilter.value = value;
@@ -277,13 +281,14 @@ const detailEntries = computed(() => {
     </NGrid>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(row: AuditRow) => row.id"
       :bordered="false"
       size="small"
       :max-height="560"
-      :pagination="{ pageSize: 15 }"
+      :pagination="pagination"
     />
 
     <NDrawer

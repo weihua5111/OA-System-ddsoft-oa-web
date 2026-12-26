@@ -13,10 +13,14 @@ import {
   supplierName
 } from '../../demo/procurement';
 import type { Registration } from '../../demo/procurement';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 const props = defineProps<{ projectId: string }>();
 
 const registrations = computed(() => pdb.registrations.filter(r => r.projectId === props.projectId));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => registrations.value.length });
 
 function day(value: string): string {
   return new Date(value).toLocaleDateString('zh-CN');
@@ -79,12 +83,13 @@ const columns: DataTableColumns<Registration> = [
 
 <template>
   <NDataTable
+    :ref="setTable"
     :columns="columns"
     :data="registrations"
     :row-key="(row: Registration) => row.id"
     :bordered="false"
     size="small"
     :max-height="560"
-    :pagination="{ pageSize: 10 }"
+    :pagination="pagination"
   />
 </template>

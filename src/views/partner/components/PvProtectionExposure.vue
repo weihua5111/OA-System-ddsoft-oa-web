@@ -7,6 +7,7 @@ import { type DataTableColumns } from 'naive-ui';
 import { idb } from '../demo/incentive';
 import type { PriceProtection } from '../demo/incentive';
 import type { Partner } from '../demo/data';
+import { useFitPageSize } from './useFitPageSize';
 
 interface ExposureRow {
   partnerId: string;
@@ -42,6 +43,8 @@ const rows = computed<ExposureRow[]>(() => {
     })
     .sort((a, b) => b.total - a.total);
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
 
 const totalExposure = computed(() => Number(rows.value.reduce((s, r) => s + r.total, 0).toFixed(2)));
 
@@ -95,12 +98,13 @@ const columns: DataTableColumns<ExposureRow> = [
       年贡献列取伙伴主档年度采购额，仅作演示参考量级。
     </NAlert>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="rows"
       :row-key="(r: ExposureRow) => r.partnerId"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :max-height="320"
     />
   </div>

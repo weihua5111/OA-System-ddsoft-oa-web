@@ -6,6 +6,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { HelpCircleOutline } from '@vicons/ionicons5';
 import { type Lead, convertLead, leadStatusLabel, leadStatusTagType, odb, oppOf } from '../demo/opportunity';
 import { db } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 const keyword = ref('');
 const statusFilter = ref<string | null>(null);
@@ -22,6 +23,9 @@ const filteredLeads = computed(() =>
     );
   })
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredLeads.value.length });
 
 // 承接伙伴只列「合格」主档，与商机报备口径一致
 const partnerOptions = computed(() =>
@@ -120,13 +124,14 @@ const columns: DataTableColumns<Lead> = [
       </div>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filteredLeads"
       :row-key="(l: Lead) => l.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="1000"
       :max-height="400"
     />

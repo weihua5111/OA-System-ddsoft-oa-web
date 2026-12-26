@@ -10,6 +10,8 @@ import type { DataTableColumns } from 'naive-ui';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import PvSearchBar from '@/views/partner/components/PvSearchBar.vue';
 import PvStatCard from '@/views/partner/components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '@/views/partner/components/useFitPageSize';
 import {
   bidStatusLabel,
   bidsOf,
@@ -259,6 +261,15 @@ const recordRows = computed<RecordRow[]>(() => {
     };
   });
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 10,
+  count: () => filtered.value.length
+});
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 10,
+  count: () => recordRows.value.length
+});
 
 const disqualified = computed(() => {
   const row = recordTarget.value;
@@ -307,10 +318,11 @@ const recordColumns: DataTableColumns<RecordRow> = [
     </NGrid>
 
     <NDataTable
+      :ref="setTableA"
       :columns="columns"
       :data="filtered"
       :row-key="(r: OpeningRow) => r.lotId"
-      :pagination="{ pageSize: 10 }"
+      :pagination="paginationA"
       :scroll-x="1100"
       :bordered="false"
       size="small"
@@ -328,13 +340,14 @@ const recordColumns: DataTableColumns<RecordRow> = [
 
       <div class="sec-title">唱标明细</div>
       <NDataTable
+        :ref="setTableB"
         :columns="recordColumns"
         :data="recordRows"
         :row-key="(r: RecordRow) => r.supplier"
         :bordered="false"
         size="small"
         :max-height="560"
-        :pagination="{ pageSize: 10 }"
+        :pagination="paginationB"
       />
 
       <template v-if="disqualified.length">

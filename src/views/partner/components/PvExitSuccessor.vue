@@ -24,6 +24,7 @@ import {
   xdb
 } from '../demo/exit';
 import { db } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 defineOptions({ name: 'PvExitSuccessor' });
 
@@ -39,6 +40,8 @@ const defaultCase =
 const caseId = ref<string>(defaultCase?.id ?? '');
 const currentCase = computed(() => exitOf(caseId.value));
 const plans = computed(() => successorsOf(caseId.value).slice().sort(compareSuccessors));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => plans.value.length });
 const totalShare = computed(() => successorShareOf(caseId.value));
 const effShare = computed(() => successorShareOf(caseId.value, true));
 const covered = computed(() => plans.value.length > 0 && effShare.value >= SHARE_FULL);
@@ -182,10 +185,11 @@ function submitAdd(): void {
     </div>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="plans"
       :row-key="(r: SuccessorPlan) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="860"
       size="small"
     />

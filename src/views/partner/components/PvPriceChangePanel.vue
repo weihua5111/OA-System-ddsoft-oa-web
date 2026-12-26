@@ -13,6 +13,7 @@ import {
   pdb,
   reviewPriceChange
 } from '../demo/pricebook';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ prices: PriceItem[] }>();
 
@@ -130,6 +131,8 @@ const sorted = computed(() =>
     return b.appliedAt.localeCompare(a.appliedAt);
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 6 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => sorted.value.length });
 const modalStyle = { width: '560px' };
 const reviewPeriods = computed(() => (reviewing.value ? promoPeriods(reviewing.value) : null));
 </script>
@@ -142,13 +145,14 @@ const reviewPeriods = computed(() => (reviewing.value ? promoPeriods(reviewing.v
       通过才回写价盘并升版本，驳回保持原状，每一步留人、留时间、留意见。
     </p>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="sorted"
       :row-key="(c: PriceChange) => c.id"
-      :pagination="{ pageSize: 6 }"
+      :pagination="pagination"
       :scroll-x="1140"
     />
 

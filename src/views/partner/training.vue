@@ -35,6 +35,7 @@ import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 import PvTrainingExam from './components/PvTrainingExam.vue';
 import PvTrainingGate from './components/PvTrainingGate.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvTraining' });
 
@@ -157,6 +158,8 @@ const filteredPlans = computed(() => {
     })
     .sort(comparePlans);
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filteredPlans.value.length });
 
 // 表格
 function renderTarget(p: TrainingPlan) {
@@ -328,10 +331,11 @@ const cancelModalStyle = { width: '460px' };
       <NTabPane name="plans" tab="培训计划" display-directive="show:lazy">
         <div class="tab-body">
           <NDataTable
+            :ref="setTable"
             :columns="columns"
             :data="filteredPlans"
             :row-key="(r: TrainingPlan) => r.id"
-            :pagination="{ pageSize: 10 }"
+            :pagination="pagination"
             :scroll-x="900"
             size="small"
           />

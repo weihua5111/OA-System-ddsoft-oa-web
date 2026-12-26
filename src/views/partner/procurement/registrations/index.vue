@@ -21,6 +21,8 @@ import { pushToast } from '../../demo/store';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
 import PvStatCard from '../../components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 
 defineOptions({ name: 'PqRegistrations' });
 
@@ -107,6 +109,8 @@ watch(
   },
   { deep: true }
 );
+// 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
+const { setTable } = useFitPageSize({ fallback: 10, count: () => rows.value.length, pagination });
 
 /** 详情抽屉 */
 const detailOpen = ref(false);
@@ -253,6 +257,7 @@ const columns = computed<DataTableColumns<Registration>>(() => [
     </NGrid>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="rows"
       :row-key="rowKey"

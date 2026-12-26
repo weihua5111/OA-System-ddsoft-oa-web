@@ -14,10 +14,13 @@ import {
   rebatesOf,
   statementMonths
 } from '../demo/portal';
+import { useFitPageSize } from './useFitPageSize';
 
 const pid = computed(() => ptdb.partnerId);
 const months = computed(() => statementMonths(pid.value));
 const rebates = computed(() => rebatesOf(pid.value));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rebates.value.length });
 
 function policyOf(a: IncentiveAccrual) {
   return idb.policies.find(p => p.id === a.policyId);
@@ -112,13 +115,14 @@ const rebateColumns: DataTableColumns<IncentiveAccrual> = [
       <NGi span="3">
         <div class="sub-head">返利计提明细（{{ rebates.length }} 笔）</div>
         <NDataTable
+          :ref="setTable"
           size="small"
           :bordered="false"
           striped
           :columns="rebateColumns"
           :data="rebates"
           :row-key="(a: IncentiveAccrual) => a.id"
-          :pagination="{ pageSize: 8 }"
+          :pagination="pagination"
           :scroll-x="990"
           :max-height="360"
         />

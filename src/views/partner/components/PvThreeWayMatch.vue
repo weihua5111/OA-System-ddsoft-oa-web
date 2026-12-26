@@ -17,8 +17,19 @@ import {
   resolveInvoiceDiff
 } from '../demo/settlement';
 import type { DiffAction, Invoice } from '../demo/settlement';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 10,
+  count: () => props.invoices.length
+});
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 8,
+  count: () => props.invoices.length
+});
 
 // 差异处理
 
@@ -235,12 +246,13 @@ const diffCount = computed(() => props.invoices.filter(i => matchResult(i).hasDi
 <template>
   <div class="tm-wrap">
     <NDataTable
+      :ref="setTableA"
       size="small"
       :bordered="false"
       :columns="listColumns"
       :data="props.invoices"
       :row-key="(r: Invoice) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="paginationA"
       :scroll-x="1900"
     />
 
@@ -250,12 +262,13 @@ const diffCount = computed(() => props.invoices.filter(i => matchResult(i).hasDi
       {{ invoices.length }} 张；当前待处理差异数以顶部「差异率」指标为准。
     </p>
     <NDataTable
+      :ref="setTableB"
       size="small"
       :bordered="false"
       :columns="matrixColumns"
       :data="props.invoices"
       :row-key="(r: Invoice) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="paginationB"
       :scroll-x="1800"
     />
 

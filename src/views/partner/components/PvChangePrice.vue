@@ -6,6 +6,7 @@ import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type PriceChangeRow, changeFieldLabel, priceChangeRows, priceChangeStatusLabel } from '../demo/change';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 /*
   20261226-chenweihua：本面板在「价格变更（只读）」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
@@ -51,6 +52,9 @@ const filtered = computed(() => {
     })
     .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt));
 });
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 const statusTag: Record<string, 'warning' | 'success' | 'error'> = {
   pending: 'warning',
@@ -108,10 +112,11 @@ const columns: DataTableColumns<PriceChangeRow> = [
       />
     </Teleport>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(r: PriceChangeRow) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="940"
       size="small"
     />

@@ -8,6 +8,7 @@ import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 // 20261114-chenweihua：文件名 qualification.vue 是单词，ESLint 要求组件名多词；按「模块 + 页面」口径显式声明。
 defineOptions({ name: 'PartnerQualification' });
@@ -65,6 +66,8 @@ const filtered = computed(() =>
     )
     .sort((a, b) => a.expireDate.localeCompare(b.expireDate))
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
 
 /** 顶部指标卡：key 直接就是状态筛选值（null＝全部），点卡片即筛选，选中态回填 active */
 const statCards = computed<
@@ -204,13 +207,14 @@ const qualModalStyle = { width: '560px' };
       </NGi>
     </NGrid>
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="filtered"
       :row-key="(r: Qualification) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 12 }"
+      :pagination="pagination"
       :max-height="560"
     />
 

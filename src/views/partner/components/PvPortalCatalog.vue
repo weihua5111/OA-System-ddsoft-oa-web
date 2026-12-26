@@ -19,6 +19,7 @@ import {
   portalPriceOf,
   ptdb
 } from '../demo/portal';
+import { useFitPageSize } from './useFitPageSize';
 
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
@@ -35,6 +36,11 @@ const filteredCatalog = computed(() =>
     return p.sku.toLowerCase().includes(k) || p.product.toLowerCase().includes(k);
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 8,
+  count: () => filteredCatalog.value.length
+});
 
 const catalogColumns: DataTableColumns<PriceItem> = [
   {
@@ -92,6 +98,11 @@ const filteredInquiries = computed(() =>
     return true;
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 8,
+  count: () => filteredInquiries.value.length
+});
 
 function inqStatusCell(x: PortalInquiry) {
   if (isQuoteExpired(x)) return h(NTag, { size: 'small', type: 'error', bordered: false }, () => '报价已过期');
@@ -201,13 +212,14 @@ defineExpose({ openInquiry, showExpiredQuotes });
         <NButton size="small" type="primary" @click="openInquiry()">＋ 发起询价</NButton>
       </div>
       <NDataTable
+        :ref="setTableA"
         size="small"
         :bordered="false"
         striped
         :columns="catalogColumns"
         :data="filteredCatalog"
         :row-key="(p: PriceItem) => p.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="paginationA"
         :scroll-x="820"
         :max-height="380"
       />
@@ -228,13 +240,14 @@ defineExpose({ openInquiry, showExpiredQuotes });
         <NButton size="small" quaternary type="warning" @click="showExpiredQuotes">只看报价过期</NButton>
       </div>
       <NDataTable
+        :ref="setTableB"
         size="small"
         :bordered="false"
         striped
         :columns="inquiryColumns"
         :data="filteredInquiries"
         :row-key="(x: PortalInquiry) => x.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="paginationB"
         :scroll-x="890"
         :max-height="380"
       />

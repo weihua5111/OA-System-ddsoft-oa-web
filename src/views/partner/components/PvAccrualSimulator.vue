@@ -8,6 +8,7 @@ import { type DataTableColumns, NButton, NPopconfirm } from 'naive-ui';
 import { idb, incentiveTypeLabel, runAccrual, simulateAccrual } from '../demo/incentive';
 import type { IncentivePolicy } from '../demo/incentive';
 import { db } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 interface SimLine {
   partnerId: string;
@@ -20,6 +21,8 @@ const props = defineProps<{ policies: IncentivePolicy[] }>();
 
 const selectedId = ref<string | null>(null);
 const lines = ref<SimLine[]>([]);
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => lines.value.length });
 const tried = ref(false);
 
 const policyOptions = computed(() =>
@@ -165,12 +168,13 @@ const columns: DataTableColumns<SimLine> = [
     />
     <NDataTable
       v-else
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="lines"
       :row-key="(r: SimLine) => r.partnerId"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :max-height="360"
     />
   </div>

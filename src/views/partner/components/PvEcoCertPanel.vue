@@ -18,6 +18,7 @@ import {
   partnerName,
   renewCert
 } from '../demo/opportunity';
+import { useFitPageSize } from './useFitPageSize';
 
 const levelTagType: Record<CertLevel, 'default' | 'info' | 'warning' | 'success'> = {
   registered: 'default',
@@ -43,6 +44,9 @@ const filtered = computed(() =>
     return true;
   })
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 const renewTarget = ref<EcoCert | null>(null);
 const newValidTo = ref('');
@@ -212,13 +216,14 @@ const modalStyle = { width: '460px' };
     </NGrid>
 
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filtered"
       :row-key="(c: EcoCert) => c.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="1100"
       :max-height="420"
     />

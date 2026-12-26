@@ -35,6 +35,7 @@ import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 import PvTicketDetail from './components/PvTicketDetail.vue';
 import PvTicketKb from './components/PvTicketKb.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PvTickets' });
 
@@ -166,6 +167,8 @@ const filteredTickets = computed(() => {
     })
     .sort(compareAttention);
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filteredTickets.value.length });
 
 // 表格
 const detailRef = ref<InstanceType<typeof PvTicketDetail> | null>(null);
@@ -355,10 +358,11 @@ const createModalStyle = { width: '560px' };
       <NTabPane name="tickets" tab="工单列表" display-directive="show:lazy">
         <div class="tab-body">
           <NDataTable
+            :ref="setTable"
             :columns="columns"
             :data="filteredTickets"
             :row-key="(r: Ticket) => r.id"
-            :pagination="{ pageSize: 10 }"
+            :pagination="pagination"
             :scroll-x="1080"
             size="small"
           />

@@ -9,6 +9,7 @@ import type { ReviewPlan } from '../demo/governance';
 import { completeReview, gdb, reviewStatusLabel, reviewTypeLabel } from '../demo/governance';
 import { type FinanceLevel, financeHealthOf, financeLevelLabel } from '../demo/finance';
 import { db, pushToast } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 /*
   20261226-chenweihua：筛选条（关键词 + 复审类型 + 口径提示）通过 Teleport 挂进 PvPage 页头的 .pv-nav，
@@ -68,6 +69,8 @@ const rows = computed(() =>
       return w(a) - w(b) || a.nextReviewDate.localeCompare(b.nextReviewDate);
     })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 const typeOptions = Object.keys(reviewTypeLabel).map(k => ({ label: reviewTypeLabel[k], value: k }));
 
@@ -192,13 +195,14 @@ function resultLabel(result: string): string {
     </Teleport>
 
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="rows"
       :row-key="(r: ReviewPlan) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1500"
     />
 

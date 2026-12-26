@@ -20,6 +20,7 @@ import {
   settleStatusLabel
 } from '../demo/authorization';
 import { db } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 const filter = ref<'all' | 'violation' | 'open'>('all');
 
@@ -31,6 +32,9 @@ const filtered = computed(() =>
   })
 );
 const violationCount = computed(() => adb.orders.filter(o => orderViolations(o).length > 0).length);
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 const columns: DataTableColumns<ChannelOrder> = [
   {
@@ -147,13 +151,14 @@ const modalStyle = { width: '560px' };
       </NButton>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filtered"
       :row-key="(o: ChannelOrder) => o.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="1080"
       :max-height="420"
     />

@@ -22,6 +22,8 @@ import PvPage from './components/PvPage.vue';
 import PvPartnerFormModal from './components/PvPartnerFormModal.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 // 20261114-chenweihua：文件名 list.vue 是单词，ESLint 要求组件名多词；按「模块 + 页面」口径显式声明。
 defineOptions({ name: 'PartnerList' });
@@ -94,6 +96,8 @@ const pagination = reactive({
 watch([keyword, roleFilter, statusFilter, gradeFilter], () => {
   pagination.page = 1;
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页（兜底 10 条，写回 pagination.pageSize）
+const { setTable } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
 
 // 20261115-chenweihua：新建/编辑表单已抽到 PvPartnerFormModal，本页只负责「打开哪个对象」。
 function openCreate(): void {
@@ -358,6 +362,7 @@ function avatarColor(id: string): string {
          客户端分页由 NDataTable 按 pageSize 自动切片并据 data.length 计算 itemCount。
 -->
     <NDataTable
+      :ref="setTable"
       :checked-row-keys="checked"
       :columns="columns"
       :data="filtered"

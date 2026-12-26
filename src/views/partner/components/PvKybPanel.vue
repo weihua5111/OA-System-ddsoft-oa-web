@@ -9,6 +9,7 @@ import { NButton, NTooltip } from 'naive-ui';
 import type { KybCheck } from '../demo/governance';
 import { gdb, kybCheckTypeLabel, recheckKyb } from '../demo/governance';
 import { db, pushToast } from '../demo/store';
+import { useFitPageSize } from './useFitPageSize';
 
 const keyword = ref('');
 const resultFilter = ref<string | null>(null);
@@ -54,6 +55,9 @@ const rows = computed(() =>
     .slice()
     .sort((a, b) => resultWeight(a) - resultWeight(b) || b.checkedAt.localeCompare(a.checkedAt))
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 // 闭环动作（重筛 / 人工闭环）：处理说明是闭环依据，必填
 
@@ -189,13 +193,14 @@ const columns: DataTableColumns<KybCheck> = [
       <span class="ky-tip">不通过记录置顶，填完处理说明后可重筛或人工闭环</span>
     </div>
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="rows"
       :row-key="(k: KybCheck) => k.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1400"
     />
   </div>

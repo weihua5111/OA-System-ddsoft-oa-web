@@ -26,6 +26,7 @@ import PvRfqActionModals from './components/PvRfqActionModals.vue';
 import PvRfqCreateModal from './components/PvRfqCreateModal.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PartnerSourcingPage' });
 
@@ -52,6 +53,8 @@ const filtered = computed(() =>
       (!keyword.value || `${r.rfqNo}${r.title}${r.buyer}${r.category}`.includes(keyword.value))
   )
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 12 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 12, count: () => filtered.value.length });
 
 const statCards = computed(
   () =>
@@ -294,13 +297,14 @@ const columns: DataTableColumns<Rfq> = [
     </NAlert>
 
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="filtered"
       :row-key="(r: Rfq) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 12 }"
+      :pagination="pagination"
       :scroll-x="1500"
     />
     <!--

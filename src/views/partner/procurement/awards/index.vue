@@ -10,6 +10,8 @@ import type { DataTableColumns } from 'naive-ui';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import PvSearchBar from '@/views/partner/components/PvSearchBar.vue';
 import PvStatCard from '@/views/partner/components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '@/views/partner/components/useFitPageSize';
 import {
   PUBLICITY_MIN_DAYS,
   archivePublicity,
@@ -131,6 +133,8 @@ const filtered = computed<AwardRow[]>(() => {
     );
   });
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
 
 // 指标卡
 const statCards = computed<PvStatItem[]>(() => {
@@ -373,10 +377,11 @@ const modalStyle = { width: '640px' };
     </NGrid>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(r: AwardRow) => r.lotId"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1250"
       :bordered="false"
       size="small"

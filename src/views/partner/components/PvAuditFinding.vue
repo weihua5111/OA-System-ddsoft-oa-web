@@ -25,6 +25,7 @@ import {
   verifyFinding
 } from '../demo/audit';
 import PvSearchBar from './PvSearchBar.vue';
+import { useFitPageSize } from './useFitPageSize';
 
 /*
   20261226-chenweihua：本面板在「发现项整改」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
@@ -95,6 +96,9 @@ const filtered = computed(() => {
     })
     .sort(compareFindings);
 });
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filtered.value.length });
 
 // 表格
 const rectifyTarget = ref<Finding | null>(null);
@@ -261,10 +265,11 @@ const verifyModalStyle = { width: '480px' };
       </PvSearchBar>
     </Teleport>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(r: Finding) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="980"
       size="small"
     />

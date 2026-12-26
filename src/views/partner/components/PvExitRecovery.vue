@@ -22,6 +22,7 @@ import {
   writeOffItem,
   xdb
 } from '../demo/exit';
+import { useFitPageSize } from './useFitPageSize';
 
 defineOptions({ name: 'PvExitRecovery' });
 
@@ -37,6 +38,8 @@ const defaultCase =
 const caseId = ref<string>(defaultCase?.id ?? '');
 const currentCase = computed(() => exitOf(caseId.value));
 const items = computed(() => recoveryItemsOf(caseId.value).slice().sort(compareRecoveries));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => items.value.length });
 const settledCount = computed(() => items.value.filter(isRecoverySettled).length);
 const openAmount = computed(() => items.value.filter(r => !isRecoverySettled(r)).reduce((s, r) => s + r.amount, 0));
 const settledRate = computed(() =>
@@ -198,10 +201,11 @@ function submitHandle(): void {
     </div>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="items"
       :row-key="(r: RecoveryItem) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="940"
       size="small"
     />

@@ -26,6 +26,8 @@ import PvApprovalDetail from './components/PvApprovalDetail.vue';
 import PvPage from './components/PvPage.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 defineOptions({ name: 'PartnerApprovals' });
 
@@ -121,6 +123,8 @@ const visibleRows = computed(() => {
     return slaFilter.value === 'overdue' ? s.overdue : s.dueSoon;
   });
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => visibleRows.value.length });
 
 function clickStat(key: string | null): void {
   if (key === 'overdue' || key === 'dueSoon') {
@@ -315,13 +319,14 @@ const ruleRows = slaRuleList();
     </section>
 
     <NDataTable
+      :ref="setTable"
       remote
       :columns="columns"
       :data="visibleRows"
       :row-key="(r: ApprovalTask) => r.id"
       :bordered="false"
       size="small"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="1500"
     />
 

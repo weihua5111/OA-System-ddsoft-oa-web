@@ -7,6 +7,8 @@ import { computed, h, reactive, ref, watch } from 'vue';
 import { type DataTableColumns, NButton, NSpace, NTag } from 'naive-ui';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 import {
   EVAL_METHODS,
   PROCURE_METHODS,
@@ -72,6 +74,8 @@ const pagination = reactive({ page: 1, pageSize: 10 });
 watch([keyword, categoryFilter, statusFilter], () => {
   pagination.page = 1;
 });
+// 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
+const { setTable } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
 
 const methodOptions = PROCURE_METHODS.map(k => ({ label: procureMethodLabel[k], value: k }));
 const evalMethodOptions = EVAL_METHODS.map(k => ({ label: evalMethodLabel[k], value: k }));
@@ -169,6 +173,12 @@ function savePlan(): void {
   pushToast('info', '方案校验通过（演示数据不支持保存，未写回后台）');
 }
 
+// 20261226-chenweihua：抽屉内标段表每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 10,
+  count: () => draft.lots.length
+});
+
 const draftLotColumns: DataTableColumns<DraftLot> = [
   { title: '标段号', key: 'lotNo', width: 100 },
   { title: '标段名称', key: 'title', minWidth: 160, ellipsis: { tooltip: true } },
@@ -245,6 +255,7 @@ watch(drawerShow, show => {
     </template>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :row-key="(row: TenderProject) => row.id"
@@ -328,12 +339,13 @@ watch(drawerShow, show => {
         <div class="block">
           <div class="block-head">标段划分</div>
           <NDataTable
+            :ref="setTableB"
             :columns="draftLotColumns"
             :data="draft.lots"
             :row-key="(row: DraftLot) => row.id"
             :bordered="false"
             size="small"
-            :pagination="{ pageSize: 10 }"
+            :pagination="paginationB"
           />
         </div>
 

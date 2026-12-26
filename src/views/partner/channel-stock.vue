@@ -13,6 +13,8 @@ import PvPosImportPanel from './components/PvPosImportPanel.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 import PvStockTurnover from './components/PvStockTurnover.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from './components/useFitPageSize';
 
 /** 库龄阈值：超过即滞销，60 天以上进入关注区 */
 const AGED_STALE = 90;
@@ -43,6 +45,8 @@ const filteredStocks = computed(() =>
     );
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredStocks.value.length });
 
 // 指标口径
 const stockValue = computed(() => idb.stocks.reduce((s, x) => s + x.value, 0));
@@ -229,13 +233,14 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
     <div class="block">
       <div class="p-head">渠道库存快照</div>
       <NDataTable
+        :ref="setTable"
         size="small"
         :bordered="false"
         striped
         :columns="stockColumns"
         :data="filteredStocks"
         :row-key="(s: StockSnapshot) => s.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="pagination"
         :max-height="420"
       />
     </div>

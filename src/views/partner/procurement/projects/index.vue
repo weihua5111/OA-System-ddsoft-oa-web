@@ -7,6 +7,8 @@ import { useRouter } from 'vue-router';
 import { type DataTableColumns, NButton, NSpace, NTag } from 'naive-ui';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
+// 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
+import { useFitPageSize } from '../../components/useFitPageSize';
 import {
   PROCURE_METHODS,
   PROJECT_CATEGORIES,
@@ -84,6 +86,8 @@ const pagination = reactive({
 watch([keyword, categoryFilter, methodFilter, statusFilter], () => {
   pagination.page = 1;
 });
+// 20261226-chenweihua：每页条数按表格可用高度现算（兜底 10 条），写回 pagination.pageSize
+const { setTable } = useFitPageSize({ fallback: 10, count: () => filtered.value.length, pagination });
 
 /** 报名截止取本项目最早的一个标段 */
 function registerDeadline(project: TenderProject): string {
@@ -192,6 +196,7 @@ function exportList(): void {
     </template>
 
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="filtered"
       :pagination="pagination"

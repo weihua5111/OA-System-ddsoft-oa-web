@@ -12,6 +12,7 @@ import PvStatCard from './components/PvStatCard.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvProtectionApplyForm from './components/PvProtectionApplyForm.vue';
 import PvProtectionExposure from './components/PvProtectionExposure.vue';
+import { useFitPageSize } from './components/useFitPageSize';
 
 type StatusFilter = 'all' | 'submitted' | 'approved' | 'settled' | 'rejected' | 'exposure';
 
@@ -103,6 +104,8 @@ const rows = computed(() =>
     return true;
   })
 );
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 function resetAll(): void {
   keyword.value = '';
@@ -262,12 +265,13 @@ const columns: DataTableColumns<PriceProtection> = [
     </NAlert>
 
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="rows"
       :row-key="(r: PriceProtection) => r.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :max-height="520"
     />
 

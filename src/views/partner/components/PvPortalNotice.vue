@@ -4,6 +4,7 @@ import { computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type PortalMessage, markAllRead, markRead, messagesOf, ptdb, unreadCount } from '../demo/portal';
+import { useFitPageSize } from './useFitPageSize';
 
 const pid = computed(() => ptdb.partnerId);
 
@@ -27,6 +28,8 @@ const filteredMessages = computed(() => {
   const list = messagesOf(pid.value);
   return onlyUnread.value ? list.filter(m => !m.read) : list;
 });
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => filteredMessages.value.length });
 const typeTagType: Record<PortalMessage['type'], 'default' | 'info' | 'success' | 'warning'> = {
   订单: 'info',
   询价: 'success',
@@ -114,13 +117,14 @@ defineExpose({ focusUnread });
       <NButton size="tiny" quaternary type="primary" @click="markAllRead(pid)">全部标记已读</NButton>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filteredMessages"
       :row-key="(m: PortalMessage) => m.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="700"
       :max-height="360"
     />

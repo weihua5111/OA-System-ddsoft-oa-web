@@ -7,6 +7,7 @@ import type { DataTableColumns } from 'naive-ui';
 import { NButton, NInputNumber, NModal, NSpace } from 'naive-ui';
 import { deductionTypeLabel, partnerName, paymentPlanOf, planStatusLabel, updateDeductions } from '../demo/settlement';
 import type { Deduction, Invoice } from '../demo/settlement';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
 
@@ -16,6 +17,8 @@ const editForm = ref<Record<Deduction['type'], number>>({ rebate: 0, warranty: 0
 
 /** 付款计划行：口径取自数据层，页面只做呈现 */
 const rows = computed(() => props.invoices.filter(i => paymentPlanOf(i).status !== 'none'));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 8, count: () => rows.value.length });
 
 const deductionTypes = Object.keys(deductionTypeLabel) as Deduction['type'][];
 
@@ -127,12 +130,13 @@ async function saveDeduction(): Promise<void> {
       代扣税费）。只有已挂账的发票进入付款计划。
     </p>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       :columns="columns"
       :data="rows"
       :row-key="(r: Invoice) => r.id"
-      :pagination="{ pageSize: 8 }"
+      :pagination="pagination"
       :scroll-x="1500"
     />
 

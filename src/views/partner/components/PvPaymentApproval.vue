@@ -17,6 +17,7 @@ import {
   sdb
 } from '../demo/settlement';
 import type { Invoice, PaymentMethod, PaymentRequest } from '../demo/settlement';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
 
@@ -31,10 +32,20 @@ const methodOptions = Object.entries(paymentMethodLabel).map(([value, label]) =>
 
 /** 可申请付款的发票：已挂账、未被补票挂起、无在途申请（口径取自数据层付款计划） */
 const applicable = computed(() => props.invoices.filter(i => paymentPlanOf(i).status === 'unpaid'));
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 5 条），行填满一屏再翻页
+const { setTable: setTableA, pagination: paginationA } = useFitPageSize({
+  fallback: 5,
+  count: () => applicable.value.length
+});
 
 const requestRows = computed(() => {
   const ids = new Set(props.invoices.map(i => i.id));
   return sdb.payments.filter(p => ids.has(p.invoiceId));
+});
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 8 条），行填满一屏再翻页
+const { setTable: setTableB, pagination: paginationB } = useFitPageSize({
+  fallback: 8,
+  count: () => requestRows.value.length
 });
 
 function invoiceNoOf(id: string): string {
@@ -217,12 +228,13 @@ const columns: DataTableColumns<PaymentRequest> = [
         补票挂账的发票不进入可申请列表：补票完成前付款会付超。申请提交后进入审批中，未批准不可付款。
       </p>
       <NDataTable
+        :ref="setTableA"
         size="small"
         :bordered="false"
         :columns="applicableColumns"
         :data="applicable"
         :row-key="(r: Invoice) => r.id"
-        :pagination="{ pageSize: 5 }"
+        :pagination="paginationA"
       />
     </section>
 
@@ -230,12 +242,13 @@ const columns: DataTableColumns<PaymentRequest> = [
       <h4 class="pa-title">付款申请与审批轨迹</h4>
       <p class="pa-desc">展开行可见每一步的处理人、处理时间与意见；审批轨迹只能由动作函数追加，不可手工编辑。</p>
       <NDataTable
+        :ref="setTableB"
         size="small"
         :bordered="false"
         :columns="columns"
         :data="requestRows"
         :row-key="(r: PaymentRequest) => r.id"
-        :pagination="{ pageSize: 8 }"
+        :pagination="paginationB"
         :expandable="expandable"
       />
     </section>

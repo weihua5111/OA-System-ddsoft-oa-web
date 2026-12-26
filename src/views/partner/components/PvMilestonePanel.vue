@@ -13,6 +13,7 @@ import {
   overdueDaysOf,
   overdueMilestones
 } from '../demo/opportunity';
+import { useFitPageSize } from './useFitPageSize';
 
 const oppFilter = ref<string | null>(null);
 const statusFilter = ref<string | null>(null);
@@ -34,6 +35,9 @@ const filtered = computed(() =>
     return true;
   })
 );
+
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => filtered.value.length });
 
 function showOverdue(): void {
   statusFilter.value = 'overdue';
@@ -125,13 +129,14 @@ const columns: DataTableColumns<Milestone> = [
       </div>
     </div>
     <NDataTable
+      :ref="setTable"
       size="small"
       :bordered="false"
       striped
       :columns="columns"
       :data="filtered"
       :row-key="(m: Milestone) => m.id"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="950"
       :max-height="420"
     />

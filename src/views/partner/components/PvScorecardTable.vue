@@ -6,10 +6,12 @@ import { computed, h } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import type { ScorecardView, TrendDirection } from '../demo/performance';
 import { dimensionLabel, partnerNameOf, scorecardStatusLabel as statusLabel, trendLabel } from '../demo/performance';
+import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ rows: ScorecardView[]; selectedId?: string }>();
 const emit = defineEmits<{ (e: 'select', id: string): void }>();
-
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => props.rows.length });
 /** 环比方向箭头 */
 const TREND_ARROW: Record<TrendDirection, string> = { up: '↑', flat: '→', down: '↓' };
 
@@ -88,13 +90,14 @@ function rowProps(row: ScorecardView): { onClick: () => void; class: string } {
 
 <template>
   <NDataTable
+    :ref="setTable"
     :columns="columns"
     :data="rows"
     :row-key="(r: ScorecardView) => r.card.id"
     :row-props="rowProps"
     :bordered="false"
     size="small"
-    :pagination="{ pageSize: 10 }"
+    :pagination="pagination"
     :scroll-x="1500"
   />
 </template>

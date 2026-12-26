@@ -13,6 +13,7 @@ import {
   sampleStatusLabel,
   sampleStatusTagType
 } from '../demo/sample';
+import { useFitPageSize } from './useFitPageSize';
 
 defineOptions({ name: 'PvSampleStats' });
 
@@ -21,6 +22,8 @@ interface RankRow {
   stats: PartnerSampleStats;
 }
 const rows = computed<RankRow[]>(() => samplePartnerRank());
+// 20261226-chenweihua：每页条数按表格可用高度自适应（兜底 10 条），行填满一屏再翻页
+const { setTable, pagination } = useFitPageSize({ fallback: 10, count: () => rows.value.length });
 
 function rateText(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`;
@@ -101,10 +104,11 @@ const columns: DataTableColumns<RankRow> = [
       </div>
     </div>
     <NDataTable
+      :ref="setTable"
       :columns="columns"
       :data="rows"
       :row-key="(r: RankRow) => r.partnerId"
-      :pagination="{ pageSize: 10 }"
+      :pagination="pagination"
       :scroll-x="900"
       size="small"
     />
