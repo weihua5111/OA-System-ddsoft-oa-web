@@ -92,12 +92,14 @@ const icons: Record<string, string> = {
       </div>
       <div class="kpi-body">
         <div class="kpi-label">{{ k.label }}</div>
-        <div class="kpi-value">
-          {{ k.value }}
-          <em>{{ k.unit }}</em>
+        <!-- 20261226-chenweihua：副指标与主数值同行，按基线对齐；窄卡片下副指标单行省略，不挤掉数值 -->
+        <div class="kpi-line">
+          <div class="kpi-value">
+            {{ k.value }}
+            <em>{{ k.unit }}</em>
+          </div>
+          <div class="kpi-sub">{{ k.sub }}</div>
         </div>
-        <!-- 20261116-chenweihua：副指标独占一行，不再和 26px 数值挤同一基线 -->
-        <div class="kpi-sub">{{ k.sub }}</div>
       </div>
     </button>
   </section>
@@ -162,7 +164,15 @@ const icons: Record<string, string> = {
   font-size: 13px;
   color: var(--pv-muted);
 }
+/* 20261226-chenweihua：数值与副指标同一行，基线对齐；数值不收缩，副指标可压缩并省略 */
+.kpi-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
 .kpi-value {
+  flex: 0 0 auto;
   font-size: 28px;
   font-weight: 600;
   line-height: 1.2;
@@ -177,7 +187,8 @@ const icons: Record<string, string> = {
   color: var(--pv-muted);
 }
 .kpi-sub {
-  margin-top: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-size: 12px;
   color: var(--pv-muted);
