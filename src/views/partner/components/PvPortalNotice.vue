@@ -24,6 +24,8 @@ const noticesSorted = computed(() =>
 );
 
 // 消息中心
+// 20261226-chenweihua：公告与消息改为两个页签，默认展示平台公告
+const tab = ref('notice');
 const onlyUnread = ref(false);
 const filteredMessages = computed(() => {
   const list = messagesOf(pid.value);
@@ -85,6 +87,8 @@ const columns: DataTableColumns<PortalMessage> = [
 ];
 
 function focusUnread(): void {
+  // 外部「未读消息」入口：切到消息页签并只看未读
+  tab.value = 'message';
   onlyUnread.value = true;
 }
 defineExpose({ focusUnread });
@@ -100,38 +104,42 @@ defineExpose({ focusUnread });
         询价报价、发货、返利确认等关键节点都会推送到这里。
       </PvHelpTip>
     </div>
-    <div class="sub-head">平台公告（{{ noticesSorted.length }} 条）</div>
-    <div class="notice-list">
-      <div v-for="n in noticesSorted" :key="n.id" class="notice-card">
-        <div class="notice-top">
-          <NTag size="small" :type="noticeTagType[n.category]" :bordered="false">{{ n.category }}</NTag>
-          <NTag v-if="n.pinned" size="small" type="error" :bordered="false">置顶</NTag>
-          <span class="notice-title">{{ n.title }}</span>
-          <span class="notice-date">{{ n.publishedAt }}</span>
+    <!-- 20261226-chenweihua：平台公告与我的消息拆成两个页签，同屏不再上下堆叠 -->
+    <NTabs :value="tab" type="line" size="small" class="msg-tabs" @update:value="(v: string) => (tab = v)">
+      <NTabPane name="notice" :tab="`平台公告（${noticesSorted.length} 条）`">
+        <div class="notice-list">
+          <div v-for="n in noticesSorted" :key="n.id" class="notice-card">
+            <div class="notice-top">
+              <NTag size="small" :type="noticeTagType[n.category]" :bordered="false">{{ n.category }}</NTag>
+              <NTag v-if="n.pinned" size="small" type="error" :bordered="false">置顶</NTag>
+              <span class="notice-title">{{ n.title }}</span>
+              <span class="notice-date">{{ n.publishedAt }}</span>
+            </div>
+            <p class="notice-body">{{ n.body }}</p>
+          </div>
         </div>
-        <p class="notice-body">{{ n.body }}</p>
-      </div>
-    </div>
-
-    <div class="sub-head msg-head">
-      我的消息（{{ filteredMessages.length }} / {{ messagesOf(pid).length }} 条）
-      <NButton size="tiny" quaternary :type="onlyUnread ? 'primary' : 'default'" @click="onlyUnread = !onlyUnread">
-        {{ onlyUnread ? '显示全部' : '只看未读' }}
-      </NButton>
-      <NButton size="tiny" quaternary type="primary" @click="markAllRead(pid)">全部标记已读</NButton>
-    </div>
-    <NDataTable
-      :ref="setTable"
-      size="small"
-      :bordered="false"
-      striped
-      :columns="columns"
-      :data="filteredMessages"
-      :row-key="(m: PortalMessage) => m.id"
-      :pagination="pagination"
-      :scroll-x="700"
-      :max-height="360"
-    />
+      </NTabPane>
+      <NTabPane name="message" :tab="`我的消息（${filteredMessages.length} / ${messagesOf(pid).length} 条）`">
+        <div class="msg-bar">
+          <NButton size="tiny" quaternary :type="onlyUnread ? 'primary' : 'default'" @click="onlyUnread = !onlyUnread">
+            {{ onlyUnread ? '显示全部' : '只看未读' }}
+          </NButton>
+          <NButton size="tiny" quaternary type="primary" @click="markAllRead(pid)">全部标记已读</NButton>
+        </div>
+        <NDataTable
+          :ref="setTable"
+          size="small"
+          :bordered="false"
+          striped
+          :columns="columns"
+          :data="filteredMessages"
+          :row-key="(m: PortalMessage) => m.id"
+          :pagination="pagination"
+          :scroll-x="700"
+          :max-height="360"
+        />
+      </NTabPane>
+    </NTabs>
   </section>
 </template>
 
@@ -156,17 +164,16 @@ defineExpose({ focusUnread });
   font-weight: 600;
   color: var(--pv-text);
 }
-.sub-head {
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pv-text-2);
+/* 20261226-chenweihua：页签与消息工具栏样式 */
+.msg-tabs :deep(.n-tabs-nav) {
+  margin-bottom: 10px;
 }
-.msg-head {
+.msg-bar {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 14px;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
 .notice-list {
   display: flex;
