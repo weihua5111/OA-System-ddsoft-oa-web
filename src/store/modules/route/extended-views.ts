@@ -137,6 +137,11 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   partner_quota: () => import('@/views/partner/quota.vue'),
   partner_channel_orders: () => import('@/views/partner/channel-orders.vue'),
   partner_joint_opportunity: () => import('@/views/partner/joint-opportunity.vue'),
+  // 20261226-chenweihua：联合商机拆出的四个子页（侧栏「联合商机」子菜单）
+  partner_joint_opportunity_leads: () => import('@/views/partner/joint-opportunity-leads.vue'),
+  partner_joint_opportunity_solutions: () => import('@/views/partner/joint-opportunity-solutions.vue'),
+  partner_joint_opportunity_milestones: () => import('@/views/partner/joint-opportunity-milestones.vue'),
+  partner_joint_opportunity_certs: () => import('@/views/partner/joint-opportunity-certs.vue'),
   partner_partner_portal: () => import('@/views/partner/partner-portal.vue'),
   // 20261114-chenweihua：服务赋能与风险合规域（工单知识库 / 培训认证 / 变更管理 / 审计整改 / 退出承接）
   partner_tickets: () => import('@/views/partner/tickets.vue'),

@@ -1653,6 +1653,31 @@ const customRoutes: ManualRoute[] = [
         component: 'view.partner_joint_opportunity',
         meta: { title: '联合商机与生态协同', constant: true, hideInMenu: true }
       },
+      // 20261226-chenweihua：联合商机拆成侧栏子菜单——线索池 / 方案审批 / 推进里程碑 / 认证权益各自独立成页
+      {
+        name: 'partner_joint_opportunity_leads',
+        path: 'joint-opportunity/leads',
+        component: 'view.partner_joint_opportunity_leads',
+        meta: { title: '线索池', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_joint_opportunity_solutions',
+        path: 'joint-opportunity/solutions',
+        component: 'view.partner_joint_opportunity_solutions',
+        meta: { title: '联合方案分成审批', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_joint_opportunity_milestones',
+        path: 'joint-opportunity/milestones',
+        component: 'view.partner_joint_opportunity_milestones',
+        meta: { title: '推进里程碑', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'partner_joint_opportunity_certs',
+        path: 'joint-opportunity/certs',
+        component: 'view.partner_joint_opportunity_certs',
+        meta: { title: '生态认证与权益', constant: true, hideInMenu: true }
+      },
       {
         name: 'partner_partner_portal',
         path: 'partner-portal',

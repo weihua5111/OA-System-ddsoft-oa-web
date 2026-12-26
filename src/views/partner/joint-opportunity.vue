@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // 20261114-chenweihua：联合商机与生态协同页（商机主表 + 漏斗加权管道 + 线索转化 + 方案分成审批 + 里程碑 + 认证权益 + 健康巡检）。
+// 20261226-chenweihua：拆成侧栏子菜单——本页为「商机总览」（指标卡 + 告警 + 商机主表 + 漏斗），
+//   线索池 / 联合方案分成审批 / 推进里程碑 / 生态认证与权益各自独立成页，指标卡与巡检「定位」改为跳转子页。
 // 依赖：demo/opportunity（数据与派生口径）、Pv* 壳组件。被依赖：路由 /partner/joint-opportunity。
 // 约束：阶段概率/分成上限/赢单率/逾期判定一律取数据层函数；写操作只走数据层动作函数。
 import { computed, h, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { HelpCircleOutline } from '@vicons/ionicons5';
@@ -26,20 +29,14 @@ import {
   weightedAmount
 } from './demo/opportunity';
 import type { PvStatItem } from './demo/theme';
-import PvEcoCertPanel from './components/PvEcoCertPanel.vue';
-import PvLeadPanel from './components/PvLeadPanel.vue';
-import PvMilestonePanel from './components/PvMilestonePanel.vue';
 import PvOppFunnel from './components/PvOppFunnel.vue';
 import PvOppModals from './components/PvOppModals.vue';
 import PvPage from './components/PvPage.vue';
-import PvSolutionPanel from './components/PvSolutionPanel.vue';
 import PvStatCard from './components/PvStatCard.vue';
 
 defineOptions({ name: 'PvJointOpportunity' });
 
-const solutionRef = ref<InstanceType<typeof PvSolutionPanel> | null>(null);
-const milestoneRef = ref<InstanceType<typeof PvMilestonePanel> | null>(null);
-const certRef = ref<InstanceType<typeof PvEcoCertPanel> | null>(null);
+const router = useRouter();
 const modalsRef = ref<InstanceType<typeof PvOppModals> | null>(null);
 
 const metrics = computed(() => opportunityMetrics());
@@ -66,19 +63,21 @@ function scrollTo(id: string): void {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/*
+  20261226-chenweihua：线索池 / 方案审批 / 推进里程碑 / 认证权益已拆成侧栏子菜单独立成页，
+  本页指标卡与巡检的「定位」改为跳转对应子页，筛选条件用 query 带过去（子页挂载时套用）。
+*/
 function pickCard(key?: string | null): void {
   if (key === 'active') {
     scrollTo('opp-table');
   } else if (key === 'pipeline' || key === 'winRate') {
     scrollTo('opp-funnel');
   } else if (key === 'solutions') {
-    solutionRef.value?.showReviewing();
-    scrollTo('opp-solutions');
+    router.push({ path: '/partner/joint-opportunity/solutions', query: { status: 'reviewing' } });
   } else if (key === 'milestones') {
-    milestoneRef.value?.showOverdue();
-    scrollTo('opp-milestones');
+    router.push({ path: '/partner/joint-opportunity/milestones', query: { status: 'overdue' } });
   } else if (key === 'leads') {
-    scrollTo('opp-leads');
+    router.push('/partner/joint-opportunity/leads');
   }
 }
 
@@ -187,10 +186,7 @@ const healthIssues = computed<HealthIssue[]>(() => {
     list.push({
       key: 'overcap',
       text: `分成超限方案 ${overCap.length} 个（${overCap.map(s => s.solNo).join('、')}），历史留痕待整改，新方案入口已拦截`,
-      run: () => {
-        solutionRef.value?.showOverCap();
-        scrollTo('opp-solutions');
-      }
+      run: () => router.push({ path: '/partner/joint-opportunity/solutions', query: { special: 'overcap' } })
     });
   }
   const missing = missingReviewOpps();
@@ -206,10 +202,7 @@ const healthIssues = computed<HealthIssue[]>(() => {
     list.push({
       key: 'milestone',
       text: `逾期里程碑 ${overdue.length} 项（${overdue.map(m => m.name).join('、')}），影响商机推进节奏`,
-      run: () => {
-        milestoneRef.value?.showOverdue();
-        scrollTo('opp-milestones');
-      }
+      run: () => router.push({ path: '/partner/joint-opportunity/milestones', query: { status: 'overdue' } })
     });
   }
   const expired = expiredCerts();
@@ -217,10 +210,7 @@ const healthIssues = computed<HealthIssue[]>(() => {
     list.push({
       key: 'expired',
       text: `过期认证 ${expired.length} 张（${expired.map(c => partnerName(c.partnerId)).join('、')}），权益应暂停并尽快续期`,
-      run: () => {
-        certRef.value?.showExpired();
-        scrollTo('opp-certs');
-      }
+      run: () => router.push({ path: '/partner/joint-opportunity/certs', query: { status: 'expired' } })
     });
   }
   const expiring = odb.certs.filter(isCertExpiringSoon);
@@ -228,10 +218,7 @@ const healthIssues = computed<HealthIssue[]>(() => {
     list.push({
       key: 'expiring',
       text: `临期认证 ${expiring.length} 张（${expiring.map(c => partnerName(c.partnerId)).join('、')}），${CERT_EXPIRING_DAYS} 天内到期，提前启动续期`,
-      run: () => {
-        certRef.value?.showExpiring();
-        scrollTo('opp-certs');
-      }
+      run: () => router.push({ path: '/partner/joint-opportunity/certs', query: { special: 'expiring' } })
     });
   }
   return list;
@@ -330,18 +317,8 @@ const healthIssues = computed<HealthIssue[]>(() => {
       />
     </section>
 
-    <NGrid cols="1 m:2" :x-gap="12" :y-gap="12" responsive="screen">
-      <NGi>
-        <PvOppFunnel id="opp-funnel" />
-      </NGi>
-      <NGi>
-        <PvLeadPanel id="opp-leads" />
-      </NGi>
-    </NGrid>
-
-    <PvSolutionPanel id="opp-solutions" ref="solutionRef" />
-    <PvMilestonePanel id="opp-milestones" ref="milestoneRef" />
-    <PvEcoCertPanel id="opp-certs" ref="certRef" />
+    <!-- 20261226-chenweihua：漏斗独占整行；线索池 / 方案审批 / 里程碑 / 认证权益已拆到侧栏子菜单独立成页 -->
+    <PvOppFunnel id="opp-funnel" />
     <PvOppModals ref="modalsRef" />
   </PvPage>
 </template>

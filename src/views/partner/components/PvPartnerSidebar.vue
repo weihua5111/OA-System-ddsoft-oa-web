@@ -4,7 +4,7 @@
 //       demo/fulfillment（fdb）、demo/performance（pdb）、demo/settlement 与 demo/sourcing（两者都导出 sdb，须别名区分）。
 // 被依赖：partner-shell.vue。
 // 约束：徽标数值一律取数据层既有口径，不在组件内另建统计口径；导航分组、顺序与路由路径与拆分前保持一致。
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { auditMetrics } from '../demo/audit';
 import { adb } from '../demo/authorization';
@@ -36,6 +36,8 @@ interface NavItem {
   icon: string;
   badge?: number;
   soon?: boolean;
+  /** 20261226-chenweihua：子菜单项；有值时父项点击跳转首页并展开子级，箭头单独控制展开/收起 */
+  children?: { path: string; label: string }[];
 }
 interface NavGroup {
   title: string;
@@ -174,7 +176,20 @@ const groups = computed<NavGroup[]>(() => [
       { path: '/partner/authorization', label: '经销商授权', icon: 'cert', badge: authBadge.value },
       { path: '/partner/quota', label: '提货配额', icon: 'gauge', badge: quotaBadge.value },
       { path: '/partner/channel-orders', label: '渠道终端动销', icon: 'store', badge: channelBadge.value },
-      { path: '/partner/joint-opportunity', label: '联合商机', icon: 'handshake', badge: oppBadge.value }
+      {
+        // 20261226-chenweihua：原单页内容过长，拆成 5 个侧栏子菜单（总览 + 4 个独立子页）
+        path: '/partner/joint-opportunity',
+        label: '联合商机',
+        icon: 'handshake',
+        badge: oppBadge.value,
+        children: [
+          { path: '/partner/joint-opportunity', label: '商机总览' },
+          { path: '/partner/joint-opportunity/leads', label: '线索池' },
+          { path: '/partner/joint-opportunity/solutions', label: '联合方案分成审批' },
+          { path: '/partner/joint-opportunity/milestones', label: '推进里程碑' },
+          { path: '/partner/joint-opportunity/certs', label: '生态认证与权益' }
+        ]
+      }
     ]
   },
   {
@@ -235,6 +250,20 @@ function go(path: string): void {
   if (path) router.push(path);
 }
 
+/*
+  20261226-chenweihua：子菜单展开态。未手动点过时跟随路由——当前路由在父项路径下就自动展开；
+  点箭头写入显式状态（可收起），父项点击跳转首页并确保展开。
+*/
+const subOpenMap = reactive<Record<string, boolean>>({});
+const isSubOpen = (path: string): boolean => subOpenMap[path] ?? route.path.startsWith(path);
+function toggleSub(path: string): void {
+  subOpenMap[path] = !isSubOpen(path);
+}
+function goParent(it: NavItem): void {
+  subOpenMap[it.path] = true;
+  go(it.path);
+}
+
 const icons: Record<string, string> = {
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   users:
@@ -291,31 +320,69 @@ const icons: Record<string, string> = {
     <nav class="nav">
       <div v-for="g in groups" :key="g.title" class="nav-group">
         <div class="nav-title">{{ g.title }}</div>
-        <button
-          v-for="it in g.items"
-          :key="it.label"
-          class="nav-item"
-          :class="{ active: isActive(it.path), soon: it.soon }"
-          :disabled="it.soon"
-          @click="go(it.path)"
-        >
-          <svg
-            class="nav-ico"
-            viewBox="0 0 24 24"
-            width="17"
-            height="17"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path :d="icons[it.icon]" />
-          </svg>
-          <span class="nav-label">{{ it.label }}</span>
-          <span v-if="it.soon" class="soon-tag">P1/P2</span>
-          <span v-else-if="it.badge" class="nav-badge">{{ it.badge }}</span>
-        </button>
+        <div v-for="it in g.items" :key="it.label" class="nav-entry">
+          <div class="nav-row">
+            <button
+              class="nav-item"
+              :class="{ active: isActive(it.path), soon: it.soon }"
+              :disabled="it.soon"
+              @click="it.children?.length ? goParent(it) : go(it.path)"
+            >
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path :d="icons[it.icon]" />
+              </svg>
+              <span class="nav-label">{{ it.label }}</span>
+              <span v-if="it.soon" class="soon-tag">P1/P2</span>
+              <span v-else-if="it.badge" class="nav-badge">{{ it.badge }}</span>
+            </button>
+            <!-- 子菜单展开/收起：独立按钮，避免与父项跳转抢点击 -->
+            <button
+              v-if="it.children?.length"
+              type="button"
+              class="nav-caret"
+              :class="{ open: isSubOpen(it.path) }"
+              :aria-expanded="isSubOpen(it.path)"
+              :aria-label="`展开或收起${it.label}`"
+              @click="toggleSub(it.path)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M7.41 8.58L12 13.17l4.59-4.59L18 10l-6 6l-6-6z" />
+              </svg>
+            </button>
+          </div>
+          <div v-if="it.children?.length && isSubOpen(it.path)" class="nav-sub">
+            <button
+              v-for="c in it.children"
+              :key="c.path"
+              type="button"
+              class="nav-item nav-sub-item"
+              :class="{ active: route.path === c.path }"
+              @click="go(c.path)"
+            >
+              <span class="nav-sub-dot" />
+              <span class="nav-label">{{ c.label }}</span>
+            </button>
+          </div>
+        </div>
       </div>
     </nav>
   </aside>
@@ -372,6 +439,75 @@ const icons: Record<string, string> = {
   color: var(--pv-faint);
   padding: 6px 10px;
   font-weight: 600;
+}
+/* 20261226-chenweihua：导航行——父项按钮 + 子菜单箭头；无子菜单时行内只有一个按钮，布局与原先一致 */
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+.nav-row .nav-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.nav-caret {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--pv-radius);
+  background: transparent;
+  color: var(--pv-faint);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.nav-caret:hover {
+  background: var(--pv-fill);
+  color: var(--pv-text);
+}
+.nav-caret svg {
+  transition: transform 0.15s;
+}
+.nav-caret.open svg {
+  transform: rotate(180deg);
+}
+/* 子菜单：左侧细竖线 + 圆点缩进，激活态沿用主色浅底 */
+.nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px 18px;
+  padding-left: 8px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.nav-sub-item {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pv-muted);
+}
+.nav-sub-item.active {
+  background: var(--pv-primary-soft);
+  color: var(--pv-primary);
+  font-weight: 600;
+}
+.nav-sub-item.active::before {
+  display: none;
+}
+.nav-sub-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
 }
 .nav-item {
   width: 100%;
@@ -451,6 +587,11 @@ const icons: Record<string, string> = {
   }
   .nav-item {
     justify-content: center;
+  }
+  /* 20261226-chenweihua：窄侧栏只留图标，子菜单与箭头一并收起 */
+  .nav-caret,
+  .nav-sub {
+    display: none;
   }
 }
 </style>
