@@ -177,6 +177,19 @@ const qualModalStyle = { width: '560px' };
     title="资质证照"
     desc="证照库 + 附件 · 到期前 30/15/7 天梯度预警 · 过期自动失效并冻结角色交易资格（演示为状态位）。"
   >
+    <template #nav>
+      <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 证照名称" @update:keyword="(v: string) => (keyword = v)">
+        <template #actions>
+          <span
+            class="hint"
+            title="按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。"
+          >
+            按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。
+          </span>
+          <NButton type="primary" @click="openAdd">＋ 登记证照</NButton>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -190,17 +203,6 @@ const qualModalStyle = { width: '560px' };
         />
       </NGi>
     </NGrid>
-    <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 证照名称" @update:keyword="(v: string) => (keyword = v)">
-      <template #actions>
-        <span
-          class="hint"
-          title="按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。"
-        >
-          按到期日升序排列，逾期与临期证照置顶提醒。后端落地后由 Snail-Job 每日扫描并推送多渠道通知。
-        </span>
-        <NButton type="primary" @click="openAdd">＋ 登记证照</NButton>
-      </template>
-    </PvSearchBar>
     <NDataTable
       remote
       :columns="columns"

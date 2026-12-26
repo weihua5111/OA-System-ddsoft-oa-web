@@ -267,6 +267,28 @@ const columns: DataTableColumns<QbrReview> = [
     title="QBR 季度业务评审"
     desc="季度业务评审必须产改进项：标题/类别/责任人/到期日/状态/结论齐备，未闭环可筛出、逾期标红，发布同步伙伴门户。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 参会人 / 评审摘要"
+        :filters="searchFilters"
+        :values="filters"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="(k: string, v: string | null) => (filters[k] = v)"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <NButton
+            quaternary
+            size="small"
+            :type="onlyUnclosed ? 'primary' : 'default'"
+            @click="onlyUnclosed = !onlyUnclosed"
+          >
+            只看有未闭环改进项
+          </NButton>
+        </template>
+      </PvSearchBar>
+    </template>
     <template #actions>
       <NButton type="primary" @click="openAdd">＋ 新建评审</NButton>
     </template>
@@ -289,27 +311,6 @@ const columns: DataTableColumns<QbrReview> = [
       QBR 的产出物是改进项，不是纪要。每条改进项都要有责任人、到期日与闭环结论；
       未闭环项在列表里突出显示、逾期项标红，并可一键筛出，避免"开完会就散"。
     </NAlert>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / 参会人 / 评审摘要"
-      :filters="searchFilters"
-      :values="filters"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="(k: string, v: string | null) => (filters[k] = v)"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <NButton
-          quaternary
-          size="small"
-          :type="onlyUnclosed ? 'primary' : 'default'"
-          @click="onlyUnclosed = !onlyUnclosed"
-        >
-          只看有未闭环改进项
-        </NButton>
-      </template>
-    </PvSearchBar>
 
     <NDataTable
       size="small"

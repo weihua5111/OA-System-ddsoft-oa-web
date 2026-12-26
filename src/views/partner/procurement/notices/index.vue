@@ -184,15 +184,17 @@ const columns = computed<DataTableColumns<TenderNotice>>(() => [
 
 <template>
   <PvPage title="公告发布与管理" desc="招标公告、变更澄清与中标公示的发布、查阅与归档">
-    <PvSearchBar
-      :keyword="keyword"
-      :filters="filters"
-      :values="filterValues"
-      placeholder="搜索公告标题 / 编号 / 项目"
-      @update:keyword="keyword = $event"
-      @filter="onFilter"
-      @reset="onReset"
-    />
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        :filters="filters"
+        :values="filterValues"
+        placeholder="搜索公告标题 / 编号 / 项目"
+        @update:keyword="keyword = $event"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
 
     <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
       <template #empty>

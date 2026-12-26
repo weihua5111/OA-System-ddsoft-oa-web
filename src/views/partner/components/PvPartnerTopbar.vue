@@ -29,7 +29,7 @@ const icons: Record<string, string> = {
 <template>
   <header class="pv-top">
     <div class="crumb">
-      <span class="crumb-root">伙伴管理</span>
+      <span class="crumb-root">生态伙伴平台</span>
       <span class="crumb-sep">/</span>
       <span class="crumb-cur">{{ title }}</span>
     </div>

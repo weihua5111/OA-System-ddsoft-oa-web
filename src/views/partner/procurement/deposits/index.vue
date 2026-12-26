@@ -221,6 +221,17 @@ const columns = computed<DataTableColumns<Deposit>>(() => [
 
 <template>
   <PvPage title="保证金管理" desc="投标保证金台账、缴款登记与退还办理">
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        :filters="filters"
+        :values="filterValues"
+        placeholder="搜索保证金编号 / 报名记录 / 供应商"
+        @update:keyword="keyword = $event"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
     <NGrid cols="1 s:2 m:4" :x-gap="12" responsive="screen">
       <NGi>
         <PvStatCard label="应缴保证金合计" :value="money(expectedTotal)" icon="mdi:shield-outline" tone="primary" />
@@ -235,16 +246,6 @@ const columns = computed<DataTableColumns<Deposit>>(() => [
         <PvStatCard label="已退还" :value="money(refundedTotal)" icon="mdi:check-all" tone="info" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      :filters="filters"
-      :values="filterValues"
-      placeholder="搜索保证金编号 / 报名记录 / 供应商"
-      @update:keyword="keyword = $event"
-      @filter="onFilter"
-      @reset="onReset"
-    />
 
     <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
       <template #empty>

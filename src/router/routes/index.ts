@@ -1461,7 +1461,7 @@ const customRoutes: ManualRoute[] = [
     path: '/partner',
     component: 'view.partnerShell',
     redirect: '/partner/dashboard',
-    meta: { title: '伙伴管理', icon: 'mdi:handshake', constant: true, hideInMenu: true, keepAlive: false },
+    meta: { title: '生态伙伴平台', icon: 'mdi:handshake', constant: true, hideInMenu: true, keepAlive: false },
     children: [
       {
         name: 'partner_dashboard',

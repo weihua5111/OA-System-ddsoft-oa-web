@@ -209,6 +209,21 @@ const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName
     title="供应商绩效记分卡"
     desc="五维评分（质量/交付/成本/服务/合规）按权重加权成总分，总分映射到绩效等级；记分卡走「评分 → 复核 → 发布」后才生效。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 周期 / 建议"
+        :filters="searchFilters"
+        :values="searchValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="resetSearch"
+      >
+        <template #actions>
+          <span class="sc-hint">复核人不得与评分人相同；未完成复核不得发布</span>
+        </template>
+      </PvSearchBar>
+    </template>
     <template #actions>
       <NButton type="primary" @click="openCreate">＋ 新建记分卡</NButton>
     </template>
@@ -257,20 +272,6 @@ const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName
         <PvScorecardReview :view="selected" />
       </NCard>
     </div>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / 周期 / 建议"
-      :filters="searchFilters"
-      :values="searchValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="resetSearch"
-    >
-      <template #actions>
-        <span class="sc-hint">复核人不得与评分人相同；未完成复核不得发布</span>
-      </template>
-    </PvSearchBar>
 
     <PvScorecardTable :rows="filtered" :selected-id="selected?.card.id" @select="(id: string) => (selectedId = id)" />
 

@@ -187,21 +187,22 @@ const columns = computed<DataTableColumns<TenderSupplier>>(() => [
 
 <template>
   <PvPage title="供应商名录" desc="采购视角的供应商名单与准入联动：品类覆盖、黑名单标记、资质有效期预警。">
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索供应商名称 / 简称 / 品类"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="resetFilters"
+      />
+    </template>
     <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索供应商名称 / 简称 / 品类"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="resetFilters"
-    />
 
     <NDataTable
       :columns="columns"

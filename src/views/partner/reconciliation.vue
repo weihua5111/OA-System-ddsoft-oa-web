@@ -198,6 +198,17 @@ async function submitCreate(): Promise<void> {
     title="发票对账与付款"
     desc="发票 ↔ PO ↔ 收货三单匹配，数量/单价/税率任一不一致即判差异；差异处理后才能进入付款计划，付款需经财务复核批准。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索发票号 / PO 号 / 收货单号 / 伙伴"
+        :filters="searchFilters"
+        :values="searchValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
     <template #actions>
       <!-- 20261115-mavis：重置只在演示态提供（审计 F1）——后台态重播种子＝静默回退假数据 -->
       <NPopconfirm v-if="demoMode" @positive-click="resetSettlement">
@@ -231,16 +242,6 @@ async function submitCreate(): Promise<void> {
       对账及时率 = 开票后 {{ MATCH_SLA_DAYS }} 天内完成处理的发票数 ÷ 已完成对账的发票数；逾期未处理指开票超过
       {{ OVERDUE_INVOICE_DAYS }} 天仍未匹配的发票。
     </NAlert>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索发票号 / PO 号 / 收货单号 / 伙伴"
-      :filters="searchFilters"
-      :values="searchValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    />
 
     <section class="rc-panel">
       <h3 class="rc-panel-title">发票清单与三单匹配</h3>

@@ -280,7 +280,8 @@ const icons: Record<string, string> = {
         </svg>
       </div>
       <div class="brand-text">
-        <strong>伙伴管理</strong>
+        <!-- 20261226-chenweihua：品牌名由「伙伴管理」改为「生态伙伴平台」，与顶栏面包屑根节点、路由标题统一 -->
+        <strong>生态伙伴平台</strong>
         <span>ERM · 全渠道关系</span>
       </div>
     </div>

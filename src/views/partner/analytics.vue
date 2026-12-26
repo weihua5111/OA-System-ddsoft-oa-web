@@ -187,27 +187,29 @@ const columns: DataTableColumns<PartnerAnalytics> = [
     title="伙伴 360 深度分析"
     desc="RFM 分层 · 贡献与毛利 · 风险与关系强度 · 关系历程时间线 · 同类伙伴对标 · 单一来源集中度预警（M8.7）。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <span class="hint">
+            贡献总额 {{ metrics.totalContribution.toFixed(0) }} 万元 · 毛利
+            {{ metrics.totalGrossProfit.toFixed(0) }} 万元
+          </span>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:3 l:6" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <span class="hint">
-          贡献总额 {{ metrics.totalContribution.toFixed(0) }} 万元 · 毛利 {{ metrics.totalGrossProfit.toFixed(0) }} 万元
-        </span>
-      </template>
-    </PvSearchBar>
 
     <section class="panel conc-panel">
       <div class="p-head">

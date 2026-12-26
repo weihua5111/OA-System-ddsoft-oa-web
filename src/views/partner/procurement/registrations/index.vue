@@ -219,6 +219,17 @@ const columns = computed<DataTableColumns<Registration>>(() => [
 
 <template>
   <PvPage title="报名与资格审查" desc="供应商报名登记、资格预审结论与报名材料查阅">
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        :filters="filters"
+        :values="filterValues"
+        placeholder="搜索报名编号 / 供应商 / 标段"
+        @update:keyword="keyword = $event"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
     <NGrid cols="1 s:3" :x-gap="12" responsive="screen">
       <NGi>
         <PvStatCard label="待资格预审" :value="pendingCount" icon="mdi:account-clock-outline" tone="warning" />
@@ -230,16 +241,6 @@ const columns = computed<DataTableColumns<Registration>>(() => [
         <PvStatCard label="资格不合格" :value="rejectedCount" icon="mdi:close-circle-outline" tone="danger" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      :filters="filters"
-      :values="filterValues"
-      placeholder="搜索报名编号 / 供应商 / 标段"
-      @update:keyword="keyword = $event"
-      @filter="onFilter"
-      @reset="onReset"
-    />
 
     <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
       <template #empty>

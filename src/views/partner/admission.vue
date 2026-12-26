@@ -184,6 +184,23 @@ const columns: DataTableColumns<Admission> = [
     title="准入审核"
     desc="提交即建档 + 查重 · 人工审核通过→合格并生效角色。审批引擎（Flowable）已预留 process_inst_id，对接后由流程回调替换人工操作。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 申请编号"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <span class="hint" title="审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。">
+            审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。
+          </span>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -197,21 +214,6 @@ const columns: DataTableColumns<Admission> = [
         />
       </NGi>
     </NGrid>
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / 申请编号"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <span class="hint" title="审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。">
-          审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。
-        </span>
-      </template>
-    </PvSearchBar>
     <NDataTable
       remote
       :columns="columns"

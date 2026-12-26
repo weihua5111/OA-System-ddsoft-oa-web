@@ -131,6 +131,13 @@ const columns: DataTableColumns<BlacklistItem> = [
     title="风险黑名单"
     desc="黑/灰名单登记 → 生效 → 全集团共享 · 关联穿透拦截 · 解禁留痕（审批预留 process_inst_id）。"
   >
+    <template #nav>
+      <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 事由" @update:keyword="(v: string) => (keyword = v)">
+        <template #actions>
+          <NButton type="error" @click="openAdd">＋ 登记黑名单</NButton>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:2 l:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -144,11 +151,6 @@ const columns: DataTableColumns<BlacklistItem> = [
         />
       </NGi>
     </NGrid>
-    <PvSearchBar :keyword="keyword" placeholder="搜索伙伴 / 事由" @update:keyword="(v: string) => (keyword = v)">
-      <template #actions>
-        <NButton type="error" @click="openAdd">＋ 登记黑名单</NButton>
-      </template>
-    </PvSearchBar>
 
     <NAlert v-if="penetration.length" type="warning" :bordered="false" class="penetration">
       <template #header>关联穿透预警（{{ penetration.length }}）</template>

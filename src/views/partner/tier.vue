@@ -196,6 +196,20 @@ const columns: DataTableColumns<PartnerTier> = [
     title="分层治理"
     desc="Kraljic 矩阵按「采购额影响 × 供应风险」自动落象限；象限决定治理强度（复审周期 / 审批层级 / 付款账期 / 是否 QBR），等级决定绩效结果，两者独立维护。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 分层 / 负责人"
+        :filters="searchFilters"
+        :values="searchValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="(k: string, v: string | null) => k === 'quadrant' && (quadrantFilter = v)"
+      >
+        <template #actions>
+          <span class="tg-hint">象限调整需二次确认；治理强度等字段由策略自动重算，页面只读展示</span>
+        </template>
+      </PvSearchBar>
+    </template>
     <template #actions>
       <span class="tg-hint">
         分层口径：采购额 ≥ {{ SPEND_SPLIT }} 万为高影响，风险分 ≥ {{ RISK_SPLIT }} 为高风险；首卡为「已分层伙伴 /
@@ -230,19 +244,6 @@ const columns: DataTableColumns<PartnerTier> = [
     <NCard title="治理强度策略" size="small" :bordered="false">
       <PvTierPolicyTable :policies="tierPolicySeed" />
     </NCard>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / 分层 / 负责人"
-      :filters="searchFilters"
-      :values="searchValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="(k: string, v: string | null) => k === 'quadrant' && (quadrantFilter = v)"
-    >
-      <template #actions>
-        <span class="tg-hint">象限调整需二次确认；治理强度等字段由策略自动重算，页面只读展示</span>
-      </template>
-    </PvSearchBar>
 
     <NDataTable
       remote

@@ -43,7 +43,7 @@ const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
 
-const pageTitle = computed(() => (route.meta.title as string) || '伙伴管理');
+const pageTitle = computed(() => (route.meta.title as string) || '生态伙伴平台');
 
 /*
   20261115-chenweihua：外壳常驻后 .pv-content 这个滚动容器不再随页面销毁重建，

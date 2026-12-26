@@ -175,15 +175,17 @@ const columns = computed<DataTableColumns<Bid>>(() => [
 
 <template>
   <PvPage title="投标与标书管理" desc="投标文件递交状态、标书内容查阅与投标撤回">
-    <PvSearchBar
-      :keyword="keyword"
-      :filters="filters"
-      :values="filterValues"
-      placeholder="搜索投标编号 / 标段 / 供应商"
-      @update:keyword="keyword = $event"
-      @filter="onFilter"
-      @reset="onReset"
-    />
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        :filters="filters"
+        :values="filterValues"
+        placeholder="搜索投标编号 / 标段 / 供应商"
+        @update:keyword="keyword = $event"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
 
     <NDataTable :columns="columns" :data="rows" :row-key="rowKey" :bordered="false" size="small" :max-height="560">
       <template #empty>

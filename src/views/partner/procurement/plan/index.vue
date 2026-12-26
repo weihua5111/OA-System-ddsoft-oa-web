@@ -221,20 +221,22 @@ watch(drawerShow, show => {
 
 <template>
   <PvPage title="采购方案与立项" desc="按项目查看采购方式、最高限价、评标办法与权重、标段划分及里程碑节点">
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索项目编号 / 名称 / 采购单位"
-      keyword-width="240px"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <NButton @click="pushToast('info', '演示数据不支持新建立项，请从需求计划导入')">＋ 新建需求</NButton>
-      </template>
-    </PvSearchBar>
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索项目编号 / 名称 / 采购单位"
+        keyword-width="240px"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <NButton @click="pushToast('info', '演示数据不支持新建立项，请从需求计划导入')">＋ 新建需求</NButton>
+        </template>
+      </PvSearchBar>
+    </template>
 
     <NDataTable
       :columns="columns"

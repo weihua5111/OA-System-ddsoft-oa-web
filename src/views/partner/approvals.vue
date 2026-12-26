@@ -268,6 +268,24 @@ const ruleRows = slaRuleList();
     title="审批工作流中心"
     desc="统一待办（准入/询比价/PO/价格保护/激励/分层/退出/合同）· 审批轨迹 · 时限与升级路径（SLA 不新建引擎，只做时限提醒与超时升级）。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索事项 / 单号 / 伙伴 / 提交人"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <span class="hint">
+            按时率 {{ (metrics.onTimeRate * 100).toFixed(0) }}%（已处理单据口径）· 待办金额
+            {{ metrics.openAmount.toFixed(2) }} 万元
+          </span>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:3 l:6" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -281,23 +299,6 @@ const ruleRows = slaRuleList();
         />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索事项 / 单号 / 伙伴 / 提交人"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <span class="hint">
-          按时率 {{ (metrics.onTimeRate * 100).toFixed(0) }}%（已处理单据口径）· 待办金额
-          {{ metrics.openAmount.toFixed(2) }} 万元
-        </span>
-      </template>
-    </PvSearchBar>
 
     <section class="panel sla-panel">
       <div class="p-head">

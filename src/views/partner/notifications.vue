@@ -220,6 +220,24 @@ const ruleColumns: DataTableColumns<SubscriptionRule> = [
     title="通知与消息中心"
     desc="站内信 · 订阅规则 · 到期提醒（证书/资质/合同/复审）· 已读状态。到期提醒从既有业务域聚合，订阅规则决定是否提醒。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索标题 / 内容 / 伙伴"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <div class="bar-actions">
+            <NCheckbox :checked="onlyUnread" @update:checked="(v: boolean) => (onlyUnread = v)">仅看未读</NCheckbox>
+            <NButton size="tiny" @click="markAllRead">全部标为已读</NButton>
+          </div>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:3 l:6" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -233,23 +251,6 @@ const ruleColumns: DataTableColumns<SubscriptionRule> = [
         />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索标题 / 内容 / 伙伴"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <div class="bar-actions">
-          <NCheckbox :checked="onlyUnread" @update:checked="(v: boolean) => (onlyUnread = v)">仅看未读</NCheckbox>
-          <NButton size="tiny" @click="markAllRead">全部标为已读</NButton>
-        </div>
-      </template>
-    </PvSearchBar>
 
     <section class="panel expiry-panel">
       <div class="p-head">

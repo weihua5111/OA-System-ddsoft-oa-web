@@ -2,6 +2,7 @@
 // 20261113-chenweihua：演示页统一页头（标题 + 描述 + 操作区）。
 // 20261127-chenweihua：描述不再平铺一行文字——标题后收成疑问号，悬停才出原文；
 // 省下的横向空间留给 #nav 插槽（页签/检索条），让二级导航与标题同排。
+// 20261226-chenweihua：页级检索条统一走 #nav 插槽，与标题同排，省掉检索条独占的那一行。
 import { HelpCircleOutline } from '@vicons/ionicons5';
 
 defineProps<{ title: string; desc?: string }>();
@@ -61,9 +62,23 @@ defineProps<{ title: string; desc?: string }>();
 .pv-help:hover {
   color: var(--pv-primary);
 }
+/*
+  20261226-chenweihua：#nav 现在承载页级检索条（关键词 + 筛选 + 行尾操作整条）。
+  标题与检索条挤在同一行，窄屏放不下时让检索条自己横向滚动，不能把页头撑成两行、
+  也不能把行尾主按钮顶出屏幕；滚动条隐藏，免得 9px 横条把 30px 输入框压扁。
+  上下 padding/margin 各让 3px：给聚焦描边留出不被 overflow 裁掉的空间，且不改变行高。
+*/
 .pv-nav {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 3px 0;
+  margin: -3px 0;
+  scrollbar-width: none;
+}
+.pv-nav::-webkit-scrollbar {
+  display: none;
 }
 .pv-actions {
   display: flex;

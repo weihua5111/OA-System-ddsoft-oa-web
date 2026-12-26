@@ -72,6 +72,16 @@ function suggestionOf(r: HealthRow): string {
     title="伙伴健康度"
     desc="活跃度 × 绩效 × 合规 × 风险 四维健康视图：参与度比营收更早预示伙伴流失，先看参与度，再看绩效结果。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴"
+        :filters="[{ key: 'level', label: '健康等级', options: levelOptions }]"
+        :values="{ level: levelFilter }"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="(k: string, v: string | null) => k === 'level' && (levelFilter = v)"
+      />
+    </template>
     <template #actions>
       <span class="hl-hint">
         活跃轴口径：参与度总分 ≥ {{ ACTIVE_SPLIT }} 视为活跃（阈值取自数据层，与参与度等级同源）
@@ -104,15 +114,6 @@ function suggestionOf(r: HealthRow): string {
         @pick="(id: string) => (keyword = rows.find(r => r.partnerId === id)?.partnerName ?? '')"
       />
     </NCard>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴"
-      :filters="[{ key: 'level', label: '健康等级', options: levelOptions }]"
-      :values="{ level: levelFilter }"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="(k: string, v: string | null) => k === 'level' && (levelFilter = v)"
-    />
 
     <PvEngagementTable :rows="filtered" />
 

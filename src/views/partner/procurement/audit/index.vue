@@ -259,21 +259,22 @@ const detailEntries = computed(() => {
 
 <template>
   <PvPage title="流程留痕与审计日志" desc="采购全流程动作的留痕台账：操作人、动作、对象、结果与链路号。">
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索操作人 / 动作 / 对象 / 链路号"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="resetFilters"
+      />
+    </template>
     <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索操作人 / 动作 / 对象 / 链路号"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="resetFilters"
-    />
 
     <NDataTable
       :columns="columns"

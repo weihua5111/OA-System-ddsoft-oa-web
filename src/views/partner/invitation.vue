@@ -125,6 +125,18 @@ const columns: DataTableColumns<Invitation> = [
     title="邀请管理"
     desc="生成邀请 token + 有效期 · 复制链接发给伙伴 · 伙伴自助填报后生成准入申请（注册落地页随 P1 门户上线）。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 邀请编号 / 邀请人"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+      >
+        <template #actions>
+          <NButton type="primary" @click="openAdd">＋ 生成邀请</NButton>
+        </template>
+      </PvSearchBar>
+    </template>
     <NGrid cols="1 s:2 m:2 l:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -138,16 +150,6 @@ const columns: DataTableColumns<Invitation> = [
         />
       </NGi>
     </NGrid>
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / 邀请编号 / 邀请人"
-      keyword-width="240px"
-      @update:keyword="(v: string) => (keyword = v)"
-    >
-      <template #actions>
-        <NButton type="primary" @click="openAdd">＋ 生成邀请</NButton>
-      </template>
-    </PvSearchBar>
     <NDataTable
       remote
       :columns="columns"

@@ -122,16 +122,18 @@ const columns: DataTableColumns<EvalRow> = [
 
 <template>
   <PvPage title="评标管理" desc="评委随机抽取与回避剔除留痕、专家打分与偏离度预警、评标报告出具。">
-    <PvSearchBar
-      placeholder="搜索标段号 / 标段名称 / 关联项目"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="240px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    />
+    <template #nav>
+      <PvSearchBar
+        placeholder="搜索标段号 / 标段名称 / 关联项目"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
 
     <NDataTable
       :columns="columns"

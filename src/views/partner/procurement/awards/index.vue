@@ -354,22 +354,23 @@ const modalStyle = { width: '640px' };
     title="定标与结果公示"
     desc="依评标结论定标，中标候选人公示期不少于法定下限，异议在线受理，期满归档后移交合同与订单。"
   >
+    <template #nav>
+      <PvSearchBar
+        placeholder="搜索标段号 / 标段名称 / 关联项目 / 中标候选人"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
     <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      placeholder="搜索标段号 / 标段名称 / 关联项目 / 中标候选人"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="240px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    />
 
     <NDataTable
       :columns="columns"

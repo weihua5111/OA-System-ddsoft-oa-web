@@ -262,6 +262,21 @@ const columns: DataTableColumns<Rfq> = [
     title="寻源比价"
     desc="RFQ 询价 → 供应商报价 → 比价矩阵 → 定标与份额分配。综合得分按价格 60% / 交期 25% / 商务条款 15% 加权，多源供应的授标份额合计必须等于 100%。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索询价单号 / 标题 / 采购员"
+        :filters="searchFilters"
+        :values="searchValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="resetSearch"
+      >
+        <template #actions>
+          <span class="sc-hint">定标份额合计必须为 100%，校验在数据层强制执行</span>
+        </template>
+      </PvSearchBar>
+    </template>
     <template #actions>
       <NButton type="primary" @click="createVisible = true">新建询价单</NButton>
     </template>
@@ -277,20 +292,6 @@ const columns: DataTableColumns<Rfq> = [
       已定标节约额按各授标对象的中标报价相对目标价的差额乘以授标份额累加；未入围、未授标的报价不计入节约。 响应率 =
       已报价的供应商去重数 ÷ 邀请供应商数，定标周期 = 授标日 − 询价单创建日。
     </NAlert>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索询价单号 / 标题 / 采购员"
-      :filters="searchFilters"
-      :values="searchValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="resetSearch"
-    >
-      <template #actions>
-        <span class="sc-hint">定标份额合计必须为 100%，校验在数据层强制执行</span>
-      </template>
-    </PvSearchBar>
 
     <NDataTable
       remote

@@ -288,22 +288,23 @@ const recordColumns: DataTableColumns<RecordRow> = [
 
 <template>
   <PvPage title="开标与唱标" desc="逐标段唱标开标：开启时间与主持人留痕，生成不可篡改的唱标记录，废标逐项登记理由。">
+    <template #nav>
+      <PvSearchBar
+        placeholder="搜索标段号 / 标段名称 / 关联项目"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
     <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
       </NGi>
     </NGrid>
-
-    <PvSearchBar
-      placeholder="搜索标段号 / 标段名称 / 关联项目"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="240px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    />
 
     <NDataTable
       :columns="columns"

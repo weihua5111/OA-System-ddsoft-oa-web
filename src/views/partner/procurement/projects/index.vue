@@ -173,21 +173,23 @@ function exportList(): void {
 
 <template>
   <PvPage title="招标项目管理" desc="项目、标段与关键时间节点一览，点击行进入项目详情">
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索项目编号 / 名称 / 采购单位"
-      keyword-width="240px"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <NButton @click="exportList">导出清单</NButton>
-        <NButton type="primary" @click="router.push('/partner/procurement/plan')">＋ 新建立项</NButton>
-      </template>
-    </PvSearchBar>
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索项目编号 / 名称 / 采购单位"
+        keyword-width="240px"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <NButton @click="exportList">导出清单</NButton>
+          <NButton type="primary" @click="router.push('/partner/procurement/plan')">＋ 新建立项</NButton>
+        </template>
+      </PvSearchBar>
+    </template>
 
     <NDataTable
       :columns="columns"

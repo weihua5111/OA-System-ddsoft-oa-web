@@ -227,6 +227,17 @@ const columns: DataTableColumns<PriceProtection> = [
     title="价格保护"
     desc="官方降价后对伙伴渠道库存补差：原价/现价/库存量/差额/保护期/适用库存范围六要素齐全才可审批，兑付全链路留痕。"
   >
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / SKU / 产品 / 申请人"
+        :filters="searchFilters"
+        :values="filters"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="(k: string, v: string | null) => (filters[k] = v)"
+        @reset="resetAll"
+      />
+    </template>
     <template #actions>
       <NButton type="primary" @click="formShow = true">＋ 提交价格保护申请</NButton>
     </template>
@@ -249,16 +260,6 @@ const columns: DataTableColumns<PriceProtection> = [
       价格保护的补偿对象是"伙伴手上那批按旧价进的货"，所以必须同时给出：原价、现价、库存量、差额金额、保护期、适用库存范围（批次
       / SKU / 渠道）。 少任何一项都无法判断该不该补、补多少、补给哪批货。
     </NAlert>
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / SKU / 产品 / 申请人"
-      :filters="searchFilters"
-      :values="filters"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="(k: string, v: string | null) => (filters[k] = v)"
-      @reset="resetAll"
-    />
 
     <NDataTable
       size="small"

@@ -104,6 +104,17 @@ const columns = computed<DataTableColumns<TenderExpert>>(() => [
 
 <template>
   <PvPage title="评标专家库" desc="在库专家名册、回避关联与评标委员会随机抽取。">
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索专家姓名 / 单位 / 专业"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="resetFilters"
+      />
+    </template>
     <NGrid cols="1 s:2 m:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
@@ -111,16 +122,6 @@ const columns = computed<DataTableColumns<TenderExpert>>(() => [
     </NGrid>
 
     <PqExpertDraw />
-
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索专家姓名 / 单位 / 专业"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="resetFilters"
-    />
 
     <NDataTable
       :columns="columns"

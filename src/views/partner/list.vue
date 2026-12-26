@@ -260,47 +260,49 @@ function avatarColor(id: string): string {
     title="伙伴主数据"
     desc="一企一档 · 统一社会信用代码唯一 · 多角色并存。支持搜索、筛选、排序、批量操作与撤销。"
   >
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索名称 / 信用代码 / 法人"
-      keyword-width="260px"
-      :filters="filterDefs"
-      :values="filterValues"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilterChange"
-      @reset="resetAll"
-    >
-      <!--
-        页头那排操作整体挪到检索条行尾：省掉一行高度，首屏能多看几行表格。
-        20261113-chenweihua：这一排控件统一用默认 medium 尺寸（不写 size），高度跟
-        关键词输入框同为主题的高度令牌，天然对齐；整域控件高度已在 partner-shell 压到 30px。
-      -->
-      <template #actions>
-        <NInput
-          :value="viewName"
-          placeholder="命名视图"
-          class="view-name-input"
-          @update:value="(v: unknown) => (viewName = v as string)"
-        />
-        <NButton @click="doSaveView">保存</NButton>
-        <NDropdown
-          trigger="click"
-          :options="savedViews.map(v => ({ label: v.name, key: v.id }))"
-          @select="
-            (k: string) => {
-              const v = savedViews.find(x => x.id === k);
-              if (v) applyView(v);
-            }
-          "
-        >
-          <NButton>保存的视图</NButton>
-        </NDropdown>
-        <NButton @click="exportXlsx">导出</NButton>
-        <NButton @click="triggerImport">导入</NButton>
-        <input ref="fileInput" type="file" accept=".xlsx,.csv" class="file-input" @change="onImportFile" />
-        <NButton type="primary" @click="openCreate">＋ 新建伙伴</NButton>
-      </template>
-    </PvSearchBar>
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索名称 / 信用代码 / 法人"
+        keyword-width="260px"
+        :filters="filterDefs"
+        :values="filterValues"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilterChange"
+        @reset="resetAll"
+      >
+        <!--
+          页头那排操作整体挪到检索条行尾：省掉一行高度，首屏能多看几行表格。
+          20261113-chenweihua：这一排控件统一用默认 medium 尺寸（不写 size），高度跟
+          关键词输入框同为主题的高度令牌，天然对齐；整域控件高度已在 partner-shell 压到 30px。
+        -->
+        <template #actions>
+          <NInput
+            :value="viewName"
+            placeholder="命名视图"
+            class="view-name-input"
+            @update:value="(v: unknown) => (viewName = v as string)"
+          />
+          <NButton @click="doSaveView">保存</NButton>
+          <NDropdown
+            trigger="click"
+            :options="savedViews.map(v => ({ label: v.name, key: v.id }))"
+            @select="
+              (k: string) => {
+                const v = savedViews.find(x => x.id === k);
+                if (v) applyView(v);
+              }
+            "
+          >
+            <NButton>保存的视图</NButton>
+          </NDropdown>
+          <NButton @click="exportXlsx">导出</NButton>
+          <NButton @click="triggerImport">导入</NButton>
+          <input ref="fileInput" type="file" accept=".xlsx,.csv" class="file-input" @change="onImportFile" />
+          <NButton type="primary" @click="openCreate">＋ 新建伙伴</NButton>
+        </template>
+      </PvSearchBar>
+    </template>
 
     <Transition name="bulk">
       <div v-if="checked.length" class="bulk-bar">
