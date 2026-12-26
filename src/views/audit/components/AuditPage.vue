@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // 20261225-chenweihua：内控审计各页统一页头，对齐 partner/PvPage（规范 §2.2）。
-// 标题 h1 20px/600；描述收成标题后的疑问号（悬停看原文），把横向空间让给页签与操作区；
-// 右侧操作区固定不收缩，窄屏先压中间留白不压按钮。
+// 标题 h1 20px/600；描述收成疑问号（悬停看原文）；操作区紧随标题之后且固定不收缩。
 import { NIcon, NTooltip } from 'naive-ui';
 import { HelpCircleOutline } from '@vicons/ionicons5';
 
@@ -12,6 +11,8 @@ defineProps<{ title: string; desc?: string }>();
   <div class="ap">
     <header class="ap-head">
       <h1 class="ap-title">{{ title }}</h1>
+      <!-- 20261226-chenweihua：操作区紧随标题之后，不再推到右侧 -->
+      <div v-if="$slots.actions" class="ap-actions"><slot name="actions" /></div>
       <NTooltip v-if="desc" trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '440px' }">
         <template #trigger>
           <NIcon class="ap-help" :size="15" :component="HelpCircleOutline" />
@@ -19,7 +20,6 @@ defineProps<{ title: string; desc?: string }>();
         {{ desc }}
       </NTooltip>
       <div v-if="$slots.nav" class="ap-nav"><slot name="nav" /></div>
-      <div v-if="$slots.actions" class="ap-actions"><slot name="actions" /></div>
     </header>
     <div class="ap-body"><slot /></div>
   </div>
@@ -71,7 +71,6 @@ defineProps<{ title: string; desc?: string }>();
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
 }
 .ap-body {
   display: flex;

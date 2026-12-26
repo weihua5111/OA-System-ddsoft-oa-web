@@ -164,13 +164,7 @@ onScopeDispose(
     <AuditSidebar />
 
     <div class="audit-main">
-      <AuditTopbar
-        :title="pageTitle"
-        :demo-mode="demoMode"
-        :backend-ready="backendReady"
-        @toggle-demo="onToggleDemo"
-        @open-theme="openTheme"
-      />
+      <AuditTopbar :title="pageTitle" :demo-mode="demoMode" @toggle-demo="onToggleDemo" @open-theme="openTheme" />
 
       <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
         演示数据已关闭：页面走后台 /audit/v1/** 接口{{

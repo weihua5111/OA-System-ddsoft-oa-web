@@ -1,15 +1,14 @@
 <script setup lang="ts">
-// 20261225-chenweihua：内控审计子系统顶栏（面包屑 + 数据源徽标 + 演示数据一键开关 + 主题/明暗图标钮 + 用户头像）。
+// 20261225-chenweihua：内控审计子系统顶栏（面包屑 + 演示数据一键开关 + 主题/明暗图标钮 + 用户头像）。
 // 结构对齐 CrmTopbar；只上抛事件，不在顶栏内直接改数据源，保证「一键切换」只走外壳一个入口。
-import { computed } from 'vue';
-import { NSwitch, NTag, NTooltip } from 'naive-ui';
+// 20261226-chenweihua：移除数据源徽标（演示模式/后台接口已连接），数据源状态由左下方告警条与演示开关体现。
+import { NSwitch, NTooltip } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
 import UserAvatar from '@/layouts/modules/global-header/components/user-avatar.vue';
 
-const props = defineProps<{
+defineProps<{
   title: string;
   demoMode: boolean;
-  backendReady: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -18,14 +17,6 @@ const emit = defineEmits<{
 }>();
 
 const themeStore = useThemeStore();
-
-const sourceTag = computed(() => {
-  // 20261225-chenweihua：演示态徽标与开关标签区分文案，避免顶栏出现两个相同的「演示数据」
-  if (props.demoMode) return { text: '演示模式', type: 'info' as const };
-  return props.backendReady
-    ? { text: '后台接口已连接', type: 'success' as const }
-    : { text: '后台未就绪 · 空数据', type: 'warning' as const };
-});
 </script>
 
 <template>
@@ -37,8 +28,6 @@ const sourceTag = computed(() => {
     </div>
 
     <div class="actions">
-      <NTag class="src-tag" :type="sourceTag.type" size="small" :bordered="false">{{ sourceTag.text }}</NTag>
-
       <NTooltip trigger="hover" placement="bottom">
         <template #trigger>
           <div class="switch-wrap">
@@ -138,10 +127,6 @@ const sourceTag = computed(() => {
   flex: 0 0 auto;
   white-space: nowrap;
 }
-.src-tag {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
 .switch-wrap {
   display: inline-flex;
   align-items: center;
@@ -182,18 +167,13 @@ const sourceTag = computed(() => {
   align-items: center;
   margin-left: 4px;
 }
-/* 规范 §2.4：≤1100 顶栏隐藏「演示数据」文字标签（保留开关）；≤980 隐藏环境标识 */
+/* 规范 §2.4：≤1100 顶栏隐藏「演示数据」文字标签（保留开关） */
 @media (max-width: 1100px) {
   .switch-label {
     display: none;
   }
   .switch-wrap {
     padding: 0 6px;
-  }
-}
-@media (max-width: 980px) {
-  .src-tag {
-    display: none;
   }
 }
 </style>
