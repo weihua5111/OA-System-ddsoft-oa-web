@@ -1,0 +1,794 @@
+{
+    "generatedFrom":  "ddsoft-oa-service/spec/ui/*.json",
+    "frontendRoot":  "ddsoft-oa-web",
+    "note":  "前端逐条 E-CONTRACT 对照表：declared* 字段原样保留后端契约声明；fallbackClassicRoute/fallbackComponent 为前端解析后的真实降级目标（未伪造：必须能在 router.getRoutes() 与 src/views 实际文件中命中，否则置 null 并在 disposition 写明需人工补）。",
+    "summary":  {
+                    "total":  32,
+                    "declaredFallbackComponentExists":  1,
+                    "declaredClassicRouteExistsInRouter":  6,
+                    "fallbackComponentExists":  30,
+                    "classicRouteExistsInRouter":  30,
+                    "fallbackTargetExists":  30,
+                    "fallbackStatusReady":  30,
+                    "fallbackStatusMissing":  2,
+                    "missingClassicFallbackIds":  [
+                                                      "d3-desktop-sync",
+                                                      "d3-form-perm"
+                                                  ]
+                },
+    "items":  [
+                  {
+                      "uiSchemaId":  "collab-task-workbench",
+                      "featureId":  "COLLAB-TASK-WORKBENCH",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "ActionBar",
+                                           "StatusChip"
+                                       ],
+                      "actions":  [
+                                      "collab.task.create"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/collab-task/workbench",
+                      "declaredFallbackComponent":  "src/views/collab-task/workbench/index.vue",
+                      "fallbackClassicRoute":  "/collab-task/workbench",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "backend-declared",
+                      "fallbackComponent":  "src/views/collab-task/workbench/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "backend-declared",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "backend-declared",
+                      "disposition":  "可用：后端声明的 classicRoute 与 component 在前端均真实存在；渲染失败/无权限时降级跳转 /collab-task/workbench（仍需通过导航守卫的路由白名单与权限校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-collab-task-lifecycle",
+                      "featureId":  "D2-COLLAB-TASK-LIFECYCLE",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2202.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/collab-task-lifecycle",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/collab-task/lifecycle/create",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/collab-task/lifecycle/create/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/collab-task-lifecycle) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /collab-task/lifecycle/create（src/views/collab-task/lifecycle/create/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-exam-learning",
+                      "featureId":  "D2-EXAM-LEARNING",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2212.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/exam-learning",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/exam",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/exam/exam-shell.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/exam-learning) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /exam（src/views/exam/exam-shell.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-file-asset",
+                      "featureId":  "D2-FILE-ASSET",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2209.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/file-asset",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/filemanager/filemanager",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/filemanager/filemanager/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/file-asset) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /filemanager/filemanager（src/views/_business/filemanager/filemanager/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-im",
+                      "featureId":  "D2-IM",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2207.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/im",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/wecom",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/wecom/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/im) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /wecom（src/views/wecom/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-info-content",
+                      "featureId":  "D2-INFO-CONTENT",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2210.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/info-content",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/info",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/info/info-shell.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/info-content) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /info（src/views/info/info-shell.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-meeting",
+                      "featureId":  "D2-MEETING-CENTER",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2205.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/meeting",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/meeting-center/meeting",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/meeting-center/meeting.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/meeting) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /meeting-center/meeting（src/views/meeting-center/meeting.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-notice",
+                      "featureId":  "D2-NOTICE-POLICY",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2208.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/notice",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/info/system/notice",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/info/system/notice.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/notice) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /info/system/notice（src/views/info/system/notice.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-personal-space",
+                      "featureId":  "D2-PERSONAL-SPACE",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2203.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/personal-space",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/ai/personal",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/ai/personal/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/personal-space) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /ai/personal（src/views/_business/ai/personal/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-qa-community",
+                      "featureId":  "D2-QA-COMMUNITY",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2211.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/qa-community",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/answer",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/answer/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/qa-community) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /answer（src/views/_business/answer/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-room-booking",
+                      "featureId":  "D2-ROOM-BOOKING",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2206.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/room-booking",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/meeting-center/reservation",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/meeting-center/reservation.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/room-booking) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /meeting-center/reservation（src/views/meeting-center/reservation.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-schedule",
+                      "featureId":  "D2-SCHEDULE",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d2204.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d2/schedule",
+                      "declaredFallbackComponent":  "src/views/d2/index.vue",
+                      "fallbackClassicRoute":  "/rili-calendar",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/rili-calendar/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d2/schedule) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /rili-calendar（src/views/_business/rili-calendar/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d2-workbench-dual-track",
+                      "featureId":  "D2-WORKBENCH-DUAL-TRACK",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "CardGrid",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "workbench.layout.save",
+                                      "workbench.layout.pin"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/fe/home/panel/user",
+                      "declaredFallbackComponent":  "src/views/home/index.vue",
+                      "fallbackClassicRoute":  "/wecom/workbench",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/wecom/workbench/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/fe/home/panel/user) / component(src/views/home/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /wecom/workbench（src/views/wecom/workbench/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-avue-config",
+                      "featureId":  "D3-AVUE-CONFIG",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30401.save",
+                                      "d30401.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/avue-config",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/avue-config",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/avue-config/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/avue-config) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /avue-config（src/views/avue-config/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-desktop-sync",
+                      "featureId":  "D3-DESKTOP-SYNC",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30901.save",
+                                      "d30901.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/desktop-sync",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  null,
+                      "classicRouteExistsInRouter":  false,
+                      "classicRouteSource":  "none",
+                      "fallbackComponent":  null,
+                      "fallbackComponentExists":  false,
+                      "fallbackComponentSource":  "none",
+                      "fallbackStatus":  "missing",
+                      "fallbackSource":  "none",
+                      "disposition":  "无经典降级路径，需人工补：后端声明的 /d3/desktop-sync 与 src/views/d3/index.vue 在前端均不存在，前端也没有「桌面端与 Web 核心一致」的独立页面/路由（桌面端属独立客户端，Web 侧无对应经典页）；渲染失败时只展示显式降级提示卡片与原因，不伪造跳转路径；需补齐前端页面/路由或由后端修订契约 fallback"
+                  },
+                  {
+                      "uiSchemaId":  "d3-form-design",
+                      "featureId":  "D3-FORM-DESIGN",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30201.save",
+                                      "d30201.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/form-design",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/formdesign",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/formDesign/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/form-design) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /formdesign（src/views/formDesign/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-form-perm",
+                      "featureId":  "D3-FORM-PERM",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30202.save",
+                                      "d30202.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/form-perm",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  null,
+                      "classicRouteExistsInRouter":  false,
+                      "classicRouteSource":  "none",
+                      "fallbackComponent":  null,
+                      "fallbackComponentExists":  false,
+                      "fallbackComponentSource":  "none",
+                      "fallbackStatus":  "missing",
+                      "fallbackSource":  "none",
+                      "disposition":  "无经典降级路径，需人工补：后端声明的 /d3/form-perm 与 src/views/d3/index.vue 在前端均不存在；前端仅有 /formdesign（表单列表）与 /form-create/designer（表单设计器），均无表单字段权限/导入导出列白名单配置页，不构成等价经典页；渲染失败时只展示显式降级提示卡片与原因，不伪造跳转路径；需补齐前端页面/路由或由后端修订契约 fallback"
+                  },
+                  {
+                      "uiSchemaId":  "d3-office-doc",
+                      "featureId":  "D3-OFFICE-DOC",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30801.save",
+                                      "d30801.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/office-doc",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/filemanager/filemanager",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/filemanager/filemanager/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/office-doc) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /filemanager/filemanager（src/views/_business/filemanager/filemanager/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-query-def",
+                      "featureId":  "D3-QUERY-DEF",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30701.save",
+                                      "d30701.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/query-def",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/data-query/list",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/dataquery/list.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/query-def) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /data-query/list（src/views/dataquery/list.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-studio-ai",
+                      "featureId":  "D3-STUDIO-AI",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30502.save",
+                                      "d30502.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/studio-ai",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/studio",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/studio/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/studio-ai) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /studio（src/views/studio/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-studio-project",
+                      "featureId":  "D3-STUDIO-PROJECT",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30501.save",
+                                      "d30501.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/studio-project",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/studio",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/studio/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/studio-project) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /studio（src/views/studio/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-superform",
+                      "featureId":  "D3-SUPERFORM",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30301.save",
+                                      "d30301.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/superform",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/super-form",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/super-form/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/superform) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /super-form（src/views/super-form/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-teable-app",
+                      "featureId":  "D3-TEABLE-APP",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30601.save",
+                                      "d30601.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/teable-app",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/teable/workspace",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/teable/teable/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/teable-app) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /teable/workspace（src/views/_business/teable/teable/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-wf-ai-orch",
+                      "featureId":  "D3-WF-AI-ORCH",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d30103.save",
+                                      "d30103.act"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/wf-ai-orch",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/ai/workflow",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/ai/workflow/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/wf-ai-orch) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /ai/workflow（src/views/_business/ai/workflow/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-workflow-instance",
+                      "featureId":  "D3-WORKFLOW-INSTANCE",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar",
+                                           "TodoList"
+                                       ],
+                      "actions":  [
+                                      "d30102.start",
+                                      "d30102.decide",
+                                      "d30102.transfer",
+                                      "d30102.decide"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/workflow-instance",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/workflow/workflow/task",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/workflow/workflow/task/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/workflow-instance) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /workflow/workflow/task（src/views/_business/workflow/workflow/task/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d3-workflow-model",
+                      "featureId":  "D3-WORKFLOW-MODEL",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "ActionBar",
+                                           "ModelDesigner"
+                                       ],
+                      "actions":  [
+                                      "d30101.save",
+                                      "d30101.publish",
+                                      "d30101.save"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/d3/workflow-model",
+                      "declaredFallbackComponent":  "src/views/d3/index.vue",
+                      "fallbackClassicRoute":  "/workflow/workflow/definition",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/workflow/workflow/definition/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/d3/workflow-model) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /workflow/workflow/definition（src/views/_business/workflow/workflow/definition/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d8-community-moderation",
+                      "featureId":  "D8-COMMUNITY",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d8.community.moderate",
+                                      "d8.community.appeal"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/community",
+                      "declaredFallbackComponent":  "src/views/community/index.vue",
+                      "fallbackClassicRoute":  "/community/community/article",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_business/community/community/article/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/community) / component(src/views/community/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /community/community/article（src/views/_business/community/community/article/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d8-content-center",
+                      "featureId":  "D8-CONTENT-CENTER",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d8.content.draft",
+                                      "d8.content.review"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/info",
+                      "declaredFallbackComponent":  "src/views/info/index.vue",
+                      "fallbackClassicRoute":  "/info",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "backend-declared",
+                      "fallbackComponent":  "src/views/info/info-shell.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/info) / component(src/views/info/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /info（src/views/info/info-shell.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d8-exam-learning",
+                      "featureId":  "D8-EXAM-LEARNING",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d8.exam.grade.ai",
+                                      "d8.exam.score.review"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/exam",
+                      "declaredFallbackComponent":  "src/views/exam/index.vue",
+                      "fallbackClassicRoute":  "/exam",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "backend-declared",
+                      "fallbackComponent":  "src/views/exam/exam-shell.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/exam) / component(src/views/exam/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /exam（src/views/exam/exam-shell.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d8-knowledge-policy",
+                      "featureId":  "D8-KNOWLEDGE-POLICY",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d8.knowledge.register",
+                                      "d8.knowledge.expire"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/ai/knowledge",
+                      "declaredFallbackComponent":  "src/views/ai/knowledge/index.vue",
+                      "fallbackClassicRoute":  "/ai/knowledge",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "backend-declared",
+                      "fallbackComponent":  "src/views/_business/ai/knowledge/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/ai/knowledge) / component(src/views/ai/knowledge/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /ai/knowledge（src/views/_business/ai/knowledge/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "d8-qa-bounty",
+                      "featureId":  "D8-QA-BOUNTY",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "d8.qa.draft",
+                                      "d8.qa.adopt"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/answer",
+                      "declaredFallbackComponent":  "src/views/answer/index.vue",
+                      "fallbackClassicRoute":  "/answer",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "backend-declared",
+                      "fallbackComponent":  "src/views/_business/answer/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/answer) / component(src/views/answer/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /answer（src/views/_business/answer/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  },
+                  {
+                      "uiSchemaId":  "platform-tenant-governance",
+                      "featureId":  "PLATFORM-TENANT-GOVERNANCE",
+                      "mode":  "hybrid",
+                      "uiComponents":  [
+                                           "Table",
+                                           "QuotaPanel",
+                                           "ActionBar"
+                                       ],
+                      "actions":  [
+                                      "platform.tenant.create",
+                                      "platform.tenant.update",
+                                      "platform.tenant.status",
+                                      "platform.quota.update"
+                                  ],
+                      "renderer":  "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                      "declaredFallbackClassicRoute":  "/system/tenant",
+                      "declaredFallbackComponent":  "src/views/system/tenant/index.vue",
+                      "fallbackClassicRoute":  "/system/system/temp/migrate/tenant",
+                      "classicRouteExistsInRouter":  true,
+                      "classicRouteSource":  "frontend-equivalent",
+                      "fallbackComponent":  "src/views/_common/system/system_temp_migrate/tenant/index.vue",
+                      "fallbackComponentExists":  true,
+                      "fallbackComponentSource":  "frontend-equivalent",
+                      "fallbackStatus":  "ready",
+                      "fallbackSource":  "frontend-equivalent",
+                      "disposition":  "可用：后端声明的 classicRoute(/system/tenant) / component(src/views/system/tenant/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /system/system/temp/migrate/tenant（src/views/_common/system/system_temp_migrate/tenant/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                  }
+              ]
+}

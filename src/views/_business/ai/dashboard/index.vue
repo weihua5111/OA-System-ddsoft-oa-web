@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/business/auth';
 import { AI_PERMS } from '../perms';
 import { useAiPageBridge } from '../embed/pageBridge';
 import AiAssistantPage from '../assistant/index.vue';
+import GovernancePanel from '../center/GovernancePanel.vue';
 import AiDashboardHome from './AiDashboardHome.vue';
 import UsagePanel from './UsagePanel.vue';
 
@@ -129,6 +130,8 @@ useAiPageBridge({
 
     <!-- 用量统计仅在概览页签展示 -->
     <UsagePanel v-if="isAdmin && activeTab === 'overview'" />
+    <!-- 20261225-chenweihua：治理总览以独立组件追加在运营概览之下，不改动既有 KPI 与用量面板 -->
+    <GovernancePanel v-if="isAdmin && activeTab === 'overview'" />
   </div>
 </template>
 

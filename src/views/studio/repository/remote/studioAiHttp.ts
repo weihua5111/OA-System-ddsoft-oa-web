@@ -6,7 +6,7 @@
  */
 
 import { request } from '@/service/request';
-import { getSessionToken } from '@/utils/auth/tokenStore';
+import { ensureSessionToken, getSessionToken, refreshSessionToken } from '@/utils/auth/tokenStore';
 import { getServiceBaseURL } from '@/utils/service';
 import type {
   AiGenerateRequest,
@@ -97,14 +97,36 @@ export async function testStudioAiProvider(id: string): Promise<string> {
   return unwrap(request<string>({ url: `${BASE}/providers/${id}/test`, method: 'post', headers: WRITE_HEADERS }));
 }
 
+/** 人工确认应用草稿：后端在同一事务内做版本快照与页面补丁 */
+export async function applyStudioAiDraft(
+  draftId: string,
+  body: { versionLabel?: string } = {}
+): Promise<{ draftId: string; pageId: string; revision: number; status: string }> {
+  return unwrap(
+    request({
+      url: `${BASE}/drafts/${encodeURIComponent(draftId)}/apply`,
+      method: 'post',
+      data: body,
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
 /** 发起 SSE 生成请求，返回可读 Response（调用方负责 abort signal） */
 export async function postStudioAiGenerateStream(body: AiGenerateRequest, signal: AbortSignal): Promise<Response> {
-  const response = await fetch(resolveUrl(`${BASE}/generate`), {
-    method: 'POST',
-    headers: authHeaders(SSE_HEADERS),
-    body: JSON.stringify(body),
-    signal
-  });
+  await ensureSessionToken();
+  const send = () =>
+    fetch(resolveUrl(`${BASE}/generate`), {
+      method: 'POST',
+      headers: authHeaders(SSE_HEADERS),
+      body: JSON.stringify(body),
+      signal
+    });
+  let response = await send();
+  if (response.status === 401) {
+    await refreshSessionToken();
+    response = await send();
+  }
   if (!response.ok || !response.body) {
     throw new Error(`AI 请求失败 (${response.status})`);
   }

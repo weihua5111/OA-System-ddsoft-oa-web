@@ -9,6 +9,8 @@ import { NButton, NTag } from 'naive-ui';
 import type { QuoteStatus, Rfq, RfqQuote } from '../demo/sourcing';
 import { SCORE_WEIGHT, quoteSavingAmount, quoteStatusLabel, quoteTotalAmount, termDays } from '../demo/sourcing';
 import { db } from '../demo/store';
+// 20261226-chenweihua：评分口径说明收进问号，不再整段占弹窗高度
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{
   rfq: Rfq;
@@ -149,10 +151,12 @@ const columns = computed<DataTableColumns<(typeof rows.value)[number]>>(() => [
 
 <template>
   <div class="cm-wrap">
-    <p class="cm-hint">
-      综合得分 = 价格 {{ SCORE_WEIGHT.price * 100 }}% + 交期 {{ SCORE_WEIGHT.lead * 100 }}% + 商务条款
-      {{ SCORE_WEIGHT.term * 100 }}%（同单内相对最优者为 100 分）；绿色为最低未税总价，红色为高于目标价。
-    </p>
+    <div class="cm-head">
+      <PvHelpTip>
+        综合得分 = 价格 {{ SCORE_WEIGHT.price * 100 }}% + 交期 {{ SCORE_WEIGHT.lead * 100 }}% + 商务条款
+        {{ SCORE_WEIGHT.term * 100 }}%（同单内相对最优者为 100 分）；绿色为最低未税总价，红色为高于目标价。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :columns="columns"
       :data="rows"
@@ -171,11 +175,11 @@ const columns = computed<DataTableColumns<(typeof rows.value)[number]>>(() => [
   flex-direction: column;
   gap: 10px;
 }
-.cm-hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
+/* 20261226-chenweihua：评分口径问号靠右，单行占位 */
+.cm-head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
 }
 :deep(.cm-partner) {
   font-size: 13px;

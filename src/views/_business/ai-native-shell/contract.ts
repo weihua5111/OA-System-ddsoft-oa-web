@@ -19,6 +19,7 @@ export const COMPONENT_WHITELIST = [
   'chart'
 ] as const;
 
+/** 仅登记后端 Action Mesh 已注册动作：WEB-AI-01 九项 + D5 宪章 24 项 + spec/actions/project.*、okr.* 26 项。 */
 export const ACTION_WHITELIST = [
   'agent.task.create',
   'knowledge.search',
@@ -28,7 +29,59 @@ export const ACTION_WHITELIST = [
   'memory.search',
   'workflow.run',
   'task.query',
-  'none'
+  'none',
+  // D5 宪章第二节 24 条 Action（D5ActionExtension.SUPPORTED）
+  'd50101.project.query',
+  'd50101.project.plan.draft',
+  'd50101.project.status.transit',
+  'd50102.risk.query',
+  'd50102.budget.analyze',
+  'd50102.risk.mitigate',
+  'd50201.task.query',
+  'd50201.task.ai.breakdown',
+  'd50201.task.accept',
+  'd50301.okr.query',
+  'd50301.okr.draft',
+  'd50301.okr.align',
+  'd50302.okr.review.query',
+  'd50302.okr.score.suggest',
+  'd50302.okr.score.finalize',
+  'd50401.indicator.query',
+  'd50401.indicator.lineage',
+  'd50401.indicator.govern',
+  'd50402.indicator.ask',
+  'd50402.indicator.anomaly',
+  'd50402.indicator.ops.retry',
+  'd50501.report.query',
+  'd50501.report.summary',
+  'd50501.report.subscribe',
+  // 既有 26 条 project.* / okr.* Manifest（spec/actions/）
+  'okr.checkin.create',
+  'okr.checkin.list',
+  'okr.cycle.list',
+  'okr.delete',
+  'okr.detail',
+  'okr.kr.create',
+  'okr.kr.list',
+  'okr.kr.update',
+  'okr.objective.create',
+  'okr.objective.list',
+  'okr.plan.create',
+  'okr.plan.list',
+  'okr.review.list',
+  'okr.update',
+  'project.create',
+  'project.detail',
+  'project.form.template.list',
+  'project.issue.create',
+  'project.issue.list',
+  'project.list',
+  'project.member.add',
+  'project.member.list',
+  'project.milestone.list',
+  'project.risk.list',
+  'project.stage.list',
+  'project.update'
 ] as const;
 
 export const FORBIDDEN_KEYS = new Set(['html', 'innerHTML', 'dangerouslySetInnerHTML', 'srcDoc', 'iframe']);

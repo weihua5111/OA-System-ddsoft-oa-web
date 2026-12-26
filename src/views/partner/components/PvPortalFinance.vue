@@ -15,6 +15,7 @@ import {
   statementMonths
 } from '../demo/portal';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const pid = computed(() => ptdb.partnerId);
 const months = computed(() => statementMonths(pid.value));
@@ -89,14 +90,15 @@ const rebateColumns: DataTableColumns<IncentiveAccrual> = [
 
 <template>
   <section class="panel">
-    <h3 class="p-title">对账单与返利查询</h3>
-    <p class="p-desc">
-      月度进销存与渠道 POS 同源、返利与统一激励台账同源，门户不另建口径。 累计计提返利
-      <b class="sum">{{ rebateTotal(pid) }}</b>
-      万，其中待兑付（已计提 + 已确认）
-      <b class="sum">{{ rebatePending(pid) }}</b>
-      万；退货计入当月，兑付状态以台账为准。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">对账单与返利查询</h3>
+      <PvHelpTip>
+        月度进销存与渠道 POS 同源、返利与统一激励台账同源，门户不另建口径。 累计计提返利
+        {{ rebateTotal(pid) }} 万，其中待兑付（已计提 + 已确认）
+        {{ rebatePending(pid) }} 万；退货计入当月，兑付状态以台账为准。
+      </PvHelpTip>
+    </div>
     <NGrid cols="1 l:5" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi span="2">
         <div class="sub-head">月度进销存对账（{{ months.length }} 个月）</div>
@@ -138,21 +140,19 @@ const rebateColumns: DataTableColumns<IncentiveAccrual> = [
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-}
-.sum {
-  color: var(--pv-primary);
-  font-variant-numeric: tabular-nums;
 }
 .sub-head {
   margin-bottom: 8px;

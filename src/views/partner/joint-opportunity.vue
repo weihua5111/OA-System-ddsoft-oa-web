@@ -230,9 +230,10 @@ const healthIssues = computed<HealthIssue[]>(() => {
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：静态口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面 -->
   <PvPage
     title="联合商机与生态协同"
-    desc="线索转化 + 商机漏斗与加权管道 + 联合方案分成审批 + 推进里程碑 + 赢单丢单复盘 + 生态认证权益；阶段概率与分成上限统一口径。"
+    desc="线索转化 + 商机漏斗与加权管道 + 联合方案分成审批 + 推进里程碑 + 赢单丢单复盘 + 生态认证权益；阶段概率与分成上限统一口径。 为什么盯加权管道、分成上限与复盘：加权期望金额 = 预计金额 × 阶段概率，阶段概率固定不允许手填，管道才能横向比较；伙伴分成设上限，防止联合方案把利润过度让渡；赢单/丢单都必须带复盘，丢单的经验同样是资产。历史超限与缺复盘保留留痕作整改对象，新建与关闭入口已按口径拦截。"
   >
     <template #actions>
       <NSpace>
@@ -254,12 +255,7 @@ const healthIssues = computed<HealthIssue[]>(() => {
       </NGi>
     </NGrid>
 
-    <NAlert type="info" title="为什么盯加权管道、分成上限与复盘">
-      加权期望金额 = 预计金额 × 阶段概率，阶段概率固定不允许手填，管道才能横向比较；伙伴分成设上限，
-      防止联合方案把利润过度让渡；赢单/丢单都必须带复盘，丢单的经验同样是资产。历史超限与缺复盘保留留痕作整改对象，
-      新建与关闭入口已按口径拦截。
-    </NAlert>
-
+    <!-- 20261226-chenweihua：商机健康巡检随数据状态动态变化，属动态提示，保留 NAlert 原样 -->
     <NAlert v-if="healthIssues.length" type="warning" :title="`商机健康巡检 · ${healthIssues.length} 项需关注`">
       <div v-for="x in healthIssues" :key="x.key" class="issue-row">
         <span>{{ x.text }}</span>

@@ -25,6 +25,7 @@ import {
 } from './demo/pricebook';
 import type { PvStatItem } from './demo/theme';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvPriceChangePanel from './components/PvPriceChangePanel.vue';
 import PvPriceConsistency from './components/PvPriceConsistency.vue';
 import PvPriceModals from './components/PvPriceModals.vue';
@@ -237,9 +238,10 @@ function onReset(): void {
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面 -->
   <PvPage
     title="价格与政策管理"
-    desc="价盘四级价格（标准 / 渠道 / 授权 / 促销）+ 有效期 + 变更审批 + 返利政策绑定；一致性校验守住渠道价格秩序。"
+    desc="价盘四级价格（标准 / 渠道 / 授权 / 促销）+ 有效期 + 变更审批 + 返利政策绑定；一致性校验守住渠道价格秩序。 为什么价盘要分四级、变更要审批：标准价是目录锚点，渠道价是普通提货价，授权价只给授权经销商——层级一旦倒挂，授权体系就失去意义；促销价必须落在 [授权价, 渠道价) 区间，击穿下限等于向非授权渠道串货供价。价格变更走审批并升版本，是为了让每一次调价都有依据、可追溯；授权价绑定返利政策后，结算才能按 sell-in / sell-out 口径计提。"
   >
     <!-- 20261226-chenweihua：页级检索条从「价盘清单」面板提到页头行，与标题同排，面板只留标题与表格 -->
     <template #nav>
@@ -284,12 +286,6 @@ function onReset(): void {
       </NGi>
     </NGrid>
 
-    <NAlert type="info" title="为什么价盘要分四级、变更要审批">
-      标准价是目录锚点，渠道价是普通提货价，授权价只给授权经销商——层级一旦倒挂，授权体系就失去意义； 促销价必须落在
-      [授权价, 渠道价) 区间，击穿下限等于向非授权渠道串货供价。价格变更走审批并升版本，
-      是为了让每一次调价都有依据、可追溯；授权价绑定返利政策后，结算才能按 sell-in / sell-out 口径计提。
-    </NAlert>
-
     <section class="panel">
       <h3 class="p-title">价盘清单</h3>
       <NDataTable
@@ -310,11 +306,14 @@ function onReset(): void {
     <PvPriceChangePanel :prices="pdb.prices" />
 
     <section class="panel">
-      <h3 class="p-title">返利与激励政策</h3>
-      <p class="p-desc">
-        政策决定计提口径：返利按进货或动销比率期末结算；SPIF 是单笔/单活动即时激励；Ship&Debit
-        发货即按授权价扣减、期末清算补差。
-      </p>
+      <!-- 20261226-chenweihua：计提口径由整块说明收成标题旁问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h3 class="p-title">返利与激励政策</h3>
+        <PvHelpTip>
+          政策决定计提口径：返利按进货或动销比率期末结算；SPIF 是单笔/单活动即时激励；Ship&Debit
+          发货即按授权价扣减、期末清算补差。
+        </PvHelpTip>
+      </div>
       <NDataTable
         size="small"
         :bordered="false"
@@ -338,17 +337,19 @@ function onReset(): void {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 :deep(.p-name) {
   font-weight: 500;

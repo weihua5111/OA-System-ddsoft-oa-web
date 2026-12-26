@@ -97,6 +97,7 @@ export interface AiGenerationResult {
 export interface AiGenerateRequest {
   taskType: AiTaskType;
   uiMode?: AiUiGenerationMode;
+  pageId?: string;
   prompt: string;
   pageContext?: string;
   selectionContext?: string;
@@ -107,6 +108,7 @@ export interface AiGenerateRequest {
 export type AiStreamEvent =
   | { type: 'stage'; stage: string; message: string }
   | { type: 'delta'; delta: string }
+  | { type: 'draft'; draftId: string; preview: unknown }
   | { type: 'result'; result: AiGenerationResult }
   | { type: 'error'; message: string };
 

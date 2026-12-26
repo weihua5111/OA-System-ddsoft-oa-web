@@ -1,0 +1,611 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W39-02 跟踪监测与销号。
+// 季度跟踪表 + 填报抽屉；不时报告（2 工作日倒计时）；销号专项报告（附录 F 字段、三签字栏、步骤条）；模板下载。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import LightTag from '../components/LightTag.vue';
+import { mreCoreApi } from '../api/mre-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { AdhocTrack, CloseReport, MreTrack } from '../demo/ext/mre-core';
+
+defineOptions({ name: 'MreTrack' });
+
+const loading = ref(false);
+const err = ref('');
+const tracks = ref<MreTrack[]>([]);
+const adhocs = ref<AdhocTrack[]>([]);
+const closes = ref<CloseReport[]>([]);
+const period = ref('2027Q1');
+const activeTab = ref('quarter');
+
+const periods = ['2026Q4', '2027Q1', '2027Q2', '2027Q3'];
+const filteredTracks = computed(() => tracks.value.filter(t => t.period === period.value));
+
+const pendingCloses = computed(() => closes.value.filter(c => c.status !== 'CLOSED'));
+const closedCloses = computed(() => closes.value.filter(c => c.status === 'CLOSED'));
+
+function adhocCountdown(a: AdhocTrack): { tone: 'yellow' | 'red'; text: string } {
+  if (a.overdue) return { tone: 'red', text: '已超 2 工作日时限' };
+  const left = (new Date(a.deadlineAt).getTime() - Date.now()) / 3600000;
+  return { tone: 'yellow', text: `剩余 ${Math.max(0, Math.round(left))} 小时` };
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [t, a, c] = await Promise.all([mreCoreApi.track.page(), mreCoreApi.track.adhoc(), mreCoreApi.close.list()]);
+    tracks.value = t;
+    adhocs.value = a;
+    closes.value = c;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+// ---------------- 季度跟踪填报抽屉 ----------------
+
+const fill = reactive({ show: false, item: null as MreTrack | null });
+
+function openFill(t: MreTrack): void {
+  fill.item = { ...t };
+  fill.show = true;
+}
+
+async function saveFill(): Promise<void> {
+  if (!fill.item) return;
+  try {
+    await mreCoreApi.track.save(fill.item.id, { ...fill.item });
+    await mreCoreApi.track.submit(fill.item.id);
+    toastOk('季度跟踪已提交');
+    fill.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 销号 ----------------
+
+const closeDrawer = reactive({ show: false, item: null as CloseReport | null });
+
+function openClose(c: CloseReport): void {
+  closeDrawer.item = { ...c };
+  closeDrawer.show = true;
+}
+
+const closeSteps = ['业务部门审核', '法律备案', '报送登记', '确认销号'];
+function stepIndex(status: CloseReport['status']): number {
+  if (status === 'BIZ_REVIEW') return 1;
+  if (status === 'FILING') return 2;
+  if (status === 'SENDING') return 3;
+  if (status === 'CLOSED') return 4;
+  return 0;
+}
+
+function closeMissing(c: CloseReport): boolean {
+  return !c.course.trim() || !c.measures.trim() || !c.result.trim() || !c.accountability.trim();
+}
+
+async function applyClose(c: CloseReport): Promise<void> {
+  try {
+    await mreCoreApi.close.apply(c.id);
+    toastOk('专项报告已提交业务部门审核');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function confirmClose(c: CloseReport): Promise<void> {
+  try {
+    await mreCoreApi.close.confirm(c.id);
+    toastOk('事件已确认销号并归档复盘');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const closeStatusMap: Record<CloseReport['status'], string> = {
+  DRAFT: '草稿',
+  BIZ_REVIEW: '业务审核中',
+  FILING: '法律备案中',
+  SENDING: '报送登记中',
+  CLOSED: '已销号',
+  REJECTED: '已退回'
+};
+
+const trackColumns = [
+  {
+    title: '事件',
+    key: 'eventName',
+    minWidth: 200,
+    render: (r: MreTrack) =>
+      h('div', { class: 'cell-stack' }, [
+        h('div', {}, r.eventName),
+        h('div', { class: 'sub mono' }, `${r.respDept} / 配合 ${r.coopDept}`)
+      ])
+  },
+  {
+    title: '损失(万元)',
+    key: 'lossAmount10k',
+    width: 100,
+    render: (r: MreTrack) => h('span', { class: 'num' }, r.lossAmount10k || '-')
+  },
+  { title: '应对措施', key: 'measures', minWidth: 160, ellipsis: { tooltip: true } },
+  { title: '本季进度', key: 'quarterProgress', minWidth: 160, ellipsis: { tooltip: true } },
+  { title: '下季计划', key: 'nextPlan', minWidth: 160, ellipsis: { tooltip: true } },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (r: MreTrack) =>
+      h(LightTag, {
+        tone: r.status === 'SUBMITTED' ? 'green' : 'neutral',
+        text: r.status === 'SUBMITTED' ? '已提交' : '草稿'
+      })
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 130,
+    render: (r: MreTrack) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openFill(r) }, () => '填报'),
+        h(
+          NPopconfirm,
+          { onPositiveClick: () => toastOk('已发送催报提醒') },
+          {
+            trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '提醒'),
+            default: () => '确认催办责任单位？'
+          }
+        )
+      ])
+  }
+];
+
+const adhocColumns = [
+  { title: '关联事件', key: 'eventName', minWidth: 180 },
+  {
+    title: '提交时间',
+    key: 'submitAt',
+    width: 150,
+    render: (r: AdhocTrack) => h('span', { class: 'mono' }, r.submitAt || '未提交')
+  },
+  {
+    title: '时限倒计时',
+    key: 'countdown',
+    width: 150,
+    render: (r: AdhocTrack) => {
+      const c = adhocCountdown(r);
+      return h(LightTag, { tone: c.tone, text: c.text });
+    }
+  },
+  { title: '变化说明', key: 'changeDesc', minWidth: 200, ellipsis: { tooltip: true } },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (r: AdhocTrack) =>
+      h(LightTag, {
+        tone: r.status === 'SUBMITTED' ? 'green' : 'neutral',
+        text: r.status === 'SUBMITTED' ? '已提交' : '草稿'
+      })
+  }
+];
+
+const closedColumns = [
+  { title: '事件', key: 'eventName', minWidth: 180 },
+  { title: '责任单位', key: 'fillOrg', width: 140 },
+  {
+    title: '损失(万元)',
+    key: 'lossAmount10k',
+    width: 100,
+    render: (r: CloseReport) => h('span', { class: 'num' }, r.lossAmount10k)
+  },
+  { title: '处置结果', key: 'result', minWidth: 200, ellipsis: { tooltip: true } },
+  { title: '状态', key: 'status', width: 90, render: () => h(LightTag, { tone: 'green', text: '已销号' }) }
+];
+</script>
+
+<template>
+  <AuditPage title="跟踪监测与销号" desc="季度跟踪填报、重大变化不定期报告与处置后专项报告销号">
+    <template #actions>
+      <NButton size="small" @click="toastOk('附录 D 报告单 / 附录 E 不定期报告 / 附录 F 销号专项报告模板已下载')">
+        下载模板
+      </NButton>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
+      <NTabs v-model:value="activeTab" type="line">
+        <!-- 季度跟踪 -->
+        <NTabPane name="quarter" tab="季度跟踪">
+          <PanelCard :title="`按季度跟踪 · ${period}`" :extra="`共 ${filteredTracks.length} 项`">
+            <template #extra>
+              <NSelect
+                v-model:value="period"
+                size="small"
+                :options="periods.map(p => ({ label: p, value: p }))"
+                style="width: 120px"
+              />
+            </template>
+            <NDataTable
+              class="dt"
+              :columns="trackColumns"
+              :data="filteredTracks"
+              :bordered="false"
+              size="small"
+              :pagination="false"
+              :row-key="(r: MreTrack) => r.id"
+            >
+              <template #empty>
+                <NEmpty description="本季度暂无跟踪记录" size="small" />
+              </template>
+            </NDataTable>
+          </PanelCard>
+        </NTabPane>
+
+        <!-- 不时报告 -->
+        <NTabPane name="adhoc" tab="不时报告">
+          <PanelCard title="重大变化 / 重要进展" extra="提交后 2 个工作日时限内补充书面材料">
+            <NDataTable
+              class="dt"
+              :columns="adhocColumns"
+              :data="adhocs"
+              :bordered="false"
+              size="small"
+              :pagination="false"
+              :row-key="(r: AdhocTrack) => r.id"
+            >
+              <template #empty>
+                <NEmpty description="暂无不时报告" size="small" />
+              </template>
+            </NDataTable>
+          </PanelCard>
+        </NTabPane>
+
+        <!-- 销号 -->
+        <NTabPane name="close" tab="销号管理">
+          <PanelCard title="待销号事件" extra="专项报告要素齐全且三签字完成后方可确认销号">
+            <div v-for="c in pendingCloses" :key="c.id" class="close-card">
+              <div class="close-head">
+                <div>
+                  <div class="close-name">{{ c.eventName }}</div>
+                  <div class="close-meta">
+                    {{ c.fillOrg }} · 损失 {{ c.lossAmount10k }} 万元 · 申请 {{ c.applyAt || '未提交' }}
+                  </div>
+                </div>
+                <NTag size="tiny" :bordered="false" :type="c.status === 'REJECTED' ? 'error' : 'info'">
+                  {{ closeStatusMap[c.status] }}
+                </NTag>
+              </div>
+              <div class="steps">
+                <div
+                  v-for="(s, i) in closeSteps"
+                  :key="s"
+                  class="step"
+                  :class="{ done: stepIndex(c.status) > i, active: stepIndex(c.status) === i + 1 }"
+                >
+                  <span class="step-no">{{ i + 1 }}</span>
+                  <span>{{ s }}</span>
+                </div>
+              </div>
+              <div class="close-ops">
+                <NButton size="small" @click="openClose(c)">查看专项报告</NButton>
+                <NButton size="small" :disabled="closeMissing(c)" @click="applyClose(c)">提交业务部门审核</NButton>
+                <NPopconfirm @positive-click="confirmClose(c)">
+                  <template #trigger>
+                    <NButton size="small" type="primary" :disabled="!c.signBiz || !c.signLegal || !c.signCompany">
+                      确认销号
+                    </NButton>
+                  </template>
+                  确认该事件已处置完成并销号归档？
+                </NPopconfirm>
+              </div>
+            </div>
+          </PanelCard>
+
+          <PanelCard title="已销号事件" extra="复盘记录已生成并转入改进项">
+            <NDataTable
+              class="dt"
+              :columns="closedColumns"
+              :data="closedCloses"
+              :bordered="false"
+              size="small"
+              :pagination="false"
+              :row-key="(r: CloseReport) => r.id"
+            >
+              <template #empty>
+                <NEmpty description="暂无已销号事件" size="small" />
+              </template>
+            </NDataTable>
+          </PanelCard>
+        </NTabPane>
+      </NTabs>
+    </NSpin>
+
+    <!-- 跟踪填报抽屉 -->
+    <NDrawer v-model:show="fill.show" :width="560" placement="right">
+      <NDrawerContent v-if="fill.item" :title="`季度跟踪填报 · ${fill.item.eventName}`" closable>
+        <div class="form-grid">
+          <div class="f-row">
+            <label>可能 / 已造成损失(万元)</label>
+            <NInput v-model:value="fill.item.lossAmount10k" size="small" type="number" />
+          </div>
+          <div class="f-row">
+            <label>责任部门</label>
+            <NInput v-model:value="fill.item.respDept" size="small" />
+          </div>
+          <div class="f-row">
+            <label>配合部门</label>
+            <NInput v-model:value="fill.item.coopDept" size="small" />
+          </div>
+          <div class="f-row">
+            <label>本季进度</label>
+            <NInput v-model:value="fill.item.quarterProgress" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>应对措施</label>
+            <NInput v-model:value="fill.item.measures" type="textarea" :rows="2" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>下季度计划</label>
+            <NInput v-model:value="fill.item.nextPlan" type="textarea" :rows="2" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>问题与建议</label>
+            <NInput v-model:value="fill.item.issue" type="textarea" :rows="2" size="small" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="fill.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="saveFill">提交跟踪</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 销号专项报告抽屉 -->
+    <NDrawer v-model:show="closeDrawer.show" :width="600" placement="right">
+      <NDrawerContent v-if="closeDrawer.item" :title="`专项报告 · ${closeDrawer.item.eventName}`" closable>
+        <div class="d-grid">
+          <div>
+            <label>填报单位</label>
+            {{ closeDrawer.item.fillOrg }}
+          </div>
+          <div>
+            <label>损失(万元)</label>
+            {{ closeDrawer.item.lossAmount10k }}
+          </div>
+        </div>
+        <div class="form-block">
+          <label>事件发生经过</label>
+          <NInput v-model:value="closeDrawer.item.course" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="form-block">
+          <label>处置措施</label>
+          <NInput v-model:value="closeDrawer.item.measures" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="form-block">
+          <label>处置结果</label>
+          <NInput v-model:value="closeDrawer.item.result" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="form-block">
+          <label>责任追究</label>
+          <NInput v-model:value="closeDrawer.item.accountability" type="textarea" :rows="2" size="small" />
+        </div>
+        <div class="sign-grid">
+          <div class="sign" :class="{ ok: closeDrawer.item.signBiz }">
+            业务部门签字 {{ closeDrawer.item.signBiz ? '✓' : '待签' }}
+          </div>
+          <div class="sign" :class="{ ok: closeDrawer.item.signLegal }">
+            法律备案签字 {{ closeDrawer.item.signLegal ? '✓' : '待签' }}
+          </div>
+          <div class="sign" :class="{ ok: closeDrawer.item.signCompany }">
+            公司签字 {{ closeDrawer.item.signCompany ? '✓' : '待签' }}
+          </div>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.cell-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dt :deep(.sub) {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.num) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.ops) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.close-card {
+  padding: 16px 20px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  background: var(--pv-surface);
+  margin-bottom: 16px;
+}
+.close-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.close-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.close-meta {
+  font-size: 12px;
+  color: var(--pv-muted);
+  margin-top: 4px;
+}
+.steps {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.step.done {
+  color: rgb(var(--success-color));
+}
+.step.active {
+  color: var(--pv-text);
+  font-weight: 600;
+}
+.step-no {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pv-fill);
+  font-size: 11px;
+}
+.close-ops {
+  display: flex;
+  gap: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.form-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.form-block label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.sign-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.sign {
+  padding: 10px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.sign.ok {
+  color: rgb(var(--success-color));
+  border-color: rgb(var(--success-color) / 0.3);
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+:deep(.n-tabs-nav) {
+  margin-bottom: 12px;
+}
+</style>

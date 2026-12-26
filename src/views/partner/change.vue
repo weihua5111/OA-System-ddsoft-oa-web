@@ -253,13 +253,20 @@ const summary = computed(() => {
   const m = metrics.value;
   return `信息变更 ${m.infoCount} · 工程变更 ${m.ecnCount} · 待审批 ${m.pending}（高影响 ${m.pendingHigh}）· 批准率 ${pct(m.approvalRate)}`;
 });
+
+// 20261226-chenweihua：原「变更审批口径」NAlert 说明与汇总指标并入页头疑问号（与 desc 同款），不再用整块提示占用版面
+const pageDesc = computed(
+  () =>
+    '信息变更与工程变更 ECN 统一审批：提交 → 审批（不相容职务分离）→ 实施留痕；价格变更审批在价盘域完成，本域只读复用。' +
+    ' 变更审批口径（阈值与判定来自数据层）：审批人不得与提交人相同（不相容职务分离）；批准与驳回均须填写审批意见；' +
+    '已批准变更须填写生效日期与实施说明后方可实施。高影响待审是最优先待办。' +
+    `${summary.value}。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="伙伴变更管理"
-    desc="信息变更与工程变更 ECN 统一审批：提交 → 审批（不相容职务分离）→ 实施留痕；价格变更审批在价盘域完成，本域只读复用。"
-  >
+  <!-- 20261226-chenweihua：页头 desc 改为计算属性以并入原 NAlert 的审批口径与汇总指标 -->
+  <PvPage title="伙伴变更管理" :desc="pageDesc">
     <!-- 20261226-chenweihua：变更申请检索条提到页头行，与标题同排；只在「变更申请」页签显示 -->
     <template #nav>
       <PvSearchBar
@@ -292,11 +299,6 @@ const summary = computed(() => {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="变更审批口径（阈值与判定来自数据层）">
-      审批人不得与提交人相同（不相容职务分离）；批准与驳回均须填写审批意见；已批准变更须填写生效日期与实施说明后方可实施。
-      高影响待审是最优先待办。{{ summary }}。
-    </NAlert>
 
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="requests" tab="变更申请" display-directive="show:lazy">

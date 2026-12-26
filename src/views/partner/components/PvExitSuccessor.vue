@@ -24,6 +24,8 @@ import {
   xdb
 } from '../demo/exit';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 defineOptions({ name: 'PvExitSuccessor' });
@@ -146,12 +148,13 @@ function submitAdd(): void {
 
 <template>
   <section class="panel">
+    <!-- 20261226-chenweihua：承接口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
     <div class="p-head">
-      <div>
+      <div class="p-title-row">
         <h3 class="p-title">承接方案</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           承接方须为合格伙伴且非退出方自身；同案件承接比例合计不超过 100%，完成退出须有效比例全覆盖。
-        </p>
+        </PvHelpTip>
       </div>
       <div class="p-tools">
         <NSelect
@@ -266,10 +269,12 @@ function submitAdd(): void {
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--pv-muted);
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .p-tools {
   display: flex;

@@ -2,9 +2,10 @@
 // 依赖：./types。被依赖：demo/index、ledger/dashboard/bill/finance/inventory/alert 页。
 // 约束：状态只允许由单据生效改变（02 册 R-ST-002），演示数据里的状态与 events 中的单据保持一致。
 
+import { extraAssets, extraEvents } from './assets-ext';
 import type { Asset, AssetEvent } from './types';
 
-export const assets: Asset[] = [
+const baseAssets: Asset[] = [
   {
     id: 'A0001',
     assetNo: 'SV-HQ-2024-000018',
@@ -1118,7 +1119,7 @@ export const assets: Asset[] = [
   }
 ];
 
-export const events: AssetEvent[] = [
+const baseEvents: AssetEvent[] = [
   {
     id: 'E001',
     assetId: 'A0001',
@@ -1327,3 +1328,7 @@ export const events: AssetEvent[] = [
     note: '质保到期评估，暂不延保'
   }
 ];
+
+// 20261225-workbuddy：合并扩充种子，基础 24 条 + 扩充 41 条，工作台与各明细页口径保持一致
+export const assets: Asset[] = [...baseAssets, ...extraAssets];
+export const events: AssetEvent[] = [...baseEvents, ...extraEvents];

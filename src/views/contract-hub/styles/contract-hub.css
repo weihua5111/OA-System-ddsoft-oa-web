@@ -1,0 +1,178 @@
+/*
+ * 合同中心公共样式
+ *
+ * 依赖：主项目 :root 主题令牌
+ * 被依赖：合同域外壳与全部子页
+ * 约束：所有颜色、圆角、边框都从主题令牌派生；不写渐变、不上浮、不用装饰性圆角。
+ *       类名统一 ch- 前缀，避免与伙伴域 pv-* 互相污染。
+ */
+
+.ch-app {
+  --ch-primary: rgb(var(--primary-color));
+  --ch-primary-soft: rgb(var(--primary-color) / 0.12);
+  --ch-primary-softer: rgb(var(--primary-color) / 0.06);
+  --ch-surface: rgb(var(--container-bg-color));
+  --ch-layout: rgb(var(--layout-bg-color));
+  --ch-text: rgb(var(--base-text-color));
+  --ch-text-2: rgb(var(--base-text-color) / 0.72);
+  --ch-muted: rgb(var(--base-text-color) / 0.55);
+  --ch-faint: rgb(var(--base-text-color) / 0.38);
+  --ch-border: rgb(var(--base-text-color) / 0.12);
+  --ch-border-soft: rgb(var(--base-text-color) / 0.08);
+  --ch-fill: rgb(var(--base-text-color) / 0.045);
+  --ch-success: rgb(var(--success-color));
+  --ch-warning: rgb(var(--warning-color));
+  --ch-error: rgb(var(--error-color));
+  --ch-info: rgb(var(--info-color));
+  --ch-on-primary: rgb(255 255 255);
+  --ch-radius: 6px;
+  --ch-radius-sm: 4px;
+}
+
+.ch-app *,
+.ch-app *::before,
+.ch-app *::after {
+  box-sizing: border-box;
+}
+
+.ch-app,
+.ch-app * {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--base-text-color) / 0.22) transparent;
+}
+.ch-app ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.ch-app ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ch-app ::-webkit-scrollbar-thumb {
+  background: rgb(var(--base-text-color) / 0.2);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+}
+
+.ch-app .ch-panel {
+  min-width: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--ch-border-soft);
+  border-radius: var(--ch-radius);
+  background: var(--ch-surface);
+}
+.ch-app .ch-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ch-border-soft);
+}
+.ch-app .ch-panel-title {
+  margin: 0;
+  color: var(--ch-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ch-app .ch-panel-extra {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ch-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ch-app .ch-link {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ch-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ch-app .ch-link:hover {
+  opacity: 0.8;
+}
+.ch-app .ch-num {
+  font-variant-numeric: tabular-nums;
+}
+.ch-app .ch-muted {
+  color: var(--ch-muted);
+}
+.ch-app .ch-empty {
+  padding: 24px 12px;
+  color: var(--ch-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.ch-app .ch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ch-app .ch-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--ch-border-soft);
+  border-radius: var(--ch-radius-sm);
+  background: transparent;
+  color: var(--ch-text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-app .ch-list-item:hover {
+  background: var(--ch-fill);
+}
+.ch-app .ch-list-main {
+  flex: 1;
+  min-width: 0;
+}
+.ch-app .ch-list-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ch-app .ch-list-sub {
+  margin-top: 4px;
+  color: var(--ch-muted);
+  font-size: 11px;
+}
+.ch-app .ch-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ch-info);
+}
+.ch-app .ch-dot.high,
+.ch-app .ch-dot.danger {
+  background: var(--ch-error);
+}
+.ch-app .ch-dot.medium,
+.ch-app .ch-dot.warning {
+  background: var(--ch-warning);
+}
+.ch-app .ch-dot.low,
+.ch-app .ch-dot.info {
+  background: var(--ch-info);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-app *,
+  .ch-app *::before,
+  .ch-app *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -1,0 +1,357 @@
+<script setup lang="ts">
+// 20261225-chenweihua：AI 解读/建议统一面板（建议态，只读）。
+// 约束（§4 AI 原生）：模型只负责理解与解释，规则/公式负责事实与判定；本面板永不修改业务字段，
+// 采纳仅把建议写入本页备注（人工作业留痕），不触发任何业务状态流转；关闭 AI 开关后隐藏模型摘要，仅保留规则口径依据。
+// 20261226-chenweihua：演示态（demoMode=true）沿用页面传入的演示/规则建议；后台数据态（demoMode=false）
+// 不再直接展示演示预设，而是携带当前页面实际接口响应快照调用模型生成解读，未配置模型/无数据时展示引导与重试。
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NButton } from 'naive-ui';
+import { toastOk } from '../feedback';
+import { demoMode } from '../demo/mode';
+import { auditDataVersion, getAuditPageSnapshots, waitForAuditPageData } from '../ai/page-data';
+import { type PageAdviceError, generateModelPageAdvice } from '../ai/page-advice-ai';
+import type { AiAdviceData } from '../types-grc';
+
+const props = defineProps<{
+  advice?: AiAdviceData | null;
+  compact?: boolean;
+  /** nav.ts 中不带 /audit/ 前缀的页面标识，后台态用于上下文与日志定位 */
+  pageKey?: string;
+  /** 可选的显式实际业务摘要（后台态一并传给模型） */
+  context?: Record<string, unknown>;
+}>();
+
+const route = useRoute();
+const router = useRouter();
+
+const accepted = ref(false);
+const modelAdvice = ref<AiAdviceData | null>(null);
+const loading = ref(false);
+const errorText = ref('');
+const errorCode = ref('');
+const modelUnconfigured = ref(false);
+
+let reqSeq = 0;
+let scheduleTimer: ReturnType<typeof setTimeout> | null = null;
+let lastFingerprint = '';
+
+/** 后台数据模式：演示态维持原样，不发起任何模型请求 */
+const backendMode = computed(() => !demoMode.value);
+
+const advice = computed<AiAdviceData | null>(() => {
+  if (backendMode.value) return modelAdvice.value;
+  return props.advice ?? null;
+});
+
+const confidencePct = computed(() => Math.round((advice.value?.confidence ?? 0.8) * 100));
+const confTone = computed(() => {
+  if (confidencePct.value >= 85) return 'high';
+  if (confidencePct.value >= 70) return 'mid';
+  return 'low';
+});
+const displayMode = computed(() => {
+  if (loading.value) return '读取实际数据 · 模型生成中…';
+  if (errorText.value) return '模型解读 · 后台实时数据';
+  return advice.value?.mode || (backendMode.value ? '模型解读 · 后台实时数据' : '');
+});
+
+function accept(): void {
+  if (accepted.value) return;
+  accepted.value = true;
+  toastOk('已采纳为人工备注（不改变业务事实字段）');
+}
+
+function computeFingerprint(): string {
+  return getAuditPageSnapshots(route.path)
+    .map(s => `${s.resource}:${JSON.stringify(s.summary)}`)
+    .join('|');
+}
+
+function pageTitle(): string {
+  if (props.advice?.title) return props.advice.title;
+  const metaTitle = (route.meta as Record<string, unknown>)?.title;
+  return typeof metaTitle === 'string' && metaTitle ? metaTitle : props.pageKey || route.path;
+}
+
+function markError(e: unknown): void {
+  const err = e as PageAdviceError;
+  errorCode.value = err?.code || '';
+  const rawMessage = String(err?.message || '');
+  modelUnconfigured.value = Boolean(err?.modelUnconfigured || /未配置|未接入|provider|MODEL/i.test(rawMessage));
+  errorText.value = rawMessage || '模型解读生成失败，请稍后重试。';
+  modelAdvice.value = null;
+}
+
+async function generate(force = false): Promise<void> {
+  if (!backendMode.value) return;
+  const before = computeFingerprint();
+  if (!force && before && before === lastFingerprint && modelAdvice.value) return;
+
+  reqSeq += 1;
+  const seq = reqSeq;
+  loading.value = true;
+  errorText.value = '';
+  errorCode.value = '';
+  modelUnconfigured.value = false;
+  try {
+    // 等待本页接口把实际数据登记进快照，避免模型在数据尚未返回时生成空解读
+    await waitForAuditPageData(route.path, 1500);
+    if (seq !== reqSeq || !backendMode.value) return;
+    const next = await generateModelPageAdvice({
+      routePath: route.path,
+      pageKey: props.pageKey || route.path.replace(/^\/audit\//, ''),
+      title: pageTitle(),
+      fallbackBasis: props.advice?.basis,
+      extraContext: props.context
+    });
+    if (seq !== reqSeq || !backendMode.value) return;
+    modelAdvice.value = next;
+    lastFingerprint = computeFingerprint();
+  } catch (e) {
+    if (seq === reqSeq && backendMode.value) markError(e);
+  } finally {
+    if (seq === reqSeq) loading.value = false;
+  }
+}
+
+function scheduleGenerate(): void {
+  if (scheduleTimer) clearTimeout(scheduleTimer);
+  scheduleTimer = setTimeout(() => {
+    scheduleTimer = null;
+    generate();
+  }, 450);
+}
+
+function goModelConfig(): void {
+  router.push('/ai/model-config');
+}
+
+onMounted(() => {
+  if (backendMode.value) scheduleGenerate();
+});
+
+watch(backendMode, isBackend => {
+  reqSeq += 1;
+  if (scheduleTimer) {
+    clearTimeout(scheduleTimer);
+    scheduleTimer = null;
+  }
+  loading.value = false;
+  errorText.value = '';
+  errorCode.value = '';
+  modelAdvice.value = null;
+  lastFingerprint = '';
+  if (isBackend) scheduleGenerate();
+});
+
+watch(
+  () => auditDataVersion.value,
+  () => {
+    if (backendMode.value) scheduleGenerate();
+  }
+);
+
+watch(
+  () => [props.pageKey, props.context, route.path],
+  () => {
+    lastFingerprint = '';
+    if (backendMode.value) scheduleGenerate();
+  }
+);
+</script>
+
+<template>
+  <section class="aa" :class="{ compact }">
+    <header class="aa-head">
+      <span class="aa-title">AI 解读</span>
+      <span class="aa-badge">建议态 · 不作为业务事实</span>
+      <span class="aa-mode">{{ displayMode }}</span>
+    </header>
+
+    <!-- 后台数据模式：模型生成中 -->
+    <template v-if="loading">
+      <p class="aa-text aa-loading">正在读取当前页面实际后台数据，并由模型生成解读…</p>
+      <div class="aa-meta">
+        <span class="aa-conf">模型调用中</span>
+        <span class="aa-conf-track">
+          <i class="aa-conf-fill cf-mid aa-shimmer aa-conf-fill-full" />
+        </span>
+      </div>
+    </template>
+
+    <!-- 后台数据模式：模型未配置/后台数据未就绪/调用失败 -->
+    <template v-else-if="errorText">
+      <p class="aa-text aa-error">{{ errorText }}</p>
+      <div class="aa-meta">
+        <span class="aa-conf">{{ errorCode ? `错误码 ${errorCode}` : '模型解读暂不可用' }}</span>
+      </div>
+      <footer class="aa-foot">
+        <span class="aa-note">后台数据模式不使用演示预设替代；数据就绪或模型恢复后可重新生成。</span>
+        <div class="aa-actions">
+          <NButton v-if="modelUnconfigured" size="tiny" type="primary" secondary @click="goModelConfig">
+            去配置大模型
+          </NButton>
+          <NButton size="tiny" secondary :loading="loading" @click="generate(true)">重新生成</NButton>
+        </div>
+      </footer>
+    </template>
+
+    <!-- 演示态预设 / 后台态模型结果 -->
+    <template v-else-if="advice">
+      <p class="aa-text">{{ advice.text }}</p>
+
+      <div class="aa-meta">
+        <span class="aa-conf">置信度 {{ confidencePct }}%</span>
+        <span class="aa-conf-track">
+          <i class="aa-conf-fill" :class="`cf-${confTone}`" :style="{ width: `${confidencePct}%` }" />
+        </span>
+      </div>
+
+      <ul class="aa-basis">
+        <li v-for="b in advice.basis" :key="b">{{ b }}</li>
+      </ul>
+
+      <footer class="aa-foot">
+        <span class="aa-note">依据取自上方规则/数据口径；确认与执行由人工完成，关闭 AI 后本页业务功能不受影响。</span>
+        <div class="aa-actions">
+          <NButton size="tiny" secondary :disabled="accepted" @click="accept">
+            {{ accepted ? '已采纳为备注' : advice.actionLabel || '采纳为备注' }}
+          </NButton>
+        </div>
+      </footer>
+    </template>
+
+    <!-- 后台态尚无任何结果（例如页面未接入后台接口）：明确说明而不展示演示预设 -->
+    <template v-else>
+      <p class="aa-text aa-loading">当前页面暂无后台实际数据，模型解读将在数据接入后生成。</p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.aa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 1px solid var(--pv-border-soft);
+  border-left: 2px solid rgb(var(--info-color));
+  border-radius: var(--pv-radius);
+  background: var(--pv-surface);
+}
+.aa-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aa-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.aa-badge {
+  padding: 2px 8px;
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid rgb(var(--info-color) / 0.18);
+  background: rgb(var(--info-color) / 0.12);
+  color: rgb(var(--info-color));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.aa-mode {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.aa-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--pv-text-2);
+}
+.aa-loading {
+  color: var(--pv-muted);
+}
+.aa-error {
+  color: rgb(var(--error-color));
+}
+.aa-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.aa-conf {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.aa-conf-track {
+  flex: 0 0 140px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.aa-conf-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+.cf-high {
+  background: rgb(var(--success-color));
+}
+.cf-mid {
+  background: rgb(var(--warning-color));
+}
+.cf-low {
+  background: rgb(var(--error-color));
+}
+.aa-shimmer {
+  opacity: 0.35;
+  animation: aa-pulse 1.2s ease-in-out infinite;
+}
+.aa-conf-fill-full {
+  width: 100%;
+}
+@keyframes aa-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+.aa-basis {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--pv-muted);
+}
+.aa-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aa-note {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pv-muted);
+}
+.aa-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.aa.compact .aa-text {
+  font-size: 12px;
+}
+</style>

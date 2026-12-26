@@ -5,6 +5,8 @@
 import { computed, reactive, watch } from 'vue';
 import { addProtection } from '../demo/incentive';
 import { db, pushToast } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{ show: boolean }>();
 const emit = defineEmits<{ (e: 'update:show', value: boolean): void }>();
@@ -130,10 +132,13 @@ async function submit(): Promise<void> {
     title="提交价格保护申请"
     @update:show="(v: boolean) => emit('update:show', v)"
   >
-    <NAlert type="info" title="价格保护六要素缺一不可">
-      原价、现价、库存量、差额金额、保护期、适用库存范围必须同时可见并齐全，才能进入审批；
-      缺任何一项，审批人无法判断该不该补差。
-    </NAlert>
+    <!-- 20261226-chenweihua：六要素口径由整块 NAlert 收成弹窗标题旁的问号悬停提示，不再占版面 -->
+    <template #header-extra>
+      <PvHelpTip>
+        价格保护六要素缺一不可：原价、现价、库存量、差额金额、保护期、适用库存范围必须同时可见并齐全，才能进入审批；
+        缺任何一项，审批人无法判断该不该补差。
+      </PvHelpTip>
+    </template>
     <NForm label-placement="left" label-width="104" size="small">
       <NGrid :cols="2" :x-gap="12">
         <NGi>

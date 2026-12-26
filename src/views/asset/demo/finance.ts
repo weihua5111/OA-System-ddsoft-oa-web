@@ -4,48 +4,97 @@
 
 import type { Depreciation, Period, ValueChange } from './types';
 
+// 20261225-workbuddy：补齐 202601~202606 并校准计提资产数，使工作台折旧趋势覆盖近 12 期且与扩充后的资产规模匹配
 export const periods: Period[] = [
+  {
+    period: '202601',
+    status: '已结账',
+    closedBy: '孙丽',
+    closedTime: '2026-02-03 10:05',
+    depAmount: 84200,
+    assetCount: 46
+  },
+  {
+    period: '202602',
+    status: '已结账',
+    closedBy: '孙丽',
+    closedTime: '2026-03-02 09:30',
+    depAmount: 84650,
+    assetCount: 46
+  },
+  {
+    period: '202603',
+    status: '已结账',
+    closedBy: '孙丽',
+    closedTime: '2026-04-03 11:15',
+    depAmount: 85120,
+    assetCount: 47
+  },
+  {
+    period: '202604',
+    status: '已结账',
+    closedBy: '孙丽',
+    closedTime: '2026-05-06 10:40',
+    depAmount: 86740,
+    assetCount: 48
+  },
+  {
+    period: '202605',
+    status: '已结账',
+    closedBy: '孙丽',
+    closedTime: '2026-06-03 09:55',
+    depAmount: 87480,
+    assetCount: 49
+  },
+  {
+    period: '202606',
+    status: '已结账',
+    closedBy: '孙丽',
+    closedTime: '2026-07-03 14:20',
+    depAmount: 88960,
+    assetCount: 50
+  },
   {
     period: '202607',
     status: '已结账',
     closedBy: '孙丽',
     closedTime: '2026-08-03 10:12',
-    depAmount: 71820,
-    assetCount: 17
+    depAmount: 90120,
+    assetCount: 51
   },
   {
     period: '202608',
     status: '已结账',
     closedBy: '孙丽',
     closedTime: '2026-09-02 09:40',
-    depAmount: 72310,
-    assetCount: 17
+    depAmount: 91380,
+    assetCount: 52
   },
   {
     period: '202609',
     status: '已结账',
     closedBy: '孙丽',
     closedTime: '2026-10-08 14:25',
-    depAmount: 72650,
-    assetCount: 17
+    depAmount: 92250,
+    assetCount: 53
   },
   {
     period: '202610',
     status: '已结账',
     closedBy: '孙丽',
     closedTime: '2026-11-03 11:02',
-    depAmount: 72980,
-    assetCount: 16
+    depAmount: 93180,
+    assetCount: 54
   },
   {
     period: '202611',
     status: '已结账',
     closedBy: '孙丽',
     closedTime: '2026-12-02 16:30',
-    depAmount: 72450,
-    assetCount: 16
+    depAmount: 92640,
+    assetCount: 55
   },
-  { period: '202612', status: '进行中', depAmount: 72690, assetCount: 16 },
+  { period: '202612', status: '进行中', depAmount: 93860, assetCount: 56 },
   { period: '202701', status: '未开始' }
 ];
 

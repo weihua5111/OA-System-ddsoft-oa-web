@@ -22,6 +22,7 @@ import {
   submitOrder
 } from '../demo/portal';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
@@ -140,11 +141,14 @@ defineExpose({ openCreate, showConfirmOverdue, showToReceive, showNoTracking });
 
 <template>
   <section class="panel">
-    <h3 class="p-title">我的订单（{{ filtered.length }} / {{ ordersOf(pid).length }} 单）</h3>
-    <p class="p-desc">
-      新建订单先存草稿，提交后进入平台确认；提交超 {{ PORTAL_CONFIRM_DAYS }} 天未确认即「确认超时」。 取消仅限草稿 /
-      待确认 / 已确认且必填原因，已发货请走退货流程；收货后回写收货时间。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">我的订单（{{ filtered.length }} / {{ ordersOf(pid).length }} 单）</h3>
+      <PvHelpTip>
+        新建订单先存草稿，提交后进入平台确认；提交超 {{ PORTAL_CONFIRM_DAYS }} 天未确认即「确认超时」。 取消仅限草稿 /
+        待确认 / 已确认且必填原因，已发货请走退货流程；收货后回写收货时间。
+      </PvHelpTip>
+    </div>
     <div class="toolbar">
       <NInput
         :value="keyword"
@@ -311,17 +315,19 @@ defineExpose({ openCreate, showConfirmOverdue, showToReceive, showNoTracking });
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .toolbar {
   display: flex;

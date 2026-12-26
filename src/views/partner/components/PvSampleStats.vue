@@ -14,6 +14,7 @@ import {
   sampleStatusTagType
 } from '../demo/sample';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 defineOptions({ name: 'PvSampleStats' });
 
@@ -94,14 +95,13 @@ const columns: DataTableColumns<RankRow> = [
 
 <template>
   <section class="panel">
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
     <div class="p-head">
-      <div>
-        <h3 class="p-title">伙伴样品合格率</h3>
-        <p class="p-desc">
-          合格率 = 合格 / (合格 +
-          不合格)，只统计已出结论记录；按合格率升序排列（风险在前）。准入终审与绩效取数引用同一口径。
-        </p>
-      </div>
+      <h3 class="p-title">伙伴样品合格率</h3>
+      <PvHelpTip>
+        合格率 = 合格 / (合格 +
+        不合格)，只统计已出结论记录；按合格率升序排列（风险在前）。准入终审与绩效取数引用同一口径。
+      </PvHelpTip>
     </div>
     <NDataTable
       :ref="setTable"
@@ -122,22 +122,18 @@ const columns: DataTableColumns<RankRow> = [
   gap: 12px;
   padding-top: 12px;
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
 .p-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .p-title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 .rate-cell {
   display: flex;

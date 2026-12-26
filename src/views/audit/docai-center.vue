@@ -1,0 +1,562 @@
+<script setup lang="ts">
+// 20261225-chenweihua：文档智能中心（W33-07/08，R1 p27–33）：分类识别 → 要素抽取 → 规则审核 → 字段人工确认 → MUST 未处置阻断通过。
+// 依赖：api-grc.ts（/docai/doc、field/confirm、review/dispose、confirm）；被依赖：导航「债务与文档」。
+// 约束：AI 只出候选值/建议，字段确认与通过由人工触发；MUST 级审核项未处置时禁止确认通过（硬阻断，非提示）。
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NEmpty, NSpin } from 'naive-ui';
+import AuditPage from './components/AuditPage.vue';
+import PanelCard from './components/PanelCard.vue';
+import LightTag from './components/LightTag.vue';
+import AiAdvice from './components/AiAdvice.vue';
+import { grcApi } from './api-grc';
+import { errText, toastOk } from './feedback';
+import type { AiAdviceData, DocItem } from './types-grc';
+
+const loading = ref(false);
+const err = ref('');
+const docs = ref<DocItem[]>([]);
+const activeId = ref('');
+const busy = ref('');
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    docs.value = await grcApi.docai.docs();
+    if (!activeId.value && docs.value.length) activeId.value = docs.value[0].id;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+
+const cur = computed(() => docs.value.find(d => d.id === activeId.value) || docs.value[0]);
+
+const mustHitUndisposed = computed(() =>
+  cur.value ? cur.value.reviews.filter(r => r.level === 'MUST' && r.hit && !r.disposed) : []
+);
+const fieldsUnconfirmed = computed(() => (cur.value ? cur.value.fields.filter(f => !f.confirmed) : []));
+const canConfirm = computed(
+  () =>
+    Boolean(cur.value) &&
+    cur.value.status === 'PARSED' &&
+    mustHitUndisposed.value.length === 0 &&
+    fieldsUnconfirmed.value.length === 0
+);
+
+const DOC_STATUS: Record<DocItem['status'], { tone: 'green' | 'neutral' | 'red'; text: string }> = {
+  PARSED: { tone: 'neutral', text: 'AI 已解析 · 待人工确认' },
+  CONFIRMED: { tone: 'green', text: '已确认' },
+  REJECTED: { tone: 'red', text: '已驳回' }
+};
+const statusTone = computed<'green' | 'neutral' | 'red'>(() => {
+  const s = cur.value?.status;
+  return s ? DOC_STATUS[s].tone : 'neutral';
+});
+const statusText = computed(() => {
+  const s = cur.value?.status;
+  return s ? DOC_STATUS[s].text : '';
+});
+
+async function confirmField(key: string): Promise<void> {
+  if (!cur.value) return;
+  busy.value = `f-${key}`;
+  try {
+    await grcApi.docai.confirmField(cur.value.id, key);
+    toastOk('字段已确认');
+  } catch (e) {
+    err.value = errText(e, '字段确认失败');
+  } finally {
+    busy.value = '';
+  }
+}
+
+async function dispose(code: string): Promise<void> {
+  if (!cur.value) return;
+  busy.value = `r-${code}`;
+  try {
+    await grcApi.docai.disposeReview(cur.value.id, code);
+    toastOk('审核项已处置（留痕）');
+  } catch (e) {
+    err.value = errText(e, '审核项处置失败');
+  } finally {
+    busy.value = '';
+  }
+}
+
+async function confirmDoc(): Promise<void> {
+  if (!cur.value || !canConfirm.value) return;
+  busy.value = 'doc';
+  try {
+    await grcApi.docai.confirmDoc(cur.value.id);
+    toastOk('文档已确认通过，已写入下游台账');
+  } catch (e) {
+    err.value = errText(e, '确认通过失败');
+  } finally {
+    busy.value = '';
+  }
+}
+
+const SCENES = [
+  { name: '合同审核', desc: '付款/违约/担保条款抽取 + 合规条款比对' },
+  { name: '公文审核', desc: '格式规范、行文逻辑、敏感表述检查' },
+  { name: '报告审核', desc: '数据一致性、口径引用校验' },
+  { name: '票据审核', desc: '发票要素抽取、重复报销与虚假票据识别' },
+  { name: '表单审核', desc: '报销单/采购单完整性、审批链校验' },
+  { name: '审计取证', desc: '凭证—账簿—报表三向比对与异常取证' },
+  { name: '制度文件', desc: '制度条款与上位法/内部规章冲突检测' },
+  { name: '尽调材料', desc: '工商/财务/诉讼信息抽取出画像' }
+];
+
+const advice = computed<AiAdviceData | null>(() => {
+  const d = cur.value;
+  if (!d) return null;
+  const hitMust = d.reviews.filter(r => r.level === 'MUST' && r.hit).length;
+  const hitWarn = d.reviews.filter(r => r.level === 'WARN' && r.hit).length;
+  return {
+    title: `${d.name} 审核建议`,
+    text:
+      `分类为「${d.classifiedType}」（置信 ${Math.round(d.classifyConfidence * 100)}%）；要素抽取 ${d.fields.length} 项，` +
+      `待人工确认 ${d.fields.filter(f => !f.confirmed).length} 项；规则审核命中：MUST ${hitMust} 项、WARN ${hitWarn} 项。${
+        mustHitUndisposed.value.length
+          ? `存在 ${mustHitUndisposed.value.length} 项 MUST 未处置，系统已阻断通过，请先逐项核实并处置。`
+          : '所有 MUST 已处置，建议人工抽检低置信字段后再确认通过（建议，需人工确认）。'
+      }`,
+    basis: [
+      '分类与要素抽取：LLM 建议态输出，置信 <85% 必须人工确认',
+      `规则审核：MUST 阻断 / WARN 提示（命中 ${d.reviews.filter(r => r.hit).length} 项）`,
+      '通过阻断条件在服务端同样校验（不依赖前端按钮禁用）'
+    ],
+    confidence: d.classifyConfidence,
+    mode: 'LLM 抽取 + 规则审核 · 演示口径'
+  };
+});
+
+function fieldConfTone(c: number): 'red' | 'yellow' | 'green' {
+  if (c >= 0.85) return 'green';
+  if (c >= 0.7) return 'yellow';
+  return 'red';
+}
+function docTone(s: DocItem['status']): 'green' | 'neutral' | 'red' {
+  return DOC_STATUS[s].tone;
+}
+function docShortText(s: DocItem['status']): string {
+  if (s === 'CONFIRMED') return '已确认';
+  if (s === 'REJECTED') return '已驳回';
+  return '待确认';
+}
+function reviewTone(hit: boolean, disposed: boolean): 'green' | 'info' | 'red' {
+  if (!hit) return 'green';
+  return disposed ? 'info' : 'red';
+}
+function reviewText(hit: boolean, disposed: boolean): string {
+  if (!hit) return '未命中';
+  return disposed ? '已处置' : '命中待处置';
+}
+</script>
+
+<template>
+  <AuditPage
+    title="文档智能中心"
+    desc="分类识别 · 要素抽取 · 规则审核（MUST 阻断 / WARN 提示）· 人工确认后接入下游台账"
+  >
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading && !docs.length">
+      <div class="layout">
+        <PanelCard title="待处理文档" :extra="`${docs.length} 份`">
+          <div class="doc-list">
+            <NEmpty v-if="!docs.length" description="暂无待处理文档" size="small" />
+            <button
+              v-for="d in docs"
+              :key="d.id"
+              type="button"
+              class="doc-item"
+              :class="{ on: cur && d.id === cur.id }"
+              @click="activeId = d.id"
+            >
+              <span class="doc-name">{{ d.name }}</span>
+              <span class="doc-meta">{{ d.docType }} · {{ d.scene }}</span>
+              <LightTag :tone="docTone(d.status)" :text="docShortText(d.status)" />
+            </button>
+          </div>
+        </PanelCard>
+
+        <div v-if="cur" class="main">
+          <PanelCard :title="cur.name" :extra="`类型 ${cur.docType} · 场景 ${cur.scene}`">
+            <template #extra>
+              <LightTag :tone="statusTone" :text="statusText" />
+            </template>
+
+            <div class="cls-row">
+              <span class="cls-k">AI 分类结果</span>
+              <b class="cls-v">{{ cur.classifiedType }}</b>
+              <LightTag
+                :tone="cur.classifyConfidence >= 0.85 ? 'green' : 'yellow'"
+                :text="`置信 ${Math.round(cur.classifyConfidence * 100)}%`"
+              />
+              <span class="cls-note">
+                {{ cur.classifyConfidence >= 0.85 ? '≥85% 自动采纳' : '＜85% 需人工确认类型后方可进入抽取' }}
+              </span>
+            </div>
+
+            <div class="sec-h">
+              要素抽取
+              <span class="sec-sub">待确认 {{ fieldsUnconfirmed.length }} / {{ cur.fields.length }}</span>
+            </div>
+            <div class="fields">
+              <div v-for="f in cur.fields" :key="f.key" class="fld" :class="{ confirmed: f.confirmed }">
+                <div class="fld-head">
+                  <span class="fld-label">{{ f.label }}</span>
+                  <span class="fld-value" :class="{ low: f.confidence < 0.85 }">{{ f.value }}</span>
+                  <LightTag :tone="fieldConfTone(f.confidence)" :text="`置信 ${Math.round(f.confidence * 100)}%`" />
+                  <LightTag v-if="f.confirmed" tone="green" text="已确认" />
+                </div>
+                <div class="fld-src">原文片段：{{ f.snippet }}</div>
+                <div class="fld-foot">
+                  <NButton
+                    v-if="!f.confirmed"
+                    size="tiny"
+                    secondary
+                    :loading="busy === `f-${f.key}`"
+                    :disabled="cur.status !== 'PARSED'"
+                    @click="confirmField(f.key)"
+                  >
+                    确认字段值
+                  </NButton>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec-h">
+              规则审核
+              <span class="sec-sub">MUST 命中未处置 {{ mustHitUndisposed.length }} 项</span>
+            </div>
+            <div class="reviews">
+              <div
+                v-for="r in cur.reviews"
+                :key="r.code"
+                class="rev"
+                :class="{ off: !r.hit, must: r.level === 'MUST' && r.hit && !r.disposed }"
+              >
+                <div class="rev-head">
+                  <LightTag
+                    :tone="r.level === 'MUST' ? 'red' : 'yellow'"
+                    :text="r.level === 'MUST' ? 'MUST 阻断' : 'WARN 提示'"
+                  />
+                  <span class="rev-code">{{ r.code }}</span>
+                  <span class="rev-rule">{{ r.rule }}</span>
+                  <LightTag :tone="reviewTone(r.hit, r.disposed)" :text="reviewText(r.hit, r.disposed)" />
+                </div>
+                <template v-if="r.hit">
+                  <div class="rev-snippet">命中片段：{{ r.snippet }}</div>
+                  <div class="rev-sug">处理建议：{{ r.suggestion }}</div>
+                </template>
+                <div class="rev-foot">
+                  <NButton
+                    v-if="r.hit && !r.disposed"
+                    size="tiny"
+                    secondary
+                    :loading="busy === `r-${r.code}`"
+                    :disabled="cur.status !== 'PARSED'"
+                    @click="dispose(r.code)"
+                  >
+                    标记已处置
+                  </NButton>
+                </div>
+              </div>
+              <div v-if="!cur.reviews.length" class="empty">该文档未配置审核规则</div>
+            </div>
+
+            <div class="footer">
+              <span class="footer-tip">
+                <template v-if="cur.status !== 'PARSED'">
+                  该文档已{{ cur.status === 'CONFIRMED' ? '确认' : '驳回' }}，如需修改请走变更流程。
+                </template>
+                <template v-else-if="mustHitUndisposed.length">
+                  存在 {{ mustHitUndisposed.length }} 项 MUST 未处置，已阻断确认通过。
+                </template>
+                <template v-else-if="fieldsUnconfirmed.length">
+                  尚有 {{ fieldsUnconfirmed.length }} 项字段未人工确认。
+                </template>
+                <template v-else>全部字段已确认、MUST 已处置，可确认通过。</template>
+              </span>
+              <NButton
+                size="small"
+                type="primary"
+                :disabled="!canConfirm"
+                :loading="busy === 'doc'"
+                @click="confirmDoc"
+              >
+                确认通过
+              </NButton>
+            </div>
+          </PanelCard>
+        </div>
+        <div v-else class="main">
+          <PanelCard title="文档详情"><div class="empty">请选择左侧文档</div></PanelCard>
+        </div>
+      </div>
+
+      <PanelCard title="文档智能场景包（8 类）" extra="场景包 = 类型字典 + 抽取字段模板 + 审核规则包，可按租户启用">
+        <div class="scenes">
+          <div v-for="s in SCENES" :key="s.name" class="scene">
+            <b class="scene-name">{{ s.name }}</b>
+            <span class="scene-desc">{{ s.desc }}</span>
+          </div>
+        </div>
+      </PanelCard>
+
+      <AiAdvice v-if="advice" :advice="advice" />
+    </NSpin>
+  </AuditPage>
+</template>
+
+<style scoped>
+.err {
+  padding: 10px 12px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.doc-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--pv-radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.doc-item:hover {
+  background: var(--pv-fill);
+}
+.doc-item.on {
+  border-color: var(--pv-primary);
+  background: var(--pv-primary-softer);
+}
+.doc-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pv-text);
+  word-break: break-all;
+}
+.doc-meta {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.cls-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.cls-k {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.cls-v {
+  font-size: 14px;
+  color: var(--pv-text);
+}
+.cls-note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.sec-h {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.sec-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pv-muted);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.fld.confirmed {
+  background: var(--pv-fill);
+}
+.fld-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fld-label {
+  flex: 0 0 110px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.fld-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pv-text);
+  word-break: break-all;
+}
+.fld-value.low {
+  text-decoration: underline dotted rgb(var(--warning-color));
+  text-underline-offset: 3px;
+}
+.fld-src {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-muted);
+}
+.fld-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.fld-foot:empty {
+  display: none;
+}
+.reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rev {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.rev.must {
+  border-left: 2px solid rgb(var(--error-color));
+}
+.rev.off {
+  opacity: 0.7;
+}
+.rev-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rev-code {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.rev-rule {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--pv-text);
+}
+.rev-snippet,
+.rev-sug {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-text-2);
+}
+.rev-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.rev-foot:empty {
+  display: none;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.footer-tip {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px 16px;
+}
+.scene {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+}
+.scene-name {
+  font-size: 13px;
+  color: var(--pv-text);
+}
+.scene-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pv-muted);
+}
+.empty {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

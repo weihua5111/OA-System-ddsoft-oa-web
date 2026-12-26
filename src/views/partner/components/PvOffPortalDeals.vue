@@ -11,6 +11,8 @@ import { type DataTableColumns, NButton, NPopconfirm, NTag } from 'naive-ui';
 import type { OffPortalDeal } from '../demo/incentive';
 import { acceptDeal, attributionLabel, dealAttributionTotal, idb, updateDeal } from '../demo/incentive';
 import { pushToast } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = withDefaults(defineProps<{ onlySubmitted?: boolean }>(), { onlySubmitted: false });
 const emit = defineEmits<{ (e: 'clearFilter'): void }>();
@@ -352,10 +354,13 @@ const columns: DataTableColumns<OffPortalDeal> = [
       </template>
     </NModal>
 
+    <!-- 20261226-chenweihua：凭据风险提示由整块 NAlert 收成弹窗标题旁的问号悬停提示，不再占版面 -->
     <NModal :show="copyShow" preset="card" title="复制免登录报备入口链接" @update:show="(v: boolean) => (copyShow = v)">
-      <NAlert type="warning" title="该链接等同于该伙伴的报备入口凭据">
-        持有此链接的人可以免登录冒用该伙伴提交报备，请只发给该伙伴本人，并记录复制人与时间以便追溯。
-      </NAlert>
+      <template #header-extra>
+        <PvHelpTip>
+          该链接等同于该伙伴的报备入口凭据：持有此链接的人可以免登录冒用该伙伴提交报备，请只发给该伙伴本人，并记录复制人与时间以便追溯。
+        </PvHelpTip>
+      </template>
       <p class="copy-note">
         入口地址：
         <code>{{ copyMaskedUrl }}</code>

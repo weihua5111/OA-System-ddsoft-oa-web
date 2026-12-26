@@ -1,0 +1,721 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-I01 审计问题整改清单。
+// KPI 概览 + 状态 / 严重程度 / 单位 / 关键词 / 是否逾期筛选；分页列表；详情抽屉；
+// 新建问题、下发整改；点编号跳问题详情，点整改跟踪跳整改跟踪页。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { remediationApi } from '../api/remediation-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  ISSUE_SEVERITY_MAP,
+  ISSUE_SOURCE_MAP,
+  ISSUE_STATUS_MAP,
+  issueStatusTagType,
+  severityTagType
+} from '../demo/ext/remediation-ext';
+import type { Issue, IssueCmd } from '../demo/ext/remediation-ext';
+
+defineOptions({ name: 'AuditIssueList' });
+
+const router = useRouter();
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<Issue[]>([]);
+const total = ref(0);
+const allUnits = ref<string[]>([]);
+const summary = reactive({ total: 0, fixing: 0, pendingAccept: 0, closed: 0, overdue: 0, completionRate: 0 });
+
+const query = reactive({
+  keyword: '',
+  status: null as string | null,
+  severity: null as string | null,
+  unit: null as string | null,
+  overdue: false,
+  pageNum: 1,
+  pageSize: 10
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+const statusOptions = Object.entries(ISSUE_STATUS_MAP).map(([value, label]) => ({ label, value }));
+const severityOptions = Object.entries(ISSUE_SEVERITY_MAP).map(([value, label]) => ({ label, value }));
+const unitOptions = computed(() => allUnits.value.map(u => ({ label: u, value: u })));
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [page, sum, all] = await Promise.all([
+      remediationApi.issue.page({ ...query, pageNum: query.pageNum, pageSize: query.pageSize }),
+      remediationApi.remedy.summary(),
+      remediationApi.issue.page({ pageNum: 1, pageSize: 500 })
+    ]);
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    Object.assign(summary, sum);
+    allUnits.value = [...new Set(all.rows.map(i => i.unit))];
+    if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.keyword = '';
+  query.status = null;
+  query.severity = null;
+  query.unit = null;
+  query.overdue = false;
+  query.pageNum = 1;
+  load();
+}
+
+function goDetail(id: string): void {
+  router.push(`/audit/issue/detail/${id}`);
+}
+
+function goRemediation(id: string): void {
+  router.push(`/audit/remediation/${id}`);
+}
+
+// ---------------- 新建问题 ----------------
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  form: {
+    title: '',
+    source: 'AUDIT',
+    unit: '',
+    category: '',
+    severity: 'NORMAL',
+    amount: 0,
+    owner: '',
+    dept: '',
+    deadline: '',
+    facts: '',
+    basis: '',
+    requirement: ''
+  } as IssueCmd
+});
+
+function openCreate(): void {
+  modal.form = {
+    title: '',
+    source: 'AUDIT',
+    unit: '',
+    category: '',
+    severity: 'NORMAL',
+    amount: 0,
+    owner: '',
+    dept: '',
+    deadline: '',
+    facts: '',
+    basis: '',
+    requirement: ''
+  };
+  modal.show = true;
+}
+
+async function submit(): Promise<void> {
+  const f = modal.form;
+  if (!f.title.trim()) {
+    toastError('请填写问题标题');
+    return;
+  }
+  if (!f.unit.trim()) {
+    toastError('请填写被审计单位');
+    return;
+  }
+  modal.saving = true;
+  try {
+    await remediationApi.issue.create(f);
+    toastOk('问题已登记');
+    modal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+// ---------------- 下发整改 / 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as Issue | null });
+
+async function openDetail(item: Issue): Promise<void> {
+  try {
+    detail.item = await remediationApi.issue.get(item.id);
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function dispatch(item: Issue): Promise<void> {
+  try {
+    await remediationApi.issue.dispatch(item.id);
+    toastOk('整改通知已下发');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const columns = [
+  {
+    title: '问题编号',
+    key: 'id',
+    width: 108,
+    render: (item: Issue) => h('button', { class: 'link mono', type: 'button', onClick: () => goDetail(item.id) }, () => item.id)
+  },
+  { title: '问题标题', key: 'title', minWidth: 160, ellipsis: { tooltip: true } },
+  { title: '来源', key: 'source', width: 90, render: (item: Issue) => ISSUE_SOURCE_MAP[item.source] || item.source },
+  { title: '被审计单位', key: 'unit', width: 140, ellipsis: { tooltip: true } },
+  { title: '问题类别', key: 'category', width: 120, ellipsis: { tooltip: true } },
+  {
+    title: '严重程度',
+    key: 'severity',
+    width: 80,
+    render: (item: Issue) =>
+      h(NTag, { size: 'tiny', bordered: false, type: severityTagType(item.severity) }, () => ISSUE_SEVERITY_MAP[item.severity] || item.severity)
+  },
+  { title: '金额(万元)', key: 'amount', width: 90, render: (item: Issue) => h('span', { class: 'num' }, item.amount.toFixed(1)) },
+  { title: '责任人', key: 'owner', width: 80 },
+  { title: '整改期限', key: 'deadline', width: 100, render: (item: Issue) => h('span', { class: 'mono' }, item.deadline) },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (item: Issue) =>
+      h(NTag, { size: 'tiny', bordered: false, type: issueStatusTagType(item.status) }, () => ISSUE_STATUS_MAP[item.status])
+  },
+  {
+    title: '进度',
+    key: 'progress',
+    width: 96,
+    render: (item: Issue) =>
+      h('div', { class: 'progress' }, [
+        h('span', { class: 'track' }, [h('span', { class: 'fill', style: { width: `${item.progress}%` } })]),
+        h('span', { class: 'pct' }, `${item.progress}%`)
+      ])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 170,
+    render: (item: Issue) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情'),
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => goRemediation(item.id) }, () => '整改跟踪'),
+        item.status === 'UNFIXED'
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => dispatch(item) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '下发整改'),
+                default: () => `确认向「${item.unit}」下发整改通知？`
+              }
+            )
+          : null
+      ])
+  }
+];
+</script>
+
+<template>
+  <AuditPage
+    title="审计问题整改清单"
+    desc="审计发现 / 内控评价 / 合规检查 / 外部监管 / 巡察问题的登记、下发、验收与销号跟踪"
+  >
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新建问题</NButton>
+    </template>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ summary.total }}</span>
+        <span class="stat-label">问题总数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ summary.fixing }}</span>
+        <span class="stat-label">整改中</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ summary.pendingAccept }}</span>
+        <span class="stat-label">待验收</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ summary.closed }}</span>
+        <span class="stat-label">已销号 / 已验收</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ summary.overdue }}</span>
+        <span class="stat-label">已逾期</span>
+      </div>
+    </div>
+
+    <div class="filters">
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="编号 / 标题 / 单位 / 责任人"
+        clearable
+        style="width: 220px"
+        @keyup.enter="search"
+      />
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="整改状态"
+        clearable
+        :options="statusOptions"
+        style="width: 130px"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.severity"
+        size="small"
+        placeholder="严重程度"
+        clearable
+        :options="severityOptions"
+        style="width: 110px"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.unit"
+        size="small"
+        placeholder="被审计单位"
+        clearable
+        :options="unitOptions"
+        style="width: 190px"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.overdue"
+        size="small"
+        placeholder="是否逾期"
+        :options="[
+          { label: '全部', value: false },
+          { label: '仅看逾期', value: true }
+        ]"
+        style="width: 110px"
+        @update:value="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(item: Issue) => item.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无符合条件的问题" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 新建问题 -->
+    <NModal v-model:show="modal.show" preset="card" title="登记审计问题" :style="{ width: '680px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            问题标题
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.title" size="small" maxlength="120" placeholder="简述问题事项" />
+        </div>
+        <div class="f-row">
+          <label>问题来源</label>
+          <NSelect
+            v-model:value="modal.form.source"
+            size="small"
+            :options="Object.entries(ISSUE_SOURCE_MAP).map(([v, l]) => ({ label: l, value: v }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>严重程度</label>
+          <NSelect v-model:value="modal.form.severity" size="small" :options="severityOptions" />
+        </div>
+        <div class="f-row span2">
+          <label>
+            被审计单位
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.unit" size="small" placeholder="如：财务部" />
+        </div>
+        <div class="f-row">
+          <label>问题类别</label>
+          <NInput v-model:value="modal.form.category" size="small" placeholder="如：资金管理" />
+        </div>
+        <div class="f-row">
+          <label>问题金额(万元)</label>
+          <NInput v-model:value="modal.form.amount" size="small" type="number" :min="0" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="modal.form.owner" size="small" />
+        </div>
+        <div class="f-row">
+          <label>责任部门</label>
+          <NInput v-model:value="modal.form.dept" size="small" />
+        </div>
+        <div class="f-row">
+          <label>整改期限</label>
+          <NInput v-model:value="modal.form.deadline" size="small" placeholder="YYYY-MM-DD" />
+        </div>
+        <div class="f-row span2">
+          <label>问题事实</label>
+          <NInput v-model:value="modal.form.facts" type="textarea" size="small" :rows="3" />
+        </div>
+        <div class="f-row span2">
+          <label>定性依据</label>
+          <NInput v-model:value="modal.form.basis" type="textarea" size="small" :rows="2" />
+        </div>
+        <div class="f-row span2">
+          <label>整改要求</label>
+          <NInput v-model:value="modal.form.requirement" type="textarea" size="small" :rows="2" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="modal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 问题详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="600" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.title }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="issueStatusTagType(detail.item.status)">
+              {{ ISSUE_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span class="mono">{{ detail.item.id }}</span>
+            <span>{{ detail.item.unit }}</span>
+          </div>
+        </div>
+
+        <div class="d-grid">
+          <div>
+            <label>问题来源</label>
+            {{ ISSUE_SOURCE_MAP[detail.item.source] || detail.item.source }}
+          </div>
+          <div>
+            <label>问题类别</label>
+            {{ detail.item.category }}
+          </div>
+          <div>
+            <label>严重程度</label>
+            {{ ISSUE_SEVERITY_MAP[detail.item.severity] || detail.item.severity }}
+          </div>
+          <div>
+            <label>问题金额(万元)</label>
+            {{ detail.item.amount.toFixed(1) }}
+          </div>
+          <div>
+            <label>责任人 / 部门</label>
+            {{ detail.item.owner }} / {{ detail.item.dept }}
+          </div>
+          <div>
+            <label>整改期限</label>
+            {{ detail.item.deadline }}
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>问题事实</label>
+          <p>{{ detail.item.facts || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>定性依据</label>
+          <p>{{ detail.item.basis || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>整改要求</label>
+          <p>{{ detail.item.requirement || '-' }}</p>
+        </div>
+        <div v-if="detail.item.accountabilityNo" class="d-block">
+          <label>追责关联</label>
+          <NTag size="small" type="info" :bordered="false">{{ detail.item.accountabilityNo }}</NTag>
+        </div>
+
+        <div class="d-actions">
+          <NButton size="small" type="primary" @click="goRemediation(detail.item.id)">进入整改跟踪</NButton>
+          <NButton size="small" @click="goDetail(detail.item.id)">查看完整详情</NButton>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.ellipsis) {
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dt :deep(.progress) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dt :deep(.track) {
+  flex: 1 1 auto;
+  min-width: 48px;
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.dt :deep(.fill) {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color));
+}
+.dt :deep(.pct) {
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.d-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+</style>

@@ -8,6 +8,8 @@ import { type DataTableColumns, NButton, NPopconfirm } from 'naive-ui';
 import { idb, incentiveTypeLabel, runAccrual, simulateAccrual } from '../demo/incentive';
 import type { IncentivePolicy } from '../demo/incentive';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 interface SimLine {
@@ -143,9 +145,10 @@ const columns: DataTableColumns<SimLine> = [
         确认按当前政策写入计提台账？同一政策同期重新计提会覆盖既有计提记录。
       </NPopconfirm>
       <span class="sim-current">当前政策：{{ policy ? `${policy.name}（${policy.period}）` : '未选择' }}</span>
-      <span class="sim-tip">
+      <!-- 20261226-chenweihua：计提口径由工具栏说明文字收成行末的问号悬停提示，不再占版面 -->
+      <PvHelpTip>
         计提口径统一在数据层（simulateAccrual / runAccrual），页面不实现返利公式；一笔交易可被多条政策引用。
-      </span>
+      </PvHelpTip>
     </div>
 
     <NAlert v-if="missingSellOut.length" type="warning" title="未导入动销数据不计提">
@@ -191,10 +194,6 @@ const columns: DataTableColumns<SimLine> = [
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-.sim-tip {
-  font-size: 12px;
-  color: var(--pv-faint);
 }
 .sim-current {
   font-size: 12px;

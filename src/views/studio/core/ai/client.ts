@@ -4,7 +4,7 @@
  * 作者：chenweihua
  */
 
-import { fetchStudioAiModels, postStudioAiGenerateStream } from '../../repository/remote/studioAiHttp';
+import { applyStudioAiDraft, fetchStudioAiModels, postStudioAiGenerateStream } from '../../repository/remote/studioAiHttp';
 import { parseSseBlock, toAiStreamEvent } from './sseParse';
 import { validateAiGenerationResult } from './validate';
 import type { AiGenerateRequest, AiGenerationResult, AiProviderSummary, AiStreamEvent, AiTaskType } from './types';
@@ -12,6 +12,11 @@ import type { AiGenerateRequest, AiGenerationResult, AiProviderSummary, AiStream
 /** 拉取当前可用模型摘要（无密钥） */
 export async function fetchAiModels(): Promise<AiProviderSummary[]> {
   return fetchStudioAiModels();
+}
+
+/** 应用已落库的 AI 草稿（人工确认后的唯一写页面入口） */
+export async function applyAiDraft(draftId: string, versionLabel?: string) {
+  return applyStudioAiDraft(draftId, versionLabel ? { versionLabel } : {});
 }
 
 /**

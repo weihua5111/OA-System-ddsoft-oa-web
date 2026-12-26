@@ -6,6 +6,8 @@ import { computed, h } from 'vue';
 import { type DataTableColumns } from 'naive-ui';
 import { idb, partnerIncentiveCostByType } from '../demo/incentive';
 import type { Partner } from '../demo/data';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 interface CostRow {
@@ -105,10 +107,14 @@ const columns: DataTableColumns<CostRow> = [
 
 <template>
   <div class="cost">
-    <NAlert type="info" title="伙伴总成本单一口径">
-      返利、市场发展基金（MDF）、单笔激励（SPIF）、发货扣款与价格保护全部计入同一"伙伴激励总成本"，避免各项目各算一遍导致口径打架。
-      年贡献列取伙伴主档的年度采购额，仅作演示参考量级（真实口径应以财务确认的贡献毛利为准）。
-    </NAlert>
+    <!-- 20261226-chenweihua：单一口径说明由整块 NAlert 收成标题行的问号悬停提示，不再占版面 -->
+    <div class="cost-head">
+      <span class="cost-title">伙伴总成本单一口径</span>
+      <PvHelpTip>
+        返利、市场发展基金（MDF）、单笔激励（SPIF）、发货扣款与价格保护全部计入同一"伙伴激励总成本"，避免各项目各算一遍导致口径打架。
+        年贡献列取伙伴主档的年度采购额，仅作演示参考量级（真实口径应以财务确认的贡献毛利为准）。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       size="small"
@@ -127,6 +133,17 @@ const columns: DataTableColumns<CostRow> = [
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* 20261226-chenweihua：标题行——单一口径标题 + 问号悬停说明同行 */
+.cost-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cost-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text-2);
 }
 :deep(.c-partner) {
   font-size: 13px;

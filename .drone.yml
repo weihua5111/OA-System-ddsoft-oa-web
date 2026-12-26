@@ -43,6 +43,10 @@ steps:
       # 两者都读 git ls-files / src 源码，不需要先 build，放在同一 step 省一次装依赖。
       - node scripts/check-secrets.mjs --all
       - node scripts/check-dangerous-sinks.mjs
+      # 20261226-chenweihua：AI 协作交付门禁（规范 §8.5）+ 审计侧栏导航结构门禁。
+      # 任一任务证据包不完整 / 导航分组归属失效直接阻断构建；性能基线需前端服务，不在本 step 运行。
+      - node scripts/check-audit-nav.mjs
+      - node scripts/check-ai-delivery.mjs --all
 
   - name: build
     image: node:24-alpine

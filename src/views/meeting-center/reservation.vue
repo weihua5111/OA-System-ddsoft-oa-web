@@ -5,6 +5,7 @@
 // 约束：冲突与开放时段判定只调 store，页面不复制规则；半开区间，首尾相接不算冲突。
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { NButton, NDatePicker, NInput, NModal, NSelect, NTag, NTimePicker } from 'naive-ui';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import McPage from './components/McPage.vue';
 import McStatCard from './components/McStatCard.vue';
 import McUserPicker from './components/McUserPicker.vue';
@@ -449,6 +450,94 @@ const roomStatusColor: Record<RoomStatus, string> = {
   disabled: palette.red,
   maintenance: palette.amber
 };
+
+/** 页面动作桥（W0-09）：按预定 ID 定位预定记录 */
+function findReservationRow(args: Record<string, unknown>): Reservation {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const target = db.reservations.find(v => id && v.id === id);
+  if (!target) throw new Error('未找到该预定记录，请用 id 指明预定');
+  return target;
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '会议室预定与占用',
+    viewDate: viewDate.value,
+    keyword: keyword.value,
+    reservationCount: dateReservations.value.length,
+    occupancy: occupancy.value
+  }),
+  actions: [
+    {
+      code: 'room_booking.filter',
+      name: '筛选会议室与日期',
+      description:
+        '切换查看日期与会议室筛选关键词，参数：{"date":"YYYY-MM-DD"}，{"keyword":"会议室名称/楼栋关键词"}，留空表示保持',
+      confirmText: '确认切换预定查看日期/筛选条件？',
+      run: args => {
+        if (typeof args.date === 'string') {
+          const date = args.date.trim();
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('日期格式应为 YYYY-MM-DD');
+          const picked = new Date(`${date}T00:00:00`);
+          if (Number.isNaN(picked.getTime())) throw new Error(`无效日期：${date}`);
+          if (date < isoOf(new Date())) throw new Error('不能选择今天之前的日期');
+          viewDate.value = date;
+        }
+        if (typeof args.keyword === 'string') keyword.value = args.keyword.trim();
+        return `当前查看 ${viewDate.value}，会议室关键词=${keyword.value || '全部'}，当日有效预定 ${dateReservations.value.length} 笔`;
+      }
+    },
+    {
+      code: 'room_booking.open_add',
+      name: '打开新建预定',
+      description: '打开新建预定弹层，参数：{"roomId":"会议室ID"} 可选，{"start":"HH:mm","end":"HH:mm"} 可选',
+      confirmText: '确认打开新建预定弹层？',
+      run: args => {
+        const roomId = typeof args.roomId === 'string' ? args.roomId.trim() : '';
+        if (roomId && !db.rooms.some(r => r.id === roomId)) throw new Error(`未找到会议室：${roomId}`);
+        const start = typeof args.start === 'string' ? args.start.trim() : '';
+        const end = typeof args.end === 'string' ? args.end.trim() : '';
+        openAdd(roomId || undefined, start && end ? { start, end } : undefined);
+        return `已打开新建预定弹层（${form.value.roomId || '未选择会议室'}，${form.value.date} ${form.value.start}-${form.value.end}）`;
+      }
+    },
+    {
+      code: 'room_booking.submit',
+      name: '提交会议预定',
+      description:
+        '按真实预定校验（开放时段/冲突检测）提交会议室预定，参数：{"title":"会议主题"}，{"roomId":"会议室ID"} 可选，{"start":"HH:mm","end":"HH:mm"} 可选，{"date":"YYYY-MM-DD"} 可选，{"owner":"使用人"} 可选，{"dept":"使用部门"} 可选',
+      confirmText: '提交后将占用该会议室时段，确认提交预定？',
+      run: async args => {
+        const title = typeof args.title === 'string' ? args.title.trim() : '';
+        if (!title) throw new Error('会议主题不能为空');
+        const roomId = typeof args.roomId === 'string' ? args.roomId.trim() : '';
+        if (roomId && !db.rooms.some(r => r.id === roomId)) throw new Error(`未找到会议室：${roomId}`);
+        const start = typeof args.start === 'string' ? args.start.trim() : '';
+        const end = typeof args.end === 'string' ? args.end.trim() : '';
+        openAdd(roomId || undefined, start && end ? { start, end } : undefined);
+        if (typeof args.date === 'string' && args.date.trim()) form.value.date = args.date.trim();
+        if (typeof args.owner === 'string' && args.owner.trim()) form.value.owner = args.owner.trim();
+        if (typeof args.dept === 'string' && args.dept.trim()) form.value.dept = args.dept.trim();
+        form.value.title = title;
+        await submit();
+        if (showForm.value) throw new Error(formError.value || '预定提交失败，请查看页面提示');
+        return `已提交预定「${title}」（${form.value.roomId}，${form.value.date} ${form.value.start}-${form.value.end}）`;
+      }
+    },
+    {
+      code: 'room_booking.cancel',
+      name: '取消会议室预定',
+      description: '取消已确认状态的预定，参数：{"id":"预定ID"}',
+      confirmText: '取消后将释放该会议室时段，确认取消预定？',
+      run: async args => {
+        const target = findReservationRow(args);
+        if (target.status !== 'confirmed') throw new Error('仅「已确认」状态的预定可以取消');
+        await cancel(target.id);
+        return `已取消预定「${target.title}」`;
+      }
+    }
+  ]
+});
 </script>
 
 <template>

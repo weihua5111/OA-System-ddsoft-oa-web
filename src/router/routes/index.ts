@@ -119,6 +119,20 @@ const customRoutes: ManualRoute[] = [
         component: 'view.ai_dashboard',
         meta: { title: '运营概览', icon: 'mdi:view-dashboard-outline' }
       },
+      // 20261225-chenweihua：AI 治理中心两页（系统接入台账 / FDE 场景与资产回流），
+      // 复用 AiShell 外壳与 ai:overview:list 权限，不新增后端菜单与权限码。
+      {
+        name: 'ai_system_registry',
+        path: '/ai/system-registry',
+        component: 'view.ai_system_registry',
+        meta: { title: '系统接入台账', icon: 'mdi:server-outline' }
+      },
+      {
+        name: 'ai_fde_delivery',
+        path: '/ai/fde-delivery',
+        component: 'view.ai_fde_delivery',
+        meta: { title: '场景与资产回流', icon: 'mdi:transit-connection-variant' }
+      },
       {
         name: 'ai_model',
         path: '/ai/model',
@@ -4181,6 +4195,1858 @@ const customRoutes: ManualRoute[] = [
         path: 'logs',
         component: 'view.audit-logs',
         meta: { title: '操作留痕', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：V3.1 GRC 增量页（与 views/audit/nav.ts 的 path 一一对应，name 含下划线）。
+      {
+        name: 'audit_grc_cockpit',
+        path: 'grc',
+        component: 'view.audit-grc-cockpit',
+        meta: { title: 'GRC 一体化驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_linkage_indicator',
+        path: 'linkage/indicator',
+        component: 'view.audit-indicator-linkage',
+        meta: { title: '指标×风险联动', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_supervision_penetration',
+        path: 'supervision/penetration',
+        component: 'view.audit-penetration',
+        meta: { title: '穿透式监管', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_profile_enterprise',
+        path: 'profile/enterprise',
+        component: 'view.audit-profile-enterprise',
+        meta: { title: '企业全景画像', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_profile_intel',
+        path: 'profile/intel',
+        component: 'view.audit-profile-intel',
+        meta: { title: '健康度阈值与外部情报', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_debt',
+        path: 'quant/debt',
+        component: 'view.audit-debt-penetration',
+        meta: { title: '债务全景与穿透', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_docai_center',
+        path: 'docai/center',
+        component: 'view.audit-docai-center',
+        meta: { title: '文档智能中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_partner_credit',
+        path: 'partner/credit',
+        component: 'view.audit-partner-credit',
+        meta: { title: '合作伙伴信用', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_inventory',
+        path: 'quant/inventory',
+        component: 'view.audit-inventory-quant',
+        meta: { title: '库存风险量化', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_eva',
+        path: 'strategy/eva',
+        component: 'view.audit-strategy-eva',
+        meta: { title: '战略—预算—投资', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_platform_center',
+        path: 'platform/center',
+        component: 'view.audit-platform-center',
+        meta: { title: '平台运营中心', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：W26 标准库——业务领域树 / 内控手册条目库 / 四级风险地图。
+      {
+        name: 'audit_std_biz_domain',
+        path: 'std/biz-domain',
+        component: 'view.audit-std-biz-domain',
+        meta: { title: '业务领域树', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_std_handbook',
+        path: 'std/handbook',
+        component: 'view.audit-std-handbook',
+        meta: { title: '内控手册条目库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_std_risk_map',
+        path: 'std/risk-map',
+        component: 'view.audit-std-risk-map',
+        meta: { title: '四级风险地图', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：W1 后半——流程库 / 制度库 / 内控看板 / SoD 规则库 / SoD 冲突清单 / 授权矩阵。
+      {
+        name: 'audit_control_dashboard',
+        path: 'control/dashboard',
+        component: 'view.audit-control-dashboard',
+        meta: { title: '内控看板', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_control_process',
+        path: 'control/process',
+        component: 'view.audit-control-process',
+        meta: { title: '流程库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_control_policy',
+        path: 'control/policy',
+        component: 'view.audit-control-policy',
+        meta: { title: '制度库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_sod_rule',
+        path: 'sod/rule',
+        component: 'view.audit-sod-rule',
+        meta: { title: 'SoD 规则库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_sod_conflict',
+        path: 'sod/conflict',
+        component: 'view.audit-sod-conflict',
+        meta: { title: 'SoD 冲突清单', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_sod_authority',
+        path: 'sod/authority',
+        component: 'view.audit-sod-authority',
+        meta: { title: '授权矩阵', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：W1 后半——CSA 方案 / 我的填报任务 / CSA 汇总看板 / 控制测试计划 / 控制测试执行。
+      {
+        name: 'audit_csa_scheme',
+        path: 'csa/scheme',
+        component: 'view.audit-csa-scheme',
+        meta: { title: 'CSA 方案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_csa_task',
+        path: 'csa/task',
+        component: 'view.audit-csa-task',
+        meta: { title: '我的填报任务', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_csa_summary',
+        path: 'csa/summary',
+        component: 'view.audit-csa-summary',
+        meta: { title: 'CSA 汇总看板', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_test_plan',
+        path: 'test/plan',
+        component: 'view.audit-test-plan',
+        meta: { title: '控制测试计划', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_test_execute',
+        path: 'test/execute',
+        component: 'view.audit-test-execute',
+        meta: { title: '控制测试执行', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：W1 后半——缺陷台账 / 缺陷详情 / 内控评价报告 / 外部账号授权 / 外审发现。
+      {
+        name: 'audit_deficiency_list',
+        path: 'deficiency/list',
+        component: 'view.audit-deficiency-list',
+        meta: { title: '缺陷台账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_deficiency_detail',
+        path: 'deficiency/detail/:id',
+        component: 'view.audit-deficiency-detail',
+        meta: { title: '缺陷详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_evaluation_report',
+        path: 'evaluation/report',
+        component: 'view.audit-evaluation-report',
+        meta: { title: '内控评价报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_external_access',
+        path: 'external/access',
+        component: 'view.audit-external-access',
+        meta: { title: '外部账号授权', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_external_finding',
+        path: 'external/finding',
+        component: 'view.audit-external-finding',
+        meta: { title: '外审发现', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：子页面建设 P0（RCM 矩阵 / W28 预警 / W29+ERM / W15 合规 / W2–W5 审计作业；动态路由在静态路由之后）。
+      {
+        name: 'audit_rcm_matrix',
+        path: 'rcm/matrix',
+        component: 'view.audit-rcm-matrix',
+        meta: { title: 'RCM 操作矩阵', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_indicator',
+        path: 'warn/indicator',
+        component: 'view.audit-warn-indicator',
+        meta: { title: '预警指标字典', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_rule',
+        path: 'warn/rule',
+        component: 'view.audit-warn-rule',
+        meta: { title: '预警规则配置', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_event',
+        path: 'warn/event',
+        component: 'view.audit-warn-event',
+        meta: { title: '预警事件', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_ticket',
+        path: 'warn/ticket',
+        component: 'view.audit-warn-ticket',
+        meta: { title: '预警工单', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_report',
+        path: 'warn/report',
+        component: 'view.audit-warn-report',
+        meta: { title: '预警报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_index',
+        path: 'warn/index',
+        component: 'view.audit-warn-index',
+        meta: { title: '风险预警指数', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_benchmark',
+        path: 'warn/benchmark',
+        component: 'view.audit-warn-benchmark',
+        meta: { title: '预警对标管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_warn_dq',
+        path: 'warn/dq',
+        component: 'view.audit-warn-dq',
+        meta: { title: '数据质量监控', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_limit',
+        path: 'quant/limit',
+        component: 'view.audit-quant-limit',
+        meta: { title: '风险偏好与限额', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_conduction',
+        path: 'quant/conduction',
+        component: 'view.audit-quant-conduction',
+        meta: { title: '风险传导链', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_scenario',
+        path: 'quant/scenario',
+        component: 'view.audit-quant-scenario',
+        meta: { title: '情景与压力测试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_sim',
+        path: 'quant/sim',
+        component: 'view.audit-quant-sim',
+        meta: { title: '蒙特卡洛模拟', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_health',
+        path: 'quant/health',
+        component: 'view.audit-quant-health',
+        meta: { title: '企业健康度', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_profile',
+        path: 'quant/profile',
+        component: 'view.audit-quant-profile',
+        meta: { title: '企业风险画像', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_mining',
+        path: 'quant/mining',
+        component: 'view.audit-quant-mining',
+        meta: { title: '流程挖掘', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quant_model_run',
+        path: 'quant/model-run',
+        component: 'view.audit-quant-model-run',
+        meta: { title: '审计模型运算中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_appetite',
+        path: 'erm/appetite',
+        component: 'view.audit-erm-appetite',
+        meta: { title: '风险偏好声明', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_rcsa',
+        path: 'erm/rcsa',
+        component: 'view.audit-erm-rcsa',
+        meta: { title: 'RCSA 自评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_kri',
+        path: 'erm/kri',
+        component: 'view.audit-erm-kri',
+        meta: { title: '关键风险指标', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_event',
+        path: 'erm/event',
+        component: 'view.audit-erm-event',
+        meta: { title: '风险事件库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_portfolio',
+        path: 'erm/portfolio',
+        component: 'view.audit-erm-portfolio',
+        meta: { title: '风险组合视图', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_limit_monitor',
+        path: 'erm/limit-monitor',
+        component: 'view.audit-erm-limit-monitor',
+        meta: { title: '限额监控台账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_erm_report',
+        path: 'erm/report',
+        component: 'view.audit-erm-report',
+        meta: { title: '全面风险报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_gov',
+        path: 'compliance/gov',
+        component: 'view.audit-compliance-gov',
+        meta: { title: '合规治理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_obligation',
+        path: 'compliance/obligation',
+        component: 'view.audit-compliance-obligation',
+        meta: { title: '合规义务库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_risk',
+        path: 'compliance/risk',
+        component: 'view.audit-compliance-risk',
+        meta: { title: '合规风险点库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_law_change',
+        path: 'compliance/law-change',
+        component: 'view.audit-compliance-law-change',
+        meta: { title: '法规变更跟踪', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_review',
+        path: 'compliance/review',
+        component: 'view.audit-compliance-review',
+        meta: { title: '合规审查工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_review_detail',
+        path: 'compliance/review/:id',
+        component: 'view.audit-compliance-review-detail',
+        meta: { title: '合规审查详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_check',
+        path: 'compliance/check',
+        component: 'view.audit-compliance-check',
+        meta: { title: '合规检查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_case',
+        path: 'compliance/case',
+        component: 'view.audit-compliance-case',
+        meta: { title: '合规案件', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_penalty',
+        path: 'compliance/penalty',
+        component: 'view.audit-compliance-penalty',
+        meta: { title: '合规处罚台账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_whistle',
+        path: 'compliance/whistle',
+        component: 'view.audit-compliance-whistle',
+        meta: { title: '举报保护', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_manual',
+        path: 'compliance/manual',
+        component: 'view.audit-compliance-manual',
+        meta: { title: '合规手册与制度', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_training',
+        path: 'compliance/training',
+        component: 'view.audit-compliance-training',
+        meta: { title: '合规培训与承诺', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_assess',
+        path: 'compliance/assess',
+        component: 'view.audit-compliance-assess',
+        meta: { title: '合规考核与免责', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_compliance_report',
+        path: 'compliance/report',
+        component: 'view.audit-compliance-report',
+        meta: { title: '合规报告与管理评审', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_universe_list',
+        path: 'universe/list',
+        component: 'view.audit-universe-list',
+        meta: { title: '审计对象库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_universe_assessment',
+        path: 'universe/assessment',
+        component: 'view.audit-universe-assessment',
+        meta: { title: '对象风险评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_universe_detail',
+        path: 'universe/detail/:id',
+        component: 'view.audit-universe-detail',
+        meta: { title: '审计对象画像', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_plan_list',
+        path: 'plan/list',
+        component: 'view.audit-plan-list',
+        meta: { title: '年度审计计划', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_plan_editor',
+        path: 'plan/editor',
+        component: 'view.audit-plan-editor',
+        meta: { title: '计划编辑器', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_plan_adjust',
+        path: 'plan/adjust',
+        component: 'view.audit-plan-adjust',
+        meta: { title: '计划调整', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_plan_monitor',
+        path: 'plan/monitor',
+        component: 'view.audit-plan-monitor',
+        meta: { title: '计划执行监控', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_plan_rolling',
+        path: 'plan/rolling',
+        component: 'view.audit-plan-rolling',
+        meta: { title: '三年滚动计划', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_list',
+        path: 'project/list',
+        component: 'view.audit-project-list',
+        meta: { title: '审计项目列表', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_home',
+        path: 'project/:id/home',
+        component: 'view.audit-project-home',
+        meta: { title: '项目工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_team',
+        path: 'project/:id/team',
+        component: 'view.audit-project-team',
+        meta: { title: '项目团队', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_independence',
+        path: 'project/:id/independence',
+        component: 'view.audit-project-independence',
+        meta: { title: '独立性声明', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_pre_audit',
+        path: 'project/:id/pre-audit',
+        component: 'view.audit-project-pre-audit',
+        meta: { title: '审前调查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_scheme',
+        path: 'project/:id/scheme',
+        component: 'view.audit-project-scheme',
+        meta: { title: '审计方案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_programs',
+        path: 'project/:id/programs',
+        component: 'view.audit-project-programs',
+        meta: { title: '审计程序', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_tasks',
+        path: 'project/:id/tasks',
+        component: 'view.audit-project-tasks',
+        meta: { title: '项目任务', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_milestones',
+        path: 'project/:id/milestones',
+        component: 'view.audit-project-milestones',
+        meta: { title: '里程碑甘特', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_project_sampling',
+        path: 'project/:id/sampling',
+        component: 'view.audit-project-sampling',
+        meta: { title: '抽样计算器', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_pbc_list',
+        path: 'pbc/list',
+        component: 'view.audit-pbc-list',
+        meta: { title: 'PBC 资料清单', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_portal_pbc',
+        path: 'portal/pbc',
+        component: 'view.audit-portal-pbc',
+        meta: { title: '被审计单位资料门户', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_finding_list',
+        path: 'finding/list',
+        component: 'view.audit-finding-list',
+        meta: { title: '审计发现', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_finding_detail',
+        path: 'finding/detail/:id',
+        component: 'view.audit-finding-detail',
+        meta: { title: '审计发现详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_report_list',
+        path: 'report/list',
+        component: 'view.audit-report-list',
+        meta: { title: '审计报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_report_editor',
+        path: 'report/editor/:id',
+        component: 'view.audit-report-editor',
+        meta: { title: '报告编辑器', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_review_detail',
+        path: 'review/:id',
+        component: 'view.audit-review-detail',
+        meta: { title: '报告复核', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_archive_list',
+        path: 'archive/list',
+        component: 'view.audit-archive-list',
+        meta: { title: '审计档案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_workpaper_templates',
+        path: 'workpaper/templates',
+        component: 'view.audit-workpaper-templates',
+        meta: { title: '底稿模板库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_workpaper_library',
+        path: 'workpaper/library',
+        component: 'view.audit-workpaper-library',
+        meta: { title: '底稿检索库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_workpaper_qa',
+        path: 'workpaper/qa',
+        component: 'view.audit-workpaper-qa',
+        meta: { title: '底稿 QA 检查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_workpaper_borrow',
+        path: 'workpaper/borrow',
+        component: 'view.audit-workpaper-borrow',
+        meta: { title: '底稿借阅', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_workpaper_editor',
+        path: 'workpaper/editor/:id',
+        component: 'view.audit-workpaper-editor',
+        meta: { title: '底稿编辑器', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_workpaper_index',
+        path: 'workpaper/:projectId/index',
+        component: 'view.audit-workpaper-index',
+        meta: { title: '底稿目录', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_evidence_list',
+        path: 'evidence/list',
+        component: 'view.audit-evidence-list',
+        meta: { title: '证据台账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_evidence_detail',
+        path: 'evidence/detail/:id',
+        component: 'view.audit-evidence-detail',
+        meta: { title: '证据详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_interview_list',
+        path: 'interview/list',
+        component: 'view.audit-interview-list',
+        meta: { title: '访谈与会议', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_issue_list',
+        path: 'issue/list',
+        component: 'view.audit-issue-list',
+        meta: { title: '问题台账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_issue_detail',
+        path: 'issue/detail/:id',
+        component: 'view.audit-issue-detail',
+        meta: { title: '问题详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_remediation_my',
+        path: 'remediation/my',
+        component: 'view.audit-remediation-my',
+        meta: { title: '我的整改任务', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_remediation_dashboard',
+        path: 'remediation/dashboard',
+        component: 'view.audit-remediation-dashboard',
+        meta: { title: '整改看板', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_remediation_escalation',
+        path: 'remediation/escalation',
+        component: 'view.audit-remediation-escalation',
+        meta: { title: '督办中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_remediation_detail',
+        path: 'remediation/:id',
+        component: 'view.audit-remediation-detail',
+        meta: { title: '整改详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_accountability_list',
+        path: 'accountability/list',
+        component: 'view.audit-accountability-list',
+        meta: { title: '问责建议', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_clue_list',
+        path: 'clue/list',
+        component: 'view.audit-clue-list',
+        meta: { title: '线索移送', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：子页面建设 P0（RCM 矩阵 / W28 预警 / W29+ERM / W15 合规 / W2–W5 审计作业；动态路由在静态路由之后）。
+      {
+        name: 'audit_analytics_source',
+        path: 'analytics/source',
+        component: 'view.audit-analytics-source',
+        meta: { title: '数据源登记', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_collect',
+        path: 'analytics/collect',
+        component: 'view.audit-analytics-collect',
+        meta: { title: '数据采集任务', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_governance',
+        path: 'analytics/governance',
+        component: 'view.audit-analytics-governance',
+        meta: { title: '数据治理与标准', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_indicator',
+        path: 'analytics/indicator',
+        component: 'view.audit-analytics-indicator',
+        meta: { title: '审计指标库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_model',
+        path: 'analytics/model',
+        component: 'view.audit-analytics-model',
+        meta: { title: '审计模型设计器', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_run',
+        path: 'analytics/run',
+        component: 'view.audit-analytics-run',
+        meta: { title: '模型运行与结果', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_doubt',
+        path: 'analytics/doubt',
+        component: 'view.audit-analytics-doubt',
+        meta: { title: '审计疑点列表', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_monitor',
+        path: 'analytics/monitor',
+        component: 'view.audit-analytics-monitor',
+        meta: { title: '数据监测方案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_alert',
+        path: 'analytics/alert',
+        component: 'view.audit-analytics-alert',
+        meta: { title: '数据预警中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_analysis',
+        path: 'analytics/analysis',
+        component: 'view.audit-analytics-analysis',
+        meta: { title: '自助分析', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_analytics_security',
+        path: 'analytics/security',
+        component: 'view.audit-analytics-security',
+        meta: { title: '数据安全与脱敏', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_suggestions',
+        path: 'copilot/suggestions',
+        component: 'view.audit-copilot-suggestions',
+        meta: { title: 'AI 建议中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_trace',
+        path: 'copilot/trace',
+        component: 'view.audit-copilot-trace',
+        meta: { title: 'AI 轨迹查看', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_eval',
+        path: 'copilot/eval',
+        component: 'view.audit-copilot-eval',
+        meta: { title: 'EvalOps 评测控制台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_std_coverage',
+        path: 'std/coverage',
+        component: 'view.audit-std-coverage',
+        meta: { title: '标准覆盖看板', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_std_portal',
+        path: 'std/portal',
+        component: 'view.audit-std-portal',
+        meta: { title: '业务领域门户', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_std_handbook_version',
+        path: 'std/handbook-version',
+        component: 'view.audit-std-handbook-version',
+        meta: { title: '内控手册版本管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_std_trace',
+        path: 'std/trace',
+        component: 'view.audit-std-trace',
+        meta: { title: '六维贯通关联视图', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_rulebook_list',
+        path: 'rulebook/list',
+        component: 'view.audit-rulebook-list',
+        meta: { title: '实施细则领域库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_rulebook_detail_id',
+        path: 'rulebook/detail/:id',
+        component: 'view.audit-rulebook-detail-id',
+        meta: { title: '实施细则领域详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_rulebook_auth_matrix',
+        path: 'rulebook/auth-matrix',
+        component: 'view.audit-rulebook-auth-matrix',
+        meta: { title: '授权审批矩阵', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_rulebook_checklist',
+        path: 'rulebook/checklist',
+        component: 'view.audit-rulebook-checklist',
+        meta: { title: '内控检查表题库', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：子页面建设 P0（RCM 矩阵 / W28 预警 / W29+ERM / W15 合规 / W2–W5 审计作业；动态路由在静态路由之后）。
+      {
+        name: 'audit_fraud_risk',
+        path: 'fraud/risk',
+        component: 'view.audit-fraud-risk',
+        meta: { title: '舞弊风险库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_case',
+        path: 'fraud/case',
+        component: 'view.audit-fraud-case',
+        meta: { title: '舞弊案例警示教育', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_portal_report',
+        path: 'portal/report',
+        component: 'view.audit-portal-report',
+        meta: { title: '举报入口', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_portal_report_query',
+        path: 'portal/report/query',
+        component: 'view.audit-portal-report-query',
+        meta: { title: '举报进度查询', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_ticket',
+        path: 'fraud/ticket',
+        component: 'view.audit-fraud-ticket',
+        meta: { title: '举报办理工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_ticket_id',
+        path: 'fraud/ticket/:id',
+        component: 'view.audit-fraud-ticket-id',
+        meta: { title: '举报件详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_investigation',
+        path: 'fraud/investigation',
+        component: 'view.audit-fraud-investigation',
+        meta: { title: '调查项目管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_conflict',
+        path: 'fraud/conflict',
+        component: 'view.audit-fraud-conflict',
+        meta: { title: '利益冲突申报', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_gift',
+        path: 'fraud/gift',
+        component: 'view.audit-fraud-gift',
+        meta: { title: '礼品登记与上交', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_integrity',
+        path: 'fraud/integrity',
+        component: 'view.audit-fraud-integrity',
+        meta: { title: '廉洁承诺签署', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_fraud_graph',
+        path: 'fraud/graph',
+        component: 'view.audit-fraud-graph',
+        meta: { title: '廉洁关系图谱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_resource_staff',
+        path: 'resource/staff',
+        component: 'view.audit-resource-staff',
+        meta: { title: '审计人员库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_resource_plan',
+        path: 'resource/plan',
+        component: 'view.audit-resource-plan',
+        meta: { title: '资源排期与负荷', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_timesheet_my',
+        path: 'timesheet/my',
+        component: 'view.audit-timesheet-my',
+        meta: { title: '我的工时填报', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_timesheet_approve',
+        path: 'timesheet/approve',
+        component: 'view.audit-timesheet-approve',
+        meta: { title: '工时审批', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_resource_org',
+        path: 'resource/org',
+        component: 'view.audit-resource-org',
+        meta: { title: '审计机构与制度', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_resource_performance',
+        path: 'resource/performance',
+        component: 'view.audit-resource-performance',
+        meta: { title: '审计绩效考核', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_list',
+        path: 'knowledge/list',
+        component: 'view.audit-knowledge-list',
+        meta: { title: '审计知识库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_rag',
+        path: 'knowledge/rag',
+        component: 'view.audit-knowledge-rag',
+        meta: { title: '法规智能问答', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_achievement',
+        path: 'knowledge/achievement',
+        component: 'view.audit-knowledge-achievement',
+        meta: { title: '审计成果与建议库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_dashboard',
+        path: 'insight/dashboard',
+        component: 'view.audit-insight-dashboard',
+        meta: { title: '领导审计驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_committee',
+        path: 'insight/committee',
+        component: 'view.audit-insight-committee',
+        meta: { title: '审计委员会工作报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_statistics',
+        path: 'insight/statistics',
+        component: 'view.audit-insight-statistics',
+        meta: { title: '审计多维统计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_profile',
+        path: 'insight/profile',
+        component: 'view.audit-insight-profile',
+        meta: { title: '单位与干部画像', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_briefing',
+        path: 'insight/briefing',
+        component: 'view.audit-insight-briefing',
+        meta: { title: '要情专报', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_subscription',
+        path: 'insight/subscription',
+        component: 'view.audit-insight-subscription',
+        meta: { title: '分发订阅与回执', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_insight_bi',
+        path: 'insight/bi',
+        component: 'view.audit-insight-bi',
+        meta: { title: '自助看板 BI', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_program',
+        path: 'quality/program',
+        component: 'view.audit-quality-program',
+        meta: { title: '质量体系与检查计划', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_score',
+        path: 'quality/score',
+        component: 'view.audit-quality-score',
+        meta: { title: '审计质量评分', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_archive_borrow',
+        path: 'archive/borrow',
+        component: 'view.audit-archive-borrow',
+        meta: { title: '档案借阅与保管', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_log',
+        path: 'quality/log',
+        component: 'view.audit-quality-log',
+        meta: { title: '操作日志检索', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_secrecy',
+        path: 'quality/secrecy',
+        component: 'view.audit-quality-secrecy',
+        meta: { title: '保密与密级配置', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_compliance_check',
+        path: 'quality/compliance-check',
+        component: 'view.audit-quality-compliance-check',
+        meta: { title: '合规检查（轻量）', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_role',
+        path: 'config/role',
+        component: 'view.audit-config-role',
+        meta: { title: '角色与权限', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_scope',
+        path: 'config/scope',
+        component: 'view.audit-config-scope',
+        meta: { title: '项目隔离与外部账号', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_flow',
+        path: 'config/flow',
+        component: 'view.audit-config-flow',
+        meta: { title: '流程绑定', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_form',
+        path: 'config/form',
+        component: 'view.audit-config-form',
+        meta: { title: '表单与字段设计器', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_template',
+        path: 'config/template',
+        component: 'view.audit-config-template',
+        meta: { title: '文书模板', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_rule',
+        path: 'config/rule',
+        component: 'view.audit-config-rule',
+        meta: { title: '编码规则与字典', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_calendar',
+        path: 'config/calendar',
+        component: 'view.audit-config-calendar',
+        meta: { title: '日历与节假日', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_notify',
+        path: 'config/notify',
+        component: 'view.audit-config-notify',
+        meta: { title: '消息模板与订阅', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_job',
+        path: 'config/job',
+        component: 'view.audit-config-job',
+        meta: { title: '定时任务', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_integration',
+        path: 'config/integration',
+        component: 'view.audit-config-integration',
+        meta: { title: '开放应用与 Webhook', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_ai',
+        path: 'config/ai',
+        component: 'view.audit-config-ai',
+        meta: { title: 'AI 配置', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_monitor',
+        path: 'config/monitor',
+        component: 'view.audit-config-monitor',
+        meta: { title: '监控运维', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_config_tenant',
+        path: 'config/tenant',
+        component: 'view.audit-config-tenant',
+        meta: { title: '租户与国际化', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_econ_resp',
+        path: 'special/econ-resp',
+        component: 'view.audit-special-econ-resp',
+        meta: { title: '经济责任审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_eng',
+        path: 'special/eng',
+        component: 'view.audit-special-eng',
+        meta: { title: '工程审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_contract',
+        path: 'special/contract',
+        component: 'view.audit-special-contract',
+        meta: { title: '合同采购审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_expense',
+        path: 'special/expense',
+        component: 'view.audit-special-expense',
+        meta: { title: '费用资金审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_it',
+        path: 'special/it',
+        component: 'view.audit-special-it',
+        meta: { title: 'IT 审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_inv',
+        path: 'special/inv',
+        component: 'view.audit-special-inv',
+        meta: { title: '投资后评价', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_overseas',
+        path: 'special/overseas',
+        component: 'view.audit-special-overseas',
+        meta: { title: '境外审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_inspection',
+        path: 'special/inspection',
+        component: 'view.audit-special-inspection',
+        meta: { title: '迎检管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_special_scene',
+        path: 'special/scene',
+        component: 'view.audit-special-scene',
+        meta: { title: '审计场景包中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_map',
+        path: 'assurance/map',
+        component: 'view.audit-assurance-map',
+        meta: { title: '保证地图', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_plan',
+        path: 'assurance/plan',
+        component: 'view.audit-assurance-plan',
+        meta: { title: '年度保证计划', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_reliance',
+        path: 'assurance/reliance',
+        component: 'view.audit-assurance-reliance',
+        meta: { title: '依赖与利用', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_external',
+        path: 'assurance/external',
+        component: 'view.audit-assurance-external',
+        meta: { title: '外部审计协同', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_gap',
+        path: 'assurance/gap',
+        component: 'view.audit-assurance-gap',
+        meta: { title: '保证缺口分析', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_one_issue',
+        path: 'assurance/one-issue',
+        component: 'view.audit-assurance-one-issue',
+        meta: { title: '问题一本账', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_synergy',
+        path: 'assurance/synergy',
+        component: 'view.audit-assurance-synergy',
+        meta: { title: '监督协同', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_inspection',
+        path: 'assurance/inspection',
+        component: 'view.audit-assurance-inspection',
+        meta: { title: '检查与督查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_assurance_report',
+        path: 'assurance/report',
+        component: 'view.audit-assurance-report',
+        meta: { title: '综合监督报告', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：子页面建设 P0（RCM 矩阵 / W28 预警 / W29+ERM / W15 合规 / W2–W5 审计作业；动态路由在静态路由之后）。
+      {
+        name: 'audit_processmining_view',
+        path: 'processmining/view',
+        component: 'view.audit-processmining-view',
+        meta: { title: '流程挖掘视图', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_processmining_ccm',
+        path: 'processmining/ccm',
+        component: 'view.audit-processmining-ccm',
+        meta: { title: '持续监控 CCM', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_automation_rpa',
+        path: 'automation/rpa',
+        component: 'view.audit-automation-rpa',
+        meta: { title: 'RPA 机器人', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_automation_agenttest',
+        path: 'automation/agenttest',
+        component: 'view.audit-automation-agenttest',
+        meta: { title: '智能体测试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_automation_idp',
+        path: 'automation/idp',
+        component: 'view.audit-automation-idp',
+        meta: { title: '智能文档处理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_automation_connector',
+        path: 'automation/connector',
+        component: 'view.audit-automation-connector',
+        meta: { title: '连接器管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_automation_orch',
+        path: 'automation/orch',
+        component: 'view.audit-automation-orch',
+        meta: { title: '自动化编排', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_automation_gov',
+        path: 'automation/gov',
+        component: 'view.audit-automation-gov',
+        meta: { title: '自动化治理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_data',
+        path: 'governance/data',
+        component: 'view.audit-governance-data',
+        meta: { title: '数据治理审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_privacy',
+        path: 'governance/privacy',
+        component: 'view.audit-governance-privacy',
+        meta: { title: '隐私保护审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_ai',
+        path: 'governance/ai',
+        component: 'view.audit-governance-ai',
+        meta: { title: 'AI 治理审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_ai_audit',
+        path: 'governance/ai-audit',
+        component: 'view.audit-governance-ai-audit',
+        meta: { title: 'AI 审计作业', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_ai_redteam',
+        path: 'governance/ai-redteam',
+        component: 'view.audit-governance-ai-redteam',
+        meta: { title: 'AI 红队测试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_it',
+        path: 'governance/it',
+        component: 'view.audit-governance-it',
+        meta: { title: 'IT 治理审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_esg',
+        path: 'governance/esg',
+        component: 'view.audit-governance-esg',
+        meta: { title: 'ESG 审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_related',
+        path: 'governance/related',
+        component: 'view.audit-governance-related',
+        meta: { title: '关联交易审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_overseas',
+        path: 'governance/overseas',
+        component: 'view.audit-governance-overseas',
+        meta: { title: '境外经营审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_governance_emerging',
+        path: 'governance/emerging',
+        component: 'view.audit-governance-emerging',
+        meta: { title: '新兴风险审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_audit',
+        path: 'strategy/audit',
+        component: 'view.audit-strategy-audit',
+        meta: { title: '战略审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_performance',
+        path: 'strategy/performance',
+        component: 'view.audit-strategy-performance',
+        meta: { title: '经营绩效审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_management',
+        path: 'strategy/management',
+        component: 'view.audit-strategy-management',
+        meta: { title: '管理审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_value',
+        path: 'strategy/value',
+        component: 'view.audit-strategy-value',
+        meta: { title: '价值审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_investment',
+        path: 'strategy/investment',
+        component: 'view.audit-strategy-investment',
+        meta: { title: '投资审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_econ_resp',
+        path: 'strategy/econ-resp',
+        component: 'view.audit-strategy-econ-resp',
+        meta: { title: '战略经济责任审计', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_research',
+        path: 'strategy/research',
+        component: 'view.audit-strategy-research',
+        meta: { title: '战略研究', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_strategy_diagnosis',
+        path: 'strategy/diagnosis',
+        component: 'view.audit-strategy-diagnosis',
+        meta: { title: '战略诊断', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_org',
+        path: 'penetration/org',
+        component: 'view.audit-penetration-org',
+        meta: { title: '组织穿透', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_metric',
+        path: 'penetration/metric',
+        component: 'view.audit-penetration-metric',
+        meta: { title: '指标穿透', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_model',
+        path: 'penetration/model',
+        component: 'view.audit-penetration-model',
+        meta: { title: '模型穿透', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_loop',
+        path: 'penetration/loop',
+        component: 'view.audit-penetration-loop',
+        meta: { title: '穿透闭环', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_synergy',
+        path: 'penetration/synergy',
+        component: 'view.audit-penetration-synergy',
+        meta: { title: '穿透协同', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_transfer',
+        path: 'penetration/transfer',
+        component: 'view.audit-penetration-transfer',
+        meta: { title: '线索移送', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_penetration_hierarchy',
+        path: 'penetration/hierarchy',
+        component: 'view.audit-penetration-hierarchy',
+        meta: { title: '层级穿透', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_charter',
+        path: 'quality/charter',
+        component: 'view.audit-quality-charter',
+        meta: { title: '审计章程', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_qaip',
+        path: 'quality/qaip',
+        component: 'view.audit-quality-qaip',
+        meta: { title: '质量保证与改进程序', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_cqm',
+        path: 'quality/cqm',
+        component: 'view.audit-quality-cqm',
+        meta: { title: '质量控制手册', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_iaq',
+        path: 'quality/iaq',
+        component: 'view.audit-quality-iaq',
+        meta: { title: '内部质量评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_backcheck',
+        path: 'quality/backcheck',
+        component: 'view.audit-quality-backcheck',
+        meta: { title: '复盘回检', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_post_review',
+        path: 'quality/post-review',
+        component: 'view.audit-quality-post-review',
+        meta: { title: '项目后评审', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_kpi',
+        path: 'quality/kpi',
+        component: 'view.audit-quality-kpi',
+        meta: { title: '质量 KPI', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_eqa',
+        path: 'quality/eqa',
+        component: 'view.audit-quality-eqa',
+        meta: { title: '外部质量评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_quality_methodology',
+        path: 'quality/methodology',
+        component: 'view.audit-quality-methodology',
+        meta: { title: '审计方法论', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_talent_staff',
+        path: 'talent/staff',
+        component: 'view.audit-talent-staff',
+        meta: { title: '人才档案', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_talent_competency',
+        path: 'talent/competency',
+        component: 'view.audit-talent-competency',
+        meta: { title: '胜任力模型', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_talent_training',
+        path: 'talent/training',
+        component: 'view.audit-talent-training',
+        meta: { title: '培训管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_talent_expert',
+        path: 'talent/expert',
+        component: 'view.audit-talent-expert',
+        meta: { title: '专家库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_graph',
+        path: 'knowledge/graph',
+        component: 'view.audit-knowledge-graph',
+        meta: { title: '审计知识图谱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_case',
+        path: 'knowledge/case',
+        component: 'view.audit-knowledge-case',
+        meta: { title: '审计案例库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_law',
+        path: 'knowledge/law',
+        component: 'view.audit-knowledge-law',
+        meta: { title: '法规库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_knowledge_contrib',
+        path: 'knowledge/contrib',
+        component: 'view.audit-knowledge-contrib',
+        meta: { title: '知识贡献激励', constant: true, hideInMenu: true }
+      },
+      // 20261225-chenweihua：子页面建设 P0（RCM 矩阵 / W28 预警 / W29+ERM / W15 合规 / W2–W5 审计作业；动态路由在静态路由之后）。
+      {
+        name: 'audit_board_pack',
+        path: 'board/pack',
+        component: 'view.audit-board-pack',
+        meta: { title: '董事会审计包', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_meeting',
+        path: 'board/meeting',
+        component: 'view.audit-board-meeting',
+        meta: { title: '董事会会议管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_pre_review',
+        path: 'board/pre-review',
+        component: 'view.audit-board-pre-review',
+        meta: { title: '会前预审', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_resolution',
+        path: 'board/resolution',
+        component: 'view.audit-board-resolution',
+        meta: { title: '决议跟踪', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_opinion',
+        path: 'board/opinion',
+        component: 'view.audit-board-opinion',
+        meta: { title: '审计意见', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_duty',
+        path: 'board/duty',
+        component: 'view.audit-board-duty',
+        meta: { title: '董事履职记录', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_inquiry',
+        path: 'board/inquiry',
+        component: 'view.audit-board-inquiry',
+        meta: { title: '质询与问询', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_board_evaluation',
+        path: 'board/evaluation',
+        component: 'view.audit-board-evaluation',
+        meta: { title: '董事会评价', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_regtech_news',
+        path: 'regtech/news',
+        component: 'view.audit-regtech-news',
+        meta: { title: '监管资讯', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_regtech_report',
+        path: 'regtech/report',
+        component: 'view.audit-regtech-report',
+        meta: { title: '监管报送', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_regtech_inquiry',
+        path: 'regtech/inquiry',
+        component: 'view.audit-regtech-inquiry',
+        meta: { title: '监管问询', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_regtech_penalty',
+        path: 'regtech/penalty',
+        component: 'view.audit-regtech-penalty',
+        meta: { title: '监管处罚案例', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_regtech_simulation',
+        path: 'regtech/simulation',
+        component: 'view.audit-regtech-simulation',
+        meta: { title: '合规沙盘模拟', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_regtech_cert',
+        path: 'regtech/cert',
+        component: 'view.audit-regtech-cert',
+        meta: { title: '证照与资质', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_models',
+        path: 'copilot/models',
+        component: 'view.audit-copilot-models',
+        meta: { title: '模型注册中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_models_id',
+        path: 'copilot/models/:id',
+        component: 'view.audit-copilot-models-id',
+        meta: { title: '模型详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_scenes',
+        path: 'copilot/scenes',
+        component: 'view.audit-copilot-scenes',
+        meta: { title: '场景管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_scenes_code',
+        path: 'copilot/scenes/:code',
+        component: 'view.audit-copilot-scenes-code',
+        meta: { title: '场景详情', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_experiments',
+        path: 'copilot/experiments',
+        component: 'view.audit-copilot-experiments',
+        meta: { title: '实验与评测', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_copilot_governance',
+        path: 'copilot/governance',
+        component: 'view.audit-copilot-governance',
+        meta: { title: '模型治理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_org',
+        path: 'grc/org',
+        component: 'view.audit-grc-org',
+        meta: { title: '内控组织与职责', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_plan',
+        path: 'grc/plan',
+        component: 'view.audit-grc-plan',
+        meta: { title: '内控年度计划', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_decision',
+        path: 'grc/decision',
+        component: 'view.audit-grc-decision',
+        meta: { title: '决策事项管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_authority',
+        path: 'grc/authority',
+        component: 'view.audit-grc-authority',
+        meta: { title: '授权体系', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_policy',
+        path: 'grc/policy',
+        component: 'view.audit-grc-policy',
+        meta: { title: '制度管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_kpi',
+        path: 'grc/kpi',
+        component: 'view.audit-grc-kpi',
+        meta: { title: '内控 KPI', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_eval_report',
+        path: 'grc/eval-report',
+        component: 'view.audit-grc-eval-report',
+        meta: { title: '内控评价报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_workbench',
+        path: 'grc/workbench',
+        component: 'view.audit-grc-workbench',
+        meta: { title: '内控工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_training',
+        path: 'grc/training',
+        component: 'view.audit-grc-training',
+        meta: { title: '内控培训', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_risk_report',
+        path: 'grc/risk-report',
+        component: 'view.audit-grc-risk-report',
+        meta: { title: '风险报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_culture',
+        path: 'grc/culture',
+        component: 'view.audit-grc-culture',
+        meta: { title: '内控文化', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_inspect',
+        path: 'grc/inspect',
+        component: 'view.audit-grc-inspect',
+        meta: { title: '内控检查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_arch',
+        path: 'grc/arch',
+        component: 'view.audit-grc-arch',
+        meta: { title: 'GRC 架构总览', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_lang',
+        path: 'grc/lang',
+        component: 'view.audit-grc-lang',
+        meta: { title: 'GRC 语言与定义', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_control_merge',
+        path: 'grc/control-merge',
+        component: 'view.audit-grc-control-merge',
+        meta: { title: '控制整合', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_synergy',
+        path: 'grc/synergy',
+        component: 'view.audit-grc-synergy',
+        meta: { title: 'GRC 协同', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_maturity',
+        path: 'grc/maturity',
+        component: 'view.audit-grc-maturity',
+        meta: { title: 'GRC 成熟度', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_mgmt_review',
+        path: 'grc/mgmt-review',
+        component: 'view.audit-grc-mgmt-review',
+        meta: { title: '管理评审', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_report',
+        path: 'grc/report',
+        component: 'view.audit-grc-report',
+        meta: { title: 'GRC 报告', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_env',
+        path: 'grc/env',
+        component: 'view.audit-grc-env',
+        meta: { title: 'GRC 环境扫描', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_capability',
+        path: 'grc/capability',
+        component: 'view.audit-grc-capability',
+        meta: { title: 'GRC 能力模型', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_pilot',
+        path: 'grc/pilot',
+        component: 'view.audit-grc-pilot',
+        meta: { title: 'GRC 试点管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_improve',
+        path: 'grc/improve',
+        component: 'view.audit-grc-improve',
+        meta: { title: 'GRC 持续改进', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_overseas',
+        path: 'grc/overseas',
+        component: 'view.audit-grc-overseas',
+        meta: { title: 'GRC 境外拓展', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_grc_culture_activity',
+        path: 'grc/culture-activity',
+        component: 'view.audit-grc-culture-activity',
+        meta: { title: 'GRC 文化活动', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_ics_workbench',
+        path: 'ics/workbench',
+        component: 'view.audit-ics-workbench',
+        meta: { title: '内控运营工作台', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_ics_defect',
+        path: 'ics/defect',
+        component: 'view.audit-ics-defect',
+        meta: { title: '缺陷认定与穿行测试', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_ics_evaluate',
+        path: 'ics/evaluate',
+        component: 'view.audit-ics-evaluate',
+        meta: { title: '监督评价与三年全覆盖', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_ics_monitor',
+        path: 'ics/monitor',
+        component: 'view.audit-ics-monitor',
+        meta: { title: '季度跟踪与内控驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_sod_catalog',
+        path: 'sod/catalog',
+        component: 'view.audit-sod-catalog',
+        meta: { title: '不相容岗位清单库', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_sod_assess',
+        path: 'sod/assess',
+        component: 'view.audit-sod-assess',
+        meta: { title: 'SoD 年度自评与抽查', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_mre_center',
+        path: 'mre/center',
+        component: 'view.audit-mre-center',
+        meta: { title: '重大经营风险事件报告中心', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_mre_track',
+        path: 'mre/track',
+        component: 'view.audit-mre-track',
+        meta: { title: '重大风险事件跟踪与销号', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_mre_standard',
+        path: 'mre/standard',
+        component: 'view.audit-mre-standard',
+        meta: { title: '分级标准与舆情评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_cm2_cockpit',
+        path: 'cm2/cockpit',
+        component: 'view.audit-cm2-cockpit',
+        meta: { title: '合规管理驾驶舱', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_cm2_risk',
+        path: 'cm2/risk',
+        component: 'view.audit-cm2-risk',
+        meta: { title: '合规义务与风险评估', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_cm2_review',
+        path: 'cm2/review',
+        component: 'view.audit-cm2-review',
+        meta: { title: '合规审查与强制咨询', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_cm2_handbook',
+        path: 'cm2/handbook',
+        component: 'view.audit-cm2-handbook',
+        meta: { title: '合规手册与承诺申报', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_cm2_operation',
+        path: 'cm2/operation',
+        component: 'view.audit-cm2-operation',
+        meta: { title: '合规运行管理', constant: true, hideInMenu: true }
+      },
+      {
+        name: 'audit_framework_checkup',
+        path: 'framework/checkup',
+        component: 'view.audit-framework-checkup',
+        meta: { title: '框架对标体检', constant: true, hideInMenu: true }
       }
     ]
   },
@@ -4311,7 +6177,15 @@ const CUSTOM_ROUTE_OVERRIDE_PREFIXES = [
   'ai_native_shell',
   // 20261219-chenweihua：设备/资产管理静态演示。views/asset/ 目录会被 elegant-router 扫出同名父路由
   // （不带 constant），登录后按同名覆盖手写版 ⇒ 整族失配 404（与 partner/exam/pm 同因同解）。
-  'asset'
+  'asset',
+  // 20261226-chenweihua：内控审计独立子系统（/audit）。views/audit/warn/index.vue 与
+  // views/audit/workpaper/index.vue 两个目录会被 elegant-router 扫出同名父路由 audit（layout.base，
+  // 仅含 audit_warn / audit_workpaper 两个子页，不带 constant），登录后 initAuthRoute 的
+  // handleConstantAndAuthRoutes 以 authRoutes 同名覆盖手写 view.auditShell 父路由，
+  // 315 个子页全部失配：表现为从 /audit/dashboard 点侧栏任意菜单都 not-found、地址栏 URL 正确、
+  // 刷新又能打开（刷新首帧先按 constant 完整路由解析，之后才被覆盖）。前缀整体排掉生成版由手写版接管；
+  // 被排掉的 /audit/warn、/audit/workpaper 实际页面已在手写版以 /audit/warn/index、/audit/workpaper/:projectId/index 提供。
+  'audit'
 ] as const;
 
 /**

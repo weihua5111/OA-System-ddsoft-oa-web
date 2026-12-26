@@ -45,6 +45,9 @@ const MenuPasswordModal = defineAsyncComponent(
  * 只是晚一个 chunk 的时间），预览深链则完全不渲染、整条 IM 链不进首屏。
  */
 const ImFloatGlobal = defineAsyncComponent(() => import('@/views/_business/im/im/components/ImFloatGlobal.vue'));
+// 20261226-chenweihua：全局 AI 悬浮助手改为 App 级异步组件，覆盖 layout.base 与 /audit 等独立外壳；
+// 全站只此一个悬浮入口，/audit 通过 floatingProvider 接管的领域 Copilot 也由它触发。
+const AiFloatingAssistant = defineAsyncComponent(() => import('@/components/AiFloatingAssistant/index.vue'));
 
 // 代码高亮只在真正渲染代码块时才需要，首屏不下载语言包；
 // 类型级 import 不会把 highlight.js 拉回静态依赖图。
@@ -349,6 +352,8 @@ onUnmounted(() => {
       <template v-if="!isStudioPreviewRoute">
         <!-- 20261113-IM 悬浮球全局宿主：挂在 RouterView 之外，所有页面（含 layout.blank 独立页）统一显示 -->
         <ImFloatGlobal />
+        <!-- 20261226：全局唯一 AI 悬浮助手入口（组件内部按登录态与路由控制显隐） -->
+        <AiFloatingAssistant />
         <!-- 20261116-菜单访问弹框：菜单配置开启后，访问对应链接时展示 -->
         <MenuVisitPopup />
         <!-- 20261118-菜单访问密码：菜单配置 verifyType 后，点击菜单时先校验口令 -->

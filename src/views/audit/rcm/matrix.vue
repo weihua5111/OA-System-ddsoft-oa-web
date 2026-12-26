@@ -1,0 +1,570 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W01-04 RCM 操作矩阵（风险 × 控制）。
+// 复用 auditApi.rcm 现有接口取最新矩阵明细；风险行左侧固定（sticky），控制列支持列设置显隐；
+// 交叉单元格 ● 主控制 / ○ 辅助控制，点击打开详情抽屉；勾选风险行支持批量导出清单 / 批量标记重点。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NCheckbox, NDataTable, NDrawer, NDrawerContent, NEmpty, NModal, NPopover, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { auditApi } from '../api';
+import { errText, toastError, toastOk } from '../feedback';
+import { FREQUENCY_MAP, TEST_METHOD_MAP } from '../constants';
+import type { Rcm, RcmDetail, RcmItem } from '../types';
+
+defineOptions({ name: 'AuditRcmMatrix' });
+
+const router = useRouter();
+const loading = ref(false);
+const err = ref('');
+const rcms = ref<Rcm[]>([]);
+const detail = ref<RcmDetail | null>(null);
+const items = ref<RcmItem[]>([]);
+const hiddenCols = ref<Set<string>>(new Set());
+const checked = ref<Set<string>>(new Set());
+const keyRiskIds = ref<Set<string>>(new Set());
+const cellDrawer = reactive({ show: false, item: null as RcmItem | null });
+const batchModal = reactive({ show: false, text: '' });
+
+const ROW_LIMIT = 12;
+const COL_LIMIT = 10;
+
+interface RiskRow {
+  riskId: string;
+  riskCode: string;
+  riskName: string;
+  items: RcmItem[];
+}
+
+interface ControlCol {
+  controlId: string;
+  controlCode: string;
+  controlName: string;
+  keyControl: number;
+}
+
+async function loadRcms(): Promise<void> {
+  const page = await auditApi.rcm.page({ pageNum: 1, pageSize: 50 });
+  rcms.value = page.rows || [];
+  const target = rcms.value.find(r => r.rcmYear === 2026) || rcms.value[0];
+  if (!target) {
+    items.value = [];
+    return;
+  }
+  const d = await auditApi.rcm.detail(target.id);
+  detail.value = d;
+  items.value = d.items || [];
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    await loadRcms();
+  } catch (e) {
+    err.value = errText(e);
+    items.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+const riskRows = computed<RiskRow[]>(() => {
+  const map = new Map<string, RiskRow>();
+  items.value.forEach(it => {
+    const row = map.get(it.riskId) || {
+      riskId: it.riskId,
+      riskCode: it.riskCode || '',
+      riskName: it.riskName || '',
+      items: []
+    };
+    row.items.push(it);
+    map.set(it.riskId, row);
+  });
+  return [...map.values()]
+    .sort((a, b) => b.items.length - a.items.length || a.riskCode.localeCompare(b.riskCode))
+    .slice(0, ROW_LIMIT);
+});
+
+const controlCols = computed<ControlCol[]>(() => {
+  const map = new Map<string, ControlCol>();
+  items.value.forEach(it => {
+    const col = map.get(it.controlId) || {
+      controlId: it.controlId,
+      controlCode: it.controlCode || '',
+      controlName: it.controlName || '',
+      keyControl: it.keyControl || 0
+    };
+    map.set(it.controlId, col);
+  });
+  return [...map.values()]
+    .sort((a, b) => Number(b.keyControl) - Number(a.keyControl) || a.controlCode.localeCompare(b.controlCode))
+    .slice(0, COL_LIMIT);
+});
+
+const visibleCols = computed(() => controlCols.value.filter(c => !hiddenCols.value.has(c.controlId)));
+
+const cellMap = computed(() => {
+  const m = new Map<string, RcmItem>();
+  items.value.forEach(it => m.set(`${it.riskId}|${it.controlId}`, it));
+  return m;
+});
+
+const stats = computed(() => {
+  const riskIds = new Set(items.value.map(i => i.riskId));
+  const ctlIds = new Set(items.value.map(i => i.controlId));
+  const keyCtl = new Set(items.value.filter(i => i.keyControl === 1).map(i => i.controlId));
+  return {
+    risks: riskIds.size,
+    controls: ctlIds.size,
+    pairs: items.value.length,
+    keyControls: keyCtl.size
+  };
+});
+
+function cellOf(riskId: string, controlId: string): RcmItem | undefined {
+  return cellMap.value.get(`${riskId}|${controlId}`);
+}
+
+function toggleCol(id: string): void {
+  const next = new Set(hiddenCols.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  hiddenCols.value = next;
+}
+
+function toggleRow(riskId: string): void {
+  const next = new Set(checked.value);
+  if (next.has(riskId)) next.delete(riskId);
+  else next.add(riskId);
+  checked.value = next;
+}
+
+function openCell(item: RcmItem): void {
+  cellDrawer.item = item;
+  cellDrawer.show = true;
+}
+
+function batchExport(): void {
+  if (!checked.value.size) {
+    toastError('请先勾选需要导出的风险行');
+    return;
+  }
+  batchModal.text = `已将选中的 ${checked.value.size} 项风险及其映射控制整理为清单（CSV 口径，内存演示，不生成真实文件）。`;
+  batchModal.show = true;
+}
+
+function batchMarkKey(): void {
+  if (!checked.value.size) {
+    toastError('请先勾选需要标记的风险行');
+    return;
+  }
+  const next = new Set(keyRiskIds.value);
+  checked.value.forEach(id => next.add(id));
+  keyRiskIds.value = next;
+  toastOk(`已标记 ${checked.value.size} 项风险为重点关注`);
+}
+
+function goList(): void {
+  router.push('/audit/rcm/list');
+}
+
+function freqText(f?: string | null): string {
+  return FREQUENCY_MAP[f || ''] || f || '-';
+}
+
+function methodText(m?: string | null): string {
+  return TEST_METHOD_MAP[m || ''] || m || '-';
+}
+
+const matrixColumns = computed(() => [
+  {
+    title: '风险 / 控制',
+    key: 'risk',
+    width: 240,
+    fixed: 'left' as const,
+    render: (row: RiskRow) =>
+      h('div', { class: 'risk-cell' }, [
+        h(NCheckbox, {
+          checked: checked.value.has(row.riskId),
+          'onUpdate:checked': () => toggleRow(row.riskId)
+        }),
+        h('div', { class: 'risk-text' }, [
+          h('div', { class: 'risk-name' }, row.riskName),
+          h('div', { class: 'risk-code' }, row.riskCode)
+        ]),
+        keyRiskIds.value.has(row.riskId)
+          ? h(NTag, { size: 'tiny', type: 'warning', bordered: false }, () => '重点')
+          : null
+      ])
+  },
+  ...visibleCols.value.map(c => ({
+    title: () =>
+      h('div', { class: 'ctl-head' }, [
+        h('span', { class: 'ctl-code' }, c.controlCode),
+        h('span', { class: 'ctl-name', title: c.controlName }, c.controlName)
+      ]),
+    key: c.controlId,
+    width: 130,
+    align: 'center' as const,
+    render: (row: RiskRow) => {
+      const it = cellOf(row.riskId, c.controlId);
+      if (!it) return null;
+      return h(
+        'button',
+        { class: 'cell-btn', type: 'button', onClick: () => openCell(it) },
+        () =>
+          h(
+            'span',
+            { class: it.keyControl === 1 ? 'dot main' : 'dot aux' },
+            it.keyControl === 1 ? '●' : '○'
+          )
+      );
+    }
+  }))
+]);
+
+const matrixScrollX = computed(() => 240 + visibleCols.value.length * 130);
+
+function rowClassName(row: RiskRow): string {
+  return keyRiskIds.value.has(row.riskId) ? 'row-key' : '';
+}
+</script>
+
+<template>
+  <AuditPage
+    title="RCM 操作矩阵"
+    desc="风险 × 控制矩阵：● 主控制（关键控制）/ ○ 辅助控制；点击交叉单元格查看控制目标、活动、频率与测试程序"
+  >
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" @click="goList">RCM 台账</NButton>
+    </template>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.risks }}</span>
+        <span class="stat-label">风险数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.controls }}</span>
+        <span class="stat-label">控制数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.pairs }}</span>
+        <span class="stat-label">覆盖对数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.keyControls }}</span>
+        <span class="stat-label">关键控制数</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="legend">
+        <span class="dot main">●</span>
+        <span>主控制（关键控制）</span>
+        <span class="dot aux">○</span>
+        <span>辅助控制</span>
+      </div>
+      <div class="toolbar-ops">
+        <NPopover trigger="click" placement="bottom">
+          <template #trigger>
+            <NButton size="small">列设置</NButton>
+          </template>
+          <div class="col-settings">
+            <NCheckbox
+              v-for="c in controlCols"
+              :key="c.controlId"
+              :checked="!hiddenCols.has(c.controlId)"
+              @update:checked="toggleCol(c.controlId)"
+            >
+              {{ c.controlCode }} · {{ c.controlName }}
+            </NCheckbox>
+          </div>
+        </NPopover>
+        <NButton size="small" @click="batchExport">批量导出清单</NButton>
+        <NButton size="small" type="primary" @click="batchMarkKey">批量标记重点</NButton>
+      </div>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <div class="matrix-wrap">
+          <NDataTable
+            class="dt matrix-dt"
+            :columns="matrixColumns"
+            :data="riskRows"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(row: RiskRow) => row.riskId"
+            :scroll-x="matrixScrollX"
+            :row-class-name="rowClassName"
+          >
+            <template #empty>
+              <NEmpty description="暂无风险控制矩阵数据" size="small" />
+            </template>
+          </NDataTable>
+        </div>
+      </NSpin>
+    </div>
+
+    <!-- 单元格详情抽屉 -->
+    <NDrawer v-model:show="cellDrawer.show" :width="560" placement="right">
+      <NDrawerContent v-if="cellDrawer.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ cellDrawer.item.riskName }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" type="info">{{ cellDrawer.item.riskCode }}</NTag>
+            <NTag v-if="cellDrawer.item.keyControl === 1" size="small" type="warning" :bordered="false">关键控制</NTag>
+            <span>{{ cellDrawer.item.controlCode }}</span>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>控制目标</label>
+          <p>{{ cellDrawer.item.controlObjective || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>控制活动</label>
+          <p>{{ cellDrawer.item.controlActivity || '-' }}</p>
+        </div>
+        <div class="d-grid">
+          <div>
+            <label>执行频率</label>
+            {{ freqText(cellDrawer.item.frequency) }}
+          </div>
+          <div>
+            <label>测试方法</label>
+            {{ methodText(cellDrawer.item.testMethod) }}
+          </div>
+          <div>
+            <label>责任人</label>
+            {{ cellDrawer.item.ownerDept || '-' }} / {{ cellDrawer.item.ownerPost || '-' }}
+          </div>
+        </div>
+        <div class="d-block">
+          <label>测试程序</label>
+          <p>{{ cellDrawer.item.testProcedure || '-' }}</p>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 批量导出结果 -->
+    <NModal v-model:show="batchModal.show" preset="card" title="批量导出清单" style="width: 480px">
+      <div class="d-block">
+        <p>{{ batchModal.text }}</p>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" type="primary" @click="batchModal.show = false">关闭</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.toolbar-ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.col-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 260px;
+  max-height: 320px;
+  overflow: auto;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.matrix-wrap {
+  min-width: 0;
+}
+.matrix-dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.matrix-dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.matrix-dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.matrix-dt :deep(.ctl-head) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+}
+.matrix-dt :deep(.ctl-code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.matrix-dt :deep(.ctl-name) {
+  color: var(--pv-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+.matrix-dt :deep(.risk-cell) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.matrix-dt :deep(.risk-text) {
+  min-width: 0;
+  flex: 1;
+}
+.matrix-dt :deep(.risk-name) {
+  color: var(--pv-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+.matrix-dt :deep(.risk-code) {
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.matrix-dt :deep(.cell-btn) {
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--pv-radius-sm);
+}
+.matrix-dt :deep(.cell-btn:hover) {
+  background: var(--pv-fill);
+}
+.matrix-dt :deep(.dot) {
+  font-size: 14px;
+}
+.matrix-dt :deep(.dot.main) {
+  color: var(--pv-primary);
+}
+.matrix-dt :deep(.dot.aux) {
+  color: var(--pv-muted);
+}
+.matrix-dt :deep(.n-data-table-tr.row-key .n-data-table-td) {
+  background-color: var(--pv-primary-soft);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 12px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+</style>

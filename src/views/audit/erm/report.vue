@@ -1,0 +1,642 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-ERM-07 全面风险管理报告。
+// 报告期、报告名称、编制人、状态（草稿/审核中/已发布/已归档）、风险态势摘要与关键指标；
+// 支持生成新一期报告（内存）、提交审核、发布、查看详情抽屉（分节要点）与筛选分页。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { ermApi } from '../api/erm-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { ErmReport, ReportStatus } from '../demo/ext/erm';
+
+defineOptions({ name: 'ErmReport' });
+
+const STATUS_MAP: Record<ReportStatus, string> = {
+  DRAFT: '草稿',
+  REVIEWING: '审核中',
+  PUBLISHED: '已发布',
+  ARCHIVED: '已归档'
+};
+
+function statusTagType(s: ReportStatus): 'default' | 'info' | 'success' | 'warning' {
+  if (s === 'REVIEWING') return 'info';
+  if (s === 'PUBLISHED') return 'success';
+  if (s === 'ARCHIVED') return 'warning';
+  return 'default';
+}
+
+function indicatorTagType(status: string): 'error' | 'warning' | 'success' | 'info' {
+  if (status === 'HIGH') return 'error';
+  if (status === 'WARN') return 'warning';
+  if (status === 'WATCH') return 'info';
+  return 'success';
+}
+
+const columns = [
+  { title: '编号', key: 'code', width: 150, render: (r: ErmReport) => h('span', { class: 'mono' }, r.code) },
+  {
+    title: '报告名称',
+    key: 'title',
+    minWidth: 200,
+    render: (r: ErmReport) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(r) }, () => r.title)
+  },
+  { title: '报告期', key: 'period', width: 130 },
+  { title: '编制人', key: 'compiler', width: 100, render: (r: ErmReport) => r.compiler || '-' },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (r: ErmReport) =>
+      h(NTag, { size: 'small', bordered: false, type: statusTagType(r.status) }, () => STATUS_MAP[r.status])
+  },
+  {
+    title: '发布时间',
+    key: 'publishedAt',
+    width: 130,
+    render: (r: ErmReport) => h('span', { class: 'num' }, r.publishedAt || '-')
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 200,
+    render: (r: ErmReport) => {
+      const btns = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      ];
+      if (r.status === 'DRAFT') {
+        btns.push(
+          h(
+            NButton,
+            { text: true, type: 'info', size: 'tiny', onClick: () => runAction(r, 'submitReview') },
+            () => '提交审核'
+          )
+        );
+      }
+      if (r.status === 'REVIEWING') {
+        btns.push(
+          h(
+            NButton,
+            { text: true, type: 'success', size: 'tiny', onClick: () => runAction(r, 'publish') },
+            () => '发布'
+          )
+        );
+      }
+      if (r.status === 'PUBLISHED') {
+        btns.push(
+          h(
+            NButton,
+            { text: true, type: 'warning', size: 'tiny', onClick: () => runAction(r, 'archive') },
+            () => '归档'
+          )
+        );
+      }
+      return h('div', { class: 'ops' }, btns);
+    }
+  }
+];
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<ErmReport[]>([]);
+const total = ref(0);
+const periods = ref<string[]>([]);
+const stats = ref({ draft: 0, reviewing: 0, published: 0 });
+
+const query = reactive({
+  keyword: '',
+  status: null as string | null,
+  period: null as string | null,
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await ermApi.report.page({
+      keyword: query.keyword.trim() || undefined,
+      status: query.status || undefined,
+      period: query.period || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+    await loadStats();
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function loadStats(): Promise<void> {
+  const page = await ermApi.report.page({ pageNum: 1, pageSize: 500 });
+  const list = page.rows || [];
+  periods.value = [...new Set(list.map(r => r.period))];
+  stats.value = {
+    draft: list.filter(r => r.status === 'DRAFT').length,
+    reviewing: list.filter(r => r.status === 'REVIEWING').length,
+    published: list.filter(r => r.status === 'PUBLISHED').length
+  };
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.keyword = '';
+  query.status = null;
+  query.period = null;
+  query.pageNum = 1;
+  load();
+}
+
+// ---------------- 详情 ----------------
+
+const detail = reactive({ show: false, item: null as ErmReport | null });
+
+async function openDetail(r: ErmReport): Promise<void> {
+  try {
+    detail.item = await ermApi.report.detail(r.id);
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 状态流转 ----------------
+
+async function runAction(r: ErmReport, action: 'submitReview' | 'publish' | 'archive'): Promise<void> {
+  try {
+    if (action === 'submitReview') await ermApi.report.submitReview(r.id);
+    if (action === 'publish') await ermApi.report.publish(r.id);
+    if (action === 'archive') await ermApi.report.archive(r.id);
+    toastOk('操作已完成');
+    await load();
+    if (detail.item?.id === r.id) detail.item = await ermApi.report.detail(r.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 生成新一期 ----------------
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  form: { period: '', title: '', compiler: '' }
+});
+
+function openCreate(): void {
+  createModal.form = { period: '', title: '', compiler: '' };
+  createModal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  if (!createModal.form.title.trim()) {
+    toastError('请填写报告名称');
+    return;
+  }
+  createModal.saving = true;
+  try {
+    await ermApi.report.generate(createModal.form);
+    toastOk('新一期报告草稿已生成');
+    createModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+</script>
+
+<template>
+  <AuditPage title="全面风险管理报告" desc="风险态势摘要、关键指标与分节要点，报告编制、审核、发布与归档闭环">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">生成新一期报告</NButton>
+    </template>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ total }}</span>
+        <span class="stat-label">报告总数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.draft }}</span>
+        <span class="stat-label">草稿</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.reviewing }}</span>
+        <span class="stat-label">审核中</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.published }}</span>
+        <span class="stat-label">已发布</span>
+      </div>
+    </div>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.period"
+        size="small"
+        placeholder="报告期"
+        clearable
+        :options="periods.map(p => ({ label: p, value: p }))"
+        style="width: 160px"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="报告状态"
+        clearable
+        :options="Object.entries(STATUS_MAP).map(([value, label]) => ({ label, value }))"
+        style="width: 120px"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="编号 / 报告名称 / 编制人"
+        clearable
+        style="width: 230px"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: ErmReport) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无风险管理报告" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="640" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.title }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span class="mono">{{ detail.item.code }}</span>
+            <span>{{ detail.item.period }}</span>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>风险态势摘要</label>
+          <p>{{ detail.item.summary }}</p>
+        </div>
+
+        <div class="block">
+          <label>关键指标</label>
+          <div v-if="detail.item.keyIndicators.length" class="kpi-chips">
+            <div v-for="k in detail.item.keyIndicators" :key="k.name" class="kpi-chip">
+              <NTag size="tiny" :bordered="false" :type="indicatorTagType(k.status)">{{ k.name }}</NTag>
+              <span class="num-lg">
+                {{ k.value }}
+                <span class="unit">{{ k.unit }}</span>
+              </span>
+            </div>
+          </div>
+          <NEmpty v-else description="本期尚未汇总关键指标" size="small" />
+        </div>
+
+        <div class="block">
+          <label>分节要点</label>
+          <template v-if="detail.item.sections.length">
+            <div v-for="section in detail.item.sections" :key="section.title" class="section">
+              <div class="section-title">{{ section.title }}</div>
+              <ul v-if="section.points.length" class="points">
+                <li v-for="(p, i) in section.points" :key="i">{{ p }}</li>
+              </ul>
+              <NEmpty v-else description="本节暂无要点" size="small" />
+            </div>
+          </template>
+          <NEmpty v-else description="暂无分节要点" size="small" />
+        </div>
+
+        <div class="d-grid">
+          <div>
+            <label>编制人</label>
+            {{ detail.item.compiler || '-' }}
+          </div>
+          <div>
+            <label>创建时间</label>
+            {{ detail.item.createdAt }}
+          </div>
+          <div>
+            <label>发布时间</label>
+            {{ detail.item.publishedAt || '-' }}
+          </div>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 生成新一期 -->
+    <NDrawer v-model:show="createModal.show" :width="520" placement="right">
+      <NDrawerContent title="生成新一期报告" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>报告期</label>
+            <NInput v-model:value="createModal.form.period" size="small" placeholder="如：2027 年第一季度" />
+          </div>
+          <div class="f-row span2">
+            <label>报告名称</label>
+            <NInput v-model:value="createModal.form.title" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>编制人</label>
+            <NInput v-model:value="createModal.form.compiler" size="small" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="createModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">生成草稿</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono),
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.num),
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.block {
+  margin-bottom: 16px;
+}
+.block label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.kpi-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.kpi-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.num-lg {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.unit {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-weight: 400;
+}
+.section {
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+  margin-bottom: 6px;
+}
+.points {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--pv-text-2);
+  line-height: 1.6;
+  font-size: 12px;
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+</style>

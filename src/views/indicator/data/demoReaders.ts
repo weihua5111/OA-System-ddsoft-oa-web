@@ -48,6 +48,7 @@ import {
   lineageOf
 } from './governance';
 import { contributions, detectAnomalies, detectMeta } from './analytics';
+import { detectDemoAnomalies } from './anomaly';
 import { grainSeries } from './grain';
 import type { DsQuery, ReadKey, ReadResult } from './contract';
 
@@ -258,6 +259,7 @@ export const readers: Readers = {
     const parts = rows.map(r => ({ name: r.unitName, value: r.cum, plan: safeDiv(r.cum, 1 + r.yoy / 100, r.cum) }));
     return contributions(parts);
   },
+  anomalyDetect: p => detectDemoAnomalies(p),
   alertSilences: () => ALERT_SILENCES,
   alertInhibitions: () => ALERT_INHIBITIONS,
   alertRoutes: () => ALERT_ROUTES,

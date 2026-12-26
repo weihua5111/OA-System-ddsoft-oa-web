@@ -13,6 +13,7 @@ import type { Task } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import { usePerms } from '@/views/collab-task/composables/usePerms';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 
 defineOptions({ name: 'CollabTaskLifecycleCreate' });
 
@@ -95,6 +96,68 @@ const columns = computed(() => [
   { title: '状态', key: 'status', width: 90, render: (r: Task) => TASK_STATUS_LABEL[r.status] },
   { title: '创建时间', key: 'createTime', width: 170, ellipsis: { tooltip: true } }
 ]);
+
+/** 页面动作桥（W0-09）：按 id/code/title 在当前任务列表定位任务 */
+function findTaskRow(args: Record<string, unknown>): Task {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const title = typeof args.title === 'string' ? args.title.trim() : '';
+  const target = tasks.value.find(row => (id && (row.id === id || row.code === id)) || (title && row.title === title));
+  if (!target) throw new Error('当前列表未找到该任务，请先搜索或刷新');
+  return target;
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '任务新建（任务管理列表）',
+    keyword: keyword.value,
+    taskCount: tasks.value.length
+  }),
+  actions: [
+    {
+      code: 'collab_task.create',
+      name: '打开新建任务',
+      description: '打开新建任务弹框（需要 task:create 权限），参数：{}',
+      confirmText: '确认打开新建任务表单？',
+      run: () => {
+        if (!can('task:create')) throw new Error('当前账号无任务新建权限');
+        openCreate();
+        return '已打开新建任务表单';
+      }
+    },
+    {
+      code: 'collab_task.search',
+      name: '搜索任务',
+      description: '按标题/编号关键字搜索任务列表，参数：{"keyword":"关键字"}，留空表示清除',
+      confirmText: '确认按该关键字搜索任务？',
+      run: async args => {
+        if (typeof args.keyword === 'string') keyword.value = args.keyword.trim();
+        await load();
+        return `已搜索，共 ${tasks.value.length} 条任务`;
+      }
+    },
+    {
+      code: 'collab_task.refresh',
+      name: '刷新任务列表',
+      description: '重新加载任务管理列表，参数：{}',
+      confirmText: '确认刷新任务列表？',
+      run: async () => {
+        await load();
+        return `已刷新，共 ${tasks.value.length} 条任务`;
+      }
+    },
+    {
+      code: 'collab_task.view_detail',
+      name: '查看任务详情',
+      description: '按任务 ID/编号或标题在新窗口打开任务详情页，参数：{"id":"任务ID或编号"} 或 {"title":"任务标题"}',
+      confirmText: '确认在新窗口打开该任务详情？',
+      run: args => {
+        const target = findTaskRow(args);
+        open(target);
+        return `已在新窗口打开「${target.title}」任务详情`;
+      }
+    }
+  ]
+});
 </script>
 
 <template>

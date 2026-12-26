@@ -198,13 +198,19 @@ const healthIssues = computed<HealthIssue[]>(() => {
   }
   return list;
 });
+
+// 20261226-chenweihua：原「为什么门户与平台同源」NAlert 说明并入页头疑问号（与 desc 同款），不再用整块提示占用版面
+const pageDesc = computed(
+  () =>
+    '伙伴视角一站式自助：目录询价 → 下单跟踪 → 对账返利 → 资质提交 → 培训证书 → 公告消息；数据与平台同源，口径一致。' +
+    ` 为什么门户与平台同源：当前身份：${partnerName(pid.value)}（仅「合格」主档伙伴可切换进入）。` +
+    '目录提货价复用价盘口径（促销期内取促销价，否则渠道价），进销存复用渠道 POS，返利复用统一激励台账，生态认证复用商机域——门户不另建价格与返利口径，伙伴看到的与平台算出的永远一致。'
+);
 </script>
 
 <template>
-  <PvPage
-    title="伙伴自助门户"
-    desc="伙伴视角一站式自助：目录询价 → 下单跟踪 → 对账返利 → 资质提交 → 培训证书 → 公告消息；数据与平台同源，口径一致。"
-  >
+  <!-- 20261226-chenweihua：页头 desc 改为计算属性以并入原「为什么门户与平台同源」NAlert（含当前身份）；健康巡检两条动态提示保留 -->
+  <PvPage title="伙伴自助门户" :desc="pageDesc">
     <template #actions>
       <NSpace>
         <NSelect :value="pid" :options="partnerOptions" class="identity-sel" filterable @update:value="switchPartner" />
@@ -225,13 +231,6 @@ const healthIssues = computed<HealthIssue[]>(() => {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="为什么门户与平台同源">
-      当前身份：{{
-        partnerName(pid)
-      }}（仅「合格」主档伙伴可切换进入）。目录提货价复用价盘口径（促销期内取促销价，否则渠道价）， 进销存复用渠道
-      POS，返利复用统一激励台账，生态认证复用商机域——门户不另建价格与返利口径，伙伴看到的与平台算出的永远一致。
-    </NAlert>
 
     <NAlert v-if="healthIssues.length" type="warning" :title="`门户健康巡检 · ${healthIssues.length} 项需关注`">
       <div v-for="x in healthIssues" :key="x.key" class="issue-row">

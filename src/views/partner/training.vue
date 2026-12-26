@@ -279,13 +279,17 @@ const gateSummary = computed(() => {
 });
 const createModalStyle = { width: '560px' };
 const cancelModalStyle = { width: '460px' };
+// 20261226-chenweihua：门禁口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面；
+// 因含阈值常量与 gateSummary 汇总，desc 改为 computed 字符串
+const pageDesc = computed(
+  () =>
+    '培训计划 → 学习结业 → 考试认证 → 门禁联动：课程与证书复用伙伴门户，金牌与合规认证以培训事实为准入门禁。' +
+    ` 培训与认证门禁口径（阈值来自数据层）：金牌门禁：≥${GOLD_REQUIRED_COMPLETIONS} 门必修「有效结业」（证书未过期）；合规门禁：${courseTitle(COMPLIANCE_COURSE_ID)} 有效结业，适用于 certified 及以上认证伙伴。考试 ≥${EXAM_PASS_SCORE} 分通过，最多 ${EXAM_MAX_ATTEMPTS} 次，通过后不可重考；完成计划必须对应报名已结业。${gateSummary.value}。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="伙伴培训与认证"
-    desc="培训计划 → 学习结业 → 考试认证 → 门禁联动：课程与证书复用伙伴门户，金牌与合规认证以培训事实为准入门禁。"
-  >
+  <PvPage title="伙伴培训与认证" :desc="pageDesc">
     <!-- 20261226-chenweihua：培训计划检索条提到页头行，与标题同排；只在「培训计划」页签显示 -->
     <template #nav>
       <PvSearchBar
@@ -318,14 +322,6 @@ const cancelModalStyle = { width: '460px' };
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="培训与认证门禁口径（阈值来自数据层）">
-      金牌门禁：≥{{ GOLD_REQUIRED_COMPLETIONS }} 门必修「有效结业」（证书未过期）；合规门禁：{{
-        courseTitle(COMPLIANCE_COURSE_ID)
-      }}
-      有效结业，适用于 certified 及以上认证伙伴。考试 ≥{{ EXAM_PASS_SCORE }} 分通过，最多
-      {{ EXAM_MAX_ATTEMPTS }} 次，通过后不可重考；完成计划必须对应报名已结业。{{ gateSummary }}。
-    </NAlert>
 
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="plans" tab="培训计划" display-directive="show:lazy">

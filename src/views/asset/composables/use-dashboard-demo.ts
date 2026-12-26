@@ -39,7 +39,12 @@ function topCategoryId(categoryId: string): string {
 
 export function buildDemoDashboardSummary(): AssetDashboardSummary {
   const assets = db.assets;
-  const assetsByNo = new Map<string, Asset>(assets.map(a => [a.assetNo, a]));
+  // 事件流水的 assetId 存的是卡片 id（A00xx），历史数据也可能直接写 assetNo；两种引用都映射到资产编号，保证动态展示与下钻一致
+  const assetByRef = new Map<string, Asset>();
+  assets.forEach(a => {
+    assetByRef.set(a.id, a);
+    assetByRef.set(a.assetNo, a);
+  });
   const active = assets.filter(a => !isFinalStatus(a.status));
   const fixed = assets.filter(a => a.isFixedAsset);
   const finalCount = assets.filter(a => isFinalStatus(a.status)).length;
@@ -86,15 +91,17 @@ export function buildDemoDashboardSummary(): AssetDashboardSummary {
   const inflightBills = db.bills.filter(
     b => b.approveStatus === '审批中' || (b.approveStatus === '已通过' && b.effectStatus === '未生效')
   );
-  const billTodos = inflightBills.map(b => ({
-    billNo: b.billNo,
-    billType: b.type,
-    title: b.title,
-    applicantName: b.applicant,
-    applyTime: b.applyTime,
-    expectedDate: b.expectedDate ?? null,
-    approveStatus: b.approveStatus === '审批中' ? 'APPROVING' : 'APPROVED'
-  }));
+  const billTodos = [...inflightBills]
+    .sort((a, b) => b.applyTime.localeCompare(a.applyTime))
+    .map(b => ({
+      billNo: b.billNo,
+      billType: b.type,
+      title: b.title,
+      applicantName: b.applicant,
+      applyTime: b.applyTime,
+      expectedDate: b.expectedDate ?? null,
+      approveStatus: b.approveStatus === '审批中' ? 'APPROVING' : 'APPROVED'
+    }));
 
   const spareShortages = db.spareParts
     .filter(p => p.onHand - p.reserved < p.safetyStock)
@@ -110,7 +117,7 @@ export function buildDemoDashboardSummary(): AssetDashboardSummary {
     .sort((a, b) => b.time.localeCompare(a.time))
     .slice(0, 6)
     .map(e => ({
-      assetNo: assetsByNo.get(e.assetId)?.assetNo ?? e.assetId,
+      assetNo: assetByRef.get(e.assetId)?.assetNo ?? e.assetId,
       eventType: e.type,
       eventTime: e.time,
       operatorName: e.operator ?? null

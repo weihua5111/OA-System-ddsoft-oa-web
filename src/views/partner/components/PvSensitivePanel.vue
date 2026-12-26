@@ -16,6 +16,8 @@ import {
   sensitiveStatusLabel
 } from '../demo/governance';
 import { db, pushToast } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import PvSensitiveApplyModal from './PvSensitiveApplyModal.vue';
 import { useFitPageSize } from './useFitPageSize';
 
@@ -211,12 +213,7 @@ const columns: DataTableColumns<SensitiveChange> = [
 
 <template>
   <div class="sc-panel">
-    <NAlert type="error" :bordered="false" class="sc-alert">
-      <template #header>敏感字段为什么不能直接编辑</template>
-      银行账号、税号与收款主体名称是资金电汇的落点：直接编辑会让 BEC（商业邮件诈骗）伪造的变更函与内部串改无从追溯。
-      因此这些字段只能提交变更申请，由审批人双人复核（提交人 ≠ 审批人）并经过冷静期后才生效，
-      期间旧联系人会被通知核对，避免「改完即打款」。
-    </NAlert>
+    <!-- 20261226-chenweihua：为什么不能直接编辑的口径由整块 NAlert 收成检索条末尾的问号悬停提示，不再占版面 -->
     <div class="sc-bar">
       <NInput
         :value="keyword"
@@ -239,6 +236,11 @@ const columns: DataTableColumns<SensitiveChange> = [
       <span class="sc-tip">{{ plaintext ? '已显示明文（仅本次会话）' : '敏感值默认脱敏' }}</span>
       <NButton size="small" type="primary" @click="applyVisible = true">提交变更申请</NButton>
       <span class="sc-tip">待复核项置顶；批准后进入冷静期，期满自动生效</span>
+      <PvHelpTip>
+        敏感字段为什么不能直接编辑：银行账号、税号与收款主体名称是资金电汇的落点，直接编辑会让
+        BEC（商业邮件诈骗）伪造的变更函与内部串改无从追溯。 因此这些字段只能提交变更申请，由审批人双人复核（提交人 ≠
+        审批人）并经过冷静期后才生效，期间旧联系人会被通知核对，避免「改完即打款」。
+      </PvHelpTip>
     </div>
     <NDataTable
       :ref="setTable"
@@ -346,10 +348,6 @@ const columns: DataTableColumns<SensitiveChange> = [
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.sc-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.6;
 }
 .sc-bar {
   display: flex;

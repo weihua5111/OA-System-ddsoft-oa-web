@@ -172,7 +172,7 @@ function isContainer(component: string) {
           </select>
         </label>
         <div v-else-if="node.component === 'button'" class="ans-action">
-          <button type="button" class="ans-btn ans-btn-primary" @click="invokeAction(node)">
+          <button type="button" class="ans-btn ans-btn-primary" :data-action="node.action" @click="invokeAction(node)">
             {{ node.label || '执行' }}
           </button>
           <span v-if="node.confirmRequired" class="ans-risk">需确认</span>

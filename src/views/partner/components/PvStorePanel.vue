@@ -22,6 +22,7 @@ import {
   storeTypeLabel
 } from '../demo/channel';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -189,12 +190,15 @@ defineExpose({ locate, focusPartner });
 
 <template>
   <section class="panel">
-    <h3 class="p-title">终端门店与铺货（{{ filteredStores.length }} / {{ cdb.stores.length }} 家）</h3>
-    <p class="p-desc">
-      门店铺货率 = 已铺 SKU / 目标 SKU；低于 {{ COVERAGE_WARN * 100 }}% 预警、零铺货标红。静默门店 = 营业中且超过
-      {{ SILENT_DAYS }} 天无 sell-out 订单。扩铺按「新增一条产品线 + 4 个
-      SKU」推进；闭店必填原因，闭店后新订单入口拦截。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">终端门店与铺货（{{ filteredStores.length }} / {{ cdb.stores.length }} 家）</h3>
+      <PvHelpTip>
+        门店铺货率 = 已铺 SKU / 目标 SKU；低于 {{ COVERAGE_WARN * 100 }}% 预警、零铺货标红。静默门店 = 营业中且超过
+        {{ SILENT_DAYS }} 天无 sell-out 订单。扩铺按「新增一条产品线 + 4 个
+        SKU」推进；闭店必填原因，闭店后新订单入口拦截。
+      </PvHelpTip>
+    </div>
     <div class="toolbar">
       <NInput
         :value="keyword"
@@ -317,17 +321,19 @@ defineExpose({ locate, focusPartner });
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .toolbar {
   display: flex;

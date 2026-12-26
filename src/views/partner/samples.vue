@@ -279,13 +279,17 @@ const summary = computed(() => {
   const m = metrics.value;
   return `待验收 ${m.pending}（超期 ${m.pendingOverdue}）· 验证中 ${m.testing} · 合格率 ${pct(m.passRate)} · 不合格待复送 ${m.failed}`;
 });
+// 20261226-chenweihua：验收口径与汇总指标收进页头疑问号（与 desc 同款），不再用整块提示占用首屏高度
+const pageDesc = computed(
+  () =>
+    '供应商在线送检（样品信息+工艺说明）→ 采购方验收（合格/不合格+报告附件）→ 合格率统计关联伙伴档案与准入终审；不合格可整改后重新送检，轮次全程留痕。' +
+    ' 验收口径：验收人不得与送检人相同（不相容职务分离）；出具结论必须附验收报告，不合格必须写明原因；送检超 5 天未启动验收计入超期。' +
+    ` ${summary.value}。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="样品验证管理"
-    desc="供应商在线送检（样品信息+工艺说明）→ 采购方验收（合格/不合格+报告附件）→ 合格率统计关联伙伴档案与准入终审；不合格可整改后重新送检，轮次全程留痕。"
-  >
+  <PvPage title="样品验证管理" :desc="pageDesc">
     <!--
       20261226-chenweihua：送检记录检索条提到页头行，与标题同排；它只作用于「送检记录」页签，
       切到「合格率统计」时按 v-if 隐藏，不误导成统计页的筛选项。
@@ -321,12 +325,6 @@ const summary = computed(() => {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="样品验收口径（阈值与判定来自数据层）">
-      验收人不得与送检人相同（不相容职务分离）；出具结论必须附验收报告，不合格必须写明原因；送检超 5
-      天未启动验收计入超期。
-      {{ summary }}。
-    </NAlert>
 
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="records" tab="送检记录" display-directive="show:lazy">

@@ -24,6 +24,8 @@ import {
   submitRectify,
   verifyFinding
 } from '../demo/audit';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import PvSearchBar from './PvSearchBar.vue';
 import { useFitPageSize } from './useFitPageSize';
 
@@ -243,11 +245,14 @@ const verifyModalStyle = { width: '480px' };
 
 <template>
   <section class="panel">
-    <h3 class="p-title">发现项与整改闭环</h3>
-    <p class="p-desc">
-      整改时限按严重度分级：重大 {{ RECTIFY_DAYS.major }} 天 / 一般 {{ RECTIFY_DAYS.minor }} 天 / 观察
-      {{ RECTIFY_DAYS.observation }} 天。闭环路径：待整改 → 整改中 → 已验证 → 已关闭，验证人不得与责任人相同。
-    </p>
+    <!-- 20261226-chenweihua：整改口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">发现项与整改闭环</h3>
+      <PvHelpTip>
+        整改时限按严重度分级：重大 {{ RECTIFY_DAYS.major }} 天 / 一般 {{ RECTIFY_DAYS.minor }} 天 / 观察
+        {{ RECTIFY_DAYS.observation }} 天。闭环路径：待整改 → 整改中 → 已验证 → 已关闭，验证人不得与责任人相同。
+      </PvHelpTip>
+    </div>
     <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
       <PvSearchBar
         placeholder="搜索发现项号 / 描述 / 伙伴 / 责任人"
@@ -402,10 +407,12 @@ const verifyModalStyle = { width: '480px' };
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .t-no {
   font-weight: 600;

@@ -5,6 +5,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDatePicker, NInput, NInputNumber, NModal, NSelect, NTag, NTimePicker } from 'naive-ui';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import McIcon from './components/McIcon.vue';
 import McFilePicker from './components/McFilePicker.vue';
 import McPage from './components/McPage.vue';
@@ -228,6 +229,124 @@ const calendarDays = computed(() => {
 function tagType(map: Record<string, TagType>, key: string): TagType {
   return map[key] || 'default';
 }
+
+/** 页面动作桥（W0-09）：按 id/code/title 定位会议 */
+function findMeetingRow(args: Record<string, unknown>): Meeting {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const code = typeof args.code === 'string' ? args.code.trim() : '';
+  const title = typeof args.title === 'string' ? args.title.trim() : '';
+  const target = db.meetings.find(
+    m => (id && m.id === id) || (code && m.code === code) || (title && m.title === title)
+  );
+  if (!target) throw new Error('未找到该会议，请用 id / code / title 指明目标会议');
+  return target;
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '会议管理',
+    mode: mode.value,
+    keyword: keyword.value,
+    statusFilter: statusFilter.value || 'ALL',
+    total: filtered.value.length
+  }),
+  actions: [
+    {
+      code: 'meeting.filter',
+      name: '筛选会议',
+      description:
+        '按关键词与状态筛选会议列表，参数：{"keyword":"标题/编号/主持人关键词"}，{"status":"draft|published|ongoing|completed|archived|cancelled"}，留空表示清除',
+      confirmText: '确认调整会议筛选条件？',
+      run: args => {
+        if (typeof args.keyword === 'string') keyword.value = args.keyword.trim();
+        if (typeof args.status === 'string') {
+          const status = args.status.trim();
+          if (status && !statusOptions.some(opt => opt.value === status)) {
+            throw new Error(
+              `不支持的会议状态：${args.status}，可选值 ${statusOptions.map(opt => opt.value).join('/')}`
+            );
+          }
+          statusFilter.value = status || null;
+        }
+        return `已筛选：关键词=${keyword.value || '全部'}，状态=${statusFilter.value || '全部'}，命中 ${filtered.value.length} 场`;
+      }
+    },
+    {
+      code: 'meeting.switch_view',
+      name: '切换会议视图',
+      description: '切换会议列表视图，参数：{"mode":"list|card|calendar"}（列表/卡片/日历）',
+      confirmText: '确认切换会议视图？',
+      run: args => {
+        const next = typeof args.mode === 'string' ? args.mode.trim() : '';
+        if (!['list', 'card', 'calendar'].includes(next)) {
+          throw new Error(`不支持的视图：${next || '(空)'}，可选值 list/card/calendar`);
+        }
+        mode.value = next as 'list' | 'card' | 'calendar';
+        return `已切换到「${next}」视图`;
+      }
+    },
+    {
+      code: 'meeting.create',
+      name: '打开新建会议',
+      description: '打开新建会议（草稿）表单弹层，参数：{}',
+      confirmText: '确认打开新建会议表单？',
+      run: () => {
+        openAdd();
+        return '已打开新建会议表单';
+      }
+    },
+    {
+      code: 'meeting.publish',
+      name: '发布会议',
+      description: '把草稿状态的会议发布，参数：{"id":"会议ID"} 或 {"code":"会议编号"} 或 {"title":"会议标题"}',
+      confirmText: '发布后会议室占用与参会人通知将生效，确认发布？',
+      run: async args => {
+        const target = findMeetingRow(args);
+        if (target.status !== 'draft') throw new Error('仅草稿状态的会议可以发布');
+        await doPublish(target);
+        return `已发布会议「${target.title}」`;
+      }
+    },
+    {
+      code: 'meeting.start',
+      name: '开始会议',
+      description: '把已发布状态的会议置为进行中，参数：{"id":"会议ID"} 或 {"code":"会议编号"} 或 {"title":"会议标题"}',
+      confirmText: '确认开始该会议？',
+      run: async args => {
+        const target = findMeetingRow(args);
+        if (target.status !== 'published') throw new Error('仅已发布状态的会议可以开始');
+        await doStart(target);
+        return `已开始会议「${target.title}」`;
+      }
+    },
+    {
+      code: 'meeting.cancel',
+      name: '取消会议',
+      description:
+        '取消会议（影响他人日程与会议室占用），参数：{"id":"会议ID"} 或 {"code":"会议编号"} 或 {"title":"会议标题"}',
+      confirmText: '取消会议将影响参会人日程与会议室占用，确认取消？',
+      run: async args => {
+        const target = findMeetingRow(args);
+        if (target.status === 'cancelled' || target.status === 'archived') {
+          throw new Error('该会议已取消或已归档，不能取消');
+        }
+        await doCancel(target);
+        return `已取消会议「${target.title}」`;
+      }
+    },
+    {
+      code: 'meeting.open_detail',
+      name: '查看会议详情',
+      description: '跳转到会议详情页，参数：{"id":"会议ID"} 或 {"code":"会议编号"} 或 {"title":"会议标题"}',
+      confirmText: '确认打开该会议详情页？',
+      run: args => {
+        const target = findMeetingRow(args);
+        goDetail(target.id);
+        return `已打开会议「${target.title}」详情页`;
+      }
+    }
+  ]
+});
 </script>
 
 <template>

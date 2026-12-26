@@ -1,0 +1,553 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W06-11 数据安全与脱敏。四个分区：脱敏规则、导出审批、访问日志、异常查询检测；
+// 新增脱敏规则、审批通过/驳回、异常标记处置；各分区筛选/分页/内存操作，Tab 切换。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTab,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import { analyticsCoreApi } from '../api/analytics-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  ANOMALY_TYPE_MAP,
+  EXPORT_STATUS_MAP,
+  EXPORT_STATUS_OPTIONS,
+  MASK_ALGORITHM_MAP,
+  MASK_ALGORITHM_OPTIONS
+} from '../demo/ext/analytics-core';
+import type { Anomaly, ExportApproval, MaskRule } from '../demo/ext/analytics-core';
+
+defineOptions({ name: 'AuditAnalyticsSecurity' });
+
+const loading = ref(false);
+const err = ref('');
+const activeTab = ref('mask');
+
+const maskRules = ref<MaskRule[]>([]);
+const exports = ref<ExportApproval[]>([]);
+const logs = ref<
+  Array<{ id: string; time: string; user: string; dataset: string; operation: string; result: string; ip: string }>
+>([]);
+const anomalies = ref<Anomaly[]>([]);
+
+const exportQuery = reactive({ keyword: '', status: null as string | null, pageNum: 1, pageSize: 8 });
+const exportTotal = ref(0);
+const exportPageCount = computed(() => Math.max(1, Math.ceil(exportTotal.value / exportQuery.pageSize)));
+const exportRange = computed(() =>
+  exportTotal.value
+    ? `第 ${(exportQuery.pageNum - 1) * exportQuery.pageSize + 1}-${Math.min(exportTotal.value, exportQuery.pageNum * exportQuery.pageSize)} 条 / 共 ${exportTotal.value} 条`
+    : '共 0 条'
+);
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [mask, expPage, logList, anmList] = await Promise.all([
+      analyticsCoreApi.security.maskRules(),
+      analyticsCoreApi.security.exportPage({
+        keyword: exportQuery.keyword.trim() || undefined,
+        status: exportQuery.status || undefined,
+        pageNum: exportQuery.pageNum,
+        pageSize: exportQuery.pageSize
+      }),
+      analyticsCoreApi.security.accessLogs(),
+      analyticsCoreApi.security.anomalies()
+    ]);
+    maskRules.value = mask;
+    exports.value = expPage.rows;
+    exportTotal.value = expPage.total;
+    logs.value = logList;
+    anomalies.value = anmList;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function searchExport(): void {
+  exportQuery.pageNum = 1;
+  load();
+}
+
+// ---------------- 脱敏规则 ----------------
+
+const maskModal = reactive({
+  show: false,
+  saving: false,
+  form: { field: '', algorithm: 'MASK' as MaskRule['algorithm'], roleExempt: '' }
+});
+
+function openMaskCreate(): void {
+  maskModal.form = { field: '', algorithm: 'MASK', roleExempt: '' };
+  maskModal.show = true;
+}
+
+async function submitMask(): Promise<void> {
+  const f = maskModal.form;
+  if (!f.field.trim()) {
+    toastError('请填写脱敏字段');
+    return;
+  }
+  maskModal.saving = true;
+  try {
+    await analyticsCoreApi.security.maskRuleCreate(f);
+    toastOk('脱敏规则已新增');
+    maskModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    maskModal.saving = false;
+  }
+}
+
+// ---------------- 导出审批 ----------------
+
+async function approve(item: ExportApproval): Promise<void> {
+  try {
+    await analyticsCoreApi.security.approve(item.id);
+    toastOk('已批准导出');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function reject(item: ExportApproval): Promise<void> {
+  try {
+    await analyticsCoreApi.security.reject(item.id);
+    toastOk('已驳回导出');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 异常处置 ----------------
+
+async function resolve(anm: Anomaly): Promise<void> {
+  try {
+    await analyticsCoreApi.security.resolveAnomaly(anm.id);
+    toastOk('异常已标记处置');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const anomalyRiskType: Record<string, 'error' | 'warning' | 'default'> = { 高: 'error', 中: 'warning', 低: 'default' };
+
+type AccessLogRow = (typeof logs.value)[number];
+
+function exportTagType(status: ExportApproval['status']): 'success' | 'error' | 'warning' {
+  if (status === 'APPROVED') return 'success';
+  if (status === 'REJECTED') return 'error';
+  return 'warning';
+}
+
+const maskColumns = [
+  { title: '规则编号', key: 'code', width: 110, render: (r: MaskRule) => h('span', { class: 'mono' }, r.code) },
+  { title: '脱敏字段', key: 'field', minWidth: 120 },
+  { title: '算法', key: 'algorithm', width: 100, render: (r: MaskRule) => MASK_ALGORITHM_MAP[r.algorithm] },
+  {
+    title: '角色豁免',
+    key: 'roleExempt',
+    minWidth: 160,
+    render: (r: MaskRule) => h('span', { class: 'ellipsis', title: r.roleExempt }, r.roleExempt)
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (r: MaskRule) =>
+      h(NTag, { size: 'small', bordered: false, type: r.status === 'ACTIVE' ? 'success' : 'default' }, () =>
+        r.status === 'ACTIVE' ? '启用' : '停用'
+      )
+  }
+];
+
+const exportColumns = [
+  { title: '单号', key: 'code', width: 120, render: (r: ExportApproval) => h('span', { class: 'mono' }, r.code) },
+  { title: '申请人', key: 'applicant', width: 90 },
+  { title: '数据集', key: 'dataset', minWidth: 140 },
+  {
+    title: '导出条数',
+    key: 'rowCount',
+    width: 90,
+    render: (r: ExportApproval) => h('span', { class: 'num' }, String(r.rowCount))
+  },
+  {
+    title: '用途',
+    key: 'purpose',
+    minWidth: 160,
+    render: (r: ExportApproval) => h('span', { class: 'ellipsis', title: r.purpose }, r.purpose)
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (r: ExportApproval) =>
+      h(NTag, { size: 'small', bordered: false, type: exportTagType(r.status) }, () => EXPORT_STATUS_MAP[r.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 150,
+    render: (r: ExportApproval) =>
+      r.status === 'PENDING'
+        ? h('div', { class: 'ops' }, [
+            h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => approve(r) }, () => '通过'),
+            h(NButton, { text: true, type: 'error', size: 'tiny', onClick: () => reject(r) }, () => '驳回')
+          ])
+        : h('span', { class: 'ops-done' }, '已处理')
+  }
+];
+
+const logColumns = [
+  { title: '时间', key: 'time', width: 150, render: (r: AccessLogRow) => h('span', { class: 'num' }, r.time) },
+  { title: '用户', key: 'user', width: 90 },
+  { title: '数据集', key: 'dataset', minWidth: 140 },
+  { title: '操作', key: 'operation', width: 90 },
+  {
+    title: '结果',
+    key: 'result',
+    width: 80,
+    render: (r: AccessLogRow) =>
+      h(NTag, { size: 'small', bordered: false, type: r.result === '成功' ? 'success' : 'error' }, () => r.result)
+  },
+  { title: '来源 IP', key: 'ip', width: 130, render: (r: AccessLogRow) => h('span', { class: 'mono' }, r.ip) }
+];
+
+const anomalyColumns = [
+  { title: '编号', key: 'code', width: 110, render: (r: Anomaly) => h('span', { class: 'mono' }, r.code) },
+  { title: '用户', key: 'user', width: 90 },
+  { title: '异常类型', key: 'type', width: 110, render: (r: Anomaly) => ANOMALY_TYPE_MAP[r.type] },
+  {
+    title: '详情',
+    key: 'detail',
+    minWidth: 180,
+    render: (r: Anomaly) => h('span', { class: 'ellipsis', title: r.detail }, r.detail)
+  },
+  {
+    title: '风险级',
+    key: 'riskLevel',
+    width: 80,
+    render: (r: Anomaly) =>
+      h(NTag, { size: 'small', bordered: false, type: anomalyRiskType[r.riskLevel] }, () => r.riskLevel)
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (r: Anomaly) =>
+      h(NTag, { size: 'small', bordered: false, type: r.status === 'RESOLVED' ? 'success' : 'warning' }, () =>
+        r.status === 'RESOLVED' ? '已处置' : '待处置'
+      )
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 110,
+    render: (r: Anomaly) =>
+      r.status === 'OPEN'
+        ? h(
+            NPopconfirm,
+            { onPositiveClick: () => resolve(r) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '标记处置'),
+              default: () => '确认将该异常标记为已处置？'
+            }
+          )
+        : h('span', { class: 'ops-done' }, '已处置')
+  }
+];
+</script>
+
+<template>
+  <AuditPage
+    title="数据安全与脱敏"
+    desc="脱敏规则、导出审批、访问日志与异常查询检测，敏感字段按角色豁免访问，操作全程留痕"
+  >
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <PanelCard title="安全分区">
+      <NTabs v-model:value="activeTab" type="line">
+        <NTab name="mask" tab="脱敏规则" />
+        <NTab name="export" tab="导出审批" />
+        <NTab name="log" tab="访问日志" />
+        <NTab name="anomaly" tab="异常检测" />
+      </NTabs>
+
+      <NSpin :show="loading">
+        <!-- 脱敏规则 -->
+        <div v-if="activeTab === 'mask'" class="tab-pane">
+          <div class="filters">
+            <NButton size="small" @click="openMaskCreate">新增规则</NButton>
+          </div>
+          <NDataTable
+            class="dt"
+            :columns="maskColumns"
+            :data="maskRules"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: MaskRule) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无脱敏规则" size="small" />
+            </template>
+          </NDataTable>
+        </div>
+
+        <!-- 导出审批 -->
+        <div v-if="activeTab === 'export'" class="tab-pane">
+          <div class="filters">
+            <NInput
+              v-model:value="exportQuery.keyword"
+              size="small"
+              placeholder="申请人 / 数据集 / 用途"
+              clearable
+              class="f-keyword"
+              @keyup.enter="searchExport"
+            />
+            <NSelect
+              v-model:value="exportQuery.status"
+              size="small"
+              placeholder="状态"
+              clearable
+              class="f-select"
+              :options="EXPORT_STATUS_OPTIONS"
+              @update:value="searchExport"
+            />
+            <NButton size="small" type="primary" @click="searchExport">查询</NButton>
+          </div>
+          <NDataTable
+            class="dt"
+            :columns="exportColumns"
+            :data="exports"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: ExportApproval) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无导出审批单" size="small" />
+            </template>
+          </NDataTable>
+          <div class="pager">
+            <span class="pager-text">{{ exportRange }}</span>
+            <NButton size="tiny" :disabled="exportQuery.pageNum <= 1" @click="((exportQuery.pageNum -= 1), load())">
+              上一页
+            </NButton>
+            <span class="pager-cur">{{ exportQuery.pageNum }} / {{ exportPageCount }}</span>
+            <NButton
+              size="tiny"
+              :disabled="exportQuery.pageNum >= exportPageCount"
+              @click="((exportQuery.pageNum += 1), load())"
+            >
+              下一页
+            </NButton>
+          </div>
+        </div>
+
+        <!-- 访问日志 -->
+        <div v-if="activeTab === 'log'" class="tab-pane">
+          <NDataTable
+            class="dt"
+            :columns="logColumns"
+            :data="logs"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: AccessLogRow) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无访问日志" size="small" />
+            </template>
+          </NDataTable>
+        </div>
+
+        <!-- 异常检测 -->
+        <div v-if="activeTab === 'anomaly'" class="tab-pane">
+          <NDataTable
+            class="dt"
+            :columns="anomalyColumns"
+            :data="anomalies"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: Anomaly) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无异常记录" size="small" />
+            </template>
+          </NDataTable>
+        </div>
+      </NSpin>
+    </PanelCard>
+
+    <!-- 新增脱敏规则 -->
+    <NDrawer v-model:show="maskModal.show" :width="480" placement="right">
+      <NDrawerContent title="新增脱敏规则" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              脱敏字段
+              <i>*</i>
+            </label>
+            <NInput v-model:value="maskModal.form.field" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>脱敏算法</label>
+            <NSelect v-model:value="maskModal.form.algorithm" size="small" :options="MASK_ALGORITHM_OPTIONS" />
+          </div>
+          <div class="f-row span2">
+            <label>角色豁免</label>
+            <NInput v-model:value="maskModal.form.roleExempt" type="textarea" size="small" :rows="2" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="maskModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="maskModal.saving" @click="submitMask">保存</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.err {
+  padding: 10px 12px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.tab-pane {
+  padding-top: 12px;
+  min-width: 0;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.f-keyword {
+  width: 220px;
+}
+.f-select {
+  width: 130px;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.num) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.ellipsis) {
+  display: block;
+  max-width: 240px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dt :deep(.ops) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dt :deep(.ops-done) {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+</style>

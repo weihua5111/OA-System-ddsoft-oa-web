@@ -104,6 +104,47 @@ export const inventoryPlans: InventoryPlan[] = [
     freeze: false,
     status: '已归档',
     baselineTime: '2026-11-15 09:00'
+  },
+  // 20261225-workbuddy：补充在途盘点计划，使工作台「盘点任务」板块数据更完整
+  {
+    id: 'IV06',
+    planNo: 'IV-20261222-006',
+    name: '年末高价值设备专项盘点（B 栋）',
+    type: '专项盘点',
+    scope: 'B 栋厂房原值 ≥ 20 万元设备',
+    startDate: '2026-12-22',
+    endDate: '2026-12-28',
+    owner: '郑凯',
+    baselineCount: 88,
+    baselineValue: 14260000,
+    checkedCount: 42,
+    matchCount: 39,
+    diffCount: 3,
+    diffValue: 24000,
+    toleranceRate: 1,
+    freeze: true,
+    status: '进行中',
+    baselineTime: '2026-12-22 08:30'
+  },
+  {
+    id: 'IV07',
+    planNo: 'IV-20261224-007',
+    name: '交通运输设备年末盘点',
+    type: '专项盘点',
+    scope: '乘用车、叉车及厂区搬运设备',
+    startDate: '2026-12-24',
+    endDate: '2026-12-30',
+    owner: '李敏',
+    baselineCount: 24,
+    baselineValue: 1650000,
+    checkedCount: 0,
+    matchCount: 0,
+    diffCount: 0,
+    diffValue: 0,
+    toleranceRate: 0,
+    freeze: false,
+    status: '已发布',
+    baselineTime: '2026-12-24 09:00'
   }
 ];
 
@@ -239,6 +280,47 @@ export const inventoryResults: InventoryResult[] = [
     handleStatus: '已处理',
     checker: '何静',
     checkTime: '2026-11-15 14:20',
+    photo: false
+  },
+  {
+    id: 'IR10',
+    planNo: 'IV-20261222-006',
+    assetNo: 'AC-FAC-2020-000003',
+    assetName: '冷却塔 1#',
+    baselineLocation: '1 层设备区',
+    actualLocation: '1 层设备区',
+    result: '状态不符',
+    reason: '台账状态为停用，现场已张贴报废待处置标识',
+    handleStatus: '待处理',
+    checker: '郑凯',
+    checkTime: '2026-12-23 10:20',
+    photo: true
+  },
+  {
+    id: 'IR11',
+    planNo: 'IV-20261222-006',
+    assetNo: 'SV-HQ-2022-000005',
+    assetName: '备份一体机',
+    baselineLocation: '机房 302',
+    actualLocation: '机房 303（临时存放）',
+    result: '位置不符',
+    reason: '机柜调整期间临时搬至机房 303，未走调拨单',
+    handleStatus: '待处理',
+    checker: '陈涛',
+    checkTime: '2026-12-23 11:05',
+    photo: true
+  },
+  {
+    id: 'IR12',
+    planNo: 'IV-20261222-006',
+    assetNo: 'TL-MFG-2023-000009',
+    assetName: '电动扭矩扳手',
+    baselineLocation: '备件库',
+    result: '盘亏',
+    reason: '备件库实物未找到，疑似随工具借出未登记',
+    handleStatus: '待处理',
+    checker: '郑凯',
+    checkTime: '2026-12-23 14:40',
     photo: false
   }
 ];

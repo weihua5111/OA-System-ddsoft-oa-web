@@ -6,6 +6,8 @@ import { computed, h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type AuthRenewal, adb, authOf, partnerName, renewalStatusLabel, reviewRenewal } from '../demo/authorization';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const statusTagType: Record<AuthRenewal['status'], 'warning' | 'success' | 'error'> = {
@@ -106,11 +108,14 @@ const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => sort
 
 <template>
   <section class="panel">
-    <h3 class="p-title">授权续期审批（待审批 {{ sorted.filter(r => r.status === 'pending').length }} 单）</h3>
-    <p class="p-desc">
-      为什么续期必须审批：有效期是渠道下单资格的总开关，绕过审批延期等于让失效授权继续卖货；
-      通过才回写有效期并升版本，驳回保持原状，复核人不得与申请人相同，每一步留人、留时间、留意见。
-    </p>
+    <!-- 20261226-chenweihua：续期审批口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">授权续期审批（待审批 {{ sorted.filter(r => r.status === 'pending').length }} 单）</h3>
+      <PvHelpTip>
+        为什么续期必须审批：有效期是渠道下单资格的总开关，绕过审批延期等于让失效授权继续卖货；
+        通过才回写有效期并升版本，驳回保持原状，复核人不得与申请人相同，每一步留人、留时间、留意见。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       size="small"
@@ -160,17 +165,19 @@ const { setTable, pagination } = useFitPageSize({ fallback: 6, count: () => sort
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .review-line {
   margin: 0 0 8px;

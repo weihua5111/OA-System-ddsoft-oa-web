@@ -216,6 +216,10 @@ export const DS = {
   PATHS,
   get,
   mutate,
+  /** 异常检测与归因（POST /api/analysis/anomaly，走统一 DS.get 的 demo/api 双态） */
+  detectAnomaly(params: DsQuery = {}) {
+    return get('anomalyDetect', params);
+  },
   /**
    * 实时通道（规划文档 FE-P0-06）。
    * api 模式走 SSE，失败自动降级轮询；demo 模式走可关闭的模拟推送。

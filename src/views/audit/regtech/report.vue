@@ -1,0 +1,561 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W24-02 监管报送。
+// 报送任务列表（编号/名称/报送机构/类型/截止日期/状态，状态与机构筛选 + 分页）；详情抽屉含报送内容与审核记录；
+// 填报弹窗、提交报送操作。数据出口：regCoreApi.report。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { regCoreApi } from '../api/reg-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS } from '../demo/ext/reg-core';
+import type { RegReport, ReportStatus } from '../demo/ext/reg-core';
+
+defineOptions({ name: 'AuditRegReport' });
+
+const AGENCY_OPTIONS = [
+  { label: '国务院国资委', value: '国务院国资委' },
+  { label: '中国证监会', value: '中国证监会' },
+  { label: '上交所', value: '上交所' },
+  { label: '深交所', value: '深交所' },
+  { label: '财政部', value: '财政部' },
+  { label: '审计署', value: '审计署' },
+  { label: '行业主管部门', value: '行业主管部门' }
+];
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<RegReport[]>([]);
+const total = ref(0);
+
+const query = reactive({
+  status: null as ReportStatus | null,
+  agency: null as string | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+function statusTagType(status: ReportStatus): 'warning' | 'info' | 'success' | 'error' {
+  if (status === 'SUBMITTED') return 'success';
+  if (status === 'FILLED') return 'info';
+  if (status === 'RETURNED') return 'error';
+  return 'warning';
+}
+
+const columns = [
+  { title: '编号', key: 'no', width: 110, render: (r: RegReport) => h('span', { class: 'mono' }, r.no) },
+  {
+    title: '报送名称',
+    key: 'name',
+    minWidth: 200,
+    render: (r: RegReport) =>
+      h('div', { class: 'cell-stack' }, [
+        h('button', { class: 'link', type: 'button', onClick: () => openDetail(r) }, () => r.name),
+        h('div', { class: 'sub-text' }, `经办人：${r.owner}`)
+      ])
+  },
+  { title: '报送机构', key: 'agency', width: 150 },
+  { title: '报送类型', key: 'reportType', width: 100 },
+  { title: '截止日期', key: 'deadline', width: 110, render: (r: RegReport) => h('span', { class: 'num' }, r.deadline) },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (r: RegReport) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusTagType(r.status) }, () => REPORT_STATUS_MAP[r.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 190,
+    render: (r: RegReport) => {
+      const canSubmit = r.status === 'FILLED' || r.status === 'RETURNED';
+      return h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'info', size: 'tiny', disabled: r.status === 'SUBMITTED', onClick: () => openFill(r) },
+          () => '填报'
+        ),
+        h(
+          NPopconfirm,
+          { disabled: !canSubmit, onPositiveClick: () => submitReport(r) },
+          {
+            trigger: () =>
+              h(NButton, { text: true, type: 'success', size: 'tiny', disabled: !canSubmit }, () => '提交报送'),
+            default: () => '确认将该报送任务提交监管端口？'
+          }
+        )
+      ]);
+    }
+  }
+];
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const p = await regCoreApi.report.page({
+      status: query.status,
+      agency: query.agency,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = p.rows;
+    total.value = p.total;
+    if (!p.rows.length && p.total > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.status = null;
+  query.agency = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as RegReport | null });
+
+async function openDetail(item: RegReport): Promise<void> {
+  try {
+    detail.item = await regCoreApi.report.detail(item.id);
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 填报弹窗 ----------------
+
+const fillModal = reactive({
+  show: false,
+  saving: false,
+  id: '',
+  form: { content: '' }
+});
+
+function openFill(item: RegReport): void {
+  fillModal.id = item.id;
+  fillModal.form.content = item.content;
+  fillModal.show = true;
+}
+
+async function submitFill(): Promise<void> {
+  if (!fillModal.form.content.trim()) {
+    toastError('请填写报送内容');
+    return;
+  }
+  fillModal.saving = true;
+  try {
+    await regCoreApi.report.fill(fillModal.id, fillModal.form);
+    toastOk('填报已保存');
+    fillModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    fillModal.saving = false;
+  }
+}
+
+async function submitReport(item: RegReport): Promise<void> {
+  try {
+    await regCoreApi.report.submit(item.id);
+    toastOk('报送任务已提交');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+</script>
+
+<template>
+  <AuditPage title="监管报送" desc="定期、临时与专项监管报送任务的填报、复核、提交与退回闭环跟踪">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="状态"
+        clearable
+        :options="REPORT_STATUS_OPTIONS"
+        style="width: 120px"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.agency"
+        size="small"
+        placeholder="报送机构"
+        clearable
+        :options="AGENCY_OPTIONS"
+        style="width: 180px"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="编号 / 名称 / 经办人"
+        clearable
+        style="width: 220px"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: RegReport) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无报送任务" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="600" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.name }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ REPORT_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span class="mono">{{ detail.item.no }}</span>
+            <span>{{ detail.item.agency }}</span>
+          </div>
+        </div>
+
+        <div class="d-grid">
+          <div>
+            <label>报送类型</label>
+            {{ detail.item.reportType }}
+          </div>
+          <div>
+            <label>经办人</label>
+            {{ detail.item.owner }}
+          </div>
+          <div>
+            <label>截止日期</label>
+            {{ detail.item.deadline }}
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>报送内容</label>
+          <p>{{ detail.item.content || '尚未填报' }}</p>
+        </div>
+
+        <div class="d-block">
+          <label>审核与流转记录（{{ detail.item.auditRecords.length }}）</label>
+          <div v-if="detail.item.auditRecords.length" class="timeline">
+            <div v-for="r in detail.item.auditRecords" :key="r.time + r.action" class="tl-row">
+              <div class="tl-date">{{ r.time }}</div>
+              <div class="tl-body">
+                <div class="tl-top">
+                  <span class="tl-action">{{ r.action }}</span>
+                  <span class="tl-actor">{{ r.actor }}</span>
+                </div>
+                <div class="tl-note">{{ r.note }}</div>
+              </div>
+            </div>
+          </div>
+          <div v-else><NEmpty description="暂无流转记录" size="small" /></div>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 填报弹窗 -->
+    <NModal v-model:show="fillModal.show" preset="card" title="填报报送内容" :style="{ width: '560px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            报送内容
+            <i>*</i>
+          </label>
+          <NInput v-model:value="fillModal.form.content" type="textarea" size="small" :rows="5" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="fillModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="fillModal.saving" @click="submitFill">保存填报</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.cell-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dt :deep(.sub-text) {
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tl-row {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+.tl-date {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tl-body {
+  min-width: 0;
+}
+.tl-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tl-action {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.tl-actor {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.tl-note {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.muted {
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+</style>

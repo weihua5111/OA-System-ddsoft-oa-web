@@ -24,6 +24,7 @@ import {
 import { pushToast } from './demo/store';
 import PvApprovalDetail from './components/PvApprovalDetail.vue';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
@@ -305,9 +306,10 @@ const ruleRows = slaRuleList();
     </NGrid>
 
     <section class="panel sla-panel">
+      <!-- 20261226-chenweihua：时限口径由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">时限口径（X3）</h3>
-        <p class="p-desc">超时的单据自动升级给对应负责人；时限规则只在本模块定义，不新建流程引擎。</p>
+        <PvHelpTip>超时的单据自动升级给对应负责人；时限规则只在本模块定义，不新建流程引擎。</PvHelpTip>
       </div>
       <div class="sla-grid">
         <div v-for="r in ruleRows" :key="r.source" class="sla-item">
@@ -355,6 +357,13 @@ const ruleRows = slaRuleList();
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 .hint {
   overflow: hidden;
   max-width: 460px;

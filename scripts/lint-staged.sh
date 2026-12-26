@@ -19,6 +19,17 @@ exec 1>&2
 # 双模式名单里的页面必须用 layout.base 承载。失败即阻断提交。
 node scripts/check-blank-layout.mjs
 
+# 20261226-chenweihua：审计侧栏导航结构门禁（AUDIT_CATEGORIES 完整且唯一覆盖全部分组，icon/path 有效）。
+node scripts/check-audit-nav.mjs
+
+# 20261226-chenweihua：AI 产出门禁（规范 §6.1 / §8.2 L1）——只扫暂存区新增行，拦跳过测试/占位/调试残留/超限新文件。
+pnpm check:ai-gate:cached
+
+# 20261226-chenweihua：AI 交付证据门禁（规范 §8.5）——暂存触及 docs/ai-native/evidence/ 时校验全部任务证据包。
+if git diff --cached --name-only --diff-filter=d -- 'docs/ai-native/evidence/*' | grep -q .; then
+  node scripts/check-ai-delivery.mjs --all
+fi
+
 # 密钥扫描门禁（20261114-开源前独立安全审计 M6）。
 # 为什么独立一道：eslint 不认密钥，人工 review 挡不住第二次「把 .env 提交上去」。
 # 只扫暂存区（--staged），不做全量：存量历史问题由 B1–B3 单独清理，门禁一上来就

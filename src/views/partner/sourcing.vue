@@ -261,9 +261,10 @@ const columns: DataTableColumns<Rfq> = [
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面；检索条右侧的份额校验提示一并并入 -->
   <PvPage
     title="寻源比价"
-    desc="RFQ 询价 → 供应商报价 → 比价矩阵 → 定标与份额分配。综合得分按价格 60% / 交期 25% / 商务条款 15% 加权，多源供应的授标份额合计必须等于 100%。"
+    desc="RFQ 询价 → 供应商报价 → 比价矩阵 → 定标与份额分配。综合得分按价格 60% / 交期 25% / 商务条款 15% 加权，多源供应的授标份额合计必须等于 100%。 节约额只认「目标价 − 中标价」这一个口径：已定标节约额按各授标对象的中标报价相对目标价的差额乘以授标份额累加；未入围、未授标的报价不计入节约。响应率 = 已报价的供应商去重数 ÷ 邀请供应商数，定标周期 = 授标日 − 询价单创建日。 定标份额合计必须为 100%，校验在数据层强制执行。"
   >
     <template #nav>
       <PvSearchBar
@@ -274,11 +275,7 @@ const columns: DataTableColumns<Rfq> = [
         @update:keyword="(v: string) => (keyword = v)"
         @filter="onFilter"
         @reset="resetSearch"
-      >
-        <template #actions>
-          <span class="sc-hint">定标份额合计必须为 100%，校验在数据层强制执行</span>
-        </template>
-      </PvSearchBar>
+      />
     </template>
     <template #actions>
       <NButton type="primary" @click="createVisible = true">新建询价单</NButton>
@@ -289,12 +286,6 @@ const columns: DataTableColumns<Rfq> = [
         <PvStatCard :label="c.label" :value="c.value" :icon="c.icon" :tone="c.tone" />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" :bordered="false" class="sc-alert">
-      <template #header>节约额只认「目标价 − 中标价」这一个口径</template>
-      已定标节约额按各授标对象的中标报价相对目标价的差额乘以授标份额累加；未入围、未授标的报价不计入节约。 响应率 =
-      已报价的供应商去重数 ÷ 邀请供应商数，定标周期 = 授标日 − 询价单创建日。
-    </NAlert>
 
     <NDataTable
       :ref="setTable"
@@ -363,10 +354,6 @@ const columns: DataTableColumns<Rfq> = [
   font-size: 12px;
   line-height: 1.6;
   color: var(--pv-muted);
-}
-.sc-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.6;
 }
 .sc-foot {
   display: flex;

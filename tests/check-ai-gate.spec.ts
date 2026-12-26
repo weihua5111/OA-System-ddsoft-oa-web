@@ -73,6 +73,16 @@ describe('checkAddedLines', () => {
     expect(checkAddedLines([line]).length).toBeGreaterThan(0);
   });
 
+  // 20261225-chenweihua：状态枚举里的 TODO 是业务字面量，不是占位注释，不能误拦
+  it('不误伤业务状态枚举字符串中的 TODO', () => {
+    expect(
+      checkAddedLines([
+        '\'按后端状态机把任务移动到目标状态，参数：{"status":"DRAFT|TODO|DOING|DONE"}\'',
+        "const allowedStatuses: TaskStatus[] = ['DRAFT', 'TODO', 'DOING', 'DONE'];"
+      ])
+    ).toEqual([]);
+  });
+
   it('拦截新增的 console.log', () => {
     expect(checkAddedLines(["console.log('x')"]).length).toBeGreaterThan(0);
   });

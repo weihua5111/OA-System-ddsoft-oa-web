@@ -1,0 +1,164 @@
+{
+  "overview": {
+    "risk": {
+      "totalRisks": 28,
+      "assessedRisks": 27,
+      "criticalRisks": 1,
+      "highRisks": 8,
+      "assessRecords": 10
+    },
+    "control": {
+      "totalControls": 23,
+      "keyControls": 14,
+      "testedControls": 22,
+      "effectiveControls": 10,
+      "testCoverageRate": 95.7,
+      "testPassRate": 45.5
+    },
+    "rcm": {
+      "totalRcm": 3,
+      "publishedRcm": 1,
+      "latestVersion": 1
+    },
+    "deficiency": {
+      "totalDeficiencies": 12,
+      "majorDeficiencies": 1,
+      "importantDeficiencies": 4,
+      "generalDeficiencies": 7,
+      "rectifyingDeficiencies": 4,
+      "closedDeficiencies": 2,
+      "rectifyRate": 16.7,
+      "overdueDeficiencies": 1
+    },
+    "csa": {
+      "schemeCount": 2,
+      "taskTotal": 12,
+      "taskDone": 7,
+      "doneRate": 58.3
+    },
+    "sod": {
+      "totalConflicts": 9,
+      "openConflicts": 5,
+      "waivedConflicts": 1,
+      "resolvedConflicts": 2
+    },
+    "cert": {
+      "compliantControls": 2,
+      "certEntries": 6,
+      "certRate": 14.3,
+      "certBaseControls": 14
+    },
+    "external": {
+      "totalFindings": 8,
+      "openFindings": 5
+    }
+  },
+  "heatmap": {
+    "type": "inherent",
+    "scale": 5,
+    "cells": [
+      { "likelihood": 1, "impact": 1, "cnt": 0 },
+      { "likelihood": 1, "impact": 2, "cnt": 0 },
+      { "likelihood": 1, "impact": 3, "cnt": 0 },
+      { "likelihood": 1, "impact": 4, "cnt": 0 },
+      { "likelihood": 1, "impact": 5, "cnt": 0 },
+      { "likelihood": 2, "impact": 1, "cnt": 0 },
+      { "likelihood": 2, "impact": 2, "cnt": 1 },
+      { "likelihood": 2, "impact": 3, "cnt": 0 },
+      { "likelihood": 2, "impact": 4, "cnt": 0 },
+      { "likelihood": 2, "impact": 5, "cnt": 0 },
+      { "likelihood": 3, "impact": 1, "cnt": 0 },
+      { "likelihood": 3, "impact": 2, "cnt": 0 },
+      { "likelihood": 3, "impact": 3, "cnt": 4 },
+      { "likelihood": 3, "impact": 4, "cnt": 8 },
+      { "likelihood": 3, "impact": 5, "cnt": 5 },
+      { "likelihood": 4, "impact": 1, "cnt": 0 },
+      { "likelihood": 4, "impact": 2, "cnt": 0 },
+      { "likelihood": 4, "impact": 3, "cnt": 0 },
+      { "likelihood": 4, "impact": 4, "cnt": 6 },
+      { "likelihood": 4, "impact": 5, "cnt": 3 },
+      { "likelihood": 5, "impact": 1, "cnt": 0 },
+      { "likelihood": 5, "impact": 2, "cnt": 0 },
+      { "likelihood": 5, "impact": 3, "cnt": 0 },
+      { "likelihood": 5, "impact": 4, "cnt": 0 },
+      { "likelihood": 5, "impact": 5, "cnt": 1 }
+    ]
+  },
+  "coverage": {
+    "totalRisks": 28,
+    "coveredRisks": 24,
+    "uncoveredRiskCount": 4,
+    "coverageRate": 85.7,
+    "groups": [
+      { "dimension": "COMPLIANCE", "totalRisks": 4, "coveredRisks": 2, "uncoveredRisks": 2, "coverageRate": 50.0 },
+      { "dimension": "FINANCE", "totalRisks": 6, "coveredRisks": 6, "uncoveredRisks": 0, "coverageRate": 100.0 },
+      { "dimension": "FRAUD", "totalRisks": 1, "coveredRisks": 1, "uncoveredRisks": 0, "coverageRate": 100.0 },
+      { "dimension": "INTEGRITY", "totalRisks": 1, "coveredRisks": 1, "uncoveredRisks": 0, "coverageRate": 100.0 },
+      { "dimension": "IT", "totalRisks": 4, "coveredRisks": 4, "uncoveredRisks": 0, "coverageRate": 100.0 },
+      { "dimension": "OPERATION", "totalRisks": 9, "coveredRisks": 7, "uncoveredRisks": 2, "coverageRate": 77.8 },
+      { "dimension": "STRATEGY", "totalRisks": 3, "coveredRisks": 3, "uncoveredRisks": 0, "coverageRate": 100.0 }
+    ],
+    "uncoveredRiskList": [
+      { "id": "rsk-017", "code": "RSK-2026-0017", "name": "固定资产在建工程转固不及时", "riskLevel": "MEDIUM", "dimension": "OPERATION" },
+      { "id": "rsk-018", "code": "RSK-2026-0018", "name": "薪酬绩效核算与发放差错", "riskLevel": "LOW", "dimension": "OPERATION" },
+      { "id": "rsk-021", "code": "RSK-2026-0021", "name": "重大诉讼案件应对不当导致败诉损失", "riskLevel": "MEDIUM", "dimension": "COMPLIANCE" },
+      { "id": "rsk-022", "code": "RSK-2026-0022", "name": "业务招待与礼品赠送触犯反商业贿赂红线", "riskLevel": "LOW", "dimension": "COMPLIANCE" }
+    ]
+  },
+  "deficiency": {
+    "total": 12,
+    "major": 1,
+    "important": 4,
+    "general": 7,
+    "closed": 2,
+    "rectifyRate": 16.7,
+    "overdue": 1,
+    "byLevel": [
+      { "code": "MAJOR", "label": "重大", "value": 1 },
+      { "code": "IMPORTANT", "label": "重要", "value": 4 },
+      { "code": "GENERAL", "label": "一般", "value": 7 }
+    ],
+    "bySource": [
+      { "code": "TEST", "label": "控制测试", "value": 4 },
+      { "code": "CSA", "label": "内控自评", "value": 3 },
+      { "code": "EXTERNAL", "label": "外审发现", "value": 2 },
+      { "code": "MANUAL", "label": "手工登记", "value": 3 }
+    ],
+    "byOrg": [
+      { "code": "人力资源部", "label": "人力资源部", "value": 1 },
+      { "code": "信息中心", "label": "信息中心", "value": 1 },
+      { "code": "制造一部", "label": "制造一部", "value": 1 },
+      { "code": "制造二部", "label": "制造二部", "value": 1 },
+      { "code": "总部机关", "label": "总部机关", "value": 2 },
+      { "code": "研发中心", "label": "研发中心", "value": 1 },
+      { "code": "综合管理部", "label": "综合管理部", "value": 1 },
+      { "code": "财务部", "label": "财务部", "value": 2 },
+      { "code": "采购中心", "label": "采购中心", "value": 1 },
+      { "code": "销售中心", "label": "销售中心", "value": 1 }
+    ],
+    "byStatus": [
+      { "code": "DRAFT", "label": "草稿", "value": 2 },
+      { "code": "CERTIFIED", "label": "已认定", "value": 3 },
+      { "code": "RECTIFYING", "label": "整改中", "value": 4 },
+      { "code": "CLOSED", "label": "已关闭", "value": 2 },
+      { "code": "ESCALATED", "label": "超期升级", "value": 1 }
+    ]
+  },
+  "trend": {
+    "months": 12,
+    "points": [
+      { "period": "2026-01", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-02", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-03", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-04", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-05", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-06", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-07", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-08", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-09", "riskAssess": 0, "controlTest": 0, "deficiencyNew": 0, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-10", "riskAssess": 1, "controlTest": 0, "deficiencyNew": 3, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-11", "riskAssess": 2, "controlTest": 6, "deficiencyNew": 7, "deficiencyClosed": 0, "csaDone": 0 },
+      { "period": "2026-12", "riskAssess": 7, "controlTest": 0, "deficiencyNew": 2, "deficiencyClosed": 2, "csaDone": 7 }
+    ]
+  }
+}

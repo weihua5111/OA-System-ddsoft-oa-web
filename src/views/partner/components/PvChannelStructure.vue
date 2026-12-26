@@ -4,6 +4,8 @@
 import { computed } from 'vue';
 import { structureByPartner, structureByRegion, structureByStoreType } from '../demo/channel';
 import PvChart from './PvChart.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const byPartner = computed(() => structureByPartner());
 const byRegion = computed(() => structureByRegion());
@@ -12,11 +14,14 @@ const byType = computed(() => structureByStoreType());
 
 <template>
   <section class="panel">
-    <h3 class="p-title">渠道结构</h3>
-    <p class="p-desc">
-      伙伴份额看「谁在动销」（本月 sell-out，万元）；区域分布看「货卖到哪」（有效订单金额，万元，已剔除退货单）；
-      门店类型看「终端长什么样」（门店数）。三张图口径不同，别混着比。
-    </p>
+    <!-- 20261226-chenweihua：三张图的口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">渠道结构</h3>
+      <PvHelpTip>
+        伙伴份额看「谁在动销」（本月 sell-out，万元）；区域分布看「货卖到哪」（有效订单金额，万元，已剔除退货单）；
+        门店类型看「终端长什么样」（门店数）。三张图口径不同，别混着比。
+      </PvHelpTip>
+    </div>
     <NGrid cols="1 m:3" :x-gap="16" :y-gap="12" responsive="screen" item-responsive>
       <NGridItem>
         <div class="chart-title">伙伴动销份额（本月）</div>
@@ -41,17 +46,19 @@ const byType = computed(() => structureByStoreType());
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .chart-title {
   margin-bottom: 6px;

@@ -5,6 +5,7 @@ import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type PortalMessage, markAllRead, markRead, messagesOf, ptdb, unreadCount } from '../demo/portal';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const pid = computed(() => ptdb.partnerId);
 
@@ -91,11 +92,14 @@ defineExpose({ focusUnread });
 
 <template>
   <section class="panel">
-    <h3 class="p-title">公告与消息中心</h3>
-    <p class="p-desc">
-      平台公告置顶优先、按发布时间倒序；消息按当前伙伴身份过滤，未读 {{ unreadCount(pid) }} 条。
-      询价报价、发货、返利确认等关键节点都会推送到这里。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">公告与消息中心</h3>
+      <PvHelpTip>
+        平台公告置顶优先、按发布时间倒序；消息按当前伙伴身份过滤，未读 {{ unreadCount(pid) }} 条。
+        询价报价、发货、返利确认等关键节点都会推送到这里。
+      </PvHelpTip>
+    </div>
     <div class="sub-head">平台公告（{{ noticesSorted.length }} 条）</div>
     <div class="notice-list">
       <div v-for="n in noticesSorted" :key="n.id" class="notice-card">
@@ -138,17 +142,19 @@ defineExpose({ focusUnread });
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .sub-head {
   margin-bottom: 8px;

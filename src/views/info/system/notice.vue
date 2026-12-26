@@ -31,6 +31,7 @@ import type { InfoNotice, InfoNoticeSave } from '@/service/api/info/types';
 import { fetchGetUserSelect } from '@/service/api/system/user';
 import { useAuth } from '@/hooks/business/auth';
 import { formatTime, requestErrorText, settleRequest } from '@/utils/info';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 
 // 组件名与路由名保持一致：KeepAlive 的 include 按路由名收集，名字对不上就缓存不到
 // eslint-disable-next-line vue/component-definition-name-casing -- 刻意用路由名（info_system_notice），不能用 PascalCase
@@ -247,6 +248,125 @@ const columns = computed<DataTableColumns<InfoNotice>>(() => {
         )
     }
   ];
+});
+
+/** 页面动作桥（W0-09）：按 id/title 在当前列表定位公告 */
+function findNoticeRow(args: Record<string, unknown>): InfoNotice {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const title = typeof args.title === 'string' ? args.title.trim() : '';
+  const target = list.value.find(row => (id && row.id === id) || (title && (row.title || '') === title));
+  if (!target) throw new Error('当前列表未找到该公告，请先查询或刷新');
+  return target;
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '公告管理',
+    keyword: keyword.value,
+    scope: scopeFilter.value || 'ALL',
+    pageNo: pageNo.value,
+    total: total.value,
+    rowCount: list.value.length,
+    canManage: canManage.value
+  }),
+  actions: [
+    {
+      code: 'notice.search',
+      name: '查询公告',
+      description:
+        '按标题关键词与接收范围查询公告列表，参数：{"keyword":"标题关键词"}，{"scope":"broadcast|personal"}（全员公告/个人消息），留空表示清除',
+      confirmText: '确认按该条件查询公告？',
+      run: async args => {
+        if (typeof args.keyword === 'string') keyword.value = args.keyword.trim();
+        if (typeof args.scope === 'string') {
+          const scope = args.scope.trim();
+          if (scope && !scopeOptions.some(opt => opt.value === scope)) {
+            throw new Error(`不支持的接收范围：${args.scope}，可选值 ${scopeOptions.map(opt => opt.value).join('/')}`);
+          }
+          scopeFilter.value = scope || null;
+        }
+        pageNo.value = 1;
+        await loadList();
+        return `已查询，共 ${total.value} 条公告`;
+      }
+    },
+    {
+      code: 'notice.reset',
+      name: '重置公告筛选',
+      description: '清空标题关键词与接收范围并重新查询公告列表，参数：{}',
+      confirmText: '确认重置公告筛选条件？',
+      run: () => {
+        handleReset();
+        return '已重置公告筛选条件';
+      }
+    },
+    {
+      code: 'notice.refresh',
+      name: '刷新公告列表',
+      description: '重新加载公告列表，参数：{}',
+      confirmText: '确认刷新公告列表？',
+      run: async () => {
+        await loadList();
+        return `已刷新，共 ${total.value} 条公告`;
+      }
+    },
+    {
+      code: 'notice.open_publish',
+      name: '打开发布公告表单',
+      description: '打开发布公告弹窗（需要管理员角色），参数：{}',
+      confirmText: '确认打开发布公告表单？',
+      run: () => {
+        if (!canManage.value) throw new Error('当前账号无公告发布权限（需要管理员角色）');
+        openPublish();
+        return '已打开发布公告表单';
+      }
+    },
+    {
+      code: 'notice.publish',
+      name: '发布公告',
+      description:
+        '填写并发布公告（需要管理员角色），参数：{"title":"标题","content":"内容"}，{"url":"跳转链接"} 可选，{"targetScope":"all|user"} 与 {"targetUserId":"接收人ID"} 可选',
+      confirmText: '发布后将推送给接收人，确认发布该公告？',
+      run: async args => {
+        if (!canManage.value) throw new Error('当前账号无公告发布权限（需要管理员角色）');
+        const title = typeof args.title === 'string' ? args.title.trim() : '';
+        const content = typeof args.content === 'string' ? args.content.trim() : '';
+        if (!title) throw new Error('公告标题不能为空');
+        if (!content) throw new Error('公告内容不能为空');
+        const targetScopeValue = args.targetScope === 'user' ? 'user' : 'all';
+        const targetUserArg = args.targetUserId;
+        if (
+          targetScopeValue === 'user' &&
+          (targetUserArg === undefined || targetUserArg === null || String(targetUserArg).trim() === '')
+        ) {
+          throw new Error('指定接收人时必须提供 targetUserId');
+        }
+        openPublish();
+        targetScope.value = targetScopeValue;
+        targetUser.value = targetScopeValue === 'user' ? Number(targetUserArg) : null;
+        form.value = {
+          title,
+          content,
+          url: typeof args.url === 'string' ? args.url.trim() : ''
+        };
+        await handlePublish();
+        if (showModal.value) throw new Error('公告发布失败，请查看页面错误提示');
+        return `已发布公告「${title}」`;
+      }
+    },
+    {
+      code: 'notice.revoke',
+      name: '撤回公告',
+      description: '撤回指定公告（需要管理员角色），参数：{"id":"公告ID"} 或 {"title":"公告标题"}',
+      confirmText: '撤回后接收人的消息列表与未读数会同时去掉这条，确认撤回？',
+      run: async args => {
+        if (!canManage.value) throw new Error('当前账号无公告撤回权限（需要管理员角色）');
+        const target = findNoticeRow(args);
+        await handleRevoke(target);
+        return `已提交撤回「${target.title || target.id}」的请求，结果以页面提示为准`;
+      }
+    }
+  ]
 });
 
 onMounted(loadList);

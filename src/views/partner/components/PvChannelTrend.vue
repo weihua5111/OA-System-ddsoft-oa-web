@@ -14,6 +14,8 @@ import {
   yoyRatio
 } from '../demo/channel';
 import PvChart from './PvChart.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const partnerId = ref('');
 
@@ -55,13 +57,14 @@ defineExpose({ resetToAll, focusPartner });
 
 <template>
   <section class="panel">
+    <!-- 20261226-chenweihua：趋势口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
     <div class="head">
-      <div>
+      <div class="title-row">
         <h3 class="p-title">POS 动销趋势</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           近 {{ TREND_MONTHS.length }} 个月
           sell-out（万元）；同比/环比按「两期都有数据的伙伴」同口径比较，缺数伙伴不混入
-        </p>
+        </PvHelpTip>
       </div>
       <NSelect
         :value="partnerId"
@@ -105,17 +108,18 @@ defineExpose({ resetToAll, focusPartner });
   justify-content: space-between;
   gap: 12px;
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .trend-select {
   flex: 0 0 auto;

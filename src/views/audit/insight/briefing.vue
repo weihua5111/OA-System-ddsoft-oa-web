@@ -1,0 +1,630 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W09-05 要情专报。
+// 状态 / 期号筛选 + 分页列表 + 起草弹窗 + 详情抽屉（正文、签发、领导批示、落实进度）；签发 / 登记批示 / 办结走内存操作。
+// 数据出口：insightCoreApi.briefing。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { insightCoreApi } from '../api/insight-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { BRIEFING_STATUS_MAP, BRIEFING_STATUS_MAP as STATUS_MAP } from '../demo/ext/insight-core';
+import type { Briefing, BriefingStatus } from '../demo/ext/insight-core';
+
+defineOptions({ name: 'AuditInsightBriefing' });
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<Briefing[]>([]);
+const total = ref(0);
+const query = reactive({ status: null as BriefingStatus | null, keyword: '', pageNum: 1, pageSize: 8 });
+
+const detail = ref<Briefing | null>(null);
+const detailDrawer = ref(false);
+const draftModal = reactive({ show: false, saving: false, form: { title: '', dept: '', author: '', body: '' } });
+const remarkModal = reactive({ show: false, leader: '', content: '' });
+
+const STATUS_OPTIONS = (Object.keys(BRIEFING_STATUS_MAP) as BriefingStatus[]).map(k => ({
+  label: BRIEFING_STATUS_MAP[k],
+  value: k
+}));
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await insightCoreApi.briefing.page({
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = page.rows;
+    total.value = page.total;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.status = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+async function openDetail(b: Briefing): Promise<void> {
+  try {
+    detail.value = await insightCoreApi.briefing.detail(b.id);
+    detailDrawer.value = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function openDraft(): void {
+  draftModal.form = { title: '', dept: '', author: '', body: '' };
+  draftModal.show = true;
+}
+
+async function submitDraft(): Promise<void> {
+  if (!draftModal.form.title.trim()) {
+    toastError('专报标题不能为空');
+    return;
+  }
+  draftModal.saving = true;
+  try {
+    await insightCoreApi.briefing.create(draftModal.form);
+    toastOk('专报已起草，待签发');
+    draftModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    draftModal.saving = false;
+  }
+}
+
+async function sign(b: Briefing): Promise<void> {
+  try {
+    await insightCoreApi.briefing.sign(b.id);
+    toastOk('专报已签发');
+    await load();
+    if (detail.value?.id === b.id) await openDetail(b);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function openRemark(b: Briefing): void {
+  remarkModal.leader = '';
+  remarkModal.content = '';
+  remarkModal.show = true;
+  detail.value = b;
+}
+
+async function submitRemark(): Promise<void> {
+  if (!detail.value) return;
+  if (!remarkModal.content.trim()) {
+    toastError('批示内容不能为空');
+    return;
+  }
+  try {
+    await insightCoreApi.briefing.registerRemark(detail.value.id, {
+      leader: remarkModal.leader,
+      content: remarkModal.content
+    });
+    toastOk('批示已登记');
+    remarkModal.show = false;
+    await load();
+    await openDetail(detail.value);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function closeBriefing(b: Briefing): Promise<void> {
+  try {
+    await insightCoreApi.briefing.close(b.id);
+    toastOk('专报已办结');
+    await load();
+    if (detail.value?.id === b.id) await openDetail(b);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function statusType(s: BriefingStatus): 'success' | 'warning' | 'error' | 'info' | 'default' {
+  if (s === 'CLOSED') return 'success';
+  if (s === 'IMPLEMENTING') return 'warning';
+  if (s === 'SIGNED') return 'info';
+  if (s === 'PENDING_SIGN') return 'default';
+  return 'error';
+}
+
+const columns = [
+  { title: '期号', key: 'serial', width: 110, render: (b: Briefing) => h('span', { class: 'mono' }, b.serial) },
+  {
+    title: '标题',
+    key: 'title',
+    minWidth: 180,
+    render: (b: Briefing) => h('button', { class: 'link', type: 'button', onClick: () => openDetail(b) }, () => b.title)
+  },
+  { title: '部门', key: 'dept', width: 150 },
+  { title: '作者', key: 'author', width: 90 },
+  {
+    title: '状态',
+    key: 'status',
+    width: 110,
+    render: (b: Briefing) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusType(b.status) }, () => STATUS_MAP[b.status])
+  },
+  {
+    title: '落实进度',
+    key: 'progress',
+    width: 120,
+    render: (b: Briefing) =>
+      h('div', { class: 'prog-row' }, [
+        h('div', { class: 'hbar-track' }, [h('div', { class: 'hbar-fill', style: { width: `${b.progress}%` } })]),
+        h('span', { class: 'prog-val' }, `${b.progress}%`)
+      ])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 180,
+    render: (b: Briefing) => {
+      const btns = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(b) }, () => '详情')
+      ];
+      if (b.status === 'DRAFT' || b.status === 'PENDING_SIGN') {
+        btns.push(h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => sign(b) }, () => '签发'));
+      }
+      if (b.status === 'SIGNED' || b.status === 'IMPLEMENTING') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRemark(b) }, () => '登记批示')
+        );
+        btns.push(
+          h(
+            NPopconfirm,
+            { onPositiveClick: () => closeBriefing(b) },
+            {
+              trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '办结'),
+              default: () => '确认该专报已办结？'
+            }
+          )
+        );
+      }
+      return h('div', { class: 'ops' }, btns);
+    }
+  }
+];
+
+onMounted(load);
+</script>
+
+<template>
+  <AuditPage title="要情专报" desc="审计要情专报起草、签发、领导批示登记与落实进度跟踪">
+    <template #actions>
+      <NButton size="small" @click="openDraft">起草专报</NButton>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          clearable
+          placeholder="状态"
+          :options="STATUS_OPTIONS"
+          style="width: 150px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          clearable
+          placeholder="期号 / 标题 / 部门"
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
+
+      <section class="panel">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(b: Briefing) => b.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无匹配的专报" size="small" />
+          </template>
+        </NDataTable>
+        <div class="pager">
+          <span class="pager-text">共 {{ total }} 条</span>
+          <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+          <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+          <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+            下一页
+          </NButton>
+        </div>
+      </section>
+    </NSpin>
+
+    <!-- 起草专报 -->
+    <NDrawer v-model:show="draftModal.show" :width="620" placement="right">
+      <NDrawerContent title="起草专报" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              标题
+              <i>*</i>
+            </label>
+            <NInput v-model:value="draftModal.form.title" size="small" maxlength="80" />
+          </div>
+          <div class="f-row">
+            <label>所属部门</label>
+            <NInput v-model:value="draftModal.form.dept" size="small" />
+          </div>
+          <div class="f-row">
+            <label>起草人</label>
+            <NInput v-model:value="draftModal.form.author" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>正文</label>
+            <NInput v-model:value="draftModal.form.body" type="textarea" size="small" :rows="8" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="draftModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="draftModal.saving" @click="submitDraft">保存草稿</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 详情抽屉 -->
+    <NDrawer v-model:show="detailDrawer" :width="600" placement="right">
+      <NDrawerContent v-if="detail" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.title }}</div>
+          <div class="d-meta">
+            <span class="mono">{{ detail.serial }}</span>
+            <NTag size="tiny" :bordered="false" :type="statusType(detail.status)">{{ STATUS_MAP[detail.status] }}</NTag>
+            <span>{{ detail.dept }} · {{ detail.author }}</span>
+            <span>起草于 {{ detail.createdAt }}</span>
+            <span v-if="detail.signedAt">签发于 {{ detail.signedAt }}</span>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>专报正文</label>
+          <p class="body">{{ detail.body }}</p>
+        </div>
+
+        <div class="d-block">
+          <label>落实进度</label>
+          <div class="prog-row big">
+            <div class="hbar-track"><div class="hbar-fill" :style="{ width: detail.progress + '%' }" /></div>
+            <span class="prog-val">{{ detail.progress }}%</span>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>领导批示（{{ detail.remarks.length }}）</label>
+          <div v-if="detail.remarks.length" class="remark-list">
+            <div v-for="r in detail.remarks" :key="r.id" class="remark-row">
+              <div class="remark-head">
+                <span class="remark-leader">{{ r.leader }}</span>
+                <span class="remark-date">{{ r.date }}</span>
+                <NTag size="tiny" :bordered="false" :type="r.status === 'CLOSED' ? 'success' : 'warning'">
+                  {{ r.status === 'CLOSED' ? '已办结' : '落实中' }}
+                </NTag>
+              </div>
+              <p>{{ r.content }}</p>
+            </div>
+          </div>
+          <div v-else><NEmpty description="暂无领导批示" size="small" /></div>
+        </div>
+
+        <div class="d-ops">
+          <NButton
+            v-if="detail.status === 'DRAFT' || detail.status === 'PENDING_SIGN'"
+            type="success"
+            size="small"
+            @click="sign(detail)"
+          >
+            签发专报
+          </NButton>
+          <NButton
+            v-if="detail.status === 'SIGNED' || detail.status === 'IMPLEMENTING'"
+            type="primary"
+            size="small"
+            @click="openRemark(detail)"
+          >
+            登记批示
+          </NButton>
+          <NPopconfirm
+            v-if="detail.status === 'SIGNED' || detail.status === 'IMPLEMENTING'"
+            @positive-click="closeBriefing(detail)"
+          >
+            <template #trigger>
+              <NButton type="warning" size="small">办结专报</NButton>
+            </template>
+            确认该专报已办结？
+          </NPopconfirm>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 登记批示 -->
+    <NDrawer v-model:show="remarkModal.show" :width="480" placement="right">
+      <NDrawerContent title="登记领导批示" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>批示领导</label>
+            <NInput v-model:value="remarkModal.leader" size="small" placeholder="如：分管副总经理" />
+          </div>
+          <div class="f-row span2">
+            <label>
+              批示内容
+              <i>*</i>
+            </label>
+            <NInput v-model:value="remarkModal.content" type="textarea" size="small" :rows="4" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="remarkModal.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="submitRemark">登记</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.panel {
+  min-width: 0;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.mono,
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.link,
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.link:hover,
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.ops,
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.prog-row,
+.dt :deep(.prog-row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+.prog-row.big {
+  grid-template-columns: minmax(0, 1fr) 56px;
+}
+.prog-val,
+.dt :deep(.prog-val) {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hbar-track,
+.dt :deep(.hbar-track) {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--pv-fill);
+  overflow: hidden;
+}
+.hbar-fill,
+.dt :deep(.hbar-fill) {
+  height: 100%;
+  background: var(--pv-primary);
+  border-radius: 2px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  color: var(--pv-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--pv-muted);
+}
+.body {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.remark-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.remark-row {
+  padding: 12px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+}
+.remark-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.remark-leader {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.remark-date {
+  font-size: 11px;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.remark-row p {
+  margin: 0;
+  color: var(--pv-text-2);
+  line-height: 1.55;
+}
+.muted {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+</style>

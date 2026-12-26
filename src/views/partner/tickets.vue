@@ -305,15 +305,20 @@ const satisfactionSummary = computed(() => {
   return `当前均分 ${avg}（目标 ${SATISFACTION_TARGET}）· 解决 SLA 达成率 ${rate} · 低分回访 ${m.lowScoreCount} 单`;
 });
 
+// 20261226-chenweihua：SLA 与回访口径由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面；
+// 因含阈值常量与 slaSummary / satisfactionSummary 汇总，desc 改为 computed 字符串
+const pageDesc = computed(
+  () =>
+    '伙伴服务请求统一入口：SLA 双时钟计时 → 受理 → 解决 → 回访评价，高频问题沉淀知识库并反哺处理。' +
+    ` SLA 与回访口径（阈值来自数据层）：${slaSummary.value} 受理即停止响应计时；转待伙伴反馈不暂停解决计时；历史解决超时留痕并计入 SLA 达成率。满意度 ≤${LOW_SCORE_MAX} 分必须填写原因。${satisfactionSummary.value}。`
+);
+
 const tab = ref('tickets');
 const createModalStyle = { width: '560px' };
 </script>
 
 <template>
-  <PvPage
-    title="服务工单与知识库"
-    desc="伙伴服务请求统一入口：SLA 双时钟计时 → 受理 → 解决 → 回访评价，高频问题沉淀知识库并反哺处理。"
-  >
+  <PvPage title="服务工单与知识库" :desc="pageDesc">
     <!-- 20261226-chenweihua：工单列表检索条提到页头行，与标题同排；只在「工单列表」页签显示 -->
     <template #nav>
       <PvSearchBar
@@ -346,13 +351,6 @@ const createModalStyle = { width: '560px' };
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="SLA 与回访口径（阈值来自数据层）">
-      {{ slaSummary }} 受理即停止响应计时；转待伙伴反馈不暂停解决计时；历史解决超时留痕并计入 SLA 达成率。 满意度 ≤{{
-        LOW_SCORE_MAX
-      }}
-      分必须填写原因。{{ satisfactionSummary }}。
-    </NAlert>
 
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="tickets" tab="工单列表" display-directive="show:lazy">

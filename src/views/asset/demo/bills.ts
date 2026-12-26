@@ -357,5 +357,156 @@ export const bills: Bill[] = [
         failReason: '驳回：目标位置尚未启用，请先完成位置启用'
       }
     ]
+  },
+  // 20261225-workbuddy：补充在途单据，覆盖领用/借用/调拨/变更/报废/盘盈等类型，与台账现状不冲突
+  {
+    id: 'B015',
+    billNo: 'BL-20261224-00096',
+    type: 'RECV',
+    title: '行政部领用大会议室空调',
+    applicant: '何静',
+    dept: '行政部',
+    applyTime: '2026-12-24 14:35',
+    reason: '大会议室改造完成，启用闲置空调',
+    approveStatus: '审批中',
+    effectStatus: '未生效',
+    assetCount: 1,
+    expectedDate: '2026-12-29',
+    flowInstanceId: 'FL-9fa102',
+    items: [
+      {
+        assetNo: 'AC-ADM-2021-000006',
+        assetName: '分体式空调（大会议室）',
+        quantity: 1,
+        before: '状态=闲置',
+        after: '状态=在用；使用人=何静',
+        itemStatus: '待执行'
+      }
+    ]
+  },
+  {
+    id: 'B016',
+    billNo: 'BL-20261223-00095',
+    type: 'BORROW',
+    title: '研发部借用无线 AC 控制器做联调',
+    applicant: '吴磊',
+    dept: '研发部',
+    applyTime: '2026-12-23 10:20',
+    reason: '新厂区无线覆盖方案联调',
+    approveStatus: '审批中',
+    effectStatus: '未生效',
+    assetCount: 1,
+    expectedDate: '2026-12-30',
+    flowInstanceId: 'FL-9f9e44',
+    items: [
+      {
+        assetNo: 'NW-HQ-2022-000004',
+        assetName: '无线 AC 控制器',
+        quantity: 1,
+        before: '状态=闲置',
+        after: '状态=借出；预计归还=2026-12-30',
+        itemStatus: '待执行'
+      }
+    ]
+  },
+  {
+    id: 'B017',
+    billNo: 'BL-20261222-00094',
+    type: 'TRANSFER',
+    title: '二号车间液压搬运车调拨至一号车间',
+    applicant: '赵强',
+    dept: '制造一部',
+    applyTime: '2026-12-22 09:40',
+    reason: '一号车间物料周转量上升',
+    approveStatus: '已通过',
+    effectStatus: '未生效',
+    assetCount: 1,
+    expectedDate: '2026-12-26',
+    flowInstanceId: 'FL-9f8c31',
+    items: [
+      {
+        assetNo: 'CR-MFG-2023-000006',
+        assetName: '液压搬运车 2T',
+        quantity: 1,
+        before: '部门=制造二部；位置=备件库',
+        after: '部门=制造一部；位置=一号车间',
+        itemStatus: '待执行'
+      }
+    ]
+  },
+  {
+    id: 'B018',
+    billNo: 'BL-20261221-00093',
+    type: 'CHANGE',
+    title: '应用服务器 R760 保修期延长变更',
+    applicant: '陈涛',
+    dept: '信息技术部',
+    applyTime: '2026-12-21 16:05',
+    reason: '原厂延保 2 年已签约，同步更新卡片保修信息',
+    approveStatus: '审批中',
+    effectStatus: '未生效',
+    assetCount: 1,
+    expectedDate: '2026-12-28',
+    flowInstanceId: 'FL-9f7b90',
+    items: [
+      {
+        assetNo: 'SV-HQ-2025-000031',
+        assetName: '应用服务器 R760',
+        quantity: 1,
+        before: '质保到期=2028-04-14',
+        after: '质保到期=2030-04-14',
+        itemStatus: '待执行'
+      }
+    ]
+  },
+  {
+    id: 'B019',
+    billNo: 'BL-20261220-00092',
+    type: 'SCRAP',
+    title: '冷却塔 1# 报废申请',
+    applicant: '郑凯',
+    dept: '设备动力部',
+    applyTime: '2026-12-20 11:05',
+    reason: '填料老化、噪声超标，维修报价 9.2 万元接近净值 4.8 万元',
+    approveStatus: '审批中',
+    effectStatus: '未生效',
+    assetCount: 1,
+    expectedDate: '2026-12-31',
+    flowInstanceId: 'FL-9f6a12',
+    items: [
+      {
+        assetNo: 'AC-FAC-2020-000003',
+        assetName: '冷却塔 1#',
+        quantity: 1,
+        before: '状态=停用',
+        after: '状态=已报废',
+        itemStatus: '待执行'
+      }
+    ]
+  },
+  {
+    id: 'B020',
+    billNo: 'BL-20261219-00089',
+    type: 'SURPLUS',
+    title: '年末盘点盘盈补录（扭力扳手 1 套）',
+    applicant: '李敏',
+    dept: '行政部',
+    applyTime: '2026-12-19 16:10',
+    reason: '二号车间工具柜清点发现未建卡扭力扳手',
+    approveStatus: '已通过',
+    effectStatus: '未生效',
+    assetCount: 1,
+    amount: 3200,
+    expectedDate: '2026-12-26',
+    flowInstanceId: 'FL-9f5d08',
+    items: [
+      {
+        assetNo: 'TL-MFG-2026-000031',
+        assetName: '扭力扳手套装（盘盈补录）',
+        quantity: 1,
+        after: '新建卡片；原值=3,200；状态=闲置',
+        itemStatus: '待执行'
+      }
+    ]
   }
 ];

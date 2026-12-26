@@ -209,6 +209,10 @@ function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
   // 生产构建不放行，后端落地、菜单与权限下发后随演示层一并移除此豁免。
   if (import.meta.env.DEV && to.path.startsWith('/asset')) return true;
 
+  // 20261225-chenweihua：内控审计子系统（/audit）dev 免登录评审放行；演示态走本地内存库，
+  // 生产构建不放行，正式上线由 sys_menu 下发菜单与 audit:* 权限位后移除此条。
+  if (import.meta.env.DEV && (to.path === '/audit' || to.path.startsWith('/audit/'))) return true;
+
   // 20261123-chenweihua：CRM 客户管理演示评审 dev 免登录（与 /partner 同一临时层），只读本地静态数据；
   // 生产构建不放行，正式上线改走后台后删除本条。
   if (import.meta.env.DEV && (to.path === '/crm' || to.path.startsWith('/crm/'))) return true;

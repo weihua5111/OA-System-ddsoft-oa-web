@@ -248,13 +248,17 @@ const summary = computed(() => {
   const m = metrics.value;
   return `执行中 ${m.executing} · 待审批 ${m.pendingApproval}（受阻 ${m.blockedCases}）· 承接已覆盖 ${m.successorCovered} 案 · 平均退出周期 ${m.avgExitDays} 天`;
 });
+// 20261226-chenweihua：退出管控口径由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面；
+// 因含 summary 汇总，desc 改为 computed 字符串
+const pageDesc = computed(
+  () =>
+    '退出申请 → 前置清单核查（未清事项阻塞）→ 审批（职务分离）→ 承接方案与资产回收 → 完成退出；关系按保留策略处理，合作历史完整保留。' +
+    ` 退出管控口径（阈值与判定来自数据层）：前置清单任一阻塞项未清零禁止批准；审批人不得与发起人相同且意见必填；完成退出须回收项全部结清、承接比例合计 100%。${summary.value}。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="伙伴退出与承接"
-    desc="退出申请 → 前置清单核查（未清事项阻塞）→ 审批（职务分离）→ 承接方案与资产回收 → 完成退出；关系按保留策略处理，合作历史完整保留。"
-  >
+  <PvPage title="伙伴退出与承接" :desc="pageDesc">
     <!-- 20261226-chenweihua：退出案件检索条提到页头行，与标题同排；只在「退出案件」页签显示 -->
     <template #nav>
       <PvSearchBar
@@ -287,11 +291,6 @@ const summary = computed(() => {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="退出管控口径（阈值与判定来自数据层）">
-      前置清单任一阻塞项未清零禁止批准；审批人不得与发起人相同且意见必填；完成退出须回收项全部结清、承接比例合计 100%。
-      {{ summary }}。
-    </NAlert>
 
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="cases" tab="退出案件" display-directive="show:lazy">

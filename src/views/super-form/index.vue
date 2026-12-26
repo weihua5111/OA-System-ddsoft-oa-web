@@ -32,6 +32,7 @@ import {
 import { fetchGetUserListByIds } from '@/service/api/system/user';
 import type { AvueConfigOption, FormDesignOption, FormFieldOption, SuperFormConfig } from '@/types/api/super-form';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 
 defineOptions({ name: 'SuperFormConfig' });
 
@@ -583,6 +584,90 @@ onMounted(() => {
 onActivated(() => {
   isLoadingLocked = false;
   loadData();
+});
+
+/** 页面动作桥（W0-09）：按 id/configName 在当前页配置行中定位配置 */
+function findConfigRow(args: Record<string, unknown>): SuperFormConfig {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const name = typeof args.configName === 'string' ? args.configName.trim() : '';
+  const target = tableData.value.find(
+    row => (id && String(row.id ?? '') === id) || (name && (row.configName || '') === name)
+  );
+  if (!target) throw new Error('当前页未找到该配置，请先搜索或刷新');
+  return target;
+}
+
+function configLabel(row: SuperFormConfig): string {
+  return row.configName || String(row.id ?? '未命名配置');
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '超级表单配置',
+    keyword: searchName.value,
+    pageNum: pageNum.value,
+    pageSize: pageSize.value,
+    total: total.value,
+    rowCount: tableData.value.length
+  }),
+  actions: [
+    {
+      code: 'super_form.search',
+      name: '查询超级表单配置',
+      description: '按配置名称查询超级表单配置列表，参数：{"configName":"配置名称"}，留空表示清除',
+      confirmText: '确认按该配置名称查询？',
+      run: async args => {
+        if (typeof args.configName === 'string') searchName.value = args.configName.trim();
+        pageNum.value = 1;
+        isLoadingLocked = false;
+        await loadData();
+        return `已查询，共 ${total.value} 条配置`;
+      }
+    },
+    {
+      code: 'super_form.refresh',
+      name: '刷新超级表单配置',
+      description: '按当前条件重新加载超级表单配置列表，参数：{}',
+      confirmText: '确认刷新配置列表？',
+      run: async () => {
+        isLoadingLocked = false;
+        await loadData();
+        return `已刷新，共 ${total.value} 条配置`;
+      }
+    },
+    {
+      code: 'super_form.create',
+      name: '打开新增配置',
+      description: '打开新增超级表单配置弹窗（会加载表单/表格下拉与默认主表表单字段），参数：{}',
+      confirmText: '确认打开新增配置弹窗？',
+      run: async () => {
+        await handleAdd();
+        return '已打开新增配置弹窗';
+      }
+    },
+    {
+      code: 'super_form.open_edit',
+      name: '编辑超级表单配置',
+      description: '按配置 ID 或配置名称打开编辑弹窗，参数：{"id":"配置ID"} 或 {"configName":"配置名称"}',
+      confirmText: '确认打开该配置的编辑弹窗？',
+      run: async args => {
+        const target = findConfigRow(args);
+        await handleEdit(target);
+        return `已打开「${configLabel(target)}」编辑弹窗`;
+      }
+    },
+    {
+      code: 'super_form.open_instances',
+      name: '查看配置实例列表',
+      description: '跳转到该配置下的实例列表页，参数：{"id":"配置ID"} 或 {"configName":"配置名称"}',
+      confirmText: '确认跳转到该配置的实例列表？',
+      run: args => {
+        const target = findConfigRow(args);
+        handleInstances(target);
+        return `已跳转到「${configLabel(target)}」实例列表`;
+      }
+    }
+  ]
 });
 </script>
 

@@ -25,6 +25,7 @@ import ImLamp from '@/views/indicator/components/ImLamp.vue';
 import ImPage from '@/views/indicator/components/ImPage.vue';
 import ImState from '@/views/indicator/components/ImState.vue';
 import AlertUnitsPanel from '@/views/indicator/components/detail/AlertUnitsPanel.vue';
+import AnomalyDetectPanel from '@/views/indicator/components/AnomalyDetectPanel.vue';
 import ComposePanel from '@/views/indicator/components/detail/ComposePanel.vue';
 import DetailAnalysis from '@/views/indicator/components/detail/DetailAnalysis.vue';
 import DetailStats from '@/views/indicator/components/detail/DetailStats.vue';
@@ -67,6 +68,7 @@ const anomalies = ref<import('@/types/api/indicator').AnomalyPoint[]>([]);
 const drillUnit = ref(store.unitId);
 const monthIdx = ref(9);
 const detailMode = ref(false);
+const showAnomaly = ref(false);
 /* DS.hintOf 读的是普通对象、不具响应式，这里镜像一份供界面求值 */
 const savedHint = ref('');
 
@@ -346,6 +348,11 @@ watch(
         </div>
       </NAlert>
 
+      <NCard v-if="showAnomaly" size="small" :bordered="false">
+        <template #header>异常检测与归因</template>
+        <AnomalyDetectPanel :indicator-id="id" />
+      </NCard>
+
       <!-- 20261116-chenweihua：智能诊断移到「营业收入」主卡右侧，两者同处一行 -->
       <div class="im-detail__row im-detail__row--2-1">
         <NCard size="small" :bordered="false">
@@ -403,6 +410,9 @@ watch(
             <div class="im-detail__actions">
               <NButton size="small" :type="favorite ? 'primary' : 'default'" @click="toggleFavorite">
                 {{ favorite ? '★ 已关注' : '☆ 关注' }}
+              </NButton>
+              <NButton size="small" @click="showAnomaly = !showAnomaly">
+                {{ showAnomaly ? '收起异常检测' : '异常检测与归因' }}
               </NButton>
               <NButton size="small" type="primary" @click="toggleDetail">
                 {{ detailMode ? '返回监测首页' : '二级详情页' }}

@@ -305,9 +305,10 @@ function onReset(): void {
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面；指标卡联动筛选提示一并并入 -->
   <PvPage
     title="采购订单履约协同"
-    desc="三单（询价 → 比价 → 订单） → 交期承诺 → ASN 到货 → 质检 → 变更审批的闭环；OTIF、逾期与合格率口径统一在本模块。"
+    desc="三单（询价 → 比价 → 订单） → 交期承诺 → ASN 到货 → 质检 → 变更审批的闭环；OTIF、逾期与合格率口径统一在本模块。 为什么采购订单要做「三单 + 交期承诺 + 变更审批 + 让步接收」：三单（询价、比价、订单）让价格有寻源依据，交期承诺才立得住：没有交期承诺，OTIF 就无从考核，伙伴也无需为延期负责。数量 / 价格 / 交期一旦要改，必须走变更审批：变更直接改订单会绕过定价依据与供应承诺，口径无法追溯。让步接收是「不合格但仍收货」——它保住了产线连续性，代价是缺陷风险从供应商转移到我方产线与客户，必须留痕理由与补救措施。 点击指标卡可联动筛选：在执行 / 逾期 / 已完成。"
   >
     <!-- 20261226-chenweihua：页级检索条从台账面板里提到页头行，与标题同排，面板只留标题与表格 -->
     <template #nav>
@@ -323,11 +324,7 @@ function onReset(): void {
         @update:keyword="onKeyword"
         @filter="onFilter"
         @reset="onReset"
-      >
-        <template #actions>
-          <span class="hint">点击指标卡可联动筛选：在执行 / 逾期 / 已完成。</span>
-        </template>
-      </PvSearchBar>
+      />
     </template>
 
     <template #actions>
@@ -347,12 +344,6 @@ function onReset(): void {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="为什么采购订单要做「三单 + 交期承诺 + 变更审批 + 让步接收」">
-      三单（询价、比价、订单）让价格有寻源依据，交期承诺才立得住：没有交期承诺，OTIF
-      就无从考核，伙伴也无需为延期负责。数量 / 价格 /
-      交期一旦要改，必须走变更审批：变更直接改订单会绕过定价依据与供应承诺，口径无法追溯。让步接收是「不合格但仍收货」——它保住了产线连续性，代价是缺陷风险从供应商转移到我方产线与客户，必须留痕理由与补救措施。
-    </NAlert>
 
     <section class="panel">
       <h3 class="p-title">订单履约台账</h3>
@@ -453,24 +444,11 @@ function onReset(): void {
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc,
-.hint,
 .modal-note {
+  margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.6;
   color: var(--pv-muted);
-}
-.p-desc {
-  margin: 0 0 12px;
-}
-.hint {
-  overflow: hidden;
-  color: var(--pv-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.modal-note {
-  margin: 8px 0 0;
 }
 /* 弹窗宽度走类而不是内联 style：本域禁静态内联样式 */
 .pv-modal {

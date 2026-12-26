@@ -45,10 +45,14 @@ const BANNED: Rule[] = [
   { re: /@ts-expect-error/, why: '屏蔽类型错误来让编译过' }
 ];
 
-/** 占位代码，见规范 §2 第 5 条 */
+/**
+ * 占位代码，见规范 §2 第 5 条。
+ * 20261225-chenweihua：TODO/FIXME 只认注释形态（//、/*、<!--、块注释续行 *），
+ * 避免把业务状态枚举字符串（如 'DRAFT|TODO|DOING'）误判成占位注释。
+ */
 const PLACEHOLDER: Rule[] = [
-  { re: /TODO/, why: 'TODO 占位' },
-  { re: /FIXME/, why: 'FIXME 占位' },
+  { re: /(?:\/\/|\/\*|<!--|^\s*\*)\s*TODO\b/, why: 'TODO 占位' },
+  { re: /(?:\/\/|\/\*|<!--|^\s*\*)\s*FIXME\b/, why: 'FIXME 占位' },
   { re: /临时方案/, why: '临时方案 —— 必须用正式方案' },
   { re: /先这样/, why: '凑合式实现' },
   { re: /待补充实现/, why: '未实现占位' }

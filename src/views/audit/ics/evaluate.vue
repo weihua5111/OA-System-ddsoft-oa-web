@@ -1,0 +1,738 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W37-03 监督评价与三年全覆盖。
+// 三类评价 Tab（单位自评 / 上级抽查 / 外部审计协同）；自评批准与备案；抽查问题样本；
+// 三年全覆盖矩阵（2025/2026/2027，超期标红）；外部审计导入缺陷；履职考核与责任约谈。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import LightTag from '../components/LightTag.vue';
+import { icsCoreApi } from '../api/ics-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { Appraise, CoverageRow, EvalRow, Interview } from '../demo/ext/ics-core';
+
+defineOptions({ name: 'IcsEvaluate' });
+
+const loading = ref(false);
+const err = ref('');
+const activeTab = ref('self');
+const evals = ref<EvalRow[]>([]);
+const coverage = ref<CoverageRow[]>([]);
+const appraises = ref<Appraise[]>([]);
+const interviews = ref<Interview[]>([]);
+
+const selfEvals = computed(() => evals.value.filter(e => e.type === 'SELF'));
+const spotEvals = computed(() => evals.value.filter(e => e.type === 'SPOT'));
+const extEvals = computed(() => evals.value.filter(e => e.type === 'EXTERNAL'));
+
+const statusTone = (s: string): 'green' | 'yellow' | 'red' | 'neutral' => {
+  if (s === '已备案') return 'green';
+  if (s === '待批准') return 'yellow';
+  if (s === '退回') return 'red';
+  return 'neutral';
+};
+const gradeTone = (g: string): 'green' | 'yellow' | 'red' | 'neutral' => {
+  if (g === 'A') return 'green';
+  if (g === 'B') return 'info';
+  if (g === 'C') return 'yellow';
+  if (g === 'D') return 'red';
+  return 'neutral';
+};
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [ev, cov, ap, iv] = await Promise.all([
+      icsCoreApi.eval.list(),
+      icsCoreApi.coverage(),
+      icsCoreApi.appraise.list(),
+      icsCoreApi.appraise.interviews()
+    ]);
+    evals.value = ev;
+    coverage.value = cov;
+    appraises.value = ap;
+    interviews.value = iv;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+// ---------------- 批准 / 备案 ----------------
+
+const approveDrawer = reactive({ show: false, item: null as EvalRow | null, meetingNo: '' });
+
+function openApprove(e: EvalRow): void {
+  approveDrawer.item = e;
+  approveDrawer.meetingNo = e.decisionMeetingNo;
+  approveDrawer.show = true;
+}
+
+async function submitApprove(): Promise<void> {
+  if (!approveDrawer.item) return;
+  try {
+    await icsCoreApi.eval.approve(approveDrawer.item.id, approveDrawer.meetingNo);
+    toastOk('决策机构已批准');
+    approveDrawer.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const fileDrawer = reactive({ show: false, item: null as EvalRow | null, fileNo: '' });
+
+function openFile(e: EvalRow): void {
+  fileDrawer.item = e;
+  fileDrawer.fileNo = e.fileNo;
+  fileDrawer.show = true;
+}
+
+async function submitFile(): Promise<void> {
+  if (!fileDrawer.item) return;
+  try {
+    await icsCoreApi.eval.file(fileDrawer.item.id, fileDrawer.fileNo);
+    toastOk('备案回执已登记');
+    fileDrawer.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function importDefects(e: EvalRow): Promise<void> {
+  try {
+    const r = await icsCoreApi.eval.importDefects(e.id);
+    toastOk(`缺陷导入完成：新增 ${r.created} 条，跳过 ${r.skipped} 条（重复去重）`);
+  } catch (caught) {
+    toastError(caught);
+  }
+}
+
+// ---------------- 全覆盖矩阵 ----------------
+
+const years = [2025, 2026, 2027];
+const overdueCount = computed(() => coverage.value.filter(c => c.overdue).length);
+
+// ---------------- 约谈 ----------------
+
+async function closeInterview(it: Interview): Promise<void> {
+  try {
+    await icsCoreApi.appraise.closeInterview(it.id);
+    toastOk('约谈已闭环');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function movePenalty(it: Interview): Promise<void> {
+  try {
+    await icsCoreApi.appraise.moveToPenalty(it.id);
+    toastOk('已移交问责，生成问责单并回写');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const interviewStatusMap: Record<Interview['status'], string> = {
+  ISSUED: '已约谈',
+  PROMISED: '已承诺',
+  TRACKING: '跟踪中',
+  CLOSED: '已闭环'
+};
+
+const selfColumns = [
+  { title: '编号', key: 'code', width: 120, render: (r: EvalRow) => h('span', { class: 'mono' }, r.code) },
+  { title: '单位', key: 'org', minWidth: 140 },
+  { title: '评价方式', key: 'method', width: 120 },
+  { title: '得分', key: 'score', width: 80, render: (r: EvalRow) => h('span', { class: 'num' }, String(r.score)) },
+  {
+    title: '等级',
+    key: 'grade',
+    width: 90,
+    render: (r: EvalRow) =>
+      r.grade ? h(LightTag, { tone: gradeTone(r.grade), text: `${r.grade} 级` }) : h('span', {}, '-')
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (r: EvalRow) => h(LightTag, { tone: statusTone(r.status), text: r.status })
+  },
+  {
+    title: '批准 / 备案信息',
+    key: 'meta',
+    minWidth: 240,
+    render: (r: EvalRow) =>
+      h('div', { class: 'meta-cell' }, [
+        r.decisionMeetingNo
+          ? h('div', {}, [`批准会议：${r.decisionMeetingNo}`, r.decisionAt ? h('span', {}, `· ${r.decisionAt}`) : null])
+          : null,
+        r.fileNo ? h('div', {}, `备案回执：${r.fileNo} · ${r.fileAt}`) : null,
+        r.fileReturn ? h('div', { class: 'return-reason' }, `退回原因：${r.fileReturn}`) : null,
+        !r.decisionMeetingNo && !r.fileNo && !r.fileReturn ? h('div', {}, '待批准后报送备案') : null
+      ])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 150,
+    render: (r: EvalRow) => {
+      const btns = [];
+      if (r.status === '待批准') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openApprove(r) }, () => '批准')
+        );
+      }
+      if (r.status === '已备案') {
+        btns.push(
+          h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openFile(r) }, () => '备案回执')
+        );
+      }
+      if (r.status === '退回') {
+        btns.push(
+          h(
+            NButton,
+            { text: true, type: 'warning', size: 'tiny', onClick: () => toastOk('退回补正后重新报送') },
+            () => '补正'
+          )
+        );
+      }
+      return h('div', { class: 'ops' }, btns);
+    }
+  }
+];
+
+const spotDefectColumns = [
+  {
+    title: '样本号',
+    key: 'sampleNo',
+    width: 120,
+    render: (r: EvalRow['defects'][number]) => h('span', { class: 'mono' }, r.sampleNo)
+  },
+  { title: '问题发现', key: 'finding', minWidth: 200 },
+  {
+    title: '关联缺陷',
+    key: 'defectId',
+    width: 130,
+    render: (r: EvalRow['defects'][number]) => h('span', { class: 'mono' }, r.defectId)
+  },
+  {
+    title: '评分',
+    key: 'score',
+    width: 80,
+    render: (r: EvalRow['defects'][number]) => h('span', { class: 'num' }, String(r.score))
+  }
+];
+
+const extColumns = [
+  { title: '编号', key: 'code', width: 120, render: (r: EvalRow) => h('span', { class: 'mono' }, r.code) },
+  { title: '被评单位', key: 'org', width: 140 },
+  { title: '机构', key: 'agency', width: 140 },
+  { title: '审计范围 / 方式', key: 'method', minWidth: 160 },
+  { title: '报告号', key: 'reportNo', width: 140, render: (r: EvalRow) => h('span', { class: 'mono' }, r.reportNo) },
+  { title: '审计意见', key: 'opinion', minWidth: 160, ellipsis: { tooltip: true } },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 110,
+    render: (r: EvalRow) =>
+      h(
+        NPopconfirm,
+        { onPositiveClick: () => importDefects(r) },
+        {
+          trigger: () => h(NButton, { text: true, type: 'primary', size: 'tiny' }, () => '导入缺陷'),
+          default: () => '按单位 + 控制点 + 描述相似度去重后导入缺陷草稿？'
+        }
+      )
+  }
+];
+
+const coverageColumns = [
+  { title: '子企业', key: 'subOrg', minWidth: 180 },
+  ...years.map(y => ({
+    title: `${y} 年度`,
+    key: `year-${y}`,
+    width: 160,
+    align: 'center' as const,
+    render: (r: CoverageRow) =>
+      r.years[y].covered
+        ? h('span', { class: 'cov-check' }, `✓ ${r.years[y].type}`)
+        : h('span', { class: 'cov-empty' }, '—')
+  })),
+  {
+    title: '覆盖状态',
+    key: 'overdue',
+    width: 120,
+    render: (r: CoverageRow) =>
+      r.overdue ? h(LightTag, { tone: 'red', text: '超期未覆盖' }) : h(LightTag, { tone: 'green', text: '已覆盖' })
+  }
+];
+
+const appraiseColumns = [
+  { title: '考核对象', key: 'objName', width: 140 },
+  { title: '类型', key: 'objType', width: 90, render: (r: Appraise) => (r.objType === 'ORG' ? '单位' : '岗位个人') },
+  {
+    title: '指标（权重 / 得分）',
+    key: 'indicators',
+    minWidth: 240,
+    render: (r: Appraise) =>
+      h(
+        'div',
+        {},
+        r.indicators.map(ind =>
+          h('div', { class: 'ind-line', key: ind.name }, `${ind.name}（${ind.weight}% / ${ind.score}）`)
+        )
+      )
+  },
+  {
+    title: '总分',
+    key: 'score',
+    width: 80,
+    render: (r: Appraise) => h('span', { class: 'num strong' }, String(r.score))
+  },
+  {
+    title: '等级',
+    key: 'grade',
+    width: 90,
+    render: (r: Appraise) => h(LightTag, { tone: gradeTone(r.grade), text: `${r.grade} 级` })
+  },
+  { title: '排名', key: 'rankNo', width: 80, render: (r: Appraise) => h('span', { class: 'num' }, String(r.rankNo)) },
+  { title: '结果运用', key: 'resultUse', minWidth: 160 }
+];
+</script>
+
+<template>
+  <AuditPage title="监督评价与三年全覆盖" desc="单位自评、上级抽查、外部审计协同；三年覆盖台账、履职考核与责任约谈联动">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
+      <PanelCard title="年度监督评价方案" extra="2026 年度 · 自评 + 抽查 + 外部审计三层协同">
+        <div class="scheme-grid">
+          <div class="scheme-item">
+            <span class="scheme-num">{{ selfEvals.length }}</span>
+            <span class="scheme-label">单位自评单位</span>
+          </div>
+          <div class="scheme-item">
+            <span class="scheme-num">{{ spotEvals.length }}</span>
+            <span class="scheme-label">上级抽查批次</span>
+          </div>
+          <div class="scheme-item">
+            <span class="scheme-num">{{ extEvals.length }}</span>
+            <span class="scheme-label">外部审计项目</span>
+          </div>
+          <div class="scheme-item">
+            <span class="scheme-num">{{ overdueCount }}</span>
+            <span class="scheme-label">三年未覆盖预警</span>
+          </div>
+        </div>
+      </PanelCard>
+
+      <NTabs v-model:value="activeTab" type="line">
+        <!-- 单位自评 -->
+        <NTabPane name="self" tab="单位自评">
+          <NDataTable
+            class="dt"
+            :columns="selfColumns"
+            :data="selfEvals"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: EvalRow) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无自评记录" size="small" />
+            </template>
+          </NDataTable>
+        </NTabPane>
+
+        <!-- 上级抽查 -->
+        <NTabPane name="spot" tab="上级抽查">
+          <div class="spot-grid">
+            <div v-for="e in spotEvals" :key="e.id" class="spot-card">
+              <div class="spot-head">
+                <div>
+                  <div class="spot-name">{{ e.org }}</div>
+                  <div class="spot-meta">抽查人：{{ e.spotBy }} · {{ e.method }}</div>
+                </div>
+                <div class="spot-score">
+                  <span class="score-num">{{ e.score }}</span>
+                  <LightTag :tone="gradeTone(e.grade)" :text="`${e.grade} 级`" />
+                </div>
+              </div>
+              <NDataTable
+                class="dt inner"
+                :columns="spotDefectColumns"
+                :data="e.defects"
+                :bordered="false"
+                size="small"
+                :pagination="false"
+                :row-key="(r) => r.sampleNo"
+              >
+                <template #empty>
+                  <NEmpty description="暂无抽查样本" size="small" />
+                </template>
+              </NDataTable>
+            </div>
+          </div>
+        </NTabPane>
+
+        <!-- 外部审计协同 -->
+        <NTabPane name="ext" tab="外部审计协同">
+          <NDataTable
+            class="dt"
+            :columns="extColumns"
+            :data="extEvals"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: EvalRow) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无外部审计项目" size="small" />
+            </template>
+          </NDataTable>
+        </NTabPane>
+      </NTabs>
+
+      <!-- 三年全覆盖矩阵 -->
+      <PanelCard title="三年监督评价全覆盖矩阵" :extra="`${coverage.length} 家子企业 · 超期未覆盖 ${overdueCount} 家`">
+        <div v-if="overdueCount" class="warn-strip">
+          有 {{ overdueCount }} 家子企业近三年内无抽查或外部审计覆盖记录，已列入超期预警，需优先安排本年度抽查。
+        </div>
+        <NDataTable
+          class="dt cov-tbl"
+          :columns="coverageColumns"
+          :data="coverage"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: CoverageRow) => r.id"
+          :row-class-name="(r: CoverageRow) => (r.overdue ? 'overdue-row' : '')"
+        >
+          <template #empty>
+            <NEmpty description="暂无覆盖矩阵数据" size="small" />
+          </template>
+        </NDataTable>
+      </PanelCard>
+
+      <!-- 履职考核与约谈 -->
+      <PanelCard title="履职考核与责任约谈" extra="考核得分排名与结果运用；约谈承诺、跟踪与追责移交">
+        <div class="appraise-grid">
+          <NDataTable
+            class="dt"
+            :columns="appraiseColumns"
+            :data="appraises"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: Appraise) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无考核记录" size="small" />
+            </template>
+          </NDataTable>
+        </div>
+        <div class="interview-list">
+          <div v-for="it in interviews" :key="it.id" class="interview-card">
+            <div class="iv-head">
+              <span class="mono">{{ it.no }}</span>
+              <span>{{ it.objUnit }} · {{ it.objPerson }}</span>
+              <NTag size="tiny" :bordered="false" :type="it.status === 'CLOSED' ? 'success' : 'info'">
+                {{ interviewStatusMap[it.status] }}
+              </NTag>
+            </div>
+            <p>{{ it.problem }}</p>
+            <div class="iv-meta">
+              <span>触发类型：{{ it.triggerType }}</span>
+              <span>要求：{{ it.requirement }}</span>
+              <span>承诺：{{ it.promise || '待承诺' }}</span>
+              <span>期限：{{ it.deadline }}</span>
+            </div>
+            <div class="iv-ops">
+              <NButton size="tiny" @click="toastOk('已发送催办提醒')">催办</NButton>
+              <NButton size="tiny" :disabled="it.status === 'CLOSED'" @click="closeInterview(it)">闭环</NButton>
+              <NPopconfirm @positive-click="movePenalty(it)">
+                <template #trigger>
+                  <NButton size="tiny" type="warning" :disabled="it.moveToPenalty">移交追责</NButton>
+                </template>
+                确认将该约谈事项移交问责并生成问责单？
+              </NPopconfirm>
+            </div>
+          </div>
+        </div>
+      </PanelCard>
+    </NSpin>
+
+    <!-- 批准抽屉 -->
+    <NDrawer v-model:show="approveDrawer.show" :width="480" placement="right">
+      <NDrawerContent v-if="approveDrawer.item" :title="`批准自评 · ${approveDrawer.item.org}`" closable>
+        <div class="form-block">
+          <label>
+            决策机构会议号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="approveDrawer.meetingNo" size="small" placeholder="如 DM-2027-004" />
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="approveDrawer.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="submitApprove">确认批准</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 备案抽屉 -->
+    <NDrawer v-model:show="fileDrawer.show" :width="480" placement="right">
+      <NDrawerContent v-if="fileDrawer.item" :title="`备案登记 · ${fileDrawer.item.org}`" closable>
+        <div class="form-block">
+          <label>
+            备案回执号
+            <i>*</i>
+          </label>
+          <NInput v-model:value="fileDrawer.fileNo" size="small" placeholder="如 IC-FILE-2027-016" />
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="fileDrawer.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="submitFile">登记回执</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.scheme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.scheme-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.scheme-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.scheme-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt.inner :deep(.n-data-table-th) {
+  background: transparent;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.num) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.strong) {
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.dt :deep(.ops) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dt :deep(.meta-cell) {
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.7;
+}
+.dt :deep(.return-reason) {
+  color: rgb(var(--error-color));
+}
+.spot-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.spot-card {
+  padding: 16px 20px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  background: var(--pv-surface);
+}
+.spot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.spot-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.spot-meta {
+  font-size: 12px;
+  color: var(--pv-muted);
+  margin-top: 4px;
+}
+.spot-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.score-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.warn-strip {
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border: 1px solid rgb(var(--warning-color) / 0.3);
+  border-radius: var(--pv-radius);
+  background: rgb(var(--warning-color) / 0.08);
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.dt :deep(.cov-check) {
+  color: rgb(var(--success-color));
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dt :deep(.cov-empty) {
+  color: var(--pv-faint);
+}
+.dt :deep(.overdue-row .n-data-table-td) {
+  background: rgb(var(--error-color) / 0.04);
+}
+.appraise-grid {
+  margin-bottom: 16px;
+}
+.dt :deep(.ind-line) {
+  font-size: 11px;
+  color: var(--pv-text-2);
+  line-height: 1.7;
+}
+.interview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.interview-card {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+}
+.iv-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.interview-card p {
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.6;
+}
+.iv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.iv-ops {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.form-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.form-block label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.form-block i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+@media (max-width: 1280px) {
+  .scheme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

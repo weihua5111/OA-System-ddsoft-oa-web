@@ -49,7 +49,7 @@ describe('WEB-AI-01-01 UI Schema 白名单契约', () => {
       'tabs',
       'chart'
     ]);
-    expect(ACTION_WHITELIST).toEqual([
+    expect(ACTION_WHITELIST.slice(0, 9)).toEqual([
       'agent.task.create',
       'knowledge.search',
       'knowledge.ask',
@@ -60,6 +60,47 @@ describe('WEB-AI-01-01 UI Schema 白名单契约', () => {
       'task.query',
       'none'
     ]);
+    expect(ACTION_WHITELIST).toHaveLength(59);
+    expect(new Set(ACTION_WHITELIST).size).toBe(ACTION_WHITELIST.length);
+  });
+
+  it('D5 白名单只含宪章 24 条与 spec/actions/project.*、okr.* 26 条已注册动作', () => {
+    const d5Charter = ACTION_WHITELIST.filter(a => /^d50[1-5]\d{2}\./.test(a));
+    const legacyManifest = ACTION_WHITELIST.filter(a => /^(project|okr)\./.test(a));
+    expect(d5Charter).toHaveLength(24);
+    expect(legacyManifest).toHaveLength(26);
+    expect(d5Charter).toEqual([
+      'd50101.project.query',
+      'd50101.project.plan.draft',
+      'd50101.project.status.transit',
+      'd50102.risk.query',
+      'd50102.budget.analyze',
+      'd50102.risk.mitigate',
+      'd50201.task.query',
+      'd50201.task.ai.breakdown',
+      'd50201.task.accept',
+      'd50301.okr.query',
+      'd50301.okr.draft',
+      'd50301.okr.align',
+      'd50302.okr.review.query',
+      'd50302.okr.score.suggest',
+      'd50302.okr.score.finalize',
+      'd50401.indicator.query',
+      'd50401.indicator.lineage',
+      'd50401.indicator.govern',
+      'd50402.indicator.ask',
+      'd50402.indicator.anomaly',
+      'd50402.indicator.ops.retry',
+      'd50501.report.query',
+      'd50501.report.summary',
+      'd50501.report.subscribe'
+    ]);
+    for (const action of ['project.list', 'project.create', 'okr.objective.list', 'okr.review.list']) {
+      expect(legacyManifest).toContain(action);
+    }
+    for (const unregistered of ['d50101.project.delete', 'project.delete', 'd50501.report.publish']) {
+      expect(ACTION_WHITELIST).not.toContain(unregistered);
+    }
   });
 
   it('合法 Schema 通过校验并给出安全回退路由', () => {

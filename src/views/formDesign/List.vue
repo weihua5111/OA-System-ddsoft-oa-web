@@ -29,6 +29,7 @@ import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { deleteFormDesign, getFormDesignPage } from '@/service/api/formDesign/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import type { FormDesignQuery, FormDesignVo } from '@/service/api/formDesign/formDesign';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import CreateFormModal from './createForm.vue';
 
 defineOptions({ name: 'FormDesignList' });
@@ -370,6 +371,114 @@ function handleSuccess() {
 onMounted(() => {
   loadData();
   loadTreeData();
+});
+
+/** 页面动作桥（W0-09）：按 id/formName 在当前页表单行中定位表单 */
+function findFormRow(args: Record<string, unknown>): FormDesignVo {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const name = typeof args.name === 'string' ? args.name.trim() : '';
+  const target = tableData.value.find(row => {
+    const rowId = String(row.formId ?? row.id ?? '');
+    const rowName = row.formName || row.name || '';
+    return (id && rowId === id) || (name && rowName === name);
+  });
+  if (!target) throw new Error('当前页未找到该表单，请先查询或翻页');
+  return target;
+}
+
+function formLabel(row: FormDesignVo): string {
+  return row.formName || row.name || String(row.formId ?? row.id ?? '未命名表单');
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '表单列表',
+    keyword: queryParam.formName || '',
+    description: queryParam.description || '',
+    formGroup: queryParam.formGroup || null,
+    pageNo: queryParam.pageNo,
+    pageSize: queryParam.pageSize,
+    rowCount: tableData.value.length
+  }),
+  actions: [
+    {
+      code: 'form.search',
+      name: '查询表单',
+      description:
+        '按表单名称、描述、分类查询表单列表，参数：{"formName":"表单名称"}，{"description":"描述"}，{"formGroup":"分类ID"}，留空表示清除',
+      confirmText: '确认按该条件查询表单？',
+      run: async args => {
+        if (typeof args.formName === 'string') queryParam.formName = args.formName.trim();
+        if (typeof args.description === 'string') queryParam.description = args.description.trim();
+        if (typeof args.formGroup === 'string') {
+          const group = args.formGroup.trim();
+          if (group && !formGroupMap.value[group]) throw new Error(`未知的表单分类：${args.formGroup}`);
+          queryParam.formGroup = group || undefined;
+        }
+        pagination.page = 1;
+        queryParam.pageNo = 1;
+        await loadData();
+        return `已查询，当前页 ${tableData.value.length} 条表单`;
+      }
+    },
+    {
+      code: 'form.reset',
+      name: '重置表单筛选',
+      description: '清空表单名称、描述与分类筛选并重新加载列表，参数：{}',
+      confirmText: '确认重置表单筛选条件？',
+      run: async () => {
+        queryParam.formName = '';
+        queryParam.description = '';
+        queryParam.formGroup = undefined;
+        pagination.page = 1;
+        queryParam.pageNo = 1;
+        await loadData();
+        return `已重置筛选条件，当前页 ${tableData.value.length} 条表单`;
+      }
+    },
+    {
+      code: 'form.refresh',
+      name: '刷新表单列表',
+      description: '按当前筛选条件重新加载表单列表，参数：{}',
+      confirmText: '确认刷新表单列表？',
+      run: async () => {
+        await loadData();
+        return `已刷新，当前页 ${tableData.value.length} 条表单`;
+      }
+    },
+    {
+      code: 'form.create',
+      name: '打开新建表单',
+      description: '打开新建表单弹窗，参数：{}',
+      confirmText: '确认打开新建表单弹窗？',
+      run: () => {
+        handleCreate();
+        return '已打开新建表单弹窗';
+      }
+    },
+    {
+      code: 'form.open_edit',
+      name: '编辑表单',
+      description: '按表单 ID 或表单名称打开编辑弹窗，参数：{"id":"表单ID"} 或 {"name":"表单名称"}',
+      confirmText: '确认打开该表单的编辑弹窗？',
+      run: args => {
+        const target = findFormRow(args);
+        handleEdit(target);
+        return `已打开「${formLabel(target)}」编辑弹窗`;
+      }
+    },
+    {
+      code: 'form.open_design',
+      name: '打开表单设计器',
+      description: '按表单 ID 或表单名称在新窗口打开表单设计器，参数：{"id":"表单ID"} 或 {"name":"表单名称"}',
+      confirmText: '确认在新窗口打开该表单设计器？',
+      run: args => {
+        const target = findFormRow(args);
+        handleFormDesign(target);
+        return `已在新窗口打开「${formLabel(target)}」表单设计器`;
+      }
+    }
+  ]
 });
 </script>
 

@@ -12,6 +12,8 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AiFloatingAssistant: typeof import('./../components/AiFloatingAssistant/index.vue')['default']
+    AiTechIcon: typeof import('./../components/AiTechIcon/index.vue')['default']
     AppLauncher: typeof import('./../components/business/app-launcher/app-launcher.vue')['default']
     AppProvider: typeof import('./../components/common/app-provider.vue')['default']
     AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']
@@ -302,6 +304,8 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const AiFloatingAssistant: typeof import('./../components/AiFloatingAssistant/index.vue')['default']
+  const AiTechIcon: typeof import('./../components/AiTechIcon/index.vue')['default']
   const AppLauncher: typeof import('./../components/business/app-launcher/app-launcher.vue')['default']
   const AppProvider: typeof import('./../components/common/app-provider.vue')['default']
   const AppSelectorModal: typeof import('./../components/AppSelectorModal.vue')['default']

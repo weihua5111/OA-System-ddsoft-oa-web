@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["DOM", "ESNext"],
+    "baseUrl": ".",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@elegant-router/types": ["./src/types/elegant-router.d.ts"]
+    },
+    "types": [],
+    "allowJs": false,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "isolatedModules": true
+  },
+  "include": [
+    "./src/views/partner/ai-native/**/*.ts",
+    "./src/views/_business/ai-native-shell/contract.ts",
+    "./src/types/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

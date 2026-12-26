@@ -19,6 +19,8 @@ import {
 import type { Deposit, DepositMethod, DepositStatus, Registration } from '../../demo/procurement';
 import { can, currentIdentity } from '../../demo/identity';
 import { pushToast } from '../../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 import PvPage from '../../components/PvPage.vue';
 import PvSearchBar from '../../components/PvSearchBar.vue';
 import PvStatCard from '../../components/PvStatCard.vue';
@@ -298,7 +300,17 @@ const columns = computed<DataTableColumns<Deposit>>(() => [
             @update:value="(v: DepositMethod) => (formMethod = v)"
           />
         </NFormItem>
-        <NFormItem label="缴款金额" required>
+        <NFormItem required>
+          <template #label>
+            <!-- 20261226-chenweihua：上限口径由整块 NAlert 收成字段标签旁的问号悬停提示，不再占版面 -->
+            <span class="form-label-help">
+              缴款金额
+              <PvHelpTip>
+                保证金不得超过项目估算价的 {{ (DEPOSIT_CAP_RATIO * 100).toFixed(0) }}%，本笔上限
+                {{ formCap.toFixed(2) }} 万元。
+              </PvHelpTip>
+            </span>
+          </template>
           <NInputNumber
             :value="formAmount"
             :min="0"
@@ -315,9 +327,6 @@ const columns = computed<DataTableColumns<Deposit>>(() => [
           />
         </NFormItem>
       </NForm>
-      <NAlert type="info" :bordered="false" class="pq-alert">
-        保证金不得超过项目估算价的 {{ (DEPOSIT_CAP_RATIO * 100).toFixed(0) }}%，本笔上限 {{ formCap.toFixed(2) }} 万元。
-      </NAlert>
       <div class="pq-modal-footer">
         <NButton @click="formOpen = false">取消</NButton>
         <NButton type="primary" @click="submitForm">确认登记</NButton>
@@ -338,8 +347,11 @@ const columns = computed<DataTableColumns<Deposit>>(() => [
   color: var(--pv-text-2);
 }
 
-.pq-alert {
-  margin-top: 12px;
+/* 20261226-chenweihua：表单标签 + 问号悬停提示同行对齐 */
+.form-label-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .pq-modal-footer {

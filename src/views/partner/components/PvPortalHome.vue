@@ -12,6 +12,7 @@ import {
   portalMetrics,
   ptdb
 } from '../demo/portal';
+import PvHelpTip from './PvHelpTip.vue';
 
 const emit = defineEmits<{ locate: [key: string] }>();
 
@@ -58,11 +59,14 @@ const latestNotices = computed(() =>
 
 <template>
   <section class="panel">
-    <h3 class="p-title">门户工作台</h3>
-    <p class="p-desc">
-      伙伴视角的自助入口：待办按「询价 → 订单 → 资质 → 培训 → 消息」聚合，点击处理直达对应面板；
-      身份仅限「合格」主档伙伴，可在页头切换。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">门户工作台</h3>
+      <PvHelpTip>
+        伙伴视角的自助入口：待办按「询价 → 订单 → 资质 → 培训 →
+        消息」聚合，点击处理直达对应面板；身份仅限「合格」主档伙伴，可在页头切换。
+      </PvHelpTip>
+    </div>
     <NGrid cols="1 m:3" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi>
         <div class="id-card">
@@ -115,17 +119,19 @@ const latestNotices = computed(() =>
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .id-card {
   padding: 14px;

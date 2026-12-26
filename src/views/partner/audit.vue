@@ -242,16 +242,23 @@ const summary = computed(() => {
   const m = metrics.value;
   return `审核完成率 ${pct(m.completionRate)} · 平均得分 ${m.avgScore === null ? '—' : m.avgScore.toFixed(1)} · 整改闭环率 ${pct(m.rectifyClosedRate)} · 待处理告警 ${m.openAlerts}（高危 ${m.highOpenAlerts}）· KYB 风险 ${m.kybRisk}`;
 });
+
+// 20261226-chenweihua：原「审核与整改口径」NAlert 说明与汇总指标并入页头疑问号（与 desc 同款），不再用整块提示占用版面
+const pageDesc = computed(
+  () =>
+    '审核计划 → 现场审核 → 发现项整改闭环 → 持续监控告警：整改时限按严重度分级，验证人≠责任人，KYB 核验风险只读联动。' +
+    ' 审核与整改口径（阈值来自数据层）：整改时限：重大 30 天 / 一般 60 天 / 观察 90 天；' +
+    '发现项须经整改→验证→关闭逐级闭环，验证人不得与整改责任人相同；完成审核须填写得分与结论；监控告警解除须填写说明留痕。' +
+    `${summary.value}。`
+);
 const createModalStyle = { width: '560px' };
 const completeModalStyle = { width: '500px' };
 const cancelModalStyle = { width: '460px' };
 </script>
 
 <template>
-  <PvPage
-    title="现场审核与持续监控"
-    desc="审核计划 → 现场审核 → 发现项整改闭环 → 持续监控告警：整改时限按严重度分级，验证人≠责任人，KYB 核验风险只读联动。"
-  >
+  <!-- 20261226-chenweihua：页头 desc 改为计算属性以并入原 NAlert 的审核整改口径与汇总指标 -->
+  <PvPage title="现场审核与持续监控" :desc="pageDesc">
     <!-- 20261226-chenweihua：审核计划检索条提到页头行，与标题同排；只在「审核计划」页签显示 -->
     <template #nav>
       <PvSearchBar
@@ -284,11 +291,6 @@ const cancelModalStyle = { width: '460px' };
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="审核与整改口径（阈值来自数据层）">
-      整改时限：重大 30 天 / 一般 60 天 / 观察 90 天；发现项须经整改→验证→关闭逐级闭环，验证人不得与整改责任人相同；
-      完成审核须填写得分与结论；监控告警解除须填写说明留痕。{{ summary }}。
-    </NAlert>
 
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="plans" tab="审核计划" display-directive="show:lazy">

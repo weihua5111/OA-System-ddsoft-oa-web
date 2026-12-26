@@ -157,6 +157,10 @@ export interface DsQuery {
   cid?: string;
   /** 粒度：月/季/年 */
   grain?: string;
+  /** 异常检测：统计年度 / 月份 / 偏差率阈值（%） */
+  statYear?: number;
+  monthNo?: number;
+  threshold?: number;
 }
 
 export interface HealthInfo {
@@ -225,6 +229,7 @@ export interface ReadResult {
   };
   indicatorFactors: { name: string; role: string; value: number; unit: string; note: string }[];
   rootCause: ContributionRow[];
+  anomalyDetect: AnomalyDetectResult;
   alertSilences: AlertSilence[];
   alertInhibitions: AlertInhibition[];
   alertRoutes: AlertRoute[];
@@ -238,6 +243,77 @@ export interface ReadResult {
   };
   subscriptions: Subscription[];
   notifyChannels: NotifyChannel[];
+}
+
+/** 异常检测来源行（对应 ind_series_value 真实行；演示态无物理 id） */
+export interface AnomalySourceRow {
+  id: number | null;
+  indicatorId: string;
+  orgId: string;
+  statYear: number;
+  monthNo: number;
+  tyValue: number | null;
+  lyValue: number | null;
+  planValue: number | null;
+  tenantId?: string;
+}
+
+/** 异常归因引用的告警结果（对应 ind_alert_result） */
+export interface AnomalyAlertRef {
+  id: string;
+  indicatorId: string;
+  indicatorName?: string;
+  unitId?: string;
+  unitName?: string;
+  cycle: string;
+  value?: number | null;
+  target?: number | null;
+  dev?: number | null;
+  level?: string | null;
+  streak?: number | null;
+  ruleId?: string | null;
+  runbook?: string | null;
+  tenantId?: string;
+}
+
+/** 单条异常检测与归因结论 */
+export interface AnomalyFinding {
+  id: string;
+  indicatorId: string;
+  indicatorName: string;
+  unit: string;
+  orgId: string;
+  statYear: number;
+  monthNo: number;
+  cycle: string;
+  value: number;
+  lastYearValue: number | null;
+  prevValue: number | null;
+  planValue: number | null;
+  yoyDev: number | null;
+  momDev: number | null;
+  planDev: number | null;
+  score: number;
+  dir: number;
+  kind: string;
+  rule: string;
+  reason: string;
+  streak: number;
+  source: AnomalySourceRow;
+  prevSource: AnomalySourceRow | null;
+  alerts: AnomalyAlertRef[];
+}
+
+/** POST /api/analysis/anomaly 返回体 */
+export interface AnomalyDetectResult {
+  indicatorId: string | null;
+  statYear: number;
+  monthNo: number | null;
+  threshold: number;
+  totalRows: number;
+  anomalyCount: number;
+  items: AnomalyFinding[];
+  sources: string[];
 }
 
 export type ReadKey = keyof ReadResult;

@@ -76,6 +76,7 @@ import {
 import type { FlowCategory, FlowTask, FlowTaskCount, FlowTaskListItem } from '@/service/api/workflow/types';
 import { $t } from '@/locales';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import UserSelector from '../components/UserSelector.vue';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../styles/flow-module.scss';
@@ -862,6 +863,214 @@ function handleRefresh() {
 function handleCreate() {
   router.push('/workflow/start');
 }
+
+/** 页面动作桥（W0-09）：按 id/title 在当前列表行中定位任务 */
+function findTaskRow(args: Record<string, unknown>): FlowTask {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const title = typeof args.title === 'string' ? args.title.trim() : '';
+  const target = tableData.value.find(
+    row =>
+      (id && (row.id === id || row.instanceId === id)) ||
+      (title && (row.instName === title || row.title === title || row.definitionName === title))
+  );
+  if (!target) throw new Error('当前列表未找到该任务，请先切换标签、筛选或刷新');
+  return target;
+}
+
+function taskLabel(row: FlowTask): string {
+  return row.instName || row.title || row.definitionName || row.id;
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '流程任务中心',
+    activeTab: activeTab.value,
+    keyword: searchForm.keyword,
+    sn: searchForm.sn,
+    categoryId: selectedCategoryId.value,
+    total: total.value,
+    rowCount: tableData.value.length,
+    taskCounts: { ...taskCounts.value }
+  }),
+  actions: [
+    {
+      code: 'workflow.task_switch_tab',
+      name: '切换任务标签',
+      description:
+        '切换流程任务列表标签，参数：{"tab":"todo|done|myApply|ccSent|ccReceived"}（待我办理/我已办理/我申请的/我抄送的/抄送我的）',
+      confirmText: '确认切换任务标签？',
+      run: args => {
+        const tab = typeof args.tab === 'string' ? args.tab.trim() : '';
+        const tabs = ['todo', 'done', 'myApply', 'ccSent', 'ccReceived'];
+        if (!tabs.includes(tab)) throw new Error(`不支持的标签：${tab || '(空)'}，可选值 ${tabs.join('/')}`);
+        handleTabChange(tab);
+        return `已切换到「${tab}」标签`;
+      }
+    },
+    {
+      code: 'workflow.task_search',
+      name: '查询流程任务',
+      description: '按关键词与流水号查询当前标签下的任务，参数：{"keyword":"关键词"}，{"sn":"流水号"}，留空表示清除',
+      confirmText: '确认按该条件查询任务？',
+      run: async args => {
+        if (typeof args.keyword === 'string') searchForm.keyword = args.keyword.trim();
+        if (typeof args.sn === 'string') searchForm.sn = args.sn.trim();
+        pagination.page = 1;
+        await loadData();
+        return `已查询，共 ${total.value} 条任务`;
+      }
+    },
+    {
+      code: 'workflow.task_reset',
+      name: '重置任务筛选',
+      description: '清空关键词、流水号、日期与分类筛选并重新加载当前标签任务，参数：{}',
+      confirmText: '确认重置任务筛选条件？',
+      run: () => {
+        handleReset();
+        return '已重置任务筛选条件';
+      }
+    },
+    {
+      code: 'workflow.task_refresh',
+      name: '刷新流程任务',
+      description: '重新加载当前标签任务列表与统计数量，参数：{}',
+      confirmText: '确认刷新流程任务列表？',
+      run: async () => {
+        await loadData();
+        await loadTaskCounts();
+        return `已刷新，共 ${total.value} 条任务`;
+      }
+    },
+    {
+      code: 'workflow.task_handle',
+      name: '办理流程任务',
+      description: '按任务 ID（或实例 ID / 标题）打开待办任务办理页，参数：{"id":"任务ID"} 或 {"title":"实例标题"}',
+      confirmText: '确认进入该任务的办理页？',
+      run: args => {
+        const target = findTaskRow(args);
+        handleTask(target);
+        return `已打开「${taskLabel(target)}」办理页`;
+      }
+    },
+    {
+      code: 'workflow.task_view',
+      name: '查看流程任务',
+      description: '按任务 ID（或实例 ID / 标题）打开任务查看页，参数：{"id":"任务ID"} 或 {"title":"实例标题"}',
+      confirmText: '确认打开该任务的查看页？',
+      run: args => {
+        const target = findTaskRow(args);
+        handleView(target);
+        return `已打开「${taskLabel(target)}」查看页`;
+      }
+    },
+    {
+      code: 'workflow.task_withdraw',
+      name: '撤回流程',
+      description:
+        '撤回当前列表中可撤回的流程（仅「我申请的」且 withdrawable 的行），参数：{"id":"实例ID或任务ID"} 或 {"title":"实例标题"}',
+      confirmText: '撤回后流程实例将终止并通知已办理节点，确认撤回？',
+      run: async args => {
+        const target = findTaskRow(args);
+        if (!target.withdrawable) throw new Error('该流程当前不可撤回（仅「我申请的」中可撤回流程支持）');
+        await handleWithdraw(target);
+        return `已提交撤回「${taskLabel(target)}」的请求，结果以页面提示为准`;
+      }
+    },
+    {
+      code: 'workflow.task_urge',
+      name: '催办流程',
+      description: '对当前列表中的待办流程发起催办，参数：{"id":"任务ID或实例ID"} 或 {"title":"实例标题"}',
+      confirmText: '确认向当前办理人发送催办？',
+      run: async args => {
+        const target = findTaskRow(args);
+        await handleUrge(target);
+        return `已提交催办「${taskLabel(target)}」的请求，结果以页面提示为准`;
+      }
+    },
+    {
+      code: 'workflow.task_transfer',
+      name: '转派流程任务',
+      description:
+        '把当前列表中的任务转派给指定用户，参数：{"id":"任务ID或实例ID"} 或 {"title":"实例标题"}，{"targetUserId":"接收人用户ID"}',
+      confirmText: '转派后该任务将由目标用户办理，确认转派？',
+      run: async args => {
+        const target = findTaskRow(args);
+        const targetUserId = typeof args.targetUserId === 'string' ? args.targetUserId.trim() : '';
+        if (!targetUserId) throw new Error('缺少转派对象 targetUserId');
+        tempRecObj.value = target;
+        transferForm.userId = targetUserId;
+        transferForm.userName = targetUserId;
+        transferModalVisible.value = true;
+        await confirmTransfer(targetUserId);
+        if (transferModalVisible.value) throw new Error('转派未生效，请查看页面错误提示');
+        return `已将「${taskLabel(target)}」转派给 ${targetUserId}`;
+      }
+    },
+    {
+      code: 'workflow.task_add_sign',
+      name: '流程任务加签',
+      description:
+        '为当前列表中的任务加签，参数：{"id":"任务ID或实例ID"} 或 {"title":"实例标题"}，{"userId":"加签用户ID"}，{"signType":"before|after"} 可选',
+      confirmText: '加签会新增会签节点，确认加签？',
+      run: async args => {
+        const target = findTaskRow(args);
+        const userId = typeof args.userId === 'string' ? args.userId.trim() : '';
+        if (!userId) throw new Error('缺少加签用户 userId');
+        const signType: 'before' | 'after' = args.signType === 'before' ? 'before' : 'after';
+        tempRecObj.value = target;
+        addSignForm.userId = userId;
+        addSignForm.userName =
+          typeof args.userName === 'string' && args.userName.trim() ? args.userName.trim() : userId;
+        addSignForm.signType = signType;
+        addSignModalVisible.value = true;
+        await handleConfirmAddSign();
+        if (addSignModalVisible.value) throw new Error('加签未生效，请查看页面错误提示');
+        return `已为「${taskLabel(target)}」提交${signType === 'before' ? '前加签' : '后加签'}`;
+      }
+    },
+    {
+      code: 'workflow.task_back',
+      name: '退回流程任务',
+      description:
+        '把当前列表中的任务退回上一节点，参数：{"id":"任务ID或实例ID"} 或 {"title":"实例标题"}，{"opinion":"退回原因"} 可选',
+      confirmText: '退回后流程将回到上一办理节点，确认退回？',
+      run: async args => {
+        const target = findTaskRow(args);
+        tempRecObj.value = target;
+        backForm.opinion = typeof args.opinion === 'string' ? args.opinion.trim() : '';
+        backModalVisible.value = true;
+        await handleConfirmBack();
+        if (backModalVisible.value) throw new Error('退回未生效，请查看页面错误提示');
+        return `已将「${taskLabel(target)}」退回上一节点`;
+      }
+    },
+    {
+      code: 'workflow.task_delegate',
+      name: '委托流程任务',
+      description:
+        '把当前列表中的任务委托给指定用户办理，参数：{"id":"任务ID或实例ID"} 或 {"title":"实例标题"}，{"targetUserId":"受托人用户ID"}',
+      confirmText: '委托后该任务将交由受托人办理，确认委托？',
+      run: async args => {
+        const target = findTaskRow(args);
+        const targetUserId = typeof args.targetUserId === 'string' ? args.targetUserId.trim() : '';
+        if (!targetUserId) throw new Error('缺少受托人 targetUserId');
+        tempRecObj.value = target;
+        await confirmDelegate(targetUserId);
+        return `已提交委托「${taskLabel(target)}」给 ${targetUserId} 的请求，结果以页面提示为准`;
+      }
+    },
+    {
+      code: 'workflow.instance_start',
+      name: '发起流程',
+      description: '跳转到发起流程页面，参数：{}',
+      confirmText: '确认前往发起流程页面？',
+      run: () => {
+        handleCreate();
+        return '已跳转发起流程页面';
+      }
+    }
+  ]
+});
 
 // 生命周期
 onMounted(() => {

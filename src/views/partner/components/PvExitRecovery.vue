@@ -22,6 +22,8 @@ import {
   writeOffItem,
   xdb
 } from '../demo/exit';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 defineOptions({ name: 'PvExitRecovery' });
@@ -165,10 +167,11 @@ function submitHandle(): void {
 
 <template>
   <section class="panel">
+    <!-- 20261226-chenweihua：回收口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
     <div class="p-head">
-      <div>
+      <div class="p-title-row">
         <h3 class="p-title">资产回收</h3>
-        <p class="p-desc">库存 / 资产 / 模具 / 资料逐项回收或核销留痕；完成退出前须全部结清（已回收或已核销）。</p>
+        <PvHelpTip>库存 / 资产 / 模具 / 资料逐项回收或核销留痕；完成退出前须全部结清（已回收或已核销）。</PvHelpTip>
       </div>
       <div class="p-tools">
         <NSelect
@@ -320,10 +323,12 @@ function submitHandle(): void {
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--pv-muted);
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .p-tools {
   display: flex;

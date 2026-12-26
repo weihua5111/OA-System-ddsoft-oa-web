@@ -9,6 +9,8 @@ import { NButton, NTooltip } from 'naive-ui';
 import type { KybCheck } from '../demo/governance';
 import { gdb, kybCheckTypeLabel, recheckKyb } from '../demo/governance';
 import { db, pushToast } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const keyword = ref('');
@@ -163,11 +165,7 @@ const columns: DataTableColumns<KybCheck> = [
 
 <template>
   <div class="ky-panel">
-    <NAlert type="warning" :bordered="false" class="ky-alert">
-      <template #header>高风险伙伴持续筛查，而非只在准入查一次</template>
-      工商存续、经营异常、司法失信、股权穿透与涉诉信息需要按周期反复核验； 任一记录不通过都必须闭环（限制下单 / 冻结交易
-      / 补充材料），并纳入下月复筛清单。闭环通过「重筛」或「人工闭环」落结论，处理说明必填。
-    </NAlert>
+    <!-- 20261226-chenweihua：高风险持续筛查口径由整块 NAlert 收成检索条末尾的问号悬停提示，不再占版面 -->
     <div class="ky-bar">
       <NInput
         :value="keyword"
@@ -191,6 +189,11 @@ const columns: DataTableColumns<KybCheck> = [
         @update:value="setResultFilter"
       />
       <span class="ky-tip">不通过记录置顶，填完处理说明后可重筛或人工闭环</span>
+      <PvHelpTip>
+        高风险伙伴持续筛查，而非只在准入查一次：工商存续、经营异常、司法失信、股权穿透与涉诉信息需要按周期反复核验；
+        任一记录不通过都必须闭环（限制下单 / 冻结交易 /
+        补充材料），并纳入下月复筛清单。闭环通过「重筛」或「人工闭环」落结论，处理说明必填。
+      </PvHelpTip>
     </div>
     <NDataTable
       :ref="setTable"
@@ -211,10 +214,6 @@ const columns: DataTableColumns<KybCheck> = [
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.ky-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.6;
 }
 .ky-bar {
   display: flex;

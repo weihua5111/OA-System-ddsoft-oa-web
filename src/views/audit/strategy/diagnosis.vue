@@ -1,0 +1,616 @@
+<script setup lang="ts">
+// 20261225-chenweihua：W19-08 战略诊断。
+// 诊断指标体系（财务 / 客户 / 运营 / 成长四维得分条）+ 问题诊断清单（维度 / 优先级 / 状态筛选 + 分页）；
+// 诊断报告、问题详情抽屉、发起诊断内存操作与问题跟踪闭环。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { stratOpsApi } from '../api/strat-ops-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  DIAG_DIMENSION_MAP,
+  DIAG_DIMENSION_OPTIONS,
+  type DiagnosisDimension,
+  type DiagnosisDimensionScore,
+  type DiagnosisIssue,
+  ISSUE_PRIORITY_MAP,
+  ISSUE_PRIORITY_OPTIONS,
+  ISSUE_STATUS_MAP,
+  type IssuePriority,
+  type IssueStatus
+} from '../demo/ext/strat-ops';
+
+defineOptions({ name: 'AuditStrategyDiagnosis' });
+
+const loading = ref(false);
+const err = ref('');
+const dimensions = ref<DiagnosisDimensionScore[]>([]);
+const issues = ref<DiagnosisIssue[]>([]);
+const total = ref(0);
+
+const query = reactive({
+  dimension: null as DiagnosisDimension | null,
+  priority: null as IssuePriority | null,
+  status: null as IssueStatus | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const s = (query.pageNum - 1) * query.pageSize + 1;
+  const e = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${s}-${e} 条 / 共 ${total.value} 条`;
+});
+
+const statusOptions = Object.entries(ISSUE_STATUS_MAP).map(([value, label]) => ({ label, value }));
+
+const summary = computed(() => {
+  const dims = dimensions.value;
+  const avg = dims.length ? Math.round((dims.reduce((s, d) => s + d.score, 0) / dims.length) * 10) / 10 : 0;
+  const weakest = dims.length ? [...dims].sort((a, b) => a.score - b.score)[0] : null;
+  const open = issues.value.filter(i => i.status !== 'CLOSED').length;
+  return { avg, weakest, open, total: total.value };
+});
+
+function priorityTagType(p: IssuePriority): 'error' | 'warning' | 'success' {
+  if (p === 'HIGH') return 'error';
+  if (p === 'MEDIUM') return 'warning';
+  return 'success';
+}
+
+function statusTagType(s: IssueStatus): 'warning' | 'info' | 'success' {
+  if (s === 'OPEN') return 'warning';
+  if (s === 'TRACKING') return 'info';
+  return 'success';
+}
+
+function scoreTrack(score: number): number {
+  return Math.min(100, Math.max(0, score));
+}
+
+async function loadDimensions(): Promise<void> {
+  dimensions.value = await stratOpsApi.diagnosis.dimensions();
+}
+
+async function loadIssues(): Promise<void> {
+  const page = await stratOpsApi.diagnosis.issuePage({
+    dimension: query.dimension || undefined,
+    priority: query.priority || undefined,
+    status: query.status || undefined,
+    keyword: query.keyword.trim() || undefined,
+    pageNum: query.pageNum,
+    pageSize: query.pageSize
+  });
+  issues.value = page.rows || [];
+  total.value = page.total || 0;
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    await Promise.all([loadDimensions(), loadIssues()]);
+    if (!issues.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await loadIssues();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    issues.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  loadIssues();
+}
+
+function reset(): void {
+  query.dimension = null;
+  query.priority = null;
+  query.status = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  loadIssues();
+}
+
+async function rerun(): Promise<void> {
+  loading.value = true;
+  try {
+    await stratOpsApi.diagnosis.rerun();
+    await Promise.all([loadDimensions(), loadIssues()]);
+    toastOk('战略诊断已重新发起，指标评分已刷新');
+  } catch (e) {
+    toastError(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as DiagnosisIssue | null });
+
+function openDetail(item: DiagnosisIssue): void {
+  detail.item = item;
+  detail.show = true;
+}
+
+async function advanceIssue(item: DiagnosisIssue): Promise<void> {
+  const next: IssueStatus = item.status === 'OPEN' ? 'TRACKING' : 'CLOSED';
+  try {
+    await stratOpsApi.diagnosis.issueStatus(item.id, next);
+    toastOk(next === 'CLOSED' ? '问题已闭环' : '已转入跟踪');
+    await loadIssues();
+    if (detail.item && detail.item.id === item.id) detail.item = { ...detail.item, status: next };
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const issueColumns = [
+  { title: '问题编号', key: 'code', width: 108, render: (i: DiagnosisIssue) => h('span', { class: 'mono' }, i.code) },
+  {
+    title: '诊断问题',
+    key: 'problem',
+    minWidth: 180,
+    render: (i: DiagnosisIssue) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(i) }, () => i.problem)
+  },
+  { title: '维度', key: 'dimension', width: 96, render: (i: DiagnosisIssue) => DIAG_DIMENSION_MAP[i.dimension] },
+  {
+    title: '根因分析',
+    key: 'rootCause',
+    minWidth: 180,
+    render: (i: DiagnosisIssue) => h('span', { class: 'ellipsis', title: i.rootCause }, i.rootCause)
+  },
+  {
+    title: '优先级',
+    key: 'priority',
+    width: 88,
+    render: (i: DiagnosisIssue) =>
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: priorityTagType(i.priority) },
+        () => ISSUE_PRIORITY_MAP[i.priority]
+      )
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 96,
+    render: (i: DiagnosisIssue) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusTagType(i.status) }, () => ISSUE_STATUS_MAP[i.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 96,
+    render: (i: DiagnosisIssue) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(i) }, () => '详情')
+      ])
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="战略诊断" desc="财务 / 客户 / 运营 / 成长四维指标诊断；问题根因、建议措施与跟踪闭环纳入改进清单">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" :loading="loading" @click="rerun">发起诊断</NButton>
+    </template>
+
+    <div class="dim-grid">
+      <div v-for="d in dimensions" :key="d.key" class="dim-card">
+        <div class="dim-head">
+          <span class="dim-name">{{ d.name }}</span>
+          <span class="dim-score">
+            {{ d.score }}
+            <i>/ {{ d.target }}</i>
+          </span>
+        </div>
+        <div class="dim-track">
+          <i class="dim-fill" :class="{ low: d.score < 80 }" :style="{ width: `${scoreTrack(d.score)}%` }" />
+        </div>
+        <div class="dim-note">{{ d.note }}</div>
+      </div>
+      <NEmpty v-if="!dimensions.length" description="暂无诊断维度评分" size="small" />
+    </div>
+
+    <div class="card report-card">
+      <div class="card-title">诊断报告</div>
+      <div class="report-body">
+        <div class="report-row">
+          <span class="report-k">综合诊断得分</span>
+          <span class="report-v num">{{ summary.avg }} 分</span>
+        </div>
+        <div class="report-row">
+          <span class="report-k">短板维度</span>
+          <span class="report-v">
+            {{ summary.weakest ? summary.weakest.name : '-' }}（{{ summary.weakest?.score ?? '-' }} 分）
+          </span>
+        </div>
+        <div class="report-row">
+          <span class="report-k">在跟踪问题</span>
+          <span class="report-v">{{ summary.open }} 项 / 共 {{ summary.total }} 项</span>
+        </div>
+        <p class="report-text">
+          本次诊断覆盖财务、客户、运营、成长四个维度，综合得分 {{ summary.avg }} 分； 短板集中在{{
+            summary.weakest ? summary.weakest.name : '各维度'
+          }}，建议按优先级跟踪根因整改与措施落地， 并在下一诊断周期复核改进成效。
+        </p>
+      </div>
+    </div>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.dimension"
+        size="small"
+        placeholder="诊断维度"
+        clearable
+        :options="DIAG_DIMENSION_OPTIONS"
+        class="w-120"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.priority"
+        size="small"
+        placeholder="优先级"
+        clearable
+        :options="ISSUE_PRIORITY_OPTIONS"
+        class="w-100"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="跟踪状态"
+        clearable
+        :options="statusOptions"
+        class="w-110"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="问题 / 根因 / 建议"
+        clearable
+        class="w-220"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="issueColumns"
+          :data="issues"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: DiagnosisIssue) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无诊断问题" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), loadIssues())">
+          上一页
+        </NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), loadIssues())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 问题详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="620" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.problem }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false">{{ DIAG_DIMENSION_MAP[detail.item.dimension] }}</NTag>
+            <NTag size="small" :bordered="false" :type="priorityTagType(detail.item.priority)">
+              {{ ISSUE_PRIORITY_MAP[detail.item.priority] }}优先级
+            </NTag>
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ ISSUE_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span class="mono">{{ detail.item.code }}</span>
+          </div>
+        </div>
+        <div class="d-grid">
+          <div>
+            <label>诊断维度</label>
+            {{ DIAG_DIMENSION_MAP[detail.item.dimension] }}
+          </div>
+          <div>
+            <label>发现日期</label>
+            {{ detail.item.foundAt }}
+          </div>
+          <div>
+            <label>跟踪状态</label>
+            {{ ISSUE_STATUS_MAP[detail.item.status] }}
+          </div>
+        </div>
+        <div class="d-block">
+          <label>根因分析</label>
+          <p>{{ detail.item.rootCause || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>建议措施</label>
+          <p>{{ detail.item.suggestion || '-' }}</p>
+        </div>
+        <div class="m-foot">
+          <NButton
+            v-if="detail.item.status !== 'CLOSED'"
+            size="small"
+            type="warning"
+            @click="advanceIssue(detail.item)"
+          >
+            {{ detail.item.status === 'OPEN' ? '转入跟踪' : '闭环问题' }}
+          </NButton>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.dim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.dim-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dim-name {
+  font-size: 13px;
+  color: var(--pv-text);
+}
+.dim-score {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.dim-score i {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pv-muted);
+}
+.dim-track {
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.dim-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color) / 0.7);
+}
+.dim-fill.low {
+  background: rgb(var(--warning-color) / 0.8);
+}
+.dim-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 16px 20px;
+  min-width: 0;
+}
+.report-card {
+  padding: 16px 20px;
+}
+.card-title {
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.report-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.report-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 12px;
+}
+.report-k {
+  flex: 0 0 100px;
+  color: var(--pv-muted);
+}
+.report-v {
+  color: var(--pv-text);
+}
+.report-text {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-text-2);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.w-100 {
+  width: 100px;
+}
+.w-110 {
+  width: 110px;
+}
+.w-120 {
+  width: 120px;
+}
+.w-220 {
+  width: 220px;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.ellipsis) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+</style>

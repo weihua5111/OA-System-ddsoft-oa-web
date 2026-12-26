@@ -166,9 +166,10 @@ const healthIssues = computed<HealthIssue[]>(() => {
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：原「为什么盯铺货率、动销率与同口径增长」NAlert 说明并入页头 desc 疑问号，不再用整块提示占用版面；健康巡检两条动态提示保留 -->
   <PvPage
     title="渠道订单与终端动销"
-    desc="终端门店铺货率 + sell-out 订单流转 + POS 动销趋势与渠道结构；下单必须落在已铺产品线内，同比环比按同口径伙伴比较。"
+    desc="终端门店铺货率 + sell-out 订单流转 + POS 动销趋势与渠道结构；下单必须落在已铺产品线内，同比环比按同口径伙伴比较。 为什么盯铺货率、动销率与同口径增长：铺货率决定「终端有没有货可卖」，动销率（sell-out / sell-in）决定「货有没有真正卖出去」——只压进货不看动销，渠道库存会越积越多。同比/环比只比较「两期都有数据的伙伴」，新增伙伴或缺数月份不混入，避免把口径变化误读成增长。闭店、未铺产品线的订单在入口拦截；历史异常保留留痕，作为整改与追溯依据。"
   >
     <template #actions>
       <NButton type="primary" @click="selloutRef?.openCreate()">＋ 新建终端订单</NButton>
@@ -186,12 +187,6 @@ const healthIssues = computed<HealthIssue[]>(() => {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="为什么盯铺货率、动销率与同口径增长">
-      铺货率决定「终端有没有货可卖」，动销率（sell-out / sell-in）决定「货有没有真正卖出去」——只压进货不看动销，
-      渠道库存会越积越多。同比/环比只比较「两期都有数据的伙伴」，新增伙伴或缺数月份不混入，避免把口径变化误读成增长。
-      闭店、未铺产品线的订单在入口拦截；历史异常保留留痕，作为整改与追溯依据。
-    </NAlert>
 
     <NAlert v-if="healthIssues.length" type="warning" :title="`渠道健康巡检 · ${healthIssues.length} 项需关注`">
       <div v-for="x in healthIssues" :key="x.key" class="issue-row">

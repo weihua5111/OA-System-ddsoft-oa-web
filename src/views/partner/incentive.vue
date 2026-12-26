@@ -15,6 +15,7 @@ import {
 import type { IncentivePolicy } from './demo/incentive';
 import { db, pushToast } from './demo/store';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvStatCard from './components/PvStatCard.vue';
 import PvIncentivePolicyPanel from './components/PvIncentivePolicyPanel.vue';
 import PvAccrualSimulator from './components/PvAccrualSimulator.vue';
@@ -244,13 +245,17 @@ function setText(field: 'name' | 'partnerScope' | 'period' | 'desc' | 'bonusTier
 function setNumber(field: 'threshold' | 'budget', v: number | null): void {
   form[field] = v ?? 0;
 }
+
+// 20261226-chenweihua：统计口径由指标卡下方的整块说明并入页头疑问号（PvPage desc），不再占用首屏版面
+const pageDesc =
+  '一笔交易、一次计提、多项目引用；返利/MDF/SPIF/发货扣款/价格保护共用同一批交易，伙伴总成本单一口径。' +
+  ' 为什么返利与 MDF 必须共用同一批交易：同一笔进货既产生阶梯返利，又按比例划拨市场发展基金（MDF），两者是同一批交易的两个视角。若各项目各算一遍，会出现重复计提、预算失控、伙伴看到的成本口径对不上。因此本页把交易只进一次、由政策分别命中，伙伴激励总成本在「伙伴激励总成本」区合并成一行。所有计提金额一律由数据层 simulateAccrual / runAccrual 产出，页面不实现任何返利公式。' +
+  ` 统计口径：${CURRENT_PERIOD} 当期计提记录（跨周期计提不计入本期）；总体预算使用率 = 当期计提总额 ÷ 当期生效政策预算合计，逐政策使用率见下方政策表。`;
 </script>
 
 <template>
-  <PvPage
-    title="统一激励台账"
-    desc="一笔交易、一次计提、多项目引用；返利/MDF/SPIF/发货扣款/价格保护共用同一批交易，伙伴总成本单一口径。"
-  >
+  <!-- 20261226-chenweihua：原「为什么返利与 MDF 必须共用同一批交易」NAlert 说明与统计口径并入页头 desc 疑问号，不再用整块提示占用版面 -->
+  <PvPage title="统一激励台账" :desc="pageDesc">
     <template #actions>
       <NButton type="primary" @click="openAdd">＋ 新增政策</NButton>
     </template>
@@ -268,38 +273,36 @@ function setNumber(field: 'threshold' | 'budget', v: number | null): void {
         />
       </NGi>
     </NGrid>
-    <p class="stat-note">
-      统计口径：{{ CURRENT_PERIOD }} 当期计提记录（跨周期计提不计入本期）；总体预算使用率 = 当期计提总额 ÷
-      当期生效政策预算合计，逐政策使用率见下方政策表。
-    </p>
-
-    <NAlert type="info" title="为什么返利与 MDF 必须共用同一批交易">
-      同一笔进货既产生阶梯返利，又按比例划拨市场发展基金（MDF），两者是同一批交易的两个视角。
-      若各项目各算一遍，会出现重复计提、预算失控、伙伴看到的成本口径对不上。
-      因此本页把交易只进一次、由政策分别命中，伙伴激励总成本在「伙伴激励总成本」区合并成一行。 所有计提金额一律由数据层
-      simulateAccrual / runAccrual 产出，页面不实现任何返利公式。
-    </NAlert>
 
     <section class="panel">
-      <h3 class="p-title">激励政策</h3>
-      <p class="p-desc">
-        政策决定"给谁、按什么基准、按什么算法、多少钱"。计提基准按进货（sell-in）会随压货放大激励，
-        按动销（sell-through）才反映真实出货；无动销数据时按动销口径不计提。
-      </p>
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h3 class="p-title">激励政策</h3>
+        <PvHelpTip>
+          政策决定"给谁、按什么基准、按什么算法、多少钱"。计提基准按进货（sell-in）会随压货放大激励，
+          按动销（sell-through）才反映真实出货；无动销数据时按动销口径不计提。
+        </PvHelpTip>
+      </div>
       <PvIncentivePolicyPanel :policies="idb.policies" :filter="policyFilter" @edit="openEdit" />
     </section>
 
     <section class="panel">
-      <h3 class="p-title">计提（试算 → 确认计提）</h3>
-      <p class="p-desc">
-        先试算看清"哪几笔交易命中了哪条政策"，再确认写入计提台账；同一政策同期重复计提会覆盖既有记录。
-      </p>
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h3 class="p-title">计提（试算 → 确认计提）</h3>
+        <PvHelpTip>
+          先试算看清"哪几笔交易命中了哪条政策"，再确认写入计提台账；同一政策同期重复计提会覆盖既有记录。
+        </PvHelpTip>
+      </div>
       <PvAccrualSimulator :policies="idb.policies" />
     </section>
 
     <section class="panel">
-      <h3 class="p-title">计提台账</h3>
-      <p class="p-desc">计提 → 伙伴确认 → 生成抵扣单/付款单，每一步都有留痕，伙伴门户与总账同源。</p>
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h3 class="p-title">计提台账</h3>
+        <PvHelpTip>计提 → 伙伴确认 → 生成抵扣单/付款单，每一步都有留痕，伙伴门户与总账同源。</PvHelpTip>
+      </div>
       <PvAccrualLedger
         :accruals="idb.accruals"
         :policies="idb.policies"
@@ -464,23 +467,19 @@ function setNumber(field: 'threshold' | 'budget', v: number | null): void {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-}
-.stat-note {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-faint);
 }
 /* 弹窗宽度走类而不是内联 style：本域禁静态内联样式，宽度需求只有这一处 */
 .pv-modal-wide {

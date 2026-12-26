@@ -1,0 +1,529 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W29-03 情景与压力测试。
+// 情景列表（基准 / 不利 / 极端，含概率、描述）；冲击因子表格；选择情景运行压力测试 →
+// SVG 分组柱状对比图 + 结果表；新增情景弹窗（因子可增删），内存操作。
+// 数据出口：quantCoreApi（/audit/v1/quant/**）。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NSelect, NSpin } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import LightTag from '../components/LightTag.vue';
+import { quantCoreApi } from '../api/quant-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { RiskScenario, ScenarioResultRow, ScenarioType } from '../demo/ext/quant-core';
+
+defineOptions({ name: 'QuantScenario' });
+
+const loading = ref(false);
+const err = ref('');
+const scenarios = ref<RiskScenario[]>([]);
+const activeId = ref('');
+const result = ref<ScenarioResultRow[]>([]);
+const running = ref(false);
+
+const TYPE_MAP: Record<ScenarioType, { text: string; tone: 'green' | 'yellow' | 'red' | 'info' }> = {
+  BASE: { text: '基准', tone: 'green' },
+  ADVERSE: { text: '不利', tone: 'yellow' },
+  EXTREME: { text: '极端', tone: 'red' }
+};
+
+const active = computed(() => scenarios.value.find(s => s.id === activeId.value) || scenarios.value[0]);
+
+const typeOptions = (Object.keys(TYPE_MAP) as ScenarioType[]).map(k => ({ label: TYPE_MAP[k].text, value: k }));
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    scenarios.value = await quantCoreApi.scenario.list();
+    if (!activeId.value && scenarios.value.length) activeId.value = scenarios.value[0].id;
+    result.value = [];
+  } catch (e) {
+    err.value = errText(e);
+    scenarios.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+async function selectScenario(id: string): Promise<void> {
+  activeId.value = id;
+  result.value = [];
+}
+
+async function runStress(): Promise<void> {
+  if (!active.value) return;
+  running.value = true;
+  try {
+    result.value = await quantCoreApi.scenario.run(active.value.id);
+    toastOk('压力测试完成');
+  } catch (e) {
+    toastError(e);
+  } finally {
+    running.value = false;
+  }
+}
+
+// ---------------- 新增情景 ----------------
+
+const emptyFactor = () => ({ name: '', shockPct: 0, impactIndicator: '', baselineValue: 0, description: '' });
+
+const createModal = reactive({
+  show: false,
+  saving: false,
+  form: {
+    name: '',
+    type: 'ADVERSE' as ScenarioType,
+    probability: 10,
+    description: '',
+    owner: '',
+    factors: [emptyFactor()] as Array<ReturnType<typeof emptyFactor>>
+  }
+});
+
+function openCreate(): void {
+  createModal.form = {
+    name: '',
+    type: 'ADVERSE',
+    probability: 10,
+    description: '',
+    owner: '',
+    factors: [emptyFactor()]
+  };
+  createModal.show = true;
+}
+
+function addFactor(): void {
+  createModal.form.factors.push(emptyFactor());
+}
+
+function removeFactor(idx: number): void {
+  createModal.form.factors.splice(idx, 1);
+}
+
+async function submitCreate(): Promise<void> {
+  const f = createModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写情景名称');
+    return;
+  }
+  const p = Number(f.probability);
+  if (!Number.isFinite(p) || p < 0 || p > 100) {
+    toastError('概率须在 0–100 之间');
+    return;
+  }
+  if (!f.factors.length || f.factors.some(x => !x.name.trim() || !x.impactIndicator.trim())) {
+    toastError('请至少填写一个完整冲击因子（因子名称 / 影响指标）');
+    return;
+  }
+  createModal.saving = true;
+  try {
+    await quantCoreApi.scenario.create({
+      name: f.name.trim(),
+      type: f.type,
+      probability: p,
+      description: f.description.trim(),
+      owner: f.owner.trim() || '风控部',
+      factors: f.factors.map(x => ({
+        name: x.name.trim(),
+        shockPct: Number(x.shockPct),
+        impactIndicator: x.impactIndicator.trim(),
+        baselineValue: Number(x.baselineValue),
+        description: x.description.trim()
+      }))
+    });
+    toastOk('情景已创建');
+    createModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    createModal.saving = false;
+  }
+}
+
+// ---------------- 对比图 ----------------
+
+const chart = computed(() => {
+  if (!result.value.length) return null;
+  const rows = result.value;
+  const max = Math.max(...rows.flatMap(r => [r.baselineValue, r.stressedValue]));
+  const top = max || 1;
+  const barW = 22;
+  const gap = 18;
+  const groupW = barW * 2 + gap;
+  const width = Math.max(rows.length * (groupW + 24) + 40, 320);
+  const height = 240;
+  const chartH = 160;
+  const y = (v: number): number => 190 - (v / top) * chartH;
+  const groups = rows.map((r, i) => {
+    const x = 40 + i * (groupW + 24);
+    return {
+      r,
+      x,
+      baseY: y(r.baselineValue),
+      stressY: y(r.stressedValue),
+      baseH: 190 - y(r.baselineValue),
+      stressH: 190 - y(r.stressedValue)
+    };
+  });
+  return { width, height, groups, top };
+});
+
+type ScenarioFactor = RiskScenario['factors'][number];
+
+const factorColumns = [
+  { title: '冲击因子', key: 'name', minWidth: 140 },
+  {
+    title: '冲击幅度',
+    key: 'shockPct',
+    width: 120,
+    render: (f: ScenarioFactor) =>
+      h('span', { class: ['num', f.shockPct < 0 ? 'neg' : 'pos'] }, `${f.shockPct}%`)
+  },
+  { title: '影响指标', key: 'impactIndicator', width: 140 },
+  { title: '基准值', key: 'baselineValue', width: 120, render: (f: ScenarioFactor) => h('span', { class: 'num' }, String(f.baselineValue)) },
+  { title: '说明', key: 'description', minWidth: 160, render: (f: ScenarioFactor) => h('div', { class: 'ellipsis' }, f.description) }
+];
+
+const resultColumns = [
+  { title: '冲击因子', key: 'factorName', minWidth: 140 },
+  { title: '影响指标', key: 'indicator', minWidth: 140 },
+  {
+    title: '冲击幅度',
+    key: 'shockPct',
+    width: 110,
+    render: (r: ScenarioResultRow) =>
+      h('span', { class: ['num', r.shockPct < 0 ? 'neg' : 'pos'] }, `${r.shockPct}%`)
+  },
+  { title: '基准值', key: 'baselineValue', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.baselineValue.toFixed(2)) },
+  { title: '压力值', key: 'stressedValue', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.stressedValue.toFixed(2)) },
+  { title: 'P50', key: 'p50', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.p50.toFixed(2)) },
+  { title: 'P90', key: 'p90', width: 110, render: (r: ScenarioResultRow) => h('span', { class: 'num' }, r.p90.toFixed(2)) }
+];
+</script>
+
+<template>
+  <AuditPage
+    title="情景与压力测试"
+    desc="基准 / 不利 / 极端情景设定 · 冲击因子影响测算 · 基准与压力情景对比 · 尾部风险识别"
+  >
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">新增情景</NButton>
+    </template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
+      <PanelCard title="情景清单" :extra="`共 ${scenarios.length} 个情景`">
+        <div class="scn-list">
+          <button
+            v-for="s in scenarios"
+            :key="s.id"
+            class="scn-item"
+            :class="{ active: s.id === activeId }"
+            @click="selectScenario(s.id)"
+          >
+            <div class="scn-head">
+              <span class="scn-name">{{ s.name }}</span>
+              <LightTag :tone="TYPE_MAP[s.type].tone" :text="TYPE_MAP[s.type].text" />
+              <span class="scn-prob">概率 {{ s.probability }}%</span>
+            </div>
+            <div class="scn-desc">{{ s.description }}</div>
+            <div class="scn-meta">
+              <span>责任人：{{ s.owner }}</span>
+              <span>更新：{{ s.updatedAt }}</span>
+              <span>{{ s.factors.length }} 个冲击因子</span>
+            </div>
+          </button>
+          <NEmpty v-if="!scenarios.length" description="暂无情景" size="small" />
+        </div>
+      </PanelCard>
+
+      <PanelCard title="冲击因子" :extra="active ? `情景：${active.name}` : ''">
+        <NDataTable
+          v-if="active"
+          class="dt"
+          :columns="factorColumns"
+          :data="active.factors"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: ScenarioFactor) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无冲击因子" size="small" />
+          </template>
+        </NDataTable>
+        <NEmpty v-else description="暂无情景" size="small" />
+      </PanelCard>
+
+      <PanelCard title="压力测试结果" extra="基准值与压力情景值分组对比，区间为弹性调整后的 P50 / P90 估计">
+        <div class="run-bar">
+          <NButton size="small" type="primary" :disabled="!active" :loading="running" @click="runStress">
+            运行压力测试
+          </NButton>
+          <span v-if="active" class="run-hint">当前情景：{{ active.name }}（{{ TYPE_MAP[active.type].text }}）</span>
+        </div>
+
+        <div v-if="chart" class="chart-wrap">
+          <svg :viewBox="`0 0 ${chart.width} ${chart.height}`" class="chart" role="img">
+            <g v-for="g in chart.groups" :key="g.r.factorId">
+              <rect :x="g.x" :y="g.baseY" width="22" :height="g.baseH" class="bar-base" />
+              <rect :x="g.x + 26" :y="g.stressY" width="22" :height="g.stressH" class="bar-stress" />
+              <text :x="g.x + 24" y="210" class="chart-label">{{ g.r.indicator }}</text>
+            </g>
+            <text x="8" y="24" class="legend">
+              <tspan class="legend-dot base" />
+              基准值
+              <tspan class="legend-dot stress" dx="12" />
+              压力情景
+            </text>
+          </svg>
+        </div>
+        <NDataTable
+          class="dt"
+          :columns="resultColumns"
+          :data="result"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: ScenarioResultRow) => r.factorId"
+        >
+          <template #empty>
+            <NEmpty description="选择情景后点击「运行压力测试」，对比图与结果表在此展示" size="small" />
+          </template>
+        </NDataTable>
+      </PanelCard>
+    </NSpin>
+
+    <!-- 新增情景弹窗 -->
+    <NModal v-model:show="createModal.show" preset="card" :style="{ width: '640px' }" title="新增压力测试情景">
+      <div class="form-grid">
+        <div class="f-row">
+          <label>情景名称</label>
+          <NInput v-model:value="createModal.form.name" size="small" placeholder="如：原材料涨价不利情景" />
+        </div>
+        <div class="f-row">
+          <label>情景类型</label>
+          <NSelect v-model:value="createModal.form.type" size="small" :options="typeOptions" />
+        </div>
+        <div class="f-row">
+          <label>概率（%）</label>
+          <NInput v-model:value="createModal.form.probability" size="small" type="number" />
+        </div>
+        <div class="f-row">
+          <label>责任人</label>
+          <NInput v-model:value="createModal.form.owner" size="small" placeholder="默认：风控部" />
+        </div>
+        <div class="f-row span2">
+          <label>情景描述</label>
+          <NInput v-model:value="createModal.form.description" type="textarea" :rows="2" size="small" />
+        </div>
+      </div>
+
+      <div class="factor-head">
+        <span>冲击因子</span>
+        <NButton size="tiny" type="primary" @click="addFactor">添加因子</NButton>
+      </div>
+      <div v-for="(f, idx) in createModal.form.factors" :key="idx" class="factor-row">
+        <NInput v-model:value="f.name" size="small" placeholder="因子名称" />
+        <NInput v-model:value="f.shockPct" size="small" type="number" placeholder="冲击幅度 %" />
+        <NInput v-model:value="f.impactIndicator" size="small" placeholder="影响指标" />
+        <NInput v-model:value="f.baselineValue" size="small" type="number" placeholder="基准值" />
+        <NInput v-model:value="f.description" size="small" placeholder="说明" />
+        <NButton text type="error" size="tiny" @click="removeFactor(idx)">移除</NButton>
+      </div>
+
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="createModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="createModal.saving" @click="submitCreate">保存情景</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.scn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.scn-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.scn-item:hover {
+  border-color: var(--pv-primary);
+}
+.scn-item.active {
+  border-color: rgb(var(--primary-color) / 0.6);
+  background: var(--pv-primary-soft);
+}
+.scn-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.scn-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.scn-prob {
+  font-size: 12px;
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.scn-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pv-text-2);
+}
+.scn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
+  white-space: nowrap;
+}
+.dt :deep(.num.neg) {
+  color: rgb(var(--error-color));
+}
+.dt :deep(.ellipsis) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+.run-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.run-hint {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.chart-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.chart {
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+}
+.bar-base {
+  fill: rgb(var(--primary-color) / 0.5);
+}
+.bar-stress {
+  fill: rgb(var(--warning-color) / 0.7);
+}
+.chart-label {
+  font-size: 11px;
+  fill: var(--pv-muted);
+  text-anchor: middle;
+}
+.legend {
+  font-size: 12px;
+  fill: var(--pv-text-2);
+}
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.legend-dot.base {
+  background: rgb(var(--primary-color) / 0.5);
+}
+.legend-dot.stress {
+  background: rgb(var(--warning-color) / 0.7);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.factor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.factor-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.4fr 1fr 1.4fr 40px;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+</style>

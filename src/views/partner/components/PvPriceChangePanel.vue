@@ -14,6 +14,7 @@ import {
   reviewPriceChange
 } from '../demo/pricebook';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{ prices: PriceItem[] }>();
 
@@ -139,11 +140,13 @@ const reviewPeriods = computed(() => (reviewing.value ? promoPeriods(reviewing.v
 
 <template>
   <section class="panel">
-    <h3 class="p-title">价格变更审批（待审批 {{ sorted.filter(c => c.status === 'pending').length }} 单）</h3>
-    <p class="p-desc">
-      为什么变更必须审批：价格直接决定渠道利润与结算金额，绕过审批改价等于绕过定价依据；
-      通过才回写价盘并升版本，驳回保持原状，每一步留人、留时间、留意见。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">价格变更审批（待审批 {{ sorted.filter(c => c.status === 'pending').length }} 单）</h3>
+      <PvHelpTip>
+        为什么变更必须审批：价格直接决定渠道利润与结算金额，绕过审批改价等于绕过定价依据；通过才回写价盘并升版本，驳回保持原状，每一步留人、留时间、留意见。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       size="small"
@@ -196,17 +199,19 @@ const reviewPeriods = computed(() => (reviewing.value ? promoPeriods(reviewing.v
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .review-line {
   margin: 0 0 8px;

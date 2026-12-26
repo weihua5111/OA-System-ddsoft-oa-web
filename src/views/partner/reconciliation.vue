@@ -191,13 +191,21 @@ async function submitCreate(): Promise<void> {
   });
   if (ok) createShow.value = false;
 }
+
+// 20261226-chenweihua：原「三单一致才允许付款，差异必须先处理」NAlert 说明并入页头疑问号（与 desc 同款），不再用整块提示占用版面
+const pageDesc = computed(
+  () =>
+    '发票 ↔ PO ↔ 收货三单匹配，数量/单价/税率任一不一致即判差异；差异处理后才能进入付款计划，付款需经财务复核批准。' +
+    ' 三单一致才允许付款，差异必须先处理：数量对收货单、单价与税率对 PO，三处任一不一致即判差异；' +
+    '应计含税 = 收货数量 × PO 单价 × (1 + PO 税率)，差额 = 发票含税金额 − 应计含税金额（万元）。' +
+    ' 差异处理分三条路：补票（挂账并挂起付款）、退票（退回供应商并作废发票）、差异挂账（挂账但允许按净额付款），三种处理都会记录处理人与处理时间。' +
+    ` 对账及时率 = 开票后 ${MATCH_SLA_DAYS} 天内完成处理的发票数 ÷ 已完成对账的发票数；逾期未处理指开票超过 ${OVERDUE_INVOICE_DAYS} 天仍未匹配的发票。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="发票对账与付款"
-    desc="发票 ↔ PO ↔ 收货三单匹配，数量/单价/税率任一不一致即判差异；差异处理后才能进入付款计划，付款需经财务复核批准。"
-  >
+  <!-- 20261226-chenweihua：页头 desc 改为计算属性以并入原 NAlert 的三单匹配与差异处理口径 -->
+  <PvPage title="发票对账与付款" :desc="pageDesc">
     <template #nav>
       <PvSearchBar
         :keyword="keyword"
@@ -233,15 +241,6 @@ async function submitCreate(): Promise<void> {
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" :bordered="false" class="rc-alert">
-      <template #header>三单一致才允许付款，差异必须先处理</template>
-      数量对收货单、单价与税率对 PO，三处任一不一致即判差异；应计含税 = 收货数量 × PO 单价 × (1 + PO 税率)，差额 =
-      发票含税金额 − 应计含税金额（万元）。
-      差异处理分三条路：补票（挂账并挂起付款）、退票（退回供应商并作废发票）、差异挂账（挂账但允许按净额付款），三种处理都会记录处理人与处理时间。
-      对账及时率 = 开票后 {{ MATCH_SLA_DAYS }} 天内完成处理的发票数 ÷ 已完成对账的发票数；逾期未处理指开票超过
-      {{ OVERDUE_INVOICE_DAYS }} 天仍未匹配的发票。
-    </NAlert>
 
     <section class="rc-panel">
       <h3 class="rc-panel-title">发票清单与三单匹配</h3>

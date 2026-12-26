@@ -14,6 +14,7 @@ import ImLamp from '@/views/indicator/components/ImLamp.vue';
 import ImState from '@/views/indicator/components/ImState.vue';
 import ImPage from '@/views/indicator/components/ImPage.vue';
 import ImYoy from '@/views/indicator/components/ImYoy.vue';
+import AnomalyDetectPanel from '@/views/indicator/components/AnomalyDetectPanel.vue';
 import { DOMAINS } from './constants';
 import { DS } from './data/service';
 import { alertLampOf, qualityLampOf } from './lamp';
@@ -38,6 +39,8 @@ const status = ref('');
 const search = ref(route.query.q ? String(route.query.q) : store.keyword);
 const page = ref(1);
 const pageSize = ref(15);
+const showAnomaly = ref(false);
+const anomalyModalStyle = { width: '720px' };
 
 /** 取数序号与搜索防抖定时器 */
 let reqSeq = 0;
@@ -222,9 +225,14 @@ onUnmounted(() => {
         />
         <NSelect :value="status" :options="statusOptions" class="im-mon__status" @update:value="setStatus" />
         <span class="im-mon__spacer" />
+        <NButton size="small" @click="showAnomaly = true">异常检测与归因</NButton>
         <NButton size="small" @click="goDict">指标字典 →</NButton>
       </div>
     </NCard>
+
+    <NModal v-model:show="showAnomaly" preset="card" title="异常检测与归因" :style="anomalyModalStyle">
+      <AnomalyDetectPanel v-if="showAnomaly" />
+    </NModal>
 
     <NCard size="small" :bordered="false" class="im-mon__table-card">
       <NTabs :value="domain" type="line" animated @update:value="setDomain">

@@ -1,0 +1,438 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W20-07 层级穿透（穿透层级配置 + 单位 × 风险领域热力矩阵 + 穿透统计）。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NSpin } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import { penCoreApi } from '../api/pen-core-ext-api';
+import { errText } from '../feedback';
+import type { PenHeatCell, PenHierLevel } from '../demo/ext/pen-core';
+
+defineOptions({ name: 'AuditPenHierarchy' });
+
+const loading = ref(false);
+const err = ref('');
+const levels = ref<PenHierLevel[]>([]);
+const matrix = reactive({ rows: [] as string[], domains: [] as string[], cells: [] as PenHeatCell[] });
+
+const kpi = computed(() => {
+  const unitCount = levels.value.reduce((s, l) => s + l.unitCount, 0);
+  const covered = levels.value.reduce((s, l) => s + l.coveredCount, 0);
+  const issues = levels.value.reduce((s, l) => s + l.issueCount, 0);
+  const rate = unitCount ? Math.round((covered / unitCount) * 100) : 0;
+  return { unitCount, covered, issues, rate };
+});
+
+function cellAt(row: string, col: string): PenHeatCell | undefined {
+  return matrix.cells.find(c => c.row === row && c.col === col);
+}
+
+function onCell(r: string, d: string): void {
+  const c = cellAt(r, d);
+  if (c) openCell(c);
+}
+
+function levelClass(level: number): string {
+  return `lv-${level}`;
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [lv, mx] = await Promise.all([penCoreApi.hierarchy.levels(), penCoreApi.hierarchy.matrix()]);
+    levels.value = lv;
+    matrix.rows = mx.rows;
+    matrix.domains = mx.domains;
+    matrix.cells = mx.cells;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+const drawer = reactive({ show: false, level: null as PenHierLevel | null, cell: null as PenHeatCell | null });
+
+function openLevel(l: PenHierLevel): void {
+  drawer.level = l;
+  drawer.cell = null;
+  drawer.show = true;
+}
+
+function openCell(c: PenHeatCell): void {
+  drawer.cell = c;
+  drawer.level = null;
+  drawer.show = true;
+}
+
+const levelColumns = [
+  {
+    title: '层级',
+    key: 'level',
+    width: 120,
+    render: (l: PenHierLevel) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openLevel(l) }, () => l.level)
+  },
+  { title: '穿透范围', key: 'scope', minWidth: 260, ellipsis: { tooltip: true } },
+  { title: '负责人', key: 'ownerName', width: 120 },
+  {
+    title: '单位数',
+    key: 'unitCount',
+    width: 90,
+    align: 'right' as const,
+    render: (l: PenHierLevel) => h('span', { class: 'num' }, String(l.unitCount))
+  },
+  {
+    title: '已覆盖',
+    key: 'coveredCount',
+    width: 90,
+    align: 'right' as const,
+    render: (l: PenHierLevel) => h('span', { class: 'num' }, String(l.coveredCount))
+  },
+  {
+    title: '覆盖率',
+    key: 'rate',
+    width: 180,
+    render: (l: PenHierLevel) => {
+      const rate = l.unitCount ? Math.round((l.coveredCount / l.unitCount) * 100) : 0;
+      return h('div', { class: 'bar-track' }, [h('div', { class: 'bar-fill', style: { width: `${rate}%` } })]);
+    }
+  },
+  {
+    title: '问题数',
+    key: 'issueCount',
+    width: 90,
+    align: 'right' as const,
+    render: (l: PenHierLevel) => h('span', { class: 'num' }, String(l.issueCount))
+  }
+];
+
+onMounted(load);
+</script>
+
+<template>
+  <AuditPage title="层级穿透" desc="集团 / 板块 / 二级单位 / 项目部穿透层级配置，单位与风险领域穿透结果热力矩阵">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div class="kpi">
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.unitCount }}</span>
+          <span class="stat-label">穿透单位数</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.covered }}</span>
+          <span class="stat-label">已覆盖单位</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.rate }}%</span>
+          <span class="stat-label">穿透覆盖率</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.issues }}</span>
+          <span class="stat-label">发现问题数</span>
+        </div>
+      </div>
+
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <PanelCard title="穿透层级配置" :extra="`${levels.length} 个穿透层级`">
+        <NDataTable
+          class="dt"
+          :columns="levelColumns"
+          :data="levels"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: PenHierLevel) => r.level"
+        >
+          <template #empty>
+            <NEmpty description="暂无层级配置" size="small" />
+          </template>
+        </NDataTable>
+      </PanelCard>
+
+      <PanelCard title="穿透结果热力矩阵" extra="行：单位层级 · 列：风险领域 · 颜色越深问题越集中">
+        <div class="legend">
+          <span class="legend-item">
+            <i class="dot lv-0" />
+            低
+          </span>
+          <span class="legend-item">
+            <i class="dot lv-1" />
+            较低
+          </span>
+          <span class="legend-item">
+            <i class="dot lv-2" />
+            较高
+          </span>
+          <span class="legend-item">
+            <i class="dot lv-3" />
+            高
+          </span>
+        </div>
+        <div v-if="matrix.rows.length" class="matrix">
+          <div class="matrix-head"></div>
+          <div v-for="d in matrix.domains" :key="d" class="matrix-head-cell">{{ d }}</div>
+          <template v-for="r in matrix.rows" :key="r">
+            <div class="matrix-row-label">{{ r }}</div>
+            <button
+              v-for="d in matrix.domains"
+              :key="d"
+              type="button"
+              class="matrix-cell"
+              :class="levelClass(cellAt(r, d)?.level ?? 0)"
+              @click="onCell(r, d)"
+            >
+              {{ cellAt(r, d)?.value ?? 0 }}
+            </button>
+          </template>
+        </div>
+        <NEmpty v-else description="暂无热力矩阵数据" size="small" />
+      </PanelCard>
+
+      <NDrawer v-model:show="drawer.show" :width="560" placement="right">
+        <NDrawerContent v-if="drawer.level" :title="drawer.level.level" closable>
+          <div class="d-grid">
+            <div>
+              <label>负责人</label>
+              {{ drawer.level.ownerName }}
+            </div>
+            <div>
+              <label>单位数</label>
+              {{ drawer.level.unitCount }}
+            </div>
+            <div>
+              <label>已覆盖</label>
+              {{ drawer.level.coveredCount }}
+            </div>
+            <div>
+              <label>问题数</label>
+              {{ drawer.level.issueCount }}
+            </div>
+            <div>
+              <label>覆盖率</label>
+              {{ drawer.level.unitCount ? Math.round((drawer.level.coveredCount / drawer.level.unitCount) * 100) : 0 }}%
+            </div>
+          </div>
+          <div class="d-block">
+            <label>穿透范围</label>
+            <p>{{ drawer.level.scope }}</p>
+          </div>
+        </NDrawerContent>
+        <NDrawerContent v-else-if="drawer.cell" :title="`${drawer.cell.row} · ${drawer.cell.col}`" closable>
+          <div class="d-grid">
+            <div>
+              <label>单位</label>
+              {{ drawer.cell.row }}
+            </div>
+            <div>
+              <label>风险领域</label>
+              {{ drawer.cell.col }}
+            </div>
+            <div>
+              <label>穿透强度值</label>
+              {{ drawer.cell.value }}
+            </div>
+            <div>
+              <label>风险等级</label>
+              {{ ['低', '较低', '较高', '高'][drawer.cell.level] }}
+            </div>
+          </div>
+          <div class="d-block">
+            <label>说明</label>
+            <p>该单元格反映本单位在对应风险领域的穿透问题集中度，数值越高越需纳入下一轮穿透检查重点。</p>
+          </div>
+        </NDrawerContent>
+      </NDrawer>
+    </NSpin>
+  </AuditPage>
+</template>
+
+<style scoped>
+.kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.bar-track) {
+  height: 8px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.dt :deep(.bar-fill) {
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color));
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--pv-radius-sm);
+}
+.matrix {
+  display: grid;
+  grid-template-columns: 160px repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+.matrix-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  text-align: center;
+  padding: 6px 4px;
+}
+.matrix-head-cell {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  text-align: center;
+  padding: 6px 4px;
+}
+.matrix-row-label {
+  font-size: 12px;
+  color: var(--pv-text-2);
+  align-self: center;
+  padding-right: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.matrix-cell {
+  height: 40px;
+  border: 0;
+  border-radius: var(--pv-radius-sm);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  color: var(--pv-text);
+}
+.matrix-cell.lv-0 {
+  background: var(--pv-fill);
+  color: var(--pv-muted);
+}
+.matrix-cell.lv-1 {
+  background: var(--pv-primary-soft);
+  color: var(--pv-text);
+}
+.matrix-cell.lv-2 {
+  background: rgb(var(--primary-color) / 0.55);
+  color: #fff;
+}
+.matrix-cell.lv-3 {
+  background: var(--pv-error);
+  color: #fff;
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0 12px;
+  font-size: 12px;
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+@media (max-width: 1280px) {
+  .matrix {
+    grid-template-columns: 120px repeat(8, minmax(0, 1fr));
+  }
+}
+</style>

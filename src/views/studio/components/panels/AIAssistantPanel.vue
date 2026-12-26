@@ -8,8 +8,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useDocumentStore, useSelectionStore } from '../../stores';
-import { fetchAiModels, streamAiGenerate } from '../../core/ai/client';
+import { applyAiDraft, fetchAiModels, streamAiGenerate } from '../../core/ai/client';
 import { mapAiNodesToComponents } from '../../core/ai/mapNodes';
+import { studioRepository } from '../../repository';
 import type {
   AiCopyCandidate,
   AiGenerationResult,
@@ -34,6 +35,7 @@ const deltaText = ref('');
 const error = ref('');
 const busy = ref(false);
 const result = ref<AiGenerationResult | null>(null);
+const draftId = ref('');
 const selectedCopy = ref(0);
 
 let abortFn: (() => void) | null = null;
@@ -122,12 +124,14 @@ async function onGenerate() {
   stage.value = 'preparing';
   deltaText.value = '';
   result.value = null;
+  draftId.value = '';
   selectedCopy.value = 0;
 
   const stream = streamAiGenerate(
     {
       taskType: taskType.value,
       uiMode: taskType.value === 'UI_GENERATION' ? uiMode.value : undefined,
+      pageId: taskType.value === 'UI_GENERATION' ? document.currentPage?.id : undefined,
       prompt: text,
       pageContext: buildPageContext(),
       selectionContext: buildSelectionContext(),
@@ -139,6 +143,9 @@ async function onGenerate() {
         stage.value = event.message || event.stage;
       } else if (event.type === 'delta') {
         deltaText.value += event.delta;
+      } else if (event.type === 'draft') {
+        draftId.value = event.draftId;
+        stage.value = '草稿已生成，等待确认';
       } else if (event.type === 'result') {
         result.value = event.result;
         stage.value = '完成';
@@ -171,9 +178,29 @@ function onStop() {
   stage.value = '已停止';
 }
 
-function onApply() {
+async function onApply() {
   if (!result.value) return;
   if (result.value.taskType === 'UI_GENERATION') {
+    if (draftId.value) {
+      const pageId = document.currentPage?.id;
+      if (!pageId) {
+        error.value = '当前没有可用页面，无法应用草稿';
+        return;
+      }
+      try {
+        await applyAiDraft(draftId.value, 'AI 应用：人工确认');
+        const record = await studioRepository.getPage(pageId);
+        document.revertPageFromRecord(pageId, record);
+        stage.value = '已应用到画布';
+        draftId.value = '';
+        result.value = null;
+        deltaText.value = '';
+        error.value = '';
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : '应用草稿失败';
+      }
+      return;
+    }
     const nodes = mapAiNodesToComponents(result.value.nodes);
     if (nodes.length === 0) {
       error.value = '没有可应用的节点';
@@ -218,6 +245,7 @@ function applyCopy(candidate: AiCopyCandidate | undefined) {
 
 function onDiscard() {
   result.value = null;
+  draftId.value = '';
   deltaText.value = '';
   stage.value = '';
   error.value = '';

@@ -89,6 +89,188 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'ai',
+    path: '/ai',
+    component: 'layout.base',
+    meta: {
+      title: 'ai',
+      i18nKey: 'route.ai'
+    },
+    children: [
+      {
+        name: 'ai_agent',
+        path: '/ai/agent',
+        component: 'view.ai_agent',
+        meta: {
+          title: 'ai_agent',
+          i18nKey: 'route.ai_agent'
+        }
+      },
+      {
+        name: 'ai_approval',
+        path: '/ai/approval',
+        component: 'view.ai_approval',
+        meta: {
+          title: 'ai_approval',
+          i18nKey: 'route.ai_approval'
+        }
+      },
+      {
+        name: 'ai_assistant',
+        path: '/ai/assistant',
+        component: 'view.ai_assistant',
+        meta: {
+          title: 'ai_assistant',
+          i18nKey: 'route.ai_assistant'
+        }
+      },
+      {
+        name: 'ai_automation',
+        path: '/ai/automation',
+        component: 'view.ai_automation',
+        meta: {
+          title: 'ai_automation',
+          i18nKey: 'route.ai_automation'
+        }
+      },
+      {
+        name: 'ai_capability',
+        path: '/ai/capability',
+        component: 'view.ai_capability',
+        meta: {
+          title: 'ai_capability',
+          i18nKey: 'route.ai_capability'
+        }
+      },
+      {
+        name: 'ai_dashboard',
+        path: '/ai/dashboard',
+        component: 'view.ai_dashboard',
+        meta: {
+          title: 'ai_dashboard',
+          i18nKey: 'route.ai_dashboard'
+        }
+      },
+      {
+        name: 'ai_eval',
+        path: '/ai/eval',
+        component: 'view.ai_eval',
+        meta: {
+          title: 'ai_eval',
+          i18nKey: 'route.ai_eval'
+        }
+      },
+      {
+        name: 'ai_knowledge',
+        path: '/ai/knowledge',
+        component: 'view.ai_knowledge',
+        meta: {
+          title: 'ai_knowledge',
+          i18nKey: 'route.ai_knowledge'
+        }
+      },
+      {
+        name: 'ai_knowledge-ops',
+        path: '/ai/knowledge-ops',
+        component: 'view.ai_knowledge-ops',
+        meta: {
+          title: 'ai_knowledge-ops',
+          i18nKey: 'route.ai_knowledge-ops'
+        }
+      },
+      {
+        name: 'ai_model',
+        path: '/ai/model',
+        component: 'view.ai_model',
+        meta: {
+          title: 'ai_model',
+          i18nKey: 'route.ai_model'
+        }
+      },
+      {
+        name: 'ai_model-config',
+        path: '/ai/model-config',
+        component: 'view.ai_model-config',
+        meta: {
+          title: 'ai_model-config',
+          i18nKey: 'route.ai_model-config'
+        }
+      },
+      {
+        name: 'ai_personal',
+        path: '/ai/personal',
+        component: 'view.ai_personal',
+        meta: {
+          title: 'ai_personal',
+          i18nKey: 'route.ai_personal'
+        }
+      },
+      {
+        name: 'ai_policy-admin',
+        path: '/ai/policy-admin',
+        component: 'view.ai_policy-admin',
+        meta: {
+          title: 'ai_policy-admin',
+          i18nKey: 'route.ai_policy-admin'
+        }
+      },
+      {
+        name: 'ai_prompt',
+        path: '/ai/prompt',
+        component: 'view.ai_prompt',
+        meta: {
+          title: 'ai_prompt',
+          i18nKey: 'route.ai_prompt'
+        }
+      },
+      {
+        name: 'ai_run',
+        path: '/ai/run',
+        component: 'view.ai_run',
+        meta: {
+          title: 'ai_run',
+          i18nKey: 'route.ai_run'
+        }
+      },
+      {
+        name: 'ai_skill',
+        path: '/ai/skill',
+        component: 'view.ai_skill',
+        meta: {
+          title: 'ai_skill',
+          i18nKey: 'route.ai_skill'
+        }
+      },
+      {
+        name: 'ai_team-space',
+        path: '/ai/team-space',
+        component: 'view.ai_team-space',
+        meta: {
+          title: 'ai_team-space',
+          i18nKey: 'route.ai_team-space'
+        }
+      },
+      {
+        name: 'ai_ui-schema-admin',
+        path: '/ai/ui-schema-admin',
+        component: 'view.ai_ui-schema-admin',
+        meta: {
+          title: 'ai_ui-schema-admin',
+          i18nKey: 'route.ai_ui-schema-admin'
+        }
+      },
+      {
+        name: 'ai_workflow',
+        path: '/ai/workflow',
+        component: 'view.ai_workflow',
+        meta: {
+          title: 'ai_workflow',
+          i18nKey: 'route.ai_workflow'
+        }
+      }
+    ]
+  },
+  {
     name: 'answer',
     path: '/answer',
     component: 'layout.base$view.answer',
@@ -159,6 +341,35 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'asset_dcim',
           i18nKey: 'route.asset_dcim'
+        }
+      }
+    ]
+  },
+  {
+    name: 'audit',
+    path: '/audit',
+    component: 'layout.base',
+    meta: {
+      title: 'audit',
+      i18nKey: 'route.audit'
+    },
+    children: [
+      {
+        name: 'audit_warn',
+        path: '/audit/warn',
+        component: 'view.audit_warn',
+        meta: {
+          title: 'audit_warn',
+          i18nKey: 'route.audit_warn'
+        }
+      },
+      {
+        name: 'audit_workpaper',
+        path: '/audit/workpaper',
+        component: 'view.audit_workpaper',
+        meta: {
+          title: 'audit_workpaper',
+          i18nKey: 'route.audit_workpaper'
         }
       }
     ]
@@ -853,6 +1064,134 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           }
         ]
+      }
+    ]
+  },
+  {
+    name: 'contract-hub',
+    path: '/contract-hub',
+    component: 'layout.base',
+    meta: {
+      title: 'contract-hub',
+      i18nKey: 'route.contract-hub'
+    },
+    children: [
+      {
+        name: 'contract-hub_audit',
+        path: '/contract-hub/audit',
+        component: 'view.contract-hub_audit',
+        meta: {
+          title: 'contract-hub_audit',
+          i18nKey: 'route.contract-hub_audit'
+        }
+      },
+      {
+        name: 'contract-hub_detail',
+        path: '/contract-hub/detail',
+        component: 'view.contract-hub_detail',
+        meta: {
+          title: 'contract-hub_detail',
+          i18nKey: 'route.contract-hub_detail'
+        }
+      },
+      {
+        name: 'contract-hub_family',
+        path: '/contract-hub/family',
+        component: 'view.contract-hub_family',
+        meta: {
+          title: 'contract-hub_family',
+          i18nKey: 'route.contract-hub_family'
+        }
+      },
+      {
+        name: 'contract-hub_governance',
+        path: '/contract-hub/governance',
+        component: 'view.contract-hub_governance',
+        meta: {
+          title: 'contract-hub_governance',
+          i18nKey: 'route.contract-hub_governance'
+        }
+      },
+      {
+        name: 'contract-hub_insights',
+        path: '/contract-hub/insights',
+        component: 'view.contract-hub_insights',
+        meta: {
+          title: 'contract-hub_insights',
+          i18nKey: 'route.contract-hub_insights'
+        }
+      },
+      {
+        name: 'contract-hub_ledger',
+        path: '/contract-hub/ledger',
+        component: 'view.contract-hub_ledger',
+        meta: {
+          title: 'contract-hub_ledger',
+          i18nKey: 'route.contract-hub_ledger'
+        }
+      },
+      {
+        name: 'contract-hub_matching',
+        path: '/contract-hub/matching',
+        component: 'view.contract-hub_matching',
+        meta: {
+          title: 'contract-hub_matching',
+          i18nKey: 'route.contract-hub_matching'
+        }
+      },
+      {
+        name: 'contract-hub_obligations',
+        path: '/contract-hub/obligations',
+        component: 'view.contract-hub_obligations',
+        meta: {
+          title: 'contract-hub_obligations',
+          i18nKey: 'route.contract-hub_obligations'
+        }
+      },
+      {
+        name: 'contract-hub_parties',
+        path: '/contract-hub/parties',
+        component: 'view.contract-hub_parties',
+        meta: {
+          title: 'contract-hub_parties',
+          i18nKey: 'route.contract-hub_parties'
+        }
+      },
+      {
+        name: 'contract-hub_renewals',
+        path: '/contract-hub/renewals',
+        component: 'view.contract-hub_renewals',
+        meta: {
+          title: 'contract-hub_renewals',
+          i18nKey: 'route.contract-hub_renewals'
+        }
+      },
+      {
+        name: 'contract-hub_seals',
+        path: '/contract-hub/seals',
+        component: 'view.contract-hub_seals',
+        meta: {
+          title: 'contract-hub_seals',
+          i18nKey: 'route.contract-hub_seals'
+        }
+      },
+      {
+        name: 'contract-hub_templates',
+        path: '/contract-hub/templates',
+        component: 'view.contract-hub_templates',
+        meta: {
+          title: 'contract-hub_templates',
+          i18nKey: 'route.contract-hub_templates'
+        }
+      },
+      {
+        name: 'contract-hub_workbench',
+        path: '/contract-hub/workbench',
+        component: 'view.contract-hub_workbench',
+        meta: {
+          title: 'contract-hub_workbench',
+          i18nKey: 'route.contract-hub_workbench'
+        }
       }
     ]
   },

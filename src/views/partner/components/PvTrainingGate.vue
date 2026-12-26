@@ -12,6 +12,8 @@ import {
   gateRows,
   trainingMetrics
 } from '../demo/training';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const metrics = computed(() => trainingMetrics());
@@ -91,15 +93,16 @@ const columns: DataTableColumns<GateRow> = [
 
 <template>
   <section class="panel">
-    <h3 class="p-title">认证门禁</h3>
-    <p class="p-desc">
-      金牌认证需 ≥{{ GOLD_REQUIRED_COMPLETIONS }} 门必修有效结业；合规门禁适用于
-      {{ COMPLIANCE_CERT_LEVELS.join(' / ') }} 认证伙伴，需合规课有效结业。门禁只读展示，整改走培训计划。
-    </p>
-    <NAlert type="warning">
-      金牌达标 {{ metrics.goldEligible }} 家 · 合规风险 {{ metrics.complianceRisk }} 家 · 证书临期
-      {{ metrics.expiringCerts }} 张。合规风险 = 持有有效 certified 及以上认证但合规课未有效结业，需优先补训。
-    </NAlert>
+    <!-- 20261226-chenweihua：口径说明与汇总数据由整块文字收成标题后的问号悬停提示（与页头 desc 同款），不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">认证门禁</h3>
+      <PvHelpTip>
+        金牌认证需 ≥{{ GOLD_REQUIRED_COMPLETIONS }} 门必修有效结业；合规门禁适用于
+        {{ COMPLIANCE_CERT_LEVELS.join(' / ') }} 认证伙伴，需合规课有效结业。门禁只读展示，整改走培训计划。金牌达标
+        {{ metrics.goldEligible }} 家 · 合规风险 {{ metrics.complianceRisk }} 家 · 证书临期
+        {{ metrics.expiringCerts }} 张。合规风险 = 持有有效 certified 及以上认证但合规课未有效结业，需优先补训。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       :columns="columns"
@@ -122,16 +125,17 @@ const columns: DataTableColumns<GateRow> = [
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .p-title {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 .t-sub {
   margin-top: 2px;

@@ -184,9 +184,10 @@ const columns: DataTableColumns<Admission> = [
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：审核通过/驳回口径由检索条右侧整块提示并入页头疑问号（PvPage desc），不再占版面 -->
   <PvPage
     title="准入审核"
-    desc="提交即建档 + 查重 · 人工审核通过→合格并生效角色。审批引擎（Flowable）已预留 process_inst_id，对接后由流程回调替换人工操作。"
+    desc="提交即建档 + 查重 · 人工审核通过→合格并生效角色。审批引擎（Flowable）已预留 process_inst_id，对接后由流程回调替换人工操作。 审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。"
   >
     <template #nav>
       <PvSearchBar
@@ -197,13 +198,7 @@ const columns: DataTableColumns<Admission> = [
         @update:keyword="(v: string) => (keyword = v)"
         @filter="onFilterChange"
         @reset="resetAll"
-      >
-        <template #actions>
-          <span class="hint" title="审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。">
-            审核通过会自动将伙伴置为「合格」并生效对应角色；驳回退回「潜在」可再次申请。
-          </span>
-        </template>
-      </PvSearchBar>
+      />
     </template>
     <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
@@ -300,14 +295,6 @@ const columns: DataTableColumns<Admission> = [
 </template>
 
 <style scoped>
-.hint {
-  overflow: hidden;
-  max-width: 460px;
-  font-size: 12px;
-  color: var(--pv-faint);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 :deep(.link-name) {
   color: var(--pv-primary);
   font-weight: 500;

@@ -10,6 +10,7 @@ import { ACTIVE_SPLIT, buildHealthRows, engagementLevelLabel, healthCounts } fro
 import PvEngagementTable from './components/PvEngagementTable.vue';
 import PvHealthMatrix from './components/PvHealthMatrix.vue';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 
@@ -65,13 +66,17 @@ function suggestionOf(r: HealthRow): string {
   if (r.quadrant === 'watch') return '复盘未完成 QBR 改进项 + 补充赋能资料';
   return '补充赋能资料（培训 / 素材），把参与度拉回 good 线以上';
 }
+
+// 20261226-chenweihua：活跃轴口径由页头操作区整块提示并入页头疑问号（PvPage desc），不再占用版面
+const pageDesc =
+  '活跃度 × 绩效 × 合规 × 风险 四维健康视图：参与度比营收更早预示伙伴流失，先看参与度，再看绩效结果。' +
+  ' 参与度比营收更早预示伙伴流失：登录天数、资料完整度、培训完成率与响应时长的下滑，通常早于订单额下滑出现；连续低活跃的伙伴要靠运营介入（触达 / 赋能 / QBR 复盘）拉回，而不是等到营收掉了再追。' +
+  ` 活跃轴口径：参与度总分 ≥ ${ACTIVE_SPLIT} 视为活跃（阈值取自数据层，与参与度等级同源）。`;
 </script>
 
 <template>
-  <PvPage
-    title="伙伴健康度"
-    desc="活跃度 × 绩效 × 合规 × 风险 四维健康视图：参与度比营收更早预示伙伴流失，先看参与度，再看绩效结果。"
-  >
+  <!-- 20261226-chenweihua：原「参与度比营收更早预示伙伴流失」NAlert 说明与活跃轴口径并入页头 desc 疑问号，不再用整块提示占用版面 -->
+  <PvPage title="伙伴健康度" :desc="pageDesc">
     <template #nav>
       <PvSearchBar
         :keyword="keyword"
@@ -82,12 +87,6 @@ function suggestionOf(r: HealthRow): string {
         @filter="(k: string, v: string | null) => k === 'level' && (levelFilter = v)"
       />
     </template>
-    <template #actions>
-      <span class="hl-hint">
-        活跃轴口径：参与度总分 ≥ {{ ACTIVE_SPLIT }} 视为活跃（阈值取自数据层，与参与度等级同源）
-      </span>
-    </template>
-
     <NGrid cols="1 s:2 m:4 l:4" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -102,12 +101,6 @@ function suggestionOf(r: HealthRow): string {
       </NGi>
     </NGrid>
 
-    <NAlert type="info" :bordered="false" class="hl-alert">
-      <template #header>参与度比营收更早预示伙伴流失</template>
-      登录天数、资料完整度、培训完成率与响应时长的下滑，通常早于订单额下滑出现； 连续低活跃的伙伴要靠运营介入（触达 /
-      赋能 / QBR 复盘）拉回，而不是等到营收掉了再追。
-    </NAlert>
-
     <NCard title="健康度四象限" size="small" :bordered="false">
       <PvHealthMatrix
         :rows="rows"
@@ -117,9 +110,13 @@ function suggestionOf(r: HealthRow): string {
 
     <PvEngagementTable :rows="filtered" />
 
-    <NCard title="运营介入清单（连续低活跃）" size="small" :bordered="false">
-      <template #header-extra>
-        <span class="hl-extra">按参与度总分升序 · 数据层参与度等级为关注/风险</span>
+    <NCard size="small" :bordered="false">
+      <!-- 20261226-chenweihua：介入清单排序口径由卡片右上整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <template #header>
+        <div class="hl-head">
+          <span>运营介入清单（连续低活跃）</span>
+          <PvHelpTip>按参与度总分升序 · 数据层参与度等级为关注/风险</PvHelpTip>
+        </div>
       </template>
       <ul class="hl-list">
         <li v-for="r in intervention" :key="r.id" class="hl-item">
@@ -136,17 +133,12 @@ function suggestionOf(r: HealthRow): string {
 </template>
 
 <style scoped>
-.hl-hint {
-  font-size: 12px;
-  color: var(--pv-faint);
-}
-.hl-extra {
-  font-size: 12px;
-  color: var(--pv-faint);
-}
-.hl-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.6;
+/* 20261226-chenweihua：卡片标题行——标题 + 问号口径说明同行 */
+.hl-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 .hl-list {
   display: flex;

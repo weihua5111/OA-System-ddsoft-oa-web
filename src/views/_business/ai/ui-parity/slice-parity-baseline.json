@@ -1,0 +1,796 @@
+{
+    "schemaVersion": 1,
+    "source": "ddsoft-oa-service/spec/slices/slices.json",
+    "generatedFrom": "W0-09 E-PARITY 基线：5 个切片（52 个能力码）",
+    "webRoot": "ddsoft-oa-web",
+    "note": "每个切片的 ui-parity 基线条目：涉及 uiSchemaId、经典页面是否真实存在、页面动作桥是否已注册、已知缺口。uiSchemaId→经典页/降级目标以 ui-schema-parity.json 为准。",
+    "summary": {
+        "sliceCount": 5,
+        "capabilityCount": 52,
+        "uiSchemaIdCount": 12,
+        "uiSchemaIdsCovered": [
+            "d3-workflow-instance",
+            "d2-notice",
+            "d2-collab-task-lifecycle",
+            "collab-task-workbench",
+            "d2-meeting",
+            "d2-room-booking",
+            "d2-schedule",
+            "d3-form-design",
+            "d3-form-perm",
+            "d3-superform",
+            "d8-content-center",
+            "d8-knowledge-policy"
+        ],
+        "classicPageCount": 11,
+        "pageBridgeRegisteredTargets": [
+            "/info/system/notice",
+            "/workflow/workflow/task",
+            "/collab-task/workbench",
+            "/collab-task/lifecycle/create",
+            "/meeting-center/reservation",
+            "/meeting-center/meeting",
+            "/rili-calendar",
+            "/formdesign",
+            "/super-form",
+            "/ai/knowledge"
+        ]
+    },
+    "slices": [
+        {
+            "sliceId": "S1",
+            "name": "待办与审批",
+            "targetGate": "G2",
+            "gateNote": "L0 部分可先开 G0；approve / reject / transfer / withdraw 属 L3（影响审批结果与状态流转），永久不进 G3 自动执行。",
+            "capabilities": [
+                "workflow.todo.list",
+                "workflow.done.list",
+                "workflow.initiated.list",
+                "workflow.inst.detail",
+                "workflow.task.approve",
+                "workflow.task.reject",
+                "workflow.task.transfer",
+                "workflow.instance.start",
+                "workflow.instance.withdraw",
+                "notice.unread.list"
+            ],
+            "capabilityCount": 10,
+            "riskMapping": {
+                "workflow.todo.list": "L0",
+                "workflow.done.list": "L0",
+                "workflow.initiated.list": "L0",
+                "workflow.inst.detail": "L0",
+                "notice.unread.list": "L0",
+                "workflow.instance.start": "L2",
+                "workflow.task.transfer": "L3",
+                "workflow.task.approve": "L3",
+                "workflow.task.reject": "L3",
+                "workflow.instance.withdraw": "L3"
+            },
+            "fallback": "传统审批中心与待办列表页面；模型超时或低置信度时转人工，携带会话上下文、已填槽位与 traceId。",
+            "dependsOn": [
+                "W0-01",
+                "W0-05",
+                "D1-03-01",
+                "D1-03-02",
+                "D1-05-01",
+                "D1-05-02",
+                "D2-01-01"
+            ],
+            "uiSchemaIds": [
+                "d3-workflow-instance",
+                "d2-notice"
+            ],
+            "uiSchemaTargets": [
+                {
+                    "uiSchemaId": "d3-workflow-instance",
+                    "featureId": "D3-WORKFLOW-INSTANCE",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/workflow/workflow/task",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/_business/workflow/workflow/task/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "workflow.task_switch_tab",
+                        "workflow.task_search",
+                        "workflow.task_reset",
+                        "workflow.task_refresh",
+                        "workflow.task_handle",
+                        "workflow.task_view",
+                        "workflow.task_withdraw",
+                        "workflow.task_urge",
+                        "workflow.task_transfer",
+                        "workflow.task_add_sign",
+                        "workflow.task_back",
+                        "workflow.task_delegate",
+                        "workflow.instance_start"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d3/workflow-instance) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /workflow/workflow/task（src/views/_business/workflow/workflow/task/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                },
+                {
+                    "uiSchemaId": "d2-notice",
+                    "featureId": "D2-NOTICE-POLICY",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/info/system/notice",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/info/system/notice.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "notice.search",
+                        "notice.reset",
+                        "notice.refresh",
+                        "notice.open_publish",
+                        "notice.publish",
+                        "notice.revoke"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d2/notice) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /info/system/notice（src/views/info/system/notice.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                }
+            ],
+            "classicPages": [
+                {
+                    "route": "/info/system/notice",
+                    "existsInRouter": true,
+                    "component": "src/views/info/system/notice.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "notice.search",
+                        "notice.reset",
+                        "notice.refresh",
+                        "notice.open_publish",
+                        "notice.publish",
+                        "notice.revoke"
+                    ],
+                    "uiSchemaIds": [
+                        "d2-notice"
+                    ]
+                },
+                {
+                    "route": "/workflow/workflow/task",
+                    "existsInRouter": true,
+                    "component": "src/views/_business/workflow/workflow/task/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "workflow.task_switch_tab",
+                        "workflow.task_search",
+                        "workflow.task_reset",
+                        "workflow.task_refresh",
+                        "workflow.task_handle",
+                        "workflow.task_view",
+                        "workflow.task_withdraw",
+                        "workflow.task_urge",
+                        "workflow.task_transfer",
+                        "workflow.task_add_sign",
+                        "workflow.task_back",
+                        "workflow.task_delegate",
+                        "workflow.instance_start"
+                    ],
+                    "uiSchemaIds": [
+                        "d3-workflow-instance"
+                    ]
+                }
+            ],
+            "pageBridge": {
+                "registeredCount": 2,
+                "totalClassicPages": 2,
+                "registeredOn": [
+                    "/info/system/notice",
+                    "/workflow/workflow/task"
+                ],
+                "missingOn": [],
+                "note": "页面动作桥注册判定依据：对应经典页源码（或其直接渲染的业务页组件）是否调用 useAiPageBridge；W0-09 已为 10 个经典业务页接入页面动作桥，/info 外壳页无业务动作如实标注"
+            },
+            "gaps": [
+                "d3-workflow-instance 经典页 /workflow/workflow/task 已注册页面动作桥（workflow.task_switch_tab/search/reset/refresh/handle/view/withdraw/urge/transfer/add_sign/back/delegate + workflow.instance_start），覆盖本页真实可点操作",
+                "workflow.task.approve/reject 在本页无对应按钮（审批结论在 /workflow/form 办理页内完成），未注册不伪造；workflow.task.withdraw/transfer/add_sign/back 属 L3，保留 confirmText 人工确认，不进 G3 自动执行",
+                "d2-notice 经典页 /info/system/notice 已注册页面动作桥（notice.search/reset/refresh/open_publish/publish/revoke）；notice.unread.list 为本页未接入的只读未读列表能力（管理端公告列表页无该入口），未注册不伪造",
+                "后端声明 /d3/workflow-instance 与 /d2/notice 在前端均不存在，已映射到真实经典页"
+            ]
+        },
+        {
+            "sliceId": "S2",
+            "name": "任务协作",
+            "targetGate": "G2",
+            "gateNote": "task.delete 属 L4（删除类），必须人工审批与双人复核，禁止 Agent 自动执行，因此本切片永远到不了 G3 全自动。",
+            "capabilities": [
+                "task.list",
+                "task.detail",
+                "task.create",
+                "task.update",
+                "task.assign",
+                "task.status.update",
+                "task.complete",
+                "task.delete",
+                "task.member.add",
+                "task.member.list",
+                "task.checklist.add",
+                "task.checklist.list",
+                "task.checklist.toggle",
+                "task.comment.add",
+                "task.comment.list",
+                "org.user.search"
+            ],
+            "capabilityCount": 16,
+            "riskMapping": {
+                "task.list": "L0",
+                "task.detail": "L0",
+                "task.member.list": "L0",
+                "task.checklist.list": "L0",
+                "task.comment.list": "L0",
+                "org.user.search": "L0",
+                "task.create": "L1",
+                "task.checklist.add": "L1",
+                "task.checklist.toggle": "L1",
+                "task.comment.add": "L1",
+                "task.update": "L2",
+                "task.assign": "L2",
+                "task.member.add": "L2",
+                "task.status.update": "L2",
+                "task.complete": "L2",
+                "task.delete": "L4"
+            },
+            "fallback": "传统任务协作页面；创建/修改走原有表单，AI 只负责草稿与确认卡片。",
+            "dependsOn": [
+                "W0-01",
+                "W0-05",
+                "D1-03-01",
+                "D1-03-02",
+                "D1-05-01",
+                "D2-02-01"
+            ],
+            "uiSchemaIds": [
+                "d2-collab-task-lifecycle",
+                "collab-task-workbench"
+            ],
+            "uiSchemaTargets": [
+                {
+                    "uiSchemaId": "d2-collab-task-lifecycle",
+                    "featureId": "D2-COLLAB-TASK-LIFECYCLE",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/collab-task/lifecycle/create",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/collab-task/lifecycle/create/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "collab_task.create",
+                        "collab_task.search",
+                        "collab_task.refresh",
+                        "collab_task.view_detail"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d2/collab-task-lifecycle) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /collab-task/lifecycle/create（src/views/collab-task/lifecycle/create/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                },
+                {
+                    "uiSchemaId": "collab-task-workbench",
+                    "featureId": "COLLAB-TASK-WORKBENCH",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/collab-task/workbench",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/collab-task/workbench/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "task_workbench.filter",
+                        "task_workbench.reset_filter",
+                        "task_workbench.refresh",
+                        "task_workbench.create",
+                        "task_workbench.open_edit",
+                        "task_workbench.open_detail",
+                        "task_workbench.move_status"
+                    ],
+                    "note": "可用：后端声明的 classicRoute 与 component 在前端均真实存在；渲染失败/无权限时降级跳转 /collab-task/workbench（仍需通过导航守卫的路由白名单与权限校验）"
+                }
+            ],
+            "classicPages": [
+                {
+                    "route": "/collab-task/workbench",
+                    "existsInRouter": true,
+                    "component": "src/views/collab-task/workbench/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "task_workbench.filter",
+                        "task_workbench.reset_filter",
+                        "task_workbench.refresh",
+                        "task_workbench.create",
+                        "task_workbench.open_edit",
+                        "task_workbench.open_detail",
+                        "task_workbench.move_status"
+                    ],
+                    "uiSchemaIds": [
+                        "collab-task-workbench"
+                    ]
+                },
+                {
+                    "route": "/collab-task/lifecycle/create",
+                    "existsInRouter": true,
+                    "component": "src/views/collab-task/lifecycle/create/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "collab_task.create",
+                        "collab_task.search",
+                        "collab_task.refresh",
+                        "collab_task.view_detail"
+                    ],
+                    "uiSchemaIds": [
+                        "d2-collab-task-lifecycle"
+                    ]
+                }
+            ],
+            "pageBridge": {
+                "registeredCount": 2,
+                "totalClassicPages": 2,
+                "registeredOn": [
+                    "/collab-task/workbench",
+                    "/collab-task/lifecycle/create"
+                ],
+                "missingOn": [],
+                "note": "页面动作桥注册判定依据：对应经典页源码（或其直接渲染的业务页组件）是否调用 useAiPageBridge；W0-09 已为 10 个经典业务页接入页面动作桥，/info 外壳页无业务动作如实标注"
+            },
+            "gaps": [
+                "d2-collab-task-lifecycle 经典页 /collab-task/lifecycle/create 已注册页面动作桥（collab_task.create/search/refresh/view_detail）；collab-task-workbench 经典页 /collab-task/workbench 已注册（task_workbench.filter/reset_filter/refresh/create/open_edit/open_detail/move_status）",
+                "task.delete 属 L4，未暴露页面动作（工作台 removeTask 仍只保留人工点击），必须人工审批与双人复核，禁止 Agent 自动执行",
+                "task.member.add/list、checklist.*、comment.* 等能力在协作任务详情页（/collab-task/report/detail/:id），不在本基线经典页内，未注册",
+                "后端声明 /d2/collab-task-lifecycle 与 src/views/d2/index.vue 不存在，已映射到前端真实页面 /collab-task/lifecycle/create"
+            ]
+        },
+        {
+            "sliceId": "S3",
+            "name": "会议与日程",
+            "targetGate": "G2",
+            "gateNote": "meeting.cancel 影响他人日程与状态流转，按 L3 处理，需明确确认且不进 G3。",
+            "capabilities": [
+                "meeting.list",
+                "meeting.detail",
+                "meeting.participant.list",
+                "meeting.create",
+                "meeting.cancel",
+                "meeting.participant.reply",
+                "calendar.event.list",
+                "calendar.event.create"
+            ],
+            "capabilityCount": 8,
+            "riskMapping": {
+                "meeting.list": "L0",
+                "meeting.detail": "L0",
+                "meeting.participant.list": "L0",
+                "calendar.event.list": "L0",
+                "meeting.participant.reply": "L1",
+                "calendar.event.create": "L1",
+                "meeting.create": "L2",
+                "meeting.cancel": "L3"
+            },
+            "fallback": "传统会议与日程页面；取消会议必须回到原页面二次确认。",
+            "dependsOn": [
+                "W0-01",
+                "W0-05",
+                "D1-03-01",
+                "D1-03-02",
+                "D2-03-01"
+            ],
+            "uiSchemaIds": [
+                "d2-meeting",
+                "d2-room-booking",
+                "d2-schedule"
+            ],
+            "uiSchemaTargets": [
+                {
+                    "uiSchemaId": "d2-meeting",
+                    "featureId": "D2-MEETING-CENTER",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/meeting-center/meeting",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/meeting-center/meeting.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "meeting.filter",
+                        "meeting.switch_view",
+                        "meeting.create",
+                        "meeting.publish",
+                        "meeting.start",
+                        "meeting.cancel",
+                        "meeting.open_detail"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d2/meeting) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /meeting-center/meeting（src/views/meeting-center/meeting.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                },
+                {
+                    "uiSchemaId": "d2-room-booking",
+                    "featureId": "D2-ROOM-BOOKING",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/meeting-center/reservation",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/meeting-center/reservation.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "room_booking.filter",
+                        "room_booking.open_add",
+                        "room_booking.submit",
+                        "room_booking.cancel"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d2/room-booking) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /meeting-center/reservation（src/views/meeting-center/reservation.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                },
+                {
+                    "uiSchemaId": "d2-schedule",
+                    "featureId": "D2-SCHEDULE",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/rili-calendar",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/_business/rili-calendar/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "calendar.switch_view",
+                        "calendar.go_today",
+                        "calendar.shift_period",
+                        "calendar.select_date",
+                        "calendar.create_event",
+                        "calendar.refresh"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d2/schedule) / component(src/views/d2/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /rili-calendar（src/views/_business/rili-calendar/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                }
+            ],
+            "classicPages": [
+                {
+                    "route": "/meeting-center/reservation",
+                    "existsInRouter": true,
+                    "component": "src/views/meeting-center/reservation.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "room_booking.filter",
+                        "room_booking.open_add",
+                        "room_booking.submit",
+                        "room_booking.cancel"
+                    ],
+                    "uiSchemaIds": [
+                        "d2-room-booking"
+                    ]
+                },
+                {
+                    "route": "/meeting-center/meeting",
+                    "existsInRouter": true,
+                    "component": "src/views/meeting-center/meeting.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "meeting.filter",
+                        "meeting.switch_view",
+                        "meeting.create",
+                        "meeting.publish",
+                        "meeting.start",
+                        "meeting.cancel",
+                        "meeting.open_detail"
+                    ],
+                    "uiSchemaIds": [
+                        "d2-meeting"
+                    ]
+                },
+                {
+                    "route": "/rili-calendar",
+                    "existsInRouter": true,
+                    "component": "src/views/_business/rili-calendar/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "calendar.switch_view",
+                        "calendar.go_today",
+                        "calendar.shift_period",
+                        "calendar.select_date",
+                        "calendar.create_event",
+                        "calendar.refresh"
+                    ],
+                    "uiSchemaIds": [
+                        "d2-schedule"
+                    ]
+                }
+            ],
+            "pageBridge": {
+                "registeredCount": 3,
+                "totalClassicPages": 3,
+                "registeredOn": [
+                    "/meeting-center/reservation",
+                    "/meeting-center/meeting",
+                    "/rili-calendar"
+                ],
+                "missingOn": [],
+                "note": "页面动作桥注册判定依据：对应经典页源码（或其直接渲染的业务页组件）是否调用 useAiPageBridge；W0-09 已为 10 个经典业务页接入页面动作桥，/info 外壳页无业务动作如实标注"
+            },
+            "gaps": [
+                "d2-meeting / d2-room-booking / d2-schedule 经典页已注册页面动作桥：meeting.filter/switch_view/create/publish/start/cancel/open_detail、room_booking.filter/open_add/submit/cancel、calendar.switch_view/go_today/shift_period/select_date/create_event/refresh",
+                "meeting.cancel 属 L3，保留 confirmText 人工二次确认，不进 G3 自动执行",
+                "meeting.create / room_booking.open_add 只打开表单弹层；room_booking.submit 走页面真实 submit（开放时段/冲突校验）；meeting-center 两页数据层为 meeting-center/demo（支持 demoMode 切真实接口）",
+                "后端声明 /d2/meeting、/d2/room-booking、/d2/schedule 与 src/views/d2/index.vue 均不存在，已改映射到前端真实页面"
+            ]
+        },
+        {
+            "sliceId": "S4",
+            "name": "表单与流程发起",
+            "targetGate": "G2",
+            "gateNote": "form.design.publish 影响线上表单可用性，按 L3；form.design.delete 属 L4，禁止 Agent 自动执行。",
+            "capabilities": [
+                "form.design.list",
+                "form.design.detail",
+                "form.design.create",
+                "form.design.update",
+                "form.design.delete",
+                "form.design.publish",
+                "form.design.version.list",
+                "form.field.version.create",
+                "form.field.version.list",
+                "form.instance.list",
+                "form.table.create",
+                "form.table.list",
+                "form.data.save",
+                "workflow.instance.start"
+            ],
+            "capabilityCount": 14,
+            "riskMapping": {
+                "form.design.list": "L0",
+                "form.design.detail": "L0",
+                "form.design.version.list": "L0",
+                "form.field.version.list": "L0",
+                "form.instance.list": "L0",
+                "form.table.list": "L0",
+                "form.design.create": "L1",
+                "form.field.version.create": "L2",
+                "form.table.create": "L2",
+                "form.design.update": "L2",
+                "form.data.save": "L2",
+                "workflow.instance.start": "L2",
+                "form.design.publish": "L3",
+                "form.design.delete": "L4"
+            },
+            "fallback": "传统表单设计器与流程发起页面；发布与删除必须人工在原页面完成。",
+            "dependsOn": [
+                "W0-01",
+                "W0-05",
+                "D1-03-01",
+                "D1-03-02",
+                "D1-05-01",
+                "D3-02-01",
+                "D3-02-02"
+            ],
+            "uiSchemaIds": [
+                "d3-form-design",
+                "d3-form-perm",
+                "d3-superform"
+            ],
+            "uiSchemaTargets": [
+                {
+                    "uiSchemaId": "d3-form-design",
+                    "featureId": "D3-FORM-DESIGN",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/formdesign",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/formDesign/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeComponent": "src/views/formDesign/List.vue",
+                    "pageBridgeCodes": [
+                        "form.search",
+                        "form.reset",
+                        "form.refresh",
+                        "form.create",
+                        "form.open_edit",
+                        "form.open_design"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d3/form-design) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /formdesign（src/views/formDesign/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）",
+                    "pageBridgeNote": "经典页组件 src/views/formDesign/index.vue 仅为薄包装（只渲染 ./List.vue），useAiPageBridge 实际注册在真实业务页组件 src/views/formDesign/List.vue，随 /formdesign 路由挂载生效；form.design.delete 属 L4 未暴露页面动作"
+                },
+                {
+                    "uiSchemaId": "d3-form-perm",
+                    "featureId": "D3-FORM-PERM",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": null,
+                    "classicRouteExistsInRouter": false,
+                    "fallbackComponent": null,
+                    "fallbackComponentExists": false,
+                    "fallbackStatus": "missing",
+                    "pageBridgeRegistered": false,
+                    "pageBridgeCodes": [],
+                    "note": "无经典降级路径，需人工补：后端声明的 /d3/form-perm 与 src/views/d3/index.vue 在前端均不存在；前端仅有 /formdesign（表单列表）与 /form-create/designer（表单设计器），均无表单字段权限/导入导出列白名单配置页，不构成等价经典页；渲染失败时只展示显式降级提示卡片与原因，不伪造跳转路径；需补齐前端页面/路由或由后端修订契约 fallback"
+                },
+                {
+                    "uiSchemaId": "d3-superform",
+                    "featureId": "D3-SUPERFORM",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/super-form",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/super-form/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "super_form.search",
+                        "super_form.refresh",
+                        "super_form.create",
+                        "super_form.open_edit",
+                        "super_form.open_instances"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/d3/superform) / component(src/views/d3/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /super-form（src/views/super-form/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                }
+            ],
+            "classicPages": [
+                {
+                    "route": "/formdesign",
+                    "existsInRouter": true,
+                    "component": "src/views/formDesign/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeComponent": "src/views/formDesign/List.vue",
+                    "pageBridgeCodes": [
+                        "form.search",
+                        "form.reset",
+                        "form.refresh",
+                        "form.create",
+                        "form.open_edit",
+                        "form.open_design"
+                    ],
+                    "uiSchemaIds": [
+                        "d3-form-design"
+                    ],
+                    "pageBridgeNote": "经典页组件 src/views/formDesign/index.vue 仅为薄包装（只渲染 ./List.vue），useAiPageBridge 实际注册在真实业务页组件 src/views/formDesign/List.vue，随 /formdesign 路由挂载生效；form.design.delete 属 L4 未暴露页面动作"
+                },
+                {
+                    "route": "/super-form",
+                    "existsInRouter": true,
+                    "component": "src/views/super-form/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "super_form.search",
+                        "super_form.refresh",
+                        "super_form.create",
+                        "super_form.open_edit",
+                        "super_form.open_instances"
+                    ],
+                    "uiSchemaIds": [
+                        "d3-superform"
+                    ]
+                }
+            ],
+            "pageBridge": {
+                "registeredCount": 2,
+                "totalClassicPages": 2,
+                "registeredOn": [
+                    "/formdesign",
+                    "/super-form"
+                ],
+                "missingOn": [],
+                "note": "页面动作桥注册判定依据：对应经典页源码（或其直接渲染的业务页组件）是否调用 useAiPageBridge；W0-09 已为 10 个经典业务页接入页面动作桥，/info 外壳页无业务动作如实标注"
+            },
+            "gaps": [
+                "d3-form-perm 无经典降级路径，需人工补：后端 /d3/form-perm 与 src/views/d3/index.vue 不存在，前端无表单字段权限/导入导出白名单页面",
+                "d3-form-design 经典页 /formdesign（薄包装 index.vue → 真实业务页 src/views/formDesign/List.vue）已注册表单动作桥：form.search/reset/refresh/create/open_edit/open_design；d3-superform 经典页 /super-form 已注册：super_form.search/refresh/create/open_edit/open_instances",
+                "form.design.publish 本页（表单列表）无发布按钮，未注册；form.design.delete 属 L4，未暴露页面动作，禁止 Agent 自动执行",
+                "后端声明 /d3/form-design、/d3/superform 与 src/views/d3/index.vue 均不存在，已改映射到前端真实页面"
+            ]
+        },
+        {
+            "sliceId": "S5",
+            "name": "内容与知识运营",
+            "targetGate": "G1",
+            "gateNote": "知识检索属 G0 只读，但当前检索底座仍是每库扫 3000 块的内存扫描，未切 pgvector ANN（W0-04 未完成），因此本切片先只开 G1 草稿，检索质量达标前不开 G0 对外。",
+            "capabilities": [
+                "info.article.list",
+                "info.article.detail",
+                "info.article.create",
+                "info.article.update"
+            ],
+            "capabilityCount": 4,
+            "riskMapping": {
+                "info.article.list": "L0",
+                "info.article.detail": "L0",
+                "info.article.create": "L1",
+                "info.article.update": "L2"
+            },
+            "fallback": "传统内容管理与知识库页面；AI 只产出草稿，发布仍在原页面人工完成。",
+            "dependsOn": [
+                "W0-01",
+                "W0-04",
+                "W0-05",
+                "D1-11-01",
+                "D1-11-02",
+                "D8-01-01"
+            ],
+            "uiSchemaIds": [
+                "d8-content-center",
+                "d8-knowledge-policy"
+            ],
+            "uiSchemaTargets": [
+                {
+                    "uiSchemaId": "d8-content-center",
+                    "featureId": "D8-CONTENT-CENTER",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/info",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/info/info-shell.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": false,
+                    "pageBridgeCodes": [],
+                    "note": "可用：后端声明的 classicRoute(/info) / component(src/views/info/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /info（src/views/info/info-shell.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）",
+                    "pageBridgeNoActionReason": "无可暴露动作：src/views/info/info-shell.vue 是信息平台常驻外壳（InfoSidebar/InfoTopbar/RouterView/ThemeDrawer），不含文章内容业务动作；文章列表/发布/编辑在子路由页（src/views/info/news/list.vue、publish.vue 等），不在本页暴露，不伪造动作码"
+                },
+                {
+                    "uiSchemaId": "d8-knowledge-policy",
+                    "featureId": "D8-KNOWLEDGE-POLICY",
+                    "renderer": "src/views/_business/ai/ui-schema/UiSchemaRenderer.vue",
+                    "classicRoute": "/ai/knowledge",
+                    "classicRouteExistsInRouter": true,
+                    "fallbackComponent": "src/views/_business/ai/knowledge/index.vue",
+                    "fallbackComponentExists": true,
+                    "fallbackStatus": "ready",
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "knowledge.select_kb",
+                        "knowledge.create_kb",
+                        "knowledge.retrieve",
+                        "knowledge.refresh"
+                    ],
+                    "note": "可用：后端声明的 classicRoute(/ai/knowledge) / component(src/views/ai/knowledge/index.vue) 在前端不存在，已解析到前端真实存在的等价经典页 /ai/knowledge（src/views/_business/ai/knowledge/index.vue）；渲染失败/无权限时跳转该页（仍需通过导航守卫校验）"
+                }
+            ],
+            "classicPages": [
+                {
+                    "route": "/ai/knowledge",
+                    "existsInRouter": true,
+                    "component": "src/views/_business/ai/knowledge/index.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": true,
+                    "pageBridgeCodes": [
+                        "knowledge.select_kb",
+                        "knowledge.create_kb",
+                        "knowledge.retrieve",
+                        "knowledge.refresh"
+                    ],
+                    "uiSchemaIds": [
+                        "d8-knowledge-policy"
+                    ]
+                },
+                {
+                    "route": "/info",
+                    "existsInRouter": true,
+                    "component": "src/views/info/info-shell.vue",
+                    "componentExists": true,
+                    "pageBridgeRegistered": false,
+                    "pageBridgeCodes": [],
+                    "uiSchemaIds": [
+                        "d8-content-center"
+                    ],
+                    "pageBridgeNoActionReason": "无可暴露动作：src/views/info/info-shell.vue 是信息平台常驻外壳（InfoSidebar/InfoTopbar/RouterView/ThemeDrawer），不含文章内容业务动作；文章列表/发布/编辑在子路由页（src/views/info/news/list.vue、publish.vue 等），不在本页暴露，不伪造动作码"
+                }
+            ],
+            "pageBridge": {
+                "registeredCount": 1,
+                "totalClassicPages": 2,
+                "registeredOn": [
+                    "/ai/knowledge"
+                ],
+                "missingOn": [
+                    "/info"
+                ],
+                "note": "页面动作桥注册判定依据：对应经典页源码（或其直接渲染的业务页组件）是否调用 useAiPageBridge；W0-09 已为 10 个经典业务页接入页面动作桥，/info 外壳页无业务动作如实标注"
+            },
+            "gaps": [
+                "d8-content-center 经典页 /info（src/views/info/info-shell.vue）无可暴露动作：该组件是信息平台常驻外壳（侧栏/顶栏/RouterView/主题抽屉），不含文章业务动作；文章列表/发布/编辑在子路由页（src/views/info/news/list.vue、publish.vue 等），不在本页暴露，不伪造动作码",
+                "d8-knowledge-policy 经典页 /ai/knowledge 已调用 useAiPageBridge（knowledge.select_kb / knowledge.create_kb / knowledge.retrieve / knowledge.refresh）并挂载 UiSchemaHost；但 d8.knowledge.register/expire 尚未绑定执行器",
+                "后端声明 d8-knowledge-policy 的 component src/views/ai/knowledge/index.vue 不存在（真实文件为 src/views/_business/ai/knowledge/index.vue），已按真实文件修正对照表"
+            ]
+        }
+    ]
+}

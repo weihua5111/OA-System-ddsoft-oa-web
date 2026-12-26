@@ -22,6 +22,7 @@ import {
   listAiPageActions,
   registerAiPageAction
 } from '@/views/_business/ai/embed/pageBridge';
+import { resolveAiFloatingProvider } from '@/views/_business/ai/embed/floatingProvider';
 import { guardAiNavigate } from '@/views/_business/ai/embed/navigateGuard';
 import { useApprovalActions } from '@/views/_business/ai/composables/useApprovalActions';
 
@@ -65,6 +66,17 @@ let tokenExpireAt = 0;
 let localSeq = 0;
 
 const hideOnAiPage = computed(() => route.path.startsWith('/ai/assistant'));
+// 20261226-chenweihua：子系统（如 /audit）通过 floatingProvider 接管全局悬浮入口，
+// 全站保留唯一悬浮按钮，点击后打开对应领域 Copilot，不再各建一个 FAB/顶栏入口。
+const floatingProvider = computed(() => resolveAiFloatingProvider(route.path));
+const providerPanelOpen = computed(() => Boolean(floatingProvider.value?.isOpen?.()));
+const panelVisible = computed(() => visible.value && !floatingProvider.value);
+const showFloating = computed(
+  () =>
+    !hideOnAiPage.value &&
+    !providerPanelOpen.value &&
+    (authStore.isLogin || Boolean(floatingProvider.value?.allowAnonymous))
+);
 const agentOptions = computed(() => agents.value.map(a => ({ label: a.name, value: a.id })));
 const currentAgent = computed(() => agents.value.find(a => a.id === agentId.value) || null);
 const emptyText = computed(() => {
@@ -133,6 +145,10 @@ function buildPageContext(): Record<string, unknown> {
 }
 
 async function open(): Promise<void> {
+  if (floatingProvider.value) {
+    floatingProvider.value.open();
+    return;
+  }
   visible.value = true;
   if (!agentsTried.value) {
     agentsTried.value = true;
@@ -280,8 +296,8 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
 </script>
 
 <template>
-  <div v-if="authStore.isLogin && !hideOnAiPage" class="floating-ai">
-    <div v-if="visible" class="floating-panel" role="dialog" aria-label="AI 助手">
+  <div v-if="showFloating" class="floating-ai">
+    <div v-if="panelVisible" class="floating-panel" role="dialog" aria-label="AI 助手">
       <div class="floating-head">
         <div class="floating-brand">
           <span class="brand-mark" aria-hidden="true">
@@ -463,7 +479,7 @@ async function onApprovalAction(payload: { item: StreamChatItem; action: 'APPROV
   overflow: hidden;
   color: #eaf9ff;
   /* 20261226-chenweihua：内核背景继续提亮为柔和浅蓝渐变，保持不透明并承托极光漩涡的高亮旋臂 */
-  background: radial-gradient(circle at 34% 28%, #8cc8ff 0%, #5f9cf2 40%, #3f72d4 74%, #2c56b2 100%);
+  background: radial-gradient(circle at 34% 28%, #0085ff 0%, #33a1ff 70%, #3f85ff 44%, #3f85ff 100%);
   border: 1px solid rgba(96, 186, 255, 0.42);
   border-radius: 50%;
   box-shadow:

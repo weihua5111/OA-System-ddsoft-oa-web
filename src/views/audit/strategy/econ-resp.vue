@@ -1,0 +1,551 @@
+<script setup lang="ts">
+// 20261225-chenweihua：W19-06 战略经济责任审计。
+// 领导人员任期战略指标 / 经营指标考核表，年度 / 等级 + 关键词筛选与分页；
+// 综合评价详情抽屉、生成评价结论内存操作。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NPopconfirm,
+  NSelect,
+  NSpin,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { stratOpsApi } from '../api/strat-ops-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { type EconResp, RESP_GRADE_MAP, RESP_GRADE_OPTIONS, type RespGrade } from '../demo/ext/strat-ops';
+
+defineOptions({ name: 'AuditStrategyEconResp' });
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<EconResp[]>([]);
+const total = ref(0);
+
+const query = reactive({
+  year: null as number | null,
+  grade: null as RespGrade | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const s = (query.pageNum - 1) * query.pageSize + 1;
+  const e = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${s}-${e} 条 / 共 ${total.value} 条`;
+});
+
+const yearOptions = [2026, 2025].map(y => ({ label: `${y} 年`, value: y }));
+
+const summary = computed(() => {
+  const avg = rows.value.length
+    ? Math.round((rows.value.reduce((s, r) => s + r.totalScore, 0) / rows.value.length) * 10) / 10
+    : 0;
+  const pending = rows.value.filter(r => !r.conclusion).length;
+  return { avg, pending, count: rows.value.length };
+});
+
+function gradeTagType(g: RespGrade): 'success' | 'info' | 'warning' | 'error' {
+  if (g === 'A') return 'success';
+  if (g === 'B') return 'info';
+  if (g === 'C') return 'warning';
+  return 'error';
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await stratOpsApi.econResp.page({
+      year: query.year || undefined,
+      grade: query.grade || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.year = null;
+  query.grade = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as EconResp | null });
+
+function openDetail(item: EconResp): void {
+  detail.item = item;
+  detail.show = true;
+}
+
+async function conclude(item: EconResp): Promise<void> {
+  try {
+    const updated = await stratOpsApi.econResp.conclude(item.id);
+    toastOk('评价结论已生成');
+    await load();
+    if (detail.item && detail.item.id === item.id) detail.item = updated;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function scoreTrack(score: number): number {
+  return Math.min(100, Math.max(0, score));
+}
+
+const respColumns = [
+  { title: '编号', key: 'code', width: 108, render: (r: EconResp) => h('span', { class: 'mono' }, r.code) },
+  {
+    title: '负责人',
+    key: 'leaderName',
+    width: 120,
+    render: (r: EconResp) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(r) }, () => r.leaderName)
+  },
+  { title: '考核单位', key: 'unit', minWidth: 150 },
+  { title: '任期', key: 'period', width: 120, render: (r: EconResp) => h('span', { class: 'ellipsis' }, r.period) },
+  {
+    title: '战略得分',
+    key: 'strategyScore',
+    width: 96,
+    render: (r: EconResp) => h('span', { class: 'num' }, String(r.strategyScore))
+  },
+  {
+    title: '经营得分',
+    key: 'opsScore',
+    width: 96,
+    render: (r: EconResp) => h('span', { class: 'num' }, String(r.opsScore))
+  },
+  {
+    title: '综合得分',
+    key: 'totalScore',
+    width: 96,
+    render: (r: EconResp) => h('span', { class: 'num' }, String(r.totalScore))
+  },
+  {
+    title: '等级',
+    key: 'grade',
+    width: 92,
+    render: (r: EconResp) =>
+      h(NTag, { size: 'tiny', bordered: false, type: gradeTagType(r.grade) }, () => RESP_GRADE_MAP[r.grade])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 150,
+    render: (r: EconResp) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        r.conclusion
+          ? null
+          : h(
+              NPopconfirm,
+              { onPositiveClick: () => conclude(r) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '生成结论'),
+                default: () => `确认生成「${r.leaderName}」任期评价结论？生成后不可重复操作。`
+              }
+            )
+      ])
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="战略经济责任审计" desc="领导人员任期战略指标与经营指标考核、综合评价与任期责任结论生成">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div class="kpi-row">
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.count }}</span>
+        <span class="kpi-label">考核记录（人）</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.avg }}</span>
+        <span class="kpi-label">平均综合得分</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.pending }}</span>
+        <span class="kpi-label">待生成结论（人）</span>
+      </div>
+    </div>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.year"
+        size="small"
+        placeholder="年度"
+        clearable
+        :options="yearOptions"
+        class="w-110"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.grade"
+        size="small"
+        placeholder="等级"
+        clearable
+        :options="RESP_GRADE_OPTIONS"
+        class="w-110"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="负责人 / 单位 / 任期"
+        clearable
+        class="w-220"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="respColumns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: EconResp) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无经济责任考核记录" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 考核详情 -->
+    <NDrawer v-model:show="detail.show" :width="620" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.leaderName }} · {{ detail.item.unit }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="gradeTagType(detail.item.grade)">
+              {{ RESP_GRADE_MAP[detail.item.grade] }}
+            </NTag>
+            <span class="mono">{{ detail.item.code }}</span>
+            <span>{{ detail.item.period }}</span>
+          </div>
+        </div>
+        <div class="score-grid">
+          <div class="score-cell">
+            <div class="score-head">
+              <span>战略指标得分</span>
+              <span class="num">{{ detail.item.strategyScore }}</span>
+            </div>
+            <div class="score-track">
+              <i class="score-fill" :style="{ width: `${scoreTrack(detail.item.strategyScore)}%` }" />
+            </div>
+          </div>
+          <div class="score-cell">
+            <div class="score-head">
+              <span>经营指标得分</span>
+              <span class="num">{{ detail.item.opsScore }}</span>
+            </div>
+            <div class="score-track">
+              <i class="score-fill" :style="{ width: `${scoreTrack(detail.item.opsScore)}%` }" />
+            </div>
+          </div>
+          <div class="score-cell">
+            <div class="score-head">
+              <span>综合得分</span>
+              <span class="num">{{ detail.item.totalScore }}</span>
+            </div>
+            <div class="score-track">
+              <i class="score-fill total" :style="{ width: `${scoreTrack(detail.item.totalScore)}%` }" />
+            </div>
+          </div>
+        </div>
+        <div class="d-block">
+          <label>综合评价</label>
+          <p>{{ detail.item.eval || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>评价结论</label>
+          <p v-if="detail.item.conclusion">{{ detail.item.conclusion }}</p>
+          <p v-else class="empty-inline">尚未生成评价结论</p>
+          <div v-if="detail.item.concludedAt" class="concluded-at">结论生成日期：{{ detail.item.concludedAt }}</div>
+        </div>
+        <div class="m-foot">
+          <NPopconfirm v-if="!detail.item.conclusion" @positive-click="conclude(detail.item)">
+            <template #trigger>
+              <NButton size="small" type="primary">生成评价结论</NButton>
+            </template>
+            确认生成该任期评价结论？生成后不可重复操作。
+          </NPopconfirm>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  overflow: hidden;
+}
+.kpi-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.kpi-cell:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.kpi-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.w-110 {
+  width: 110px;
+}
+.w-220 {
+  width: 220px;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.ellipsis) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
+}
+.empty-inline {
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--pv-border-soft);
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.score-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.score-track {
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.score-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color) / 0.6);
+}
+.score-fill.total {
+  background: rgb(var(--primary-color) / 0.85);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+}
+.concluded-at {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 1280px) {
+  .score-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

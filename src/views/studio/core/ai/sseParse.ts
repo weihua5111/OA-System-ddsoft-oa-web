@@ -12,6 +12,8 @@ export interface ParsedSsePayload {
   message?: string;
   delta?: string;
   result?: unknown;
+  draftId?: string;
+  preview?: unknown;
 }
 
 /** 解析单个 SSE 块（event + data 行） */
@@ -32,7 +34,9 @@ export function parseSseBlock(block: string, fallbackEvent = 'message'): ParsedS
       stage: payload.stage !== undefined && payload.stage !== null ? String(payload.stage) : undefined,
       message: payload.message !== undefined && payload.message !== null ? String(payload.message) : undefined,
       delta: payload.delta !== undefined && payload.delta !== null ? String(payload.delta) : undefined,
-      result: payload.result ?? payload
+      result: payload.result ?? payload,
+      draftId: payload.draftId !== undefined && payload.draftId !== null ? String(payload.draftId) : undefined,
+      preview: payload.preview
     };
   } catch {
     return null;
@@ -46,6 +50,9 @@ export function toAiStreamEvent(payload: ParsedSsePayload): AiStreamEvent | null
   }
   if (payload.type === 'delta') {
     return { type: 'delta', delta: payload.delta ?? '' };
+  }
+  if (payload.type === 'draft' && payload.draftId) {
+    return { type: 'draft', draftId: payload.draftId, preview: payload.preview ?? null };
   }
   if (payload.type === 'error') {
     return { type: 'error', message: payload.message ?? 'AI 生成失败' };

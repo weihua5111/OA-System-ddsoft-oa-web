@@ -20,6 +20,7 @@ import {
   ptdb
 } from '../demo/portal';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
@@ -188,11 +189,14 @@ defineExpose({ openInquiry, showExpiredQuotes });
 <template>
   <div class="portal-catalog">
     <section class="panel">
-      <h3 class="p-title">产品目录（{{ filteredCatalog.length }} / {{ catalogItems().length }} 个生效 SKU）</h3>
-      <p class="p-desc">
-        目录与价盘同源，仅展示生效中的价格行；提货价 = 促销期内取促销价，否则取渠道价，标准价 / 授权价仅作展示参考。
-        对目录价有异议可发起询价，平台报价后在下方接受。
-      </p>
+      <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h3 class="p-title">产品目录（{{ filteredCatalog.length }} / {{ catalogItems().length }} 个生效 SKU）</h3>
+        <PvHelpTip>
+          目录与价盘同源，仅展示生效中的价格行；提货价 = 促销期内取促销价，否则取渠道价，标准价 / 授权价仅作展示参考。
+          对目录价有异议可发起询价，平台报价后在下方接受。
+        </PvHelpTip>
+      </div>
       <div class="toolbar">
         <NInput
           :value="keyword"
@@ -226,8 +230,13 @@ defineExpose({ openInquiry, showExpiredQuotes });
     </section>
 
     <section id="portal-inquiries" class="panel">
-      <h3 class="p-title">我的询价（{{ filteredInquiries.length }} / {{ inquiriesOf(pid).length }} 单）</h3>
-      <p class="p-desc">接受报价即按报价生成「待确认」订单并关闭询价，形成闭环；报价过有效期不可接受，需重新询价。</p>
+      <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h3 class="p-title">我的询价（{{ filteredInquiries.length }} / {{ inquiriesOf(pid).length }} 单）</h3>
+        <PvHelpTip>
+          接受报价即按报价生成「待确认」订单并关闭询价，形成闭环；报价过有效期不可接受，需重新询价。
+        </PvHelpTip>
+      </div>
       <div class="toolbar">
         <NSelect
           :value="inqFilter"
@@ -332,17 +341,19 @@ defineExpose({ openInquiry, showExpiredQuotes });
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .toolbar {
   display: flex;

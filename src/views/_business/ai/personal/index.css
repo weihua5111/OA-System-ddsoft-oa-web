@@ -1,0 +1,50 @@
+.ai-page {
+  padding: 16px;
+}
+.ai-page-head {
+  margin-bottom: 12px;
+}
+.ai-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ai-page-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tab-hint {
+  font-size: 12px;
+  opacity: 0.6;
+}
+.usage-cards {
+  margin-bottom: 12px;
+}
+.usage-table {
+  margin-top: 4px;
+}
+.reject-tip {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+.memory-cat {
+  margin-bottom: 10px;
+}
+:deep(.cell-title) {
+  font-weight: 500;
+}
+:deep(.cell-sub) {
+  font-size: 12px;
+  opacity: 0.55;
+}

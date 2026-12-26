@@ -1,0 +1,515 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W20-05 穿透协同（协同任务清单 + 会议/联合核查/督办记录 + 发起协同）。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import { penOpsApi } from '../api/pen-ops-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { SYNERGY_STATUS_MAP } from '../demo/ext/pen-ops';
+import type { PenSynergy, SynergyStatus } from '../demo/ext/pen-ops';
+
+defineOptions({ name: 'AuditPenSynergy' });
+
+const loading = ref(false);
+const err = ref('');
+const all = ref<PenSynergy[]>([]);
+const query = reactive({ status: null as SynergyStatus | null, keyword: '', pageNum: 1, pageSize: 8 });
+
+const STATUS_OPTIONS = (Object.keys(SYNERGY_STATUS_MAP) as SynergyStatus[]).map(k => ({
+  label: SYNERGY_STATUS_MAP[k],
+  value: k
+}));
+
+const filtered = computed(() => {
+  const text = query.keyword.trim().toLowerCase();
+  return all.value.filter(s => {
+    if (query.status && s.status !== query.status) return false;
+    if (
+      text &&
+      !s.name.toLowerCase().includes(text) &&
+      !s.code.toLowerCase().includes(text) &&
+      !s.target.toLowerCase().includes(text)
+    )
+      return false;
+    return true;
+  });
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / query.pageSize)));
+const rows = computed(() => filtered.value.slice((query.pageNum - 1) * query.pageSize, query.pageNum * query.pageSize));
+
+const kpi = computed(() => ({
+  total: all.value.length,
+  doing: all.value.filter(s => s.status === 'DOING').length,
+  done: all.value.filter(s => s.status === 'DONE').length,
+  pending: all.value.filter(s => s.status === 'PENDING').length
+}));
+
+function statusTagType(s: SynergyStatus): 'warning' | 'success' | 'default' {
+  if (s === 'DOING') return 'warning';
+  if (s === 'DONE') return 'success';
+  return 'default';
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await penOpsApi.synergy.page({ pageNum: 1, pageSize: 500 });
+    all.value = page.rows;
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function search(): void {
+  query.pageNum = 1;
+}
+
+function reset(): void {
+  query.status = null;
+  query.keyword = '';
+  query.pageNum = 1;
+}
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  form: { name: '', leadDept: '', coopDept: '', target: '', ownerName: '' }
+});
+
+function openCreate(): void {
+  modal.form = { name: '', leadDept: '', coopDept: '', target: '', ownerName: '' };
+  modal.show = true;
+}
+
+async function submitCreate(): Promise<void> {
+  if (!modal.form.name.trim()) {
+    toastError('请填写协同事项名称');
+    return;
+  }
+  if (!modal.form.leadDept.trim()) {
+    toastError('请填写牵头部门');
+    return;
+  }
+  if (!modal.form.target.trim()) {
+    toastError('请填写穿透对象');
+    return;
+  }
+  modal.saving = true;
+  try {
+    await penOpsApi.synergy.create({
+      name: modal.form.name.trim(),
+      leadDept: modal.form.leadDept.trim(),
+      coopDept: modal.form.coopDept,
+      target: modal.form.target.trim(),
+      ownerName: modal.form.ownerName
+    });
+    toastOk('协同任务已发起');
+    modal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+const drawer = reactive({ show: false, item: null as PenSynergy | null });
+
+async function openDrawer(s: PenSynergy): Promise<void> {
+  try {
+    drawer.item = await penOpsApi.synergy.detail(s.id);
+    drawer.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const synergyColumns = [
+  {
+    title: '协同事项',
+    key: 'name',
+    minWidth: 200,
+    render: (s: PenSynergy) =>
+      h('div', { class: 'cell-stack' }, [
+        h('button', { class: 'link', type: 'button', onClick: () => openDrawer(s) }, () => s.name),
+        h('div', { class: 'sub-text' }, s.code)
+      ])
+  },
+  { title: '牵头部门', key: 'leadDept', width: 120 },
+  { title: '配合部门', key: 'coopDept', width: 160, ellipsis: { tooltip: true } },
+  { title: '穿透对象', key: 'target', minWidth: 140 },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (s: PenSynergy) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusTagType(s.status) }, () => SYNERGY_STATUS_MAP[s.status])
+  },
+  { title: '负责人', key: 'ownerName', width: 100 },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 90,
+    render: (s: PenSynergy) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDrawer(s) }, () => '详情')
+  }
+];
+
+onMounted(load);
+</script>
+
+<template>
+  <AuditPage title="穿透协同" desc="审计牵头与业务部门、风控部门联合开展穿透核查，会议 / 联合核查 / 督办记录全程留痕">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起协同</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div class="kpi">
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.total }}</span>
+          <span class="stat-label">协同任务</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.doing }}</span>
+          <span class="stat-label">协同中</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.done }}</span>
+          <span class="stat-label">已办结</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">{{ kpi.pending }}</span>
+          <span class="stat-label">待启动</span>
+        </div>
+      </div>
+
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <PanelCard title="协同任务列表" :extra="`共 ${filtered.length} 条`">
+        <div class="filters">
+          <NSelect
+            v-model:value="query.status"
+            size="small"
+            clearable
+            placeholder="协同状态"
+            :options="STATUS_OPTIONS"
+            style="width: 130px"
+            @update:value="search"
+          />
+          <NInput
+            v-model:value="query.keyword"
+            size="small"
+            clearable
+            placeholder="任务名称 / 编号 / 对象"
+            style="width: 220px"
+            @keyup.enter="search"
+          />
+          <NButton size="small" type="primary" @click="search">查询</NButton>
+          <NButton size="small" @click="reset">重置</NButton>
+        </div>
+        <NDataTable
+          class="dt"
+          :columns="synergyColumns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: PenSynergy) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无协同任务" size="small" />
+          </template>
+        </NDataTable>
+        <div class="pager">
+          <span class="pager-text">第 {{ query.pageNum }} / {{ pageCount }} 页 · 共 {{ filtered.length }} 条</span>
+          <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), search())">上一页</NButton>
+          <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), search())">
+            下一页
+          </NButton>
+        </div>
+      </PanelCard>
+
+      <NModal v-model:show="modal.show" preset="card" :style="{ width: '560px' }" title="发起穿透协同">
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              协同事项
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.name" size="small" maxlength="60" placeholder="如：分包专项联合核查" />
+          </div>
+          <div class="f-row">
+            <label>
+              牵头部门
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.leadDept" size="small" placeholder="如：审计部" />
+          </div>
+          <div class="f-row">
+            <label>负责人</label>
+            <NInput v-model:value="modal.form.ownerName" size="small" placeholder="负责人姓名" />
+          </div>
+          <div class="f-row span2">
+            <label>配合部门</label>
+            <NInput v-model:value="modal.form.coopDept" size="small" placeholder="如：工程管理部、法务风控部" />
+          </div>
+          <div class="f-row span2">
+            <label>
+              穿透对象
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.target" size="small" placeholder="如：华东工程板块" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="modal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="modal.saving" @click="submitCreate">发起</NButton>
+          </div>
+        </template>
+      </NModal>
+
+      <NDrawer v-model:show="drawer.show" :width="560" placement="right">
+        <NDrawerContent v-if="drawer.item" :title="drawer.item.name" closable>
+          <div class="d-grid">
+            <div>
+              <label>编号</label>
+              {{ drawer.item.code }}
+            </div>
+            <div>
+              <label>状态</label>
+              {{ SYNERGY_STATUS_MAP[drawer.item.status] }}
+            </div>
+            <div>
+              <label>负责人</label>
+              {{ drawer.item.ownerName }}
+            </div>
+            <div>
+              <label>牵头部门</label>
+              {{ drawer.item.leadDept }}
+            </div>
+            <div>
+              <label>配合部门</label>
+              {{ drawer.item.coopDept }}
+            </div>
+            <div>
+              <label>创建时间</label>
+              {{ drawer.item.createdAt }}
+            </div>
+          </div>
+          <div class="d-block">
+            <label>穿透对象</label>
+            <p>{{ drawer.item.target }}</p>
+          </div>
+          <div class="d-block">
+            <label>协同记录</label>
+            <div v-if="drawer.item.records.length" class="rec-list">
+              <div v-for="(r, i) in drawer.item.records" :key="i" class="rec-row">
+                <div class="rec-head">
+                  <NTag size="tiny" :bordered="false" type="info">{{ r.type }}</NTag>
+                  <span class="rec-at">{{ r.at }}</span>
+                  <span class="rec-op">{{ r.operator }}</span>
+                </div>
+                <p class="rec-note">{{ r.summary }}</p>
+              </div>
+            </div>
+            <div v-else><NEmpty description="暂无协同记录" size="small" /></div>
+          </div>
+        </NDrawerContent>
+      </NDrawer>
+    </NSpin>
+  </AuditPage>
+</template>
+
+<style scoped>
+.kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.cell-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dt :deep(.sub-text) {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.empty-inline {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0 12px;
+  font-size: 12px;
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rec-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pv-border-soft);
+}
+.rec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.rec-at {
+  color: var(--pv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rec-op {
+  color: var(--pv-text-2);
+}
+.rec-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  line-height: 1.55;
+}
+</style>

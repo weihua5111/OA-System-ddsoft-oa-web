@@ -1,0 +1,340 @@
+/* 20261225-chenweihua：本组件不在 .pv-app/.ai-home 作用域内，需在根节点重声明 --pv-* 令牌（同 home.css） */
+.gov {
+  --pv-primary: rgb(var(--primary-color));
+  --pv-primary-soft: rgb(var(--primary-color) / 0.12);
+  --pv-primary-softer: rgb(var(--primary-color) / 0.07);
+  --pv-surface: rgb(var(--container-bg-color));
+  --pv-text: rgb(var(--base-text-color));
+  --pv-text-2: rgb(var(--base-text-color) / 0.72);
+  --pv-muted: rgb(var(--base-text-color) / 0.55);
+  --pv-faint: rgb(var(--base-text-color) / 0.38);
+  --pv-border: rgb(var(--base-text-color) / 0.12);
+  --pv-border-soft: rgb(var(--base-text-color) / 0.08);
+  --pv-fill: rgb(var(--base-text-color) / 0.045);
+  --pv-radius-sm: 4px;
+  --pv-success: rgb(var(--success-color));
+  --pv-warning: rgb(var(--warning-color));
+  --pv-error: rgb(var(--error-color));
+  --pv-info: rgb(var(--info-color));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--pv-text);
+}
+
+.gov-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.gov-title {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.gov-source {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--pv-muted);
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gov-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 16px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 6px;
+}
+.gov-kpis-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 12px;
+  font: inherit;
+  color: var(--pv-text);
+  text-align: left;
+  cursor: default;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+}
+.kpi:first-child {
+  padding-left: 0;
+}
+.kpi:last-child {
+  padding-right: 0;
+}
+.kpi + .kpi {
+  border-left: 1px solid var(--pv-border);
+}
+.kpi-link {
+  cursor: pointer;
+}
+.kpi-link:hover .kpi-label {
+  color: var(--pv-text);
+}
+.kpi-value {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-value-risk {
+  color: var(--pv-warning);
+}
+.kpi-unit {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pv-muted);
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+  transition: color 0.15s ease;
+}
+.kpi-note {
+  font-size: 11px;
+  color: var(--pv-faint);
+}
+
+.gov-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.gov-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  padding: 16px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: 6px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.panel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.panel-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.risk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.risk-row {
+  display: grid;
+  grid-template-columns: 32px 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+}
+.risk-badge {
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-text-2);
+  text-align: center;
+  background: var(--pv-fill);
+  border: 1px solid var(--pv-border);
+  border-radius: 4px;
+}
+.risk-badge.tone-warn {
+  color: var(--pv-warning);
+  background: rgb(var(--warning-color) / 0.1);
+  border-color: rgb(var(--warning-color) / 0.4);
+}
+.risk-badge.tone-danger {
+  color: var(--pv-error);
+  background: rgb(var(--error-color) / 0.1);
+  border-color: rgb(var(--error-color) / 0.4);
+}
+.risk-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.risk-share {
+  font-size: 12px;
+  color: var(--pv-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 6px;
+  overflow: hidden;
+  background: rgb(var(--base-text-color) / 0.1);
+  border-radius: 4px;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.2s ease;
+}
+.fill-neutral {
+  background: var(--pv-primary);
+}
+.fill-warn {
+  background: var(--pv-warning);
+}
+.fill-danger {
+  background: var(--pv-error);
+}
+
+.sub-block {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pv-border-soft);
+}
+.sub-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.domain-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.domain-row + .domain-row {
+  border-top: 1px solid var(--pv-border-soft);
+}
+.domain-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.domain-name {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--pv-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.domain-note {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.domain-count {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dept-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dept-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.dept-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dept-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--pv-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dept-cost {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.dept-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dept-track .bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dept-share {
+  flex: 0 0 auto;
+  width: 32px;
+  font-size: 12px;
+  color: var(--pv-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dept-total {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+  border-top: 1px solid var(--pv-border-soft);
+}
+
+.warn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.warn-row {
+  font-size: 12px;
+  color: var(--pv-muted);
+  overflow-wrap: anywhere;
+}

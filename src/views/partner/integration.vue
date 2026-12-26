@@ -28,6 +28,7 @@ import {
   triggerSync
 } from './demo/integration';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvStatCard from './components/PvStatCard.vue';
 
 defineOptions({ name: 'PartnerIntegration' });
@@ -202,12 +203,13 @@ const logColumns: DataTableColumns<SyncLog> = [
     </NGrid>
 
     <section class="panel">
+      <!-- 20261226-chenweihua：口径与待重试汇总由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">接口状态</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           状态由累计成功率与失败次数判定（口径在数据层）；点击行可切换下方的映射与日志。 待重试批次
           {{ metrics.pendingRetry }} 个，单批重试上限 {{ SYNC_MAX_RETRY }} 次。
-        </p>
+        </PvHelpTip>
       </div>
       <NDataTable
         :columns="integrationColumns"
@@ -221,12 +223,13 @@ const logColumns: DataTableColumns<SyncLog> = [
     </section>
 
     <section class="panel">
+      <!-- 20261226-chenweihua：映射汇总由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">字段映射</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           当前接口共 {{ mappingStat.total }} 条映射，{{ mappingStat.mismatch }} 条不一致、{{ mappingStat.unmapped }}
           条未映射
-        </p>
+        </PvHelpTip>
       </div>
       <NDataTable
         :columns="mappingColumns"
@@ -238,9 +241,10 @@ const logColumns: DataTableColumns<SyncLog> = [
     </section>
 
     <section class="panel">
+      <!-- 20261226-chenweihua：日志口径由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">同步日志</h3>
-        <p class="p-desc">日志只追加不删除；失败批次可重试，超过上限需转人工处理。</p>
+        <PvHelpTip>日志只追加不删除；失败批次可重试，超过上限需转人工处理。</PvHelpTip>
       </div>
       <NDataTable
         :columns="logColumns"
@@ -255,6 +259,13 @@ const logColumns: DataTableColumns<SyncLog> = [
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 :deep(.cell-name) {
   font-size: 13px;
   font-weight: 500;

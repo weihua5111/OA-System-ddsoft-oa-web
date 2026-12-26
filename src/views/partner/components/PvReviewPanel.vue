@@ -9,6 +9,8 @@ import type { ReviewPlan } from '../demo/governance';
 import { completeReview, gdb, reviewStatusLabel, reviewTypeLabel } from '../demo/governance';
 import { type FinanceLevel, financeHealthOf, financeLevelLabel } from '../demo/finance';
 import { db, pushToast } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 /*
@@ -190,7 +192,8 @@ function resultLabel(result: string): string {
           :options="typeOptions"
           @update:value="setTypeFilter"
         />
-        <span class="rv-tip">复审周期由分层象限决定（战略 3 个月 / 优选 6 个月 / 常规 12 个月），逾期项自动置顶</span>
+        <!-- 20261226-chenweihua：复审周期口径由行内说明文字收成筛选条末尾的问号悬停提示，不再占版面 -->
+        <PvHelpTip>复审周期由分层象限决定（战略 3 个月 / 优选 6 个月 / 常规 12 个月），逾期项自动置顶</PvHelpTip>
       </div>
     </Teleport>
 
@@ -286,10 +289,6 @@ function resultLabel(result: string): string {
 }
 .rv-number {
   width: 160px;
-}
-.rv-tip {
-  font-size: 12px;
-  color: var(--pv-faint);
 }
 :deep(.rv-partner) {
   font-size: 13px;

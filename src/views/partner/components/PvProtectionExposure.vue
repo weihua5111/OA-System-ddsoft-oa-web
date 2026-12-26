@@ -7,6 +7,8 @@ import { type DataTableColumns } from 'naive-ui';
 import { idb } from '../demo/incentive';
 import type { PriceProtection } from '../demo/incentive';
 import type { Partner } from '../demo/data';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 interface ExposureRow {
@@ -90,13 +92,15 @@ const columns: DataTableColumns<ExposureRow> = [
 
 <template>
   <div class="exp">
-    <NAlert type="warning" title="价格保护敞口：金额敏感">
-      已批准 + 已兑付的差额合计为
-      <strong>{{ totalExposure.toFixed(2) }}</strong>
-      万元。价格保护直接补钱、不可回退， 需按"原型页 → 审批 →
-      兑现"全链路留痕（申请单、审批人、兑付单据一一对应），否则事后无法解释钱花在哪。
-      年贡献列取伙伴主档年度采购额，仅作演示参考量级。
-    </NAlert>
+    <!-- 20261226-chenweihua：敞口口径与合计金额由整块 NAlert 收成标题行的问号悬停提示，不再占版面 -->
+    <div class="exp-head">
+      <span class="exp-title">价格保护敞口：金额敏感</span>
+      <PvHelpTip>
+        已批准 + 已兑付的差额合计为 {{ totalExposure.toFixed(2) }} 万元。价格保护直接补钱、不可回退，需按"原型页 → 审批
+        → 兑现"全链路留痕（申请单、审批人、兑付单据一一对应），否则事后无法解释钱花在哪。
+        年贡献列取伙伴主档年度采购额，仅作演示参考量级。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       size="small"
@@ -115,6 +119,17 @@ const columns: DataTableColumns<ExposureRow> = [
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* 20261226-chenweihua：标题行——敞口口径标题 + 问号悬停说明同行 */
+.exp-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.exp-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text-2);
 }
 :deep(.e-partner) {
   font-size: 13px;

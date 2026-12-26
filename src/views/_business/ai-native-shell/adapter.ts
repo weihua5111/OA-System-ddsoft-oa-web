@@ -5,7 +5,19 @@
  */
 import { type PolicyDecision, type ShellValidationResult, validateShellSchema } from './contract';
 
-const HIGH_RISK_ACTIONS = ['agent.task.create', 'workflow.run', 'model.invoke'] as const;
+/** 后端 Policy Kernel 声明 require: [hitl.approval] 的写动作；风险等级取 D5 宪章第二节。 */
+const POLICY_CONFIRM_ACTIONS: Record<string, number> = {
+  'agent.task.create': 3,
+  'workflow.run': 3,
+  'model.invoke': 3,
+  'd50101.project.status.transit': 3,
+  'd50201.task.accept': 3,
+  'd50302.okr.score.finalize': 3,
+  'd50102.risk.mitigate': 2,
+  'd50301.okr.align': 2,
+  'd50401.indicator.govern': 2,
+  'd50402.indicator.ops.retry': 2
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -52,8 +64,8 @@ export function adaptBackendSchema(raw: unknown, fallbackRoute?: string): Adapte
 export function derivePolicyDecisions(actionPolicySource?: string): Record<string, PolicyDecision> {
   if (actionPolicySource !== 'policy-kernel') return {};
   const decisions: Record<string, PolicyDecision> = {};
-  for (const action of HIGH_RISK_ACTIONS) {
-    decisions[action] = { requireConfirm: true, riskLevel: 3, allowed: true };
+  for (const [action, riskLevel] of Object.entries(POLICY_CONFIRM_ACTIONS)) {
+    decisions[action] = { requireConfirm: true, riskLevel, allowed: true };
   }
   return decisions;
 }

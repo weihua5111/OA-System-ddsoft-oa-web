@@ -19,6 +19,7 @@ import {
 } from '../demo/audit';
 import { kybCheckTypeLabel } from '../demo/governance';
 import PvSearchBar from './PvSearchBar.vue';
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 /*
@@ -185,11 +186,14 @@ const resolveModalStyle = { width: '480px' };
 
 <template>
   <section class="panel">
-    <h3 class="p-title">持续监控告警</h3>
-    <p class="p-desc">
-      多源持续监控（KYB / 财务 / 质量 / 交付 / 合规）：待处理 → 已认领 →
-      已解除。高危待处理告警优先处置，解除须填写说明留痕。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">持续监控告警</h3>
+      <PvHelpTip>
+        多源持续监控（KYB / 财务 / 质量 / 交付 / 合规）：待处理 → 已认领 →
+        已解除。高危待处理告警优先处置，解除须填写说明留痕。
+      </PvHelpTip>
+    </div>
     <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
       <PvSearchBar
         placeholder="搜索告警标题 / 伙伴"
@@ -213,10 +217,13 @@ const resolveModalStyle = { width: '480px' };
     />
 
     <div class="kyb-block">
-      <h4 class="kyb-title">KYB 核验风险联动（只读）</h4>
-      <p class="p-desc">
-        来自治理域 KYB 核验的失败项，共 {{ kybRows.length }} 条。此处只读联动，核验闭环请在「治理与合规」域处理。
-      </p>
+      <!-- 20261226-chenweihua：口径说明收进小标题后的问号悬停提示，不再占版面 -->
+      <div class="p-head">
+        <h4 class="kyb-title">KYB 核验风险联动（只读）</h4>
+        <PvHelpTip>
+          来自治理域 KYB 核验的失败项，共 {{ kybRows.length }} 条。此处只读联动，核验闭环请在「治理与合规」域处理。
+        </PvHelpTip>
+      </div>
       <NDataTable
         :ref="setTableB"
         :columns="kybColumns"
@@ -297,16 +304,18 @@ const resolveModalStyle = { width: '480px' };
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行（面板已有 gap 控制间距） */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .p-title {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 .t-sub {
   font-size: 12px;

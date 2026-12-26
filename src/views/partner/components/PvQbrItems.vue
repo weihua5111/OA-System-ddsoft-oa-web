@@ -7,6 +7,8 @@ import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { saveQbrItem, unclosedQbrItems } from '../demo/governance';
 import type { QbrItem } from '../demo/governance';
 import { pushToast } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ qbrId: string; items: QbrItem[] }>();
@@ -167,11 +169,10 @@ const columns = computed<DataTableColumns<QbrItem>>(() => [
 
 <template>
   <div class="items">
+    <!-- 20261226-chenweihua：改进项口径由工具栏说明文字收成行末的问号悬停提示，不再占版面 -->
     <div class="items-bar">
-      <span class="items-tip">
-        QBR 要产改进项，只复盘不产改进项的 QBR 是状态会。改进项必须有责任人、到期日与闭环结论。
-      </span>
       <NButton size="small" type="primary" @click="openAdd">＋ 新增改进项</NButton>
+      <PvHelpTip>QBR 要产改进项，只复盘不产改进项的 QBR 是状态会。改进项必须有责任人、到期日与闭环结论。</PvHelpTip>
     </div>
     <NDataTable
       :ref="setTable"
@@ -269,11 +270,6 @@ const columns = computed<DataTableColumns<QbrItem>>(() => [
   display: flex;
   gap: 12px;
   align-items: center;
-}
-.items-tip {
-  flex: 1 1 auto;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 /* 弹窗宽度走类而不是内联 style：本域禁静态内联样式 */
 .pv-modal-narrow {

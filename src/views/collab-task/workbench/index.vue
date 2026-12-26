@@ -52,6 +52,7 @@ import { TASK_STATUS_LABEL, TASK_STATUS_NEXT } from '@/types/api/collab-task';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import TaskBoard from '@/views/collab-task/components/TaskBoard.vue';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 
 defineOptions({ name: 'CollabTaskWorkbench' });
 
@@ -668,6 +669,136 @@ async function saveTemplate() {
     message.error(e instanceof Error ? e.message : '保存模板失败');
   }
 }
+
+/** 页面动作桥（W0-09）：按 id/code/title 在当前已加载任务中定位任务 */
+function findTaskRow(args: Record<string, unknown>): Task {
+  const id = typeof args.id === 'string' ? args.id.trim() : '';
+  const title = typeof args.title === 'string' ? args.title.trim() : '';
+  const target = tasks.value.find(row => (id && (row.id === id || row.code === id)) || (title && row.title === title));
+  if (!target) throw new Error('当前工作台未找到该任务，请先刷新或调整筛选');
+  return target;
+}
+
+useAiPageBridge({
+  context: () => ({
+    page: '任务进度工作台',
+    viewMode: viewMode.value,
+    scope: scope.value,
+    keyword: keyword.value,
+    taskCount: tasks.value.length,
+    visibleCount: visibleTasks.value.length
+  }),
+  actions: [
+    {
+      code: 'task_workbench.filter',
+      name: '筛选工作台任务',
+      description:
+        '按关键词、范围、状态列、优先级筛选任务，参数：{"keyword":"关键词"}，{"scope":"all|mine|created|participated|cc|recent"}，{"column":"backlog|todo|doing|review|done"}，{"priority":1|2|3|4}，留空表示清除',
+      confirmText: '确认调整工作台筛选条件？',
+      run: args => {
+        if (typeof args.keyword === 'string') keyword.value = args.keyword.trim();
+        if (typeof args.scope === 'string') {
+          const next = args.scope.trim();
+          if (next && !SCOPE_OPTIONS.some(opt => opt.value === next)) {
+            throw new Error(`不支持的任务范围：${args.scope}，可选值 ${SCOPE_OPTIONS.map(opt => opt.value).join('/')}`);
+          }
+          scope.value = (next || 'all') as ScopeKey;
+        }
+        if (typeof args.column === 'string') {
+          const next = args.column.trim();
+          if (next && !COLUMN_OPTIONS.some(opt => opt.value === next)) {
+            throw new Error(`不支持的状态列：${args.column}，可选值 ${COLUMN_OPTIONS.map(opt => opt.value).join('/')}`);
+          }
+          columnFilter.value = (next || null) as ColumnKey | null;
+        }
+        if (args.priority !== undefined && args.priority !== null && args.priority !== '') {
+          const priority = Number(args.priority);
+          if (![1, 2, 3, 4].includes(priority)) throw new Error('优先级只支持 1-4（1低 2中 3高 4紧急）');
+          priorityFilter.value = priority as Priority;
+        }
+        return `已筛选：关键词=${keyword.value || '全部'}，范围=${scope.value}，状态列=${columnFilter.value || '全部'}，命中 ${visibleTasks.value.length} 条`;
+      }
+    },
+    {
+      code: 'task_workbench.reset_filter',
+      name: '重置工作台筛选',
+      description: '清空关键词、范围、状态列、优先级、来源与业务筛选，参数：{}',
+      confirmText: '确认重置工作台筛选条件？',
+      run: () => {
+        resetFilters();
+        return `已重置筛选条件，命中 ${visibleTasks.value.length} 条任务`;
+      }
+    },
+    {
+      code: 'task_workbench.refresh',
+      name: '刷新工作台任务',
+      description: '重新加载工作台全量任务，参数：{}',
+      confirmText: '确认刷新工作台任务？',
+      run: async () => {
+        await load();
+        return `已刷新，共 ${tasks.value.length} 条任务`;
+      }
+    },
+    {
+      code: 'task_workbench.create',
+      name: '打开新建任务',
+      description: '打开新建任务弹框（需要 task:create 权限），参数：{}',
+      confirmText: '确认打开新建任务表单？',
+      run: () => {
+        if (!can('task:create')) throw new Error('当前账号无任务新建权限');
+        openCreate();
+        return '已打开新建任务表单';
+      }
+    },
+    {
+      code: 'task_workbench.open_edit',
+      name: '编辑工作台任务',
+      description:
+        '按任务 ID/编号或标题打开任务编辑弹框（需要 task:update 权限），参数：{"id":"任务ID或编号"} 或 {"title":"任务标题"}',
+      confirmText: '确认打开该任务的编辑表单？',
+      run: args => {
+        const target = findTaskRow(args);
+        if (!can('task:update')) throw new Error('当前账号无任务编辑权限');
+        openEdit(target);
+        return `已打开「${target.title}」编辑表单`;
+      }
+    },
+    {
+      code: 'task_workbench.open_detail',
+      name: '查看工作台任务详情',
+      description: '按任务 ID/编号或标题在新窗口打开任务详情页，参数：{"id":"任务ID或编号"} 或 {"title":"任务标题"}',
+      confirmText: '确认在新窗口打开该任务详情？',
+      run: args => {
+        const target = findTaskRow(args);
+        openDetail(target);
+        return `已在新窗口打开「${target.title}」任务详情`;
+      }
+    },
+    {
+      code: 'task_workbench.move_status',
+      name: '调整任务状态',
+      description:
+        '按后端状态机把任务移动到目标状态（需要 task:update 权限），参数：{"id":"任务ID或编号"} 或 {"title":"任务标题"}，{"status":"DRAFT|TODO|DOING|SUBMITTED|AUDITING|DONE"}',
+      confirmText: '状态更新会写入任务并通知相关人，确认更新？',
+      run: async args => {
+        const target = findTaskRow(args);
+        const status = typeof args.status === 'string' ? args.status.trim().toUpperCase() : '';
+        const allowedStatuses: TaskStatus[] = ['DRAFT', 'TODO', 'DOING', 'SUBMITTED', 'AUDITING', 'DONE'];
+        if (!allowedStatuses.includes(status as TaskStatus)) {
+          throw new Error(`不支持的任务状态：${status || '(空)'}，可选值 ${allowedStatuses.join('/')}`);
+        }
+        if (!can('task:update')) throw new Error('当前账号无任务编辑权限');
+        const previous = target.status;
+        if (previous === status) throw new Error('任务已处于该状态');
+        await onBoardMove(target.id, status as TaskStatus);
+        if (target.status === previous) {
+          throw new Error(`「${target.title}」状态未变更（可能流转不合法、无权限或接口失败），请查看页面提示`);
+        }
+        return `已将「${target.title}」状态更新为 ${target.status}`;
+      }
+    }
+  ]
+});
 </script>
 
 <template>

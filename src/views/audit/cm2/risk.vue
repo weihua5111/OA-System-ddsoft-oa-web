@@ -1,0 +1,655 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W40-02 合规义务与合规风险评估。
+// 义务库（领域/国别/效力/变化筛选 + 新增编辑抽屉，境外必填国别）；合规风险热力与列表、评估抽屉实时定级；评估报告六部分预览。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NDataTable,
+  NDrawer,
+  NDrawerContent,
+  NEmpty,
+  NInput,
+  NModal,
+  NSelect,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import LightTag from '../components/LightTag.vue';
+import HeatmapMatrix from '../components/HeatmapMatrix.vue';
+import { cm2CoreApi } from '../api/cm2-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { CompDomain, CompRisk, Obligation, RiskLevel } from '../demo/ext/cm2-core';
+
+defineOptions({ name: 'Cm2Risk' });
+
+const loading = ref(false);
+const err = ref('');
+const activeTab = ref('obligation');
+
+// ---------------- 义务库 ----------------
+
+const obligations = ref<Obligation[]>([]);
+const oQuery = reactive({ domain: '', country: '', status: '', changedOnly: false, keyword: '' });
+const countryOptions = computed(() =>
+  Array.from(new Set(obligations.value.map(o => o.country))).map(c => ({ label: c, value: c }))
+);
+const domainOptions = (['对外贸易', '境外投资', '对外承包工程', '境外日常经营', '境内'] as CompDomain[]).map(d => ({
+  label: d,
+  value: d
+}));
+
+const obligationFiltered = computed(() =>
+  obligations.value.filter(o => {
+    if (oQuery.domain && o.domain !== oQuery.domain) return false;
+    if (oQuery.country && !o.country.includes(oQuery.country)) return false;
+    if (oQuery.status && o.status !== oQuery.status) return false;
+    if (oQuery.changedOnly && !o.changedFlag) return false;
+    const text = oQuery.keyword.trim().toLowerCase();
+    if (text && !`${o.name} ${o.regulator}`.toLowerCase().includes(text)) return false;
+    return true;
+  })
+);
+
+const oDrawer = reactive({
+  show: false,
+  editing: null as Obligation | null,
+  form: {
+    name: '',
+    source: '',
+    regulator: '',
+    country: '',
+    domain: '境内' as CompDomain,
+    linkedSystem: '',
+    linkedControl: '',
+    status: '有效' as Obligation['status']
+  }
+});
+
+function openObligationEdit(o?: Obligation): void {
+  if (o) {
+    oDrawer.editing = o;
+    oDrawer.form = {
+      name: o.name,
+      source: o.source,
+      regulator: o.regulator,
+      country: o.country,
+      domain: o.domain,
+      linkedSystem: o.linkedSystem,
+      linkedControl: o.linkedControl,
+      status: o.status
+    };
+  } else {
+    oDrawer.editing = null;
+    oDrawer.form = {
+      name: '',
+      source: '内部制度',
+      regulator: '',
+      country: '',
+      domain: '境内',
+      linkedSystem: '',
+      linkedControl: '',
+      status: '有效'
+    };
+  }
+  oDrawer.show = true;
+}
+
+async function saveObligation(): Promise<void> {
+  try {
+    await cm2CoreApi.obligation.save({ id: oDrawer.editing?.id, ...oDrawer.form });
+    toastOk('义务已保存');
+    oDrawer.show = false;
+    await loadObligations();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function loadObligations(): Promise<void> {
+  obligations.value = await cm2CoreApi.obligation.list({});
+}
+
+// ---------------- 合规风险 ----------------
+
+const risks = ref<CompRisk[]>([]);
+const heat = computed(() => {
+  const map = new Map<string, number>();
+  risks.value.forEach(r => {
+    const k = `${r.likelihood}-${r.impact}`;
+    map.set(k, (map.get(k) || 0) + 1);
+  });
+  return Array.from(map.entries()).map(([k, cnt]) => {
+    const [l, i] = k.split('-').map(Number);
+    return { likelihood: l, impact: i, cnt };
+  });
+});
+const activeCell = ref<{ likelihood: number; impact: number } | null>(null);
+const riskFiltered = computed(() =>
+  risks.value.filter(
+    r => !activeCell.value || (r.likelihood === activeCell.value.likelihood && r.impact === activeCell.value.impact)
+  )
+);
+
+function levelOf(likelihood: number, impact: number): RiskLevel {
+  const score = likelihood * impact;
+  if (score >= 20) return '重大';
+  if (score >= 12) return '较大';
+  if (score >= 6) return '一般';
+  return '低';
+}
+const LEVEL_TONE_MAP: Record<RiskLevel, 'red' | 'yellow' | 'info' | 'neutral'> = {
+  重大: 'red',
+  较大: 'yellow',
+  一般: 'info',
+  低: 'neutral'
+};
+function levelTone(l: RiskLevel): 'red' | 'yellow' | 'info' | 'neutral' {
+  return LEVEL_TONE_MAP[l];
+}
+
+const rDrawer = reactive({
+  show: false,
+  item: null as CompRisk | null,
+  likelihood: 3,
+  impact: 3,
+  cause: '',
+  suggestion: '',
+  measure: ''
+});
+const rLevel = computed(() => levelOf(rDrawer.likelihood, rDrawer.impact));
+
+function openRisk(r: CompRisk): void {
+  rDrawer.item = r;
+  rDrawer.likelihood = r.likelihood;
+  rDrawer.impact = r.impact;
+  rDrawer.cause = r.cause;
+  rDrawer.suggestion = r.suggestion;
+  rDrawer.measure = r.measure;
+  rDrawer.show = true;
+}
+
+async function saveRisk(): Promise<void> {
+  if (!rDrawer.item) return;
+  try {
+    await cm2CoreApi.risk.reassess(rDrawer.item.id, {
+      likelihood: rDrawer.likelihood,
+      impact: rDrawer.impact,
+      cause: rDrawer.cause,
+      suggestion: rDrawer.suggestion,
+      measure: rDrawer.measure
+    });
+    toastOk('风险评估已更新');
+    rDrawer.show = false;
+    await loadRisks();
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function loadRisks(): Promise<void> {
+  risks.value = await cm2CoreApi.risk.list();
+}
+
+// ---------------- 评估报告 ----------------
+
+const report = ref<{ sections: Array<{ title: string; body: string }> }>({ sections: [] });
+const reportShow = ref(false);
+
+async function openReport(): Promise<void> {
+  try {
+    report.value = await cm2CoreApi.risk.report();
+    reportShow.value = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    await Promise.all([loadObligations(), loadRisks()]);
+  } catch (e) {
+    err.value = errText(e);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+const numOptions = [1, 2, 3, 4, 5].map(n => ({ label: `${n} 分`, value: n }));
+
+function obligationStatusTone(status: Obligation['status']): 'green' | 'yellow' | 'neutral' {
+  if (status === '有效') return 'green';
+  if (status === '修订') return 'yellow';
+  return 'neutral';
+}
+
+const obligationColumns = [
+  {
+    title: '义务',
+    key: 'name',
+    minWidth: 200,
+    render: (o: Obligation) =>
+      h('div', { class: 'cell-stack' }, [
+        h('div', {}, o.name),
+        o.changedFlag
+          ? h('div', { class: 'sub' }, [h(NTag, { size: 'tiny', bordered: false, type: 'warning' }, () => '近期变化')])
+          : null
+      ])
+  },
+  { title: '来源', key: 'source', width: 110 },
+  { title: '监管机构', key: 'regulator', width: 140 },
+  { title: '国别', key: 'country', width: 90 },
+  {
+    title: '关联制度 / 控制',
+    key: 'linked',
+    minWidth: 180,
+    render: (o: Obligation) => h('span', { class: 'ellipsis' }, `${o.linkedSystem} / ${o.linkedControl}`)
+  },
+  {
+    title: '效力',
+    key: 'status',
+    width: 90,
+    render: (o: Obligation) => h(LightTag, { tone: obligationStatusTone(o.status), text: o.status })
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 80,
+    render: (o: Obligation) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openObligationEdit(o) }, () => '编辑')
+  }
+];
+
+const riskColumns = [
+  {
+    title: '风险',
+    key: 'name',
+    minWidth: 200,
+    render: (r: CompRisk) =>
+      h('div', { class: 'cell-stack' }, [h('div', {}, r.name), h('div', { class: 'sub' }, r.obligationRef)])
+  },
+  {
+    title: '等级',
+    key: 'level',
+    width: 90,
+    render: (r: CompRisk) => h(LightTag, { tone: levelTone(r.level), text: r.level })
+  },
+  {
+    title: '可能性×影响',
+    key: 'score',
+    width: 120,
+    render: (r: CompRisk) => h('span', { class: 'mono' }, `${r.likelihood} × ${r.impact}`)
+  },
+  { title: '责任部门', key: 'owner', width: 130 },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 80,
+    render: (r: CompRisk) =>
+      h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openRisk(r) }, () => '评估')
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="合规义务与风险评估" desc="合规义务库维护、合规风险评估与评估报告生成">
+    <template #actions><NButton size="small" :loading="loading" @click="load">刷新</NButton></template>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
+      <NTabs v-model:value="activeTab" type="line">
+        <!-- 义务库 -->
+        <NTabPane name="obligation" tab="合规义务库">
+          <PanelCard title="义务清单" :extra="`共 ${obligationFiltered.length} 项`">
+            <div class="filters">
+              <NInput
+                v-model:value="oQuery.keyword"
+                size="small"
+                placeholder="义务 / 监管机构"
+                clearable
+                style="width: 200px"
+              />
+              <NSelect
+                v-model:value="oQuery.domain"
+                size="small"
+                placeholder="领域"
+                clearable
+                :options="domainOptions"
+                style="width: 150px"
+              />
+              <NSelect
+                v-model:value="oQuery.country"
+                size="small"
+                placeholder="国别"
+                clearable
+                :options="countryOptions"
+                style="width: 130px"
+              />
+              <NSelect
+                v-model:value="oQuery.status"
+                size="small"
+                placeholder="效力状态"
+                clearable
+                :options="[
+                  { label: '有效', value: '有效' },
+                  { label: '修订', value: '修订' },
+                  { label: '废止', value: '废止' }
+                ]"
+                style="width: 120px"
+              />
+              <span class="switch-line">
+                <NSwitch v-model:value="oQuery.changedOnly" size="small" />
+                仅看变化提醒
+              </span>
+              <NButton size="small" type="primary" @click="openObligationEdit()">新增义务</NButton>
+            </div>
+            <NDataTable
+              class="dt"
+              :columns="obligationColumns"
+              :data="obligationFiltered"
+              :bordered="false"
+              size="small"
+              :pagination="false"
+              :row-key="(o: Obligation) => o.id"
+            >
+              <template #empty>
+                <NEmpty description="暂无符合条件的义务" size="small" />
+              </template>
+            </NDataTable>
+          </PanelCard>
+        </NTabPane>
+
+        <!-- 合规风险 -->
+        <NTabPane name="risk" tab="合规风险评估">
+          <div class="two-col">
+            <PanelCard title="风险热力（点击格子筛选明细）">
+              <HeatmapMatrix
+                :cells="heat"
+                :active="activeCell"
+                @cell="
+                  (l, i) =>
+                    (activeCell =
+                      activeCell && activeCell.likelihood === l && activeCell.impact === i
+                        ? null
+                        : { likelihood: l, impact: i })
+                "
+              />
+              <div v-if="activeCell" class="cell-hint">
+                已筛选 可能性 {{ activeCell.likelihood }} × 影响 {{ activeCell.impact }}，
+                <NButton text type="primary" size="tiny" @click="activeCell = null">清除筛选</NButton>
+              </div>
+            </PanelCard>
+            <PanelCard title="风险清单" :extra="`${riskFiltered.length} 项`">
+              <template #extra><NButton size="small" @click="openReport">生成评估报告</NButton></template>
+              <NDataTable
+                class="dt"
+                :columns="riskColumns"
+                :data="riskFiltered"
+                :bordered="false"
+                size="small"
+                :pagination="false"
+                :row-key="(r: CompRisk) => r.id"
+              >
+                <template #empty>
+                  <NEmpty description="该格暂无风险" size="small" />
+                </template>
+              </NDataTable>
+            </PanelCard>
+          </div>
+        </NTabPane>
+      </NTabs>
+    </NSpin>
+
+    <!-- 义务抽屉 -->
+    <NDrawer v-model:show="oDrawer.show" :width="560" placement="right">
+      <NDrawerContent :title="oDrawer.editing ? '编辑义务' : '新增义务'" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              义务名称
+              <i>*</i>
+            </label>
+            <NInput v-model:value="oDrawer.form.name" size="small" />
+          </div>
+          <div class="f-row">
+            <label>领域</label>
+            <NSelect v-model:value="oDrawer.form.domain" size="small" :options="domainOptions" />
+          </div>
+          <div class="f-row">
+            <label>
+              国别
+              <i>*</i>
+            </label>
+            <NInput v-model:value="oDrawer.form.country" size="small" placeholder="境外业务必填" />
+          </div>
+          <div class="f-row">
+            <label>来源层级</label>
+            <NSelect
+              v-model:value="oDrawer.form.source"
+              size="small"
+              :options="['法律', '行政法规', '部门规章', '国别规则', '内部制度'].map(s => ({ label: s, value: s }))"
+            />
+          </div>
+          <div class="f-row">
+            <label>监管机构</label>
+            <NInput v-model:value="oDrawer.form.regulator" size="small" />
+          </div>
+          <div class="f-row">
+            <label>效力状态</label>
+            <NSelect
+              v-model:value="oDrawer.form.status"
+              size="small"
+              :options="[
+                { label: '有效', value: '有效' },
+                { label: '修订', value: '修订' },
+                { label: '废止', value: '废止' }
+              ]"
+            />
+          </div>
+          <div class="f-row">
+            <label>关联制度</label>
+            <NInput v-model:value="oDrawer.form.linkedSystem" size="small" />
+          </div>
+          <div class="f-row">
+            <label>关联控制</label>
+            <NInput v-model:value="oDrawer.form.linkedControl" size="small" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="oDrawer.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="saveObligation">保存</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 风险评估抽屉 -->
+    <NDrawer v-model:show="rDrawer.show" :width="560" placement="right">
+      <NDrawerContent v-if="rDrawer.item" :title="`风险评估 · ${rDrawer.item.name}`" closable>
+        <div class="form-grid">
+          <div class="f-row">
+            <label>可能性</label>
+            <NSelect v-model:value="rDrawer.likelihood" size="small" :options="numOptions" />
+          </div>
+          <div class="f-row">
+            <label>影响严重性</label>
+            <NSelect v-model:value="rDrawer.impact" size="small" :options="numOptions" />
+          </div>
+          <div class="f-row span2">
+            <label>实时定级</label>
+            <LightTag :tone="levelTone(rLevel)" :text="rLevel" />
+          </div>
+          <div class="f-row span2">
+            <label>原因机制</label>
+            <NInput v-model:value="rDrawer.cause" type="textarea" :rows="2" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>可能损失</label>
+            <NInput :value="rDrawer.item.loss" disabled size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>处置建议</label>
+            <NInput v-model:value="rDrawer.suggestion" type="textarea" :rows="2" size="small" />
+          </div>
+          <div class="f-row span2">
+            <label>应对措施</label>
+            <NInput v-model:value="rDrawer.measure" type="textarea" :rows="2" size="small" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="rDrawer.show = false">取消</NButton>
+            <NButton size="small" type="primary" @click="saveRisk">保存评估</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 评估报告预览 -->
+    <NModal v-model:show="reportShow" preset="card" :style="{ width: '640px' }" title="合规风险评估报告（预览）">
+      <div v-for="(s, i) in report.sections" :key="i" class="report-section">
+        <div class="rs-title">{{ i + 1 }}. {{ s.title }}</div>
+        <p class="rs-body">{{ s.body }}</p>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="reportShow = false">关闭</NButton>
+          <NButton size="small" type="primary" @click="toastOk('评估报告已导出（含脱敏水印）')">导出报告</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.switch-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.cell-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dt :deep(.sub) {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.ellipsis) {
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cell-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row i {
+  color: rgb(var(--error-color));
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.report-section {
+  margin-bottom: 12px;
+}
+.rs-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
+  margin-bottom: 4px;
+}
+.rs-body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+:deep(.n-tabs-nav) {
+  margin-bottom: 12px;
+}
+@media (max-width: 1280px) {
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

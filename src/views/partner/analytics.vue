@@ -22,6 +22,7 @@ import {
 } from './demo/analytics';
 import PvAnalyticsDetail from './components/PvAnalyticsDetail.vue';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
@@ -216,12 +217,13 @@ const columns: DataTableColumns<PartnerAnalytics> = [
     </NGrid>
 
     <section class="panel conc-panel">
+      <!-- 20261226-chenweihua：集中度口径由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">单一来源集中度预警（M8.7）</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           按角色口径统计采购额占比；单一伙伴超过 {{ (CONCENTRATION_ALERT * 100).toFixed(0) }}% 预警，超过
           {{ (CONCENTRATION_CRITICAL * 100).toFixed(0) }}% 严重。用于防「低价供应商爆雷」与渠道窜货源头治理。
-        </p>
+        </PvHelpTip>
       </div>
       <div class="conc-grid">
         <div v-for="g in groups" :key="g.role" class="conc-card" :class="`lv-${g.level}`">
@@ -300,6 +302,13 @@ const columns: DataTableColumns<PartnerAnalytics> = [
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 .hint {
   overflow: hidden;
   max-width: 460px;

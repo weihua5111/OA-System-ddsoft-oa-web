@@ -24,6 +24,7 @@ import {
   toggleSubscription
 } from './demo/notify';
 import PvPage from './components/PvPage.vue';
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
@@ -257,9 +258,10 @@ const ruleColumns: DataTableColumns<SubscriptionRule> = [
     </NGrid>
 
     <section class="panel expiry-panel">
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">到期提醒清单</h3>
-        <p class="p-desc">从资质证照与合同的有效期聚合，按订阅规则命中；负数天数为已过期项。</p>
+        <PvHelpTip>从资质证照与合同的有效期聚合，按订阅规则命中；负数天数为已过期项。</PvHelpTip>
       </div>
       <NDataTable
         :columns="[
@@ -307,9 +309,10 @@ const ruleColumns: DataTableColumns<SubscriptionRule> = [
     />
 
     <section class="panel rule-panel">
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
       <div class="p-head">
         <h3 class="p-title">订阅规则</h3>
-        <p class="p-desc">决定各类到期事项是否生成提醒与提前天数；关闭后对应事项不再进入提醒清单。</p>
+        <PvHelpTip>决定各类到期事项是否生成提醒与提前天数；关闭后对应事项不再进入提醒清单。</PvHelpTip>
       </div>
       <NDataTable
         :columns="ruleColumns"
@@ -327,6 +330,13 @@ const ruleColumns: DataTableColumns<SubscriptionRule> = [
   display: flex;
   align-items: center;
   gap: 12px;
+}
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 .expiry-panel,
 .rule-panel {

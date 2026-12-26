@@ -20,6 +20,8 @@ import {
   settleStatusLabel
 } from '../demo/authorization';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const filter = ref<'all' | 'violation' | 'open'>('all');
@@ -129,13 +131,14 @@ const modalStyle = { width: '560px' };
 
 <template>
   <section class="panel">
+    <!-- 20261226-chenweihua：渠道单口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
     <div class="head-row">
-      <div>
+      <div class="title-row">
         <h3 class="p-title">渠道订单（{{ adb.orders.length }} 单 / 越权 {{ violationCount }} 单）</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           每笔渠道单都必须落在「生效授权的区域 × 产品线 × 有效期 × 额度」之内；越区、越线、过期、暂停、超额一律拦截。
           历史越权订单保留留痕供整改追溯，结清即释放对应额度。
-        </p>
+        </PvHelpTip>
       </div>
       <NButton type="primary" size="small" @click="openCreate">＋ 新建渠道订单</NButton>
     </div>
@@ -237,18 +240,21 @@ const modalStyle = { width: '560px' };
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  /* 20261226-chenweihua：原说明文字下边距移到标题行，保持与筛选条的间距 */
+  margin-bottom: 12px;
+}
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .filter-row {
   display: flex;

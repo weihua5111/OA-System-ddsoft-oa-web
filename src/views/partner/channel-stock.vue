@@ -186,13 +186,21 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
     }
   }
 ];
+
+// 20261226-chenweihua：排序/库龄提示与动销率统计范围由两处整块说明并入页头疑问号（PvPage desc），不再占用版面
+const pageDesc = computed(
+  () =>
+    '库存快照 + 压货/周转分析 + POS 动销导入。返利按 sell-through 计提可防压货；未导入动销数据不计提、不得回退 sell-in。' +
+    ' 点击表头「库龄(天)」可排序；库龄 > 90 天标红（滞销·防压货），60–90 天标黄。' +
+    ` 动销率仅统计已导入 POS 动销数据的 ${posPartnerIds.value.size} 家伙伴（分子分母同口径）；其余 ${
+      db.partners.length - posPartnerIds.value.size
+    } 家伙伴未导入动销数据，不计入分母 —— 缺数据不等于压货，明细见下方压货分析表。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="渠道库存与 POS 导入"
-    desc="库存快照 + 压货/周转分析 + POS 动销导入。返利按 sell-through 计提可防压货；未导入动销数据不计提、不得回退 sell-in。"
-  >
+  <!-- 20261226-chenweihua：排序/库龄提示与动销率统计范围并入页头 desc 疑问号，不再用整块提示占用版面 -->
+  <PvPage title="渠道库存与 POS 导入" :desc="pageDesc">
     <!-- 20261226-chenweihua：渠道库存快照的检索条提到页头行，与标题同排，下方区块只留标题与表格 -->
     <template #nav>
       <PvSearchBar
@@ -203,11 +211,7 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
         @update:keyword="onKeyword"
         @filter="onFilter"
         @reset="onReset"
-      >
-        <template #actions>
-          <span class="hint">点击表头「库龄(天)」可排序；库龄 &gt; 90 天标红（滞销·防压货），60–90 天标黄。</span>
-        </template>
-      </PvSearchBar>
+      />
     </template>
 
     <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
@@ -223,12 +227,6 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
         />
       </NGi>
     </NGrid>
-
-    <p class="scope-note">
-      动销率仅统计已导入 POS 动销数据的 {{ posPartnerIds.size }} 家伙伴（分子分母同口径）； 其余
-      {{ db.partners.length - posPartnerIds.size }} 家伙伴未导入动销数据，不计入分母 ——
-      缺数据不等于压货，明细见下方压货分析表。
-    </p>
 
     <div class="block">
       <div class="p-head">渠道库存快照</div>
@@ -260,25 +258,6 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.hint {
-  overflow: hidden;
-  max-width: 460px;
-  font-size: 12px;
-  color: var(--pv-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 指标口径说明：让读者知道动销率只统计哪批伙伴，避免把「没导数据」读成压货 */
-.scope-note {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-  background: var(--pv-primary-softer);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
 }
 :deep(.p-name) {
   font-size: 13px;

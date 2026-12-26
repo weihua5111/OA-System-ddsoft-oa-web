@@ -1,0 +1,739 @@
+<script setup lang="ts">
+// 20261225-chenweihua：W19-01 战略审计。
+// 战略举措清单（责任部门 / 里程碑 / 进度 / 状态），状态 / 年度 + 关键词筛选与分页；
+// 战略目标达成度卡（纯 CSS 进度条）、战略风险提示、举措详情抽屉、「发起战略审计」弹窗内存操作。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { stratCoreApi } from '../api/strat-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import {
+  ACTION_STATUS_MAP,
+  ACTION_STATUS_OPTIONS,
+  type ActionStatus,
+  RISK_LEVEL_MAP,
+  type StrategyAction,
+  type StrategyGoal
+} from '../demo/ext/strat-core';
+import PageAiAdvice from '../components/PageAiAdvice.vue';
+
+defineOptions({ name: 'AuditStrategyAudit' });
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<StrategyAction[]>([]);
+const total = ref(0);
+const goals = ref<StrategyGoal[]>([]);
+
+const query = reactive({
+  status: null as ActionStatus | null,
+  year: null as number | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+const yearOptions = [2026, 2025].map(y => ({ label: `${y} 年`, value: y }));
+
+const riskAlerts = computed(() => rows.value.filter(a => a.riskLevel === 'HIGH' || a.riskLevel === 'MEDIUM'));
+
+function statusTagType(s: ActionStatus): 'info' | 'success' | 'warning' | 'default' {
+  if (s === 'MILESTONE') return 'success';
+  if (s === 'DELAYED') return 'warning';
+  if (s === 'DONE') return 'default';
+  return 'info';
+}
+
+function riskTagType(level: 'HIGH' | 'MEDIUM' | 'LOW'): 'error' | 'warning' | 'success' {
+  if (level === 'HIGH') return 'error';
+  if (level === 'MEDIUM') return 'warning';
+  return 'success';
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [page, goalList] = await Promise.all([
+      stratCoreApi.action.page({
+        status: query.status || undefined,
+        year: query.year || undefined,
+        keyword: query.keyword.trim() || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      stratCoreApi.action.goals()
+    ]);
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    goals.value = goalList || [];
+    if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.status = null;
+  query.year = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as StrategyAction | null });
+
+function openDetail(item: StrategyAction): void {
+  detail.item = item;
+  detail.show = true;
+}
+
+// ---------------- 发起战略审计弹窗 ----------------
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  form: {
+    name: '',
+    ownerDept: '',
+    ownerName: '',
+    year: 2026,
+    milestone: '',
+    targetDesc: '',
+    dueAt: '2026-12-31',
+    riskNote: ''
+  }
+});
+
+function openCreate(): void {
+  modal.form = {
+    name: '',
+    ownerDept: '',
+    ownerName: '',
+    year: 2026,
+    milestone: '',
+    targetDesc: '',
+    dueAt: '2026-12-31',
+    riskNote: ''
+  };
+  modal.show = true;
+}
+
+async function submit(): Promise<void> {
+  const f = modal.form;
+  if (!f.name.trim()) {
+    toastError('请填写举措名称');
+    return;
+  }
+  if (!f.ownerDept.trim()) {
+    toastError('请填写责任部门');
+    return;
+  }
+  modal.saving = true;
+  try {
+    await stratCoreApi.action.create(f);
+    toastOk('战略审计事项已发起');
+    modal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+const actionColumns = [
+  { title: '举措编号', key: 'code', width: 108, render: (a: StrategyAction) => h('span', { class: 'mono' }, a.code) },
+  {
+    title: '战略举措',
+    key: 'name',
+    minWidth: 200,
+    render: (a: StrategyAction) =>
+      h('div', { class: 'cell-stack' }, [
+        h('button', { class: 'link', type: 'button', onClick: () => openDetail(a) }, () => a.name),
+        h('div', { class: 'sub-text', title: a.targetDesc }, a.targetDesc)
+      ])
+  },
+  {
+    title: '责任部门 / 责任人',
+    key: 'owner',
+    width: 150,
+    render: (a: StrategyAction) => h('span', { class: 'ellipsis' }, `${a.ownerDept} · ${a.ownerName}`)
+  },
+  {
+    title: '里程碑',
+    key: 'milestone',
+    minWidth: 140,
+    render: (a: StrategyAction) => h('span', { class: 'ellipsis', title: a.milestone }, a.milestone)
+  },
+  {
+    title: '推进进度',
+    key: 'progress',
+    width: 170,
+    render: (a: StrategyAction) =>
+      h('div', { class: 'prog-cell' }, [
+        h('div', { class: 'prog-track' }, [
+          h('i', { class: ['prog-fill', { lag: a.status === 'DELAYED' }], style: { width: `${a.progress}%` } })
+        ]),
+        h('span', { class: 'prog-num' }, `${a.progress}%`)
+      ])
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (a: StrategyAction) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusTagType(a.status) }, () => ACTION_STATUS_MAP[a.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 96,
+    render: (a: StrategyAction) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(a) }, () => '详情')
+      ])
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="战略审计" desc="战略举措推进跟踪、目标达成度与战略风险提示；举措执行偏差纳入审计关注">
+    <PageAiAdvice page-key="strategy/audit" />
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">发起战略审计</NButton>
+    </template>
+
+    <div class="goals">
+      <div v-for="g in goals" :key="g.id" class="goal-card">
+        <div class="goal-head">
+          <span class="goal-name" :title="g.name">{{ g.name }}</span>
+          <span class="goal-val">{{ g.attainment }}%</span>
+        </div>
+        <div class="goal-track">
+          <i class="goal-fill" :class="{ lag: g.attainment < 90 }" :style="{ width: `${g.attainment}%` }" />
+        </div>
+        <div class="goal-meta">目标 {{ g.target }} · 实际 {{ g.actual }}（{{ g.note }}）</div>
+      </div>
+      <NEmpty v-if="!goals.length" description="暂无战略目标" size="small" />
+    </div>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="举措状态"
+        clearable
+        :options="ACTION_STATUS_OPTIONS"
+        class="w-120"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.year"
+        size="small"
+        placeholder="年度"
+        clearable
+        :options="yearOptions"
+        class="w-110"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="举措 / 部门 / 责任人 / 里程碑"
+        clearable
+        class="w-240"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="alert-panel">
+      <div class="alert-title">战略风险提示</div>
+      <div v-if="riskAlerts.length" class="alert-list">
+        <div v-for="a in riskAlerts" :key="a.id" class="alert-row">
+          <NTag size="tiny" :bordered="false" :type="riskTagType(a.riskLevel)">
+            {{ RISK_LEVEL_MAP[a.riskLevel] }}风险
+          </NTag>
+          <button class="link" @click="openDetail(a)">{{ a.name }}</button>
+          <span class="alert-note">{{ a.riskNote }}</span>
+        </div>
+      </div>
+      <NEmpty v-else description="当前无中高等级战略风险提示" size="small" />
+    </div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="actionColumns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: StrategyAction) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无战略举措数据" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 举措详情 -->
+    <NDrawer v-model:show="detail.show" :width="600" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.name }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ ACTION_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <NTag size="small" :bordered="false" :type="riskTagType(detail.item.riskLevel)">
+              {{ RISK_LEVEL_MAP[detail.item.riskLevel] }}风险
+            </NTag>
+            <span class="mono">{{ detail.item.code }}</span>
+          </div>
+        </div>
+        <div class="d-grid">
+          <div>
+            <label>责任部门</label>
+            {{ detail.item.ownerDept }}
+          </div>
+          <div>
+            <label>责任人</label>
+            {{ detail.item.ownerName }}
+          </div>
+          <div>
+            <label>年度</label>
+            {{ detail.item.year }} 年
+          </div>
+          <div>
+            <label>启动日期</label>
+            {{ detail.item.startedAt }}
+          </div>
+          <div>
+            <label>计划完成</label>
+            {{ detail.item.dueAt }}
+          </div>
+          <div>
+            <label>当前进度</label>
+            {{ detail.item.progress }}%
+          </div>
+        </div>
+        <div class="d-block">
+          <label>战略目标</label>
+          <p>{{ detail.item.targetDesc || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>里程碑安排</label>
+          <p>{{ detail.item.milestone || '-' }}</p>
+        </div>
+        <div class="d-block">
+          <label>战略风险提示</label>
+          <p>{{ detail.item.riskNote || '-' }}</p>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 发起战略审计 -->
+    <NDrawer v-model:show="modal.show" :width="640" placement="right">
+      <NDrawerContent title="发起战略审计" closable>
+        <div class="form-grid">
+          <div class="f-row span2">
+            <label>
+              举措名称
+              <i>*</i>
+            </label>
+            <NInput
+              v-model:value="modal.form.name"
+              size="small"
+              maxlength="120"
+              placeholder="如：重点板块战略落地跟踪审计"
+            />
+          </div>
+          <div class="f-row">
+            <label>
+              责任部门
+              <i>*</i>
+            </label>
+            <NInput v-model:value="modal.form.ownerDept" size="small" placeholder="如：战略发展部" />
+          </div>
+          <div class="f-row">
+            <label>责任人</label>
+            <NInput v-model:value="modal.form.ownerName" size="small" placeholder="部门-姓名" />
+          </div>
+          <div class="f-row">
+            <label>年度</label>
+            <NSelect v-model:value="modal.form.year" size="small" :options="yearOptions" />
+          </div>
+          <div class="f-row">
+            <label>计划完成</label>
+            <NInput v-model:value="modal.form.dueAt" size="small" placeholder="2026-12-31" />
+          </div>
+          <div class="f-row span2">
+            <label>里程碑安排</label>
+            <NInput v-model:value="modal.form.milestone" size="small" placeholder="阶段性目标与节点" />
+          </div>
+          <div class="f-row span2">
+            <label>战略目标</label>
+            <NInput v-model:value="modal.form.targetDesc" type="textarea" size="small" :rows="2" />
+          </div>
+          <div class="f-row span2">
+            <label>风险提示</label>
+            <NInput v-model:value="modal.form.riskNote" type="textarea" size="small" :rows="2" />
+          </div>
+        </div>
+        <template #footer>
+          <div class="m-foot">
+            <NButton size="small" @click="modal.show = false">取消</NButton>
+            <NButton size="small" type="primary" :loading="modal.saving" @click="submit">发起</NButton>
+          </div>
+        </template>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.goals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.goal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.goal-name {
+  font-size: 13px;
+  color: var(--pv-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.goal-val {
+  flex: 0 0 auto;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.goal-track {
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.goal-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color) / 0.7);
+}
+.goal-fill.lag {
+  background: rgb(var(--warning-color) / 0.8);
+}
+.goal-meta {
+  font-size: 12px;
+  color: var(--pv-muted);
+  line-height: 1.5;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.w-110 {
+  width: 110px;
+}
+.w-120 {
+  width: 120px;
+}
+.w-240 {
+  width: 240px;
+}
+.alert-panel {
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.alert-title {
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.alert-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.alert-note {
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--pv-text-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.cell-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dt :deep(.sub-text) {
+  font-size: 11px;
+  color: var(--pv-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+.dt :deep(.ellipsis) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.prog-cell) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dt :deep(.prog-track) {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.dt :deep(.prog-fill) {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color) / 0.7);
+}
+.dt :deep(.prog-fill.lag) {
+  background: rgb(var(--warning-color) / 0.8);
+}
+.dt :deep(.prog-num) {
+  flex: 0 0 44px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+@media (max-width: 1280px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

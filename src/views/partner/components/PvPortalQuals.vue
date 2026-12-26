@@ -17,6 +17,7 @@ import {
   submitQual
 } from '../demo/portal';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const modalStyle = { width: '520px' };
 const pid = computed(() => ptdb.partnerId);
@@ -149,11 +150,14 @@ defineExpose({ showExpired, showExpiring });
 
 <template>
   <section class="panel">
-    <h3 class="p-title">资质提交（{{ filtered.length }} / {{ qualsOf(pid).length }} 件）</h3>
-    <p class="p-desc">
-      资质名称 / 证照编号 / 附件必填，有效期必须晚于今天；同名资质已有审核中的提交会被拦截。 有效期
-      {{ QUAL_EXPIRING_DAYS }} 天内到期即「临期」，请提前续交；驳回件按审核意见修改后重新提交。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">资质提交（{{ filtered.length }} / {{ qualsOf(pid).length }} 件）</h3>
+      <PvHelpTip>
+        资质名称 / 证照编号 / 附件必填，有效期必须晚于今天；同名资质已有审核中的提交会被拦截。 有效期
+        {{ QUAL_EXPIRING_DAYS }} 天内到期即「临期」，请提前续交；驳回件按审核意见修改后重新提交。
+      </PvHelpTip>
+    </div>
     <div class="toolbar">
       <NSelect
         :value="statusFilter"
@@ -292,17 +296,19 @@ defineExpose({ showExpired, showExpiring });
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .toolbar {
   display: flex;

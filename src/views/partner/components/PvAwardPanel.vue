@@ -9,6 +9,8 @@ import { NButton, NInput, NInputNumber, NSelect } from 'naive-ui';
 import type { Rfq, RfqQuote } from '../demo/sourcing';
 import { quoteStatusLabel, quoteTotalAmount } from '../demo/sourcing';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 interface AwardRow {
   quoteId: string;
@@ -146,13 +148,15 @@ function submit(): void {
 
 <template>
   <div class="ap-wrap">
-    <NAlert type="info" :bordered="false" class="ap-alert">
-      <template #header>多源供应要一次定完，份额合计必须等于 100%</template>
-      双源 / 多源策略下，系统会在定标时一次性锁定各供应商份额；未入围的报价在定标后自动淘汰。
-    </NAlert>
-
     <div class="ap-picker">
-      <div class="ap-picker-label">授标对象（仅可选已入围报价）</div>
+      <!-- 20261226-chenweihua：多源定标口径由整块 NAlert 收成首行标题旁的问号悬停提示，不再占版面 -->
+      <div class="ap-picker-label">
+        <span>授标对象（仅可选已入围报价）</span>
+        <PvHelpTip>
+          多源供应要一次定完，份额合计必须等于 100%：双源 /
+          多源策略下，系统会在定标时一次性锁定各供应商份额；未入围的报价在定标后自动淘汰。
+        </PvHelpTip>
+      </div>
       <NSelect
         :value="selectedIds"
         multiple
@@ -208,16 +212,16 @@ function submit(): void {
   flex-direction: column;
   gap: 12px;
 }
-.ap-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.6;
-}
 .ap-picker {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+/* 20261226-chenweihua：首行标题 + 问号悬停说明同行对齐 */
 .ap-picker-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);

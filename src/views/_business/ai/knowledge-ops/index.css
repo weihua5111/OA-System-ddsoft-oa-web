@@ -1,0 +1,102 @@
+.ai-page {
+  padding: 16px;
+}
+.ai-page-head {
+  margin-bottom: 12px;
+}
+.ai-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ai-page-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.tab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.tab-hint {
+  font-size: 12px;
+  opacity: 0.6;
+}
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.panel-item {
+  padding: 10px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 6px;
+}
+.panel-label {
+  font-size: 12px;
+  opacity: 0.6;
+}
+.panel-value {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  word-break: break-all;
+}
+.section-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.section-tip {
+  margin: 0 0 8px;
+  font-size: 12px;
+  opacity: 0.65;
+  line-height: 1.6;
+}
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.result-box {
+  margin-top: 12px;
+}
+.answer-text {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 6px;
+}
+.citation-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.form-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  opacity: 0.65;
+  line-height: 1.6;
+}
+:deep(.cell-title) {
+  font-weight: 500;
+}
+:deep(.cell-sub) {
+  font-size: 12px;
+  opacity: 0.55;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}

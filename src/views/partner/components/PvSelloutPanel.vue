@@ -24,6 +24,7 @@ import {
 } from '../demo/channel';
 import { pushToast } from '../demo/store';
 import { useFitPageSize } from './useFitPageSize';
+import PvHelpTip from './PvHelpTip.vue';
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -256,12 +257,13 @@ defineExpose({ showAbnormal, showOverdue, focusPartner, openCreate });
 <template>
   <section class="panel">
     <div class="head">
-      <div>
+      <!-- 20261226-chenweihua：口径说明收进标题后的问号悬停提示，不再占版面 -->
+      <div class="p-head">
         <h3 class="p-title">sell-out 终端订单（{{ filteredOrders.length }} / {{ cdb.orders.length }} 笔）</h3>
-        <p class="p-desc">
+        <PvHelpTip>
           下单必须落在「伙伴名下营业中门店 + 已铺产品线 + 价盘内 SKU」；历史越铺货订单保留留痕作整改对象。 待发货超过
           {{ PENDING_SHIP_DAYS }} 天标超时；退货必填原因，动销与退货率同步更新。
-        </p>
+        </PvHelpTip>
       </div>
       <NButton type="primary" @click="openCreate">＋ 新建终端订单</NButton>
     </div>
@@ -446,17 +448,18 @@ defineExpose({ showAbnormal, showOverdue, focusPartner, openCreate });
   justify-content: space-between;
   gap: 12px;
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .toolbar {
   display: flex;

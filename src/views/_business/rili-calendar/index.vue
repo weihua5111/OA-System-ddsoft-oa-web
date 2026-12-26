@@ -32,6 +32,7 @@ import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import type { CalendarEventSavePayload, PersonalCalendarEvent } from '@/service/api/oa/calendar';
 import { $t } from '@/locales';
+import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
 import TaskFormDrawer from '@/views/collab-task/components/TaskFormDrawer.vue';
 import CalendarAgendaView from './components/CalendarAgendaView.vue';
 import CalendarEventDetail from './components/CalendarEventDetail.vue';
@@ -58,7 +59,7 @@ import { removeCollab, saveCollaborators, saveEventExtra } from './utils/calenda
 import type { CalendarCollaborator } from './utils/calendarCollab';
 import { useAgendaCategories } from './utils/agendaCategories';
 import type { AgendaCategoryItem, AgendaCategoryKey, AgendaFlowTab } from './utils/agendaCategories';
-import type { CalendarPersonFilter, CalendarSubscription, CreateMenuItem } from './types';
+import type { CalendarPersonFilter, CalendarSubscription, CalendarViewMode, CreateMenuItem } from './types';
 
 defineOptions({ name: 'RiliCalendar' });
 
@@ -489,6 +490,89 @@ const sidebarCollapsed = ref(false);
 function toggleSidebar() {
   sidebarCollapsed.value = !sidebarCollapsed.value;
 }
+
+useAiPageBridge({
+  context: () => ({
+    page: '日程管理',
+    viewMode: viewMode.value,
+    selectedDate: selectedIso.value,
+    keyword: keyword.value,
+    personFilterCount: persons.value.length,
+    itemCount: items.value.length
+  }),
+  actions: [
+    {
+      code: 'calendar.switch_view',
+      name: '切换日历视图',
+      description: '切换日历主视图，参数：{"mode":"month|week|day|agenda"}（月/周/日/列表）',
+      confirmText: '确认切换日历视图？',
+      run: args => {
+        const mode = typeof args.mode === 'string' ? args.mode.trim() : '';
+        const modes: CalendarViewMode[] = ['month', 'week', 'day', 'agenda'];
+        if (!modes.includes(mode as CalendarViewMode)) {
+          throw new Error(`不支持的视图：${mode || '(空)'}，可选值 ${modes.join('/')}`);
+        }
+        setViewMode(mode as CalendarViewMode);
+        return `已切换到「${mode}」视图`;
+      }
+    },
+    {
+      code: 'calendar.go_today',
+      name: '回到今天',
+      description: '把日历切回今天（选中今天并回到当月），参数：{}',
+      confirmText: '确认回到今天？',
+      run: () => {
+        goToday();
+        return `已回到今天：${selectedDateLabel.value}`;
+      }
+    },
+    {
+      code: 'calendar.shift_period',
+      name: '翻页日历',
+      description: '按当前视图翻到上一期/下一期，参数：{"offset":-1}（上一期）或 {"offset":1}（下一期）',
+      confirmText: '确认翻页日历？',
+      run: args => {
+        const offset = Number(args.offset);
+        if (offset !== -1 && offset !== 1) throw new Error('offset 只支持 1（下一期）或 -1（上一期）');
+        shiftPeriod(offset);
+        return `已切换到：${titleLabel.value}`;
+      }
+    },
+    {
+      code: 'calendar.select_date',
+      name: '选择日期',
+      description: '在当前日历网格内选中某一天，参数：{"date":"YYYY-MM-DD"}',
+      confirmText: '确认选中该日期？',
+      run: args => {
+        const date = typeof args.date === 'string' ? args.date.trim() : '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('日期格式应为 YYYY-MM-DD');
+        selectDate(date);
+        if (selectedIso.value !== date) throw new Error('该日期不在当前日历网格内，可先翻页或回到今天');
+        return `已选中日期：${selectedDateLabel.value}`;
+      }
+    },
+    {
+      code: 'calendar.create_event',
+      name: '打开新建日程',
+      description: '打开个人日程新建编辑器（默认落在当前选中日），参数：{}',
+      confirmText: '确认打开新建日程编辑器？',
+      run: () => {
+        openEditor();
+        return '已打开新建日程编辑器';
+      }
+    },
+    {
+      code: 'calendar.refresh',
+      name: '刷新日程列表分类',
+      description: '重新加载列表视图的流程/任务/项目/日程/目标等分类数据，参数：{}',
+      confirmText: '确认刷新列表视图分类数据？',
+      run: () => {
+        reloadAgendaCategories();
+        return '已刷新列表视图分类数据';
+      }
+    }
+  ]
+});
 </script>
 
 <template>

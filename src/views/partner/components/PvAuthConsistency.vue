@@ -5,6 +5,8 @@
 import { computed } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import { authIssues, partnerName } from '../demo/authorization';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{ locateId?: string }>();
 const emit = defineEmits<{ (e: 'locate', authId: string): void }>();
@@ -14,11 +16,14 @@ const issues = computed(() => authIssues());
 
 <template>
   <section class="panel">
-    <h3 class="p-title">授权结构一致性校验（{{ issues.length }} 条异常授权）</h3>
-    <p class="p-desc">
-      为什么必须校验：过期仍标「生效中」会让渠道凭失效授权继续下单；零额度是录入事故，任何下单都会超额。
-      历史异常列在这里整改，新建授权与续期动作在入口就拦截同类问题。
-    </p>
+    <!-- 20261226-chenweihua：校验口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">授权结构一致性校验（{{ issues.length }} 条异常授权）</h3>
+      <PvHelpTip>
+        为什么必须校验：过期仍标「生效中」会让渠道凭失效授权继续下单；零额度是录入事故，任何下单都会超额。
+        历史异常列在这里整改，新建授权与续期动作在入口就拦截同类问题。
+      </PvHelpTip>
+    </div>
     <div v-if="!issues.length" class="ok-line">全部授权通过结构校验，无待整改异常。</div>
     <div v-for="x in issues" :key="x.auth.id" class="issue-row" :class="{ active: x.auth.id === props.locateId }">
       <div class="issue-head">
@@ -40,17 +45,19 @@ const issues = computed(() => authIssues());
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .ok-line {
   font-size: 13px;

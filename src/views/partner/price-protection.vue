@@ -226,9 +226,10 @@ const columns: DataTableColumns<PriceProtection> = [
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：原「六要素缺一不可」NAlert 说明并入页头 desc 疑问号，不再用整块提示占用版面 -->
   <PvPage
     title="价格保护"
-    desc="官方降价后对伙伴渠道库存补差：原价/现价/库存量/差额/保护期/适用库存范围六要素齐全才可审批，兑付全链路留痕。"
+    desc='官方降价后对伙伴渠道库存补差：原价/现价/库存量/差额/保护期/适用库存范围六要素齐全才可审批，兑付全链路留痕。 六要素缺一不可：价格保护的补偿对象是"伙伴手上那批按旧价进的货"，所以必须同时给出：原价、现价、库存量、差额金额、保护期、适用库存范围（批次 / SKU / 渠道）。少任何一项都无法判断该不该补、补多少、补给哪批货。'
   >
     <template #nav>
       <PvSearchBar
@@ -258,11 +259,6 @@ const columns: DataTableColumns<PriceProtection> = [
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="六要素缺一不可">
-      价格保护的补偿对象是"伙伴手上那批按旧价进的货"，所以必须同时给出：原价、现价、库存量、差额金额、保护期、适用库存范围（批次
-      / SKU / 渠道）。 少任何一项都无法判断该不该补、补多少、补给哪批货。
-    </NAlert>
 
     <NDataTable
       :ref="setTable"

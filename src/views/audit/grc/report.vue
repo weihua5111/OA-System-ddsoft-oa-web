@@ -1,0 +1,521 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W31-07 GRC 综合报告。
+// 报告列表（状态 / 关键词 + 分页）+ 详情抽屉（五域评分条 + 摘要）+ 生成报告弹窗 + 导出模拟。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { GrcReport, ReportStatus } from '../demo/ext/grc-arch-main';
+import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS } from '../demo/ext/grc-arch-main';
+
+defineOptions({ name: 'AuditGrcReport' });
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<GrcReport[]>([]);
+const total = ref(0);
+
+const query = reactive({ status: null as ReportStatus | null, keyword: '', pageNum: 1, pageSize: 10 });
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+const statusTag: Record<ReportStatus, 'warning' | 'success' | 'default'> = {
+  DRAFT: 'warning',
+  PUBLISHED: 'success',
+  ARCHIVED: 'default'
+};
+
+const DOMAIN_SCORES: Array<{ key: keyof GrcReport['domainScores']; label: string }> = [
+  { key: 'governance', label: '治理' },
+  { key: 'risk', label: '风险' },
+  { key: 'control', label: '内控' },
+  { key: 'compliance', label: '合规' },
+  { key: 'audit', label: '审计' }
+];
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await grcArchMainApi.report.page({
+      status: query.status || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.status = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+onMounted(load);
+
+// ---------------- 详情抽屉 ----------------
+
+const detailShow = ref(false);
+const detail = ref<GrcReport | null>(null);
+
+async function openDetail(item: GrcReport): Promise<void> {
+  try {
+    detail.value = await grcArchMainApi.report.detail(item.id);
+    detailShow.value = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function publish(item: GrcReport): Promise<void> {
+  try {
+    await grcArchMainApi.report.publish(item.id);
+    toastOk('报告已发布');
+    await load();
+    if (detail.value) detail.value = await grcArchMainApi.report.detail(detail.value.id);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+function exportReport(item: GrcReport): void {
+  toastOk(`报告「${item.name}」已导出（模拟）`);
+}
+
+// ---------------- 生成报告 ----------------
+
+const modal = reactive({ show: false, saving: false, form: { name: '', period: '' } });
+
+function openCreate(): void {
+  modal.form = { name: '', period: '' };
+  modal.show = true;
+}
+
+async function submit(): Promise<void> {
+  if (!modal.form.name.trim()) {
+    toastError('请填写报告名称');
+    return;
+  }
+  modal.saving = true;
+  try {
+    await grcArchMainApi.report.generate({ name: modal.form.name.trim(), period: modal.form.period.trim() });
+    toastOk('报告已生成，待评分后发布');
+    modal.show = false;
+    search();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+const columns = [
+  { title: '编号', key: 'code', width: 100, render: (item: GrcReport) => h('span', { class: 'mono' }, item.code) },
+  {
+    title: '报告名称',
+    key: 'name',
+    minWidth: 200,
+    render: (item: GrcReport) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(item) }, () => item.name)
+  },
+  { title: '期次', key: 'period', width: 130 },
+  {
+    title: '综合评分',
+    key: 'score',
+    width: 100,
+    render: (item: GrcReport) =>
+      item.score > 0 ? h('span', { class: 'num' }, String(item.score)) : h('span', { class: 'empty-inline' }, '待评分')
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (item: GrcReport) =>
+      h(NTag, { size: 'small', bordered: false, type: statusTag[item.status] }, () => REPORT_STATUS_MAP[item.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 180,
+    render: (item: GrcReport) => {
+      const btns = [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(item) }, () => '详情')
+      ];
+      if (item.status === 'DRAFT' && item.score > 0) {
+        btns.push(
+          h(NButton, { text: true, type: 'success', size: 'tiny', onClick: () => publish(item) }, () => '发布')
+        );
+      }
+      btns.push(
+        h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => exportReport(item) }, () => '导出')
+      );
+      return h('div', { class: 'ops' }, btns);
+    }
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="GRC 综合报告" desc="治理、风险、内控、合规、审计五域综合评分与阶段性报告汇总">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
+    </template>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="状态"
+        clearable
+        :options="REPORT_STATUS_OPTIONS"
+        style="width: 120px"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="报告名 / 期次 / 编号"
+        clearable
+        style="width: 220px"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <NSpin :show="loading">
+      <div class="card">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :scroll-x="820"
+          :row-key="(r: GrcReport) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无综合报告" size="small" />
+          </template>
+        </NDataTable>
+
+        <div class="pager">
+          <span class="pager-text">{{ rangeText }}</span>
+          <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+          <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+          <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+            下一页
+          </NButton>
+        </div>
+      </div>
+    </NSpin>
+
+    <NDrawer v-model:show="detailShow" :width="600" placement="right">
+      <NDrawerContent v-if="detail" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.name }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="statusTag[detail.status]">
+              {{ REPORT_STATUS_MAP[detail.status] }}
+            </NTag>
+            <span>{{ detail.period }}</span>
+            <span>生成于 {{ detail.generatedAt }}</span>
+          </div>
+        </div>
+
+        <div class="score-panel">
+          <div v-for="d in DOMAIN_SCORES" :key="d.key" class="score-row">
+            <span class="score-label">{{ d.label }}</span>
+            <div class="score-bar">
+              <span class="score-fill" :style="{ width: detail.domainScores[d.key] + '%' }"></span>
+            </div>
+            <span class="num">{{ detail.domainScores[d.key] > 0 ? detail.domainScores[d.key] : '—' }}</span>
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>报告摘要</label>
+          <p>{{ detail.summary }}</p>
+        </div>
+
+        <div class="d-actions">
+          <NButton
+            v-if="detail.status === 'DRAFT' && detail.score > 0"
+            type="success"
+            size="small"
+            @click="publish(detail)"
+          >
+            发布报告
+          </NButton>
+          <NButton size="small" @click="exportReport(detail)">导出 PDF（模拟）</NButton>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <NModal v-model:show="modal.show" preset="card" :style="{ width: '480px' }" title="生成综合报告">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            报告名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.name" size="small" placeholder="如：2026 年第四季度 GRC 运行报告" />
+        </div>
+        <div class="f-row span2">
+          <label>报告期次</label>
+          <NInput v-model:value="modal.form.period" size="small" placeholder="如：2026 年第四季度" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="modal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">生成</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.tbl th {
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.tbl td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tbl .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.ops {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+.empty-inline {
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.score-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.score-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.score-label {
+  flex: 0 0 44px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+}
+.score-bar {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.score-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-primary);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.d-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+</style>

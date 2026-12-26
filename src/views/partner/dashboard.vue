@@ -12,6 +12,7 @@ import PvPage from './components/PvPage.vue';
 import PvChart from './components/PvChart.vue';
 import PvDashboardKpis from './components/PvDashboardKpis.vue';
 import PvDashboardLists from './components/PvDashboardLists.vue';
+import PvAiNativeBar from './ai-native/PvAiNativeBar.vue';
 
 // 文件名 dashboard.vue 只有单个词，组件名须多词（vue/multi-word-component-names）；
 // 与 dashboard/index.vue 的 PartnerDashboard 区分开，避免同名组件混淆。
@@ -101,6 +102,9 @@ const trend = computed(() => {
 
     <!-- 20261115-chenweihua：KPI 卡区已抽成组件。 -->
     <PvDashboardKpis />
+
+    <!-- 20261225-chenweihua：语义入口按 §4.2 同源双轨投影，未选中意图时不展开投影，不挤占首屏行动栏。 -->
+    <PvAiNativeBar />
 
     <!--
       20261116-chenweihua：左 2/3 图表、右 1/3 今日关注。

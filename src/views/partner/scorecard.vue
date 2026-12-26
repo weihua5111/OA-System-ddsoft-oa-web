@@ -202,13 +202,24 @@ async function submitCreate(): Promise<void> {
 }
 
 const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName, value: p.id })));
+
+// 20261226-chenweihua：原「总分与等级怎么算出来的」NAlert 说明并入页头疑问号（与 desc 同款），不再用整块提示占用版面
+const pageDesc = computed(
+  () =>
+    '五维评分（质量/交付/成本/服务/合规）按权重加权成总分，总分映射到绩效等级；记分卡走「评分 → 复核 → 发布」后才生效。' +
+    ' 总分与等级怎么算出来的：加权总分 = Σ(各维度得分 × 权重)，权重合计必须等于 100%（不满足会被拦下）；等级按阈值表判定：' +
+    `${GRADE_THRESHOLDS.map(t => `${t.grade} ≥ ${t.min}`).join('，')}，合格线 ${PASS_SCORE_THRESHOLD} 分，低于即为不合格。` +
+    `环比方向的分差绝对值不超过 ${TREND_FLAT_DELTA} 分视为持平。` +
+    ` 默认权重：${SCORECARD_DIMENSIONS.map(d => `${dimensionLabel[d]} ${(SCORECARD_WEIGHTS[d] * 100).toFixed(0)}%`).join(' / ')}。` +
+    ' 分层建议不自动生效，分层调整仍在分层治理页走二次确认。' +
+    // 20261226-chenweihua：检索条右侧的复核约束提示并入页头疑问号（PvPage desc），不再占版面
+    ' 复核人不得与评分人相同；未完成复核不得发布。'
+);
 </script>
 
 <template>
-  <PvPage
-    title="供应商绩效记分卡"
-    desc="五维评分（质量/交付/成本/服务/合规）按权重加权成总分，总分映射到绩效等级；记分卡走「评分 → 复核 → 发布」后才生效。"
-  >
+  <!-- 20261226-chenweihua：页头 desc 改为计算属性以并入原 NAlert 的总分与等级计算口径 -->
+  <PvPage title="供应商绩效记分卡" :desc="pageDesc">
     <template #nav>
       <PvSearchBar
         :keyword="keyword"
@@ -218,11 +229,7 @@ const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName
         @update:keyword="(v: string) => (keyword = v)"
         @filter="onFilter"
         @reset="resetSearch"
-      >
-        <template #actions>
-          <span class="sc-hint">复核人不得与评分人相同；未完成复核不得发布</span>
-        </template>
-      </PvSearchBar>
+      />
     </template>
     <template #actions>
       <NButton type="primary" @click="openCreate">＋ 新建记分卡</NButton>
@@ -246,16 +253,6 @@ const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" :bordered="false" class="sc-alert">
-      <template #header>总分与等级怎么算出来的</template>
-      加权总分 = Σ(各维度得分 × 权重)，权重合计必须等于 100%（不满足会被拦下）；等级按阈值表判定：
-      {{ GRADE_THRESHOLDS.map(t => `${t.grade} ≥ ${t.min}`).join('，') }}，合格线
-      {{ PASS_SCORE_THRESHOLD }} 分，低于即为不合格。环比方向的分差绝对值不超过 {{ TREND_FLAT_DELTA }} 分视为持平。
-      默认权重：{{
-        SCORECARD_DIMENSIONS.map(d => `${dimensionLabel[d]} ${(SCORECARD_WEIGHTS[d] * 100).toFixed(0)}%`).join(' / ')
-      }}。 分层建议不自动生效，分层调整仍在分层治理页走二次确认。
-    </NAlert>
 
     <div class="sc-row">
       <NCard title="五维雷达（本期 vs 上期）" size="small" :bordered="false" class="sc-radar-card">
@@ -311,10 +308,6 @@ const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName
 </template>
 
 <style scoped>
-.sc-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.7;
-}
 .sc-row {
   display: grid;
   grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr);
@@ -335,10 +328,6 @@ const partnerOptions = computed(() => db.partners.map(p => ({ label: p.shortName
 .sc-dim-desc strong {
   margin-right: 6px;
   color: var(--pv-text-2);
-}
-.sc-hint {
-  font-size: 12px;
-  color: var(--pv-faint);
 }
 .sc-modal {
   width: 520px;

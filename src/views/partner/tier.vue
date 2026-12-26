@@ -192,13 +192,18 @@ const columns: DataTableColumns<PartnerTier> = [
     }
   }
 ];
+
+// 20261226-chenweihua：象限调整与分层口径由页头两处整块提示并入页头疑问号（PvPage desc），不再占用版面
+const pageDesc =
+  'Kraljic 矩阵按「采购额影响 × 供应风险」自动落象限；象限决定治理强度（复审周期 / 审批层级 / 付款账期 / 是否 QBR），等级决定绩效结果，两者独立维护。' +
+  ' 分层决定治理强度，等级决定绩效结果：象限由采购额与供应风险判定，只回答「投多少治理资源」；绩效等级（A–E）在伙伴档案的角色（roles[].grade）里独立维护，回答「合作结果如何」。两者互不覆盖，调整象限不会改写伙伴等级。' +
+  ' 象限调整需二次确认；治理强度等字段由策略自动重算，页面只读展示。' +
+  ` 分层口径：采购额 ≥ ${SPEND_SPLIT} 万为高影响，风险分 ≥ ${RISK_SPLIT} 为高风险；首卡为「已分层伙伴 / 伙伴总数」。`;
 </script>
 
 <template>
-  <PvPage
-    title="分层治理"
-    desc="Kraljic 矩阵按「采购额影响 × 供应风险」自动落象限；象限决定治理强度（复审周期 / 审批层级 / 付款账期 / 是否 QBR），等级决定绩效结果，两者独立维护。"
-  >
+  <!-- 20261226-chenweihua：口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面；两处页头提示一并并入 -->
+  <PvPage title="分层治理" :desc="pageDesc">
     <template #nav>
       <PvSearchBar
         :keyword="keyword"
@@ -207,17 +212,7 @@ const columns: DataTableColumns<PartnerTier> = [
         :values="searchValues"
         @update:keyword="(v: string) => (keyword = v)"
         @filter="(k: string, v: string | null) => k === 'quadrant' && (quadrantFilter = v)"
-      >
-        <template #actions>
-          <span class="tg-hint">象限调整需二次确认；治理强度等字段由策略自动重算，页面只读展示</span>
-        </template>
-      </PvSearchBar>
-    </template>
-    <template #actions>
-      <span class="tg-hint">
-        分层口径：采购额 ≥ {{ SPEND_SPLIT }} 万为高影响，风险分 ≥ {{ RISK_SPLIT }} 为高风险；首卡为「已分层伙伴 /
-        伙伴总数」
-      </span>
+      />
     </template>
 
     <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
@@ -233,12 +228,6 @@ const columns: DataTableColumns<PartnerTier> = [
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" :bordered="false" class="tg-alert">
-      <template #header>分层决定治理强度，等级决定绩效结果</template>
-      象限由采购额与供应风险判定，只回答「投多少治理资源」；绩效等级（A–E）在伙伴档案的角色（roles[].grade）里独立维护，
-      回答「合作结果如何」。两者互不覆盖，调整象限不会改写伙伴等级。
-    </NAlert>
 
     <NCard title="Kraljic 分层矩阵" size="small" :bordered="false">
       <PvKraljicMatrix :tiers="gdb.tiers" @pick="pickPartner" />
@@ -263,14 +252,6 @@ const columns: DataTableColumns<PartnerTier> = [
 </template>
 
 <style scoped>
-.tg-hint {
-  font-size: 12px;
-  color: var(--pv-faint);
-}
-.tg-alert {
-  border-radius: var(--pv-radius);
-  line-height: 1.6;
-}
 :deep(.tg-partner) {
   font-size: 13px;
   font-weight: 600;

@@ -1,0 +1,101 @@
+.ai-page {
+  padding: 16px;
+}
+.ai-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.ai-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ai-page-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.kb-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr);
+  gap: 12px;
+  align-items: start;
+}
+.kb-meta {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.empty-tip {
+  padding: 40px 0;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.55;
+}
+.retrieve-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+.retrieve-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.hit-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.hit-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+}
+.hit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.hit-index {
+  opacity: 0.5;
+}
+.hit-doc {
+  font-weight: 600;
+}
+.hit-content {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  opacity: 0.85;
+}
+.hidden-file {
+  display: none;
+}
+.file-hint {
+  font-size: 12px;
+  opacity: 0.65;
+}
+:deep(.kb-row-active td) {
+  background: rgba(64, 128, 255, 0.12) !important;
+}
+:deep(.cell-title) {
+  font-weight: 500;
+}
+:deep(.cell-sub) {
+  font-size: 12px;
+  opacity: 0.55;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}

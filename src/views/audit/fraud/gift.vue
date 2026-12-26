@@ -1,0 +1,496 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W07-09 礼品登记与上交。
+// 礼品台账（状态/类型 + 关键词 + 分页），登记弹窗，上交/退回/报备为内存操作，顶部统计卡汇总。
+// 数据出口：fraudIntegrityApi.gift。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import { fraudIntegrityApi } from '../api/fraud-integrity-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { GiftItem, GiftStatus, GiftType } from '../demo/ext/fraud-integrity';
+
+defineOptions({ name: 'FraudGift' });
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<GiftItem[]>([]);
+const total = ref(0);
+const stats = reactive({ total: 0, registered: 0, reported: 0, handed: 0, returned: 0 });
+
+const query = reactive({
+  status: null as GiftStatus | null,
+  type: null as GiftType | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 10
+});
+
+const STATUS_MAP: Record<GiftStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' }> = {
+  REGISTERED: { label: '已登记', type: 'default' },
+  REPORTED: { label: '已报备', type: 'info' },
+  HANDED: { label: '已上交', type: 'success' },
+  RETURNED: { label: '已退回', type: 'warning' }
+};
+const STATUS_OPTIONS = (Object.keys(STATUS_MAP) as GiftStatus[]).map(v => ({
+  label: STATUS_MAP[v].label,
+  value: v
+}));
+const TYPE_OPTIONS: GiftType[] = ['礼品', '礼金', '有价证券', '宴请', '其他'];
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await fraudIntegrityApi.gift.page({
+      status: query.status,
+      type: query.type,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function loadStats(): Promise<void> {
+  const s = await fraudIntegrityApi.gift.stats();
+  Object.assign(stats, s);
+}
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.status = null;
+  query.type = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+onMounted(async () => {
+  await Promise.all([load(), loadStats()]);
+});
+
+// ---------------- 登记 ----------------
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  form: { name: '', type: '礼品' as GiftType, giver: '', giverUnit: '', value: 0, desc: '' }
+});
+
+function openCreate(): void {
+  modal.form = { name: '', type: '礼品', giver: '', giverUnit: '', value: 0, desc: '' };
+  modal.show = true;
+}
+
+async function submit(): Promise<void> {
+  if (!modal.form.name.trim()) {
+    toastError('请填写礼品名称');
+    return;
+  }
+  modal.saving = true;
+  try {
+    await fraudIntegrityApi.gift.create(modal.form);
+    toastOk('礼品已登记');
+    modal.show = false;
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+// ---------------- 上交 / 退回 / 报备 ----------------
+
+async function hand(row: GiftItem): Promise<void> {
+  try {
+    await fraudIntegrityApi.gift.hand(row.id);
+    toastOk('礼品已上交');
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function back(row: GiftItem): Promise<void> {
+  try {
+    await fraudIntegrityApi.gift.return(row.id);
+    toastOk('礼品已退回');
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function report(row: GiftItem): Promise<void> {
+  try {
+    await fraudIntegrityApi.gift.report(row.id);
+    toastOk('已报备');
+    await Promise.all([load(), loadStats()]);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 礼品台账表格列 ----------------
+
+const giftColumns = [
+  { title: '编号', key: 'code', width: 100, render: (g: GiftItem) => h('span', { class: 'mono' }, g.code) },
+  {
+    title: '礼品名称',
+    key: 'name',
+    render: (g: GiftItem) => h('div', { class: 'ellipsis', title: g.name }, g.name)
+  },
+  { title: '类型', key: 'type', width: 90, render: (g: GiftItem) => g.type },
+  {
+    title: '赠送方',
+    key: 'giver',
+    render: (g: GiftItem) =>
+      h('div', {}, [h('div', { class: 'cell-main' }, g.giver), h('div', { class: 'cell-sub' }, g.giverUnit)])
+  },
+  {
+    title: '金额(元)',
+    key: 'value',
+    width: 100,
+    render: (g: GiftItem) => h('span', { class: 'num' }, g.value.toLocaleString())
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (g: GiftItem) =>
+      h(NTag, { size: 'tiny', bordered: false, type: STATUS_MAP[g.status].type }, () => STATUS_MAP[g.status].label)
+  },
+  {
+    title: '登记日期',
+    key: 'registerDate',
+    width: 110,
+    render: (g: GiftItem) => h('span', { class: 'num' }, g.registerDate)
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 210,
+    render: (g: GiftItem) => {
+      const canAct = g.status === 'REGISTERED' || g.status === 'REPORTED';
+      return h('div', { class: 'ops' }, [
+        g.status === 'REGISTERED'
+          ? h(NButton, { text: true, type: 'info', size: 'tiny', onClick: () => report(g) }, () => '报备')
+          : null,
+        canAct
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => hand(g) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'success', size: 'tiny' }, () => '上交'),
+                default: () => `确认将「${g.code}」登记上交？`
+              }
+            )
+          : null,
+        canAct
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => back(g) },
+              {
+                trigger: () => h(NButton, { text: true, type: 'warning', size: 'tiny' }, () => '退回'),
+                default: () => `确认将「${g.code}」退回赠送方？`
+              }
+            )
+          : null,
+        g.status === 'HANDED' || g.status === 'RETURNED' ? h('span', { class: 'muted' }, '已办结') : null
+      ]);
+    }
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="礼品登记与上交" desc="对外往来中收受礼品、礼金、有价证券与宴请的登记、报备、上交与退回跟踪">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记礼品</NButton>
+    </template>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.total }}</span>
+        <span class="stat-label">登记总数</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.registered }}</span>
+        <span class="stat-label">已登记</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.reported }}</span>
+        <span class="stat-label">已报备</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.handed }}</span>
+        <span class="stat-label">已上交</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">{{ stats.returned }}</span>
+        <span class="stat-label">已退回</span>
+      </div>
+    </div>
+
+    <PanelCard title="礼品台账">
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.type"
+          size="small"
+          placeholder="类型"
+          clearable
+          :options="TYPE_OPTIONS.map(t => ({ label: t, value: t }))"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="名称 / 赠送方 / 说明"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
+
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <NDataTable
+        class="dt"
+        :columns="giftColumns"
+        :data="rows"
+        :bordered="false"
+        size="small"
+        :pagination="false"
+        :row-key="r => r.id"
+      >
+        <template #empty>
+          <NEmpty description="暂无礼品登记记录" size="small" />
+        </template>
+      </NDataTable>
+
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </PanelCard>
+
+    <!-- 登记弹窗 -->
+    <NModal v-model:show="modal.show" preset="card" title="登记礼品" style="width: 640px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            礼品名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.name" size="small" placeholder="礼品 / 礼金 / 证券 / 宴请" />
+        </div>
+        <div class="f-row">
+          <label>类型</label>
+          <NSelect
+            v-model:value="modal.form.type"
+            size="small"
+            :options="TYPE_OPTIONS.map(t => ({ label: t, value: t }))"
+          />
+        </div>
+        <div class="f-row">
+          <label>金额（元）</label>
+          <NInput v-model:value="modal.form.value" size="small" type="number" min="0" />
+        </div>
+        <div class="f-row">
+          <label>赠送方</label>
+          <NInput v-model:value="modal.form.giver" size="small" placeholder="赠送人员 / 单位" />
+        </div>
+        <div class="f-row">
+          <label>赠送方类别</label>
+          <NInput v-model:value="modal.form.giverUnit" size="small" placeholder="外部供应商 / 合作方等" />
+        </div>
+        <div class="f-row span2">
+          <label>情况说明</label>
+          <NInput v-model:value="modal.form.desc" type="textarea" size="small" :rows="2" maxlength="300" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="modal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  min-width: 0;
+}
+.stat-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+}
+.dt :deep(.cell-main) {
+  color: var(--pv-text);
+}
+.dt :deep(.cell-sub) {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.dt :deep(.ellipsis) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dt :deep(.muted) {
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+</style>

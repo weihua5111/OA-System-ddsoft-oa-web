@@ -1,0 +1,801 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W30-12 内控检查。
+// 检查任务列表（任务名 / 检查对象 / 检查组 / 检查时间 / 发现问题数 / 状态；状态 + 年度 + 关键词筛选 + 分页）+
+// 选中任务问题明细（问题 / 等级 / 整改状态）+ 详情抽屉 + 发起检查弹窗 + 登记问题操作。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import PanelCard from '../components/PanelCard.vue';
+import { grcOpsApi } from '../api/grc-core-ops-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { InspectIssue, InspectStatus, InspectTask, IssueLevel, IssueStatus } from '../demo/ext/grc-core-ops';
+
+defineOptions({ name: 'AuditGrcInspect' });
+
+const STATUS_MAP: Record<InspectStatus, string> = {
+  PLANNING: '待启动',
+  ONGOING: '进行中',
+  DONE: '已完成'
+};
+const STATUS_OPTIONS = (Object.keys(STATUS_MAP) as InspectStatus[]).map(k => ({ label: STATUS_MAP[k], value: k }));
+const STATUS_TAG: Record<InspectStatus, 'default' | 'warning' | 'success'> = {
+  PLANNING: 'default',
+  ONGOING: 'warning',
+  DONE: 'success'
+};
+
+const LEVEL_MAP: Record<IssueLevel, string> = { HIGH: '高', MEDIUM: '中', LOW: '低' };
+const LEVEL_TAG: Record<IssueLevel, 'error' | 'warning' | 'info'> = { HIGH: 'error', MEDIUM: 'warning', LOW: 'info' };
+const LEVEL_OPTIONS = (Object.keys(LEVEL_MAP) as IssueLevel[]).map(k => ({ label: LEVEL_MAP[k], value: k }));
+
+const ISSUE_STATUS_MAP: Record<IssueStatus, string> = {
+  OPEN: '待整改',
+  RECTIFYING: '整改中',
+  CLOSED: '已关闭'
+};
+const ISSUE_STATUS_TAG: Record<IssueStatus, 'default' | 'warning' | 'success'> = {
+  OPEN: 'default',
+  RECTIFYING: 'warning',
+  CLOSED: 'success'
+};
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<InspectTask[]>([]);
+const total = ref(0);
+const selected = ref<InspectTask | null>(null);
+
+const query = reactive({
+  status: null as InspectStatus | null,
+  year: null as number | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+const YEAR_OPTIONS = [2026, 2027].map(y => ({ label: String(y), value: y }));
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const page = await grcOpsApi.inspect.page({
+      status: query.status || undefined,
+      year: query.year || undefined,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    if (!selected.value && rows.value.length) selected.value = rows.value[0];
+    if (selected.value && !rows.value.some(t => t.id === selected.value!.id)) selected.value = rows.value[0] || null;
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.status = null;
+  query.year = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+function pick(item: InspectTask): void {
+  selected.value = item;
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as InspectTask | null });
+
+async function openDetail(item: InspectTask): Promise<void> {
+  try {
+    detail.item = await grcOpsApi.inspect.detail(item.id);
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 任务流转 ----------------
+
+async function startTask(item: InspectTask): Promise<void> {
+  try {
+    await grcOpsApi.inspect.advance(item.id, 'ONGOING');
+    toastOk('检查任务已启动');
+    await load();
+    if (detail.item) await openDetail(detail.item);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+async function finishTask(item: InspectTask): Promise<void> {
+  try {
+    await grcOpsApi.inspect.advance(item.id, 'DONE');
+    toastOk('检查任务已完成');
+    await load();
+    if (detail.item) await openDetail(detail.item);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 问题流转 ----------------
+
+async function advanceIssue(task: InspectTask, issue: InspectIssue, status: IssueStatus): Promise<void> {
+  try {
+    await grcOpsApi.inspect.issueAdvance(task.id, issue.id, status);
+    toastOk('问题状态已更新');
+    await load();
+    if (detail.item) await openDetail(detail.item);
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 登记问题 ----------------
+
+const issueModal = reactive({
+  show: false,
+  saving: false,
+  task: null as InspectTask | null,
+  form: { problem: '', level: 'MEDIUM' as IssueLevel }
+});
+
+function openIssueModal(task: InspectTask): void {
+  issueModal.task = task;
+  issueModal.form = { problem: '', level: 'MEDIUM' };
+  issueModal.show = true;
+}
+
+async function submitIssue(): Promise<void> {
+  const task = issueModal.task;
+  if (!task) return;
+  if (!issueModal.form.problem.trim()) {
+    toastError('请填写问题描述');
+    return;
+  }
+  issueModal.saving = true;
+  try {
+    await grcOpsApi.inspect.registerIssue(task.id, issueModal.form);
+    toastOk('问题已登记');
+    issueModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    issueModal.saving = false;
+  }
+}
+
+// ---------------- 发起检查 ----------------
+
+const taskModal = reactive({
+  show: false,
+  saving: false,
+  form: { name: '', target: '', team: '', time: '' }
+});
+
+function openTaskModal(): void {
+  taskModal.form = { name: '', target: '', team: '', time: '' };
+  taskModal.show = true;
+}
+
+async function submitTask(): Promise<void> {
+  const f = taskModal.form;
+  if (!f.name.trim()) {
+    toastError('请填写任务名称');
+    return;
+  }
+  taskModal.saving = true;
+  try {
+    await grcOpsApi.inspect.create(f);
+    toastOk('检查任务已发起');
+    taskModal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    taskModal.saving = false;
+  }
+}
+
+function taskRowClass(t: InspectTask): string {
+  return selected.value && selected.value.id === t.id ? 'active-row' : '';
+}
+
+function taskRowProps(t: InspectTask): Record<string, unknown> {
+  return {
+    style: 'cursor: pointer;',
+    onClick: () => pick(t)
+  };
+}
+
+const taskColumns = [
+  { title: '编号', key: 'code', width: 110, render: (t: InspectTask) => h('span', { class: 'mono' }, t.code) },
+  {
+    title: '任务名称',
+    key: 'name',
+    minWidth: 180,
+    render: (t: InspectTask) =>
+      h(
+        'button',
+        {
+          class: 'link',
+          type: 'button',
+          onClick: (e: Event) => {
+            e.stopPropagation();
+            openDetail(t);
+          }
+        },
+        () => t.name
+      )
+  },
+  {
+    title: '检查对象',
+    key: 'target',
+    width: 150,
+    render: (t: InspectTask) => h('span', { class: 'ellipsis', title: t.target }, t.target)
+  },
+  {
+    title: '检查组',
+    key: 'team',
+    width: 150,
+    render: (t: InspectTask) => h('span', { class: 'ellipsis', title: t.team }, t.team)
+  },
+  { title: '检查时间', key: 'time', width: 130, render: (t: InspectTask) => h('span', { class: 'muted' }, t.time) },
+  {
+    title: '问题数',
+    key: 'issueCount',
+    width: 80,
+    render: (t: InspectTask) => h('span', { class: 'num' }, String(t.issues.length))
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 90,
+    render: (t: InspectTask) =>
+      h(NTag, { size: 'tiny', bordered: false, type: STATUS_TAG[t.status] }, () => STATUS_MAP[t.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 180,
+    render: (t: InspectTask) =>
+      h('div', { class: 'ops', onClick: (e: Event) => e.stopPropagation() }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(t) }, () => '详情'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'tiny', disabled: t.status !== 'PLANNING', onClick: () => startTask(t) },
+          () => '启动'
+        ),
+        h(
+          NButton,
+          { text: true, type: 'success', size: 'tiny', disabled: t.status === 'DONE', onClick: () => finishTask(t) },
+          () => '完成'
+        )
+      ])
+  }
+];
+
+const issueColumns = [
+  { title: '问题描述', key: 'problem', minWidth: 200 },
+  {
+    title: '等级',
+    key: 'level',
+    width: 70,
+    render: (issue: InspectIssue) =>
+      h(NTag, { size: 'tiny', bordered: false, type: LEVEL_TAG[issue.level] }, () => LEVEL_MAP[issue.level])
+  },
+  {
+    title: '整改状态',
+    key: 'status',
+    width: 100,
+    render: (issue: InspectIssue) => ISSUE_STATUS_MAP[issue.status]
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="内控检查" desc="内控专项检查：检查任务、问题发现与整改跟踪，支持任务发起与问题登记">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openTaskModal">发起检查</NButton>
+    </template>
+
+    <NSpin :show="loading">
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="STATUS_OPTIONS"
+          style="width: 120px"
+          @update:value="search"
+        />
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          placeholder="年度"
+          clearable
+          :options="YEAR_OPTIONS"
+          style="width: 110px"
+          @update:value="search"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 任务 / 对象 / 检查组"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NButton size="small" type="primary" @click="search">查询</NButton>
+        <NButton size="small" @click="reset">重置</NButton>
+      </div>
+
+      <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+      <div class="two-col">
+        <PanelCard title="检查任务" :extra="rangeText">
+          <NDataTable
+            class="dt task-dt"
+            :columns="taskColumns"
+            :data="rows"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :scroll-x="1080"
+            :row-key="(r: InspectTask) => r.id"
+            :row-class-name="taskRowClass"
+            :row-props="taskRowProps"
+          >
+            <template #empty>
+              <NEmpty description="暂无检查任务" size="small" />
+            </template>
+          </NDataTable>
+          <div class="pager">
+            <span class="pager-text">{{ rangeText }}</span>
+            <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+            <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+            <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+              下一页
+            </NButton>
+          </div>
+        </PanelCard>
+
+        <PanelCard
+          :title="selected ? `${selected.name} · 问题明细` : '问题明细'"
+          :extra="selected ? `共 ${selected.issues.length} 项` : ''"
+        >
+          <div v-if="selected" class="issue-head">
+            <div class="muted">{{ selected.target }} · {{ selected.team }}</div>
+            <NButton
+              size="tiny"
+              type="primary"
+              :disabled="selected.status === 'DONE'"
+              @click="openIssueModal(selected)"
+            >
+              登记问题
+            </NButton>
+          </div>
+          <div v-if="selected && selected.issues.length" class="issue-list">
+            <div v-for="issue in selected.issues" :key="issue.id" class="issue-row">
+              <div class="issue-top">
+                <NTag size="tiny" :bordered="false" :type="LEVEL_TAG[issue.level]">{{ LEVEL_MAP[issue.level] }}</NTag>
+                <NTag size="tiny" :bordered="false" :type="ISSUE_STATUS_TAG[issue.status]">
+                  {{ ISSUE_STATUS_MAP[issue.status] }}
+                </NTag>
+                <span class="issue-code mono">{{ issue.id }}</span>
+              </div>
+              <div class="issue-problem">{{ issue.problem }}</div>
+              <div class="issue-ops">
+                <NButton
+                  text
+                  type="warning"
+                  size="tiny"
+                  :disabled="issue.status === 'CLOSED'"
+                  @click="advanceIssue(selected, issue, 'RECTIFYING')"
+                >
+                  转整改中
+                </NButton>
+                <NButton
+                  text
+                  type="success"
+                  size="tiny"
+                  :disabled="issue.status === 'CLOSED'"
+                  @click="advanceIssue(selected, issue, 'CLOSED')"
+                >
+                  关闭
+                </NButton>
+              </div>
+            </div>
+          </div>
+          <div v-else><NEmpty description="暂无问题明细" size="small" /></div>
+        </PanelCard>
+      </div>
+    </NSpin>
+
+    <!-- 详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="600" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.name }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="STATUS_TAG[detail.item.status]">
+              {{ STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span>{{ detail.item.time }}</span>
+          </div>
+        </div>
+        <div class="d-grid">
+          <div>
+            <label>编号</label>
+            {{ detail.item.code }}
+          </div>
+          <div>
+            <label>检查组</label>
+            {{ detail.item.team }}
+          </div>
+          <div>
+            <label>检查对象</label>
+            {{ detail.item.target }}
+          </div>
+        </div>
+        <div class="d-block">
+          <label>发现问题（{{ detail.item.issues.length }}）</label>
+          <NDataTable
+            class="dt inner-dt"
+            :columns="issueColumns"
+            :data="detail.item.issues"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :scroll-x="360"
+            :row-key="(r: InspectIssue) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无问题" size="small" />
+            </template>
+          </NDataTable>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 登记问题 -->
+    <NModal v-model:show="issueModal.show" preset="card" title="登记检查问题" style="width: 600px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            问题描述
+            <i>*</i>
+          </label>
+          <NInput v-model:value="issueModal.form.problem" type="textarea" :rows="3" size="small" />
+        </div>
+        <div class="f-row">
+          <label>问题等级</label>
+          <NSelect v-model:value="issueModal.form.level" size="small" :options="LEVEL_OPTIONS" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="issueModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="issueModal.saving" @click="submitIssue">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+
+    <!-- 发起检查 -->
+    <NModal v-model:show="taskModal.show" preset="card" title="发起检查任务" style="width: 640px">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            任务名称
+            <i>*</i>
+          </label>
+          <NInput v-model:value="taskModal.form.name" size="small" maxlength="120" />
+        </div>
+        <div class="f-row span2">
+          <label>检查对象</label>
+          <NInput v-model:value="taskModal.form.target" size="small" />
+        </div>
+        <div class="f-row">
+          <label>检查组</label>
+          <NInput v-model:value="taskModal.form.team" size="small" />
+        </div>
+        <div class="f-row">
+          <label>检查时间</label>
+          <NInput v-model:value="taskModal.form.time" size="small" placeholder="2027-01-10 至 2027-01-25" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="taskModal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="taskModal.saving" @click="submitTask">保存</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.tbl th {
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.tbl td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tbl tr.active td {
+  background: var(--pv-primary-softer);
+}
+.inner-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.inner-tbl th {
+  padding: 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.inner-tbl td {
+  padding: 8px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.ellipsis {
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.ops {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.muted {
+  color: var(--pv-muted);
+}
+.empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+.empty-inline {
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.issue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.issue-row {
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.issue-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.issue-code {
+  margin-left: auto;
+}
+.issue-problem {
+  font-size: 12px;
+  color: var(--pv-text);
+  line-height: 1.5;
+}
+.issue-ops {
+  display: flex;
+  gap: 8px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-tr.active-row .n-data-table-td) {
+  background: var(--pv-primary-softer);
+}
+</style>

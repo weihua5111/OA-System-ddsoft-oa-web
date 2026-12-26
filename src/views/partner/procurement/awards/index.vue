@@ -7,6 +7,8 @@
 import { computed, h, ref } from 'vue';
 import { NButton, NInput, NInputNumber, NSelect, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '@/views/partner/components/PvHelpTip.vue';
 import PvPage from '@/views/partner/components/PvPage.vue';
 import PvSearchBar from '@/views/partner/components/PvSearchBar.vue';
 import PvStatCard from '@/views/partner/components/PvStatCard.vue';
@@ -412,7 +414,17 @@ const modalStyle = { width: '640px' };
             @update:value="(v: number | null) => (awardForm.amount = v ?? 0)"
           />
         </NFormItem>
-        <NFormItem label="公示期">
+        <NFormItem>
+          <template #label>
+            <!-- 20261226-chenweihua：公示期口径由整块 NAlert 收成字段标签旁的问号悬停提示，不再占版面 -->
+            <span class="form-label-help">
+              公示期
+              <PvHelpTip>
+                中标候选人公示期不得少于 {{ PUBLICITY_MIN_DAYS }}
+                日，公示起止由数据层统一落地；合同签订、订单履约与对账付款在既有模块继续。
+              </PvHelpTip>
+            </span>
+          </template>
           <NInputNumber
             :value="awardForm.publicityDays"
             :min="1"
@@ -420,11 +432,6 @@ const modalStyle = { width: '640px' };
           />
         </NFormItem>
       </NForm>
-
-      <NAlert type="info" :bordered="false" class="form-hint">
-        中标候选人公示期不得少于
-        {{ PUBLICITY_MIN_DAYS }} 日，公示起止由数据层统一落地；合同签订、订单履约与对账付款在既有模块继续。
-      </NAlert>
 
       <template #footer>
         <NSpace justify="end">
@@ -480,7 +487,10 @@ const modalStyle = { width: '640px' };
 .object-form {
   margin-top: 16px;
 }
-.form-hint {
-  margin-top: 8px;
+/* 20261226-chenweihua：表单标签 + 问号悬停提示同行对齐 */
+.form-label-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 </style>

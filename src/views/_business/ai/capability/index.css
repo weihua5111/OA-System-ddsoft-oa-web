@@ -1,0 +1,88 @@
+.ai-page {
+  padding: 16px;
+}
+.ai-page-head {
+  margin-bottom: 12px;
+}
+.ai-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ai-page-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.tab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tab-hint {
+  font-size: 12px;
+  opacity: 0.6;
+}
+.test-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.test-label {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+.test-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.test-result {
+  margin-top: 12px;
+}
+.test-pre {
+  margin: 6px 0 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.1);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+.check-desc {
+  margin: 0 0 12px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+.check-reason {
+  font-size: 12px;
+  opacity: 0.75;
+}
+:deep(.cell-title) {
+  font-weight: 500;
+}
+:deep(.cell-sub) {
+  font-size: 12px;
+  opacity: 0.55;
+}
+.acl-brief {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+}
+.acl-allow {
+  color: rgb(var(--success-color));
+}
+.acl-deny {
+  color: rgb(var(--error-color));
+}

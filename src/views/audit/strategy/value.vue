@@ -1,0 +1,631 @@
+<script setup lang="ts">
+// 20261225-chenweihua：W19-04 价值审计。
+// 价值创造指标（EVA / 经济增加值 / 降本增效 / 管理提升项）与价值贡献明细表（类型 / 认定状态筛选 + 分页）；
+// 价值贡献排行榜（纯 CSS 条）、记录详情抽屉、价值认定内存操作。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { stratCoreApi } from '../api/strat-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import type { ValueItem, ValueStatus, ValueType } from '../demo/ext/strat-core';
+import { VALUE_STATUS_MAP, VALUE_TYPE_MAP, VALUE_TYPE_OPTIONS } from '../demo/ext/strat-core';
+
+defineOptions({ name: 'AuditStrategyValue' });
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<ValueItem[]>([]);
+const total = ref(0);
+const summary = ref({ eva: 0, economicAdded: 0, costDown: 0, mgmtItems: 0, confirmed: 0 });
+
+const query = reactive({
+  type: null as ValueType | null,
+  status: null as ValueStatus | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const s = (query.pageNum - 1) * query.pageSize + 1;
+  const e = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${s}-${e} 条 / 共 ${total.value} 条`;
+});
+
+const statusOptions = Object.entries(VALUE_STATUS_MAP).map(([value, label]) => ({ label, value }));
+
+const rankList = computed(() => [...rows.value].sort((a, b) => b.contribution - a.contribution).slice(0, 6));
+const maxContribution = computed(() => Math.max(1, ...rows.value.map(r => r.contribution)));
+
+function statusTagType(s: ValueStatus): 'warning' | 'success' | 'error' {
+  if (s === 'CONFIRMED') return 'success';
+  if (s === 'REJECTED') return 'error';
+  return 'warning';
+}
+
+function typeTagType(t: ValueType): 'info' | 'success' | 'warning' | 'default' {
+  if (t === 'EVA') return 'info';
+  if (t === 'COST_DOWN') return 'success';
+  if (t === 'EFFICIENCY') return 'warning';
+  return 'default';
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const [page, sum] = await Promise.all([
+      stratCoreApi.value.page({
+        type: query.type || undefined,
+        status: query.status || undefined,
+        keyword: query.keyword.trim() || undefined,
+        pageNum: query.pageNum,
+        pageSize: query.pageSize
+      }),
+      stratCoreApi.value.summary()
+    ]);
+    rows.value = page.rows || [];
+    total.value = page.total || 0;
+    summary.value = sum;
+    if (!rows.value.length && total.value > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.type = null;
+  query.status = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as ValueItem | null });
+
+function openDetail(item: ValueItem): void {
+  detail.item = item;
+  detail.show = true;
+}
+
+const RECOGNIZE_TEXT: Record<ValueStatus, string> = {
+  CONFIRMED: '已认定通过',
+  REJECTED: '已驳回未通过',
+  PENDING: '已恢复待认定'
+};
+
+async function recognize(status: ValueStatus): Promise<void> {
+  if (!detail.item) return;
+  try {
+    await stratCoreApi.value.recognize(detail.item.id, status);
+    toastOk(RECOGNIZE_TEXT[status]);
+    await load();
+    if (detail.item) detail.item = { ...detail.item, status };
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+const valueColumns = [
+  { title: '编号', key: 'code', width: 108, render: (r: ValueItem) => h('span', { class: 'mono' }, r.code) },
+  {
+    title: '价值贡献项目',
+    key: 'projectName',
+    minWidth: 180,
+    render: (r: ValueItem) =>
+      h('button', { class: 'link', type: 'button', onClick: () => openDetail(r) }, () => r.projectName)
+  },
+  {
+    title: '类型',
+    key: 'type',
+    width: 100,
+    render: (r: ValueItem) =>
+      h(NTag, { size: 'tiny', bordered: false, type: typeTagType(r.type) }, () => VALUE_TYPE_MAP[r.type])
+  },
+  {
+    title: '部门 / 责任人',
+    key: 'dept',
+    width: 150,
+    render: (r: ValueItem) => h('span', { class: 'ellipsis' }, `${r.dept} · ${r.ownerName}`)
+  },
+  {
+    title: '贡献（万元）',
+    key: 'contribution',
+    width: 110,
+    render: (r: ValueItem) => h('span', { class: 'num' }, String(r.contribution))
+  },
+  {
+    title: '认定状态',
+    key: 'status',
+    width: 100,
+    render: (r: ValueItem) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusTagType(r.status) }, () => VALUE_STATUS_MAP[r.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 96,
+    render: (r: ValueItem) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情')
+      ])
+  }
+];
+</script>
+
+<template>
+  <AuditPage title="价值审计" desc="价值创造指标与贡献认定；EVA、经济增加值、降本增效与管理提升项按口径复核认定">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
+
+    <div class="kpi-row">
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.eva }}</span>
+        <span class="kpi-label">EVA 价值增值（万元）</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.economicAdded }}</span>
+        <span class="kpi-label">经济增加值（万元）</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.costDown }}</span>
+        <span class="kpi-label">降本增效金额（万元）</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.mgmtItems }}</span>
+        <span class="kpi-label">管理提升项（项）</span>
+      </div>
+      <div class="kpi-cell">
+        <span class="kpi-num">{{ summary.confirmed }}</span>
+        <span class="kpi-label">已认定记录（项）</span>
+      </div>
+    </div>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.type"
+        size="small"
+        placeholder="价值类型"
+        clearable
+        :options="VALUE_TYPE_OPTIONS"
+        class="w-120"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="认定状态"
+        clearable
+        :options="statusOptions"
+        class="w-110"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="项目 / 部门 / 责任人"
+        clearable
+        class="w-220"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="layout">
+      <div class="card">
+        <NSpin :show="loading">
+          <NDataTable
+            class="dt"
+            :columns="valueColumns"
+            :data="rows"
+            :bordered="false"
+            size="small"
+            :pagination="false"
+            :row-key="(r: ValueItem) => r.id"
+          >
+            <template #empty>
+              <NEmpty description="暂无价值贡献记录" size="small" />
+            </template>
+          </NDataTable>
+        </NSpin>
+        <div class="pager">
+          <span class="pager-text">{{ rangeText }}</span>
+          <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+          <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+          <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+            下一页
+          </NButton>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">价值贡献排行榜</div>
+        <div class="rank-list">
+          <div v-for="(r, i) in rankList" :key="r.id" class="rank-row">
+            <span class="rank-no">{{ i + 1 }}</span>
+            <div class="rank-main">
+              <div class="rank-head">
+                <span class="rank-name" :title="r.projectName">{{ r.projectName }}</span>
+                <span class="rank-val">{{ r.contribution }} 万元</span>
+              </div>
+              <div class="rank-track">
+                <i
+                  class="rank-fill"
+                  :class="{ pending: r.status === 'PENDING', reject: r.status === 'REJECTED' }"
+                  :style="{ width: `${Math.round((r.contribution / maxContribution) * 100)}%` }"
+                />
+              </div>
+              <div class="rank-meta">
+                {{ r.dept }} · {{ VALUE_TYPE_MAP[r.type] }}
+                <NTag size="tiny" :bordered="false" :type="statusTagType(r.status)">
+                  {{ VALUE_STATUS_MAP[r.status] }}
+                </NTag>
+              </div>
+            </div>
+          </div>
+          <div v-if="!rankList.length && !loading"><NEmpty description="暂无排行数据" size="small" /></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 价值记录详情 -->
+    <NDrawer v-model:show="detail.show" :width="600" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.projectName }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="typeTagType(detail.item.type)">
+              {{ VALUE_TYPE_MAP[detail.item.type] }}
+            </NTag>
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ VALUE_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span class="mono">{{ detail.item.code }}</span>
+          </div>
+        </div>
+        <div class="d-grid">
+          <div>
+            <label>价值类型</label>
+            {{ VALUE_TYPE_MAP[detail.item.type] }}
+          </div>
+          <div>
+            <label>贡献金额</label>
+            {{ detail.item.contribution }} 万元
+          </div>
+          <div>
+            <label>年度</label>
+            {{ detail.item.year }} 年
+          </div>
+          <div>
+            <label>归属部门</label>
+            {{ detail.item.dept }}
+          </div>
+          <div>
+            <label>责任人</label>
+            {{ detail.item.ownerName }}
+          </div>
+          <div>
+            <label>认定日期</label>
+            {{ detail.item.recognizedAt || '待认定' }}
+          </div>
+        </div>
+        <div class="d-block">
+          <label>认定说明</label>
+          <p>{{ detail.item.note || '-' }}</p>
+        </div>
+        <div class="m-foot">
+          <NButton
+            v-if="detail.item.status !== 'CONFIRMED'"
+            size="small"
+            type="primary"
+            @click="recognize('CONFIRMED')"
+          >
+            认定通过
+          </NButton>
+          <NButton v-if="detail.item.status !== 'REJECTED'" size="small" type="error" @click="recognize('REJECTED')">
+            未通过
+          </NButton>
+          <NButton v-if="detail.item.status !== 'PENDING'" size="small" @click="recognize('PENDING')">
+            恢复待认定
+          </NButton>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+  </AuditPage>
+</template>
+
+<style scoped>
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  overflow: hidden;
+}
+.kpi-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--pv-border-soft);
+}
+.kpi-cell:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.kpi-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--pv-text);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.w-110 {
+  width: 110px;
+}
+.w-120 {
+  width: 120px;
+}
+.w-220 {
+  width: 220px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 16px 20px;
+  min-width: 0;
+}
+.card-title {
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--pv-border-soft);
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.ellipsis) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rank-row {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.rank-no {
+  flex: 0 0 20px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-fill);
+  color: var(--pv-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.rank-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rank-name {
+  font-size: 12px;
+  color: var(--pv-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rank-val {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--pv-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rank-track {
+  height: 6px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.1);
+  overflow: hidden;
+}
+.rank-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--primary-color) / 0.7);
+}
+.rank-fill.pending {
+  background: rgb(var(--warning-color) / 0.7);
+}
+.rank-fill.reject {
+  background: rgb(var(--error-color) / 0.6);
+}
+.rank-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pv-muted);
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 1280px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

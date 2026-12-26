@@ -5,6 +5,8 @@ import { type Ref, computed, h, inject, ref } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { KB_HOT_USAGE, type KnowledgeArticle, kbUsage, svdb, ticketCategoryLabel } from '../demo/service';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import PvSearchBar from './PvSearchBar.vue';
 import { useFitPageSize } from './useFitPageSize';
 
@@ -72,14 +74,17 @@ const columns: DataTableColumns<KnowledgeArticle> = [
 
 <template>
   <section class="panel">
-    <h3 class="p-title">知识库</h3>
-    <p class="p-desc">高频问题的标准解法沉淀；工单详情里的每次引用自动计入，引用越多越该优先复核更新。</p>
-    <NAlert type="info">
-      共 {{ svdb.knowledge.length }} 条 · 累计被引用 {{ totalUsage }} 次 · 高频条目（≥{{ KB_HOT_USAGE }} 次）{{
-        hotCount
-      }}
-      条。引用次数来自工单真实引用，不是人工计数。
-    </NAlert>
+    <!-- 20261226-chenweihua：口径说明与汇总数据由整块文字收成标题后的问号悬停提示（与页头 desc 同款），不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">知识库</h3>
+      <PvHelpTip>
+        高频问题的标准解法沉淀；工单详情里的每次引用自动计入，引用越多越该优先复核更新。共
+        {{ svdb.knowledge.length }} 条 · 累计被引用 {{ totalUsage }} 次 · 高频条目（≥{{ KB_HOT_USAGE }} 次）{{
+          hotCount
+        }}
+        条。引用次数来自工单真实引用，不是人工计数。
+      </PvHelpTip>
+    </div>
     <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
       <PvSearchBar
         placeholder="搜索编号 / 标题 / 摘要"
@@ -113,15 +118,16 @@ const columns: DataTableColumns<KnowledgeArticle> = [
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 问号口径说明同行 */
+.p-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .p-title {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 </style>

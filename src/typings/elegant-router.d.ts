@@ -115,7 +115,12 @@ declare module "@elegant-router/types" {
     "personnel_archives": "/personnel/archives";
     "personnel_contract": "/personnel/contract";
     "personnel_wages": "/personnel/wages";
+    "platform-management": "/platform-management";
     "platform": "/platform";
+    "platform_add": "/platform/add";
+    "platform_detail": "/platform/detail";
+    "platform_edit": "/platform/edit";
+    "platform_list": "/platform/list";
     "portal_carousel": "/portal/carousel";
     "portal_carousel_blank": "/portal/carousel/blank";
     "price_detail": "/price/detail";
@@ -198,6 +203,12 @@ declare module "@elegant-router/types" {
     "route_alias_views_calendar": "/route/alias/views/calendar";
     "route_alias_views_kanban": "/route/alias/views/kanban";
     "route_alias_views_list": "/route/alias/views/list";
+    "service-management": "/service-management";
+    "service": "/service";
+    "service_add": "/service/add";
+    "service_detail": "/service/detail";
+    "service_edit": "/service/edit";
+    "service_list": "/service/list";
     "svc-app-admin": "/svc-app-admin";
     "svc-backup": "/svc-backup";
     "svc-basic": "/svc-basic";
@@ -276,6 +287,26 @@ declare module "@elegant-router/types" {
     "address-book": "/address-book";
     "address-book_address-book": "/address-book/address-book";
     "affair-progress": "/affair-progress";
+    "ai": "/ai";
+    "ai_agent": "/ai/agent";
+    "ai_approval": "/ai/approval";
+    "ai_assistant": "/ai/assistant";
+    "ai_automation": "/ai/automation";
+    "ai_capability": "/ai/capability";
+    "ai_dashboard": "/ai/dashboard";
+    "ai_eval": "/ai/eval";
+    "ai_knowledge": "/ai/knowledge";
+    "ai_knowledge-ops": "/ai/knowledge-ops";
+    "ai_model": "/ai/model";
+    "ai_model-config": "/ai/model-config";
+    "ai_personal": "/ai/personal";
+    "ai_policy-admin": "/ai/policy-admin";
+    "ai_prompt": "/ai/prompt";
+    "ai_run": "/ai/run";
+    "ai_skill": "/ai/skill";
+    "ai_team-space": "/ai/team-space";
+    "ai_ui-schema-admin": "/ai/ui-schema-admin";
+    "ai_workflow": "/ai/workflow";
     "answer": "/answer";
     "app-admin": "/app-admin";
     "app-classify": "/app-classify";
@@ -284,6 +315,9 @@ declare module "@elegant-router/types" {
     "app-update": "/app-update";
     "asset": "/asset";
     "asset_dcim": "/asset/dcim";
+    "audit": "/audit";
+    "audit_warn": "/audit/warn";
+    "audit_workpaper": "/audit/workpaper";
     "avue-config": "/avue-config";
     "avue-config-list": "/avue-config-list";
     "avue-config-preview": "/avue-config-preview";
@@ -358,6 +392,20 @@ declare module "@elegant-router/types" {
     "contract_contract_detail": "/contract/contract/detail";
     "contract_contract_list": "/contract/contract/list";
     "contract_contract_plan": "/contract/contract/plan";
+    "contract-hub": "/contract-hub";
+    "contract-hub_audit": "/contract-hub/audit";
+    "contract-hub_detail": "/contract-hub/detail";
+    "contract-hub_family": "/contract-hub/family";
+    "contract-hub_governance": "/contract-hub/governance";
+    "contract-hub_insights": "/contract-hub/insights";
+    "contract-hub_ledger": "/contract-hub/ledger";
+    "contract-hub_matching": "/contract-hub/matching";
+    "contract-hub_obligations": "/contract-hub/obligations";
+    "contract-hub_parties": "/contract-hub/parties";
+    "contract-hub_renewals": "/contract-hub/renewals";
+    "contract-hub_seals": "/contract-hub/seals";
+    "contract-hub_templates": "/contract-hub/templates";
+    "contract-hub_workbench": "/contract-hub/workbench";
     "crm": "/crm";
     "crm_advanced": "/crm/advanced";
     "crm_contact": "/crm/contact";
@@ -934,7 +982,12 @@ declare module "@elegant-router/types" {
     | "personnel_archives"
     | "personnel_contract"
     | "personnel_wages"
+    | "platform-management"
     | "platform"
+    | "platform_add"
+    | "platform_detail"
+    | "platform_edit"
+    | "platform_list"
     | "portal_carousel"
     | "portal_carousel_blank"
     | "price_detail"
@@ -1017,6 +1070,12 @@ declare module "@elegant-router/types" {
     | "route_alias_views_calendar"
     | "route_alias_views_kanban"
     | "route_alias_views_list"
+    | "service-management"
+    | "service"
+    | "service_add"
+    | "service_detail"
+    | "service_edit"
+    | "service_list"
     | "svc-app-admin"
     | "svc-backup"
     | "svc-basic"
@@ -1106,6 +1165,7 @@ declare module "@elegant-router/types" {
     | "account-security"
     | "address-book"
     | "affair-progress"
+    | "ai"
     | "answer"
     | "app-admin"
     | "app-classify"
@@ -1113,6 +1173,7 @@ declare module "@elegant-router/types" {
     | "app-special"
     | "app-update"
     | "asset"
+    | "audit"
     | "avue-config"
     | "avue-config-list"
     | "avue-config-preview"
@@ -1129,6 +1190,7 @@ declare module "@elegant-router/types" {
     | "collab-task"
     | "community"
     | "contract"
+    | "contract-hub"
     | "crm"
     | "crms"
     | "customer-portal"
@@ -1218,9 +1280,12 @@ declare module "@elegant-router/types" {
     | "legacy-twoinfo-special-detail"
     | "library"
     | "personnel"
+    | "platform-management"
     | "platform"
     | "project-detail-v2"
     | "route"
+    | "service-management"
+    | "service"
     | "svc-app-admin"
     | "svc-backup"
     | "svc-basic"
@@ -1273,6 +1338,25 @@ declare module "@elegant-router/types" {
     | "about"
     | "address-book_address-book"
     | "affair-progress"
+    | "ai_agent"
+    | "ai_approval"
+    | "ai_assistant"
+    | "ai_automation"
+    | "ai_capability"
+    | "ai_dashboard"
+    | "ai_eval"
+    | "ai_knowledge-ops"
+    | "ai_knowledge"
+    | "ai_model-config"
+    | "ai_model"
+    | "ai_personal"
+    | "ai_policy-admin"
+    | "ai_prompt"
+    | "ai_run"
+    | "ai_skill"
+    | "ai_team-space"
+    | "ai_ui-schema-admin"
+    | "ai_workflow"
     | "answer"
     | "app-admin"
     | "app-classify"
@@ -1468,6 +1552,8 @@ declare module "@elegant-router/types" {
     | "system_system_temp_migrate_tenant"
     | "system_system_temp_migrate_user"
     | "asset_dcim"
+    | "audit_warn"
+    | "audit_workpaper"
     | "avue-config-list"
     | "avue-config-preview"
     | "avue-config"
@@ -1507,6 +1593,19 @@ declare module "@elegant-router/types" {
     | "collab-task_workbench-next"
     | "collab-task_workbench"
     | "collab-task_workload"
+    | "contract-hub_audit"
+    | "contract-hub_detail"
+    | "contract-hub_family"
+    | "contract-hub_governance"
+    | "contract-hub_insights"
+    | "contract-hub_ledger"
+    | "contract-hub_matching"
+    | "contract-hub_obligations"
+    | "contract-hub_parties"
+    | "contract-hub_renewals"
+    | "contract-hub_seals"
+    | "contract-hub_templates"
+    | "contract-hub_workbench"
     | "crm_advanced"
     | "crm_contact"
     | "crm_contract"
@@ -1816,6 +1915,11 @@ declare module "@elegant-router/types" {
     | "personnel_archives"
     | "personnel_contract"
     | "personnel_wages"
+    | "platform-management"
+    | "platform_add"
+    | "platform_detail"
+    | "platform_edit"
+    | "platform_list"
     | "portal_carousel_blank"
     | "price_detail"
     | "price_index"
@@ -1886,6 +1990,11 @@ declare module "@elegant-router/types" {
     | "route_alias_views_calendar"
     | "route_alias_views_kanban"
     | "route_alias_views_list"
+    | "service-management"
+    | "service_add"
+    | "service_detail"
+    | "service_edit"
+    | "service_list"
     | "svc-app-admin"
     | "svc-backup"
     | "svc-basic"

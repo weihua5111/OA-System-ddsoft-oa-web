@@ -266,9 +266,10 @@ const columns: DataTableColumns<QbrReview> = [
 </script>
 
 <template>
+  <!-- 20261226-chenweihua：口径说明由整块 NAlert 收进页头疑问号（PvPage desc），不再占用首屏版面 -->
   <PvPage
     title="QBR 季度业务评审"
-    desc="季度业务评审必须产改进项：标题/类别/责任人/到期日/状态/结论齐备，未闭环可筛出、逾期标红，发布同步伙伴门户。"
+    desc='季度业务评审必须产改进项：标题/类别/责任人/到期日/状态/结论齐备，未闭环可筛出、逾期标红，发布同步伙伴门户。 只复盘不产改进项的 QBR 是状态会：QBR 的产出物是改进项，不是纪要。每条改进项都要有责任人、到期日与闭环结论；未闭环项在列表里突出显示、逾期项标红，并可一键筛出，避免"开完会就散"。'
   >
     <template #nav>
       <PvSearchBar
@@ -309,11 +310,6 @@ const columns: DataTableColumns<QbrReview> = [
         />
       </NGi>
     </NGrid>
-
-    <NAlert type="info" title="只复盘不产改进项的 QBR 是状态会">
-      QBR 的产出物是改进项，不是纪要。每条改进项都要有责任人、到期日与闭环结论；
-      未闭环项在列表里突出显示、逾期项标红，并可一键筛出，避免"开完会就散"。
-    </NAlert>
 
     <NDataTable
       :ref="setTable"

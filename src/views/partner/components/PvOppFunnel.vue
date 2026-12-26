@@ -3,6 +3,8 @@
 import { computed } from 'vue';
 import { funnelData, odb, opportunityMetrics } from '../demo/opportunity';
 import PvChart from './PvChart.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const funnel = computed(() => funnelData());
 const metrics = computed(() => opportunityMetrics());
@@ -16,11 +18,14 @@ function fmtPct(v: number | null) {
 
 <template>
   <section class="panel">
-    <h3 class="p-title">商机漏斗与加权管道</h3>
-    <p class="p-desc">
-      阶段概率固定为 线索 10% / 已验证 30% / 方案中 50% / 商务中 70%，不允许手填——加权期望金额 = 预计金额 ×
-      阶段概率，口径统一才能横向比较。赢单率 = 赢单 / (赢单 + 丢单)，丢单也是复盘的输入。
-    </p>
+    <!-- 20261226-chenweihua：阶段概率与赢单率口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">商机漏斗与加权管道</h3>
+      <PvHelpTip>
+        阶段概率固定为 线索 10% / 已验证 30% / 方案中 50% / 商务中 70%，不允许手填——加权期望金额 = 预计金额 ×
+        阶段概率，口径统一才能横向比较。赢单率 = 赢单 / (赢单 + 丢单)，丢单也是复盘的输入。
+      </PvHelpTip>
+    </div>
     <NGrid cols="1 m:2" :x-gap="16" responsive="screen" item-responsive>
       <NGridItem>
         <PvChart type="funnel" :data="funnel" :height="230" unit="个" />
@@ -52,17 +57,19 @@ function fmtPct(v: number | null) {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .p-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .kpi-col {
   display: flex;

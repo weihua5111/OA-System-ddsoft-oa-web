@@ -5,6 +5,8 @@ import { type Ref, computed, h, inject, ref } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { type PriceChangeRow, changeFieldLabel, priceChangeRows, priceChangeStatusLabel } from '../demo/change';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import PvSearchBar from './PvSearchBar.vue';
 import { useFitPageSize } from './useFitPageSize';
 
@@ -95,10 +97,13 @@ const columns: DataTableColumns<PriceChangeRow> = [
 
 <template>
   <section class="panel">
-    <h3 class="p-title">价格变更（只读）</h3>
-    <p class="p-desc">
-      价格变更的审批在「价盘管理」域完成，此处只读复用，不在本域重复审批。共 {{ rows.length }} 条，按申请日期降序。
-    </p>
+    <!-- 20261226-chenweihua：只读口径由标题下的说明文字收成问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <h3 class="p-title">价格变更（只读）</h3>
+      <PvHelpTip>
+        价格变更的审批在「价盘管理」域完成，此处只读复用，不在本域重复审批。共 {{ rows.length }} 条，按申请日期降序。
+      </PvHelpTip>
+    </div>
     <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
       <PvSearchBar
         placeholder="搜索 SKU / 产品 / 申请人"
@@ -139,10 +144,12 @@ const columns: DataTableColumns<PriceChangeRow> = [
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块说明文字 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .t-no {
   font-weight: 600;

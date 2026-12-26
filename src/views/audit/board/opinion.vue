@@ -1,0 +1,545 @@
+<script setup lang="ts">
+// 20261225-chenweihua：FE-W23-05 董事会审计意见。
+// 董事会/专门委员会审计意见列表（编号/事项/意见类型/签发日期/落实情况/状态，类型与状态筛选 + 分页）；
+// 详情抽屉；登记意见弹窗；落实确认操作。数据出口：boardCoreApi.opinion。
+import { computed, defineOptions, h, onMounted, reactive, ref } from 'vue';
+import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, NSelect, NSpin, NTag } from 'naive-ui';
+import AuditPage from '../components/AuditPage.vue';
+import { boardCoreApi } from '../api/board-core-ext-api';
+import { errText, toastError, toastOk } from '../feedback';
+import { OPINION_STATUS_MAP, OPINION_TYPE_MAP } from '../demo/ext/board-core';
+import type { AuditOpinion, OpinionStatus, OpinionType } from '../demo/ext/board-core';
+
+defineOptions({ name: 'AuditBoardOpinion' });
+
+const TYPE_OPTIONS = [
+  { label: '肯定意见', value: 'POSITIVE' },
+  { label: '标准意见', value: 'STANDARD' },
+  { label: '关注事项', value: 'QUALIFIED' },
+  { label: '否定意见', value: 'NEGATIVE' }
+];
+
+const STATUS_OPTIONS = [
+  { label: '已签发', value: 'ISSUED' },
+  { label: '落实中', value: 'IMPL' },
+  { label: '已闭环', value: 'CLOSED' }
+];
+
+const loading = ref(false);
+const err = ref('');
+const rows = ref<AuditOpinion[]>([]);
+const total = ref(0);
+
+const query = reactive({
+  opinionType: null as OpinionType | null,
+  status: null as OpinionStatus | null,
+  keyword: '',
+  pageNum: 1,
+  pageSize: 8
+});
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / query.pageSize)));
+const rangeText = computed(() => {
+  if (!total.value) return '共 0 条';
+  const start = (query.pageNum - 1) * query.pageSize + 1;
+  const end = Math.min(total.value, query.pageNum * query.pageSize);
+  return `第 ${start}-${end} 条 / 共 ${total.value} 条`;
+});
+
+function typeTagType(type: OpinionType): 'success' | 'default' | 'warning' | 'error' {
+  if (type === 'POSITIVE') return 'success';
+  if (type === 'QUALIFIED') return 'warning';
+  if (type === 'NEGATIVE') return 'error';
+  return 'default';
+}
+
+function statusTagType(status: OpinionStatus): 'default' | 'info' | 'success' {
+  if (status === 'CLOSED') return 'success';
+  if (status === 'IMPL') return 'info';
+  return 'default';
+}
+
+const columns = [
+  { title: '编号', key: 'no', width: 120, render: (r: AuditOpinion) => h('span', { class: 'mono' }, r.no) },
+  {
+    title: '项目 / 事项',
+    key: 'subject',
+    minWidth: 220,
+    render: (r: AuditOpinion) =>
+      h('div', { class: 'cell-stack' }, [
+        h('button', { class: 'link', type: 'button', onClick: () => openDetail(r) }, () => r.subject),
+        h('div', { class: 'sub-text' }, r.itemType)
+      ])
+  },
+  {
+    title: '意见类型',
+    key: 'opinionType',
+    width: 110,
+    render: (r: AuditOpinion) =>
+      h(
+        NTag,
+        { size: 'tiny', bordered: false, type: typeTagType(r.opinionType) },
+        () => OPINION_TYPE_MAP[r.opinionType]
+      )
+  },
+  {
+    title: '签发日期',
+    key: 'issuedAt',
+    width: 110,
+    render: (r: AuditOpinion) => h('span', { class: 'num' }, r.issuedAt)
+  },
+  { title: '落实情况', key: 'implementation', minWidth: 200, ellipsis: { tooltip: true } },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (r: AuditOpinion) =>
+      h(NTag, { size: 'tiny', bordered: false, type: statusTagType(r.status) }, () => OPINION_STATUS_MAP[r.status])
+  },
+  {
+    title: '操作',
+    key: 'ops',
+    width: 170,
+    render: (r: AuditOpinion) =>
+      h('div', { class: 'ops' }, [
+        h(NButton, { text: true, type: 'primary', size: 'tiny', onClick: () => openDetail(r) }, () => '详情'),
+        h(
+          NButton,
+          {
+            text: true,
+            type: 'success',
+            size: 'tiny',
+            disabled: r.status === 'CLOSED',
+            onClick: () => confirmImplement(r)
+          },
+          () => (r.status === 'IMPL' ? '确认闭环' : '落实确认')
+        )
+      ])
+  }
+];
+
+async function load(): Promise<void> {
+  loading.value = true;
+  err.value = '';
+  try {
+    const p = await boardCoreApi.opinion.page({
+      opinionType: query.opinionType,
+      status: query.status,
+      keyword: query.keyword.trim() || undefined,
+      pageNum: query.pageNum,
+      pageSize: query.pageSize
+    });
+    rows.value = p.rows;
+    total.value = p.total;
+    if (!p.rows.length && p.total > 0 && query.pageNum > 1) {
+      query.pageNum -= 1;
+      await load();
+    }
+  } catch (e) {
+    err.value = errText(e);
+    rows.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+
+function search(): void {
+  query.pageNum = 1;
+  load();
+}
+
+function reset(): void {
+  query.opinionType = null;
+  query.status = null;
+  query.keyword = '';
+  query.pageNum = 1;
+  load();
+}
+
+// ---------------- 详情抽屉 ----------------
+
+const detail = reactive({ show: false, item: null as AuditOpinion | null });
+
+async function openDetail(item: AuditOpinion): Promise<void> {
+  try {
+    detail.item = await boardCoreApi.opinion.detail(item.id);
+    detail.show = true;
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+// ---------------- 登记意见 ----------------
+
+const modal = reactive({
+  show: false,
+  saving: false,
+  form: { subject: '', itemType: '', opinionType: 'STANDARD' as OpinionType, issuer: '董事会', implementation: '' }
+});
+
+function openCreate(): void {
+  modal.form = { subject: '', itemType: '', opinionType: 'STANDARD', issuer: '董事会', implementation: '' };
+  modal.show = true;
+}
+
+async function submit(): Promise<void> {
+  if (!modal.form.subject.trim()) {
+    toastError('请填写意见事项');
+    return;
+  }
+  modal.saving = true;
+  try {
+    await boardCoreApi.opinion.create(modal.form);
+    toastOk('审计意见已登记签发');
+    modal.show = false;
+    await load();
+  } catch (e) {
+    toastError(e);
+  } finally {
+    modal.saving = false;
+  }
+}
+
+async function confirmImplement(item: AuditOpinion): Promise<void> {
+  try {
+    await boardCoreApi.opinion.confirmImplement(item.id);
+    toastOk(item.status === 'IMPL' ? '已确认闭环' : '已确认进入落实跟踪');
+    await load();
+  } catch (e) {
+    toastError(e);
+  }
+}
+</script>
+
+<template>
+  <AuditPage title="审计意见" desc="董事会及审计与风险委员会出具的审计意见类型、签发与落实闭环跟踪">
+    <template #actions>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" @click="openCreate">登记意见</NButton>
+    </template>
+
+    <div class="filters">
+      <NSelect
+        v-model:value="query.opinionType"
+        size="small"
+        placeholder="意见类型"
+        clearable
+        :options="TYPE_OPTIONS"
+        style="width: 130px"
+        @update:value="search"
+      />
+      <NSelect
+        v-model:value="query.status"
+        size="small"
+        placeholder="落实状态"
+        clearable
+        :options="STATUS_OPTIONS"
+        style="width: 120px"
+        @update:value="search"
+      />
+      <NInput
+        v-model:value="query.keyword"
+        size="small"
+        placeholder="事项 / 编号 / 签发主体"
+        clearable
+        style="width: 240px"
+        @keyup.enter="search"
+      />
+      <NButton size="small" type="primary" @click="search">查询</NButton>
+      <NButton size="small" @click="reset">重置</NButton>
+    </div>
+
+    <div v-if="err" class="err">加载失败：{{ err }}</div>
+
+    <div class="card">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="columns"
+          :data="rows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: AuditOpinion) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无审计意见" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+
+      <div class="pager">
+        <span class="pager-text">{{ rangeText }}</span>
+        <NButton size="tiny" :disabled="query.pageNum <= 1" @click="((query.pageNum -= 1), load())">上一页</NButton>
+        <span class="pager-cur">{{ query.pageNum }} / {{ pageCount }}</span>
+        <NButton size="tiny" :disabled="query.pageNum >= pageCount" @click="((query.pageNum += 1), load())">
+          下一页
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <NDrawer v-model:show="detail.show" :width="600" placement="right">
+      <NDrawerContent v-if="detail.item" closable>
+        <div class="d-head">
+          <div class="d-name">{{ detail.item.subject }}</div>
+          <div class="d-meta">
+            <NTag size="small" :bordered="false" :type="typeTagType(detail.item.opinionType)">
+              {{ OPINION_TYPE_MAP[detail.item.opinionType] }}
+            </NTag>
+            <NTag size="small" :bordered="false" :type="statusTagType(detail.item.status)">
+              {{ OPINION_STATUS_MAP[detail.item.status] }}
+            </NTag>
+            <span class="mono">{{ detail.item.no }}</span>
+          </div>
+        </div>
+
+        <div class="d-grid">
+          <div>
+            <label>事项类型</label>
+            {{ detail.item.itemType }}
+          </div>
+          <div>
+            <label>签发主体</label>
+            {{ detail.item.issuer }}
+          </div>
+          <div>
+            <label>签发日期</label>
+            {{ detail.item.issuedAt }}
+          </div>
+        </div>
+
+        <div class="d-block">
+          <label>落实情况</label>
+          <p>{{ detail.item.implementation || '-' }}</p>
+        </div>
+
+        <div class="d-block">
+          <label>附件材料</label>
+          <div v-if="detail.item.attachments.length" class="chips">
+            <NTag v-for="a in detail.item.attachments" :key="a" size="small" type="info" :bordered="false">
+              {{ a }}
+            </NTag>
+          </div>
+          <div v-else><NEmpty description="暂无附件" size="small" /></div>
+        </div>
+      </NDrawerContent>
+    </NDrawer>
+
+    <!-- 登记意见 -->
+    <NModal v-model:show="modal.show" preset="card" title="登记审计意见" :style="{ width: '560px' }">
+      <div class="form-grid">
+        <div class="f-row span2">
+          <label>
+            意见事项
+            <i>*</i>
+          </label>
+          <NInput v-model:value="modal.form.subject" size="small" maxlength="80" />
+        </div>
+        <div class="f-row">
+          <label>事项类型</label>
+          <NInput v-model:value="modal.form.itemType" size="small" placeholder="专项审计 / 年度审计工作" />
+        </div>
+        <div class="f-row">
+          <label>意见类型</label>
+          <NSelect v-model:value="modal.form.opinionType" size="small" :options="TYPE_OPTIONS" />
+        </div>
+        <div class="f-row">
+          <label>签发主体</label>
+          <NInput v-model:value="modal.form.issuer" size="small" />
+        </div>
+        <div class="f-row span2">
+          <label>落实要求</label>
+          <NInput v-model:value="modal.form.implementation" type="textarea" size="small" :rows="3" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="m-foot">
+          <NButton size="small" @click="modal.show = false">取消</NButton>
+          <NButton size="small" type="primary" :loading="modal.saving" @click="submit">保存签发</NButton>
+        </div>
+      </template>
+    </NModal>
+  </AuditPage>
+</template>
+
+<style scoped>
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.card {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-soft);
+  border-radius: var(--pv-radius);
+  padding: 12px 16px 16px;
+  min-width: 0;
+}
+.dt :deep(.n-data-table-th) {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pv-muted);
+  background: var(--pv-fill);
+  white-space: nowrap;
+}
+.dt :deep(.n-data-table-td) {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--pv-text-2);
+  vertical-align: middle;
+}
+.dt :deep(.n-data-table-tr:last-child .n-data-table-td) {
+  border-bottom: 0;
+}
+.dt :deep(.mono) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dt :deep(.cell-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dt :deep(.sub-text) {
+  font-size: 11px;
+  color: var(--pv-muted);
+  white-space: nowrap;
+}
+.dt :deep(.link) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pv-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.dt :deep(.link:hover) {
+  color: var(--pv-primary);
+  text-decoration: underline;
+}
+.dt :deep(.ops) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.pager-text {
+  margin-right: auto;
+}
+.pager-cur {
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text-2);
+}
+.err {
+  padding: 12px 16px;
+  border: 1px solid var(--pv-error);
+  border-radius: var(--pv-radius);
+  color: var(--pv-error);
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.f-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.f-row.span2 {
+  grid-column: 1 / -1;
+}
+.f-row label {
+  color: var(--pv-text-2);
+}
+.f-row label i {
+  color: var(--pv-error);
+  font-style: normal;
+}
+.m-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.d-head {
+  margin-bottom: 12px;
+}
+.d-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pv-text);
+}
+.d-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--pv-muted);
+}
+.d-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--pv-text);
+}
+.d-grid label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pv-muted);
+}
+.d-block {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.d-block label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--pv-muted);
+}
+.d-block p {
+  margin: 0;
+  color: var(--pv-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.muted {
+  color: var(--pv-muted);
+  font-size: 12px;
+}
+</style>
