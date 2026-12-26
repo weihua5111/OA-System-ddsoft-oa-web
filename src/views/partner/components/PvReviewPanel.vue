@@ -2,13 +2,20 @@
 // 20261114-chenweihua：周期性复审面板（复审计划 + 完成复审）。
 // 依赖：demo/governance（gdb.reviews / completeReview）、demo/store（伙伴主档与 pushToast）、demo/finance（X4 财务健康度）。
 // 被依赖：compliance.vue。约束：逾期项置顶标红；结论必须落库后由数据层滚动下次复审日期，页面不自行推算。
-import { computed, h, reactive, ref } from 'vue';
+import { type Ref, computed, h, inject, reactive, ref } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NButton, NTag } from 'naive-ui';
 import type { ReviewPlan } from '../demo/governance';
 import { completeReview, gdb, reviewStatusLabel, reviewTypeLabel } from '../demo/governance';
 import { type FinanceLevel, financeHealthOf, financeLevelLabel } from '../demo/finance';
 import { db, pushToast } from '../demo/store';
+
+/*
+  20261226-chenweihua：筛选条（关键词 + 复审类型 + 口径提示）通过 Teleport 挂进 PvPage 页头的 .pv-nav，
+  与页头标题同排；切换页签时 NTabPane 默认按 v-if 卸载本面板，筛选条随之消失，不会串到其他页签。
+  拿不到挂载点（不在 PvPage 内）时 disabled 生效，退化为原地渲染，行为不变。
+*/
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 
 const keyword = ref('');
 const typeFilter = ref<string | null>(null);
@@ -161,26 +168,28 @@ function resultLabel(result: string): string {
 
 <template>
   <div class="rv-panel">
-    <div class="rv-bar">
-      <NInput
-        :value="keyword"
-        size="small"
-        placeholder="搜索伙伴 / 复核人 / 说明"
-        clearable
-        class="rv-input"
-        @update:value="setKeyword"
-      />
-      <NSelect
-        :value="typeFilter"
-        size="small"
-        placeholder="复审类型"
-        clearable
-        class="rv-select"
-        :options="typeOptions"
-        @update:value="setTypeFilter"
-      />
-      <span class="rv-tip">复审周期由分层象限决定（战略 3 个月 / 优选 6 个月 / 常规 12 个月），逾期项自动置顶</span>
-    </div>
+    <Teleport :to="navEl || 'body'" :disabled="!navEl">
+      <div class="rv-bar">
+        <NInput
+          :value="keyword"
+          size="small"
+          placeholder="搜索伙伴 / 复核人 / 说明"
+          clearable
+          class="rv-input"
+          @update:value="setKeyword"
+        />
+        <NSelect
+          :value="typeFilter"
+          size="small"
+          placeholder="复审类型"
+          clearable
+          class="rv-select"
+          :options="typeOptions"
+          @update:value="setTypeFilter"
+        />
+        <span class="rv-tip">复审周期由分层象限决定（战略 3 个月 / 优选 6 个月 / 常规 12 个月），逾期项自动置顶</span>
+      </div>
+    </Teleport>
 
     <NDataTable
       remote

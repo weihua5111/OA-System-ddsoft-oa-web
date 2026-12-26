@@ -2,7 +2,7 @@
 // 20261113-chenweihua：富 CRUD 工作区（演示层 reusable）。提供搜索/筛选/排序/分页/批量/撤销/保存视图/行操作。
 // 依赖：naive-ui、demo/store(pushToast)。被依赖：srm/drm/prm 各实体页签。
 // 约束：继承主项目主题；删除带撤销；create/edit/view 交由父级抽屉/弹窗处理。
-import { computed, h, reactive, ref } from 'vue';
+import { type Ref, computed, h, inject, reactive, ref } from 'vue';
 import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { partnerRemove } from '@/service/api/partner';
 import { pushToast } from '../demo/store';
@@ -26,6 +26,8 @@ const props = withDefaults(
     createLabel?: string;
     pageSize?: number;
     deletable?: boolean;
+    /** 20261226-chenweihua：检索条是否上提到 PvPage 页头行（与标题同排）；页签内多条 PvCrud 并存时不建议开 */
+    searchInNav?: boolean;
   }>(),
   {
     rowKey: 'id',
@@ -34,11 +36,17 @@ const props = withDefaults(
     filters: () => [],
     createLabel: '',
     pageSize: 8,
-    deletable: true
+    deletable: true,
+    searchInNav: false
   }
 );
-const emit = defineEmits<{ (e: 'create'): void; (e: 'view', row: any): void; (e: 'edit', row: any): void }>();
 
+const emit = defineEmits<{ (e: 'create'): void; (e: 'view', row: any): void; (e: 'edit', row: any): void }>();
+/*
+  20261226-chenweihua：PvPage 把页头 .pv-nav 元素 provide 出来，这里按需把检索条 Teleport 过去。
+  拿不到挂载点或未开启 searchInNav 时 disabled 生效，原地渲染，行为与原先一致。
+*/
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 const keyword = ref('');
 const filterState = reactive<Record<string, string | null>>({});
 // 20261114-chenweihua：表格勾选键的类型与 naive-ui 的 checked-row-keys 对齐（键可能是数字），
@@ -142,45 +150,47 @@ const tableCols = computed<DataTableColumns<any>>(() => {
 
 <template>
   <div class="crud">
-    <PvSearchBar
-      :keyword="keyword"
-      :placeholder="searchPlaceholder"
-      :filters="filters"
-      :values="filterState"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="(k: string, v: string | null) => (filterState[k] = v)"
-      @reset="resetAll"
-    >
-      <!--
+    <Teleport :to="navEl || 'body'" :disabled="!searchInNav || !navEl">
+      <PvSearchBar
+        :keyword="keyword"
+        :placeholder="searchPlaceholder"
+        :filters="filters"
+        :values="filterState"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="(k: string, v: string | null) => (filterState[k] = v)"
+        @reset="resetAll"
+      >
+        <!--
         20261113-chenweihua：检索条这一排控件统一用默认 medium 尺寸（不写 size），
         按钮与关键词输入框同为主题的高度令牌，天然对齐；整域控件高度已在 partner-shell
         叠了 NConfigProvider 压到 30px（small 与 medium 同高），这里不写死尺寸，
         后续调主题时整排一起跟着变。
       -->
-      <template #actions>
-        <NDropdown
-          v-if="savedViews.length"
-          trigger="click"
-          :options="savedViews.map((v, i) => ({ label: v.name, key: i }))"
-          @select="(i: number) => applyView(savedViews[i])"
-        >
-          <NButton>视图</NButton>
-        </NDropdown>
-        <NInput
-          :value="viewName"
-          placeholder="命名视图"
-          class="view-name-input"
-          @update:value="(v: string) => (viewName = v)"
-        />
-        <NButton @click="saveView">保存</NButton>
-        <!--
+        <template #actions>
+          <NDropdown
+            v-if="savedViews.length"
+            trigger="click"
+            :options="savedViews.map((v, i) => ({ label: v.name, key: i }))"
+            @select="(i: number) => applyView(savedViews[i])"
+          >
+            <NButton>视图</NButton>
+          </NDropdown>
+          <NInput
+            :value="viewName"
+            placeholder="命名视图"
+            class="view-name-input"
+            @update:value="(v: string) => (viewName = v)"
+          />
+          <NButton @click="saveView">保存</NButton>
+          <!--
           20261113-chenweihua：页面自定义动作（如 PRM 的「商机报备」）的统一插口，
           位置排在「新建」之前，保证每页的主按钮恒在最右端，符合检索条规范第六节。
         -->
-        <slot name="extra-actions" />
-        <NButton v-if="createLabel" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
-      </template>
-    </PvSearchBar>
+          <slot name="extra-actions" />
+          <NButton v-if="createLabel" type="primary" @click="emit('create')">{{ createLabel }}</NButton>
+        </template>
+      </PvSearchBar>
+    </Teleport>
     <Transition name="bulk">
       <div v-if="checked.length" class="bulk-bar">
         <span>

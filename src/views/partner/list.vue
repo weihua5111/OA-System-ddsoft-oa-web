@@ -2,7 +2,7 @@
 // 20261113-chenweihua：伙伴主数据列表（演示核心 CRUD，决策 D4 临时演示层）。
 import { computed, h, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { type DataTableColumns, NButton, NPopconfirm, NSpace } from 'naive-ui';
+import { type DataTableColumns, NButton, NGi, NGrid, NPopconfirm, NSpace } from 'naive-ui';
 import {
   type Grade,
   type Partner,
@@ -16,11 +16,12 @@ import {
   setPartnerStatus
 } from './demo/store';
 import { exportPartnersXlsx, importPartnersFile } from './demo/partner-io';
-import { gradeLabel, roleLabel, statusLabel } from './demo/theme';
+import { type PvStatTone, gradeLabel, roleLabel, statusLabel } from './demo/theme';
 import PvBadge from './components/PvBadge.vue';
 import PvPage from './components/PvPage.vue';
 import PvPartnerFormModal from './components/PvPartnerFormModal.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
+import PvStatCard from './components/PvStatCard.vue';
 
 // 20261114-chenweihua：文件名 list.vue 是单词，ESLint 要求组件名多词；按「模块 + 页面」口径显式声明。
 defineOptions({ name: 'PartnerList' });
@@ -249,6 +250,30 @@ function bestGrade(p: Partner): string {
   const order = ['A', 'B', 'C', 'D', 'E'];
   return [...p.roles].sort((a, b) => order.indexOf(a.grade) - order.indexOf(b.grade))[0]?.grade ?? 'C';
 }
+/*
+  20261226-chenweihua：页头下的等级统计卡片——每家企业取最高等级（与表格「等级」列 bestGrade 同口径），
+  A~E 五档各一张卡，颜色沿用等级配色：A 金（primary）、B 绿（success）、C 蓝（info）、D 橙（warning）、E 红（danger）。
+*/
+const gradeCards = computed(() => {
+  const counts: Record<string, number> = {};
+  db.partners.forEach(p => {
+    const g = bestGrade(p);
+    counts[g] = (counts[g] ?? 0) + 1;
+  });
+  const meta: { grade: Grade; icon: string; tone: PvStatTone }[] = [
+    { grade: 'A', icon: 'mdi:star-circle-outline', tone: 'primary' },
+    { grade: 'B', icon: 'mdi:medal-outline', tone: 'success' },
+    { grade: 'C', icon: 'mdi:check-circle-outline', tone: 'info' },
+    { grade: 'D', icon: 'mdi:alert-circle-outline', tone: 'warning' },
+    { grade: 'E', icon: 'mdi:close-circle-outline', tone: 'danger' }
+  ];
+  return meta.map(m => ({
+    label: gradeLabel[m.grade],
+    value: counts[m.grade] ?? 0,
+    icon: m.icon,
+    tone: m.tone
+  }));
+});
 function avatarColor(id: string): string {
   const colors = ['#1F7A6D', '#2F6BFF', '#E0A030', '#B8418F', '#2FA36B', '#5E8B86'];
   return colors[id.charCodeAt(id.length - 1) % colors.length];
@@ -303,6 +328,13 @@ function avatarColor(id: string): string {
         </template>
       </PvSearchBar>
     </template>
+
+    <!-- 20261226-chenweihua：页头下的等级分布统计卡片（口径：每家企业取最高等级），宽度默认撑满内容区 -->
+    <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
+      <NGi v-for="k in gradeCards" :key="k.label">
+        <PvStatCard :label="k.label" :value="k.value" :icon="k.icon" :tone="k.tone" />
+      </NGi>
+    </NGrid>
 
     <Transition name="bulk">
       <div v-if="checked.length" class="bulk-bar">

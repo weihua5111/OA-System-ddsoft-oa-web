@@ -3,9 +3,18 @@
 // 20261127-chenweihua：描述不再平铺一行文字——标题后收成疑问号，悬停才出原文；
 // 省下的横向空间留给 #nav 插槽（页签/检索条），让二级导航与标题同排。
 // 20261226-chenweihua：页级检索条统一走 #nav 插槽，与标题同排，省掉检索条独占的那一行。
+import { provide, ref } from 'vue';
 import { HelpCircleOutline } from '@vicons/ionicons5';
 
 defineProps<{ title: string; desc?: string }>();
+
+/*
+  20261226-chenweihua：把页头 .pv-nav 的 DOM 引用 provide 给后代，
+  供 PvCrud / PvReviewPanel 等用 Teleport 把页级检索/筛选条挂进页头行（与标题同排）。
+  用 ref 传元素而不是让后代写 CSS 选择器：同页嵌套多个 PvPage 时也不会挂错位置。
+*/
+const navEl = ref<HTMLElement | null>(null);
+provide('pvNavEl', navEl);
 </script>
 
 <template>
@@ -18,7 +27,7 @@ defineProps<{ title: string; desc?: string }>();
         </template>
         {{ desc }}
       </NTooltip>
-      <div class="pv-nav"><slot name="nav" /></div>
+      <div ref="navEl" class="pv-nav"><slot name="nav" /></div>
       <div class="pv-actions"><slot name="actions" /></div>
     </header>
     <div class="pv-body"><slot /></div>

@@ -87,6 +87,7 @@ const kpis = computed<PvStatItem[]>(() => [
       </NGi>
     </NGrid>
     <PvEntity
+      search-in-nav
       :rows="db.contracts"
       :fields="fields"
       :status-map="ctStatus"

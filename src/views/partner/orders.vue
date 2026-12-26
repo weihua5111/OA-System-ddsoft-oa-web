@@ -305,6 +305,27 @@ function onReset(): void {
     title="采购订单履约协同"
     desc="三单（询价 → 比价 → 订单） → 交期承诺 → ASN 到货 → 质检 → 变更审批的闭环；OTIF、逾期与合格率口径统一在本模块。"
   >
+    <!-- 20261226-chenweihua：页级检索条从台账面板里提到页头行，与标题同排，面板只留标题与表格 -->
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索订单号 / 伙伴 / SKU"
+        :filters="[
+          { key: 'partner', label: '伙伴', options: partnerOptions },
+          { key: 'status', label: '订单状态', options: statusOptions },
+          { key: 'late', label: '交期', options: [{ label: '仅逾期', value: 'late' }] }
+        ]"
+        :values="searchValues"
+        @update:keyword="onKeyword"
+        @filter="onFilter"
+        @reset="onReset"
+      >
+        <template #actions>
+          <span class="hint">点击指标卡可联动筛选：在执行 / 逾期 / 已完成。</span>
+        </template>
+      </PvSearchBar>
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="openModal('create')">＋ 新建采购订单</NButton>
     </template>
@@ -331,24 +352,6 @@ function onReset(): void {
 
     <section class="panel">
       <h3 class="p-title">订单履约台账</h3>
-      <PvSearchBar
-        :keyword="keyword"
-        placeholder="搜索订单号 / 伙伴 / SKU"
-        :filters="[
-          { key: 'partner', label: '伙伴', options: partnerOptions },
-          { key: 'status', label: '订单状态', options: statusOptions },
-          { key: 'late', label: '交期', options: [{ label: '仅逾期', value: 'late' }] }
-        ]"
-        :values="searchValues"
-        @update:keyword="onKeyword"
-        @filter="onFilter"
-        @reset="onReset"
-      >
-        <template #actions>
-          <span class="hint">点击指标卡可联动筛选：在执行 / 逾期 / 已完成。</span>
-        </template>
-      </PvSearchBar>
-
       <NDataTable
         size="small"
         :bordered="false"

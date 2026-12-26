@@ -69,6 +69,8 @@ const props = withDefaults(
     statusMap?: Record<string, [string, string]>;
     workflow?: WorkflowDef[];
     lines?: LinesDef | null;
+    /** 20261226-chenweihua：检索条是否上提到 PvPage 页头行，透传给 PvCrud */
+    searchInNav?: boolean;
   }>(),
   {
     rowKey: 'id',
@@ -79,7 +81,8 @@ const props = withDefaults(
     statusKey: 'status',
     statusMap: () => ({}),
     workflow: () => [],
-    lines: null
+    lines: null,
+    searchInNav: false
   }
 );
 
@@ -280,6 +283,7 @@ const activeWorkflow = computed(() =>
       :search-placeholder="searchPlaceholder"
       :filters="filters"
       :create-label="createLabel"
+      :search-in-nav="searchInNav"
       @create="openCreate"
       @edit="openEdit"
       @view="(r: any) => (drawerRow = r)"
