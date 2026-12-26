@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261115-chenweihua：持续监控告警面板（open→acknowledged→resolved）+ KYB 核验风险只读联动。
 // 依赖：demo/audit（告警动作）、demo/governance（kybCheckTypeLabel，KYB 只读联动）。被依赖：audit.vue。
-import { computed, h, reactive, ref } from 'vue';
+import { type Ref, computed, h, inject, reactive, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -19,6 +19,13 @@ import {
 } from '../demo/audit';
 import { kybCheckTypeLabel } from '../demo/governance';
 import PvSearchBar from './PvSearchBar.vue';
+
+/*
+  20261226-chenweihua：本面板在「持续监控」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
+  active=false（切到其他页签）时 disabled 生效，检索条回到隐藏的面板里，不会在页头残留。
+*/
+withDefaults(defineProps<{ active?: boolean }>(), { active: true });
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -171,16 +178,18 @@ const resolveModalStyle = { width: '480px' };
       多源持续监控（KYB / 财务 / 质量 / 交付 / 合规）：待处理 → 已认领 →
       已解除。高危待处理告警优先处置，解除须填写说明留痕。
     </p>
-    <PvSearchBar
-      placeholder="搜索告警标题 / 伙伴"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="220px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    />
+    <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
+      <PvSearchBar
+        placeholder="搜索告警标题 / 伙伴"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="220px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </Teleport>
     <NDataTable
       :columns="columns"
       :data="filtered"

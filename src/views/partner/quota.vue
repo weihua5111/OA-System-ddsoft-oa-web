@@ -201,6 +201,30 @@ function onReset(): void {
     title="提货配额管理"
     desc="按经销商 × 区域 × 产品线 × 期间设提货配额，占用与释放全程留痕；配额与授信额度联动，超额即拦截，从源头防压货与窜货。"
   >
+    <!-- 20261226-chenweihua：页级检索条从「配额清单」面板提到页头行，与标题同排，面板只留标题与表格 -->
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索配额编号 / 经销商"
+        :filters="[
+          { key: 'region', label: '区域', options: regionOptions },
+          { key: 'status', label: '状态', options: statusOptions },
+          {
+            key: 'special',
+            label: '专项',
+            options: [
+              { label: '仅已超额', value: 'over' },
+              { label: '仅接近上限', value: 'warn' }
+            ]
+          }
+        ]"
+        :values="searchValues"
+        @update:keyword="onKeyword"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="modals?.openCreate()">＋ 新建配额</NButton>
     </template>
@@ -227,26 +251,6 @@ function onReset(): void {
 
     <section class="panel">
       <h3 class="p-title">配额清单</h3>
-      <PvSearchBar
-        :keyword="keyword"
-        placeholder="搜索配额编号 / 经销商"
-        :filters="[
-          { key: 'region', label: '区域', options: regionOptions },
-          { key: 'status', label: '状态', options: statusOptions },
-          {
-            key: 'special',
-            label: '专项',
-            options: [
-              { label: '仅已超额', value: 'over' },
-              { label: '仅接近上限', value: 'warn' }
-            ]
-          }
-        ]"
-        :values="searchValues"
-        @update:keyword="onKeyword"
-        @filter="onFilter"
-        @reset="onReset"
-      />
       <NDataTable
         size="small"
         :bordered="false"

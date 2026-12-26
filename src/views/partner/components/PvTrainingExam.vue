@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261115-chenweihua：考试记录面板（结业才可考 + 通过线 80 + 最多 3 次 + 通过后不可重考）。
 // 依赖：demo/training（考试口径与动作）、demo/portal（结业报名，复用）。被依赖：training.vue。
-import { computed, h, reactive, ref } from 'vue';
+import { type Ref, computed, h, inject, reactive, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { courseOf, ptdb } from '../demo/portal';
@@ -16,6 +16,13 @@ import {
   trdb
 } from '../demo/training';
 import PvSearchBar from './PvSearchBar.vue';
+
+/*
+  20261226-chenweihua：本面板在「考试记录」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
+  active=false（切到其他页签）时 disabled 生效，检索条回到隐藏的面板里，不会在页头残留。
+*/
+withDefaults(defineProps<{ active?: boolean }>(), { active: true });
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -135,20 +142,22 @@ const recordModalStyle = { width: '560px' };
       共 {{ metrics.examCount }} 条记录 · 通过率 {{ pct(metrics.examPassRate) }} · 首考通过率
       {{ pct(metrics.firstAttemptPassRate) }}。补考记录全部留痕，不覆盖历史分数。
     </NAlert>
-    <PvSearchBar
-      placeholder="搜索伙伴 / 课程 / 考官"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="220px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    >
-      <template #actions>
-        <NButton type="primary" size="small" @click="openRecord">＋ 登记考试</NButton>
-      </template>
-    </PvSearchBar>
+    <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
+      <PvSearchBar
+        placeholder="搜索伙伴 / 课程 / 考官"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="220px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      >
+        <template #actions>
+          <NButton type="primary" size="small" @click="openRecord">＋ 登记考试</NButton>
+        </template>
+      </PvSearchBar>
+    </Teleport>
     <NDataTable
       :columns="columns"
       :data="filtered"

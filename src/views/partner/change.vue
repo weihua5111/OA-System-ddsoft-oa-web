@@ -256,6 +256,21 @@ const summary = computed(() => {
     title="伙伴变更管理"
     desc="信息变更与工程变更 ECN 统一审批：提交 → 审批（不相容职务分离）→ 实施留痕；价格变更审批在价盘域完成，本域只读复用。"
   >
+    <!-- 20261226-chenweihua：变更申请检索条提到页头行，与标题同排；只在「变更申请」页签显示 -->
+    <template #nav>
+      <PvSearchBar
+        v-if="tab === 'requests'"
+        placeholder="搜索变更号 / 标题 / 伙伴 / 提交人"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="modals?.openSubmit()">＋ 提交变更</NButton>
     </template>
@@ -282,16 +297,6 @@ const summary = computed(() => {
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="requests" tab="变更申请" display-directive="show:lazy">
         <div class="tab-body">
-          <PvSearchBar
-            placeholder="搜索变更号 / 标题 / 伙伴 / 提交人"
-            :keyword="keyword"
-            :filters="filterDefs"
-            :values="searchValues"
-            keyword-width="240px"
-            @update:keyword="(v: string) => (keyword = v)"
-            @filter="onFilter"
-            @reset="onReset"
-          />
           <NDataTable
             :columns="columns"
             :data="filtered"
@@ -303,7 +308,7 @@ const summary = computed(() => {
         </div>
       </NTabPane>
       <NTabPane name="price" tab="价格变更（只读）" display-directive="show:lazy">
-        <PvChangePrice />
+        <PvChangePrice :active="tab === 'price'" />
       </NTabPane>
     </NTabs>
 

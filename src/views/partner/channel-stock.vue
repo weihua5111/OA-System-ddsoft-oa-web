@@ -189,6 +189,23 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
     title="渠道库存与 POS 导入"
     desc="库存快照 + 压货/周转分析 + POS 动销导入。返利按 sell-through 计提可防压货；未导入动销数据不计提、不得回退 sell-in。"
   >
+    <!-- 20261226-chenweihua：渠道库存快照的检索条提到页头行，与标题同排，下方区块只留标题与表格 -->
+    <template #nav>
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / SKU / 产品"
+        :filters="[{ key: 'level', label: '渠道层级', options: channelLevels }]"
+        :values="searchValues"
+        @update:keyword="onKeyword"
+        @filter="onFilter"
+        @reset="onReset"
+      >
+        <template #actions>
+          <span class="hint">点击表头「库龄(天)」可排序；库龄 &gt; 90 天标红（滞销·防压货），60–90 天标黄。</span>
+        </template>
+      </PvSearchBar>
+    </template>
+
     <NGrid cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -211,19 +228,6 @@ const stockColumns: DataTableColumns<StockSnapshot> = [
 
     <div class="block">
       <div class="p-head">渠道库存快照</div>
-      <PvSearchBar
-        :keyword="keyword"
-        placeholder="搜索伙伴 / SKU / 产品"
-        :filters="[{ key: 'level', label: '渠道层级', options: channelLevels }]"
-        :values="searchValues"
-        @update:keyword="onKeyword"
-        @filter="onFilter"
-        @reset="onReset"
-      >
-        <template #actions>
-          <span class="hint">点击表头「库龄(天)」可排序；库龄 &gt; 90 天标红（滞销·防压货），60–90 天标黄。</span>
-        </template>
-      </PvSearchBar>
       <NDataTable
         size="small"
         :bordered="false"

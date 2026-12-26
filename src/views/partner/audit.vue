@@ -248,6 +248,21 @@ const cancelModalStyle = { width: '460px' };
     title="现场审核与持续监控"
     desc="审核计划 → 现场审核 → 发现项整改闭环 → 持续监控告警：整改时限按严重度分级，验证人≠责任人，KYB 核验风险只读联动。"
   >
+    <!-- 20261226-chenweihua：审核计划检索条提到页头行，与标题同排；只在「审核计划」页签显示 -->
+    <template #nav>
+      <PvSearchBar
+        v-if="tab === 'plans'"
+        placeholder="搜索审核号 / 范围 / 伙伴 / 审核员"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="openCreate">＋ 新建审核</NButton>
     </template>
@@ -274,16 +289,6 @@ const cancelModalStyle = { width: '460px' };
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="plans" tab="审核计划" display-directive="show:lazy">
         <div class="tab-body">
-          <PvSearchBar
-            placeholder="搜索审核号 / 范围 / 伙伴 / 审核员"
-            :keyword="keyword"
-            :filters="filterDefs"
-            :values="searchValues"
-            keyword-width="240px"
-            @update:keyword="(v: string) => (keyword = v)"
-            @filter="onFilter"
-            @reset="onReset"
-          />
           <NDataTable
             :columns="columns"
             :data="filtered"
@@ -295,10 +300,10 @@ const cancelModalStyle = { width: '460px' };
         </div>
       </NTabPane>
       <NTabPane name="findings" tab="发现项整改" display-directive="show:lazy">
-        <PvAuditFinding />
+        <PvAuditFinding :active="tab === 'findings'" />
       </NTabPane>
       <NTabPane name="monitor" tab="持续监控" display-directive="show:lazy">
-        <PvAuditMonitor />
+        <PvAuditMonitor :active="tab === 'monitor'" />
       </NTabPane>
     </NTabs>
 

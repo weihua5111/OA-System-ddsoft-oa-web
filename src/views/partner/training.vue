@@ -283,6 +283,21 @@ const cancelModalStyle = { width: '460px' };
     title="伙伴培训与认证"
     desc="培训计划 → 学习结业 → 考试认证 → 门禁联动：课程与证书复用伙伴门户，金牌与合规认证以培训事实为准入门禁。"
   >
+    <!-- 20261226-chenweihua：培训计划检索条提到页头行，与标题同排；只在「培训计划」页签显示 -->
+    <template #nav>
+      <PvSearchBar
+        v-if="tab === 'plans'"
+        placeholder="搜索计划号 / 伙伴 / 课程 / 负责人"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="openCreate">＋ 新建计划</NButton>
     </template>
@@ -312,16 +327,6 @@ const cancelModalStyle = { width: '460px' };
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="plans" tab="培训计划" display-directive="show:lazy">
         <div class="tab-body">
-          <PvSearchBar
-            placeholder="搜索计划号 / 伙伴 / 课程 / 负责人"
-            :keyword="keyword"
-            :filters="filterDefs"
-            :values="searchValues"
-            keyword-width="240px"
-            @update:keyword="(v: string) => (keyword = v)"
-            @filter="onFilter"
-            @reset="onReset"
-          />
           <NDataTable
             :columns="columns"
             :data="filteredPlans"
@@ -333,7 +338,7 @@ const cancelModalStyle = { width: '460px' };
         </div>
       </NTabPane>
       <NTabPane name="exams" tab="考试记录" display-directive="show:lazy">
-        <PvTrainingExam />
+        <PvTrainingExam :active="tab === 'exams'" />
       </NTabPane>
       <NTabPane name="gates" tab="认证门禁" display-directive="show:lazy">
         <PvTrainingGate />

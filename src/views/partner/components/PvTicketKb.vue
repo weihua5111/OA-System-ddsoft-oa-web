@@ -1,11 +1,18 @@
 <script setup lang="ts">
 // 20261114-chenweihua：知识库面板（条目清单 + 引用次数；引用关系是维护优先级的依据，不另建口径）。
 // 依赖：demo/service（kbUsage / KB_HOT_USAGE）。被依赖：tickets.vue。
-import { computed, h, ref } from 'vue';
+import { type Ref, computed, h, inject, ref } from 'vue';
 import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { KB_HOT_USAGE, type KnowledgeArticle, kbUsage, svdb, ticketCategoryLabel } from '../demo/service';
 import PvSearchBar from './PvSearchBar.vue';
+
+/*
+  20261226-chenweihua：本面板在「知识库」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
+  active=false（切到其他页签）时 disabled 生效，检索条回到隐藏的面板里，不会在页头残留。
+*/
+withDefaults(defineProps<{ active?: boolean }>(), { active: true });
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 
 const keyword = ref('');
 const category = ref<string | null>(null);
@@ -70,16 +77,18 @@ const columns: DataTableColumns<KnowledgeArticle> = [
       }}
       条。引用次数来自工单真实引用，不是人工计数。
     </NAlert>
-    <PvSearchBar
-      placeholder="搜索编号 / 标题 / 摘要"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="240px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    />
+    <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
+      <PvSearchBar
+        placeholder="搜索编号 / 标题 / 摘要"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </Teleport>
     <NDataTable
       :columns="columns"
       :data="filtered"

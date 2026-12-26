@@ -2,7 +2,7 @@
 // 20261114-chenweihua：统一激励台账·计提台账（检索筛选 + 伙伴确认 + 抵扣/付款兑付）。
 // 依赖：demo/incentive(confirmAccrual/settleAccrual/字典)、demo/store(db 伙伴名)、components/PvSearchBar。被依赖：incentive.vue。
 // 约束：兑付状态与方式只由数据层动作改写，页面不直接改台账数组；状态筛选值由父级指标卡下发。
-import { type VNode, computed, h, reactive, ref } from 'vue';
+import { type Ref, type VNode, computed, h, inject, reactive, ref } from 'vue';
 import { type DataTableColumns, NButton, NSpace } from 'naive-ui';
 import { confirmAccrual, payoutStatusLabel, settleAccrual } from '../demo/incentive';
 import type { IncentiveAccrual, IncentivePolicy } from '../demo/incentive';
@@ -16,6 +16,12 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ (e: 'update:statusFilter', value: 'all' | 'confirmed' | 'settled'): void }>();
+
+/*
+  20261226-chenweihua：本页只有这一条检索条（计提台账），通过 Teleport 挂到 PvPage 页头行，与页面标题同排；
+  拿不到挂载点时 disabled 生效，退化为原地渲染。
+*/
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 
 const keyword = ref('');
 const filters = reactive<Record<string, string | null>>({ partner: null, policy: null });
@@ -140,21 +146,23 @@ const columns: DataTableColumns<IncentiveAccrual> = [
 
 <template>
   <div class="ledger">
-    <PvSearchBar
-      :keyword="keyword"
-      placeholder="搜索伙伴 / 政策 / 命中说明"
-      :filters="searchFilters"
-      :values="filters"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="(k: string, v: string | null) => (filters[k] = v)"
-      @reset="resetAll"
-    >
-      <template #actions>
-        <NButton v-if="statusFilter !== 'all'" quaternary size="small" @click="emit('update:statusFilter', 'all')">
-          清除状态筛选
-        </NButton>
-      </template>
-    </PvSearchBar>
+    <Teleport :to="navEl || 'body'" :disabled="!navEl">
+      <PvSearchBar
+        :keyword="keyword"
+        placeholder="搜索伙伴 / 政策 / 命中说明"
+        :filters="searchFilters"
+        :values="filters"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="(k: string, v: string | null) => (filters[k] = v)"
+        @reset="resetAll"
+      >
+        <template #actions>
+          <NButton v-if="statusFilter !== 'all'" quaternary size="small" @click="emit('update:statusFilter', 'all')">
+            清除状态筛选
+          </NButton>
+        </template>
+      </PvSearchBar>
+    </Teleport>
     <NDataTable
       size="small"
       :bordered="false"

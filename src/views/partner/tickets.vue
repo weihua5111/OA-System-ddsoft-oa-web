@@ -311,6 +311,21 @@ const createModalStyle = { width: '560px' };
     title="服务工单与知识库"
     desc="伙伴服务请求统一入口：SLA 双时钟计时 → 受理 → 解决 → 回访评价，高频问题沉淀知识库并反哺处理。"
   >
+    <!-- 20261226-chenweihua：工单列表检索条提到页头行，与标题同排；只在「工单列表」页签显示 -->
+    <template #nav>
+      <PvSearchBar
+        v-if="tab === 'tickets'"
+        placeholder="搜索单号 / 标题 / 描述 / 伙伴"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="openCreate">＋ 新建工单</NButton>
     </template>
@@ -339,16 +354,6 @@ const createModalStyle = { width: '560px' };
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="tickets" tab="工单列表" display-directive="show:lazy">
         <div class="tab-body">
-          <PvSearchBar
-            placeholder="搜索单号 / 标题 / 描述 / 伙伴"
-            :keyword="keyword"
-            :filters="filterDefs"
-            :values="searchValues"
-            keyword-width="240px"
-            @update:keyword="(v: string) => (keyword = v)"
-            @filter="onFilter"
-            @reset="onReset"
-          />
           <NDataTable
             :columns="columns"
             :data="filteredTickets"
@@ -360,7 +365,7 @@ const createModalStyle = { width: '560px' };
         </div>
       </NTabPane>
       <NTabPane name="kb" tab="知识库" display-directive="show:lazy">
-        <PvTicketKb />
+        <PvTicketKb :active="tab === 'kb'" />
       </NTabPane>
     </NTabs>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 20261115-chenweihua：发现项整改闭环面板（open→rectifying→verified→closed，验证人≠责任人，逾期留痕）。
 // 依赖：demo/audit（整改时限与闭环动作）。被依赖：audit.vue。
-import { computed, h, reactive, ref } from 'vue';
+import { type Ref, computed, h, inject, reactive, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -25,6 +25,13 @@ import {
   verifyFinding
 } from '../demo/audit';
 import PvSearchBar from './PvSearchBar.vue';
+
+/*
+  20261226-chenweihua：本面板在「发现项整改」页签内（show:lazy 常驻），检索条通过 Teleport 挂到 PvPage 页头行；
+  active=false（切到其他页签）时 disabled 生效，检索条回到隐藏的面板里，不会在页头残留。
+*/
+withDefaults(defineProps<{ active?: boolean }>(), { active: true });
+const navEl = inject<Ref<HTMLElement | null> | null>('pvNavEl', null);
 
 const keyword = ref('');
 const partnerFilter = ref<string | null>(null);
@@ -237,20 +244,22 @@ const verifyModalStyle = { width: '480px' };
       整改时限按严重度分级：重大 {{ RECTIFY_DAYS.major }} 天 / 一般 {{ RECTIFY_DAYS.minor }} 天 / 观察
       {{ RECTIFY_DAYS.observation }} 天。闭环路径：待整改 → 整改中 → 已验证 → 已关闭，验证人不得与责任人相同。
     </p>
-    <PvSearchBar
-      placeholder="搜索发现项号 / 描述 / 伙伴 / 责任人"
-      :keyword="keyword"
-      :filters="filterDefs"
-      :values="searchValues"
-      keyword-width="240px"
-      @update:keyword="(v: string) => (keyword = v)"
-      @filter="onFilter"
-      @reset="onReset"
-    >
-      <template #actions>
-        <NButton type="primary" size="small" @click="openCreate">＋ 登记发现项</NButton>
-      </template>
-    </PvSearchBar>
+    <Teleport :to="navEl || 'body'" :disabled="!active || !navEl">
+      <PvSearchBar
+        placeholder="搜索发现项号 / 描述 / 伙伴 / 责任人"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      >
+        <template #actions>
+          <NButton type="primary" size="small" @click="openCreate">＋ 登记发现项</NButton>
+        </template>
+      </PvSearchBar>
+    </Teleport>
     <NDataTable
       :columns="columns"
       :data="filtered"

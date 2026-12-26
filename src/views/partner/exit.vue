@@ -251,6 +251,21 @@ const summary = computed(() => {
     title="伙伴退出与承接"
     desc="退出申请 → 前置清单核查（未清事项阻塞）→ 审批（职务分离）→ 承接方案与资产回收 → 完成退出；关系按保留策略处理，合作历史完整保留。"
   >
+    <!-- 20261226-chenweihua：退出案件检索条提到页头行，与标题同排；只在「退出案件」页签显示 -->
+    <template #nav>
+      <PvSearchBar
+        v-if="tab === 'cases'"
+        placeholder="搜索案件号 / 伙伴 / 原因 / 发起人"
+        :keyword="keyword"
+        :filters="filterDefs"
+        :values="searchValues"
+        keyword-width="240px"
+        @update:keyword="(v: string) => (keyword = v)"
+        @filter="onFilter"
+        @reset="onReset"
+      />
+    </template>
+
     <template #actions>
       <NButton type="primary" @click="modals?.openCreate()">＋ 发起退出</NButton>
     </template>
@@ -277,16 +292,6 @@ const summary = computed(() => {
     <NTabs :value="tab" type="line" @update:value="(v: string) => (tab = v)">
       <NTabPane name="cases" tab="退出案件" display-directive="show:lazy">
         <div class="tab-body">
-          <PvSearchBar
-            placeholder="搜索案件号 / 伙伴 / 原因 / 发起人"
-            :keyword="keyword"
-            :filters="filterDefs"
-            :values="searchValues"
-            keyword-width="240px"
-            @update:keyword="(v: string) => (keyword = v)"
-            @filter="onFilter"
-            @reset="onReset"
-          />
           <NDataTable
             :columns="columns"
             :data="filtered"
