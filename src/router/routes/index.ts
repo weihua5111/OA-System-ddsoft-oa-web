@@ -1827,10 +1827,12 @@ const customRoutes: ManualRoute[] = [
         component: 'view.partner_procurement_experts',
         meta: { title: '专家库与随机抽取', constant: true, hideInMenu: true }
       },
+      // 20261226-chenweihua：采购数据驾驶舱已并入 /partner/procurement/dashboard（分段器切换），
+      // 旧地址重定向到合并页的驾驶舱视图，保证旧链接/AI 跳转仍可用。
       {
         name: 'partner_procurement_cockpit',
         path: 'procurement/cockpit',
-        component: 'view.partner_procurement_cockpit',
+        redirect: '/partner/procurement/dashboard?tab=cockpit',
         meta: { title: '采购数据驾驶舱', constant: true, hideInMenu: true }
       },
       {

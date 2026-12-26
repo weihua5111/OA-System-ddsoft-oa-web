@@ -20,7 +20,10 @@ provide('pvNavEl', navEl);
 <template>
   <div class="pv-page">
     <header class="pv-head">
-      <h1 class="pv-title">{{ title }}</h1>
+      <!-- 20261226-chenweihua：#title 插槽用于替换标题位（如采购总览/驾驶舱合并页的分段器），缺省仍渲染 h1 标题 -->
+      <slot name="title">
+        <h1 class="pv-title">{{ title }}</h1>
+      </slot>
       <NTooltip v-if="desc" trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '420px' }">
         <template #trigger>
           <NIcon class="pv-help" :size="15" :component="HelpCircleOutline" />

@@ -204,7 +204,7 @@ const groups = computed<NavGroup[]>(() => [
       { path: '/partner/procurement/awards', label: '定标与公示', icon: 'cert' },
       { path: '/partner/procurement/suppliers', label: '供应商名录', icon: 'users' },
       { path: '/partner/procurement/experts', label: '专家库与抽取', icon: 'shield' },
-      { path: '/partner/procurement/cockpit', label: '采购驾驶舱', icon: 'chart' },
+      // 20261226-chenweihua：采购驾驶舱已并入采购总览页（页头分段器切换），侧栏不再单列入口
       { path: '/partner/procurement/audit', label: '流程审计', icon: 'store' }
     ]
   },
