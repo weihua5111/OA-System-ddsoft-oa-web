@@ -128,6 +128,9 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
 
     <NSpin :show="loading && !list.length">
       <template v-if="cur">
+        <!-- 20261226-chenweihua：AI 解读面板移到页面内容最上方 -->
+        <AiAdvice :advice="advice" />
+
         <div class="grid3">
           <PanelCard title="经营概览" :extra="`合并口径 · ${cur.industry}`">
             <div class="nums">
@@ -376,8 +379,6 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
             </NTabPane>
           </NTabs>
         </PanelCard>
-
-        <AiAdvice :advice="advice" />
       </template>
       <NEmpty v-else description="暂无企业画像数据" />
     </NSpin>
