@@ -37,6 +37,9 @@ defineProps<{ title: string; desc?: string }>();
   display: flex;
   align-items: center;
   gap: 12px;
+  /* 20261226-chenweihua：页头控件较多时允许整块换行，避免挤压标题或横向溢出 */
+  flex-wrap: wrap;
+  row-gap: 8px;
   width: 100%;
   min-width: 0;
 }
@@ -67,16 +70,22 @@ defineProps<{ title: string; desc?: string }>();
   gap: 8px;
 }
 .ap-actions {
-  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 20261226-chenweihua：宽度不足时操作区可收缩并在内部折行，不再撑破页头；不主动占满剩余宽度，保持问号紧随其后 */
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  row-gap: 8px;
 }
-/* 20261226-chenweihua：筛选区放进页头后强制单行，并清除原主体布局残留的外边距，保证控件在页头内上下居中 */
+/* 20261226-chenweihua：筛选区放进页头后清除原主体布局残留的外边距，保证控件在页头内上下居中；放不下时允许折行 */
 .ap-actions :deep(.filters) {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   margin: 0;
   align-items: center;
+  min-width: 0;
 }
 .ap-body {
   display: flex;
