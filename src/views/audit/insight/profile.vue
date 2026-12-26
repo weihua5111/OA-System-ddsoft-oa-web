@@ -191,13 +191,22 @@ onMounted(load);
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
+    <!-- 20261226-chenweihua：画像对象页签并入页头（nav 插槽），不再独占一行，收紧页头与内容区间距 -->
+    <template #nav>
+      <NTabs
+        class="kind-tabs"
+        :value="activeKind"
+        size="small"
+        type="line"
+        @update:value="(v: ProfileKind) => switchKind(v)"
+      >
+        <NTabPane v-for="(label, k) in kindTab" :key="k" :name="k" :tab="label" />
+      </NTabs>
+    </template>
+
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
     <NSpin :show="loading">
-      <NTabs :value="activeKind" type="line" @update:value="(v: ProfileKind) => switchKind(v)">
-        <NTabPane v-for="(label, k) in kindTab" :key="k" :name="k" :tab="label" />
-      </NTabs>
-
       <section class="panel">
         <NDataTable
           class="dt"
@@ -322,6 +331,10 @@ onMounted(load);
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：页签仅作切换器，隐藏空的页签内容占位，避免撑高页头 */
+.kind-tabs :deep(.n-tabs-pane-wrapper) {
+  display: none;
+}
 .panel {
   min-width: 0;
   padding: 16px 20px;
