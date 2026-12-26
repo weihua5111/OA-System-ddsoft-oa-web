@@ -22,6 +22,8 @@ import {
   successorsOf
 } from '../demo/exit';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 defineOptions({ name: 'PvExitCaseModals' });
 
@@ -283,6 +285,12 @@ defineExpose({ openCreate, openApprove, openCancel, openComplete });
       :style="modalStyle"
       @update:show="(v: boolean) => !v && (completeTarget = null)"
     >
+      <!-- 20261226-chenweihua：关系保留口径由门禁框底部静态说明收成弹窗标题旁问号悬停提示，不再占版面 -->
+      <template #header-extra>
+        <PvHelpTip v-if="completeTarget">
+          完成后按「{{ retainStrategyLabel[completeTarget.retainStrategy] }}」处理伙伴关系，合作历史完整保留。
+        </PvHelpTip>
+      </template>
       <template v-if="completeTarget && completeGate">
         <div class="gate-box">
           <div :class="completeGate.unsettled === 0 ? 'gate-ok' : 'gate-bad'">
@@ -297,9 +305,6 @@ defineExpose({ openCreate, openApprove, openCancel, openComplete });
                 ? '无承接方案（视为无承接需求）'
                 : `有效比例 ${(completeGate.eff * 100).toFixed(0)}%（须合计 100% 且全部确认）`
             }}
-          </div>
-          <div class="gate-note">
-            完成后按「{{ retainStrategyLabel[completeTarget.retainStrategy] }}」处理伙伴关系，合作历史完整保留。
           </div>
         </div>
         <NForm label-placement="left" label-width="96">
@@ -375,8 +380,5 @@ defineExpose({ openCreate, openApprove, openCancel, openComplete });
 }
 .gate-bad {
   color: var(--pv-error);
-}
-.gate-note {
-  color: var(--pv-muted);
 }
 </style>

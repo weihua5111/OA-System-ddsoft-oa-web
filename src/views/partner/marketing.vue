@@ -39,13 +39,20 @@ const statCards = computed<PvStatItem[]>(() => [
 function onStatClick(key?: string | null): void {
   if (key === 'deals') onlySubmitted.value = !onlySubmitted.value;
 }
+
+// 20261226-chenweihua：页脚整块归因口径说明并入页头问号（PvPage desc），不再占用版面
+const pageDesc = computed(
+  () =>
+    'TCMA 联合营销 / MDF 联合基金的活动预算与效果回收 · 免登录报备的归因口径（sourced / influenced + 归因比例）。' +
+    ` 免登录报备共 ${idb.deals.length} 条，其中伙伴带来（sourced）${sourcedCount.value} 条、伙伴协助（influenced）${
+      idb.deals.length - sourcedCount.value
+    } 条；同一报备机会的归因比例合计不得超过 100%。`
+);
 </script>
 
 <template>
-  <PvPage
-    title="联合营销与免登录报备"
-    desc="TCMA 联合营销 / MDF 联合基金的活动预算与效果回收 · 免登录报备的归因口径（sourced / influenced + 归因比例）。"
-  >
+  <!-- 20261226-chenweihua：页脚归因说明并入页头 desc 问号，不再用整块文字占用版面 -->
+  <PvPage title="联合营销与免登录报备" :desc="pageDesc">
     <NGrid cols="1 s:2 m:3 l:6" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="c in statCards" :key="c.label">
         <PvStatCard
@@ -63,18 +70,5 @@ function onStatClick(key?: string | null): void {
     <PvCampaignPanel />
     <PvCampaignEffect />
     <PvOffPortalDeals :only-submitted="onlySubmitted" @clear-filter="onlySubmitted = false" />
-
-    <p class="foot-note">
-      免登录报备共 {{ idb.deals.length }} 条，其中伙伴带来（sourced）{{ sourcedCount }} 条、伙伴协助（influenced）
-      {{ idb.deals.length - sourcedCount }} 条；同一报备机会的归因比例合计不得超过 100%。
-    </p>
   </PvPage>
 </template>
-
-<style scoped>
-.foot-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-faint);
-}
-</style>

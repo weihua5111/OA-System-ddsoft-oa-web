@@ -235,11 +235,11 @@ const columns: DataTableColumns<SensitiveChange> = [
       <NSwitch :value="plaintext" size="small" @update:value="onPlaintextToggle" />
       <span class="sc-tip">{{ plaintext ? '已显示明文（仅本次会话）' : '敏感值默认脱敏' }}</span>
       <NButton size="small" type="primary" @click="applyVisible = true">提交变更申请</NButton>
-      <span class="sc-tip">待复核项置顶；批准后进入冷静期，期满自动生效</span>
+      <!-- 20261226-chenweihua：检索条末尾静态说明并入问号悬停提示，不再占版面 -->
       <PvHelpTip>
         敏感字段为什么不能直接编辑：银行账号、税号与收款主体名称是资金电汇的落点，直接编辑会让
         BEC（商业邮件诈骗）伪造的变更函与内部串改无从追溯。 因此这些字段只能提交变更申请，由审批人双人复核（提交人 ≠
-        审批人）并经过冷静期后才生效，期间旧联系人会被通知核对，避免「改完即打款」。
+        审批人）并经过冷静期后才生效，期间旧联系人会被通知核对，避免「改完即打款」。待复核项置顶；批准后进入冷静期，期满自动生效。
       </PvHelpTip>
     </div>
     <NDataTable
@@ -294,10 +294,15 @@ const columns: DataTableColumns<SensitiveChange> = [
             @update:value="(v: string) => (form.reason = v)"
           />
         </NFormItem>
-        <NFormItem v-else label="冷静期">
-          <span class="sc-cooling-tip">
-            {{ target?.coolingHours }} 小时 · 批准后进入冷静期，期满自动生效并通知旧联系人
-          </span>
+        <!-- 20261226-chenweihua：冷静期口径收进标签旁问号，只保留时长数值 -->
+        <NFormItem v-else>
+          <template #label>
+            <span class="sc-label-help">
+              冷静期
+              <PvHelpTip>批准后进入冷静期，期满自动生效并通知旧联系人</PvHelpTip>
+            </span>
+          </template>
+          <span class="sc-cooling-tip">{{ target?.coolingHours }} 小时</span>
         </NFormItem>
       </NForm>
       <template #footer>
@@ -438,5 +443,11 @@ const columns: DataTableColumns<SensitiveChange> = [
 .sc-cooling-tip {
   font-size: 12px;
   color: var(--pv-muted);
+}
+/* 20261226-chenweihua：表单标签与问号同行 */
+.sc-label-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 </style>

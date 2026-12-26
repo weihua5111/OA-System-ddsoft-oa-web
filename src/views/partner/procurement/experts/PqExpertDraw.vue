@@ -19,6 +19,8 @@ import {
   projectOf
 } from '../../demo/procurement';
 import { can, currentIdentity } from '../../demo/identity';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 
 interface DrawMember {
   name: string;
@@ -119,10 +121,11 @@ const lotInfo = computed(() => {
 <template>
   <section class="draw-blk">
     <div class="draw-head">
+      <!-- 20261226-chenweihua：抽取人数与专家占比规则由标题旁整块文字收进问号悬停提示，不再占版面 -->
       <h3 class="blk-title">评标委员会随机抽取</h3>
-      <span class="rule">
+      <PvHelpTip>
         委员会不少于 {{ COMMITTEE_MIN_SIZE }} 人且为单数，技术经济专家占比不低于 {{ EXPERT_RATIO_PCT }}%
-      </span>
+      </PvHelpTip>
     </div>
 
     <div class="draw-form">
@@ -194,10 +197,11 @@ const lotInfo = computed(() => {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题 + 问号悬停提示同行中线对齐（原规则整段文字已收进问号） */
 .draw-head {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .blk-title {

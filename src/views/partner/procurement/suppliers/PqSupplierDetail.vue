@@ -14,6 +14,8 @@ import {
   registrationStatusLabel
 } from '../../demo/procurement';
 import type { TenderSupplier } from '../../demo/procurement';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 
 const props = defineProps<{ show: boolean; supplier: TenderSupplier | null }>();
 
@@ -178,7 +180,11 @@ function close(): void {
       </section>
 
       <section class="blk">
-        <h3 class="blk-title">资质有效期与到期预警</h3>
+        <!-- 20261226-chenweihua：口径说明由整块文字收进标题后的问号悬停提示，不再占版面 -->
+        <div class="blk-head">
+          <h3 class="blk-title">资质有效期与到期预警</h3>
+          <PvHelpTip>本页只做采购视角的有效期提示，资质变更请在资质台账维护。</PvHelpTip>
+        </div>
         <div class="list">
           <div v-for="qual in props.supplier.qualifications" :key="qual.name" class="list-row">
             <div class="row-main">
@@ -192,7 +198,6 @@ function close(): void {
             </NTag>
           </div>
         </div>
-        <p class="tip">本页只做采购视角的有效期提示，资质变更请在资质台账维护。</p>
         <NButton size="small" @click="close">关闭</NButton>
       </section>
     </div>
@@ -219,6 +224,12 @@ function close(): void {
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
+}
+/* 20261226-chenweihua：小标题 + 问号悬停提示同行对齐 */
+.blk-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .list {
   display: flex;
@@ -249,10 +260,5 @@ function close(): void {
 .row-sub {
   font-size: 12px;
   color: var(--pv-faint);
-}
-.tip {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-muted);
 }
 </style>

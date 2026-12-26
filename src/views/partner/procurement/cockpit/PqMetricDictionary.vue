@@ -7,6 +7,8 @@ import { NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { METRIC_TARGETS, metricDictionary } from '../../demo/procurement-metrics';
 import type { MetricDef } from '../../demo/procurement-metrics';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 // 20261226-chenweihua：每页条数按表格可用高度自适应，行填满一屏再翻页
 import { useFitPageSize } from '../../components/useFitPageSize';
 
@@ -70,9 +72,13 @@ const columns = computed<DataTableColumns<MetricDef>>(() => [
     title="指标字典"
     @update:show="(v: boolean) => emit('update:show', v)"
   >
-    <p class="dict-note">
-      共 {{ metricDictionary.length }} 条指标，口径、计算式与责任人一并列出；未在目标表内的指标标注「未设目标值」。
-    </p>
+    <!-- 20261226-chenweihua：口径说明由整块文字收进标题后的问号悬停提示，不再占版面 -->
+    <div class="dict-head">
+      <span class="dict-title">指标字典</span>
+      <PvHelpTip>
+        共 {{ metricDictionary.length }} 条指标，口径、计算式与责任人一并列出；未在目标表内的指标标注「未设目标值」。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       :columns="columns"
@@ -88,10 +94,17 @@ const columns = computed<DataTableColumns<MetricDef>>(() => [
 </template>
 
 <style scoped>
-.dict-note {
+/* 20261226-chenweihua：抽屉标题 + 问号悬停提示同行对齐 */
+.dict-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 12px;
-  font-size: 12px;
-  color: var(--pv-muted);
+}
+.dict-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pv-text);
 }
 :deep(.name-cell) {
   display: flex;

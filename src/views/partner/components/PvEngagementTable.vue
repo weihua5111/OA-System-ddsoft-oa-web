@@ -9,6 +9,8 @@ import type { EngagementMetric } from '../demo/governance';
 import { engagementLevelLabel, engagementLevelOf, saveEngagement } from '../demo/governance';
 import { pushToast } from '../demo/store';
 import { useFitPageSize } from './useFitPageSize';
+// 20261226-chenweihua：弹窗内静态规则说明收进问号，不再整行占位
+import PvHelpTip from './PvHelpTip.vue';
 
 interface EngagementRow {
   id: string;
@@ -167,6 +169,10 @@ const columns = computed<DataTableColumns<EngagementRow>>(() => [
         }
       "
     >
+      <!-- 20261226-chenweihua：健康等级重算口径收进弹窗标题旁问号 -->
+      <template #header-extra>
+        <PvHelpTip>保存后健康等级按 engagementLevelOf 重算（≥80 优秀 / ≥62 良好 / ≥45 关注 / 其余风险）。</PvHelpTip>
+      </template>
       <p class="eg-modal-sub">
         伙伴：
         <strong>{{ target?.partnerName }}</strong>
@@ -229,7 +235,6 @@ const columns = computed<DataTableColumns<EngagementRow>>(() => [
           />
         </NFormItem>
       </NForm>
-      <p class="eg-modal-tip">保存后健康等级按 engagementLevelOf 重算（≥80 优秀 / ≥62 良好 / ≥45 关注 / 其余风险）。</p>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="target = null">取消</NButton>
@@ -293,10 +298,5 @@ const columns = computed<DataTableColumns<EngagementRow>>(() => [
   margin: 0 0 12px;
   font-size: 13px;
   color: var(--pv-text-2);
-}
-.eg-modal-tip {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pv-faint);
 }
 </style>

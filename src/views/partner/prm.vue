@@ -6,6 +6,8 @@ import { computed, reactive, ref } from 'vue';
 import { bdb, registerDeal } from './demo/business';
 import { pushToast } from './demo/store';
 import PvPage from './components/PvPage.vue';
+// 20261226-chenweihua：报备规则说明收成按钮旁问号悬停提示
+import PvHelpTip from './components/PvHelpTip.vue';
 import type { PvStatItem } from './demo/theme';
 import PvStatCard from './components/PvStatCard.vue';
 import PvEntity, { type FieldDef, type WorkflowDef } from './components/PvEntity.vue';
@@ -293,12 +295,13 @@ const kpis = computed<PvStatItem[]>(() => [
             20261113-chenweihua：不写 size，用默认 medium，与检索条输入框同高。
           -->
           <template #extra-actions>
+            <!-- 20261226-chenweihua：报备规则由页签底部整块说明收成「＋ 商机报备」按钮旁问号悬停提示，不再占版面 -->
+            <PvHelpTip>
+              保护期内我方直销不得触碰；同客户+同项目重复报备触发撞单拦截（入口在本页签检索条右侧「＋ 商机报备」）。
+            </PvHelpTip>
             <NButton type="primary" @click="regShow = true">＋ 商机报备</NButton>
           </template>
         </PvEntity>
-        <p class="note">
-          保护期内我方直销不得触碰；同客户+同项目重复报备触发撞单拦截（入口在本页签检索条右侧「＋ 商机报备」）。
-        </p>
       </NTabPane>
       <NTabPane name="joint" tab="联合商机">
         <PvEntity

@@ -37,6 +37,8 @@ import { db } from './demo/store';
 import type { PvStatItem } from './demo/theme';
 import PvOrderDetail from './components/PvOrderDetail.vue';
 import PvPage from './components/PvPage.vue';
+// 20261226-chenweihua：弹窗内规则说明收成弹窗标题旁问号悬停提示
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvQcPanel from './components/PvQcPanel.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
 import PvStatCard from './components/PvStatCard.vue';
@@ -376,6 +378,13 @@ function onReset(): void {
       :title="modalTitle[modalMode]"
       @update:show="(v: boolean) => (modalShow = v)"
     >
+      <!-- 20261226-chenweihua：规则说明由表单下方整块文字收成弹窗标题旁问号悬停提示，不再占版面 -->
+      <template #header-extra>
+        <PvHelpTip v-if="modalMode === 'receive'">
+          收齐订单全部数量 → 订单转「已收货」；只收一部分 → 订单转「部分收货」，累计收货量按 ASN 汇总回写。
+        </PvHelpTip>
+        <PvHelpTip v-else-if="modalMode === 'change'">提交后进入待审批，审批通过才回写订单。</PvHelpTip>
+      </template>
       <PvQcPanel
         v-if="modalMode === 'qc'"
         :key="qcFormKey"
@@ -417,10 +426,6 @@ function onReset(): void {
           />
         </NFormItem>
       </NForm>
-      <p v-if="modalMode === 'receive'" class="modal-note">
-        收齐订单全部数量 → 订单转「已收货」；只收一部分 → 订单转「部分收货」，累计收货量按 ASN 汇总回写。
-      </p>
-      <p v-if="modalMode === 'change'" class="modal-note">提交后进入待审批，审批通过才回写订单。</p>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="modalShow = false">取消</NButton>
@@ -443,12 +448,6 @@ function onReset(): void {
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.modal-note {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 /* 弹窗宽度走类而不是内联 style：本域禁静态内联样式 */
 .pv-modal {

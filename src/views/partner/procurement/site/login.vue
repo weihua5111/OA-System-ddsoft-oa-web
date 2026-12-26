@@ -8,6 +8,8 @@ import { useRouter } from 'vue-router';
 import { ROLE_LABEL, ROLE_LANDING, currentIdentity, switchIdentity } from '../../demo/identity';
 import type { PortalRole } from '../../demo/identity';
 import PqSiteShell from '../components/PqSiteShell.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 
 defineOptions({ name: 'PqSiteLogin' });
 
@@ -41,7 +43,13 @@ function onLogin(): void {
   <PqSiteShell :show-footer="false">
     <div class="login">
       <section class="panel">
-        <h1>统一登录</h1>
+        <!-- 20261226-chenweihua：演示环境说明由底部整块文字收进标题后的问号悬停提示，不再占版面 -->
+        <div class="p-head">
+          <h1>统一登录</h1>
+          <PvHelpTip>
+            演示环境：登录仅切换演示身份，不会校验真实口令；也可直接用右上角的身份切换器体验不同视角。
+          </PvHelpTip>
+        </div>
         <p class="desc">采购门户与伙伴体系共用一套账号，按身份进入对应工作台</p>
 
         <NForm label-placement="left" label-width="80" size="small" @submit.prevent="onLogin">
@@ -76,10 +84,6 @@ function onLogin(): void {
           <RouterLink to="/procurement/register">没有账号？去注册</RouterLink>
           <RouterLink to="/procurement/register/status">查询注册进度</RouterLink>
         </div>
-
-        <div class="note">
-          演示环境：登录仅切换演示身份，不会校验真实口令；也可直接用右上角的身份切换器体验不同视角。
-        </div>
       </section>
     </div>
   </PqSiteShell>
@@ -98,6 +102,12 @@ function onLogin(): void {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
+}
+/* 20261226-chenweihua：标题 + 问号悬停提示同行对齐 */
+.p-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .panel h1 {
   margin: 0;
@@ -125,13 +135,5 @@ function onLogin(): void {
 .links a {
   color: var(--pv-primary);
   text-decoration: none;
-}
-.note {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--pv-border-soft);
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--pv-faint);
 }
 </style>

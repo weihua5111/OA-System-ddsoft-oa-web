@@ -262,7 +262,14 @@ const columns: DataTableColumns<OffPortalDeal> = [
 <template>
   <div class="deals">
     <div class="p-head">
-      免登录报备（伙伴不登录也能提交）
+      <!-- 20261226-chenweihua：归因口径由整块说明文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="p-head-title">
+        <span>免登录报备（伙伴不登录也能提交）</span>
+        <PvHelpTip>
+          免登录报备降低伙伴参与摩擦：伙伴不登录也能提交，系统回执并落单。归因口径必须显式：伙伴带来（sourced）与伙伴协助（influenced）分别计量；同一报备机会的归因比例合计不得超过
+          100%，超限将被拦截。归因额度按不可变机会号（CRM 商机号）归集，客户名仅作展示，改名不会重置额度。
+        </PvHelpTip>
+      </div>
       <NSpace :size="8">
         <NButton v-if="onlySubmitted" size="tiny" quaternary type="primary" @click="emit('clearFilter')">
           查看全部报备
@@ -291,16 +298,6 @@ const columns: DataTableColumns<OffPortalDeal> = [
         />
       </NSpace>
     </div>
-    <p class="rule-note">
-      <strong>免登录报备降低伙伴参与摩擦：伙伴不登录也能提交，系统回执并落单。</strong>
-      归因口径必须显式：
-      <span class="legend-sourced">伙伴带来（sourced）</span>
-      与
-      <span class="legend-influenced">伙伴协助（influenced）</span>
-      分别计量；同一报备机会的归因比例合计不得超过 100%，超限将被拦截。 归因额度按不可变机会号（CRM
-      商机号）归集，客户名仅作展示，改名不会重置额度。
-    </p>
-
     <NDataTable
       size="small"
       :bordered="false"
@@ -356,15 +353,16 @@ const columns: DataTableColumns<OffPortalDeal> = [
 
     <!-- 20261226-chenweihua：凭据风险提示由整块 NAlert 收成弹窗标题旁的问号悬停提示，不再占版面 -->
     <NModal :show="copyShow" preset="card" title="复制免登录报备入口链接" @update:show="(v: boolean) => (copyShow = v)">
+      <!-- 20261226-chenweihua：弹窗内静态口径并入标题旁问号，正文只保留入口地址 -->
       <template #header-extra>
         <PvHelpTip>
-          该链接等同于该伙伴的报备入口凭据：持有此链接的人可以免登录冒用该伙伴提交报备，请只发给该伙伴本人，并记录复制人与时间以便追溯。
+          该链接等同于该伙伴的报备入口凭据：持有此链接的人可以免登录冒用该伙伴提交报备，请只发给该伙伴本人，并记录复制人与时间以便追溯。确认后复制的是完整链接，页面不会展示明文
+          token。
         </PvHelpTip>
       </template>
       <p class="copy-note">
         入口地址：
         <code>{{ copyMaskedUrl }}</code>
-        （确认后复制的是完整链接，页面不会展示明文 token）
       </p>
       <template #footer>
         <NSpace justify="end">
@@ -391,6 +389,12 @@ const columns: DataTableColumns<OffPortalDeal> = [
   font-weight: 600;
   color: var(--pv-text);
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块口径说明 */
+.p-head-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 .filter-status {
   width: 110px;
 }
@@ -399,27 +403,6 @@ const columns: DataTableColumns<OffPortalDeal> = [
 }
 .num-input {
   width: 160px;
-}
-.rule-note {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-  background: var(--pv-primary-softer);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-}
-.rule-note strong {
-  color: var(--pv-primary);
-}
-.legend-sourced {
-  font-weight: 600;
-  color: var(--pv-primary);
-}
-.legend-influenced {
-  font-weight: 600;
-  color: var(--pv-info);
 }
 :deep(.p-name) {
   font-size: 13px;

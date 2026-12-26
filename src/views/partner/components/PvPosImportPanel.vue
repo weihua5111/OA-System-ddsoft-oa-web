@@ -8,6 +8,8 @@ import { type DataTableColumns, NButton, NPopconfirm, NTag, NTooltip } from 'nai
 import type { PosImport } from '../demo/incentive';
 import { idb, importPos } from '../demo/incentive';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = withDefaults(defineProps<{ onlyPending?: boolean }>(), { onlyPending: false });
 const emit = defineEmits<{ (e: 'clearFilter'): void }>();
@@ -107,17 +109,17 @@ const columns: DataTableColumns<PosImport> = [
 
 <template>
   <div class="pos-panel">
+    <!-- 20261226-chenweihua：导入口径由整块说明文字收成标题旁问号悬停提示，不再占版面 -->
     <div class="p-head">
-      渠道 POS 导入管理
+      <span>渠道 POS 导入管理</span>
+      <PvHelpTip>
+        POS 动销文件是 sell-through 计提的唯一数据来源：未导入动销数据不计提、不得回退
+        sell-in。解析失败必须给出可执行原因（格式不支持需转 CSV 后重新导入），并展示成功 / 错误行数。
+      </PvHelpTip>
       <NButton v-if="onlyPending" size="tiny" quaternary type="primary" @click="emit('clearFilter')">
         查看全部导入
       </NButton>
     </div>
-    <p class="rule-note">
-      POS 动销文件是 sell-through 计提的唯一数据来源：
-      <strong>未导入动销数据不计提、不得回退 sell-in</strong>
-      。 解析失败必须给出可执行原因（格式不支持需转 CSV 后重新导入），并展示成功 / 错误行数。
-    </p>
     <NDataTable
       size="small"
       :bordered="false"
@@ -144,19 +146,6 @@ const columns: DataTableColumns<PosImport> = [
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.rule-note {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-  background: var(--pv-primary-softer);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-}
-.rule-note strong {
-  color: var(--pv-warning);
 }
 :deep(.p-name) {
   font-size: 13px;

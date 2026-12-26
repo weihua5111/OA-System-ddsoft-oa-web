@@ -8,6 +8,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { lotPublicInfo, projectNoticeTimeline, publicNoticeDetail } from '../../demo/procurement-portal';
 import { pdb } from '../../demo/procurement';
 import PqSiteShell from '../components/PqSiteShell.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 
 defineOptions({ name: 'PqSiteNoticeDetail' });
 
@@ -87,8 +89,11 @@ function goBack(): void {
           </section>
 
           <section class="panel">
-            <h2>报名与投标</h2>
-            <p class="tip">报名需先完成供应商注册并通过资格预审，投标前按公告要求缴纳保证金。</p>
+            <!-- 20261226-chenweihua：报名口径由整块文字收进标题后的问号悬停提示，不再占版面 -->
+            <div class="p-head">
+              <h2>报名与投标</h2>
+              <PvHelpTip>报名需先完成供应商注册并通过资格预审，投标前按公告要求缴纳保证金。</PvHelpTip>
+            </div>
             <NButton type="primary" block @click="router.push('/procurement/register')">去注册 / 报名</NButton>
             <NButton block class="mt8" @click="router.push('/procurement/workbench/bid')">进入投标中心</NButton>
           </section>
@@ -166,6 +171,16 @@ function goBack(): void {
 .panel h2:not(:first-child) {
   margin-top: 20px;
 }
+/* 20261226-chenweihua：标题 + 问号悬停提示同行对齐（间距由容器 margin-bottom 承担，h2 自身不再带外边距） */
+.p-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.p-head h2 {
+  margin: 0;
+}
 .body {
   margin: 0;
   font-size: 13px;
@@ -198,12 +213,6 @@ function goBack(): void {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.tip {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--pv-muted);
 }
 .mt8 {
   margin-top: 8px;

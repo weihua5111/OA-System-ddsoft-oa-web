@@ -14,16 +14,17 @@ const addCatShow = ref(false);
 const catForm = reactive({ name: '', code: '', parentId: null as string | null });
 const addTagShow = ref(false);
 const tagForm = reactive({ name: '', color: '#1F7A6D' });
-// 20261114-chenweihua：弹框宽度与分级色点写成脚本常量，模板里的静态 style 属性与全静态 style 绑定都会被 lint 拦下
+// 20261114-chenweihua：弹框宽度写成脚本常量，模板里的静态 style 属性与全静态 style 绑定都会被 lint 拦下
 const addCatModalStyle = { width: '440px' };
 const addTagModalStyle = { width: '420px' };
-const gradeDotColors = {
-  a: '#c8912a',
-  b: '#1f7a6d',
-  c: '#2f6bff',
-  d: '#e0a030',
-  e: '#d64545'
-};
+
+// 20261226-chenweihua：原「分级口径」色点说明块并入页头 desc 问号，不再占用版面
+const pageDesc = computed(
+  () =>
+    '采购品类 / 渠道类型两棵分类树 · 伙伴多分类 · 自定义标签分群。等级调整在伙伴档案「角色分级」内按角色独立进行。' +
+    ' 分级口径（按角色独立评级）：A 战略 · 最高优先级资源倾斜；B 优选 · 绩效 ≥90 自动晋级；C 合格 · 正常合作；' +
+    'D 观察 · 60–74 限制配额；E 淘汰预警 · <60 启动退出。'
+);
 
 // 20261114-chenweihua：直接用 naive-ui 的 TreeOption 描述树数据，
 // 自定义 interface 少了索引签名，传给 NTree 时 TS2322（TreeNode[] 不能赋给 TreeOption[]）。
@@ -77,10 +78,8 @@ const swatches = ['#1F7A6D', '#2F6BFF', '#E0A030', '#B8418F', '#2FA36B', '#D6454
 </script>
 
 <template>
-  <PvPage
-    title="分类分级与标签"
-    desc="采购品类 / 渠道类型两棵分类树 · 伙伴多分类 · 自定义标签分群。等级调整在伙伴档案「角色分级」内按角色独立进行。"
-  >
+  <!-- 20261226-chenweihua：分级口径并入页头 desc 问号，不再用整块文字占用版面 -->
+  <PvPage title="分类分级与标签" :desc="pageDesc">
     <div class="cat-layout">
       <div class="panel tree-panel">
         <div class="panel-head">
@@ -136,29 +135,6 @@ const swatches = ['#1F7A6D', '#2F6BFF', '#E0A030', '#B8418F', '#2FA36B', '#D6454
               <template #trigger><button class="tag-del">×</button></template>
               删除标签「{{ t.name }}」？将从所有伙伴摘除，可撤销。
             </NPopconfirm>
-          </div>
-        </div>
-        <div class="grade-note">
-          <h4>分级口径（按角色独立评级）</h4>
-          <div class="grade-row">
-            <span class="g-dot" :style="{ background: gradeDotColors.a }" />
-            A 战略 · 最高优先级资源倾斜
-          </div>
-          <div class="grade-row">
-            <span class="g-dot" :style="{ background: gradeDotColors.b }" />
-            B 优选 · 绩效 ≥90 自动晋级
-          </div>
-          <div class="grade-row">
-            <span class="g-dot" :style="{ background: gradeDotColors.c }" />
-            C 合格 · 正常合作
-          </div>
-          <div class="grade-row">
-            <span class="g-dot" :style="{ background: gradeDotColors.d }" />
-            D 观察 · 60–74 限制配额
-          </div>
-          <div class="grade-row">
-            <span class="g-dot" :style="{ background: gradeDotColors.e }" />
-            E 淘汰预警 · &lt;60 启动退出
           </div>
         </div>
       </div>
@@ -320,30 +296,6 @@ const swatches = ['#1F7A6D', '#2F6BFF', '#E0A030', '#B8418F', '#2FA36B', '#D6454
 }
 .tag-del:hover {
   color: var(--pv-error);
-}
-.grade-note {
-  margin-top: 18px;
-  border-top: 1px dashed var(--pv-border);
-  padding-top: 14px;
-}
-.grade-note h4 {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--pv-primary);
-}
-.grade-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--pv-text-2);
-  padding: 4px 0;
-}
-.g-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  flex: 0 0 auto;
 }
 @media (max-width: 900px) {
   .cat-layout {

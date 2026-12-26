@@ -17,6 +17,8 @@ import {
   resolveInvoiceDiff
 } from '../demo/settlement';
 import type { DiffAction, Invoice } from '../demo/settlement';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
@@ -256,11 +258,14 @@ const diffCount = computed(() => props.invoices.filter(i => matchResult(i).hasDi
       :scroll-x="1900"
     />
 
-    <p class="tm-note">
-      比对口径：数量对「收货单」，单价与税率对「PO」；应计含税 = 收货数量 × PO 单价 × (1 + PO 税率)， 差额 =
-      发票含税金额 − 应计含税金额（万元）。三处任一不一致即判差异，存在差异（含已处理）的发票共 {{ diffCount }} /
-      {{ invoices.length }} 张；当前待处理差异数以顶部「差异率」指标为准。
-    </p>
+    <!-- 20261226-chenweihua：比对口径由整块说明文字收成矩阵上方的问号悬停提示，不再占版面 -->
+    <div class="tm-head">
+      <PvHelpTip>
+        比对口径：数量对「收货单」，单价与税率对「PO」；应计含税 = 收货数量 × PO 单价 × (1 + PO 税率)， 差额 =
+        发票含税金额 − 应计含税金额（万元）。三处任一不一致即判差异，存在差异（含已处理）的发票共 {{ diffCount }} /
+        {{ invoices.length }} 张；当前待处理差异数以顶部「差异率」指标为准。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTableB"
       size="small"
@@ -320,11 +325,11 @@ const diffCount = computed(() => props.invoices.filter(i => matchResult(i).hasDi
   flex-direction: column;
   gap: 12px;
 }
-.tm-note {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-faint);
+/* 20261226-chenweihua：比对口径问号靠右，单行占位 */
+.tm-head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
 }
 :deep(.tm-inv) {
   font-size: 13px;

@@ -6,6 +6,8 @@ import { computed, ref } from 'vue';
 import type { ExitCheckItem } from '../demo/governance';
 import { exitChecklist } from '../demo/governance';
 import { db, pushToast } from '../demo/store';
+// 20261226-chenweihua：退出前置静态规则收成按钮旁问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const partnerId = ref<string>(db.partners[0]?.id ?? '');
 
@@ -78,7 +80,8 @@ function onExit(): void {
         确认发起退出？前置检查已全部通过。
       </NPopconfirm>
       <span v-if="blockedCount" class="ex-tip is-blocked">存在阻塞项，无法退出：{{ blockedLabels }}</span>
-      <span v-else class="ex-tip">退出前需清零在途订单、未结发票与激励余额，并闭环复审、KYB 异常与 QBR 改进项。</span>
+      <!-- 20261226-chenweihua：静态规则由原整块文字收成问号悬停提示，不再占版面；阻塞项动态提示保留 -->
+      <PvHelpTip>退出前需清零在途订单、未结发票与激励余额，并闭环复审、KYB 异常与 QBR 改进项。</PvHelpTip>
     </div>
   </div>
 </template>

@@ -4,6 +4,8 @@
 // 约束：校验全部在数据层动作里，弹窗只在成功时关闭；促销价变更必须带促销起止。
 import { computed, reactive, ref } from 'vue';
 import { type PriceItem, applyPriceChange, bindPolicy, changeFieldLabel, createPrice, pdb } from '../demo/pricebook';
+// 20261226-chenweihua：弹窗内规则说明收成弹窗标题旁问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 type Mode = 'create' | 'change' | 'bind';
 
@@ -125,6 +127,13 @@ defineExpose({ openCreate, openChange, openBind });
     :mask-closable="false"
     @update:show="(v: boolean) => (show = v)"
   >
+    <!-- 20261226-chenweihua：规则说明由弹窗底部整块文字收成弹窗标题旁问号悬停提示，不再占版面 -->
+    <template #header-extra>
+      <PvHelpTip v-if="mode === 'change'">提交后进入待审批；层级倒挂、促销越界会在提交时被拦下。</PvHelpTip>
+      <PvHelpTip v-else-if="mode === 'bind' && changeTarget">
+        授权价必须绑定政策，否则结算时无法计提返利 / SPIF / Ship&amp;Debit。
+      </PvHelpTip>
+    </template>
     <NForm label-placement="left" label-width="92" size="small">
       <template v-if="mode === 'create'">
         <NFormItem label="SKU">
@@ -249,7 +258,6 @@ defineExpose({ openCreate, openChange, openBind });
             @update:value="(v: string) => (form.reason = v)"
           />
         </NFormItem>
-        <p class="pv-note">提交后进入待审批；层级倒挂、促销越界会在提交时被拦下。</p>
       </template>
 
       <template v-else-if="mode === 'bind' && changeTarget">
@@ -264,7 +272,6 @@ defineExpose({ openCreate, openChange, openBind });
             @update:value="(v: string | null) => (form.policyId = v ?? '')"
           />
         </NFormItem>
-        <p class="pv-note">授权价必须绑定政策，否则结算时无法计提返利 / SPIF / Ship&Debit。</p>
       </template>
     </NForm>
     <template #footer>
@@ -283,11 +290,5 @@ defineExpose({ openCreate, openChange, openBind });
 .pv-static {
   font-size: 13px;
   color: var(--pv-text);
-}
-.pv-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 </style>

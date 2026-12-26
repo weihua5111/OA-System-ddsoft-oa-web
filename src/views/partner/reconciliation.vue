@@ -22,6 +22,8 @@ import type { PvStatTone } from './demo/theme';
 import { demoMode } from './demo/mode';
 import { db } from './demo/store';
 import PvPage from './components/PvPage.vue';
+// 20261226-chenweihua：面板说明收成标题旁问号悬停提示
+import PvHelpTip from './components/PvHelpTip.vue';
 import PvPaymentApproval from './components/PvPaymentApproval.vue';
 import PvPaymentPlan from './components/PvPaymentPlan.vue';
 import PvSearchBar from './components/PvSearchBar.vue';
@@ -243,20 +245,29 @@ const pageDesc = computed(
     </NGrid>
 
     <section class="rc-panel">
-      <h3 class="rc-panel-title">发票清单与三单匹配</h3>
-      <p class="rc-panel-desc">清单列出每张发票的三单差异与处理留痕；下方矩阵逐项比对 PO / 收货 / 发票，红字即差异。</p>
+      <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="rc-panel-head">
+        <h3 class="rc-panel-title">发票清单与三单匹配</h3>
+        <PvHelpTip>清单列出每张发票的三单差异与处理留痕；下方矩阵逐项比对 PO / 收货 / 发票，红字即差异。</PvHelpTip>
+      </div>
       <PvThreeWayMatch :invoices="filtered" />
     </section>
 
     <section class="rc-panel">
-      <h3 class="rc-panel-title">付款计划</h3>
-      <p class="rc-panel-desc">到期日 = 开票日 + 账期；净额 = 含税应付 − 抵扣合计（返利抵扣 / 质保金 / 代扣税费）。</p>
+      <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="rc-panel-head">
+        <h3 class="rc-panel-title">付款计划</h3>
+        <PvHelpTip>到期日 = 开票日 + 账期；净额 = 含税应付 − 抵扣合计（返利抵扣 / 质保金 / 代扣税费）。</PvHelpTip>
+      </div>
       <PvPaymentPlan :invoices="filtered" />
     </section>
 
     <section class="rc-panel">
-      <h3 class="rc-panel-title">付款申请与审批</h3>
-      <p class="rc-panel-desc">申请 → 财务复核 → 付款确认；未批准的申请不允许付款，每一步都留人、留时间、留意见。</p>
+      <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="rc-panel-head">
+        <h3 class="rc-panel-title">付款申请与审批</h3>
+        <PvHelpTip>申请 → 财务复核 → 付款确认；未批准的申请不允许付款，每一步都留人、留时间、留意见。</PvHelpTip>
+      </div>
       <PvPaymentApproval :invoices="filtered" />
     </section>
 
@@ -390,17 +401,19 @@ const pageDesc = computed(
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：面板标题行——标题与问号提示同一行，替代原整块说明文字 */
+.rc-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .rc-panel-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.rc-panel-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .rc-modal {
   width: 680px;

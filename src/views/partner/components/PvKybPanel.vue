@@ -188,11 +188,11 @@ const columns: DataTableColumns<KybCheck> = [
         ]"
         @update:value="setResultFilter"
       />
-      <span class="ky-tip">不通过记录置顶，填完处理说明后可重筛或人工闭环</span>
+      <!-- 20261226-chenweihua：检索条末尾静态说明并入问号悬停提示，不再占版面 -->
       <PvHelpTip>
         高风险伙伴持续筛查，而非只在准入查一次：工商存续、经营异常、司法失信、股权穿透与涉诉信息需要按周期反复核验；
         任一记录不通过都必须闭环（限制下单 / 冻结交易 /
-        补充材料），并纳入下月复筛清单。闭环通过「重筛」或「人工闭环」落结论，处理说明必填。
+        补充材料），并纳入下月复筛清单。闭环通过「重筛」或「人工闭环」落结论，处理说明必填。不通过记录置顶，填完处理说明后可重筛或人工闭环。
       </PvHelpTip>
     </div>
     <NDataTable
@@ -225,10 +225,6 @@ const columns: DataTableColumns<KybCheck> = [
 }
 .ky-select {
   width: 130px;
-}
-.ky-tip {
-  font-size: 12px;
-  color: var(--pv-faint);
 }
 :deep(.ky-partner) {
   font-size: 13px;

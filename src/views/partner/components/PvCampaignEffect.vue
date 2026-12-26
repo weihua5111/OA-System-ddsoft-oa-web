@@ -6,6 +6,8 @@
 import { computed } from 'vue';
 import { idb } from '../demo/incentive';
 import PvChart from './PvChart.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 interface EffectRow {
   id: string;
@@ -39,11 +41,13 @@ const maxLeads = computed(() => Math.max(1, ...rows.value.map(r => r.leads)));
 
 <template>
   <div class="effect">
-    <div class="p-head">效果回收</div>
-    <p class="rule-note">
-      <strong>活动要能回收效果，否则只是花钱。</strong>
-      线索数与转化率决定活动是否值得续办；单线索成本高于同类活动时，应调整投放或终止活动。
-    </p>
+    <!-- 20261226-chenweihua：效果回收口径由整块说明文字收成标题旁问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <span>效果回收</span>
+      <PvHelpTip>
+        活动要能回收效果，否则只是花钱。线索数与转化率决定活动是否值得续办；单线索成本高于同类活动时，应调整投放或终止活动。
+      </PvHelpTip>
+    </div>
     <div class="chart-row">
       <PvChart type="bars" :data="leadData" unit=" 条" :height="180" />
     </div>
@@ -88,23 +92,15 @@ const maxLeads = computed(() => Math.max(1, ...rows.value.map(r => r.leads)));
   flex-direction: column;
   gap: 10px;
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块口径说明 */
 .p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.rule-note {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-  background: var(--pv-primary-softer);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-}
-.rule-note strong {
-  color: var(--pv-primary);
 }
 .chart-row {
   padding: 10px;

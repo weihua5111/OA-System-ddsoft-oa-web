@@ -3,6 +3,8 @@
 // 依赖：无（仅 Vue 计算属性）。被依赖：scorecard.vue。
 // 约束：量程固定 0-100；本期与上期两套多边形必须共用同一坐标系，否则两期无法对比。
 import { computed } from 'vue';
+// 20261226-chenweihua：图例口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 export interface RadarPoint {
   label: string;
@@ -111,7 +113,10 @@ const dots = computed(() => {
         <i class="dot dot-prev" />
         上期
       </span>
-      <span class="legend-tip">量程 0-{{ max }}</span>
+      <!-- 20261226-chenweihua：图例量程说明收成问号悬停提示，不再占版面 -->
+      <span class="legend-tip">
+        <PvHelpTip>量程 0-{{ max }}</PvHelpTip>
+      </span>
     </div>
   </div>
 </template>
@@ -188,8 +193,9 @@ const dots = computed(() => {
   background: transparent;
   border: 1px dashed var(--pv-faint);
 }
+/* 20261226-chenweihua：量程说明只留问号，留在图例末尾 */
 .legend-tip {
-  font-size: 11px;
-  color: var(--pv-faint);
+  display: inline-flex;
+  align-items: center;
 }
 </style>

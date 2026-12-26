@@ -7,6 +7,8 @@ import { computed } from 'vue';
 import type { PartnerTier, Quadrant } from '../demo/governance';
 import { RISK_SPLIT, SPEND_SPLIT, quadrantLabel, quadrantOf } from '../demo/governance';
 import { db } from '../demo/store';
+// 20261226-chenweihua：图例口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{ tiers: PartnerTier[] }>();
 const emit = defineEmits<{ (e: 'pick', partnerId: string): void }>();
@@ -172,8 +174,9 @@ function adjustedCountOf(q: Quadrant): number {
         <i class="dot dot-adjusted" />
         人工调整
       </span>
+      <!-- 20261226-chenweihua：图例口径由整行说明文字收成问号悬停提示，不再占版面 -->
       <span class="kr-legend-tip">
-        点散点可定位到该伙伴明细；虚线描边＝象限已人工调整（坐标仍按真实采购额与风险分落位）
+        <PvHelpTip>点散点可定位到该伙伴明细；虚线描边＝象限已人工调整（坐标仍按真实采购额与风险分落位）</PvHelpTip>
       </span>
     </div>
   </div>
@@ -374,9 +377,10 @@ function adjustedCountOf(q: Quadrant): number {
   border-color: var(--pv-warning);
   background: var(--pv-surface);
 }
+/* 20261226-chenweihua：图例末尾只留问号，靠右对齐 */
 .kr-legend-tip {
+  display: inline-flex;
+  align-items: center;
   margin-left: auto;
-  font-size: 11px;
-  color: var(--pv-faint);
 }
 </style>

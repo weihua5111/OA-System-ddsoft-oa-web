@@ -16,6 +16,8 @@ import {
   terminateAuthorization
 } from '../demo/authorization';
 import { db } from '../demo/store';
+// 20261226-chenweihua：弹窗内规则说明收成弹窗标题旁问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 type Mode = 'create' | 'renew' | 'suspend' | 'terminate';
 
@@ -142,6 +144,21 @@ defineExpose({ openCreate, openRenew, openSuspend, openTerminate });
     :mask-closable="false"
     @update:show="(v: boolean) => (show = v)"
   >
+    <!-- 20261226-chenweihua：规则说明由弹窗底部整块文字收成弹窗标题旁问号悬停提示，不再占版面 -->
+    <template #header-extra>
+      <PvHelpTip v-if="mode === 'create'">
+        与生效授权的区域/产品线重叠会被拦截；额度必须大于 0，失效日必须晚于生效日。
+      </PvHelpTip>
+      <PvHelpTip v-else-if="mode === 'renew' && target">
+        提交后进入待审批，审批通过才会延长有效期；暂停/终止中的授权不能申请续期。
+      </PvHelpTip>
+      <PvHelpTip v-else-if="mode === 'suspend' && target">
+        暂停期间下单将被拦截；解除暂停时若授权已过期，会转入「已过期」并要求走续期。
+      </PvHelpTip>
+      <PvHelpTip v-else-if="mode === 'terminate' && target">
+        终止后合作结束、不可续期；历史订单保留留痕，未结清额度仍占用直至结清。
+      </PvHelpTip>
+    </template>
     <NForm label-placement="left" label-width="92" size="small">
       <template v-if="mode === 'create'">
         <NFormItem label="伙伴">
@@ -204,7 +221,6 @@ defineExpose({ openCreate, openRenew, openSuspend, openTerminate });
             @update:value="(v: number | null) => (form.creditLimit = v ?? 0)"
           />
         </NFormItem>
-        <p class="pv-note">与生效授权的区域/产品线重叠会被拦截；额度必须大于 0，失效日必须晚于生效日。</p>
       </template>
 
       <template v-else-if="mode === 'renew' && target">
@@ -232,7 +248,6 @@ defineExpose({ openCreate, openRenew, openSuspend, openTerminate });
             @update:value="(v: string) => (form.reason = v)"
           />
         </NFormItem>
-        <p class="pv-note">提交后进入待审批，审批通过才会延长有效期；暂停/终止中的授权不能申请续期。</p>
       </template>
 
       <template v-else-if="mode === 'suspend' && target">
@@ -248,7 +263,6 @@ defineExpose({ openCreate, openRenew, openSuspend, openTerminate });
             @update:value="(v: string) => (form.reason = v)"
           />
         </NFormItem>
-        <p class="pv-note">暂停期间下单将被拦截；解除暂停时若授权已过期，会转入「已过期」并要求走续期。</p>
       </template>
 
       <template v-else-if="mode === 'terminate' && target">
@@ -264,7 +278,6 @@ defineExpose({ openCreate, openRenew, openSuspend, openTerminate });
             @update:value="(v: string) => (form.reason = v)"
           />
         </NFormItem>
-        <p class="pv-note">终止后合作结束、不可续期；历史订单保留留痕，未结清额度仍占用直至结清。</p>
       </template>
     </NForm>
     <template #footer>
@@ -283,11 +296,5 @@ defineExpose({ openCreate, openRenew, openSuspend, openTerminate });
 .pv-static {
   font-size: 13px;
   color: var(--pv-text);
-}
-.pv-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 </style>

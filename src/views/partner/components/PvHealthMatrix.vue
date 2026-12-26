@@ -5,6 +5,8 @@
 //       象限归属由行数据给出，散点只负责定位。
 import { computed } from 'vue';
 import { ACTIVE_SPLIT, HEALTH_SPLIT } from '../demo/governance';
+// 20261226-chenweihua：图例口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 interface MatrixRow {
   partnerId: string;
@@ -132,7 +134,10 @@ function countOf(q: MatrixRow['quadrant']): number {
         <i class="dot dot-risk" />
         风险
       </span>
-      <span class="hm-legend-tip">治理健康分 = 绩效等级 + 合规异常 + 风险事件的加权；点散点定位到明细</span>
+      <!-- 20261226-chenweihua：图例口径由整行说明文字收成问号悬停提示，不再占版面 -->
+      <span class="hm-legend-tip">
+        <PvHelpTip>治理健康分 = 绩效等级 + 合规异常 + 风险事件的加权；点散点定位到明细</PvHelpTip>
+      </span>
     </div>
   </div>
 </template>
@@ -312,9 +317,10 @@ function countOf(q: MatrixRow['quadrant']): number {
   border-color: var(--pv-error);
   background: var(--pv-primary-soft);
 }
+/* 20261226-chenweihua：图例末尾只留问号，靠右对齐 */
 .hm-legend-tip {
+  display: inline-flex;
+  align-items: center;
   margin-left: auto;
-  font-size: 11px;
-  color: var(--pv-faint);
 }
 </style>

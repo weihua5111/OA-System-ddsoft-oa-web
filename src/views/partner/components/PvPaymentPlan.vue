@@ -7,6 +7,8 @@ import type { DataTableColumns } from 'naive-ui';
 import { NButton, NInputNumber, NModal, NSpace } from 'naive-ui';
 import { deductionTypeLabel, partnerName, paymentPlanOf, planStatusLabel, updateDeductions } from '../demo/settlement';
 import type { Deduction, Invoice } from '../demo/settlement';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
@@ -125,10 +127,13 @@ async function saveDeduction(): Promise<void> {
 
 <template>
   <div class="pp-wrap">
-    <p class="pp-note">
-      到期日 = 开票日 + 账期天数；净额 = 含税应付 − 抵扣合计（返利抵扣 / 质保金 /
-      代扣税费）。只有已挂账的发票进入付款计划。
-    </p>
+    <!-- 20261226-chenweihua：付款计划口径由整块说明文字收成问号悬停提示，不再占版面 -->
+    <div class="pp-head">
+      <PvHelpTip>
+        到期日 = 开票日 + 账期天数；净额 = 含税应付 − 抵扣合计（返利抵扣 / 质保金 /
+        代扣税费）。只有已挂账的发票进入付款计划。
+      </PvHelpTip>
+    </div>
     <NDataTable
       :ref="setTable"
       size="small"
@@ -176,11 +181,11 @@ async function saveDeduction(): Promise<void> {
   flex-direction: column;
   gap: 10px;
 }
-.pp-note {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-faint);
+/* 20261226-chenweihua：付款计划口径问号靠右，单行占位 */
+.pp-head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
 }
 :deep(.pp-inv) {
   font-size: 13px;

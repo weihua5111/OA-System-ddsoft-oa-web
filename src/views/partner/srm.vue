@@ -38,6 +38,8 @@ import {
   rfqStatus
 } from './demo/srm-schema';
 import PvPage from './components/PvPage.vue';
+// 20261226-chenweihua：详情块静态说明收成标题旁问号悬停提示
+import PvHelpTip from './components/PvHelpTip.vue';
 import type { PvStatItem } from './demo/theme';
 import PvStatCard from './components/PvStatCard.vue';
 import PvEntity from './components/PvEntity.vue';
@@ -173,11 +175,12 @@ async function doAward(row: any, supplier: string): Promise<void> {
         >
           <template #drawer-extra="{ row }">
             <div class="extra">
-              <div class="extra-title">订单行 / 变更留痕</div>
-              <p class="note">
-                共 {{ row.items }} 行 · 下单 {{ row.orderDate }} · 交期
-                {{ row.deliveryDate }}。门户确认/拒单与变更留痕随 P1 门户上线。
-              </p>
+              <!-- 20261226-chenweihua：静态口径（门户确认/拒单随 P1 上线）收进标题旁问号，行数据说明保留 -->
+              <div class="extra-title">
+                <span>订单行 / 变更留痕</span>
+                <PvHelpTip>门户确认/拒单与变更留痕随 P1 门户上线。</PvHelpTip>
+              </div>
+              <p class="note">共 {{ row.items }} 行 · 下单 {{ row.orderDate }} · 交期 {{ row.deliveryDate }}。</p>
             </div>
           </template>
         </PvEntity>
@@ -222,13 +225,16 @@ async function doAward(row: any, supplier: string): Promise<void> {
         >
           <template #drawer-extra="{ row }">
             <div class="extra">
-              <div class="extra-title">三单匹配校验</div>
+              <!-- 20261226-chenweihua：静态规则由整块说明收进标题旁问号悬停提示，不再占版面 -->
+              <div class="extra-title">
+                <span>三单匹配校验</span>
+                <PvHelpTip>三单全部匹配才允许进入付款申请（财务硬控制）。</PvHelpTip>
+              </div>
               <div class="match-row">
                 <span :class="row.poOk ? 'ok' : 'no'">{{ row.poOk ? '✓' : '✗' }} 订单</span>
                 <span :class="row.receiptOk ? 'ok' : 'no'">{{ row.receiptOk ? '✓' : '✗' }} 收货</span>
                 <span :class="row.invoiceOk ? 'ok' : 'no'">{{ row.invoiceOk ? '✓' : '✗' }} 发票</span>
               </div>
-              <p class="note">三单全部匹配才允许进入付款申请（财务硬控制）。</p>
             </div>
           </template>
         </PvEntity>
@@ -303,7 +309,12 @@ async function doAward(row: any, supplier: string): Promise<void> {
 .extra {
   margin-top: 16px;
 }
+/* 20261226-chenweihua：详情块标题行——标题与问号提示同一行 */
 .extra-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--pv-muted);
   margin-bottom: 8px;

@@ -19,6 +19,8 @@ import {
   purchaseTrend
 } from '../demo/cockpit';
 import PvChart from './PvChart.vue';
+// 20261226-chenweihua：下钻口径说明收成标题旁问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import PvStatCard from './PvStatCard.vue';
 
 const router = useRouter();
@@ -142,8 +144,15 @@ function rateText(g: GoalItem): string {
       </div>
       <div class="chart-row">
         <div class="panel">
+          <!-- 20261226-chenweihua：下钻口径说明由图表下方整块文字收成标题旁问号悬停提示，不再占版面 -->
           <div class="p-head drill-head">
-            <span>贡献额分布（万元）</span>
+            <span class="drill-title">
+              贡献额分布（万元）
+              <PvHelpTip>
+                {{ drillDimensionLabel[drill] }}口径 · 共
+                {{ drillData.reduce((s, d) => s + d.count, 0) }} 个伙伴计入（多角色伙伴在多个维度重复计入）
+              </PvHelpTip>
+            </span>
             <NSelect
               :value="drill"
               size="small"
@@ -153,10 +162,6 @@ function rateText(g: GoalItem): string {
             />
           </div>
           <PvChart type="bars" :data="drillData.map(d => ({ label: d.label, value: d.value }))" :height="180" />
-          <p class="drill-tip">
-            {{ drillDimensionLabel[drill] }}口径 · 共
-            {{ drillData.reduce((s, d) => s + d.count, 0) }} 个伙伴计入（多角色伙伴在多个维度重复计入）
-          </p>
         </div>
         <div class="panel">
           <div class="p-head">异常预警清单（{{ alerts.length }}）</div>
@@ -291,14 +296,14 @@ function rateText(g: GoalItem): string {
   justify-content: space-between;
   gap: 10px;
 }
+/* 20261226-chenweihua：下钻标题与问号提示同一行，替代原整块口径说明 */
+.drill-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .drill-select {
   width: 150px;
-}
-.drill-tip {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--pv-faint);
-  line-height: 1.6;
 }
 .alert-list {
   display: flex;

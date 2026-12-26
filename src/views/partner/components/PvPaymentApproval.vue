@@ -17,6 +17,8 @@ import {
   sdb
 } from '../demo/settlement';
 import type { Invoice, PaymentMethod, PaymentRequest } from '../demo/settlement';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 import { useFitPageSize } from './useFitPageSize';
 
 const props = defineProps<{ invoices: Invoice[] }>();
@@ -223,10 +225,13 @@ const columns: DataTableColumns<PaymentRequest> = [
 <template>
   <div class="pa-wrap">
     <section class="pa-block">
-      <h4 class="pa-title">可申请付款（已挂账且未被挂起）</h4>
-      <p class="pa-desc">
-        补票挂账的发票不进入可申请列表：补票完成前付款会付超。申请提交后进入审批中，未批准不可付款。
-      </p>
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="pa-head">
+        <h4 class="pa-title">可申请付款（已挂账且未被挂起）</h4>
+        <PvHelpTip>
+          补票挂账的发票不进入可申请列表：补票完成前付款会付超。申请提交后进入审批中，未批准不可付款。
+        </PvHelpTip>
+      </div>
       <NDataTable
         :ref="setTableA"
         size="small"
@@ -239,8 +244,11 @@ const columns: DataTableColumns<PaymentRequest> = [
     </section>
 
     <section class="pa-block">
-      <h4 class="pa-title">付款申请与审批轨迹</h4>
-      <p class="pa-desc">展开行可见每一步的处理人、处理时间与意见；审批轨迹只能由动作函数追加，不可手工编辑。</p>
+      <!-- 20261226-chenweihua：口径说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+      <div class="pa-head">
+        <h4 class="pa-title">付款申请与审批轨迹</h4>
+        <PvHelpTip>展开行可见每一步的处理人、处理时间与意见；审批轨迹只能由动作函数追加，不可手工编辑。</PvHelpTip>
+      </div>
       <NDataTable
         :ref="setTableB"
         size="small"
@@ -304,17 +312,18 @@ const columns: DataTableColumns<PaymentRequest> = [
   flex-direction: column;
   gap: 8px;
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块口径说明文字 */
+.pa-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 .pa-title {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.pa-desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-faint);
 }
 :deep(.pa-inv) {
   font-size: 13px;

@@ -26,6 +26,8 @@ import { billsOf, creditOf, isBillOverdue } from '../demo/portal-payment';
 import { casesOf, openCasesOf } from '../demo/portal-aftersales';
 import { isOpenStatus, isResponseOverdue, ticketStatusLabel } from '../demo/service';
 import PvPage from '../components/PvPage.vue';
+// 20261226-chenweihua：面板说明收成标题旁问号悬停提示
+import PvHelpTip from '../components/PvHelpTip.vue';
 
 defineOptions({ name: 'PartnerRoleWorkbench' });
 
@@ -138,8 +140,11 @@ function openEntry(path: string): void {
 
       <div class="wb-row">
         <section class="wb-panel">
-          <h3 class="wb-title">待办（{{ todos.length }} 项）</h3>
-          <p class="wb-desc">待办与对应业务页同源判定；点击「定位」直接跳到可处理的位置。</p>
+          <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+          <div class="wb-head">
+            <h3 class="wb-title">待办（{{ todos.length }} 项）</h3>
+            <PvHelpTip>待办与对应业务页同源判定；点击「定位」直接跳到可处理的位置。</PvHelpTip>
+          </div>
           <div v-if="!todos.length" class="wb-empty">当前没有需要处理的待办。</div>
           <div v-for="t in todos" :key="t.key" class="todo-row">
             <NTag size="small" :type="levelTagType[t.level]" :bordered="false">
@@ -191,11 +196,14 @@ function openEntry(path: string): void {
       </div>
 
       <section class="wb-panel">
-        <h3 class="wb-title">授权与授信（{{ auths.length }} 份）</h3>
-        <p class="wb-desc">
-          可用授信 {{ credit.available }} 万 / 额度 {{ credit.limit }} 万；授权
-          {{ AUTH_EXPIRING_DAYS }} 天内到期会进待办。
-        </p>
+        <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+        <div class="wb-head">
+          <h3 class="wb-title">授权与授信（{{ auths.length }} 份）</h3>
+          <PvHelpTip>
+            可用授信 {{ credit.available }} 万 / 额度 {{ credit.limit }} 万；授权
+            {{ AUTH_EXPIRING_DAYS }} 天内到期会进待办。
+          </PvHelpTip>
+        </div>
         <div v-for="a in auths" :key="a.id" class="line-row">
           <span class="line-main">{{ a.authNo }} · {{ a.regions.join('、') }} · {{ a.lines.join('、') }}</span>
           <span class="line-sub">
@@ -207,11 +215,14 @@ function openEntry(path: string): void {
       </section>
 
       <section v-if="role === 'service'" class="wb-panel">
-        <h3 class="wb-title">我的工单（{{ tickets.length }} 单）</h3>
-        <p class="wb-desc">
-          未完结 {{ tickets.filter(isOpenStatus).length }} 单 · 响应超时
-          {{ tickets.filter(isResponseOverdue).length }} 单 · 待评价 {{ toRate.length }} 单。
-        </p>
+        <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+        <div class="wb-head">
+          <h3 class="wb-title">我的工单（{{ tickets.length }} 单）</h3>
+          <PvHelpTip>
+            未完结 {{ tickets.filter(isOpenStatus).length }} 单 · 响应超时
+            {{ tickets.filter(isResponseOverdue).length }} 单 · 待评价 {{ toRate.length }} 单。
+          </PvHelpTip>
+        </div>
         <div v-for="t in tickets.slice(0, 6)" :key="t.id" class="line-row">
           <span class="line-main">{{ t.ticketNo }} · {{ t.title }}</span>
           <span class="line-sub">{{ ticketStatusLabel[t.status] }} · {{ t.createdAt }}</span>
@@ -220,11 +231,14 @@ function openEntry(path: string): void {
       </section>
 
       <section v-else class="wb-panel">
-        <h3 class="wb-title">账单与渠道单据</h3>
-        <p class="wb-desc">
-          账单 {{ bills.length }} 张（逾期 {{ overdueBills.length }} 张）· 售后单 {{ casesOf(pid).length }} 单（处理中
-          {{ openCasesOf(pid).length }} 单）。
-        </p>
+        <!-- 20261226-chenweihua：面板说明由整块文字收成标题旁问号悬停提示，不再占版面 -->
+        <div class="wb-head">
+          <h3 class="wb-title">账单与渠道单据</h3>
+          <PvHelpTip>
+            账单 {{ bills.length }} 张（逾期 {{ overdueBills.length }} 张）· 售后单 {{ casesOf(pid).length }} 单（处理中
+            {{ openCasesOf(pid).length }} 单）。
+          </PvHelpTip>
+        </div>
         <NButton size="small" quaternary type="primary" @click="locate('/partner/reconciliation')">
           进入付款与发票
         </NButton>
@@ -272,17 +286,19 @@ function openEntry(path: string): void {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：面板标题行——标题与问号提示同一行，替代原整块说明文字 */
+.wb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .wb-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.wb-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .wb-empty {
   font-size: 12px;

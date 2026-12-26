@@ -6,6 +6,8 @@ import { NButton, NInput, NInputNumber, NSelect } from 'naive-ui';
 import type { Rfq } from '../demo/sourcing';
 import { cancelRfq, inviteSuppliers, submitQuote } from '../demo/sourcing';
 import { db, pushToast } from '../demo/store';
+// 20261226-chenweihua：弹窗内静态规则说明收成弹窗标题旁问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{
   /** 当前操作的询价单 */
@@ -98,9 +100,11 @@ function onUpdateShow(value: boolean): void {
   <div>
     <!-- 邀请供应商 -->
     <NModal :show="isOpen('invite')" title="邀请供应商" preset="card" :style="modalStyle" @update:show="onUpdateShow">
-      <p class="rq-hint">
-        询价单：{{ props.target?.rfqNo }} {{ props.target?.title }}。邀请后询价单进入「报价中」，响应率按邀请数计算。
-      </p>
+      <!-- 20261226-chenweihua：静态规则收成弹窗标题旁问号悬停提示；当前询价单信息（动态）保留 -->
+      <template #header-extra>
+        <PvHelpTip>邀请后询价单进入「报价中」，响应率按邀请数计算。</PvHelpTip>
+      </template>
+      <p class="rq-hint">询价单：{{ props.target?.rfqNo }} {{ props.target?.title }}</p>
       <NSelect
         :value="inviteIds"
         multiple
@@ -125,10 +129,11 @@ function onUpdateShow(value: boolean): void {
       :style="modalStyle"
       @update:show="onUpdateShow"
     >
-      <p class="rq-hint">
-        询价单：{{ props.target?.rfqNo }}
-        {{ props.target?.title }}。同一供应商在同一询价单只能有一条有效报价，重复录入覆盖原记录。
-      </p>
+      <!-- 20261226-chenweihua：静态规则收成弹窗标题旁问号悬停提示；当前询价单信息（动态）保留 -->
+      <template #header-extra>
+        <PvHelpTip>同一供应商在同一询价单只能有一条有效报价，重复录入覆盖原记录。</PvHelpTip>
+      </template>
+      <p class="rq-hint">询价单：{{ props.target?.rfqNo }} {{ props.target?.title }}</p>
       <div class="rq-form">
         <label class="rq-field">
           <span class="rq-label">报价供应商</span>
@@ -208,7 +213,11 @@ function onUpdateShow(value: boolean): void {
       :style="cancelModalStyle"
       @update:show="onUpdateShow"
     >
-      <p class="rq-hint">询价单：{{ props.target?.rfqNo }} {{ props.target?.title }}，取消后不可再报价。</p>
+      <!-- 20261226-chenweihua：静态规则收成弹窗标题旁问号悬停提示；当前询价单信息（动态）保留 -->
+      <template #header-extra>
+        <PvHelpTip>取消后不可再报价。</PvHelpTip>
+      </template>
+      <p class="rq-hint">询价单：{{ props.target?.rfqNo }} {{ props.target?.title }}</p>
       <NInput
         :value="cancelReason"
         type="textarea"

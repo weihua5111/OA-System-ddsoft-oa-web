@@ -7,6 +7,8 @@ import { computed, h } from 'vue';
 import { type DataTableColumns, NTag, NTooltip } from 'naive-ui';
 import { idb } from '../demo/incentive';
 import { db } from '../demo/store';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 /** 库存金额达到该量级（万元）且动销率偏低才提示压货，避免小额伙伴误报 */
 const STOCK_WARN_AMOUNT = 30;
@@ -137,12 +139,14 @@ const columns: DataTableColumns<TurnoverRow> = [
 
 <template>
   <div class="turnover">
-    <div class="p-head">压货与周转分析（按合作伙伴）</div>
-    <p class="rule-note">
-      返利按 sell-through 计提可防压货；
-      <strong>未导入动销数据不计提，不得回退 sell-in</strong>
-      。周转月数 = 库存金额 ÷ 动销额 × 3，库存高且动销率低即视为压货嫌疑。
-    </p>
+    <!-- 20261226-chenweihua：周转口径由整块说明文字收成标题旁问号悬停提示，不再占版面 -->
+    <div class="p-head">
+      <span>压货与周转分析（按合作伙伴）</span>
+      <PvHelpTip>
+        返利按 sell-through 计提可防压货；未导入动销数据不计提，不得回退 sell-in。周转月数 = 库存金额 ÷ 动销额 ×
+        3，库存高且动销率低即视为压货嫌疑。
+      </PvHelpTip>
+    </div>
     <NDataTable
       size="small"
       :bordered="false"
@@ -162,23 +166,15 @@ const columns: DataTableColumns<TurnoverRow> = [
   flex-direction: column;
   gap: 10px;
 }
+/* 20261226-chenweihua：标题与问号提示同一行，替代原整块口径说明 */
 .p-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
   font-size: 13px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.rule-note {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
-  background: var(--pv-primary-softer);
-  border: 1px solid var(--pv-border-soft);
-  border-radius: var(--pv-radius);
-}
-.rule-note strong {
-  color: var(--pv-warning);
 }
 :deep(.num) {
   font-size: 13px;

@@ -6,6 +6,8 @@ import { NButton, NDatePicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import type { RfqStrategy } from '../demo/sourcing';
 import { categoryLabel, createRfq, rfqStrategyLabel } from '../demo/sourcing';
 import { pushToast } from '../demo/store';
+// 20261226-chenweihua：弹窗内规则说明收成弹窗标题旁问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{
   show: boolean;
@@ -83,6 +85,10 @@ function onUpdateShow(value: boolean): void {
 
 <template>
   <NModal :show="props.show" title="新建询价单" preset="card" :style="modalStyle" @update:show="onUpdateShow">
+    <!-- 20261226-chenweihua：规则说明由表单底部整块文字收成弹窗标题旁问号悬停提示，不再占版面 -->
+    <template #header-extra>
+      <PvHelpTip>新建后为草稿态，需要先邀请供应商才进入报价中；预估金额 = 需求量 × 目标单价。</PvHelpTip>
+    </template>
     <div class="rf-form">
       <label class="rf-field">
         <span class="rf-label">询价标题</span>
@@ -157,7 +163,6 @@ function onUpdateShow(value: boolean): void {
           @update:value="(v: string) => (form.remark = v)"
         />
       </label>
-      <p class="rf-hint">新建后为草稿态，需要先邀请供应商才进入报价中；预估金额 = 需求量 × 目标单价。</p>
     </div>
     <template #footer>
       <div class="rf-foot">
@@ -191,12 +196,6 @@ function onUpdateShow(value: boolean): void {
 }
 .rf-full {
   width: 100%;
-}
-.rf-hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
 }
 .rf-foot {
   display: flex;

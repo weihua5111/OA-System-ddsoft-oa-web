@@ -13,6 +13,8 @@ import {
 } from '../../demo/procurement-home';
 import type { FeedbackKind, FeedbackStatus } from '../../demo/procurement-home';
 import PqSiteShell from '../components/PqSiteShell.vue';
+// 20261226-chenweihua：口径说明收成问号悬停提示
+import PvHelpTip from '../../components/PvHelpTip.vue';
 
 defineOptions({ name: 'PqSiteFeedback' });
 
@@ -72,7 +74,11 @@ function formatAt(at: string): string {
       <div class="cols">
         <div class="main">
           <section class="panel">
-            <div class="panel-head"><h2>在线提交</h2></div>
+            <!-- 20261226-chenweihua：提交说明由按钮旁整块文字收进标题后的问号悬停提示，不再占版面 -->
+            <div class="panel-head">
+              <h2>在线提交</h2>
+              <PvHelpTip>提交后生成受理编号，处理进展在下方记录中展示</PvHelpTip>
+            </div>
             <div class="form">
               <div class="form-row">
                 <label class="form-label">类型</label>
@@ -118,15 +124,15 @@ function formatAt(at: string): string {
               </div>
               <div class="form-actions">
                 <NButton type="primary" @click="onSubmit">提交</NButton>
-                <span class="form-tip">提交后生成受理编号，处理进展在下方记录中展示</span>
               </div>
             </div>
           </section>
 
           <section class="panel">
+            <!-- 20261226-chenweihua：记录范围说明由标题行右侧文字收进标题后的问号悬停提示，不再占版面 -->
             <div class="panel-head">
               <h2>受理记录</h2>
-              <span class="panel-sub">演示环境展示全部受理记录</span>
+              <PvHelpTip>演示环境展示全部受理记录</PvHelpTip>
             </div>
             <div v-if="records.length" class="records">
               <div v-for="r in records" :key="r.id" class="record">
@@ -155,25 +161,31 @@ function formatAt(at: string): string {
 
         <aside class="side">
           <section class="panel">
-            <div class="panel-head"><h2>受理范围</h2></div>
+            <!-- 20261226-chenweihua：异议渠道说明由整块文字收进标题后的问号悬停提示，不再占版面 -->
+            <div class="panel-head">
+              <h2>受理范围</h2>
+              <PvHelpTip>对中标候选人公示的异议，请在公示期内通过结果公示页提出，异议处理优先于普通投诉。</PvHelpTip>
+            </div>
             <ul class="scope">
               <li>投诉：采购活动中的程序违规、服务态度与效率问题</li>
               <li>建议：平台功能、流程与信息公开的改进意见</li>
               <li>举报：围标串标、弄虚作假等违纪线索</li>
               <li>咨询：注册、报名、投标与公示相关疑问</li>
             </ul>
-            <p class="side-tip">对中标候选人公示的异议，请在公示期内通过结果公示页提出，异议处理优先于普通投诉。</p>
             <NButton size="small" block @click="$router.push('/procurement/results')">前往结果公示</NButton>
           </section>
 
           <section class="panel">
-            <div class="panel-head"><h2>其他渠道</h2></div>
+            <!-- 20261226-chenweihua：演示占位说明（数据层常量文案）收进标题后的问号悬停提示，不再占版面 -->
+            <div class="panel-head">
+              <h2>其他渠道</h2>
+              <PvHelpTip>{{ portalContact.note }}</PvHelpTip>
+            </div>
             <ul class="channels">
               <li>客服热线：{{ portalContact.hotline }}</li>
               <li>服务邮箱：{{ portalContact.email }}</li>
               <li>服务时间：{{ portalContact.hours }}</li>
             </ul>
-            <p class="side-note">{{ portalContact.note }}</p>
           </section>
         </aside>
       </div>
@@ -222,10 +234,10 @@ function formatAt(at: string): string {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题与问号悬停提示同行左对齐（原右侧说明文字已收进问号，不再两端分布） */
 .panel-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
   padding-bottom: 10px;
   margin-bottom: 12px;
@@ -236,10 +248,6 @@ function formatAt(at: string): string {
   font-size: 15px;
   font-weight: 600;
   color: var(--pv-text);
-}
-.panel-sub {
-  font-size: 11px;
-  color: var(--pv-faint);
 }
 .form {
   display: flex;
@@ -262,10 +270,6 @@ function formatAt(at: string): string {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.form-tip {
-  font-size: 12px;
-  color: var(--pv-faint);
 }
 .records {
   display: flex;
@@ -329,18 +333,13 @@ function formatAt(at: string): string {
   flex-direction: column;
   gap: 16px;
 }
+/* 20261226-chenweihua：原 side-tip 的上下间距改由列表下边距承担，列表与按钮不再贴在一起 */
 .scope {
-  margin: 0;
+  margin: 0 0 10px;
   padding-left: 18px;
   font-size: 12px;
   line-height: 1.9;
   color: var(--pv-text-2);
-}
-.side-tip {
-  margin: 10px 0;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--pv-muted);
 }
 .channels {
   margin: 0;
@@ -349,11 +348,6 @@ function formatAt(at: string): string {
   font-size: 12px;
   line-height: 2;
   color: var(--pv-text-2);
-}
-.side-note {
-  margin: 8px 0 0;
-  font-size: 11px;
-  color: var(--pv-faint);
 }
 @media (max-width: 900px) {
   .cols {

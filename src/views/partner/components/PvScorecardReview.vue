@@ -14,6 +14,8 @@ import {
   submitReview,
   submitScoring
 } from '../demo/performance';
+// 20261226-chenweihua：建议口径说明收成标签后问号悬停提示
+import PvHelpTip from './PvHelpTip.vue';
 
 const props = defineProps<{ view: ScorecardView | null }>();
 
@@ -182,9 +184,12 @@ watch(
             </span>
           </div>
           <div class="rv-suggest" :class="`sug-${view.suggestion.type}`">
-            <strong>分层调整建议：</strong>
+            <!-- 20261226-chenweihua：静态口径由建议块底部文字收成「分层调整建议」后问号悬停提示，不再占版面 -->
+            <span class="rv-suggest-head">
+              <strong>分层调整建议：</strong>
+              <PvHelpTip>建议不自动生效，分层调整仍在分层治理页走二次确认。</PvHelpTip>
+            </span>
             {{ view.suggestion.text }}
-            <p class="rv-note">建议不自动生效，分层调整仍在分层治理页走二次确认。</p>
           </div>
           <div class="rv-block rv-logs">
             <span class="rv-label">流转留痕</span>
@@ -437,10 +442,11 @@ watch(
 .rv-suggest.sug-keep {
   color: var(--pv-text-2);
 }
-.rv-note {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: var(--pv-faint);
+/* 20261226-chenweihua：建议标题与问号提示同一行，替代原整块说明文字 */
+.rv-suggest-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .rv-logs {
   flex: 1;
