@@ -285,6 +285,30 @@ const anomalyColumns = [
     desc="脱敏规则、导出审批、访问日志与异常查询检测，敏感字段按角色豁免访问，操作全程留痕"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div v-if="activeTab === 'mask'" class="filters">
+        <NButton size="small" @click="openMaskCreate">新增规则</NButton>
+      </div>
+      <div v-if="activeTab === 'export'" class="filters">
+        <NInput
+          v-model:value="exportQuery.keyword"
+          size="small"
+          placeholder="申请人 / 数据集 / 用途"
+          clearable
+          class="f-keyword"
+          @keyup.enter="searchExport"
+        />
+        <NSelect
+          v-model:value="exportQuery.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          class="f-select"
+          :options="EXPORT_STATUS_OPTIONS"
+          @update:value="searchExport"
+        />
+        <NButton size="small" type="primary" @click="searchExport">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -301,9 +325,6 @@ const anomalyColumns = [
       <NSpin :show="loading">
         <!-- 脱敏规则 -->
         <div v-if="activeTab === 'mask'" class="tab-pane">
-          <div class="filters">
-            <NButton size="small" @click="openMaskCreate">新增规则</NButton>
-          </div>
           <NDataTable
             class="dt"
             :columns="maskColumns"
@@ -321,26 +342,6 @@ const anomalyColumns = [
 
         <!-- 导出审批 -->
         <div v-if="activeTab === 'export'" class="tab-pane">
-          <div class="filters">
-            <NInput
-              v-model:value="exportQuery.keyword"
-              size="small"
-              placeholder="申请人 / 数据集 / 用途"
-              clearable
-              class="f-keyword"
-              @keyup.enter="searchExport"
-            />
-            <NSelect
-              v-model:value="exportQuery.status"
-              size="small"
-              placeholder="状态"
-              clearable
-              class="f-select"
-              :options="EXPORT_STATUS_OPTIONS"
-              @update:value="searchExport"
-            />
-            <NButton size="small" type="primary" @click="searchExport">查询</NButton>
-          </div>
           <NDataTable
             class="dt"
             :columns="exportColumns"

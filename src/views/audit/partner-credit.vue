@@ -143,6 +143,22 @@ const advice = computed<AiAdviceData | null>(() => {
     desc="六维评分 · 信用等级 · 授信额度（已用/在途/超限）· 同业对标 · 风险传染 · 定期与触发式报告"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <button type="button" class="chip" :class="{ on: gradeFilter === 'ALL' }" @click="gradeFilter = 'ALL'">
+          全部
+        </button>
+        <button
+          v-for="g in grades"
+          :key="g"
+          type="button"
+          class="chip"
+          :class="{ on: gradeFilter === g }"
+          @click="gradeFilter = g"
+        >
+          {{ g }} 级
+        </button>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -153,23 +169,6 @@ const advice = computed<AiAdviceData | null>(() => {
         title="合作伙伴信用评级"
         :extra="`共 ${filtered.length} 家 · 有效期内评级可复用，触发条件命中时立即重评`"
       >
-        <template #extra>
-          <div class="filters">
-            <button type="button" class="chip" :class="{ on: gradeFilter === 'ALL' }" @click="gradeFilter = 'ALL'">
-              全部
-            </button>
-            <button
-              v-for="g in grades"
-              :key="g"
-              type="button"
-              class="chip"
-              :class="{ on: gradeFilter === g }"
-              @click="gradeFilter = g"
-            >
-              {{ g }} 级
-            </button>
-          </div>
-        </template>
         <NDataTable
           :columns="columns"
           :data="filtered"

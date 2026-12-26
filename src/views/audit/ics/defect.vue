@@ -409,6 +409,24 @@ const ruleColumns = [
     desc="缺陷分级引擎、AI 定级建议、穿行测试样本量与轨迹、系统排查、措施嵌入矩阵与拦截规则"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div v-if="activeTab === 'defect'" class="filters">
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="编号 / 标题 / 单位"
+          clearable
+          style="width: 220px"
+        />
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          placeholder="等级"
+          clearable
+          :options="levelOptions"
+          style="width: 140px"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -418,23 +436,6 @@ const ruleColumns = [
       <NTabs v-model:value="activeTab" type="line">
         <!-- 缺陷认定 -->
         <NTabPane name="defect" tab="缺陷认定">
-          <div class="filters">
-            <NInput
-              v-model:value="query.keyword"
-              size="small"
-              placeholder="编号 / 标题 / 单位"
-              clearable
-              style="width: 220px"
-            />
-            <NSelect
-              v-model:value="query.level"
-              size="small"
-              placeholder="等级"
-              clearable
-              :options="levelOptions"
-              style="width: 140px"
-            />
-          </div>
           <NDataTable
             class="dt"
             :columns="defectColumns"

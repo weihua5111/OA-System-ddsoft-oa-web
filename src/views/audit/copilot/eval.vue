@@ -238,6 +238,33 @@ const redColumns = [
     desc="评测集管理、批次指标达标评估、失败样例归因、红队对抗结果与发布门禁；发起评测与门禁重检在演示环境内存生效"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div v-if="activeTab === 'batches'" class="filters">
+        <NSelect
+          v-model:value="batchFilter.status"
+          size="small"
+          placeholder="批次状态"
+          clearable
+          :options="BATCH_STATUS_OPTIONS"
+          style="width: 130px"
+        />
+        <NInput
+          v-model:value="batchFilter.keyword"
+          size="small"
+          placeholder="批次编号 / 评测集"
+          clearable
+          style="width: 220px"
+        />
+      </div>
+      <div v-if="activeTab === 'sets'" class="filters">
+        <NInput
+          v-model:value="setKeyword"
+          size="small"
+          placeholder="评测集名称 / 编号"
+          clearable
+          style="width: 240px"
+        />
+      </div>
       <NButton size="small" @click="rerunGate">门禁重新检查</NButton>
       <NButton size="small" type="primary" @click="openRun">发起评测</NButton>
     </template>
@@ -249,23 +276,6 @@ const redColumns = [
         <NTabs v-model:value="activeTab" type="line" size="small">
           <!-- 评测结果 -->
           <NTabPane name="batches" tab="评测结果">
-            <div class="filters">
-              <NSelect
-                v-model:value="batchFilter.status"
-                size="small"
-                placeholder="批次状态"
-                clearable
-                :options="BATCH_STATUS_OPTIONS"
-                style="width: 130px"
-              />
-              <NInput
-                v-model:value="batchFilter.keyword"
-                size="small"
-                placeholder="批次编号 / 评测集"
-                clearable
-                style="width: 220px"
-              />
-            </div>
             <NDataTable
               class="dt"
               :columns="batchColumns"
@@ -283,15 +293,6 @@ const redColumns = [
 
           <!-- 评测集 -->
           <NTabPane name="sets" tab="评测集">
-            <div class="filters">
-              <NInput
-                v-model:value="setKeyword"
-                size="small"
-                placeholder="评测集名称 / 编号"
-                clearable
-                style="width: 240px"
-              />
-            </div>
             <NDataTable
               class="dt"
               :columns="setColumns"

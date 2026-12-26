@@ -186,6 +186,45 @@ const snapColumns = [
 <template>
   <AuditPage title="IT 审计" desc="信息系统清单、ITGC/ITAC 控制测试与账号权限快照比对">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="sysQuery.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="[
+            { label: '在用', value: 'RUNNING' },
+            { label: '已下线', value: 'DEPRECATED' }
+          ]"
+          style="width: 110px"
+        />
+        <NInput
+          v-model:value="sysQuery.keyword"
+          size="small"
+          placeholder="系统名 / 部门"
+          clearable
+          style="width: 170px"
+        />
+      </div>
+      <div class="filters">
+        <NSelect
+          v-model:value="testQuery.controlType"
+          size="small"
+          placeholder="控制类型"
+          clearable
+          :options="CONTROL_TYPE_OPTIONS"
+          style="width: 130px"
+        />
+        <NSelect
+          v-model:value="testQuery.conclusion"
+          size="small"
+          placeholder="测试结论"
+          clearable
+          :options="IT_CONCLUSION_OPTIONS"
+          style="width: 110px"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -193,26 +232,6 @@ const snapColumns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">系统清单</span>
-          <div class="filters">
-            <NSelect
-              v-model:value="sysQuery.status"
-              size="small"
-              placeholder="状态"
-              clearable
-              :options="[
-                { label: '在用', value: 'RUNNING' },
-                { label: '已下线', value: 'DEPRECATED' }
-              ]"
-              style="width: 110px"
-            />
-            <NInput
-              v-model:value="sysQuery.keyword"
-              size="small"
-              placeholder="系统名 / 部门"
-              clearable
-              style="width: 170px"
-            />
-          </div>
         </div>
         <NSpin :show="loading">
           <NDataTable
@@ -234,24 +253,6 @@ const snapColumns = [
       <div class="card">
         <div class="card-head">
           <span class="card-title">ITGC / ITAC 控制测试</span>
-          <div class="filters">
-            <NSelect
-              v-model:value="testQuery.controlType"
-              size="small"
-              placeholder="控制类型"
-              clearable
-              :options="CONTROL_TYPE_OPTIONS"
-              style="width: 130px"
-            />
-            <NSelect
-              v-model:value="testQuery.conclusion"
-              size="small"
-              placeholder="测试结论"
-              clearable
-              :options="IT_CONCLUSION_OPTIONS"
-              style="width: 110px"
-            />
-          </div>
         </div>
         <NSpin :show="loading">
           <NDataTable

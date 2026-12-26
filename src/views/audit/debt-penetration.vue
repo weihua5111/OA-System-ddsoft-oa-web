@@ -198,6 +198,42 @@ const advice = computed<AiAdviceData>(() => {
     desc="全级次债务台账（集团/子集团/公司）· 显性/隐性分类 · 风险权重 · 穿透比例超预警线识别"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <button type="button" class="chip" :class="{ on: classFilter === 'ALL' }" @click="classFilter = 'ALL'">
+          全部
+        </button>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: classFilter === 'EXPLICIT' }"
+          @click="classFilter = 'EXPLICIT'"
+        >
+          显性债务
+        </button>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: classFilter === 'IMPLICIT' }"
+          @click="classFilter = 'IMPLICIT'"
+        >
+          隐性债务
+        </button>
+        <span class="sep" />
+        <button type="button" class="chip" :class="{ on: levelFilter === 'ALL' }" @click="levelFilter = 'ALL'">
+          全级次
+        </button>
+        <button
+          v-for="lv in levels"
+          :key="lv"
+          type="button"
+          class="chip"
+          :class="{ on: levelFilter === lv }"
+          @click="levelFilter = lv"
+        >
+          {{ lv }}
+        </button>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -247,44 +283,6 @@ const advice = computed<AiAdviceData>(() => {
       </PanelCard>
 
       <PanelCard title="债务台账" :extra="`当前筛选 ${filtered.length} 笔`">
-        <template #extra>
-          <div class="filters">
-            <button type="button" class="chip" :class="{ on: classFilter === 'ALL' }" @click="classFilter = 'ALL'">
-              全部
-            </button>
-            <button
-              type="button"
-              class="chip"
-              :class="{ on: classFilter === 'EXPLICIT' }"
-              @click="classFilter = 'EXPLICIT'"
-            >
-              显性债务
-            </button>
-            <button
-              type="button"
-              class="chip"
-              :class="{ on: classFilter === 'IMPLICIT' }"
-              @click="classFilter = 'IMPLICIT'"
-            >
-              隐性债务
-            </button>
-            <span class="sep" />
-            <button type="button" class="chip" :class="{ on: levelFilter === 'ALL' }" @click="levelFilter = 'ALL'">
-              全级次
-            </button>
-            <button
-              v-for="lv in levels"
-              :key="lv"
-              type="button"
-              class="chip"
-              :class="{ on: levelFilter === lv }"
-              @click="levelFilter = lv"
-            >
-              {{ lv }}
-            </button>
-          </div>
-        </template>
-
         <NDataTable
           :columns="columns"
           :data="filtered"

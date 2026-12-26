@@ -258,6 +258,31 @@ const issueColumns = [
 <template>
   <AuditPage title="数据治理与标准" desc="统一字段口径与数据标准，配置清洗规则，对齐主数据并跟踪数据质量评分">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div v-if="activeTab === 'standard'" class="filters">
+        <NInput
+          v-model:value="stdQuery.keyword"
+          size="small"
+          placeholder="字段 / 口径 / 部门"
+          clearable
+          class="f-keyword"
+          @keyup.enter="searchStd"
+        />
+        <NButton size="small" type="primary" @click="searchStd">查询</NButton>
+        <NButton size="small" @click="openStdCreate">新增标准</NButton>
+      </div>
+      <div v-if="activeTab === 'clean'" class="filters">
+        <NInput
+          v-model:value="cleanQuery.keyword"
+          size="small"
+          placeholder="规则描述 / 处理方式"
+          clearable
+          class="f-keyword"
+          @keyup.enter="searchClean"
+        />
+        <NButton size="small" type="primary" @click="searchClean">查询</NButton>
+        <NButton size="small" @click="openCleanCreate">新增规则</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -274,18 +299,6 @@ const issueColumns = [
       <NSpin :show="loading">
         <!-- 数据标准 -->
         <div v-if="activeTab === 'standard'" class="tab-pane">
-          <div class="filters">
-            <NInput
-              v-model:value="stdQuery.keyword"
-              size="small"
-              placeholder="字段 / 口径 / 部门"
-              clearable
-              class="f-keyword"
-              @keyup.enter="searchStd"
-            />
-            <NButton size="small" type="primary" @click="searchStd">查询</NButton>
-            <NButton size="small" @click="openStdCreate">新增标准</NButton>
-          </div>
           <NDataTable
             class="dt"
             :columns="stdColumns"
@@ -317,18 +330,6 @@ const issueColumns = [
 
         <!-- 清洗规则 -->
         <div v-if="activeTab === 'clean'" class="tab-pane">
-          <div class="filters">
-            <NInput
-              v-model:value="cleanQuery.keyword"
-              size="small"
-              placeholder="规则描述 / 处理方式"
-              clearable
-              class="f-keyword"
-              @keyup.enter="searchClean"
-            />
-            <NButton size="small" type="primary" @click="searchClean">查询</NButton>
-            <NButton size="small" @click="openCleanCreate">新增规则</NButton>
-          </div>
           <NDataTable
             class="dt"
             :columns="cleanColumns"

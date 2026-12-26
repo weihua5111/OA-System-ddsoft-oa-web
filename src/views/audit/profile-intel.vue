@@ -133,6 +133,32 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
     desc="静态三参考（监管/预算/对标）+ 动态波动率亮灯；外部情报 6 类登记、核实、转预警/提示函"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <button type="button" class="chip" :class="{ on: catFilter === 'ALL' }" @click="catFilter = 'ALL'">
+          全部 {{ intelStats.total }}
+        </button>
+        <button
+          v-for="c in intelStats.byCat"
+          :key="c.cat"
+          type="button"
+          class="chip"
+          :class="{ on: catFilter === c.cat }"
+          @click="catFilter = c.cat"
+        >
+          {{ c.cat }} {{ c.count }}
+        </button>
+        <button
+          v-for="st in ['PENDING', 'VALID', 'INVALID'] as const"
+          :key="st"
+          type="button"
+          class="chip neutral"
+          :class="{ on: statusFilter === st }"
+          @click="statusFilter = statusFilter === st ? 'ALL' : st"
+        >
+          {{ statusText(st) }}
+        </button>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -167,34 +193,6 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
 
       <div class="layout">
         <PanelCard title="外部风险情报中心" :extra="`共 ${filtered.length} 条（来源按适配器登记，失败降级为手工导入）`">
-          <template #extra>
-            <div class="filters">
-              <button type="button" class="chip" :class="{ on: catFilter === 'ALL' }" @click="catFilter = 'ALL'">
-                全部 {{ intelStats.total }}
-              </button>
-              <button
-                v-for="c in intelStats.byCat"
-                :key="c.cat"
-                type="button"
-                class="chip"
-                :class="{ on: catFilter === c.cat }"
-                @click="catFilter = c.cat"
-              >
-                {{ c.cat }} {{ c.count }}
-              </button>
-              <button
-                v-for="st in ['PENDING', 'VALID', 'INVALID'] as const"
-                :key="st"
-                type="button"
-                class="chip neutral"
-                :class="{ on: statusFilter === st }"
-                @click="statusFilter = statusFilter === st ? 'ALL' : st"
-              >
-                {{ statusText(st) }}
-              </button>
-            </div>
-          </template>
-
           <div class="ev-list">
             <article v-for="e in filtered" :key="e.id" class="ev">
               <div class="ev-top">

@@ -213,30 +213,7 @@ const alertColumns = [
 <template>
   <AuditPage title="持续监控 CCM" desc="关键流程规则化持续监控：阈值、检测频率与告警处置闭环跟踪">
     <template #actions>
-      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
-      <NButton size="small" type="primary" :loading="loading" @click="runCheck">立即检测</NButton>
-    </template>
-
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.enabled }}</span>
-        <span class="kpi-label">启用规则</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.open }}</span>
-        <span class="kpi-label">待处置告警</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.processing }}</span>
-        <span class="kpi-label">处理中</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-num">{{ stats.closed }}</span>
-        <span class="kpi-label">已闭环</span>
-      </div>
-    </div>
-
-    <PanelCard title="监控规则列表" :extra="`共 ${ruleFiltered.length} 条`">
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <div class="filters">
         <NSelect
           v-model:value="ruleQuery.status"
@@ -272,35 +249,6 @@ const alertColumns = [
           @keyup.enter="((ruleQuery.pageNum = 1), load)"
         />
       </div>
-
-      <NSpin :show="loading">
-        <NDataTable
-          class="dt"
-          :columns="ruleColumns"
-          :data="ruleRows"
-          :bordered="false"
-          size="small"
-          :pagination="false"
-          :row-key="(r: CcmRule) => r.id"
-        >
-          <template #empty>
-            <NEmpty description="暂无监控规则" size="small" />
-          </template>
-        </NDataTable>
-      </NSpin>
-
-      <div class="pager">
-        <span class="pager-text">第 {{ ruleQuery.pageNum }} / {{ rulePageCount }} 页</span>
-        <NButton size="tiny" :disabled="ruleQuery.pageNum <= 1" @click="((ruleQuery.pageNum -= 1), load)">
-          上一页
-        </NButton>
-        <NButton size="tiny" :disabled="ruleQuery.pageNum >= rulePageCount" @click="((ruleQuery.pageNum += 1), load)">
-          下一页
-        </NButton>
-      </div>
-    </PanelCard>
-
-    <PanelCard title="告警记录" :extra="`共 ${alertFiltered.length} 条`">
       <div class="filters">
         <NSelect
           v-model:value="alertQuery.status"
@@ -337,7 +285,58 @@ const alertColumns = [
           @keyup.enter="((alertQuery.pageNum = 1), load)"
         />
       </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+      <NButton size="small" type="primary" :loading="loading" @click="runCheck">立即检测</NButton>
+    </template>
 
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.enabled }}</span>
+        <span class="kpi-label">启用规则</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.open }}</span>
+        <span class="kpi-label">待处置告警</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.processing }}</span>
+        <span class="kpi-label">处理中</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-num">{{ stats.closed }}</span>
+        <span class="kpi-label">已闭环</span>
+      </div>
+    </div>
+
+    <PanelCard title="监控规则列表" :extra="`共 ${ruleFiltered.length} 条`">
+      <NSpin :show="loading">
+        <NDataTable
+          class="dt"
+          :columns="ruleColumns"
+          :data="ruleRows"
+          :bordered="false"
+          size="small"
+          :pagination="false"
+          :row-key="(r: CcmRule) => r.id"
+        >
+          <template #empty>
+            <NEmpty description="暂无监控规则" size="small" />
+          </template>
+        </NDataTable>
+      </NSpin>
+
+      <div class="pager">
+        <span class="pager-text">第 {{ ruleQuery.pageNum }} / {{ rulePageCount }} 页</span>
+        <NButton size="tiny" :disabled="ruleQuery.pageNum <= 1" @click="((ruleQuery.pageNum -= 1), load)">
+          上一页
+        </NButton>
+        <NButton size="tiny" :disabled="ruleQuery.pageNum >= rulePageCount" @click="((ruleQuery.pageNum += 1), load)">
+          下一页
+        </NButton>
+      </div>
+    </PanelCard>
+
+    <PanelCard title="告警记录" :extra="`共 ${alertFiltered.length} 条`">
       <NSpin :show="loading">
         <NDataTable
           class="dt"

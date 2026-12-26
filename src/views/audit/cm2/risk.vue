@@ -301,7 +301,52 @@ const riskColumns = [
 
 <template>
   <AuditPage title="合规义务与风险评估" desc="合规义务库维护、合规风险评估与评估报告生成">
-    <template #actions><NButton size="small" :loading="loading" @click="load">刷新</NButton></template>
+    <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div v-if="activeTab === 'obligation'" class="filters">
+        <NInput
+          v-model:value="oQuery.keyword"
+          size="small"
+          placeholder="义务 / 监管机构"
+          clearable
+          style="width: 200px"
+        />
+        <NSelect
+          v-model:value="oQuery.domain"
+          size="small"
+          placeholder="领域"
+          clearable
+          :options="domainOptions"
+          style="width: 150px"
+        />
+        <NSelect
+          v-model:value="oQuery.country"
+          size="small"
+          placeholder="国别"
+          clearable
+          :options="countryOptions"
+          style="width: 130px"
+        />
+        <NSelect
+          v-model:value="oQuery.status"
+          size="small"
+          placeholder="效力状态"
+          clearable
+          :options="[
+            { label: '有效', value: '有效' },
+            { label: '修订', value: '修订' },
+            { label: '废止', value: '废止' }
+          ]"
+          style="width: 120px"
+        />
+        <span class="switch-line">
+          <NSwitch v-model:value="oQuery.changedOnly" size="small" />
+          仅看变化提醒
+        </span>
+        <NButton size="small" type="primary" @click="openObligationEdit()">新增义务</NButton>
+      </div>
+      <NButton size="small" :loading="loading" @click="load">刷新</NButton>
+    </template>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
@@ -310,48 +355,6 @@ const riskColumns = [
         <!-- 义务库 -->
         <NTabPane name="obligation" tab="合规义务库">
           <PanelCard title="义务清单" :extra="`共 ${obligationFiltered.length} 项`">
-            <div class="filters">
-              <NInput
-                v-model:value="oQuery.keyword"
-                size="small"
-                placeholder="义务 / 监管机构"
-                clearable
-                style="width: 200px"
-              />
-              <NSelect
-                v-model:value="oQuery.domain"
-                size="small"
-                placeholder="领域"
-                clearable
-                :options="domainOptions"
-                style="width: 150px"
-              />
-              <NSelect
-                v-model:value="oQuery.country"
-                size="small"
-                placeholder="国别"
-                clearable
-                :options="countryOptions"
-                style="width: 130px"
-              />
-              <NSelect
-                v-model:value="oQuery.status"
-                size="small"
-                placeholder="效力状态"
-                clearable
-                :options="[
-                  { label: '有效', value: '有效' },
-                  { label: '修订', value: '修订' },
-                  { label: '废止', value: '废止' }
-                ]"
-                style="width: 120px"
-              />
-              <span class="switch-line">
-                <NSwitch v-model:value="oQuery.changedOnly" size="small" />
-                仅看变化提醒
-              </span>
-              <NButton size="small" type="primary" @click="openObligationEdit()">新增义务</NButton>
-            </div>
             <NDataTable
               class="dt"
               :columns="obligationColumns"

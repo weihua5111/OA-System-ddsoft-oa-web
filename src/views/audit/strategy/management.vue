@@ -386,6 +386,76 @@ const defectColumns = [
 <template>
   <AuditPage title="管理审计" desc="管理审计项目履职、内控与流程缺陷跟踪；缺陷建议按项目闭环管理">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="项目状态"
+          clearable
+          :options="MGMT_STATUS_OPTIONS"
+          class="w-110"
+          @update:value="searchProjects"
+        />
+        <NSelect
+          v-model:value="query.phase"
+          size="small"
+          placeholder="阶段"
+          clearable
+          :options="MGMT_PHASE_OPTIONS"
+          class="w-110"
+          @update:value="searchProjects"
+        />
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="项目 / 单位 / 范围 / 责任人"
+          clearable
+          class="w-220"
+          @keyup.enter="searchProjects"
+        />
+        <NButton size="small" type="primary" @click="searchProjects">查询</NButton>
+        <NButton size="small" @click="resetProjects">重置</NButton>
+      </div>
+      <div class="filters">
+        <NSelect
+          v-model:value="defectQuery.projectId"
+          size="small"
+          placeholder="审计项目"
+          clearable
+          :options="projectOptions"
+          class="w-220"
+          @update:value="searchDefects"
+        />
+        <NSelect
+          v-model:value="defectQuery.priority"
+          size="small"
+          placeholder="优先级"
+          clearable
+          :options="DEFECT_PRIORITY_OPTIONS"
+          class="w-100"
+          @update:value="searchDefects"
+        />
+        <NSelect
+          v-model:value="defectQuery.status"
+          size="small"
+          placeholder="整改状态"
+          clearable
+          :options="Object.entries(DEFECT_STATUS_MAP).map(([value, label]) => ({ label, value }))"
+          class="w-110"
+          @update:value="searchDefects"
+        />
+        <NInput
+          v-model:value="defectQuery.keyword"
+          size="small"
+          placeholder="缺陷 / 根因 / 建议"
+          clearable
+          class="w-200"
+          @keyup.enter="searchDefects"
+        />
+        <NButton size="small" type="primary" @click="searchDefects">查询</NButton>
+        <NButton size="small" @click="resetDefects">重置</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openProjectCreate">新建项目</NButton>
       <NButton size="small" @click="openDefectCreate">登记缺陷</NButton>
@@ -396,36 +466,6 @@ const defectColumns = [
     <div class="card">
       <div class="card-head">
         <div class="card-title">管理审计项目</div>
-        <div class="filters">
-          <NSelect
-            v-model:value="query.status"
-            size="small"
-            placeholder="项目状态"
-            clearable
-            :options="MGMT_STATUS_OPTIONS"
-            class="w-110"
-            @update:value="searchProjects"
-          />
-          <NSelect
-            v-model:value="query.phase"
-            size="small"
-            placeholder="阶段"
-            clearable
-            :options="MGMT_PHASE_OPTIONS"
-            class="w-110"
-            @update:value="searchProjects"
-          />
-          <NInput
-            v-model:value="query.keyword"
-            size="small"
-            placeholder="项目 / 单位 / 范围 / 责任人"
-            clearable
-            class="w-220"
-            @keyup.enter="searchProjects"
-          />
-          <NButton size="small" type="primary" @click="searchProjects">查询</NButton>
-          <NButton size="small" @click="resetProjects">重置</NButton>
-        </div>
       </div>
       <NSpin :show="loading">
         <NDataTable
@@ -461,45 +501,6 @@ const defectColumns = [
     <div class="card">
       <div class="card-head">
         <div class="card-title">管理缺陷与建议清单</div>
-        <div class="filters">
-          <NSelect
-            v-model:value="defectQuery.projectId"
-            size="small"
-            placeholder="审计项目"
-            clearable
-            :options="projectOptions"
-            class="w-220"
-            @update:value="searchDefects"
-          />
-          <NSelect
-            v-model:value="defectQuery.priority"
-            size="small"
-            placeholder="优先级"
-            clearable
-            :options="DEFECT_PRIORITY_OPTIONS"
-            class="w-100"
-            @update:value="searchDefects"
-          />
-          <NSelect
-            v-model:value="defectQuery.status"
-            size="small"
-            placeholder="整改状态"
-            clearable
-            :options="Object.entries(DEFECT_STATUS_MAP).map(([value, label]) => ({ label, value }))"
-            class="w-110"
-            @update:value="searchDefects"
-          />
-          <NInput
-            v-model:value="defectQuery.keyword"
-            size="small"
-            placeholder="缺陷 / 根因 / 建议"
-            clearable
-            class="w-200"
-            @keyup.enter="searchDefects"
-          />
-          <NButton size="small" type="primary" @click="searchDefects">查询</NButton>
-          <NButton size="small" @click="resetDefects">重置</NButton>
-        </div>
       </div>
       <NSpin :show="loading">
         <NDataTable

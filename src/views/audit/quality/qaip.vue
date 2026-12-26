@@ -293,6 +293,56 @@ onMounted(loadAll);
 <template>
   <AuditPage title="质量保证与改进程序" desc="QAIP 年度计划、内部评估 / 外部评估 / 持续改进活动及改进项闭环跟踪">
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NInput
+          v-model:value="actQuery.keyword"
+          size="small"
+          placeholder="活动 / 责任人 / 部门"
+          clearable
+          class="filter-input"
+          @keyup.enter="actSearch"
+        />
+        <NSelect
+          v-model:value="actQuery.type"
+          size="small"
+          placeholder="活动类型"
+          clearable
+          :options="QAIP_ACTIVITY_TYPE_OPTIONS"
+          class="filter-select"
+          @update:value="actSearch"
+        />
+        <NSelect
+          v-model:value="actQuery.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="QAIP_ACTIVITY_STATUS_OPTIONS"
+          class="filter-select"
+          @update:value="actSearch"
+        />
+        <NButton size="small" type="primary" @click="actSearch">查询</NButton>
+      </div>
+      <div class="filters">
+        <NInput
+          v-model:value="impQuery.keyword"
+          size="small"
+          placeholder="改进事项 / 责任人"
+          clearable
+          class="filter-input"
+          @keyup.enter="impSearch"
+        />
+        <NSelect
+          v-model:value="impQuery.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="IMPROVEMENT_STATUS_OPTIONS"
+          class="filter-select"
+          @update:value="impSearch"
+        />
+        <NButton size="small" type="primary" @click="impSearch">查询</NButton>
+      </div>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记改进项</NButton>
     </template>
@@ -326,35 +376,6 @@ onMounted(loadAll);
       <NEmpty v-else description="暂无 QAIP 年度计划" size="small" class="plan-empty" />
 
       <PanelCard title="质量改进活动" :extra="actRange">
-        <div class="filters">
-          <NInput
-            v-model:value="actQuery.keyword"
-            size="small"
-            placeholder="活动 / 责任人 / 部门"
-            clearable
-            class="filter-input"
-            @keyup.enter="actSearch"
-          />
-          <NSelect
-            v-model:value="actQuery.type"
-            size="small"
-            placeholder="活动类型"
-            clearable
-            :options="QAIP_ACTIVITY_TYPE_OPTIONS"
-            class="filter-select"
-            @update:value="actSearch"
-          />
-          <NSelect
-            v-model:value="actQuery.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="QAIP_ACTIVITY_STATUS_OPTIONS"
-            class="filter-select"
-            @update:value="actSearch"
-          />
-          <NButton size="small" type="primary" @click="actSearch">查询</NButton>
-        </div>
         <NDataTable
           class="dt"
           :columns="activityColumns"
@@ -385,26 +406,6 @@ onMounted(loadAll);
       </PanelCard>
 
       <PanelCard title="改进项清单" :extra="impRange">
-        <div class="filters">
-          <NInput
-            v-model:value="impQuery.keyword"
-            size="small"
-            placeholder="改进事项 / 责任人"
-            clearable
-            class="filter-input"
-            @keyup.enter="impSearch"
-          />
-          <NSelect
-            v-model:value="impQuery.status"
-            size="small"
-            placeholder="状态"
-            clearable
-            :options="IMPROVEMENT_STATUS_OPTIONS"
-            class="filter-select"
-            @update:value="impSearch"
-          />
-          <NButton size="small" type="primary" @click="impSearch">查询</NButton>
-        </div>
         <NDataTable
           class="dt"
           :columns="improvementColumns"

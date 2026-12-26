@@ -205,6 +205,29 @@ onMounted(loadTree);
   <AuditPage title="组织穿透" desc="集团 → 板块 → 二级单位 → 项目部多层级穿透，节点风险/问题数徽标与穿透明细台账">
     <PageAiAdvice page-key="penetration/org" />
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="query.level"
+          size="small"
+          clearable
+          placeholder="层级筛选"
+          :options="LEVEL_OPTIONS"
+          style="width: 150px"
+          @update:value="onLevelChange"
+        />
+      </div>
+      <div class="filters">
+        <NSelect
+          v-model:value="query.category"
+          size="small"
+          clearable
+          placeholder="穿透类别"
+          :options="CATEGORY_OPTIONS"
+          style="width: 160px"
+          @update:value="onCategoryChange"
+        />
+      </div>
       <NButton size="small" :loading="loading" @click="loadTree">刷新</NButton>
     </template>
 
@@ -232,17 +255,6 @@ onMounted(loadTree);
 
       <div class="layout">
         <PanelCard title="组织穿透树" :extra="`${flat.length} 个节点 · 点击展开或选中查看`">
-          <div class="filters">
-            <NSelect
-              v-model:value="query.level"
-              size="small"
-              clearable
-              placeholder="层级筛选"
-              :options="LEVEL_OPTIONS"
-              style="width: 150px"
-              @update:value="onLevelChange"
-            />
-          </div>
           <div class="tree" role="tree" aria-label="组织穿透树">
             <button
               v-for="f in flat"
@@ -303,17 +315,6 @@ onMounted(loadTree);
           </PanelCard>
 
           <PanelCard title="穿透明细台账" :extra="`共 ${traceTotal} 条`">
-            <div class="filters">
-              <NSelect
-                v-model:value="query.category"
-                size="small"
-                clearable
-                placeholder="穿透类别"
-                :options="CATEGORY_OPTIONS"
-                style="width: 160px"
-                @update:value="onCategoryChange"
-              />
-            </div>
             <NDataTable
               class="dt"
               :columns="traceColumns"

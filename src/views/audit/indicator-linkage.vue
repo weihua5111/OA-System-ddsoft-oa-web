@@ -199,6 +199,29 @@ function goDebt(): void {
     desc="风险由指标反映、指标驱动预警：指标字典 → KRI 阈值 → 风险库 → 控制库 → 预警工单"
   >
     <template #actions>
+      <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
+      <div class="filters">
+        <NSelect
+          v-model:value="orgFilter"
+          size="small"
+          :options="orgOptions"
+          clearable
+          placeholder="全部责任单位"
+          style="width: 190px"
+        />
+        <div class="seg">
+          <button
+            v-for="opt in ['ALL', 'RED', 'YELLOW', 'GREEN'] as const"
+            :key="opt"
+            type="button"
+            class="seg-btn"
+            :class="{ on: lightFilter === opt }"
+            @click="lightFilter = opt"
+          >
+            {{ opt === 'ALL' ? '全部' : lightText(opt) }}
+          </button>
+        </div>
+      </div>
       <NButton size="small" @click="goDebt">债务穿透</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -242,31 +265,6 @@ function goDebt(): void {
 
       <div class="layout">
         <PanelCard title="指标风险映射台账" :extra="`共 ${filtered.length} 项（点击行查看详情）`">
-          <template #extra>
-            <div class="filters">
-              <NSelect
-                v-model:value="orgFilter"
-                size="small"
-                :options="orgOptions"
-                clearable
-                placeholder="全部责任单位"
-                style="width: 190px"
-              />
-              <div class="seg">
-                <button
-                  v-for="opt in ['ALL', 'RED', 'YELLOW', 'GREEN'] as const"
-                  :key="opt"
-                  type="button"
-                  class="seg-btn"
-                  :class="{ on: lightFilter === opt }"
-                  @click="lightFilter = opt"
-                >
-                  {{ opt === 'ALL' ? '全部' : lightText(opt) }}
-                </button>
-              </div>
-            </div>
-          </template>
-
           <NDataTable
             :columns="columns"
             :data="filtered"
