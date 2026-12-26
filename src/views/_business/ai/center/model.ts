@@ -309,3 +309,141 @@ export function buildAssetReuseRanking(agents: AiAgent[], skills: AiSkill[], too
     .sort((a, b) => b.refs - a.refs || a.name.localeCompare(b.name))
     .slice(0, REUSE_RANK_LIMIT);
 }
+
+// ---- 治理台账（人工维护）标签字典与派生 ----
+// 20261226-chenweihua：字段取值与后端 AiGovernanceLedgerActionService 的集合常量一一对应；
+// 页面只做中文映射与展示，不新增业务规则。
+
+export type TagTone = 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error';
+
+export const DOMAIN_STAGES = ['PLANNING', 'ONBOARDING', 'ONLINE', 'SUSPENDED', 'RETIRED'] as const;
+export const SCENE_STAGES = ['REQUIREMENT', 'BUILDING', 'PILOT', 'PUBLISHED', 'SUSPENDED', 'RETIRED'] as const;
+export const ACCESS_MODES = ['ACTION_MANIFEST', 'OPENAPI', 'MCP', 'RPA'] as const;
+export const DATA_SCOPES = ['TENANT', 'DEPT', 'USER'] as const;
+export const SENSITIVE_LEVELS = ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL'] as const;
+export const MAX_RISKS = ['L0', 'L1', 'L2', 'L3', 'L4'] as const;
+
+const DOMAIN_STAGE_LABELS: Record<string, string> = {
+  PLANNING: '规划中',
+  ONBOARDING: '接入中',
+  ONLINE: '已上线',
+  SUSPENDED: '已停用',
+  RETIRED: '已下线'
+};
+
+const SCENE_STAGE_LABELS: Record<string, string> = {
+  REQUIREMENT: '需求中',
+  BUILDING: '构建中',
+  PILOT: '试点中',
+  PUBLISHED: '已发布',
+  SUSPENDED: '已停用',
+  RETIRED: '已下线'
+};
+
+const ACCESS_MODE_LABELS: Record<string, string> = {
+  ACTION_MANIFEST: 'Action 契约',
+  OPENAPI: 'OpenAPI',
+  MCP: 'MCP',
+  RPA: 'RPA'
+};
+
+const DATA_SCOPE_LABELS: Record<string, string> = { TENANT: '租户级', DEPT: '部门级', USER: '个人级' };
+const SENSITIVE_LEVEL_LABELS: Record<string, string> = { PUBLIC: '公开', INTERNAL: '内部', CONFIDENTIAL: '机密' };
+
+function lookupLabel(map: Record<string, string>, value?: string): string {
+  const key = String(value ?? '').toUpperCase();
+  if (!key) return '-';
+  return map[key] ?? String(value);
+}
+
+export function domainStageLabel(stage?: string): string {
+  return lookupLabel(DOMAIN_STAGE_LABELS, stage);
+}
+export function sceneStageLabel(stage?: string): string {
+  return lookupLabel(SCENE_STAGE_LABELS, stage);
+}
+export function accessModeLabel(mode?: string): string {
+  return lookupLabel(ACCESS_MODE_LABELS, mode);
+}
+export function dataScopeLabel(scope?: string): string {
+  return lookupLabel(DATA_SCOPE_LABELS, scope);
+}
+export function sensitiveLevelLabel(level?: string): string {
+  return lookupLabel(SENSITIVE_LEVEL_LABELS, level);
+}
+export function accessModesText(modes?: string[]): string {
+  if (!modes || modes.length === 0) return '-';
+  return modes.map(mode => accessModeLabel(mode)).join('、');
+}
+
+export function domainStageTone(stage?: string): TagTone {
+  switch (String(stage ?? '').toUpperCase()) {
+    case 'ONLINE':
+      return 'success';
+    case 'ONBOARDING':
+    case 'PLANNING':
+      return 'info';
+    case 'SUSPENDED':
+      return 'warning';
+    default:
+      return 'default';
+  }
+}
+
+export function sceneStageTone(stage?: string): TagTone {
+  switch (String(stage ?? '').toUpperCase()) {
+    case 'PUBLISHED':
+      return 'success';
+    case 'BUILDING':
+    case 'PILOT':
+    case 'REQUIREMENT':
+      return 'info';
+    case 'SUSPENDED':
+      return 'warning';
+    default:
+      return 'default';
+  }
+}
+
+export function riskLevelTone(risk?: string): TagTone {
+  switch (String(risk ?? '').toUpperCase()) {
+    case 'L4':
+      return 'error';
+    case 'L3':
+    case 'L2':
+      return 'warning';
+    case 'L1':
+      return 'info';
+    default:
+      return 'default';
+  }
+}
+
+/** 已登记接入域中尚未出现在 Action 契约里的域标识：提示运营补齐接入而非静默忽略 */
+export function missingActionDomains(ledger: { domainCode: string }[], actions: AiCenterActionManifest[]): string[] {
+  const derived = new Set(actions.map(action => domainOf(action.action)));
+  return ledger.map(row => row.domainCode).filter(code => code && !derived.has(code));
+}
+
+/** 契约里已出现但还没登记到接入域台账的业务域（用中文业务域名展示） */
+export function unregisteredDerivedDomains(derived: DomainRow[], ledger: { domainCode: string }[]): string[] {
+  const registered = new Set(ledger.map(row => row.domainCode));
+  return derived.filter(row => !registered.has(row.domain)).map(row => row.label);
+}
+
+/** 资产引用/接入方式的多值文本解析：兼容中英文逗号、顿号与分号 */
+export function splitRefs(text?: string): string[] {
+  return String(text ?? '')
+    .split(/[,，、;；\s]+/)
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+/** 把文本输入解析为可选整数：空或非法返回 null，由后端负责范围校验 */
+export function parseOptionalInt(text?: string | number | null): number | null {
+  if (text === null || text === undefined) return null;
+  const raw = String(text).trim();
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+}
