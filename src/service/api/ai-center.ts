@@ -9,11 +9,23 @@ import type {
   AiCenterActionManifestPage,
   AiCenterActionStats,
   AiCenterMeshAgent,
-  AiCenterOntologyItem
+  AiCenterOntologyItem,
+  AiGovernanceDomain,
+  AiGovernanceDomainDraft,
+  AiGovernanceScene,
+  AiGovernanceSceneDraft
 } from '@/types/api/ai-center';
 
 async function call<T>(url: string, params?: Record<string, unknown>): Promise<T> {
   const res = await request<T>({ url, method: 'get', params });
+  if (res.error) {
+    throw new Error(res.error.message || '请求失败');
+  }
+  return res.data as T;
+}
+
+async function send<T>(method: 'post' | 'put', url: string, data: unknown): Promise<T> {
+  const res = await request<T>({ url, method, data });
   if (res.error) {
     throw new Error(res.error.message || '请求失败');
   }
@@ -61,3 +73,24 @@ function reasonText(reason: unknown): string {
   if (reason instanceof Error && reason.message) return reason.message;
   return '数据源不可用';
 }
+
+// ---- 治理台账（人工维护）：接入域登记 / FDE 场景台账 ----
+// 20261226-chenweihua：读取复用 ai:overview:list，写入分别要求 ai:registry:edit / ai:fde:edit。
+
+export const fetchGovernanceDomains = (params?: { stage?: string; keyword?: string }) =>
+  call<AiGovernanceDomain[]>('/ai/governance/domains', params);
+
+export const createGovernanceDomain = (payload: AiGovernanceDomainDraft) =>
+  send<AiGovernanceDomain>('post', '/ai/governance/domains', payload);
+
+export const updateGovernanceDomain = (domainCode: string, payload: Partial<AiGovernanceDomainDraft>) =>
+  send<AiGovernanceDomain>('put', `/ai/governance/domains/${encodeURIComponent(domainCode)}`, payload);
+
+export const fetchGovernanceScenes = (params?: { domainCode?: string; stage?: string; keyword?: string }) =>
+  call<AiGovernanceScene[]>('/ai/governance/scenes', params);
+
+export const createGovernanceScene = (payload: AiGovernanceSceneDraft) =>
+  send<AiGovernanceScene>('post', '/ai/governance/scenes', payload);
+
+export const updateGovernanceScene = (sceneCode: string, payload: Partial<AiGovernanceSceneDraft>) =>
+  send<AiGovernanceScene>('put', `/ai/governance/scenes/${encodeURIComponent(sceneCode)}`, payload);

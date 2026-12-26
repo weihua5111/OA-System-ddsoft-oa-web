@@ -60,3 +60,56 @@ export interface AiCenterSourceWarning {
   source: string;
   message: string;
 }
+
+/**
+ * 治理台账人工维护契约（/ai/governance/domains、/ai/governance/scenes）。
+ * 20261226-chenweihua：仅承载人工元数据（责任归属、阶段、风险上限、绑定关系），
+ * 运行指标仍由 /action/stats、/workai/admin/usage 等既有契约派生，不在本组 DTO 内。
+ */
+export interface AiGovernanceDomain {
+  registryId: number;
+  domainCode: string;
+  systemName: string;
+  deptName: string;
+  bizOwner: string;
+  techOwner: string;
+  stage: string;
+  maxRisk: string;
+  accessModes: string[];
+  dataScope: string;
+  sensitiveLevel: string;
+  allowExternal: boolean;
+  qpsLimit: number | null;
+  dailyQuota: number | null;
+  effectiveFrom: string;
+  effectiveTo: string;
+  remark: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AiGovernanceDomainDraft = Omit<AiGovernanceDomain, 'registryId' | 'createdAt' | 'updatedAt'>;
+
+export interface AiGovernanceScene {
+  sceneId: number;
+  sceneCode: string;
+  sceneName: string;
+  description: string;
+  domainCode: string;
+  stage: string;
+  agentCode: string;
+  agentVersion: string;
+  assetRefs: string[];
+  fdeOwner: string;
+  bizOwner: string;
+  pilotScope: string;
+  requiresApproval: boolean;
+  targetCalls: number | null;
+  targetSuccessRate: number | null;
+  publishedAt: string;
+  remark: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AiGovernanceSceneDraft = Omit<AiGovernanceScene, 'sceneId' | 'publishedAt' | 'createdAt' | 'updatedAt'>;

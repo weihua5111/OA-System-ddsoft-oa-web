@@ -38,6 +38,8 @@ export const AI_PERMS = {
   auditList: { code: 'ai:audit:list', name: '审计日志查询' },
   auditExport: { code: 'ai:audit:export', name: '审计日志导出' },
   overviewList: { code: 'ai:overview:list', name: '运营概览查询' },
+  registryEdit: { code: 'ai:registry:edit', name: '接入域台账维护' },
+  fdeEdit: { code: 'ai:fde:edit', name: 'FDE 场景台账维护' },
   // 知识库 / 提示词
   knowledgeList: { code: 'ai:knowledge:list', name: '知识库查询' },
   knowledgeAdd: { code: 'ai:knowledge:add', name: '知识库新增' },

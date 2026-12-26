@@ -7,7 +7,8 @@
     "moduleResolution": "bundler",
     "paths": {
       "@/*": ["./src/*"],
-      "@elegant-router/types": ["./src/types/elegant-router.d.ts"]
+      "@elegant-router/types": ["./src/types/elegant-router.d.ts"],
+      "@/service/request": ["./docs/ai-native/shims/request.d.ts"]
     },
     "types": [],
     "allowJs": false,
