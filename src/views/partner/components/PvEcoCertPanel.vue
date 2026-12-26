@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // 20261114-chenweihua：生态认证与权益面板——权益只从 CERT_BENEFITS 取，续期必须晚于原有效期，过期/临期由巡检点名。
 import { computed, h, ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { HelpCircleOutline } from '@vicons/ionicons5';
 import {
   CERT_BENEFITS,
   CERT_EXPIRING_DAYS,
@@ -137,11 +138,54 @@ const modalStyle = { width: '460px' };
 
 <template>
   <section class="panel">
-    <h3 class="p-title">生态认证与权益（{{ filtered.length }} / {{ odb.certs.length }} 张）</h3>
-    <p class="p-desc">
-      认证等级决定返利加成、市场基金（MDF）、线索优先权与培训席位，权益只从等级权益表取；
-      {{ CERT_EXPIRING_DAYS }} 天内到期为临期，过期认证权益应暂停并尽快续期，续期新有效期必须晚于原有效期。
-    </p>
+    <!-- 20261226-chenweihua：口径说明收成标题后的疑问号（与页头 desc 同款），筛选与标题同排靠右 -->
+    <div class="p-head">
+      <h3 class="p-title">生态认证与权益（{{ filtered.length }} / {{ odb.certs.length }} 张）</h3>
+      <NTooltip trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '420px' }">
+        <template #trigger>
+          <NIcon class="p-help" :size="15" :component="HelpCircleOutline" />
+        </template>
+        认证等级决定返利加成、市场基金（MDF）、线索优先权与培训席位，权益只从等级权益表取；
+        {{ CERT_EXPIRING_DAYS }} 天内到期为临期，过期认证权益应暂停并尽快续期，续期新有效期必须晚于原有效期。
+      </NTooltip>
+      <div class="toolbar">
+        <NSelect
+          :value="statusFilter"
+          :options="statusOptions"
+          placeholder="状态"
+          clearable
+          class="sel"
+          @update:value="(v: string | null) => (statusFilter = v)"
+        />
+        <NSelect
+          :value="levelFilter"
+          :options="levelOptions"
+          placeholder="等级"
+          clearable
+          class="sel"
+          @update:value="(v: string | null) => (levelFilter = v)"
+        />
+        <NButton
+          size="small"
+          quaternary
+          :type="statusFilter === 'expired' ? 'error' : 'default'"
+          @click="
+            statusFilter = statusFilter === 'expired' ? null : 'expired';
+            expiringOnly = false;
+          "
+        >
+          只看过期
+        </NButton>
+        <NButton
+          size="small"
+          quaternary
+          :type="expiringOnly ? 'warning' : 'default'"
+          @click="expiringOnly = !expiringOnly"
+        >
+          只看临期（{{ expiringCount }}）
+        </NButton>
+      </div>
+    </div>
 
     <NGrid cols="2 m:4" :x-gap="12" :y-gap="12" responsive="screen" class="benefits">
       <NGi v-for="b in benefitRows" :key="b.level">
@@ -167,43 +211,6 @@ const modalStyle = { width: '460px' };
       </NGi>
     </NGrid>
 
-    <div class="toolbar">
-      <NSelect
-        :value="statusFilter"
-        :options="statusOptions"
-        placeholder="状态"
-        clearable
-        class="sel"
-        @update:value="(v: string | null) => (statusFilter = v)"
-      />
-      <NSelect
-        :value="levelFilter"
-        :options="levelOptions"
-        placeholder="等级"
-        clearable
-        class="sel"
-        @update:value="(v: string | null) => (levelFilter = v)"
-      />
-      <NButton
-        size="small"
-        quaternary
-        :type="statusFilter === 'expired' ? 'error' : 'default'"
-        @click="
-          statusFilter = statusFilter === 'expired' ? null : 'expired';
-          expiringOnly = false;
-        "
-      >
-        只看过期
-      </NButton>
-      <NButton
-        size="small"
-        quaternary
-        :type="expiringOnly ? 'warning' : 'default'"
-        @click="expiringOnly = !expiringOnly"
-      >
-        只看临期（{{ expiringCount }}）
-      </NButton>
-    </div>
     <NDataTable
       size="small"
       :bordered="false"
@@ -262,17 +269,29 @@ const modalStyle = { width: '460px' };
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 疑问号口径说明 + 筛选同排靠右；窄屏放不下时折行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
+.p-help {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+  cursor: help;
+  transition: color 0.15s;
+}
+.p-help:hover {
+  color: var(--pv-primary);
 }
 .benefits {
   margin-bottom: 12px;
@@ -314,7 +333,7 @@ const modalStyle = { width: '460px' };
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
+  margin-left: auto;
 }
 .sel {
   width: 130px;

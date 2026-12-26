@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // 20261114-chenweihua：线索面板——新建/跟进中线索转化为商机（已验证阶段），转化回写留痕，一个线索只转化一次。
 import { computed, h, reactive, ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { HelpCircleOutline } from '@vicons/ionicons5';
 import { type Lead, convertLead, leadStatusLabel, leadStatusTagType, odb, oppOf } from '../demo/opportunity';
 import { db } from '../demo/store';
 
@@ -91,26 +92,32 @@ const columns: DataTableColumns<Lead> = [
 
 <template>
   <section class="panel">
-    <h3 class="p-title">线索池（{{ filteredLeads.length }} / {{ odb.leads.length }} 条）</h3>
-    <p class="p-desc">
-      线索转化直接生成「已验证」阶段商机并回写线索状态，承接伙伴必须是「合格」主档；无效线索保留原因留痕，不物理删除。
-    </p>
-    <div class="toolbar">
-      <NInput
-        :value="keyword"
-        placeholder="搜索公司 / 编号 / 联系人"
-        clearable
-        class="kw"
-        @update:value="(v: string) => (keyword = v)"
-      />
-      <NSelect
-        :value="statusFilter"
-        :options="statusOptions"
-        placeholder="状态"
-        clearable
-        class="sel"
-        @update:value="(v: string | null) => (statusFilter = v)"
-      />
+    <!-- 20261226-chenweihua：口径说明收成标题后的疑问号（与页头 desc 同款），检索条与标题同排靠右 -->
+    <div class="p-head">
+      <h3 class="p-title">线索池（{{ filteredLeads.length }} / {{ odb.leads.length }} 条）</h3>
+      <NTooltip trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '420px' }">
+        <template #trigger>
+          <NIcon class="p-help" :size="15" :component="HelpCircleOutline" />
+        </template>
+        线索转化直接生成「已验证」阶段商机并回写线索状态，承接伙伴必须是「合格」主档；无效线索保留原因留痕，不物理删除。
+      </NTooltip>
+      <div class="toolbar">
+        <NInput
+          :value="keyword"
+          placeholder="搜索公司 / 编号 / 联系人"
+          clearable
+          class="kw"
+          @update:value="(v: string) => (keyword = v)"
+        />
+        <NSelect
+          :value="statusFilter"
+          :options="statusOptions"
+          placeholder="状态"
+          clearable
+          class="sel"
+          @update:value="(v: string | null) => (statusFilter = v)"
+        />
+      </div>
     </div>
     <NDataTable
       size="small"
@@ -187,22 +194,34 @@ const columns: DataTableColumns<Lead> = [
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 疑问号口径说明 + 检索条同排靠右；半栏宽度放不下时检索条折行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
+.p-help {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+  cursor: help;
+  transition: color 0.15s;
+}
+.p-help:hover {
+  color: var(--pv-primary);
 }
 .toolbar {
   display: flex;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-left: auto;
 }
 .kw {
   width: 260px;

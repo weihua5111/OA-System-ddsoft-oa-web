@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // 20261114-chenweihua：商机推进里程碑面板——逾期=待完成且到期日已过，逾期天数取数据层派生，完成回写 doneAt。
 import { computed, h, ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { HelpCircleOutline } from '@vicons/ionicons5';
 import {
   type Milestone,
   completeMilestone,
@@ -92,30 +93,36 @@ const columns: DataTableColumns<Milestone> = [
 
 <template>
   <section class="panel">
-    <h3 class="p-title">推进里程碑（{{ filtered.length }} / {{ odb.milestones.length }} 项）</h3>
-    <p class="p-desc">
-      里程碑绑定商机推进节奏，逾期 = 待完成且到期日已过；当前逾期 {{ overdueMilestones().length }} 项。
-      完成后回写完成时间，逾期项保留留痕供复盘追溯。
-    </p>
-    <div class="toolbar">
-      <NSelect
-        :value="oppFilter"
-        :options="oppOptions"
-        placeholder="按商机筛选"
-        clearable
-        filterable
-        class="sel-wide"
-        @update:value="(v: string | null) => (oppFilter = v)"
-      />
-      <NSelect
-        :value="statusFilter"
-        :options="statusOptions"
-        placeholder="状态"
-        clearable
-        class="sel"
-        @update:value="(v: string | null) => (statusFilter = v)"
-      />
-      <NButton size="small" quaternary type="warning" @click="showOverdue">只看逾期</NButton>
+    <!-- 20261226-chenweihua：口径说明收成标题后的疑问号（与页头 desc 同款），筛选与标题同排靠右 -->
+    <div class="p-head">
+      <h3 class="p-title">推进里程碑（{{ filtered.length }} / {{ odb.milestones.length }} 项）</h3>
+      <NTooltip trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '420px' }">
+        <template #trigger>
+          <NIcon class="p-help" :size="15" :component="HelpCircleOutline" />
+        </template>
+        里程碑绑定商机推进节奏，逾期 = 待完成且到期日已过；当前逾期 {{ overdueMilestones().length }} 项。
+        完成后回写完成时间，逾期项保留留痕供复盘追溯。
+      </NTooltip>
+      <div class="toolbar">
+        <NSelect
+          :value="oppFilter"
+          :options="oppOptions"
+          placeholder="按商机筛选"
+          clearable
+          filterable
+          class="sel-wide"
+          @update:value="(v: string | null) => (oppFilter = v)"
+        />
+        <NSelect
+          :value="statusFilter"
+          :options="statusOptions"
+          placeholder="状态"
+          clearable
+          class="sel"
+          @update:value="(v: string | null) => (statusFilter = v)"
+        />
+        <NButton size="small" quaternary type="warning" @click="showOverdue">只看逾期</NButton>
+      </div>
     </div>
     <NDataTable
       size="small"
@@ -138,23 +145,35 @@ const columns: DataTableColumns<Milestone> = [
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 疑问号口径说明 + 筛选同排靠右；窄屏放不下时折行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
+.p-help {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+  cursor: help;
+  transition: color 0.15s;
+}
+.p-help:hover {
+  color: var(--pv-primary);
 }
 .toolbar {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
+  margin-left: auto;
 }
 .sel {
   width: 130px;

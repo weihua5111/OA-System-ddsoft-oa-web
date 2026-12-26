@@ -3,8 +3,9 @@
 // 依赖：demo/opportunity（数据与派生口径）、Pv* 壳组件。被依赖：路由 /partner/joint-opportunity。
 // 约束：阶段概率/分成上限/赢单率/逾期判定一律取数据层函数；写操作只走数据层动作函数。
 import { computed, h, ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { HelpCircleOutline } from '@vicons/ionicons5';
 import {
   CERT_EXPIRING_DAYS,
   type Opportunity,
@@ -279,36 +280,42 @@ const healthIssues = computed<HealthIssue[]>(() => {
     </NAlert>
 
     <section id="opp-table" class="panel">
-      <h3 class="p-title">商机主表（{{ filteredOpps.length }} / {{ odb.opps.length }} 个）</h3>
-      <p class="p-desc">
-        推进只能沿 线索→已验证→方案中→商务中 前进；赢单/丢单走关闭并强制复盘。加权金额 = 预计金额 × 阶段概率，
-        关闭商机不计入管道。
-      </p>
-      <div class="toolbar">
-        <NInput
-          :value="keyword"
-          placeholder="搜索商机 / 编号 / 客户"
-          clearable
-          class="kw"
-          @update:value="(v: string) => (keyword = v)"
-        />
-        <NSelect
-          :value="stageFilter"
-          :options="stageOptions"
-          placeholder="阶段"
-          clearable
-          class="sel"
-          @update:value="(v: string | null) => (stageFilter = v)"
-        />
-        <NSelect
-          :value="partnerFilter"
-          :options="partnerOptions"
-          placeholder="伙伴"
-          clearable
-          filterable
-          class="sel"
-          @update:value="(v: string | null) => (partnerFilter = v)"
-        />
+      <!-- 20261226-chenweihua：口径说明收成标题后的疑问号（与页头 desc 同款），检索条与标题同排靠右 -->
+      <div class="p-head">
+        <h3 class="p-title">商机主表（{{ filteredOpps.length }} / {{ odb.opps.length }} 个）</h3>
+        <NTooltip trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '420px' }">
+          <template #trigger>
+            <NIcon class="p-help" :size="15" :component="HelpCircleOutline" />
+          </template>
+          推进只能沿 线索→已验证→方案中→商务中 前进；赢单/丢单走关闭并强制复盘。加权金额 = 预计金额 × 阶段概率，
+          关闭商机不计入管道。
+        </NTooltip>
+        <div class="toolbar">
+          <NInput
+            :value="keyword"
+            placeholder="搜索商机 / 编号 / 客户"
+            clearable
+            class="kw"
+            @update:value="(v: string) => (keyword = v)"
+          />
+          <NSelect
+            :value="stageFilter"
+            :options="stageOptions"
+            placeholder="阶段"
+            clearable
+            class="sel"
+            @update:value="(v: string | null) => (stageFilter = v)"
+          />
+          <NSelect
+            :value="partnerFilter"
+            :options="partnerOptions"
+            placeholder="伙伴"
+            clearable
+            filterable
+            class="sel"
+            @update:value="(v: string | null) => (partnerFilter = v)"
+          />
+        </div>
       </div>
       <NDataTable
         size="small"
@@ -346,22 +353,34 @@ const healthIssues = computed<HealthIssue[]>(() => {
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 疑问号口径说明 + 检索条同排靠右；放不下时检索条折行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
+.p-help {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+  cursor: help;
+  transition: color 0.15s;
+}
+.p-help:hover {
+  color: var(--pv-primary);
 }
 .toolbar {
   display: flex;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-left: auto;
 }
 .kw {
   width: 260px;

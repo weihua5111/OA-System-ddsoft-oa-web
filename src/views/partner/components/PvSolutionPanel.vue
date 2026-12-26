@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // 20261114-chenweihua：联合方案分成审批面板——分成合计 100%、伙伴分成不超上限、复核人≠提交人、通过前重跑校验；历史超限留痕整改。
 import { computed, h, reactive, ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { NButton, NIcon, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { HelpCircleOutline } from '@vicons/ionicons5';
 import {
   type JointSolution,
   SHARE_CAP,
@@ -134,23 +135,34 @@ const modalStyle = { width: '520px' };
 
 <template>
   <section class="panel">
-    <h3 class="p-title">联合方案分成审批（{{ filtered.length }} / {{ odb.solutions.length }} 个）</h3>
-    <p class="p-desc">
-      双方分成合计必须为 100%，伙伴分成不得超过 {{ SHARE_CAP * 100 }}%；复核人不得与提交人相同，通过前重跑分成校验，
-      审批通过才生效。历史超限方案保留留痕作整改对象，新方案在入口拦截。
-    </p>
-    <div class="toolbar">
-      <NSelect
-        :value="statusFilter"
-        :options="statusOptions"
-        placeholder="状态"
-        clearable
-        class="sel"
-        @update:value="(v: string | null) => (statusFilter = v)"
-      />
-      <NButton size="small" quaternary :type="overCapOnly ? 'primary' : 'default'" @click="overCapOnly = !overCapOnly">
-        只看分成超限（{{ overCapSolutions().length }}）
-      </NButton>
+    <!-- 20261226-chenweihua：口径说明收成标题后的疑问号（与页头 desc 同款），筛选与标题同排靠右 -->
+    <div class="p-head">
+      <h3 class="p-title">联合方案分成审批（{{ filtered.length }} / {{ odb.solutions.length }} 个）</h3>
+      <NTooltip trigger="hover" placement="bottom-start" :content-style="{ maxWidth: '420px' }">
+        <template #trigger>
+          <NIcon class="p-help" :size="15" :component="HelpCircleOutline" />
+        </template>
+        双方分成合计必须为 100%，伙伴分成不得超过 {{ SHARE_CAP * 100 }}%；复核人不得与提交人相同，通过前重跑分成校验，
+        审批通过才生效。历史超限方案保留留痕作整改对象，新方案在入口拦截。
+      </NTooltip>
+      <div class="toolbar">
+        <NSelect
+          :value="statusFilter"
+          :options="statusOptions"
+          placeholder="状态"
+          clearable
+          class="sel"
+          @update:value="(v: string | null) => (statusFilter = v)"
+        />
+        <NButton
+          size="small"
+          quaternary
+          :type="overCapOnly ? 'primary' : 'default'"
+          @click="overCapOnly = !overCapOnly"
+        >
+          只看分成超限（{{ overCapSolutions().length }}）
+        </NButton>
+      </div>
     </div>
     <NDataTable
       size="small"
@@ -222,23 +234,35 @@ const modalStyle = { width: '520px' };
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
 }
+/* 20261226-chenweihua：标题行——标题 + 疑问号口径说明 + 筛选同排靠右；窄屏放不下时折行 */
+.p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .p-title {
-  margin: 0 0 4px;
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--pv-text);
 }
-.p-desc {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--pv-muted);
+.p-help {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+  cursor: help;
+  transition: color 0.15s;
+}
+.p-help:hover {
+  color: var(--pv-primary);
 }
 .toolbar {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
+  margin-left: auto;
 }
 .sel {
   width: 150px;
