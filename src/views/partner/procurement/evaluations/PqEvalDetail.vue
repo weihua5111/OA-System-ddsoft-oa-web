@@ -276,54 +276,57 @@ const modalStyle = { width: '640px' };
 
 <template>
   <div>
-    <NDrawer :show="props.show" :width="620" title="评标详情" @update:show="(v: boolean) => emit('update:show', v)">
-      <NDescriptions v-if="detail" :column="1" label-placement="left" bordered size="small">
-        <NDescriptionsItem label="标段">
-          {{ detailLot?.lotNo ?? '—' }} · {{ detailLot?.title ?? '—' }}
-        </NDescriptionsItem>
-        <NDescriptionsItem label="关联项目">{{ detailProject?.name ?? '—' }}</NDescriptionsItem>
-        <NDescriptionsItem label="评标办法">{{ evalMethodLabel[detail.method] }}</NDescriptionsItem>
-        <NDescriptionsItem label="评标状态">{{ evaluationStatusLabel[detail.status] }}</NDescriptionsItem>
-        <NDescriptionsItem label="抽取批次号">{{ drawTrace.batch }}</NDescriptionsItem>
-        <NDescriptionsItem label="抽取时间">{{ fmtTime(drawTrace.at) }}</NDescriptionsItem>
-        <NDescriptionsItem label="随机种子">{{ drawTrace.seed }}</NDescriptionsItem>
-        <NDescriptionsItem label="专家占比">
-          {{ (expertRatio * 100).toFixed(0) }}%（要求不低于 {{ (COMMITTEE_EXPERT_RATIO * 100).toFixed(0) }}%）
-        </NDescriptionsItem>
-      </NDescriptions>
+    <!-- 20261226-chenweihua：宽度 620→760 让一行放得下更多信息；内容外包 .eval-detail 补内边距（NDrawer 默认 body 无留白） -->
+    <NDrawer :show="props.show" :width="760" title="评标详情" @update:show="(v: boolean) => emit('update:show', v)">
+      <div class="eval-detail">
+        <NDescriptions v-if="detail" :column="1" label-placement="left" bordered size="small">
+          <NDescriptionsItem label="标段">
+            {{ detailLot?.lotNo ?? '—' }} · {{ detailLot?.title ?? '—' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="关联项目">{{ detailProject?.name ?? '—' }}</NDescriptionsItem>
+          <NDescriptionsItem label="评标办法">{{ evalMethodLabel[detail.method] }}</NDescriptionsItem>
+          <NDescriptionsItem label="评标状态">{{ evaluationStatusLabel[detail.status] }}</NDescriptionsItem>
+          <NDescriptionsItem label="抽取批次号">{{ drawTrace.batch }}</NDescriptionsItem>
+          <NDescriptionsItem label="抽取时间">{{ fmtTime(drawTrace.at) }}</NDescriptionsItem>
+          <NDescriptionsItem label="随机种子">{{ drawTrace.seed }}</NDescriptionsItem>
+          <NDescriptionsItem label="专家占比">
+            {{ (expertRatio * 100).toFixed(0) }}%（要求不低于 {{ (COMMITTEE_EXPERT_RATIO * 100).toFixed(0) }}%）
+          </NDescriptionsItem>
+        </NDescriptions>
 
-      <div class="sec-title">评标委员会</div>
-      <NDataTable
-        :columns="committeeColumns"
-        :data="committeeRows"
-        :row-key="(r: { expertId: string }) => r.expertId"
-        :bordered="false"
-        size="small"
-        :max-height="560"
-        :pagination="{ pageSize: 10 }"
-      />
+        <div class="sec-title">评标委员会</div>
+        <NDataTable
+          :columns="committeeColumns"
+          :data="committeeRows"
+          :row-key="(r: { expertId: string }) => r.expertId"
+          :bordered="false"
+          size="small"
+          :max-height="560"
+          :pagination="{ pageSize: 10 }"
+        />
 
-      <div class="sec-title">打分汇总</div>
-      <NDataTable
-        :columns="scoreColumns"
-        :data="scoreRows"
-        :row-key="(r: ScoreRow) => r.bidId"
-        :bordered="false"
-        size="small"
-        :max-height="560"
-        :pagination="{ pageSize: 10 }"
-      />
+        <div class="sec-title">打分汇总</div>
+        <NDataTable
+          :columns="scoreColumns"
+          :data="scoreRows"
+          :row-key="(r: ScoreRow) => r.bidId"
+          :bordered="false"
+          size="small"
+          :max-height="560"
+          :pagination="{ pageSize: 10 }"
+        />
 
-      <div class="sec-title">偏离度预警</div>
-      <NSpace v-if="deviationRules.length" :size="8">
-        <NTag v-for="rule in deviationRules" :key="rule.code" type="warning" size="small" :bordered="false">
-          {{ rule.code }} {{ rule.name }}：{{ rule.desc }}
-        </NTag>
-      </NSpace>
-      <NEmpty v-else description="无命中规则" class="dev-empty" />
+        <div class="sec-title">偏离度预警</div>
+        <NSpace v-if="deviationRules.length" :size="8">
+          <NTag v-for="rule in deviationRules" :key="rule.code" type="warning" size="small" :bordered="false">
+            {{ rule.code }} {{ rule.name }}：{{ rule.desc }}
+          </NTag>
+        </NSpace>
+        <NEmpty v-else description="无命中规则" class="dev-empty" />
 
-      <div class="sec-title">评标报告</div>
-      <div class="report">{{ detail?.report ?? '尚未出具评标报告' }}</div>
+        <div class="sec-title">评标报告</div>
+        <div class="report">{{ detail?.report ?? '尚未出具评标报告' }}</div>
+      </div>
 
       <template #footer>
         <NSpace justify="end">
@@ -434,6 +437,10 @@ const modalStyle = { width: '640px' };
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：抽屉内容区留白，避免内容贴边（NDrawer 不带 NDrawerContent 时 body 无 padding） */
+.eval-detail {
+  padding: 16px;
+}
 .sec-title {
   margin: 16px 0 8px;
   font-size: 14px;

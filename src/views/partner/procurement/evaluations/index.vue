@@ -103,9 +103,15 @@ const columns: DataTableColumns<EvalRow> = [
   {
     title: '标段',
     key: 'lotNo',
-    minWidth: 180,
+    minWidth: 220,
     ellipsis: { tooltip: true },
-    render: row => h('div', [h('div', { class: 't-sub' }, row.lotNo), h('div', row.lotTitle)])
+    // 20261226-chenweihua：标段号与标段名称同一行显示，中间用 | 隔开（与样品页同一写法），两侧各自单行省略
+    render: row =>
+      h('div', { class: 't-line' }, [
+        h('span', { class: 't-sub' }, row.lotNo),
+        h('span', { class: 't-sep' }, '|'),
+        h('span', { class: 't-name' }, row.lotTitle)
+      ])
   },
   { title: '关联项目', key: 'projectName', minWidth: 160, ellipsis: { tooltip: true } },
   { title: '评标办法', key: 'method', minWidth: 180, ellipsis: { tooltip: true } },
@@ -151,9 +157,26 @@ const columns: DataTableColumns<EvalRow> = [
 </template>
 
 <style scoped>
+/* 20261226-chenweihua：标段号与标段名称同行，| 分隔；名称可压缩省略，标段号与 | 不压缩 */
+.t-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.t-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.t-sub,
+.t-sep {
+  flex: 0 0 auto;
+  color: var(--pv-faint);
+}
 .t-sub {
   font-size: 12px;
-  color: var(--pv-faint);
 }
 .row-actions {
   display: flex;
