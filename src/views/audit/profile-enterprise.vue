@@ -399,7 +399,8 @@ const scorecardColumns = scorecardCols.map((title, idx) => ({
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
-  align-items: start;
+  /* 20261226-chenweihua：三张卡片同高，默认 stretch 让 PanelCard 撑满行高 */
+  align-items: stretch;
 }
 .nums {
   display: grid;
