@@ -214,7 +214,8 @@ const metricColumns = [
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  /* 20261226-chenweihua：卡片同高，stretch 让 PanelCard 撑满行高 */
+  align-items: stretch;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;
