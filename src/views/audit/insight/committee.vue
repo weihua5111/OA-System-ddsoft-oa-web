@@ -274,7 +274,8 @@ onMounted(load);
     </NModal>
 
     <!-- 报告预览 -->
-    <NDrawer v-model:show="previewModal.show" :width="620" placement="right">
+    <!-- 20261226-chenweihua：抽屉内容四周留 12px 内边距（通过 contentStyle 作用于 .n-drawer-content-wrapper，仅本抽屉生效） -->
+    <NDrawer v-model:show="previewModal.show" :width="620" placement="right" :content-style="{ padding: '12px' }">
       <div class="d-head">
         <div class="d-name">审计委员会工作报告（预览）</div>
         <div class="d-meta">共 {{ chapters.length }} 个章节 · {{ topics.length }} 项议题</div>
