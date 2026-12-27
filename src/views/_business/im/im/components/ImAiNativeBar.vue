@@ -5,7 +5,15 @@
  * 本组件不持有发送消息的能力，也不内置指标或业务规则，失败/超时统一回落人工聊天。
  */
 import { computed, onMounted, ref, watch } from 'vue';
-import { NButton, NInput } from 'naive-ui';
+import { NButton, NInput, NPopconfirm, NSelect } from 'naive-ui';
+import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
+import {
+  addImAiReminder,
+  clearImAiReminders,
+  imAiReminders,
+  imAiTakeover,
+  removeImAiReminder
+} from '../composables/useImAiTakeover';
 import {
   checkImAiSensitive,
   createImAiDraft,
@@ -46,6 +54,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'draft', text: string): void;
   (e: 'handoff', payload: ImAiHandoffPayload): void;
+  /** 20261227-chenweihua：L2/L3 接管下由人工确认后，把草稿交给父组件按常规发送流程发出 */
+  (e: 'send-draft', text: string): void;
 }>();
 
 const TIMEOUT_MS = 8000;
@@ -66,6 +76,41 @@ const AGENT_PRESETS = [
 ] as const;
 type AgentPresetKey = (typeof AGENT_PRESETS)[number]['key'];
 
+/** 20261227-chenweihua：AI 接管等级选项与风险提示（由本人启动并确认，可随时停止） */
+const TAKEOVER_LEVELS = [
+  { label: 'L1 辅助（摘要/草稿，不代办）', value: 'L1' },
+  { label: 'L2 建议代办（提醒+确认发送）', value: 'L2' },
+  { label: 'L3 受控托管（自动识别@我/待办）', value: 'L3' }
+];
+const takeoverRisk = computed(() => {
+  if (imAiTakeover.level === 'L3') {
+    return 'AI 将自动识别@我/待办并写入本机提醒，仍不会自动对外发送消息；请确认会话数据合规，可随时停止';
+  }
+  if (imAiTakeover.level === 'L2') {
+    return 'AI 会将@我/待办记录为本机提醒，并允许你一键确认发送草稿；请勿在含敏感信息的会话滥用';
+  }
+  return 'AI 仅提供摘要与草稿回填，不执行发送与提醒写入';
+});
+
+const im = useWecomIm();
+
+/** 启动 AI 接管：只在用户确认风险提示后调用 */
+function startTakeover() {
+  imAiTakeover.enabled = true;
+}
+
+/** 停止 AI 接管：立即恢复纯辅助模式，已有本地提醒保留由用户自行清理 */
+function stopTakeover() {
+  imAiTakeover.enabled = false;
+}
+
+/** 按会话 id 取名称（用于提醒展示），找不到时退回会话 id */
+function sessionNameOf(sessionId: string): string {
+  const list = im.chatList?.value || [];
+  const found = list.find((item: any) => String(item.id) === String(sessionId));
+  return found?.name || sessionId || '当前会话';
+}
+
 const busy = ref(false);
 const activeAction = ref<ActionKind | null>(null);
 /** 当前执行中的快捷指令 key，用于高亮对应指令按钮 */
@@ -75,6 +120,8 @@ const lines = ref<LineItem[]>([]);
 const draftHint = ref('');
 const agentRequest = ref('');
 const draftNotice = ref('');
+/** 当前待发送的 AI 草稿（仅草稿生成/智能体成功时写入，发送需 L2/L3 + 人工确认） */
+const pendingDraft = ref('');
 const governance = ref<ImAiGovernanceResult | null>(null);
 let requestSeq = 0;
 
@@ -104,9 +151,28 @@ watch(
     errorMessage.value = '';
     lines.value = [];
     draftNotice.value = '';
+    pendingDraft.value = '';
     draftHint.value = '';
     agentRequest.value = '';
   }
+);
+
+/**
+ * 20261227-chenweihua：L2/L3 接管下，监听会话列表里服务端下发的 @我 未读数，
+ * 有人@我时自动记入本机提醒清单（同会话同文案去重），不自动发送任何消息。
+ */
+watch(
+  () => (im.chatList?.value || []).map((chat: any) => `${chat.id}:${chat.mentionUnread || 0}`).join('|'),
+  () => {
+    if (!imAiTakeover.enabled || imAiTakeover.level === 'L1') return;
+    (im.chatList?.value || []).forEach((chat: any) => {
+      if (Number(chat.mentionUnread || 0) > 0) {
+        const name = chat.name || String(chat.id);
+        addImAiReminder(String(chat.id), name, `${name} 有人@我，请及时查看`);
+      }
+    });
+  },
+  { immediate: true }
 );
 
 function withTimeout<T>(promise: Promise<T>, timeout = TIMEOUT_MS): Promise<T> {
@@ -187,6 +253,7 @@ async function applyDraft(res: ImAiDraftResult) {
     return;
   }
   emit('draft', text);
+  pendingDraft.value = text;
   draftNotice.value = res.needsReview ? '草稿已填入输入框，请确认后自行发送' : '草稿已填入输入框';
   lines.value = [{ label: '草稿', text }];
 }
@@ -238,10 +305,28 @@ async function runAgent() {
     // 20261227-chenweihua：大模型生成的草稿同时在结果区展示并回填输入框，避免只弹一行提示看不到内容
     lines.value = [...lines.value, { label: '草稿', text: draftText }];
     emit('draft', draftText);
+    pendingDraft.value = draftText;
     draftNotice.value = '智能体草稿已填入输入框，请确认后自行发送';
   } else if (res.handoff || res.degraded) {
     draftNotice.value = '智能体已转人工，传统聊天可继续办理';
   }
+  // 20261227-chenweihua：L2/L3 接管下把智能体识别出的待办候选记入本机提醒，供后续跟进
+  if (imAiTakeover.enabled && imAiTakeover.level !== 'L1' && Array.isArray(res.todos)) {
+    const name = sessionNameOf(props.sessionId);
+    res.todos.slice(0, 5).forEach(todo => {
+      const text = typeof todo === 'string' ? todo : String((todo as any)?.text || '');
+      addImAiReminder(props.sessionId, name, text);
+    });
+  }
+}
+
+/** 20261227-chenweihua：人工确认发送当前 AI 草稿（仅 L2/L3 接管下展示入口） */
+function sendDraft() {
+  const text = pendingDraft.value.trim();
+  if (!text || !canRun.value) return;
+  emit('send-draft', text);
+  draftNotice.value = '草稿已提交发送';
+  pendingDraft.value = '';
 }
 
 /** 20261227-chenweihua：一键执行快捷指令——把预设提示词写入输入框并交给大模型智能体规划 */
@@ -314,6 +399,7 @@ function handoff() {
   errorMessage.value = '';
   lines.value = [];
   draftNotice.value = '';
+  pendingDraft.value = '';
 }
 
 /**
@@ -328,6 +414,7 @@ function clearResult() {
   errorMessage.value = '';
   lines.value = [];
   draftNotice.value = '';
+  pendingDraft.value = '';
 }
 </script>
 
@@ -359,10 +446,42 @@ function clearResult() {
         {{ activeAction === 'draft' ? '生成中…' : '生成草稿' }}
       </NButton>
       <NButton v-if="errorMessage || lines.length" size="tiny" quaternary @click="handoff">人工接手</NButton>
-      <!-- 20261227-chenweihua：清除结果区/提示信息，方便重新生成 -->
-      <NButton v-if="errorMessage || lines.length || draftNotice" size="tiny" quaternary @click="clearResult">
-        清空
-      </NButton>
+    </div>
+    <!-- 20261227-chenweihua：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止 -->
+    <div v-if="entryEnabled" class="ai-bar-row ai-takeover-row">
+      <span class="ai-bar-label">AI 接管</span>
+      <NSelect
+        v-model:value="imAiTakeover.level"
+        size="tiny"
+        class="ai-takeover-level"
+        :options="TAKEOVER_LEVELS"
+        :disabled="imAiTakeover.enabled"
+      />
+      <NPopconfirm v-if="!imAiTakeover.enabled" @positive-click="startTakeover">
+        <template #trigger>
+          <NButton size="tiny" tertiary type="primary">启动接管</NButton>
+        </template>
+        风险提示：{{ takeoverRisk }}。确认由本人启动 AI 接管？
+      </NPopconfirm>
+      <NButton v-else size="tiny" tertiary type="error" @click="stopTakeover">停止接管</NButton>
+      <span v-if="imAiTakeover.enabled" class="ai-takeover-badge">已启动 · {{ imAiTakeover.level }}</span>
+    </div>
+    <div v-if="entryEnabled && imAiTakeover.enabled" class="ai-bar-notice warn">
+      风险提示：{{ takeoverRisk }}
+    </div>
+    <!-- 20261227-chenweihua：L2/L3 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或全部清除 -->
+    <div
+      v-if="entryEnabled && imAiTakeover.enabled && imAiTakeover.level !== 'L1' && imAiReminders.length"
+      class="ai-bar-row ai-reminder-row"
+    >
+      <span class="ai-bar-label">AI 提醒 · {{ imAiReminders.length }}</span>
+      <span v-for="item in imAiReminders.slice(0, 3)" :key="item.id" class="ai-reminder-item">
+        <span class="ai-reminder-text" :title="`${item.sessionName}：${item.text}`">{{ item.text }}</span>
+        <button type="button" class="ai-reminder-remove" title="移除提醒" @click="removeImAiReminder(item.id)">
+          ×
+        </button>
+      </span>
+      <NButton size="tiny" quaternary @click="clearImAiReminders">全部清除</NButton>
     </div>
     <div v-if="entryEnabled" class="ai-bar-row agent-row">
       <span class="ai-bar-label">自主智能体</span>
@@ -401,6 +520,19 @@ function clearResult() {
     </div>
     <div v-else-if="draftNotice" class="ai-bar-notice">{{ draftNotice }}</div>
     <div v-if="lines.length" class="ai-bar-result">
+      <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2/L3 接管且存在草稿时显示确认发送） -->
+      <div class="ai-bar-result-head">
+        <NPopconfirm
+          v-if="pendingDraft && imAiTakeover.enabled && imAiTakeover.level !== 'L1'"
+          @positive-click="sendDraft"
+        >
+          <template #trigger>
+            <NButton size="tiny" quaternary class="ai-result-send" :disabled="!canRun">发送草稿</NButton>
+          </template>
+          确认把草稿发送到当前会话？
+        </NPopconfirm>
+        <NButton size="tiny" quaternary class="ai-result-clear" @click="clearResult">清空</NButton>
+      </div>
       <div v-for="(line, index) in lines" :key="`${line.label}-${index}`" class="ai-bar-line">
         <span class="ai-bar-line-label">{{ line.label }}</span>
         <span class="ai-bar-line-text">{{ line.text }}</span>
@@ -448,6 +580,46 @@ function clearResult() {
   color: rgb(var(--primary-color));
   background: var(--fill-2);
 }
+/* 20261227-chenweihua：AI 接管等级选择与状态提示 */
+.ai-takeover-level {
+  width: 210px;
+}
+.ai-takeover-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  color: rgb(var(--primary-color));
+  background: rgb(var(--primary-color) / 10%);
+}
+/* 20261227-chenweihua：本机 AI 提醒条目（单行省略，过多给 title 查看全文） */
+.ai-reminder-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 220px;
+  padding: 1px 4px 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: var(--fill-2);
+}
+.ai-reminder-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-reminder-remove {
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.ai-reminder-remove:hover {
+  color: rgb(var(--primary-color));
+}
 .ai-bar-notice {
   font-size: 11px;
   color: var(--text-3);
@@ -463,6 +635,21 @@ function clearResult() {
   padding: 6px 8px;
   border-radius: 6px;
   background: var(--fill-2);
+}
+/* 20261227-chenweihua：结果区头部操作固定在右上角 */
+.ai-bar-result-head {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.ai-result-clear,
+.ai-result-send {
+  color: rgb(var(--primary-color));
+}
+.ai-result-clear:hover,
+.ai-result-send:hover {
+  color: rgb(var(--primary-color));
 }
 .ai-bar-line {
   display: flex;

@@ -460,6 +460,13 @@ function handleAiDraft(text: string) {
   sendBoxRef.value?.setDraftText?.(text);
 }
 
+/** 20261227-chenweihua：L2/L3 接管下人工确认发送 AI 草稿，复用原有 handleSend 保持发送逻辑一致。 */
+function handleAiSendDraft(text: string) {
+  const content = (text || '').trim();
+  if (!content) return;
+  handleSend({ content, contentType: 'text' });
+}
+
 /** 20261226-chenweihua：转人工时把会话、已填要点、规则结果与 traceId 回填原输入框，由人工继续办理。 */
 function handleImAiHandoff(payload: {
   sessionId: string;
@@ -901,6 +908,7 @@ const statusLabelMap: Record<string, string> = {
               :disabled="isOffline"
               @draft="handleAiDraft"
               @handoff="handleImAiHandoff"
+              @send-draft="handleAiSendDraft"
             />
 
             <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
