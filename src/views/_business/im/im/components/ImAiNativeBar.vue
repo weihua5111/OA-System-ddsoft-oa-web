@@ -455,6 +455,7 @@ function clearResult() {
         size="tiny"
         class="ai-takeover-level"
         :options="TAKEOVER_LEVELS"
+        :consistent-menu-width="false"
         :disabled="imAiTakeover.enabled"
       />
       <NPopconfirm v-if="!imAiTakeover.enabled" @positive-click="startTakeover">
@@ -581,8 +582,10 @@ function clearResult() {
   background: var(--fill-2);
 }
 /* 20261227-chenweihua：AI 接管等级选择与状态提示 */
+/* 20261227-chenweihua：加宽至 290px 并允许下拉菜单按内容自适应宽度，保证 L3 等长文案完整显示 */
 .ai-takeover-level {
-  width: 210px;
+  width: 290px;
+  max-width: 100%;
 }
 .ai-takeover-badge {
   font-size: 11px;
