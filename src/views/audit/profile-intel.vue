@@ -427,7 +427,6 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
   align-items: baseline;
   gap: 12px;
   padding: 8px 12px;
-  border-left: 2px solid rgb(var(--info-color));
   font-size: 12px;
   line-height: 1.6;
 }

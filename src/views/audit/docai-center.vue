@@ -482,9 +482,6 @@ function reviewText(hit: boolean, disposed: boolean): string {
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius-sm);
 }
-.rev.must {
-  border-left: 2px solid rgb(var(--error-color));
-}
 .rev.off {
   opacity: 0.7;
 }

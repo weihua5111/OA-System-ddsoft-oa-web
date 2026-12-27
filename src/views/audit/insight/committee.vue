@@ -1527,7 +1527,6 @@ onMounted(load);
 .topic-resolution {
   padding: 8px 12px;
   background: var(--pv-fill);
-  border-left: 3px solid var(--pv-success, #2f9e6e);
   border-radius: var(--pv-radius-sm);
   font-size: 12px;
   color: var(--pv-text);
@@ -1536,7 +1535,6 @@ onMounted(load);
 .topic-postpone {
   padding: 8px 12px;
   background: var(--pv-fill);
-  border-left: 3px solid var(--pv-warning, #d99a1c);
   border-radius: var(--pv-radius-sm);
   font-size: 12px;
   color: var(--pv-text);
@@ -1915,11 +1913,9 @@ onMounted(load);
 }
 .rp-resolution {
   background: var(--pv-fill);
-  border-left: 3px solid var(--pv-success, #2f9e6e);
 }
 .rp-postpone {
   background: var(--pv-fill);
-  border-left: 3px solid var(--pv-warning, #d99a1c);
 }
 .rp-logs {
   margin: 8px 0 0;

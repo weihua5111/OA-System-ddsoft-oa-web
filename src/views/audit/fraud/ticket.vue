@@ -433,7 +433,6 @@ const ticketColumns = [
 .secrecy-bar {
   padding: 12px 16px;
   border: 1px solid var(--pv-border-soft);
-  border-left: 3px solid var(--pv-warning);
   border-radius: var(--pv-radius);
   background: var(--pv-surface);
   font-size: 12px;

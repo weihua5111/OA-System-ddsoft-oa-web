@@ -288,7 +288,6 @@ watch(
   gap: 8px;
   padding: 16px 20px;
   border: 1px solid var(--pv-border-soft);
-  border-left: 2px solid rgb(var(--info-color));
   border-radius: var(--pv-radius);
   background: var(--pv-surface);
 }

@@ -486,15 +486,6 @@ const columns = [
 .flow-row:hover .flow-cell {
   border-color: var(--pv-primary);
 }
-.flow-objective {
-  border-left: 3px solid var(--pv-primary);
-}
-.flow-risk {
-  border-left: 3px solid var(--pv-warning);
-}
-.flow-project {
-  border-left: 3px solid var(--pv-success);
-}
 .flow-tag {
   display: flex;
   align-items: center;
