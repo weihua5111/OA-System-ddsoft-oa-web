@@ -134,6 +134,8 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
     title="健康度阈值与外部风险情报"
     desc="静态三参考（监管/预算/对标）+ 动态波动率亮灯；外部情报 6 类登记、核实、转预警/提示函"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice :advice="ADVICE_TEXT" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -244,10 +246,6 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
             <div v-if="!filtered.length"><NEmpty description="当前筛选下暂无情报事件" size="small" /></div>
           </div>
         </PanelCard>
-
-        <div class="side">
-          <AiAdvice :advice="ADVICE_TEXT" />
-        </div>
       </div>
     </NSpin>
   </AuditPage>
@@ -331,20 +329,10 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
   align-items: stretch;
-}
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-/* 20261227-chenweihua：列内 AI 卡片撑满整列，避免底部留空 */
-.side > .aa {
-  flex: 1 1 0;
 }
 .filters {
   display: flex;

@@ -634,6 +634,8 @@ const advice = computed<AiAdviceData>(() => ({
     title="平台运营中心"
     desc="管理报告与建议书 · 提示函台账 · 巡检风险单 · 整改考核 · 全平台搜索（v1 范围：报告/提示函/巡检/考核）"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice :advice="advice" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -887,8 +889,6 @@ const advice = computed<AiAdviceData>(() => ({
           </NTabPane>
         </NTabs>
       </PanelCard>
-
-      <AiAdvice :advice="advice" />
     </NSpin>
   </AuditPage>
 </template>

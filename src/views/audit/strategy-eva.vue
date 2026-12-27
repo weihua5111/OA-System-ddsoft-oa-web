@@ -236,6 +236,8 @@ function investmentNeedingDecision(): number {
     title="战略—预算—投资量化联动"
     desc="EVA 蒙特卡洛分布 · 目标节点限额 · 投资风险调整价值 · 预算预测与边界命中 · 目标—预算—投资贯通"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -387,8 +389,6 @@ function investmentNeedingDecision(): number {
             </div>
           </div>
         </PanelCard>
-
-        <AiAdvice :advice="advice" />
       </template>
     </NSpin>
   </AuditPage>

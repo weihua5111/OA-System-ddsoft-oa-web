@@ -164,6 +164,8 @@ function reviewText(hit: boolean, disposed: boolean): string {
     title="文档智能中心"
     desc="分类识别 · 要素抽取 · 规则审核（MUST 阻断 / WARN 提示）· 人工确认后接入下游台账"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -314,8 +316,6 @@ function reviewText(hit: boolean, disposed: boolean): string {
           </div>
         </div>
       </PanelCard>
-
-      <AiAdvice v-if="advice" :advice="advice" />
     </NSpin>
   </AuditPage>
 </template>

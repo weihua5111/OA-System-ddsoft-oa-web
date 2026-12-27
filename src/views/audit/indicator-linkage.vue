@@ -199,6 +199,8 @@ function goDebt(): void {
     title="指标×风险联动中心"
     desc="风险由指标反映、指标驱动预警：指标字典 → KRI 阈值 → 风险库 → 控制库 → 预警工单"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -337,8 +339,6 @@ function goDebt(): void {
               </div>
             </div>
           </PanelCard>
-
-          <AiAdvice v-if="advice" :advice="advice" />
         </div>
       </div>
     </NSpin>

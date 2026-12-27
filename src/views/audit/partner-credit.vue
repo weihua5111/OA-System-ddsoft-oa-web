@@ -145,6 +145,8 @@ const advice = computed<AiAdviceData | null>(() => {
     title="合作伙伴信用风险"
     desc="六维评分 · 信用等级 · 授信额度（已用/在途/超限）· 同业对标 · 风险传染 · 定期与触发式报告"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -293,8 +295,6 @@ const advice = computed<AiAdviceData | null>(() => {
       </div>
 
       <div class="hint">点击表格任一行查看该合作伙伴的评分、额度、对标与风险传染详情。</div>
-
-      <AiAdvice v-if="advice" :advice="advice" />
     </NSpin>
   </AuditPage>
 </template>

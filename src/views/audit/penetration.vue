@@ -127,6 +127,8 @@ const advice = computed<AiAdviceData | null>(() => {
     title="穿透式监管"
     desc="集团 → 板块 → 子公司 → 项目 四级穿透；穿透到最终受益人、最终用途、最终项目，线索直连 GRC 整改闭环"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -238,8 +240,6 @@ const advice = computed<AiAdviceData | null>(() => {
               线索按 GRC 协同规则（W31-05）生成整改与督办任务，闭环率纳入管理层考核（W36-10）。
             </div>
           </PanelCard>
-
-          <AiAdvice v-if="advice" :advice="advice" />
         </div>
       </div>
     </NSpin>

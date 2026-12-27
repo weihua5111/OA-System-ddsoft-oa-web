@@ -205,6 +205,8 @@ const advice = computed<AiAdviceData>(() => {
     title="债务全景与穿透"
     desc="全级次债务台账（集团/子集团/公司）· 显性/隐性分类 · 风险权重 · 穿透比例超预警线识别"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice :advice="advice" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
       <AuditFilterBar>
@@ -305,8 +307,6 @@ const advice = computed<AiAdviceData>(() => {
           </template>
         </NDataTable>
       </PanelCard>
-
-      <AiAdvice :advice="advice" />
     </NSpin>
   </AuditPage>
 </template>

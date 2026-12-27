@@ -91,6 +91,8 @@ const advice = computed<AiAdviceData | null>(() => {
     title="库存风险量化"
     desc="需求预测（P50/P90）· 风险指数 · 因子归因（时间/用量/管理）· 情景模拟（假设分析）"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice v-if="advice" :advice="advice" />
     <template #actions>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
@@ -181,8 +183,6 @@ const advice = computed<AiAdviceData | null>(() => {
             </div>
           </PanelCard>
         </div>
-
-        <AiAdvice :advice="advice!" />
       </template>
     </NSpin>
   </AuditPage>

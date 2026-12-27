@@ -158,6 +158,8 @@ function go(path: string): void {
     title="GRC 一体化驾驶舱"
     desc="治理·风险·合规·内控·审计·穿透监管 一屏总览：行动优先，先处理高风险，再看态势"
   >
+    <!-- 20261227-chenweihua：AI 解读统一放在页面内容最上方，与其它审计页位置一致 -->
+    <AiAdvice :advice="advice" />
     <template #actions>
       <NButton size="small" @click="go('/audit/linkage/indicator')">指标×风险联动</NButton>
       <NButton size="small" type="primary" @click="go('/audit/supervision/penetration')">穿透式监管</NButton>
@@ -265,8 +267,6 @@ function go(path: string): void {
               </div>
             </div>
           </PanelCard>
-
-          <AiAdvice :advice="advice" />
         </div>
       </div>
     </NSpin>
