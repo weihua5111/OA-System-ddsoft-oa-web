@@ -26,6 +26,7 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { extractList, isOk } from '@/utils/response';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+import AiTechIcon from '@/components/AiTechIcon/index.vue';
 import { useScreenCapture } from '../composables/useScreenCapture';
 import { useRecorder } from '../composables/useRecorder';
 import { useImTyping } from '../composables/useImTyping';
@@ -1449,11 +1450,14 @@ watch(
           @click="toggleImAiNativeBar"
         >
           <span class="ai-toggle-inner">
-            <!-- Siri 风格迷你光球：旋转能量弧环 + 呼吸内核 + 扩散脉冲 -->
+            <!-- Siri 风格迷你光球：旋转能量弧环 + 极光漩涡内核 + 扩散脉冲 -->
             <span class="ai-orb" aria-hidden="true">
               <span class="ai-orb__pulse" />
               <span class="ai-orb__ring" />
-              <span class="ai-orb__core" />
+              <span class="ai-orb__core">
+                <!-- 20261227-chenweihua：内核复用悬浮球同款极光漩涡图标（正反旋臂 + 粒子闪烁） -->
+                <AiTechIcon :size="16" />
+              </span>
             </span>
             <span class="ai-toggle-label">AI</span>
           </span>
@@ -1871,7 +1875,6 @@ watch(
 }
 
 .toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__ring,
-.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__core,
 .toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__pulse {
   animation: none;
 }
@@ -1917,15 +1920,20 @@ watch(
   animation: ai-orb-ring-spin 2.8s linear infinite;
 }
 
-/* 渐变内核：蓝紫光球 + 呼吸明暗，承托外圈旋转弧环 */
+/* 20261227-chenweihua：内核沿用悬浮球 .floating-btn__core 的蓝渐变圆底 + 同款极光漩涡图标，缩微至 16px 适配工具栏 */
 .ai-orb__core {
   position: relative;
-  width: 13px;
-  height: 13px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(96, 186, 255, 0.42);
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #33a1ff 0%, #4d7dff 55%, #6d5efc 100%);
-  box-shadow: 0 0 6px rgba(0, 229, 255, 0.55);
-  animation: ai-orb-core-breathe 2.4s ease-in-out infinite;
+  background: radial-gradient(circle at 34% 28%, #0085ff 0%, #33a1ff 70%);
+  box-shadow:
+    inset 0 0 4px rgba(84, 190, 255, 0.18),
+    0 0 5px rgba(64, 168, 255, 0.35);
 }
 
 /* 外圈扩散脉冲：与悬浮球 .floating-btn__pulse 同款，缩微到 20px 光球内 */
@@ -1944,24 +1952,14 @@ watch(
 }
 
 .toolbar-left :deep(.n-button.ai-toggle-btn:hover) .ai-orb__core {
-  box-shadow: 0 0 9px rgba(0, 229, 255, 0.85);
+  box-shadow:
+    inset 0 0 4px rgba(84, 190, 255, 0.18),
+    0 0 8px rgba(0, 229, 255, 0.85);
 }
 
 @keyframes ai-orb-ring-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes ai-orb-core-breathe {
-  0%,
-  100% {
-    transform: scale(0.94);
-    opacity: 0.86;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
   }
 }
 
@@ -1979,7 +1977,6 @@ watch(
 
 @media (prefers-reduced-motion: reduce) {
   .ai-orb__ring,
-  .ai-orb__core,
   .ai-orb__pulse {
     animation: none;
   }
