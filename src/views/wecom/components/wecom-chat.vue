@@ -454,6 +454,14 @@ async function handleSend(payload: {
   }
 }
 
+/** 20261227-chenweihua：IM 原生 AI 投影条默认收起，仅点击发送框 AI 按钮后才展开 */
+const aiNativeBarVisible = ref(false);
+
+/** 20261227-chenweihua：切换 AI 投影条显隐（AI 按钮与投影条双向联动） */
+function toggleAiNativeBar() {
+  aiNativeBarVisible.value = !aiNativeBarVisible.value;
+}
+
 /** 20261226-chenweihua：AI 草稿只回填输入框，发送仍走原有 handleSend。 */
 function handleAiDraft(text: string) {
   sendBoxRef.value?.setDraftText?.(text);
@@ -892,7 +900,9 @@ const statusLabelMap: Record<string, string> = {
             </div>
 
             <!-- 20261226-chenweihua：AI 投影条只展示投影与回填草稿，不接管发送 -->
+            <!-- 20261227-chenweihua：默认隐藏，点击输入框工具栏 AI 按钮后才展开 -->
             <ImAiNativeBar
+              v-show="aiNativeBarVisible"
               :session-id="activeAiSessionId"
               :session-type="activeSessionType"
               :disabled="isOffline"
@@ -906,6 +916,8 @@ const statusLabelMap: Record<string, string> = {
                 ref="sendBoxRef"
                 :disabled="!im.activeSessionId || isOffline"
                 :session-type="activeSessionType"
+                :ai-active="aiNativeBarVisible"
+                @toggle-ai="toggleAiNativeBar"
                 @send="handleSend"
               />
             </div>

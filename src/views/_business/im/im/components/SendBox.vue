@@ -61,13 +61,16 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   isEstoppel: false,
   sessionType: 'friend',
-  sending: false
+  sending: false,
+  aiActive: false
 });
 
 const emit = defineEmits<{
   (e: 'send', payload: SendBoxSendPayload): void;
   (e: 'cancel-reply'): void;
   (e: 'show-history'): void;
+  /** 20261227-chenweihua：点击工具栏 AI 按钮，由父组件切换 AI 投影条显隐 */
+  (e: 'toggle-ai'): void;
 }>();
 const message = useMessage();
 const dialog = useDialog();
@@ -80,6 +83,8 @@ interface Props {
   sessionType?: string;
   /** 外部发送状态（网络请求中） */
   sending?: boolean;
+  /** 20261227-chenweihua：AI 投影条是否已展开，仅用于 AI 按钮高亮态（显隐状态由父组件持有） */
+  aiActive?: boolean;
 }
 
 // 直接使用 Pinia Store（响应式）
@@ -613,6 +618,11 @@ function setDraftText(text: string) {
     flushDraft();
     textarea?.focus();
   });
+}
+
+/** 20261227-chenweihua：AI 投影条默认隐藏，只有点击 AI 按钮才通知父组件切换显隐 */
+function toggleAiBar() {
+  emit('toggle-ai');
 }
 
 /** 暴露给父组件调用的方法 */
@@ -1436,6 +1446,23 @@ watch(
     <!-- 工具栏 -->
     <div class="toolbar">
       <div class="toolbar-left">
+        <!-- 20261227-chenweihua：AI 投影入口按钮（表情按钮左侧），点击切换 AI 投影条显隐 -->
+        <NButton
+          quaternary
+          size="small"
+          class="ai-toggle-btn"
+          :class="{ 'is-active': aiActive }"
+          :disabled="disabled"
+          :title="aiActive ? '收起 AI 投影' : '展开 AI 投影'"
+          :aria-pressed="aiActive"
+          @click="toggleAiBar"
+        >
+          <span class="ai-toggle-inner">
+            <span class="ai-toggle-icon"><CarbonIcon name="magic-wand" :size="16" /></span>
+            <span>AI</span>
+          </span>
+        </NButton>
+
         <!-- 表情选择器 -->
         <NPopover v-model:show="emojiVisible" trigger="click" placement="top-start" :show-arrow="false" :padding="0">
           <template #trigger>
@@ -1820,6 +1847,79 @@ watch(
 
 .toolbar-left > :deep(.n-button:hover) {
   color: rgb(var(--primary-color));
+}
+
+/* 20261227-chenweihua：AI 投影入口按钮——呼吸光环 + 图标轻闪，提示可点击展开 AI 投影条 */
+.toolbar-left :deep(.n-button.ai-toggle-btn) {
+  color: rgb(var(--primary-color));
+  animation: ai-toggle-breathe 2.4s ease-in-out infinite;
+}
+
+.toolbar-left :deep(.n-button.ai-toggle-btn:hover) {
+  color: rgb(var(--primary-color));
+}
+
+/* 20261227-chenweihua：投影条展开时按钮高亮为蓝底白字，并停止呼吸动效避免干扰 */
+.toolbar-left :deep(.n-button.ai-toggle-btn.is-active) {
+  background: rgb(var(--primary-color));
+  color: #fff;
+  animation: none;
+}
+
+.toolbar-left :deep(.n-button.ai-toggle-btn.is-active:hover) {
+  background: rgb(var(--primary-color));
+  color: #fff;
+}
+
+/* 20261227-chenweihua：无会话/离线禁用时置灰并停止动效，避免误以为可点 */
+.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) {
+  opacity: 0.45;
+  animation: none;
+}
+
+.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-toggle-icon {
+  animation: none;
+}
+
+.ai-toggle-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.ai-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: ai-toggle-sparkle 1.8s ease-in-out infinite;
+}
+
+@keyframes ai-toggle-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--primary-color) / 0%);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgb(var(--primary-color) / 18%);
+  }
+}
+
+@keyframes ai-toggle-sparkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-left :deep(.n-button.ai-toggle-btn),
+  .ai-toggle-icon {
+    animation: none;
+  }
 }
 
 .toolbar-right {
