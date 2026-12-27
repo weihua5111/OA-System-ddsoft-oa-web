@@ -219,7 +219,8 @@ watch(
 </script>
 
 <template>
-  <section class="aa" :class="{ compact, 'is-open': open }">
+  <!-- 20261227-chenweihua：收起态整块区域可点击展开；展开态仅右侧按钮可收起，避免误触内容区 -->
+  <section class="aa" :class="{ compact, 'is-open': open }" @click="!open && (open = true)">
     <header class="aa-head">
       <span class="aa-title">AI 解读</span>
       <span class="aa-badge">建议态 · 不作为业务事实</span>
@@ -233,7 +234,7 @@ watch(
         :aria-expanded="open"
         :aria-label="open ? '收起 AI 解读' : '展开 AI 解读'"
         :title="open ? '收起 AI 解读' : '展开 AI 解读'"
-        @click="open = !open"
+        @click.stop="open = !open"
       >
         <span>{{ open ? '收起' : '展开' }}</span>
         <svg class="aa-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
@@ -319,6 +320,10 @@ watch(
 /* 展开后恢复原卡片内边距 */
 .aa.is-open {
   padding: 16px 20px;
+}
+/* 收起态整块区域可点击展开 */
+.aa:not(.is-open) {
+  cursor: pointer;
 }
 .aa-head {
   display: flex;
