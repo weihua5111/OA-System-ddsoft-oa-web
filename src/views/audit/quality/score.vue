@@ -165,7 +165,7 @@ onMounted(load);
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 
-    <NSpin :show="loading">
+    <NSpin class="score-spin" :show="loading">
       <NTabs :value="activeKind" type="line" @update:value="(v: ScoreKind) => switchKind(v)">
         <NTabPane name="PROJECT" tab="项目质量分" />
         <NTabPane name="DEPT" tab="部门质量分" />
@@ -290,6 +290,14 @@ onMounted(load);
 </template>
 
 <style scoped>
+/* 20261227-chenweihua：收紧页签与评分卡片之间的纵向留白，避免 AI 解读下方出现大块空白 */
+.score-spin > :deep(.n-spin-content) {
+  gap: 6px !important;
+}
+.score-spin :deep(.n-tabs .n-tabs-nav-scroll-content) {
+  line-height: 0;
+  padding-bottom: 2px;
+}
 .grid-2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
