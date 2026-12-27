@@ -401,6 +401,11 @@ function goDebt(): void {
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.side > .pc,
+.side > .aa {
+  flex: 1 1 0;
+}
 .filters {
   display: flex;
   align-items: center;

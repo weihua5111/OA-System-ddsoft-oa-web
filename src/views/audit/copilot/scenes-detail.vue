@@ -413,6 +413,10 @@ const logColumns = [
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.side > .panel {
+  flex: 1 1 0;
+}
 .metric-row {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) 56px;

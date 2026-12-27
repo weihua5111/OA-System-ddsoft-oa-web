@@ -346,6 +346,10 @@ const advice = computed<AiAdviceData | null>(() => {
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.col > .pc {
+  flex: 1 1 0;
+}
 .dims {
   display: flex;
   flex-direction: column;

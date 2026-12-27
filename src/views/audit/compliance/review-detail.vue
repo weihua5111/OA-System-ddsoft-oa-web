@@ -470,6 +470,11 @@ onMounted(load);
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.col-main > .pc,
+.col-side > .pc {
+  flex: 1 1 0;
+}
 .check-list {
   display: flex;
   flex-direction: column;

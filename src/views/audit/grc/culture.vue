@@ -391,6 +391,10 @@ const materialColumns = [
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.side > .pc {
+  flex: 1 1 0;
+}
 .tbl {
   width: 100%;
   border-collapse: collapse;

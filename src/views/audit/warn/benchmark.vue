@@ -297,6 +297,10 @@ const columns = [
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.side > .card {
+  flex: 1 1 0;
+}
 .card {
   background: var(--pv-surface);
   border: 1px solid var(--pv-border-soft);

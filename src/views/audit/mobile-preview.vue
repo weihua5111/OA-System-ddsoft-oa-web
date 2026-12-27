@@ -694,7 +694,8 @@ const TABS: Array<{ key: ScreenKey; label: string }> = [
   display: grid;
   grid-template-columns: 375px minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
+  /* 20261227-chenweihua：分栏同高，stretch 让右侧列撑满行高 */
+  align-items: stretch;
 }
 .phone-col {
   display: flex;
@@ -1250,6 +1251,10 @@ const TABS: Array<{ key: ScreenKey; label: string }> = [
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+}
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.side-col > .pc {
+  flex: 1 1 0;
 }
 .side-desc {
   margin: 0 0 12px;

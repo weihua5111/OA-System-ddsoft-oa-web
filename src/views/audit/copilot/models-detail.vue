@@ -479,6 +479,10 @@ function metricBar(value: number): { width: string; label: string } {
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.side > .panel {
+  flex: 1 1 0;
+}
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

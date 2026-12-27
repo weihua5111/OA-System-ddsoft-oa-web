@@ -252,6 +252,10 @@ async function toggleMilestone(ms: Milestone): Promise<void> {
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内卡片平分列高，撑满整列避免底部留空 */
+.right-col > .pc {
+  flex: 1 1 0;
+}
 .months {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
