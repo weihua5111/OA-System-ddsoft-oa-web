@@ -325,7 +325,7 @@ const topRiskColumns = [
             </NDataTable>
           </div>
 
-          <div class="panel">
+          <div class="panel feed-panel">
             <div class="panel-head">
               <span class="panel-title">最近评估动态</span>
               <NButton text type="primary" size="tiny" @click="router.push('/audit/risk/list')">查看全部 →</NButton>
@@ -596,15 +596,23 @@ const topRiskColumns = [
   justify-content: center;
   padding: 12px 0;
 }
-.feed {
+/* 20261227-chenweihua：动态列表撑满所在卡片高度，超出时卡片内滚动，不再被 330px 截断留白 */
+.feed-panel {
   display: flex;
   flex-direction: column;
+}
+.feed {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 12px;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  list-style: none;
-  max-height: 330px;
   overflow-y: auto;
+  list-style: none;
+  /* 尺寸隔离：列表不参与卡片固有高度计算（行高由左侧表格决定），再拉伸填满剩余高度 */
+  contain: size;
 }
 .feed li {
   display: flex;
