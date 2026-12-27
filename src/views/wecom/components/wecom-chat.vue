@@ -27,6 +27,7 @@ import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue'
 import OfflineBanner from '@/views/_business/im/im/components/OfflineBanner.vue';
 import ImAiNativeBar from '@/views/_business/im/im/components/ImAiNativeBar.vue';
 import { useImNetworkStatus } from '@/views/_business/im/im/composables/useImNetworkStatus';
+import { imAiNativeBarVisible } from '@/views/_business/im/im/composables/useImAiNativeBar';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import type { ChatItem } from '../data';
 // 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
@@ -452,14 +453,6 @@ async function handleSend(payload: {
   } catch (e) {
     console.error('[wecom-chat] 发送失败:', e);
   }
-}
-
-/** 20261227-chenweihua：IM 原生 AI 投影条默认收起，仅点击发送框 AI 按钮后才展开 */
-const aiNativeBarVisible = ref(false);
-
-/** 20261227-chenweihua：切换 AI 投影条显隐（AI 按钮与投影条双向联动） */
-function toggleAiNativeBar() {
-  aiNativeBarVisible.value = !aiNativeBarVisible.value;
 }
 
 /** 20261226-chenweihua：AI 草稿只回填输入框，发送仍走原有 handleSend。 */
@@ -902,7 +895,7 @@ const statusLabelMap: Record<string, string> = {
             <!-- 20261226-chenweihua：AI 投影条只展示投影与回填草稿，不接管发送 -->
             <!-- 20261227-chenweihua：默认隐藏，点击输入框工具栏 AI 按钮后才展开 -->
             <ImAiNativeBar
-              v-show="aiNativeBarVisible"
+              v-show="imAiNativeBarVisible"
               :session-id="activeAiSessionId"
               :session-type="activeSessionType"
               :disabled="isOffline"
@@ -916,8 +909,6 @@ const statusLabelMap: Record<string, string> = {
                 ref="sendBoxRef"
                 :disabled="!im.activeSessionId || isOffline"
                 :session-type="activeSessionType"
-                :ai-active="aiNativeBarVisible"
-                @toggle-ai="toggleAiNativeBar"
                 @send="handleSend"
               />
             </div>

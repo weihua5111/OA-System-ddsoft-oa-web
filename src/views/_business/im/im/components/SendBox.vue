@@ -30,6 +30,7 @@ import { useScreenCapture } from '../composables/useScreenCapture';
 import { useRecorder } from '../composables/useRecorder';
 import { useImTyping } from '../composables/useImTyping';
 import { useImGroupRole } from '../composables/useImGroupRole';
+import { imAiNativeBarVisible, toggleImAiNativeBar } from '../composables/useImAiNativeBar';
 import type { Message, MessageContentType } from '../types/im';
 import { stringifyImLocationPayload } from '../utils/message-normalize';
 import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
@@ -61,16 +62,13 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   isEstoppel: false,
   sessionType: 'friend',
-  sending: false,
-  aiActive: false
+  sending: false
 });
 
 const emit = defineEmits<{
   (e: 'send', payload: SendBoxSendPayload): void;
   (e: 'cancel-reply'): void;
   (e: 'show-history'): void;
-  /** 20261227-chenweihua：点击工具栏 AI 按钮，由父组件切换 AI 投影条显隐 */
-  (e: 'toggle-ai'): void;
 }>();
 const message = useMessage();
 const dialog = useDialog();
@@ -83,8 +81,6 @@ interface Props {
   sessionType?: string;
   /** 外部发送状态（网络请求中） */
   sending?: boolean;
-  /** 20261227-chenweihua：AI 投影条是否已展开，仅用于 AI 按钮高亮态（显隐状态由父组件持有） */
-  aiActive?: boolean;
 }
 
 // 直接使用 Pinia Store（响应式）
@@ -618,11 +614,6 @@ function setDraftText(text: string) {
     flushDraft();
     textarea?.focus();
   });
-}
-
-/** 20261227-chenweihua：AI 投影条默认隐藏，只有点击 AI 按钮才通知父组件切换显隐 */
-function toggleAiBar() {
-  emit('toggle-ai');
 }
 
 /** 暴露给父组件调用的方法 */
@@ -1451,15 +1442,20 @@ watch(
           quaternary
           size="small"
           class="ai-toggle-btn"
-          :class="{ 'is-active': aiActive }"
+          :class="{ 'is-active': imAiNativeBarVisible }"
           :disabled="disabled"
-          :title="aiActive ? '收起 AI 投影' : '展开 AI 投影'"
-          :aria-pressed="aiActive"
-          @click="toggleAiBar"
+          :title="imAiNativeBarVisible ? '收起 AI 投影' : '展开 AI 投影'"
+          :aria-pressed="imAiNativeBarVisible"
+          @click="toggleImAiNativeBar"
         >
           <span class="ai-toggle-inner">
-            <span class="ai-toggle-icon"><CarbonIcon name="magic-wand" :size="16" /></span>
-            <span>AI</span>
+            <!-- Siri 风格迷你光球：旋转能量弧环 + 呼吸内核 + 扩散脉冲 -->
+            <span class="ai-orb" aria-hidden="true">
+              <span class="ai-orb__pulse" />
+              <span class="ai-orb__ring" />
+              <span class="ai-orb__core" />
+            </span>
+            <span class="ai-toggle-label">AI</span>
           </span>
         </NButton>
 
@@ -1849,21 +1845,19 @@ watch(
   color: rgb(var(--primary-color));
 }
 
-/* 20261227-chenweihua：AI 投影入口按钮——呼吸光环 + 图标轻闪，提示可点击展开 AI 投影条 */
+/* 20261227-chenweihua：AI 投影入口按钮——表情按钮左侧的 Siri 风格迷你光球入口 */
 .toolbar-left :deep(.n-button.ai-toggle-btn) {
   color: rgb(var(--primary-color));
-  animation: ai-toggle-breathe 2.4s ease-in-out infinite;
 }
 
 .toolbar-left :deep(.n-button.ai-toggle-btn:hover) {
   color: rgb(var(--primary-color));
 }
 
-/* 20261227-chenweihua：投影条展开时按钮高亮为蓝底白字，并停止呼吸动效避免干扰 */
+/* 投影条展开时按钮高亮为蓝底白字，提示当前已展开、再点收起 */
 .toolbar-left :deep(.n-button.ai-toggle-btn.is-active) {
   background: rgb(var(--primary-color));
   color: #fff;
-  animation: none;
 }
 
 .toolbar-left :deep(.n-button.ai-toggle-btn.is-active:hover) {
@@ -1871,54 +1865,127 @@ watch(
   color: #fff;
 }
 
-/* 20261227-chenweihua：无会话/离线禁用时置灰并停止动效，避免误以为可点 */
+/* 无会话/离线禁用时置灰并停止光球动效，避免误以为可点 */
 .toolbar-left :deep(.n-button.ai-toggle-btn:disabled) {
   opacity: 0.45;
-  animation: none;
 }
 
-.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-toggle-icon {
+.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__ring,
+.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__core,
+.toolbar-left :deep(.n-button.ai-toggle-btn:disabled) .ai-orb__pulse {
   animation: none;
 }
 
 .ai-toggle-inner {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   line-height: 1;
 }
 
-.ai-toggle-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  animation: ai-toggle-sparkle 1.8s ease-in-out infinite;
+.ai-toggle-label {
+  font-size: 12px;
+  font-weight: 600;
 }
 
-@keyframes ai-toggle-breathe {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(var(--primary-color) / 0%);
-  }
-  50% {
-    box-shadow: 0 0 0 3px rgb(var(--primary-color) / 18%);
+/* Siri 风格迷你光球（悬浮球 .floating-btn__ring 的简约小版）：20px 直径，适配工具栏高度 */
+.ai-orb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+/* 旋转能量弧环：conic-gradient 经径向遮罩挖空中心，只保留外圈发光弧段 */
+.ai-orb__ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 229, 255, 0),
+    #00e5ff 16%,
+    #7b6bff 40%,
+    #00f0ff 64%,
+    #6d5efc 82%,
+    rgba(0, 229, 255, 0)
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.75));
+  animation: ai-orb-ring-spin 2.8s linear infinite;
+}
+
+/* 渐变内核：蓝紫光球 + 呼吸明暗，承托外圈旋转弧环 */
+.ai-orb__core {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #33a1ff 0%, #4d7dff 55%, #6d5efc 100%);
+  box-shadow: 0 0 6px rgba(0, 229, 255, 0.55);
+  animation: ai-orb-core-breathe 2.4s ease-in-out infinite;
+}
+
+/* 外圈扩散脉冲：与悬浮球 .floating-btn__pulse 同款，缩微到 20px 光球内 */
+.ai-orb__pulse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid rgba(96, 226, 255, 0.6);
+  border-radius: 50%;
+  animation: ai-orb-pulse 2.4s ease-out infinite;
+}
+
+/* 悬停时弧环加速、内核提亮，提供轻量交互反馈 */
+.toolbar-left :deep(.n-button.ai-toggle-btn:hover) .ai-orb__ring {
+  animation-duration: 1.2s;
+}
+
+.toolbar-left :deep(.n-button.ai-toggle-btn:hover) .ai-orb__core {
+  box-shadow: 0 0 9px rgba(0, 229, 255, 0.85);
+}
+
+@keyframes ai-orb-ring-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@keyframes ai-toggle-sparkle {
+@keyframes ai-orb-core-breathe {
   0%,
   100% {
-    transform: scale(1) rotate(0deg);
+    transform: scale(0.94);
+    opacity: 0.86;
   }
   50% {
-    transform: scale(1.12) rotate(-8deg);
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes ai-orb-pulse {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toolbar-left :deep(.n-button.ai-toggle-btn),
-  .ai-toggle-icon {
+  .ai-orb__ring,
+  .ai-orb__core,
+  .ai-orb__pulse {
     animation: none;
+  }
+
+  .ai-orb__pulse {
+    opacity: 0;
   }
 }
 
