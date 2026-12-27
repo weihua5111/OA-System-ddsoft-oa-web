@@ -13,6 +13,7 @@ import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
 import { errText, toastOk } from './feedback';
 import type { AiAdviceData, IntelEvent, Light, Severity, ThresholdRow } from './types-grc';
+import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const loading = ref(false);
 const err = ref('');
@@ -135,7 +136,7 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <button type="button" class="chip" :class="{ on: catFilter === 'ALL' }" @click="catFilter = 'ALL'">
           全部 {{ intelStats.total }}
         </button>
@@ -159,7 +160,7 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
         >
           {{ statusText(st) }}
         </button>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

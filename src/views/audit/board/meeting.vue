@@ -10,6 +10,7 @@ import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MEETING_STATUS_MAP, MEETING_STATUS_OPTIONS } from '../demo/ext/board-core';
 import type { BoardMeeting, MeetingStatus } from '../demo/ext/board-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardMeeting' });
 
@@ -248,7 +249,7 @@ async function submit(): Promise<void> {
   <AuditPage title="董事会会议管理" desc="董事会及专门委员会会议登记、议题审议、参会人员与会议纪要归集">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.year"
           size="small"
@@ -277,7 +278,7 @@ async function submit(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记会议</NButton>
     </template>

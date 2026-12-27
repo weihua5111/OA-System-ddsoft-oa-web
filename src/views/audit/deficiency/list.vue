@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { Deficiency, DeficiencyCandidate, DeficiencyCmd, DeficiencyQuery } from '../types/def-eval-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
 
@@ -439,7 +440,7 @@ const candidateColumns = [
   <AuditPage title="缺陷台账" desc="缺陷认定、三维定级、整改跟踪与超期升级；候选来源：控制测试与内控自评">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -487,7 +488,7 @@ const candidateColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openCandidates">待转化候选</NButton>
       <NPopconfirm @positive-click="escalateAll">

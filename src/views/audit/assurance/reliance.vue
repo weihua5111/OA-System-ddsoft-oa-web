@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { RelianceConclusion, RelianceItem, RelianceScores } from '../demo/ext/assurance-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceReliance' });
 
@@ -219,7 +220,7 @@ const relianceColumns = [
   <AuditPage title="依赖与利用" desc="外部审计、他方部门与监管机构工作成果的可依赖性评估：五维打分与结论认定">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.sourceType"
           size="small"
@@ -249,7 +250,7 @@ const relianceColumns = [
           @keyup.enter="load"
         />
         <NButton size="small" type="primary" @click="load">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

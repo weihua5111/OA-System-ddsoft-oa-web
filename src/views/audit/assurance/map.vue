@@ -9,6 +9,7 @@ import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText } from '../feedback';
 import type { MapDomain, MapLine, MapStatus } from '../demo/ext/assurance-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceMap' });
 
@@ -123,7 +124,7 @@ const mapColumns = [
     <PageAiAdvice page-key="assurance/map" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.org"
           size="small"
@@ -146,7 +147,7 @@ const mapColumns = [
             缺失
           </span>
         </div>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

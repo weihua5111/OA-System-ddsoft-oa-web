@@ -21,6 +21,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { Kpi, KpiCategory } from '../demo/ext/grc-core-main';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcKpi' });
 
@@ -279,7 +280,7 @@ const columns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -299,7 +300,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>

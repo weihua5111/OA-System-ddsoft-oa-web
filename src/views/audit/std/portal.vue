@@ -10,6 +10,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError } from '../feedback';
 import type { PortalDomain, PortalEntry } from '../demo/ext/std-extra';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdPortal' });
 
@@ -109,7 +110,7 @@ function buildEntryColumns(key: PortalTabKey) {
   <AuditPage title="业务领域门户" desc="按业务领域浏览手册条目、风险、控制与缺陷的覆盖情况">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -128,7 +129,7 @@ function buildEntryColumns(key: PortalTabKey) {
           @update:value="loadList"
         />
         <NButton size="small" type="primary" @click="loadList">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="current ? openDomain(current) : loadList">刷新</NButton>
     </template>
 

@@ -21,6 +21,7 @@ import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PROGRAM_STATUS_MAP, PROGRAM_TYPE_MAP } from '../demo/ext/project-ext';
 import type { AuditProject, Program, ProgramStatus, ProgramType } from '../demo/ext/project-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProjectPrograms' });
 
@@ -227,7 +228,7 @@ const programColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -244,7 +245,7 @@ const programColumns = [
           style="width: 130px"
           @update:value="load"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增程序</NButton>
     </template>

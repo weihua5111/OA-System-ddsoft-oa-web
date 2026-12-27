@@ -7,6 +7,7 @@ import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { KPI_CATEGORY_MAP, KPI_CATEGORY_OPTIONS, KPI_STATUS_MAP } from '../demo/ext/qms-review';
 import type { KpiCategory, QmsKpi } from '../demo/ext/qms-review';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -134,7 +135,7 @@ onMounted(load);
   <AuditPage title="质量 KPI" desc="交付质量、过程质量、响应时效与合规性指标的目标值、实际值、达成率与趋势">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -153,7 +154,7 @@ onMounted(load);
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>

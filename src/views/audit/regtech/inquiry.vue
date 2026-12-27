@@ -10,6 +10,7 @@ import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { REG_INQUIRY_STATUS_MAP } from '../demo/ext/reg-core';
 import type { InquiryRegStatus, RegInquiry } from '../demo/ext/reg-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegInquiry' });
 
@@ -284,7 +285,7 @@ async function confirmSubmitReply(): Promise<void> {
   <AuditPage title="监管问询" desc="监管机构问询、关注函与问题清单的答复跟踪，按期反馈并留存答复底稿">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.agency"
           size="small"
@@ -313,7 +314,7 @@ async function confirmSubmitReply(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出问询台账（CSV）</NButton>
     </template>

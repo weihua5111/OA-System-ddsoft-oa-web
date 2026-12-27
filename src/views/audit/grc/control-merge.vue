@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { MergeItem, MergeStatus, MergeSuggestion } from '../demo/ext/grc-arch-main';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   MERGE_STATUS_MAP,
   MERGE_STATUS_OPTIONS,
@@ -242,7 +243,7 @@ const mergedColumns = [
   <AuditPage title="控制整合" desc="识别重复与相近控制，评估合并、保留或待评估，沉淀整合后标准控制清单">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.suggestion"
           size="small"
@@ -271,7 +272,7 @@ const mergedColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

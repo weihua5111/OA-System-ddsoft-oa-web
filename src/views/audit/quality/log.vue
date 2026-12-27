@@ -9,6 +9,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AuditLog } from '../demo/ext/qa-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualityLog' });
 
@@ -150,7 +151,7 @@ onMounted(load);
   <AuditPage title="操作日志检索" desc="审计系统操作留痕检索、结果追踪与日志链完整性校验">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.operator"
           size="small"
@@ -195,7 +196,7 @@ onMounted(load);
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" type="primary" @click="runVerify">链校验</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>

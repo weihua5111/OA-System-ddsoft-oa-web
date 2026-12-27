@@ -21,6 +21,7 @@ import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { POST_REVIEW_CONCLUSION_MAP, POST_REVIEW_CONCLUSION_OPTIONS } from '../demo/ext/qms-review';
 import type { PostReviewDimension, QmsPostReview } from '../demo/ext/qms-review';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -293,7 +294,7 @@ onMounted(load);
   <AuditPage title="项目后评审" desc="对已结项目按规划立项、现场实施、成果交付、成果价值四个维度开展后评审与经验沉淀">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -321,7 +322,7 @@ onMounted(load);
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起后评审</NButton>
     </template>

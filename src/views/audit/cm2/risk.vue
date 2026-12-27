@@ -25,6 +25,7 @@ import HeatmapMatrix from '../components/HeatmapMatrix.vue';
 import { cm2CoreApi } from '../api/cm2-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CompDomain, CompRisk, Obligation, RiskLevel } from '../demo/ext/cm2-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'Cm2Risk' });
 
@@ -449,7 +450,7 @@ const riskColumns = [
   <AuditPage title="合规义务与风险评估" desc="合规义务库维护、合规风险评估与评估报告生成">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div v-if="activeTab === 'obligation'" class="filters">
+      <AuditFilterBar v-if="activeTab === 'obligation'">
         <NInput
           v-model:value="oQuery.keyword"
           size="small"
@@ -490,7 +491,7 @@ const riskColumns = [
           仅看变化提醒
         </span>
         <NButton size="small" type="primary" @click="openObligationEdit()">新增义务</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCurrentCsv">导出当前台账（CSV）</NButton>
     </template>

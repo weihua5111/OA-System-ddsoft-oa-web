@@ -6,6 +6,7 @@
 import { computed, defineOptions, h, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   SUPPLIER_GRADE_MAP,
   type SupplierProfile,
@@ -216,7 +217,7 @@ const tableColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -241,7 +242,7 @@ const tableColumns = [
           class="w-280"
         />
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="reset">重置筛选</NButton>
     </template>
 

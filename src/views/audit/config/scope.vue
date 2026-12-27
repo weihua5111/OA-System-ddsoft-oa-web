@@ -8,6 +8,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { cfgAccessApi } from '../api/cfg-access-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ExternalAccount, ScopePolicy } from '../demo/ext/cfg-access';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigScope' });
 
@@ -204,7 +205,7 @@ const logColumns = [
   <AuditPage title="项目隔离策略与外部账号" desc="组织 / 项目 / 数据多层隔离策略；外部单位账号有效期管控与访问日志摘要">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -227,7 +228,7 @@ const logColumns = [
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 

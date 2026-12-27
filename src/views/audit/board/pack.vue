@@ -11,6 +11,7 @@ import { errText, toastError, toastOk } from '../feedback';
 import { PACK_STATUS_MAP, PACK_STATUS_OPTIONS, packMaterialToggle } from '../demo/ext/board-core';
 import type { AuditPack, PackStatus } from '../demo/ext/board-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 /** 真实文件下载（Word 兼容 HTML / CSV 等 Blob），禁止 toast 模拟导出 */
 function downloadBlob(filename: string, content: string, mime: string): void {
@@ -293,7 +294,7 @@ async function toggleMaterial(index: number): Promise<void> {
     <PageAiAdvice page-key="board/pack" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -313,7 +314,7 @@ async function toggleMaterial(index: number): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建审计包</NButton>
     </template>

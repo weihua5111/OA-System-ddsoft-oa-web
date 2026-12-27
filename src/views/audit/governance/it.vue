@@ -7,6 +7,7 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, 
 import AuditPage from '../components/AuditPage.vue';
 import { govItEsgApi } from '../api/gov-it-esg-ext-api';
 import { errText, toastError } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   IT_GOV_DIMENSION_MAP,
   IT_PROJECT_STATUS_MAP,
@@ -196,7 +197,7 @@ const projectColumns = [
   <AuditPage title="IT 治理审计" desc="IT 战略规划、组织架构、指标体系与投入占比；IT 项目组合进度与治理问题跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -216,7 +217,7 @@ const projectColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

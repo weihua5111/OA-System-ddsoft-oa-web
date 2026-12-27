@@ -11,6 +11,7 @@ import { errText, toastError, toastOk } from '../feedback';
 import { NEWS_IMPORTANCE_MAP, NEWS_IMPORTANCE_OPTIONS } from '../demo/ext/reg-core';
 import type { NewsImportance, RegNews } from '../demo/ext/reg-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegNews' });
 
@@ -288,7 +289,7 @@ async function submit(): Promise<void> {
     <PageAiAdvice page-key="regtech/news" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.agency"
           size="small"
@@ -317,7 +318,7 @@ async function submit(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增资讯</NButton>

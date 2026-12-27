@@ -22,6 +22,7 @@ import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS } from '../demo/ext/reg-core';
 import type { RegReport, ReportStatus } from '../demo/ext/reg-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegReport' });
 
@@ -306,7 +307,7 @@ async function submitReport(item: RegReport): Promise<void> {
   <AuditPage title="监管报送" desc="定期、临时与专项监管报送任务的填报、复核、提交与退回闭环跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -335,7 +336,7 @@ async function submitReport(item: RegReport): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出报送台账（CSV）</NButton>
     </template>

@@ -23,6 +23,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { EvalReport, EvalStatus } from '../demo/ext/grc-core-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcEvalReport' });
 
@@ -224,7 +225,7 @@ const columns = [
   <AuditPage title="内控评价报告" desc="内控评价报告台账：章节摘要、缺陷统计与编制单位，支持草稿提交审核与印发流程">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.year"
           size="small"
@@ -253,7 +254,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
     </template>

@@ -28,6 +28,7 @@ import { errText, toastError, toastOk } from '../feedback';
 import type { ControlMatrixRow, DefectLevel, EmbedRule, IcsDefect, IsScan, Walkthrough } from '../demo/ext/ics-core';
 import { DEFECT_LEVEL_MAP } from '../demo/ext/ics-core';
 import type { AiAdviceData } from '../types-grc';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -516,7 +517,7 @@ const ruleColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div v-if="activeTab === 'defect'" class="filters">
+      <AuditFilterBar v-if="activeTab === 'defect'">
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -532,7 +533,7 @@ const ruleColumns = [
           :options="levelOptions"
           style="width: 140px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

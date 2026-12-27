@@ -20,6 +20,7 @@ import { sodxApi } from '../api/sodx-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { catalogPublish, catalogVersion } from '../demo/ext/sodx-core';
 import type { CatalogEntry, CatalogStatus, RiskLevel, SodGroup } from '../demo/ext/sodx-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'SodCatalog' });
 
@@ -383,7 +384,7 @@ const columns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -412,7 +413,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="exportList">导出清单（CSV）</NButton>
       <NPopconfirm @positive-click="publish">
         <template #trigger>

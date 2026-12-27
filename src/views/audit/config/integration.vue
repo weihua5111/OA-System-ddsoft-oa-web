@@ -8,6 +8,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { cfgOpsApi } from '../api/cfg-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { DeliveryLog, OpenApp, Webhook } from '../demo/ext/cfg-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigIntegration' });
 
@@ -163,7 +164,7 @@ const deliveryColumns = [
   <AuditPage title="开放应用与 Webhook" desc="第三方应用接入凭证、事件订阅回调地址与投递重试记录；已成功记录无需重放">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -185,7 +186,7 @@ const deliveryColumns = [
           style="width: 200px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增应用</NButton>
     </template>

@@ -23,6 +23,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { grcMainApi } from '../api/grc-core-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { Authority, AuthorityLevel, AuthorityStatus } from '../demo/ext/grc-core-main';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value 声明仅接受 string，number 模型在运行时由输入框字符串回写；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model 完全一致。
@@ -320,7 +321,7 @@ const columns = [
   <AuditPage title="授权体系" desc="分级授权事项、审批人、金额上限与期限管理，超授权事项纳入预警跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.level"
           size="small"
@@ -349,7 +350,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增授权</NButton>
     </template>

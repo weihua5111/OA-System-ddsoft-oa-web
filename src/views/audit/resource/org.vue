@@ -9,6 +9,7 @@ import { resCoreApi } from '../api/res-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CharterDoc, OrgUnit } from '../demo/ext/res-core';
 import { CHARTER_STATUS_MAP } from '../demo/ext/res-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditResourceOrg' });
 
@@ -225,7 +226,7 @@ const docColumns = [
   <AuditPage title="审计机构与制度" desc="审计组织架构、章程与管理制度文件的版本、生效状态与修订留痕">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -252,7 +253,7 @@ const docColumns = [
           style="width: 220px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记制度文件</NButton>
     </template>

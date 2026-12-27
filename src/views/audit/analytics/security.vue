@@ -28,6 +28,7 @@ import {
   MASK_ALGORITHM_OPTIONS
 } from '../demo/ext/analytics-core';
 import type { Anomaly, ExportApproval, MaskRule } from '../demo/ext/analytics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsSecurity' });
 
@@ -375,10 +376,10 @@ const anomalyColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div v-if="activeTab === 'mask'" class="filters">
+      <AuditFilterBar v-if="activeTab === 'mask'">
         <NButton size="small" @click="openMaskCreate">新增规则</NButton>
-      </div>
-      <div v-if="activeTab === 'export'" class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar v-if="activeTab === 'export'">
         <NInput
           v-model:value="exportQuery.keyword"
           size="small"
@@ -400,12 +401,12 @@ const anomalyColumns = [
         <NButton size="small" ghost type="primary" :loading="loading" @click="exportApprovals">
           导出审批单 CSV
         </NButton>
-      </div>
-      <div v-if="activeTab === 'log'" class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar v-if="activeTab === 'log'">
         <NButton size="small" ghost type="primary" :disabled="!logs.length" @click="exportLogs">
           导出访问日志 CSV
         </NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

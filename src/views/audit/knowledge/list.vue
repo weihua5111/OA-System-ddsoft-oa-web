@@ -9,6 +9,7 @@ import { resKnowledgeApi } from '../api/res-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { DocCategory, DocLevel, DocVersion, KnowledgeDoc } from '../demo/ext/res-knowledge';
 import { DOC_LEVEL_MAP } from '../demo/ext/res-knowledge';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditKnowledgeList' });
 
@@ -221,7 +222,7 @@ const columns = [
   <AuditPage title="审计知识库" desc="法规制度、审计方法、案例模板与经验总结的分类检索、密级管控与版本管理">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -239,7 +240,7 @@ const columns = [
           style="width: 130px"
           @update:value="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增文档</NButton>
     </template>

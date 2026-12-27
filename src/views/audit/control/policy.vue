@@ -22,6 +22,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { OrgProcess, PolicyCmd, PolicyDetail, PolicyDoc, ProcessBrief } from '../types/process-sod';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
 
@@ -427,7 +428,7 @@ const expiringColumns = [
   <AuditPage title="制度库" desc="制度主数据：条款、版本、生效/废止、到期提醒与关联流程；临期 30 天内自动标红提醒">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -454,7 +455,7 @@ const expiringColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增制度</NButton>
     </template>

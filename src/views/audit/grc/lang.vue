@@ -8,6 +8,7 @@ import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { DomainKey, GrcTerm, TermStatus } from '../demo/ext/grc-arch-main';
 import { DOMAIN_MAP, DOMAIN_OPTIONS, TERM_STATUS_MAP, TERM_STATUS_OPTIONS } from '../demo/ext/grc-arch-main';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcLang' });
 
@@ -186,7 +187,7 @@ const columns = [
   <AuditPage title="GRC 语言与定义" desc="风险、内控、合规、审计与治理领域统一术语口径、别名与关联对象">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.domain"
           size="small"
@@ -215,7 +216,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增术语</NButton>
     </template>

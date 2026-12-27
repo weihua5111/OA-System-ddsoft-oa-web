@@ -9,6 +9,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { resTimesheetApi } from '../api/res-timesheet-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { TimesheetProject, TimesheetRecord, WeekEntry } from '../demo/ext/res-timesheet';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditTimesheetMy' });
 
@@ -290,7 +291,7 @@ const recordColumns = [
   <AuditPage title="我的工时填报" desc="按周填报各审计项目工时，单日不超过 12 小时，周合计不超过 60 小时">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.week"
           size="small"
@@ -317,7 +318,7 @@ const recordColumns = [
           style="width: 220px"
           @keyup.enter="searchRecords"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NPopconfirm
         :disabled="weekTotal <= 0"

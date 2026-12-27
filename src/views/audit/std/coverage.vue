@@ -24,6 +24,7 @@ import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIMENSION_MAP, GAP_DIM_MAP, GAP_DIM_OPTIONS, GAP_STATUS_MAP } from '../demo/ext/std-extra';
 import type { CoverageOverview, DomainCoverage, GapDim, GapRecord, GapStatus } from '../demo/ext/std-extra';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdCoverage' });
 
@@ -324,7 +325,7 @@ const gapColumns = [
   <AuditPage title="标准覆盖看板" desc="制度 / 指引 / 义务 / 风险 / 控制 / RCM 六维覆盖情况与缺口跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.domainCode"
           size="small"
@@ -352,7 +353,7 @@ const gapColumns = [
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 

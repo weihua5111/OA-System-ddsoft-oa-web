@@ -9,6 +9,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { fraudIntegrityApi } from '../api/fraud-integrity-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ConflictApproveAction, ConflictDecl, ConflictStatus, RelationType } from '../demo/ext/fraud-integrity';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -250,7 +251,7 @@ const conflictColumns = [
   <AuditPage title="利益冲突申报" desc="员工申报与本人岗位存在关联的亲属企业、兼职与投资关系，按制度回避并提交审批">
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
     <template #actions>
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.year"
           size="small"
@@ -269,7 +270,7 @@ const conflictColumns = [
           style="width: 120px"
           @update:value="load"
         />
-      </div>
+      </AuditFilterBar>
     </template>
     <div class="layout">
       <PanelCard title="填报利益冲突申报">

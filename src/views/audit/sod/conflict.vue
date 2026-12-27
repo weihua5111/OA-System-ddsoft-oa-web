@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ConflictQuery, SodConflict, SodScanLog } from '../types/process-sod';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const LEVEL_OPTIONS = [
   { value: 'HIGH', label: '高' },
@@ -400,7 +401,7 @@ const logColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -427,7 +428,7 @@ const logColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" :loading="scanning" type="warning" @click="runScan">立即扫描</NButton>
       <NButton size="small" @click="exportList">导出整改清单</NButton>

@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AssuranceReport, ReportStatus } from '../demo/ext/assurance-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 interface TrailEntry {
   time: string;
@@ -308,7 +309,7 @@ const reportColumns = [
   <AuditPage title="综合监督报告" desc="内控审计、专项检查与监督协同综合报告：章节内容、数据块与签发状态">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -327,7 +328,7 @@ const reportColumns = [
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

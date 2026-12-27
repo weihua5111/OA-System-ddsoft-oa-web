@@ -21,6 +21,7 @@ import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { GrcReport, ReportStatus } from '../demo/ext/grc-arch-main';
 import { REPORT_STATUS_MAP, REPORT_STATUS_OPTIONS } from '../demo/ext/grc-arch-main';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcReport' });
 
@@ -269,7 +270,7 @@ const columns = [
   <AuditPage title="GRC 综合报告" desc="治理、风险、内控、合规、审计五域综合评分与阶段性报告汇总">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -289,7 +290,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">生成报告</NButton>
     </template>

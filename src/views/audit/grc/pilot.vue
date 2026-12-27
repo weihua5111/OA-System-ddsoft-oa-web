@@ -7,6 +7,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { PilotProject, PilotStage, PilotStatus } from '../demo/ext/grc-arch-extend';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   PILOT_STAGE_MAP,
   PILOT_STAGE_OPTIONS,
@@ -193,7 +194,7 @@ const columns = [
   <AuditPage title="GRC 试点管理" desc="GRC 机制与工具试点项目阶段进展、试点成果与推广建议跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.stage"
           size="small"
@@ -222,7 +223,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增试点</NButton>
     </template>

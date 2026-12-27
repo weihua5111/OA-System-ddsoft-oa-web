@@ -10,6 +10,7 @@ import { projectApi } from '../api/project-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MEMBER_ROLE_MAP } from '../demo/ext/project-ext';
 import type { AuditProject, MemberRole, ProjectMember } from '../demo/ext/project-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProjectTeam' });
 
@@ -211,7 +212,7 @@ const memberColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -238,7 +239,7 @@ const memberColumns = [
           ]"
           style="width: 120px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">添加成员</NButton>
     </template>

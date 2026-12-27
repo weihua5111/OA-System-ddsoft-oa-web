@@ -10,6 +10,7 @@ import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PRE_REVIEW_OPINION_MAP, PRE_REVIEW_STATUS_MAP } from '../demo/ext/board-core';
 import type { PreReviewOpinion, PreReviewStatus, PreReviewTask } from '../demo/ext/board-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardPreReview' });
 
@@ -290,7 +291,7 @@ async function confirmReview(): Promise<void> {
   <AuditPage title="会前预审" desc="董事会议题会前预审：部门提交议题后由预审人出具通过、附条件或不通过意见及补充条件">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -319,7 +320,7 @@ async function confirmReview(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出预审台账（CSV）</NButton>
     </template>

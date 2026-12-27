@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { PerfIndicator } from '../demo/ext/strat-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyPerformance' });
 
@@ -218,7 +219,7 @@ const perfColumns = [
   <AuditPage title="经营绩效审计" desc="经营指标目标与实际达成对比、偏差预警与绩效责任跟踪；偏差超 10% 纳入红标关注">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.unit"
           size="small"
@@ -248,7 +249,7 @@ const perfColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
         <span class="filter-tip">偏差超 10% 红标：{{ overCount }} 项</span>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">指标录入</NButton>
     </template>

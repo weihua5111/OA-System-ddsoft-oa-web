@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { processSodApi } from '../api/process-sod-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ChainView, OrgProcess, ProcessCmd, ProcessDetail } from '../types/process-sod';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
 
@@ -331,7 +332,7 @@ function goControls(): void {
   <AuditPage title="流程库" desc="业务流程主数据：条线归属、流程节点、输入输出、涉及系统，以及流程→风险→控制联动链路">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -358,7 +359,7 @@ function goControls(): void {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增流程</NButton>
     </template>

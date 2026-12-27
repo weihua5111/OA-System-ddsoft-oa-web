@@ -19,6 +19,7 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import { govEmergingApi } from '../api/gov-emerging-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   type EmergingRisk,
   RESPONSE_STATUS_MAP,
@@ -247,7 +248,7 @@ const columns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.domain"
           size="small"
@@ -285,7 +286,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记风险</NButton>
     </template>

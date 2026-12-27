@@ -11,6 +11,7 @@ import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIFF_TYPE_MAP, VERSION_STATUS_MAP, VERSION_STATUS_OPTIONS } from '../demo/ext/std-extra';
 import type { DiffItem, StdVersion, VersionStatus } from '../demo/ext/std-extra';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdHandbookVersion' });
 
@@ -248,7 +249,7 @@ const versionColumns = [
   <AuditPage title="内控手册版本管理" desc="手册版本编制、审批发布与版本间字段级差异对比">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -267,7 +268,7 @@ const versionColumns = [
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">创建下一版</NButton>
     </template>

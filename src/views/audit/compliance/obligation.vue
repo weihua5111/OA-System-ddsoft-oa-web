@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { complianceApi } from '../api/compliance-core-ext-api';
 import { errText, toastError } from '../feedback';
 import type { ComplianceObligation, ObligationQuery } from '../demo/ext/compliance-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ComplianceObligation' });
 
@@ -194,7 +195,7 @@ onMounted(load);
   >
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
     <template #actions>
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.sourceType"
           size="small"
@@ -223,7 +224,7 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
     </template>
     <div v-if="err" class="err">加载失败：{{ err }}</div>
     <NSpin :show="loading">

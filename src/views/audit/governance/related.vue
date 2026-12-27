@@ -7,6 +7,7 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, 
 import AuditPage from '../components/AuditPage.vue';
 import { govItEsgApi } from '../api/gov-it-esg-ext-api';
 import { errText, toastError } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   FAIRNESS_MAP,
   RELATED_APPROVAL_MAP,
@@ -187,7 +188,7 @@ const columns = [
   <AuditPage title="关联交易审计" desc="关联方清单与关联交易台账：交易类型、金额占比、定价公允性、审批状态与异常标记">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -216,7 +217,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

@@ -8,6 +8,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { cfgDesignApi } from '../api/cfg-design-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { DocTemplate, TemplateType } from '../demo/ext/cfg-design';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigTemplate' });
 
@@ -232,7 +233,7 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
   <AuditPage title="文书模板" desc="报告、意见书、通知、函件与检查表模板；变量占位，预览按示例值替换，发布形成新版本">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -257,7 +258,7 @@ function rowProps(t: DocTemplate): Record<string, unknown> {
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增模板</NButton>
     </template>

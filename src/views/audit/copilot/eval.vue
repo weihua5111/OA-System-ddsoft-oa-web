@@ -22,6 +22,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { copilotApi } from '../api/copilot-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { EvalBatch, EvalSet, FailureCase, GateCheck, RedTeamSet } from '../demo/ext/copilot-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditCopilotEval' });
 
@@ -245,7 +246,7 @@ const redColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div v-if="activeTab === 'batches'" class="filters">
+      <AuditFilterBar v-if="activeTab === 'batches'">
         <NSelect
           v-model:value="batchFilter.status"
           size="small"
@@ -261,8 +262,8 @@ const redColumns = [
           clearable
           style="width: 220px"
         />
-      </div>
-      <div v-if="activeTab === 'sets'" class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar v-if="activeTab === 'sets'">
         <NInput
           v-model:value="setKeyword"
           size="small"
@@ -270,7 +271,7 @@ const redColumns = [
           clearable
           style="width: 240px"
         />
-      </div>
+      </AuditFilterBar>
       <NPopconfirm @positive-click="rerunGate">
         <template #trigger>
           <NButton size="small" :loading="gateLoading">门禁重新检查</NButton>

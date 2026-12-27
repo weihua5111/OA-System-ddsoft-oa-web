@@ -19,6 +19,7 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import { stratCoreApi } from '../api/strat-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   DEFECT_PRIORITY_MAP,
   DEFECT_PRIORITY_OPTIONS,
@@ -485,7 +486,7 @@ const defectColumns = [
   <AuditPage title="管理审计" desc="管理审计项目履职、内控与流程缺陷跟踪；缺陷建议按项目闭环管理">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -514,8 +515,8 @@ const defectColumns = [
         />
         <NButton size="small" type="primary" @click="searchProjects">查询</NButton>
         <NButton size="small" @click="resetProjects">重置</NButton>
-      </div>
-      <div class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar>
         <NSelect
           v-model:value="defectQuery.projectId"
           size="small"
@@ -553,7 +554,7 @@ const defectColumns = [
         />
         <NButton size="small" type="primary" @click="searchDefects">查询</NButton>
         <NButton size="small" @click="resetDefects">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openProjectCreate">新建项目</NButton>
       <NButton size="small" @click="openDefectCreate">登记缺陷</NButton>

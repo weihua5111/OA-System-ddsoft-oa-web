@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ChangeApproval, GovAsset, GovRiskLevel, GovStatus } from '../demo/ext/proc-ai';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcGov' });
 
@@ -211,7 +212,7 @@ const approvalColumns = [
   <AuditPage title="自动化治理" desc="机器人 / 编排 / 智能体 / 连接器资产台账：风险分级、合规评分与变更审批跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.assetType"
           size="small"
@@ -246,7 +247,7 @@ const approvalColumns = [
           style="width: 180px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

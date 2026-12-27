@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { specialItInvApi } from '../api/special-it-inv-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { InvIndicator, InvProject } from '../demo/ext/special-it-inv';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialInv' });
 
@@ -163,7 +164,7 @@ const invColumns = [
   <AuditPage title="投资后评价" desc="被投项目指标目标对比、偏差归因与投后履职评价">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.postYear"
           size="small"
@@ -183,7 +184,7 @@ const invColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AccessCmd, AccessQuery, ExternalAccess } from '../types/def-eval-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const STATUS_MAP: Record<string, string> = { ACTIVE: '有效', EXPIRED: '已过期', REVOKED: '已撤销' };
 const STATUS_OPTIONS = Object.keys(STATUS_MAP).map(v => ({ value: v, label: STATUS_MAP[v] }));
@@ -298,7 +299,7 @@ function rowClassName(a: ExternalAccess): string {
   <AuditPage title="外部账号授权" desc="外审 / 监管机构访问授权、只读与水印管控、到期自动回收、越范围访问校验">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="filters.keyword"
           size="small"
@@ -319,7 +320,7 @@ function rowClassName(a: ExternalAccess): string {
         <NInput v-model:value="filters.orgId" size="small" placeholder="单位标识" clearable style="width: 110px" />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openCheck">越范围访问校验</NButton>
       <NPopconfirm positive-text="执行扫描" negative-text="取消" @positive-click="expireScan">

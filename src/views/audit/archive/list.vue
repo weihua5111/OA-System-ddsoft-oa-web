@@ -9,6 +9,7 @@ import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ARCHIVE_STATUS_MAP } from '../demo/ext/finding-report';
 import type { ArchiveRecord, ArchiveStatus } from '../demo/ext/finding-report';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditArchiveList' });
 
@@ -299,7 +300,7 @@ const columns = [
   <AuditPage title="审计档案归档" desc="审计项目卷宗归档：案卷册数、电子文件、保管期限、质检得分与验收流转状态">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.year"
           size="small"
@@ -328,7 +329,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

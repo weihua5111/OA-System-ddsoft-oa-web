@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CleanRule, DataStandard, MasterAlign, QualityReport } from '../demo/ext/analytics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsGovernance' });
 
@@ -318,7 +319,7 @@ const issueColumns = [
   <AuditPage title="数据治理与标准" desc="统一字段口径与数据标准，配置清洗规则，对齐主数据并跟踪数据质量评分">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div v-if="activeTab === 'standard'" class="filters">
+      <AuditFilterBar v-if="activeTab === 'standard'">
         <NInput
           v-model:value="stdQuery.keyword"
           size="small"
@@ -329,8 +330,8 @@ const issueColumns = [
         />
         <NButton size="small" type="primary" @click="searchStd">查询</NButton>
         <NButton size="small" @click="openStdCreate">新增标准</NButton>
-      </div>
-      <div v-if="activeTab === 'clean'" class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar v-if="activeTab === 'clean'">
         <NInput
           v-model:value="cleanQuery.keyword"
           size="small"
@@ -341,7 +342,7 @@ const issueColumns = [
         />
         <NButton size="small" type="primary" @click="searchClean">查询</NButton>
         <NButton size="small" @click="openCleanCreate">新增规则</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

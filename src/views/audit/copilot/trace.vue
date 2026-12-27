@@ -22,6 +22,7 @@ import GlobalTracePanel from '../components/copilot/GlobalTracePanel.vue';
 import { copilotApi } from '../api/copilot-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AiTrace, ManualAction, SuggestionScene } from '../demo/ext/copilot-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditCopilotTrace' });
 
@@ -212,7 +213,7 @@ const traceColumns = [
   >
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
     <template #actions>
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.scene"
           size="small"
@@ -241,7 +242,7 @@ const traceColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
     </template>
     <GlobalTracePanel />
     <NSpin :show="loading">

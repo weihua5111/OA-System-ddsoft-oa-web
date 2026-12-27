@@ -27,6 +27,7 @@ import {
 } from './constants';
 import type { Risk, RiskAssessCmd, RiskCategoryNode, RiskCmd, RiskDetail } from './types';
 import PageAiAdvice from './components/PageAiAdvice.vue';
+import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const route = useRoute();
 
@@ -419,7 +420,7 @@ const columns = [
     <PageAiAdvice page-key="risk/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -473,7 +474,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增风险</NButton>
     </template>

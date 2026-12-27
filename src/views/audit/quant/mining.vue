@@ -8,6 +8,7 @@ import PanelCard from '../components/PanelCard.vue';
 import LightTag from '../components/LightTag.vue';
 import { quantAnalyticsApi } from '../api/quant-analytics-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import type {
   MiningBottleneck,
   MiningConsistency,
@@ -292,7 +293,7 @@ const deviationColumns = [
   <AuditPage title="流程挖掘" desc="基于事件日志发现标准流程模型，检测流程一致性与偏差环节，定位耗时瓶颈并支持转疑点">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -321,7 +322,7 @@ const deviationColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="importing" @click="importLog">导入事件日志</NButton>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>

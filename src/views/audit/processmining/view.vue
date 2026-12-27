@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
 import { errText, toastError } from '../feedback';
 import type { FlowOption, ProcDeviation, ProcNode, ProcVariant } from '../demo/ext/proc-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcMiningView' });
 
@@ -208,7 +209,7 @@ const variantColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.flowCode"
           size="small"
@@ -253,7 +254,7 @@ const variantColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

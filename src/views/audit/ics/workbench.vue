@@ -11,6 +11,7 @@ import { icsCoreApi } from '../api/ics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CycleNode, DispatchTarget, DutyMatrix, Nominee, PlanTask, SupervisionItem } from '../demo/ext/ics-core';
 import { NODE_STATUS_MAP } from '../demo/ext/ics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'IcsWorkbench' });
 
@@ -312,7 +313,7 @@ const supervisionColumns = [
   <AuditPage title="内控运营工作台" desc="年度周期节点、计划任务、风险评估提名、监督共享线索与三道防线职责一览">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -336,7 +337,7 @@ const supervisionColumns = [
           :options="secretOptions"
           style="width: 120px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

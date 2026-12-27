@@ -8,6 +8,7 @@ import { qmsCoreApi } from '../api/qms-core-ext-api';
 import { errText, toastError } from '../feedback';
 import { CQM_REVIEW_STATUS_MAP, CQM_REVIEW_STATUS_OPTIONS } from '../demo/ext/qms-core';
 import type { QmsCqmManual, QmsCqmReview } from '../demo/ext/qms-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQmsCqm' });
 
@@ -141,7 +142,7 @@ onMounted(loadAll);
   <AuditPage title="质量控制手册" desc="质量控制手册章节条文、版本信息与复核记录跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           :value="selected?.id"
           size="small"
@@ -150,8 +151,8 @@ onMounted(loadAll);
           class="manual-select"
           @update:value="switchManual"
         />
-      </div>
-      <div class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -170,7 +171,7 @@ onMounted(loadAll);
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 

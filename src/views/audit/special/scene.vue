@@ -7,6 +7,7 @@ import { NButton, NDrawer, NDrawerContent, NInput, NModal, NSelect, NSpin, NTag 
 import AuditPage from '../components/AuditPage.vue';
 import { specialSceneApi } from '../api/special-scene-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   SCENE_CATEGORY_MAP,
   SCENE_CATEGORY_OPTIONS,
@@ -321,7 +322,7 @@ async function onImportFile(event: Event): Promise<void> {
   <AuditPage title="审计场景包中心" desc="按业务场景复用审计程序、底稿模板、分析模型与资料清单">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -341,7 +342,7 @@ async function onImportFile(event: Event): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="importScene">导入场景包</NButton>
       <NButton size="small" @click="exportScene()">导出场景包</NButton>

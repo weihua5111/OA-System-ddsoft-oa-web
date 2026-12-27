@@ -10,6 +10,7 @@ import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OPINION_STATUS_MAP, OPINION_TYPE_MAP } from '../demo/ext/board-core';
 import type { AuditOpinion, OpinionStatus, OpinionType } from '../demo/ext/board-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardOpinion' });
 
@@ -325,7 +326,7 @@ async function doConfirmImplement(): Promise<void> {
   <AuditPage title="审计意见" desc="董事会及审计与风险委员会出具的审计意见类型、签发与落实闭环跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.opinionType"
           size="small"
@@ -354,7 +355,7 @@ async function doConfirmImplement(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记意见</NButton>

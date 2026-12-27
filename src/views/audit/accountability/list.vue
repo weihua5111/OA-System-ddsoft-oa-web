@@ -8,6 +8,7 @@ import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ACC_METHOD_MAP, ACC_STATUS_MAP } from '../demo/ext/remediation-ext';
 import type { AccMethod, AccStatus, Accountability } from '../demo/ext/remediation-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAccountabilityList' });
 
@@ -250,7 +251,7 @@ const columns = [
   <AuditPage title="问责管理台账" desc="问题与案件关联人员的问责发起、审批、执行、申诉与结案跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -279,7 +280,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起问责</NButton>
     </template>

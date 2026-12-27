@@ -6,6 +6,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ExternalFinding, FindingCmd, FindingQuery, FindingStatusCmd } from '../types/def-eval-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const SOURCE_MAP: Record<string, string> = { EXTERNAL_AUDIT: '外审发现', REGULATOR: '监管检查', REVIEW: '内部复核' };
 const SOURCE_OPTIONS = Object.keys(SOURCE_MAP).map(v => ({ value: v, label: SOURCE_MAP[v] }));
@@ -295,7 +296,7 @@ const columns = [
   <AuditPage title="外审发现" desc="外审 / 监管 / 复核发现登记、整改跟踪与转问题台账">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="filters.keyword"
           size="small"
@@ -333,7 +334,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增发现</NButton>
     </template>

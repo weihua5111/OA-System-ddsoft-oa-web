@@ -9,6 +9,7 @@ import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { PBC_STATUS_MAP } from '../demo/ext/finding-report';
 import type { PbcRequest, PbcStatus } from '../demo/ext/finding-report';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPbcList' });
 
@@ -293,7 +294,7 @@ const columns = [
   <AuditPage title="PBC 资料需求清单" desc="审计方向被审计单位调取资料（PBC）的需求台账：提交状态、对接人与附件情况">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.projectId"
           size="small"
@@ -322,7 +323,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="router.push('/audit/portal/pbc')">打开被审计单位填报门户</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建需求</NButton>

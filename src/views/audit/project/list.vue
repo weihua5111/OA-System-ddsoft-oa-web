@@ -11,6 +11,7 @@ import { errText, toastError, toastOk } from '../feedback';
 import { PROJECT_STATUS_MAP, PROJECT_TYPE_MAP } from '../demo/ext/project-ext';
 import type { AuditProject, ProjectStatus, ProjectType } from '../demo/ext/project-ext';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProjectList' });
 
@@ -223,7 +224,7 @@ async function submit(): Promise<void> {
     <PageAiAdvice page-key="project/list" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -261,7 +262,7 @@ async function submit(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建项目</NButton>
     </template>

@@ -9,6 +9,7 @@ import { csaTestApi } from '../api/csa-test-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CSA_DIMENSION_MAP, CSA_TASK_STATUS_MAP, taskTagType } from '../constants-csa-test';
 import type { CsaQuestion, CsaSchemeDetail, CsaTask, CsaTaskQuery } from '../types/csa-test';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -327,7 +328,7 @@ const columns = [
   <AuditPage title="我的填报任务" desc="按方案问卷逐题评分并登记证据；草稿自动保存，低于 4 分题目须附证据后方可提交">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -359,7 +360,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

@@ -9,6 +9,7 @@ import { talentCoreApi } from '../api/talent-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { COMPETENCY_LEVEL_MAP, COMPETENCY_LEVEL_OPTIONS } from '../demo/ext/talent-core';
 import type { CompetencyAssess, CompetencyDim, CompetencyLevel } from '../demo/ext/talent-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'TalentCompetency' });
 
@@ -239,7 +240,7 @@ const columns = [
   <AuditPage title="胜任力模型" desc="五维胜任力模型权重与人员评估结果，含维度雷达、综合得分、匹配度与差距项">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.position"
           size="small"
@@ -268,7 +269,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openLaunch">发起评估</NButton>
     </template>

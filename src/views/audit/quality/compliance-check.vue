@@ -9,6 +9,7 @@ import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CHECK_CATEGORY_MAP, CHECK_STATUS_MAP } from '../demo/ext/qa-core';
 import type { CheckCategory, CheckStatus, ComplianceItem } from '../demo/ext/qa-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualityComplianceCheck' });
 
@@ -150,7 +151,7 @@ onMounted(load);
   <AuditPage title="合规检查" desc="制度、流程、权限与日志四类合规项自动检测与整改跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="category"
           size="small"
@@ -159,7 +160,7 @@ onMounted(load);
           :options="CATEGORY_OPTIONS"
           style="width: 130px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" type="primary" :loading="loading" @click="runCheck">运行检查</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>

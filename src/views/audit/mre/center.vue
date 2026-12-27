@@ -25,6 +25,7 @@ import { mreCoreApi } from '../api/mre-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ClassifyHit, ClassifyInput, EventStage, MreEvent, ReqLevel, RiskType } from '../demo/ext/mre-core';
 import { LEVEL_MAP, RISK_TYPE_MAP, STAGE_MAP } from '../demo/ext/mre-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -478,7 +479,7 @@ const flowColumns = [
   <AuditPage title="重大经营风险事件报告中心" desc="事件登记、自动定级、流转时限跟踪与销号全过程管理">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -502,7 +503,7 @@ const flowColumns = [
           :options="levelOptions"
           style="width: 130px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="openQuick">特急即时报告</NButton>
       <NButton size="small" type="primary" @click="openWizard">登记事件</NButton>
     </template>

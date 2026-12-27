@@ -9,6 +9,7 @@ import { resCoreApi } from '../api/res-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { PerfGrade, PerfReview, PerfScheme } from '../demo/ext/res-core';
 import { PERF_STAGE_MAP } from '../demo/ext/res-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditResourcePerformance' });
 
@@ -231,7 +232,7 @@ const columns = [
   <AuditPage title="审计绩效考核" desc="年度考核方案、自评 / 上级评 / 校准 / 结果四阶段打分与等级分布">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.dept"
           size="small"
@@ -267,7 +268,7 @@ const columns = [
           style="width: 200px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

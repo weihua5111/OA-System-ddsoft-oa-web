@@ -23,6 +23,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { grcOpsApi } from '../api/grc-core-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { InspectIssue, InspectStatus, InspectTask, IssueLevel, IssueStatus } from '../demo/ext/grc-core-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcInspect' });
 
@@ -383,7 +384,7 @@ const issueColumns = [
   <AuditPage title="内控检查" desc="内控专项检查：检查任务、问题发现与整改跟踪，支持任务发起与问题登记">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -412,7 +413,7 @@ const issueColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openTaskModal">发起检查</NButton>
     </template>

@@ -9,6 +9,7 @@ import { errText, toastError, toastOk } from '../feedback';
 import { CHARTER_STATUS_MAP, CHARTER_STATUS_OPTIONS } from '../demo/ext/qms-core';
 import type { QmsCharter } from '../demo/ext/qms-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQmsCharter' });
 
@@ -210,7 +211,7 @@ onMounted(load);
     <PageAiAdvice page-key="quality/charter" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -230,7 +231,7 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" :disabled="!selected" @click="openCreate">新建修订版</NButton>
     </template>

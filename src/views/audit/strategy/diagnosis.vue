@@ -18,6 +18,7 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import { stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   DIAG_DIMENSION_MAP,
   DIAG_DIMENSION_OPTIONS,
@@ -316,7 +317,7 @@ const issueColumns = [
   <AuditPage title="战略诊断" desc="财务 / 客户 / 运营 / 成长四维指标诊断；问题根因、建议措施与跟踪闭环纳入改进清单">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.dimension"
           size="small"
@@ -354,7 +355,7 @@ const issueColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" :loading="loading" @click="rerun">发起诊断</NButton>
     </template>

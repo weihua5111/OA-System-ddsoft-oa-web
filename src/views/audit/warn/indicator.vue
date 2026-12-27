@@ -21,6 +21,7 @@ import {
 import AuditPage from '../components/AuditPage.vue';
 import { warnCoreApi } from '../api/warn-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   INDICATOR_STATUS_MAP,
   type IndicatorStatus,
@@ -458,7 +459,7 @@ const indicatorColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -483,7 +484,7 @@ const indicatorColumns = [
         <NButton size="small" @click="reset">重置</NButton>
         <NButton size="small" ghost type="primary" @click="exportIndicators">导出 CSV</NButton>
         <NButton size="small" @click="goLinkage">指标×风险联动</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增指标</NButton>
     </template>

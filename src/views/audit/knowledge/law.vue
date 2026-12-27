@@ -10,6 +10,7 @@ import { talentKnowledgeApi } from '../api/talent-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { LAW_LEVEL_MAP, LAW_LEVEL_OPTIONS, LAW_STATUS_MAP } from '../demo/ext/talent-knowledge';
 import type { Law, LawLevel, LawStatus } from '../demo/ext/talent-knowledge';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'KnowledgeLaw' });
 
@@ -204,7 +205,7 @@ const columns: DataTableColumns<Law> = [
   <AuditPage title="法规库" desc="法律、行政法规、部门规章与内部制度的条文目录、效力状态及与审计事项的对照关系">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.level"
           size="small"
@@ -233,7 +234,7 @@ const columns: DataTableColumns<Law> = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增法规</NButton>
     </template>

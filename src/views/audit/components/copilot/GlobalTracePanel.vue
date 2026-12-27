@@ -7,6 +7,7 @@ import PanelCard from '../PanelCard.vue';
 import { copilotGlobalApi } from '../../api/copilot-global-api';
 import { type ExecuteTrace, SCENE_OPTIONS, type WriteScene } from '../../demo/ext/copilot-global';
 import { errText } from '../../feedback';
+import AuditFilterBar from '../AuditFilterBar.vue';
 
 defineOptions({ name: 'GlobalTracePanel' });
 
@@ -155,7 +156,7 @@ const traceColumns = [
     title="AI 写操作执行留痕（申请人身份 · 审批单号 · 前后值 · 幂等键）"
     extra="仅 APPROVED 任务可执行一次，executedAt 与幂等键双重保护"
   >
-    <div class="filters">
+    <AuditFilterBar>
       <NSelect
         v-model:value="query.scene"
         size="small"
@@ -175,7 +176,7 @@ const traceColumns = [
       />
       <NButton size="small" type="primary" @click="search">查询</NButton>
       <NButton size="small" @click="reset">重置</NButton>
-    </div>
+    </AuditFilterBar>
 
     <div v-if="err" class="err">加载失败：{{ err }}</div>
 

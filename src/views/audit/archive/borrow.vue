@@ -20,6 +20,7 @@ import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ARCHIVE_STATUS_MAP, BORROW_STATUS_MAP, CLASSIFY_MAP } from '../demo/ext/qa-core';
 import type { ArchiveItem, ArchiveStatus, BorrowRecord, Classify } from '../demo/ext/qa-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditArchiveBorrow' });
 
@@ -272,7 +273,7 @@ onMounted(load);
   <AuditPage title="档案借阅与保管" desc="审计档案台账、密级保管、借阅审批、到期提醒与销毁鉴定">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.classify"
           size="small"
@@ -300,7 +301,7 @@ onMounted(load);
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

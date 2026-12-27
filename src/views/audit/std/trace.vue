@@ -11,6 +11,7 @@ import { stdExtraApi } from '../api/std-extra-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DIMENSION_MAP, MAIN_TYPE_MAP } from '../demo/ext/std-extra';
 import type { DimKey, MainType, TraceGroup, TraceNode, TraceOption, TraceRelation } from '../demo/ext/std-extra';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'StdTrace' });
 
@@ -222,10 +223,10 @@ const relationColumns = [
   <AuditPage title="六维贯通关联视图" desc="以主对象为中心贯通制度 / 合规义务 / 手册条目 / 风险 / 控制 / RCM 矩阵">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NCheckbox v-model:checked="onlyUnlinked" size="small">仅看未关联</NCheckbox>
         <NButton size="small" @click="exportList">导出关联清单</NButton>
-      </div>
+      </AuditFilterBar>
       <NSelect
         v-model:value="mainCode"
         size="small"

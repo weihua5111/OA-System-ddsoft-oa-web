@@ -15,6 +15,7 @@ import {
   QAIP_ACTIVITY_TYPE_OPTIONS
 } from '../demo/ext/qms-core';
 import type { QaipActivity, QaipImprovement, QmsQaipPlan } from '../demo/ext/qms-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQmsQaip' });
 
@@ -294,7 +295,7 @@ onMounted(loadAll);
   <AuditPage title="质量保证与改进程序" desc="QAIP 年度计划、内部评估 / 外部评估 / 持续改进活动及改进项闭环跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="actQuery.keyword"
           size="small"
@@ -322,8 +323,8 @@ onMounted(loadAll);
           @update:value="actSearch"
         />
         <NButton size="small" type="primary" @click="actSearch">查询</NButton>
-      </div>
-      <div class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar>
         <NInput
           v-model:value="impQuery.keyword"
           size="small"
@@ -342,7 +343,7 @@ onMounted(loadAll);
           @update:value="impSearch"
         />
         <NButton size="small" type="primary" @click="impSearch">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记改进项</NButton>
     </template>

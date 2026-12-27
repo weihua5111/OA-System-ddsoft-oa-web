@@ -27,6 +27,7 @@ import {
   SOURCE_TYPE_OPTIONS
 } from '../demo/ext/analytics-core';
 import type { AuditSource, SourceStatus, SourceType } from '../demo/ext/analytics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsSource' });
 
@@ -332,7 +333,7 @@ const columns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -361,7 +362,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增数据源</NButton>
     </template>

@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { specialItInvApi } from '../api/special-it-inv-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OVS_STATUS_MAP, OVS_STATUS_OPTIONS, type OverseasEntity, type OvsStatus } from '../demo/ext/special-it-inv';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditSpecialOverseas' });
 
@@ -172,7 +173,7 @@ const overseasColumns = [
   <AuditPage title="境外审计" desc="境外机构经营合规、资料归集与境外问题整改跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.country"
           size="small"
@@ -201,7 +202,7 @@ const overseasColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

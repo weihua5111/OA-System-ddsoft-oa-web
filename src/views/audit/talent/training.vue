@@ -20,6 +20,7 @@ import { talentCoreApi } from '../api/talent-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { TRAINING_STATUS_MAP, TRAINING_TYPE_MAP, TRAINING_TYPE_OPTIONS } from '../demo/ext/talent-core';
 import type { TrainingClass, TrainingStatus, TrainingType } from '../demo/ext/talent-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value/type 声明未覆盖 number 场景（运行时原生透传）；
 // 以下仅做模板类型收口，显示与赋值行为和原 v-model + type="number" 完全一致。
@@ -300,7 +301,7 @@ const studentColumns = [
   <AuditPage title="培训管理" desc="审计人员入职、专业、合规与数字化培训班次的计划安排、报名出勤与开班结班管理">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -329,7 +330,7 @@ const studentColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建班次</NButton>
     </template>

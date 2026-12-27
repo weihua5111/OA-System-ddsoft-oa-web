@@ -24,6 +24,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { procCoreApi } from '../api/proc-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CcmAlert, CcmRule, FlowOption } from '../demo/ext/proc-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcCcm' });
 
@@ -336,7 +337,7 @@ const alertColumns = [
   <AuditPage title="持续监控 CCM" desc="关键流程规则化持续监控：阈值、检测频率与告警处置闭环跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="ruleQuery.status"
           size="small"
@@ -370,8 +371,8 @@ const alertColumns = [
           style="width: 180px"
           @keyup.enter="((ruleQuery.pageNum = 1), load)"
         />
-      </div>
-      <div class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar>
         <NSelect
           v-model:value="alertQuery.status"
           size="small"
@@ -406,7 +407,7 @@ const alertColumns = [
           style="width: 180px"
           @keyup.enter="((alertQuery.pageNum = 1), load)"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NPopconfirm @positive-click="runCheck">
         <template #trigger>

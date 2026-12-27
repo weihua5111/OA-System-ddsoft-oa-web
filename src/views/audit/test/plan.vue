@@ -19,6 +19,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { auditApi } from '../api';
 import { csaTestApi } from '../api/csa-test-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   SAMPLE_RESULT_MAP,
   SAMPLING_METHOD_MAP,
@@ -389,7 +390,7 @@ const stepColumns = [
   <AuditPage title="控制测试计划" desc="穿行 / 设计 / 运行 / ITGC 测试计划编制、样本与步骤查看、进入执行">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -450,7 +451,7 @@ const stepColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建计划</NButton>
     </template>

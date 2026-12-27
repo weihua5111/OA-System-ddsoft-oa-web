@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AgentCase } from '../demo/ext/proc-ai';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcAgentTest' });
 
@@ -166,7 +167,7 @@ const caseColumns = [
   <AuditPage title="智能体测试" desc="按智能体归集测试集与通过率，用例期望 / 实际输出逐条比对，失败项回流规则优化">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.agentName"
           size="small"
@@ -200,7 +201,7 @@ const caseColumns = [
           style="width: 180px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

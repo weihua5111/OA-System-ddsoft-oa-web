@@ -20,6 +20,7 @@ import { penCoreApi } from '../api/pen-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { MODEL_STATUS_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { PenModel, PenModelStatus, TraceStatus } from '../demo/ext/pen-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value 声明为 string，数字表单字段在视图层做等价收口；
 // 显示与赋值行为和原 v-model 完全一致（NInput 运行时始终回传字符串）。
@@ -399,7 +400,7 @@ onMounted(load);
   <AuditPage title="模型穿透" desc="穿透模型清单、覆盖层级与规则命中结果；支持模型运行、启停与新建模型配置">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -420,7 +421,7 @@ onMounted(load);
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
         <NButton size="small" ghost type="primary" @click="exportModels">导出 CSV</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增模型</NButton>
     </template>

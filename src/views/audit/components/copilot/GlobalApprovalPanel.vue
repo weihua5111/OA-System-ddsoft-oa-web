@@ -29,6 +29,7 @@ import {
 import { errText, toastError, toastOk } from '../../feedback';
 import ApprovalChain from './ApprovalChain.vue';
 import { copilotUi } from './copilot-ui';
+import AuditFilterBar from '../AuditFilterBar.vue';
 
 defineOptions({ name: 'GlobalApprovalPanel' });
 
@@ -485,7 +486,7 @@ const taskColumns = [
         </div>
       </div>
 
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.scene"
           size="small"
@@ -517,7 +518,7 @@ const taskColumns = [
         <NButton size="small" type="primary" secondary class="create-btn" @click="openCreate()">
           新建 AI 建议任务
         </NButton>
-      </div>
+      </AuditFilterBar>
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>
 

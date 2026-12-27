@@ -9,6 +9,7 @@ import { insightCoreApi } from '../api/insight-core-ext-api';
 import { errText, toastOk } from '../feedback';
 import type { StatRow } from '../demo/ext/insight-core';
 import { downloadCsv, fileStamp } from './insight-common';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditInsightStatistics' });
 
@@ -161,7 +162,7 @@ const columns = [
   <AuditPage title="审计多维统计" desc="按单位、问题类型、严重程度与年度交叉汇总问题数、金额与整改率，支持同比环比对比">
     <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、刷新/导出按钮同一行 -->
     <template #actions>
-      <div class="filters">
+      <AuditFilterBar>
         <div class="filter-item">
           <span class="filter-label">统计维度</span>
           <NSelect
@@ -177,7 +178,7 @@ const columns = [
           <span class="filter-label">统计指标</span>
           <NSelect v-model:value="metric" size="small" :options="METRIC_OPTIONS" style="width: 180px" />
         </div>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="exportCsv">导出</NButton>
     </template>

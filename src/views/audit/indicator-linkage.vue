@@ -15,6 +15,7 @@ import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
 import { errText } from './feedback';
 import type { AiAdviceData, IndicatorRiskLink, Light } from './types-grc';
+import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const router = useRouter();
 const loading = ref(false);
@@ -200,7 +201,7 @@ function goDebt(): void {
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="orgFilter"
           size="small"
@@ -221,7 +222,7 @@ function goDebt(): void {
             {{ opt === 'ALL' ? '全部' : lightText(opt) }}
           </button>
         </div>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="goDebt">债务穿透</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>

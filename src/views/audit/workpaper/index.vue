@@ -17,6 +17,7 @@ import {
   WP_CONCLUSION_OPTIONS
 } from '../demo/ext/workpaper-ext';
 import type { Workpaper } from '../demo/ext/workpaper-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWorkpaperIndex' });
 
@@ -162,7 +163,7 @@ function barPercent(n: number): number {
   <AuditPage :title="`项目底稿目录 · ${projectName}`" desc="按业务循环与索引号分组的项目底稿清单、复核进度与结论分布">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           :value="projectId"
           size="small"
@@ -187,7 +188,7 @@ function barPercent(n: number): number {
           :options="WP_CONCLUSION_OPTIONS"
           style="width: 110px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="router.push('/audit/workpaper/library')">返回底稿库</NButton>
       <NButton size="small" type="primary" @click="router.push('/audit/workpaper/library')">新增底稿</NButton>
     </template>

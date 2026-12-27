@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { WarnTicket, WarnTicketStageKey } from '../demo/ext/warn-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnTicket' });
 
@@ -306,7 +307,7 @@ const ticketColumns = [
   <AuditPage title="预警工单" desc="预警事件转办工单：核实、整改、复核、关闭全流程跟踪，超期工单红色标识">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -339,7 +340,7 @@ const ticketColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
         <NButton size="small" ghost type="primary" @click="exportTickets">导出 CSV</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

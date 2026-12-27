@@ -21,6 +21,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ErmLimit, LimitStatus, LimitType } from '../demo/ext/erm';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmLimitMonitor' });
 
@@ -365,7 +366,7 @@ function jumpTo(path: string): void {
   <AuditPage title="限额监测" desc="风险敞口/集中度/止损/流动性限额占用、预警红线与超限处置跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -394,7 +395,7 @@ function jumpTo(path: string): void {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportLedger">监测台账（CSV）</NButton>
     </template>

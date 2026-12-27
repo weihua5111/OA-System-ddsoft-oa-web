@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { govItEsgApi } from '../api/gov-it-esg-ext-api';
 import { errText, toastError } from '../feedback';
 import { ESG_DIMENSION_MAP, ESG_DIMENSION_OPTIONS, type EsgDimension, type EsgIndicator } from '../demo/ext/gov-it-esg';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGovEsg' });
 
@@ -160,7 +161,7 @@ const columns = [
   <AuditPage title="ESG 审计" desc="环境 E / 社会 S / 治理 G 指标清单：目标值、实际值、达成率、问题与鉴证跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.dimension"
           size="small"
@@ -180,7 +181,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

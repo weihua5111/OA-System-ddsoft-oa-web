@@ -6,6 +6,7 @@ import { computed, defineOptions, h, reactive, ref } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import { toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   CLAUSE_DEVIATION_MAP,
   CONTRACT_PARSE_STATUS_MAP,
@@ -414,7 +415,7 @@ const detailClauseColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -452,7 +453,7 @@ const detailClauseColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="reset">重置筛选</NButton>
     </template>
 

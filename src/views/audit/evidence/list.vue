@@ -18,6 +18,7 @@ import {
   EVIDENCE_TYPE_OPTIONS
 } from '../demo/ext/workpaper-ext';
 import type { Evidence, EvidenceLevel, EvidenceType, Workpaper } from '../demo/ext/workpaper-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditEvidenceList' });
 
@@ -364,7 +365,7 @@ const columns = [
   <AuditPage title="审计证据库" desc="审计证据台账：类型、来源、证明力、入库与归档状态">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -411,7 +412,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" :loading="exporting" @click="exportCsv">导出 CSV</NButton>
       <NButton size="small" type="primary" @click="openRegister">登记证据</NButton>

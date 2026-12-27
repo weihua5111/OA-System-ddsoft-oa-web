@@ -9,6 +9,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { WarnEvent, WarnEventStatus, WarnTicket } from '../demo/ext/warn-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnEvent' });
 
@@ -377,7 +378,7 @@ const eventColumns = [
   <AuditPage title="预警事件" desc="指标阈值触发的预警事件清单：分级、当前值与阈值对比、超限幅度及处置流转">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -407,7 +408,7 @@ const eventColumns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
         <NButton size="small" ghost type="primary" @click="exportEvents">导出 CSV</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

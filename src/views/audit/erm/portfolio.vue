@@ -11,6 +11,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { ermApi } from '../api/erm-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { PortfolioRow } from '../demo/ext/erm';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'ErmPortfolio' });
 
@@ -219,7 +220,7 @@ function exportReportWord(): void {
   <AuditPage title="风险组合视图" desc="板块 / 业务线 / 风险类别维度的敞口、限额占用与等级分布汇总">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.dimType"
           size="small"
@@ -247,7 +248,7 @@ function exportReportWord(): void {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">组合台账（CSV）</NButton>
       <NButton size="small" type="primary" ghost @click="exportReportWord">导出分析报告（Word）</NButton>

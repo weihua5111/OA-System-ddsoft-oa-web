@@ -8,6 +8,7 @@ import { penCoreApi } from '../api/pen-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CLUE_LEVEL_MAP, METRIC_CATEGORY_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { ClueLevel, MetricCategory, PenClue, PenMetric, PenMetricUnit } from '../demo/ext/pen-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPenMetric' });
 
@@ -332,7 +333,7 @@ onMounted(load);
   <AuditPage title="指标穿透" desc="穿透指标口径、目标值与下级单位实际值对比，异常值标红并联动异常线索台账">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -352,7 +353,7 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 
@@ -406,7 +407,7 @@ onMounted(load);
             <span class="pc-note">目标值 {{ selected.targetValue }}{{ selected.unit }}</span>
           </template>
           <NSpin :show="drillLoading">
-            <div class="filters">
+            <AuditFilterBar>
               <NSelect
                 v-model:value="query.unit"
                 size="small"
@@ -415,7 +416,7 @@ onMounted(load);
                 placeholder="下级单位"
                 :options="unitOptions"
               />
-            </div>
+            </AuditFilterBar>
             <div v-for="u in drillUnits" :key="u.orgName" class="bar-item">
               <div class="bar-line">
                 <span class="bar-org">{{ u.orgName }}</span>

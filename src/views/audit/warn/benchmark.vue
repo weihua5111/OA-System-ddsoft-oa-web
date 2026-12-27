@@ -7,6 +7,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { warnOpsApi } from '../api/warn-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { WarnBenchmarkRow } from '../demo/ext/warn-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditWarnBenchmark' });
 
@@ -184,7 +185,7 @@ const columns = [
   <AuditPage title="预警对标管理" desc="内部 / 外部预警指标对标：本组织值与标杆值差距、排名及红黑榜">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -205,7 +206,7 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
         <NButton size="small" ghost type="primary" @click="exportRows">导出 CSV</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

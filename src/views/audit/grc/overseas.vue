@@ -9,6 +9,7 @@ import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { OverseasEntity, OverseasModuleStatus } from '../demo/ext/grc-arch-extend';
 import { OVERSEAS_MODULE_MAP } from '../demo/ext/grc-arch-extend';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcOverseas' });
 
@@ -215,7 +216,7 @@ const ledgerColumns = [
   <AuditPage title="GRC 境外拓展" desc="境外机构风险、合规、内控、审计模块覆盖情况与成熟度等级台账">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.region"
           size="small"
@@ -244,7 +245,7 @@ const ledgerColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增境外机构</NButton>
     </template>

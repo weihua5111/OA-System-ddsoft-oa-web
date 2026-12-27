@@ -21,6 +21,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { CaseSecrecy, FraudCase } from '../demo/ext/fraud-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'FraudCase' });
 
@@ -371,7 +372,7 @@ const caseColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.industry"
           size="small"
@@ -409,7 +410,7 @@ const caseColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

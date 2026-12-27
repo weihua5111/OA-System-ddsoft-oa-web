@@ -29,6 +29,7 @@ import {
   riskMapStatusTagType
 } from '../constants/std';
 import type { BizDomainNode, RiskMapCmd, RiskMapNode, RiskMapStatus, RiskMapTreeQuery } from '../types/std';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const loading = ref(true);
 const err = ref('');
@@ -551,7 +552,7 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.sourceType"
           size="small"
@@ -589,7 +590,7 @@ function treeRowProps(row: TreeRow): Record<string, unknown> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NSelect
         v-model:value="viewMode"
         size="small"

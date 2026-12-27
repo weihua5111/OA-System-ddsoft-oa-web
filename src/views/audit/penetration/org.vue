@@ -10,6 +10,7 @@ import { ORG_LEVEL_MAP, TRACE_STATUS_MAP } from '../demo/ext/pen-core';
 import type { PenOrgNode, PenOrgTrace, TraceStatus } from '../demo/ext/pen-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
 import LightTag from '../components/LightTag.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditPenOrg' });
 
@@ -259,7 +260,7 @@ onMounted(loadTree);
     <PageAiAdvice page-key="penetration/org" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.level"
           size="small"
@@ -269,8 +270,8 @@ onMounted(loadTree);
           :options="LEVEL_OPTIONS"
           @update:value="onLevelChange"
         />
-      </div>
-      <div class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.category"
           size="small"
@@ -280,7 +281,7 @@ onMounted(loadTree);
           :options="CATEGORY_OPTIONS"
           @update:value="onCategoryChange"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadTree">刷新</NButton>
     </template>
 

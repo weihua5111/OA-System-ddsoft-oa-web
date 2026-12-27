@@ -21,6 +21,7 @@ import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { DOUBT_STATUS_MAP, DOUBT_STATUS_OPTIONS } from '../demo/ext/analytics-core';
 import type { AuditDoubt, DoubtStatus } from '../demo/ext/analytics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsDoubt' });
 
@@ -348,7 +349,7 @@ const columns = [
   <AuditPage title="审计疑点列表" desc="模型命中的审计疑点台账：派单复核、反馈核实、转问题库或线索库、关闭归档">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -377,7 +378,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

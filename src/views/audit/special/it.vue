@@ -7,6 +7,7 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, 
 import AuditPage from '../components/AuditPage.vue';
 import { specialItInvApi } from '../api/special-it-inv-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   type AccountSnapshot,
   CONTROL_TYPE_MAP,
@@ -196,7 +197,7 @@ const snapColumns = [
   <AuditPage title="IT 审计" desc="信息系统清单、ITGC/ITAC 控制测试与账号权限快照比对">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="sysQuery.status"
           size="small"
@@ -215,8 +216,8 @@ const snapColumns = [
           clearable
           style="width: 170px"
         />
-      </div>
-      <div class="filters">
+      </AuditFilterBar>
+      <AuditFilterBar>
         <NSelect
           v-model:value="testQuery.controlType"
           size="small"
@@ -240,7 +241,7 @@ const snapColumns = [
           clearable
           style="width: 170px"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

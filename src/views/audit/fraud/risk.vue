@@ -22,6 +22,7 @@ import { fraudCoreApi } from '../api/fraud-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { FraudRisk, FraudRiskLevel, FraudRiskTypeNode } from '../demo/ext/fraud-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'FraudRisk' });
 
@@ -291,7 +292,7 @@ const riskColumns = [
     <PageAiAdvice page-key="fraud/risk" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.level"
           size="small"
@@ -320,7 +321,7 @@ const riskColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增风险</NButton>
     </template>

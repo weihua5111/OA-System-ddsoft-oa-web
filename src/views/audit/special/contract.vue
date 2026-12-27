@@ -7,6 +7,7 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, N
 import AuditPage from '../components/AuditPage.vue';
 import { specialCoreApi } from '../api/special-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   CONTRACT_STATUS_MAP,
   CONTRACT_STATUS_OPTIONS,
@@ -214,7 +215,7 @@ const contractColumns = [
   <AuditPage title="合同采购审计" desc="合同事前预审、风险分级与倒签事项识别核查">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -252,7 +253,7 @@ const contractColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

@@ -20,6 +20,7 @@ import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { TRIGGER_KIND_MAP, TRIGGER_KIND_OPTIONS } from '../demo/ext/analytics-core';
 import type { MonitorScheme, TriggerKind } from '../demo/ext/analytics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsMonitor' });
 
@@ -267,7 +268,7 @@ const columns = [
   <AuditPage title="数据监测方案" desc="按阈值、周期或事件配置监测方案，跟踪触发记录与触发次数，异常自动进入预警中心">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -287,7 +288,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="resetQuery">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增方案</NButton>
     </template>

@@ -20,6 +20,7 @@ import { resKnowledgeApi } from '../api/res-knowledge-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AchStatus, AchType, Achievement } from '../demo/ext/res-knowledge';
 import { ACH_STATUS_MAP, ACH_TYPE_MAP } from '../demo/ext/res-knowledge';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditKnowledgeAchievement' });
 
@@ -258,7 +259,7 @@ const columns = [
   <AuditPage title="审计成果与建议库" desc="审计建议、调研报告、优秀案例与审计模型的采纳、推广与转化跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -294,7 +295,7 @@ const columns = [
           style="width: 220px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记成果</NButton>
     </template>

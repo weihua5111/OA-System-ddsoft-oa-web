@@ -22,6 +22,7 @@ import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CERT_STATUS_MAP, CERT_STATUS_OPTIONS } from '../demo/ext/reg-core';
 import type { CertStatus, RegCert } from '../demo/ext/reg-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegCert' });
 
@@ -326,7 +327,7 @@ async function submitRenew(): Promise<void> {
   <AuditPage title="证照与资质" desc="企业经营资质、体系认证与许可证照台账，临期与过期提醒及续期跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -355,7 +356,7 @@ async function submitRenew(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增证照</NButton>

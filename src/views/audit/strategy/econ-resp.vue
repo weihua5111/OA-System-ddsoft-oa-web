@@ -19,6 +19,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { stratOpsApi } from '../api/strat-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { type EconResp, RESP_GRADE_MAP, RESP_GRADE_OPTIONS, type RespGrade } from '../demo/ext/strat-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditStrategyEconResp' });
 
@@ -266,7 +267,7 @@ const respColumns = [
   <AuditPage title="战略经济责任审计" desc="领导人员任期战略指标与经营指标考核、综合评价与任期责任结论生成">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.year"
           size="small"
@@ -295,7 +296,7 @@ const respColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

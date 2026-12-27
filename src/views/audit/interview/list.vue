@@ -11,6 +11,7 @@ import { workpaperApi } from '../api/workpaper-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { INTERVIEW_CONFIRM_MAP, INTERVIEW_CONFIRM_OPTIONS, INTERVIEW_METHOD_MAP } from '../demo/ext/workpaper-ext';
 import type { Interview, InterviewMethod } from '../demo/ext/workpaper-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditInterviewList' });
 
@@ -315,7 +316,7 @@ const columns = [
   <AuditPage title="审计访谈与会议记录" desc="访谈主题、被访谈人、访谈要点与确认状态留痕">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.method"
           size="small"
@@ -353,7 +354,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建访谈</NButton>
     </template>

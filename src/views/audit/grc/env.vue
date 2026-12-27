@@ -8,6 +8,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { grcArchExtendApi } from '../api/grc-arch-extend-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { EnvFactorType, EnvImpact, EnvRecord, EnvTrend } from '../demo/ext/grc-arch-extend';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   ENV_FACTOR_MAP,
   ENV_FACTOR_OPTIONS,
@@ -199,7 +200,7 @@ const columns = [
   <AuditPage title="GRC 环境扫描" desc="监管政策、市场、技术、地缘政治、社会期望与供应链等外部环境要素变化跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.factor"
           size="small"
@@ -228,7 +229,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起扫描</NButton>
     </template>

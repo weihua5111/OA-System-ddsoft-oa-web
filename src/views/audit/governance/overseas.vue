@@ -7,6 +7,7 @@ import { NButton, NDataTable, NDrawer, NDrawerContent, NEmpty, NInput, NModal, N
 import AuditPage from '../components/AuditPage.vue';
 import { govItEsgApi } from '../api/gov-it-esg-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   OVERSEAS_AUDIT_MAP,
   OVERSEAS_AUDIT_OPTIONS,
@@ -185,7 +186,7 @@ const columns = [
   <AuditPage title="境外经营审计" desc="境外机构与项目台账：国别、业务类型、经营状态、审计状态、合规要点检查与问题跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.auditStatus"
           size="small"
@@ -205,7 +206,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增境外机构</NButton>
     </template>

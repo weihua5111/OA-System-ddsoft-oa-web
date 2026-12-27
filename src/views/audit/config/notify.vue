@@ -8,6 +8,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { cfgOpsApi } from '../api/cfg-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { NotifyChannel, NotifyTemplate, Subscription } from '../demo/ext/cfg-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditConfigNotify' });
 
@@ -171,7 +172,7 @@ function rowProps(t: NotifyTemplate): Record<string, unknown> {
   <AuditPage title="消息模板与订阅" desc="按事件场景维护站内信 / 邮件 / 短信模板，配置事件订阅角色；停用模板不可试发">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.channel"
           size="small"
@@ -194,7 +195,7 @@ function rowProps(t: NotifyTemplate): Record<string, unknown> {
           @keyup.enter="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

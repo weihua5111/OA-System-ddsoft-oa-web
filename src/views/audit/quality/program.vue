@@ -40,6 +40,7 @@ import type {
   Workpaper
 } from '../demo/ext/qa-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualityProgram' });
 
@@ -406,7 +407,7 @@ const findingColumns = [
     <PageAiAdvice page-key="quality/program" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="keyword"
           size="small"
@@ -425,7 +426,7 @@ const findingColumns = [
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="openPlanCreate">发起检查</NButton>
       <NButton size="small" type="primary" @click="openFindingCreate">登记发现</NButton>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>

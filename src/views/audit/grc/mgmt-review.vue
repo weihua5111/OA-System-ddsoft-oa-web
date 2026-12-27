@@ -22,6 +22,7 @@ import { grcArchMainApi } from '../api/grc-arch-main-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { DecisionStatus, MgmtReview, ReviewStatus } from '../demo/ext/grc-arch-main';
 import { DECISION_STATUS_MAP, REVIEW_STATUS_MAP, REVIEW_STATUS_OPTIONS } from '../demo/ext/grc-arch-main';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditGrcMgmtReview' });
 
@@ -190,7 +191,7 @@ const columns = [
   <AuditPage title="管理评审" desc="管理评审会议输入材料、输出决议与决议事项闭环跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.year"
           size="small"
@@ -210,7 +211,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建评审</NButton>
     </template>

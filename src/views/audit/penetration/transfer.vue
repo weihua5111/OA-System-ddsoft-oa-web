@@ -22,6 +22,7 @@ import { penOpsApi } from '../api/pen-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { TRANSFER_STATUS_MAP } from '../demo/ext/pen-ops';
 import type { PenTransfer, TransferStatus } from '../demo/ext/pen-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 // 类型适配：NInput 的 value 声明为 string，数字表单字段在视图层做等价收口；
 // 显示与赋值行为和原 v-model 完全一致（NInput 运行时始终回传字符串）。
@@ -316,7 +317,7 @@ onMounted(load);
   <AuditPage title="线索移送" desc="穿透线索按职责移送纪检监察、风控合规、业务主管部门，接收 / 反馈 / 办结全程留痕">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -345,7 +346,7 @@ onMounted(load);
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" secondary :disabled="loading || !filtered.length" @click="exportRows">导出台账</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建移送</NButton>

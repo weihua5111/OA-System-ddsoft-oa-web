@@ -7,6 +7,7 @@ import { qmsReviewApi } from '../api/qms-review-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { METHOD_CATEGORY_MAP, METHOD_CATEGORY_OPTIONS, METHOD_STATUS_MAP } from '../demo/ext/qms-review';
 import type { MethodCategory, QmsMethod } from '../demo/ext/qms-review';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQmsMethodology' });
 
@@ -132,7 +133,7 @@ onMounted(load);
   <AuditPage title="审计方法论" desc="审计程序库、底稿模板、抽样方法、风险评估模型与报告模板等审计方法资产的统一管理">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="query.keyword"
           size="small"
@@ -151,7 +152,7 @@ onMounted(load);
           @update:value="search"
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新增组件</NButton>
     </template>

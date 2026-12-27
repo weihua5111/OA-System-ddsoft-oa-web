@@ -14,6 +14,7 @@ import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
 import { errText } from './feedback';
 import type { AiAdviceData, PartnerCredit } from './types-grc';
+import AuditFilterBar from './components/AuditFilterBar.vue';
 
 const loading = ref(false);
 const err = ref('');
@@ -146,7 +147,7 @@ const advice = computed<AiAdviceData | null>(() => {
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <button type="button" class="chip" :class="{ on: gradeFilter === 'ALL' }" @click="gradeFilter = 'ALL'">
           全部
         </button>
@@ -160,7 +161,7 @@ const advice = computed<AiAdviceData | null>(() => {
         >
           {{ g }} 级
         </button>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

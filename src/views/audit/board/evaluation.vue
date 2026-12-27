@@ -21,6 +21,7 @@ import { boardCoreApi } from '../api/board-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { EVAL_LEVEL_MAP } from '../demo/ext/board-core';
 import type { BoardEvaluation, EvalDimension, EvaluationLevel } from '../demo/ext/board-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditBoardEvaluation' });
 
@@ -291,7 +292,7 @@ async function submit(): Promise<void> {
   <AuditPage title="董事会评价" desc="治理结构、决策质量、监督有效性与信息披露维度的董事会运作评价与等级跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.year"
           size="small"
@@ -320,7 +321,7 @@ async function submit(): Promise<void> {
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出评价台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">发起评价</NButton>

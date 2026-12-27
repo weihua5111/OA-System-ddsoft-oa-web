@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { assuranceCoreApi } from '../api/assurance-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ExternalFirm, ExternalStatus } from '../demo/ext/assurance-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceExternal' });
 
@@ -203,7 +204,7 @@ const demandColumns = [
   <AuditPage title="外部审计协同" desc="外部审计机构对接、资料需求提交、沟通会议与问题答复进度跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -222,7 +223,7 @@ const demandColumns = [
           @keyup.enter="load"
         />
         <NButton size="small" type="primary" @click="load">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

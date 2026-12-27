@@ -9,6 +9,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { regCoreApi } from '../api/reg-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { SimulationRecord, SimulationScenario } from '../demo/ext/reg-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRegSimulation' });
 
@@ -214,7 +215,7 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.scenarioId"
           size="small"
@@ -234,7 +235,7 @@ function selectedOption(): { text: string; feedback: string; score: number } | n
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadRecords">刷新</NButton>
       <NButton size="small" @click="exportCsv">导出模拟记录（CSV）</NButton>
     </template>

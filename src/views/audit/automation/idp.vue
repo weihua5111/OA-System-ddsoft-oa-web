@@ -20,6 +20,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { procAiApi } from '../api/proc-ai-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { IdpDoc, IdpStatus } from '../demo/ext/proc-ai';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcIdp' });
 
@@ -182,7 +183,7 @@ const docColumns = [
   <AuditPage title="智能文档处理" desc="发票 / 合同 / 凭证 / 报告要素识别：字段抽取准确率与识别状态跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.docType"
           size="small"
@@ -217,7 +218,7 @@ const docColumns = [
           style="width: 180px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

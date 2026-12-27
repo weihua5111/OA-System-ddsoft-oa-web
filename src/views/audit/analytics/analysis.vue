@@ -9,6 +9,7 @@ import PanelCard from '../components/PanelCard.vue';
 import { analyticsCoreApi } from '../api/analytics-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { AnalysisDataset, AnalysisRecord, SavedChart } from '../demo/ext/analytics-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAnalyticsAnalysis' });
 
@@ -279,7 +280,7 @@ const savedColumns = [
   <AuditPage title="自助分析" desc="选择数据集，勾选维度与度量，透视汇总并切换图表类型，支持下钻筛选与保存到已保存列表">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NInput
           v-model:value="drill.unit"
           size="small"
@@ -299,7 +300,7 @@ const savedColumns = [
           清除下钻
         </NButton>
         <span class="filter-hint">下钻条件实时作用于透视表与图表</span>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" @click="openSave('dashboard')">保存仪表盘</NButton>
       <NButton size="small" type="primary" @click="openSave('chart')">保存图表</NButton>

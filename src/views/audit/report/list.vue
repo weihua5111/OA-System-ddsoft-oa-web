@@ -10,6 +10,7 @@ import { findingReportApi } from '../api/finding-report-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { REPORT_STATUS_MAP, REPORT_TYPES } from '../demo/ext/finding-report';
 import type { AuditReport, ReportStatus } from '../demo/ext/finding-report';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditReportList' });
 
@@ -207,7 +208,7 @@ const columns = [
   <AuditPage title="审计报告" desc="审计报告征求意见稿、正式报告、审计专报与整改情况报告的撰写、审核与签发台账">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -236,7 +237,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建报告</NButton>
     </template>

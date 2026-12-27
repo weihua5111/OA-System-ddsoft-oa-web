@@ -8,6 +8,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { assuranceOpsApi } from '../api/assurance-ops-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { InspectionStatus, InspectionTask, InspectionType } from '../demo/ext/assurance-ops';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditAssuranceInspection' });
 
@@ -218,7 +219,7 @@ const taskColumns = [
   <AuditPage title="检查与督查" desc="专项检查、常规督查、联合检查与回头看任务进度，检查发现督办单跟踪">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.type"
           size="small"
@@ -247,7 +248,7 @@ const taskColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

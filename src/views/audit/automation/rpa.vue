@@ -22,6 +22,7 @@ import { procCoreApi } from '../api/proc-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { RpaBot, RpaLog, RpaStatus } from '../demo/ext/proc-core';
 import PageAiAdvice from '../components/PageAiAdvice.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditProcRpa' });
 
@@ -232,7 +233,7 @@ const botColumns = [
     <PageAiAdvice page-key="automation/rpa" />
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.status"
           size="small"
@@ -267,7 +268,7 @@ const botColumns = [
           style="width: 180px"
           @keyup.enter="search"
         />
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openCreate">新建机器人</NButton>
     </template>

@@ -7,6 +7,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { resTimesheetApi } from '../api/res-timesheet-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { TimesheetRecord } from '../demo/ext/res-timesheet';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditTimesheetApprove' });
 
@@ -212,7 +213,7 @@ const columns = [
   <AuditPage title="工时审批" desc="审批各审计人员周填报工时，通过 / 驳回均需填写意见并留痕">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.staff"
           size="small"
@@ -251,7 +252,7 @@ const columns = [
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" :disabled="!checked.size" @click="openBatch(true)">批量通过</NButton>
         <NButton size="small" :disabled="!checked.size" @click="openBatch(false)">批量驳回</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

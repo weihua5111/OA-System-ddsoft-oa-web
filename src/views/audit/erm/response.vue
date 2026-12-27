@@ -18,6 +18,7 @@ import {
 import dayjs from 'dayjs';
 import AuditPage from '../components/AuditPage.vue';
 import { toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   ACTION_STATUS_MAP,
   type ActionStatus,
@@ -633,7 +634,7 @@ const planColumns = [
   >
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.strategy"
           size="small"
@@ -671,7 +672,7 @@ const planColumns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" @click="exportPlansCsv">方案台账（CSV）</NButton>
       <NButton size="small" type="primary" @click="openCreate">登记应对方案</NButton>
     </template>

@@ -9,6 +9,7 @@ import { talentCoreApi } from '../api/talent-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { EXPERT_STATUS_MAP } from '../demo/ext/talent-core';
 import type { Expert, ExpertStatus } from '../demo/ext/talent-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'TalentExpert' });
 
@@ -208,7 +209,7 @@ const columns = [
   <AuditPage title="外部专家库" desc="审计条线可邀约的外部行业专家、专业领域、任职机构、参与项目记录与历史评价">
     <template #actions>
       <!-- 20261226-chenweihua：筛选区并入页头操作区，与标题、操作按钮同一行 -->
-      <div class="filters">
+      <AuditFilterBar>
         <NSelect
           v-model:value="query.field"
           size="small"
@@ -237,7 +238,7 @@ const columns = [
         />
         <NButton size="small" type="primary" @click="search">查询</NButton>
         <NButton size="small" @click="reset">重置</NButton>
-      </div>
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       <NButton size="small" type="primary" @click="openInvite">邀请专家</NButton>
     </template>
