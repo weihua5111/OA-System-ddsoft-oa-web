@@ -348,26 +348,30 @@ watch(
   gap: 2px;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid var(--pv-border);
+  border: 1px solid var(--pv-primary);
   border-radius: 6px;
-  background: var(--pv-surface);
-  color: var(--pv-text-2);
+  /* 20261227-chenweihua：按用户要求使用主题色蓝底白字 */
+  background: var(--pv-primary);
+  color: #fff;
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
   box-sizing: border-box;
-  transition: color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
 }
 .aa-toggle:hover {
-  color: var(--pv-primary);
-  border-color: rgb(var(--primary-color) / 0.35);
+  color: #fff;
+  border-color: var(--pv-primary);
+  opacity: 0.88;
 }
 .aa-toggle:focus-visible {
   outline: 1px solid var(--pv-primary);
-  outline-offset: -1px;
+  outline-offset: 2px;
 }
 .aa-toggle.is-open {
-  color: var(--pv-primary);
+  background: var(--pv-primary);
+  border-color: var(--pv-primary);
+  color: #fff;
 }
 .aa-arrow {
   transition: transform 0.15s;
