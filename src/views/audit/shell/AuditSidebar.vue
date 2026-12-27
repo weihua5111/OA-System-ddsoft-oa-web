@@ -298,11 +298,12 @@ function go(item: AuditNavItem): void {
 .nav-group + .nav-group {
   margin-top: 8px;
 }
+/* 20261227-chenweihua：分组标题直接使用系统主题色，和下方灰调菜单项（.nav-label）明确区分层级 */
 .nav-title {
   padding: 4px 12px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--pv-muted);
+  color: var(--pv-primary);
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
