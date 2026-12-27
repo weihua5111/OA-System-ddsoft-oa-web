@@ -555,7 +555,8 @@ const extColumns = [
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
+  align-items: stretch;
 }
 .conflict-row {
   padding: 12px 0;

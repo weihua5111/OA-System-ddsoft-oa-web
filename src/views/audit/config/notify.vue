@@ -303,7 +303,8 @@ function rowProps(t: NotifyTemplate): Record<string, unknown> {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 16px;
-  align-items: start;
+  /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
+  align-items: stretch;
 }
 .dt :deep(.n-data-table-th) {
   padding: 10px 8px;

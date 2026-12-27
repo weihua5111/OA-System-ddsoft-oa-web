@@ -437,7 +437,8 @@ function tagType(level: string): 'error' | 'warning' | 'info' {
   display: grid;
   grid-template-columns: 3fr 2fr;
   gap: 16px;
-  align-items: start;
+  /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
+  align-items: stretch;
 }
 @media (max-width: 1280px) {
   .layout {

@@ -403,7 +403,8 @@ onMounted(load);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
+  align-items: stretch;
 }
 @media (max-width: 1280px) {
   .grid-2 {

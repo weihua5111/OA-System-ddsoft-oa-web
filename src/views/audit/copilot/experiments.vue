@@ -628,7 +628,8 @@ const experimentColumns = [
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
   gap: 16px;
-  align-items: start;
+  /* 20261227-chenweihua：卡片同高，stretch 撑满行高 */
+  align-items: stretch;
 }
 .card {
   background: var(--pv-surface);
