@@ -11,6 +11,7 @@ import { planningApi } from '../api/planning-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { OBJ_CATEGORY_MAP } from '../demo/ext/planning-ext';
 import type { AuditObject, ObjCategory, ObjStatus } from '../demo/ext/planning-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditUniverseList' });
 
@@ -258,23 +259,25 @@ const columns = [
     desc="纳入年度审计范围的单位、部门、业务、项目、资金、资产与干部等对象；风险分与等级由风险评估给出"
   >
     <template #actions>
-      <NInput
-        v-model:value="query.keyword"
-        size="small"
-        placeholder="搜索名称 / 编号 / 责任人 / 标签"
-        clearable
-        style="width: 240px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="query.status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="statusOptions"
-        style="width: 130px"
-        @update:value="search"
-      />
+      <AuditFilterBar>
+        <NInput
+          v-model:value="query.keyword"
+          size="small"
+          placeholder="搜索名称 / 编号 / 责任人 / 标签"
+          clearable
+          style="width: 240px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="query.status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="statusOptions"
+          style="width: 130px"
+          @update:value="search"
+        />
+      </AuditFilterBar>
       <NPopconfirm @positive-click="syncHr">
         <template #trigger>
           <NButton size="small" :loading="loading">同步 HR</NButton>

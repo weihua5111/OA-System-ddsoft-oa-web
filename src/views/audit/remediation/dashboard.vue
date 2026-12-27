@@ -13,6 +13,7 @@ import { remediationApi } from '../api/remediation-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { ISSUE_STATUS_MAP, issueStatusTagType } from '../demo/ext/remediation-ext';
 import type { Issue, IssueStatus } from '../demo/ext/remediation-ext';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditRemedyDashboard' });
 
@@ -279,22 +280,24 @@ function overdueRowProps(item: Issue): Record<string, unknown> {
 <template>
   <AuditPage title="整改总览看板" desc="问题整改进度、单位排名、类别分布与逾期跟踪的综合概览">
     <template #actions>
-      <NSelect
-        v-model:value="query.year"
-        size="small"
-        :options="yearOptions"
-        style="width: 120px"
-        @update:value="reload"
-      />
-      <NSelect
-        v-model:value="query.unit"
-        size="small"
-        placeholder="单位"
-        clearable
-        :options="unitOptions"
-        style="width: 180px"
-        @update:value="reload"
-      />
+      <AuditFilterBar>
+        <NSelect
+          v-model:value="query.year"
+          size="small"
+          :options="yearOptions"
+          style="width: 120px"
+          @update:value="reload"
+        />
+        <NSelect
+          v-model:value="query.unit"
+          size="small"
+          placeholder="单位"
+          clearable
+          :options="unitOptions"
+          style="width: 180px"
+          @update:value="reload"
+        />
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="reload">刷新</NButton>
       <NButton size="small" :disabled="!filtered.length" @click="exportCsv">导出 CSV</NButton>
     </template>

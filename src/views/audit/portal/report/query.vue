@@ -9,6 +9,7 @@ import PanelCard from '../../components/PanelCard.vue';
 import { fraudCoreApi } from '../../api/fraud-core-ext-api';
 import { errText, toastError } from '../../feedback';
 import type { FraudTicket, TicketStatus } from '../../demo/ext/fraud-core';
+import AuditFilterBar from '../../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'PortalReportQuery' });
 
@@ -78,7 +79,7 @@ function fillCode(code: string): void {
 <template>
   <AuditPage title="举报进度查询" desc="凭举报受理回执上的查询码跟踪工单办理进度；查询过程不展示举报人身份信息">
     <PanelCard title="查询条件">
-      <div class="query-line">
+      <AuditFilterBar class="query-line">
         <NInput
           v-model:value="form.queryCode"
           size="small"
@@ -98,7 +99,7 @@ function fillCode(code: string): void {
           />
         </div>
         <NButton size="small" type="primary" :loading="loading" @click="query">查询</NButton>
-      </div>
+      </AuditFilterBar>
       <div class="demo-codes">
         <span class="demo-label">演示查询码：</span>
         <button v-for="c in codes" :key="c" class="code-chip" @click="fillCode(c)">{{ c }}</button>

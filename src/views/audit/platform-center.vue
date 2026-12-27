@@ -15,6 +15,7 @@ import AiAdvice from './components/AiAdvice.vue';
 import { grcApi } from './api-grc';
 import { errText, toastOk } from './feedback';
 import type { AiAdviceData, AppraiseRow, LetterRow, PatrolTicket, ReportRow } from './types-grc';
+import AuditFilterBar from './components/AuditFilterBar.vue';
 import {
   LEDGER_RISKS,
   type LedgerLevel,
@@ -772,7 +773,7 @@ const advice = computed<AiAdviceData>(() => ({
                 <b class="num">{{ ledgerStats.exposure.toLocaleString() }}</b>
               </div>
             </div>
-            <div class="sub-filters">
+            <AuditFilterBar class="sub-filters">
               <NInput
                 v-model:value="ledgerQuery.keyword"
                 size="small"
@@ -801,7 +802,7 @@ const advice = computed<AiAdviceData>(() => ({
               />
               <NButton size="small" type="primary" @click="searchLedger">查询</NButton>
               <NButton size="small" @click="resetLedger">重置</NButton>
-            </div>
+            </AuditFilterBar>
             <NDataTable
               :columns="ledgerCols"
               :data="ledgerFiltered"
@@ -840,7 +841,7 @@ const advice = computed<AiAdviceData>(() => ({
                 <b>{{ superviseStats.urgeTotal }}</b>
               </div>
             </div>
-            <div class="sub-filters">
+            <AuditFilterBar class="sub-filters">
               <NInput
                 v-model:value="superviseQuery.keyword"
                 size="small"
@@ -869,7 +870,7 @@ const advice = computed<AiAdviceData>(() => ({
               />
               <NButton size="small" type="primary" @click="searchSupervise">查询</NButton>
               <NButton size="small" @click="resetSupervise">重置</NButton>
-            </div>
+            </AuditFilterBar>
             <NDataTable
               :columns="superviseCols"
               :data="superviseFiltered"

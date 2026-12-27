@@ -19,7 +19,7 @@ import {
  * 所有 /audit 页面原本的 <div class="filters"> 统一替换为本组件，根节点仍保留 filters 类名，
  * 页面原有 .filters 布局样式继续生效，只新增折叠/展开逻辑：
  * 1. 默认收起，仅保留关键词输入框（优先 NInput，其次首个筛选控件）与展开按钮；
- * 2. 条件 ≥ 3 个才启用折叠，条件 ≤ 2 个保持平铺（与指南建议一致）；
+ * 2. 条件 ≥ 2 个即启用折叠（20261227 按用户要求：/audit 所有查询区统一收起），仅 1 个控件保持平铺；
  * 3. 收起时把其余条件移出渲染树但不清值（值保存在页面的 query 中），再展开可继续使用；
  * 4. 收起态下若隐藏条件仍在生效，展开按钮上显示主题色小圆点提示。
  */
@@ -154,8 +154,8 @@ export default defineComponent({
       if (primaryIdx < 0) primaryIdx = infos.findIndex(info => info.hasControl)
       const controlCount = infos.filter(info => info.hasControl).length
 
-      // 控件不足 3 个或无可保留的主控件：保持平铺，不加折叠层
-      if (primaryIdx < 0 || controlCount < 3) {
+      // 仅 1 个控件或无可保留的主控件：保持平铺，不加折叠层
+      if (primaryIdx < 0 || controlCount < 2) {
         return h('div', rootAttrs, children)
       }
 
@@ -186,6 +186,19 @@ export default defineComponent({
 </script>
 
 <style scoped>
+/*
+ * 20261227-chenweihua：根节点兜底布局。
+ * 用 :where 把特异性降到 0，页面自己的 .filters / .head-filters / .toolbar 等布局样式仍可覆盖；
+ * 原先没有 .filters 样式的页面（面板内筛选条、页头少量条件）也能正常横排。
+ */
+:where(.af-bar) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
 /* 20261227-chenweihua：展开/收起按钮与审计页 small 尺寸控件（30px 高 / 6px 圆角）对齐 */
 .af-toggle {
   display: inline-flex;

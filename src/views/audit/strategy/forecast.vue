@@ -5,6 +5,7 @@
 import { computed, defineOptions, h, ref } from 'vue';
 import { NDataTable, NEmpty, NSelect, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import {
   FORECAST_MODEL_STATUS_MAP,
   FORECAST_SCENARIO_MAP,
@@ -194,8 +195,10 @@ const deviationColumns = [
     desc="FE-W35-01 战略滚动预测 · BE-W35-02 预测服务契约预留：多模型、多期、多情景滚动预测，预测—实际偏差分析与模型准确率管理，支撑经营预警与审计选样"
   >
     <template #actions>
-      <NSelect v-model:value="selectedModelId" size="small" :options="modelOptions" class="w-320" />
-      <NSelect v-model:value="scenario" size="small" :options="scenarioOptions" class="w-120" />
+      <AuditFilterBar>
+        <NSelect v-model:value="selectedModelId" size="small" :options="modelOptions" class="w-320" />
+        <NSelect v-model:value="scenario" size="small" :options="scenarioOptions" class="w-120" />
+      </AuditFilterBar>
     </template>
 
     <div class="stats">

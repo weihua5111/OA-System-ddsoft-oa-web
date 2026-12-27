@@ -324,6 +324,69 @@ onScopeDispose(
 .audit-app .pv-link:hover {
   text-decoration: underline;
 }
+/*
+  20261227-chenweihua：主内容区铺满 main 高度，让审计端各页表格卡片（无论数据多少）都撑到底部：
+  .audit-content 纵向 flex → 页面根节点撑满 → AuditPage(.ap-body) 与 NSpin 包装层逐级撑满 →
+  含 NDataTable 的卡片（PanelCard/.card/.panel 等）拉伸为纵向 flex 容器，表格占满卡片剩余高度，分页条固定在卡片底部。
+*/
+.audit-app .audit-main .audit-content {
+  display: flex;
+  flex-direction: column;
+}
+.audit-app .audit-main .audit-content > * {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.audit-app .audit-main .ap-body {
+  flex: 1 0 auto;
+}
+/* 整页内容由 NSpin 包裹时，让 spin 容器与内容层逐级撑满 */
+.audit-app .audit-main .ap-body > .n-spin-container {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.audit-app .audit-main .ap-body > .n-spin-container > .n-spin-content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/*
+  仅拉伸包含表格的卡片，不影响统计卡、纯表单或提示卡片。
+  20261227-chenweihua：用 :where 降低该规则特异性，避免覆盖页面自定义的 grid/flex 布局
+  （如 biz-domain 的 .layout 左右分栏），页面自身的 display 声明仍可生效。
+*/
+:where(.audit-app .audit-main .ap-body, .audit-app .audit-main .ap-body > .n-spin-container > .n-spin-content)
+  > :has(.n-data-table, .pager) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* 卡片内部的 PanelCard 内容区 / NSpin 包装层继续撑满；表格自身占满剩余高度，分页条自然贴底 */
+.audit-app .audit-main .ap-body :has(.n-data-table, .pager) .pc-body,
+.audit-app .audit-main .ap-body :has(.n-data-table, .pager) > .n-spin-container,
+.audit-app .audit-main .ap-body :has(.n-data-table, .pager) > .n-spin-container > .n-spin-content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.audit-app .audit-main .ap-body :has(.n-data-table, .pager) .n-data-table {
+  flex: 1 0 auto;
+}
+/*
+ * 20261227-chenweihua：分页条固定在卡片底部。
+ * 卡片 / NSpin 内容层已改为纵向 flex 并撑满视口剩余高度，margin-top:auto 会把分页条推到最底；
+ * 同时覆盖仅用自定义列表（无 NDataTable）的页面，如 quality/kpi、rulebook/list。
+ */
+.audit-app .audit-main .ap-body .pager {
+  margin-top: auto;
+  flex-shrink: 0;
+}
 </style>
 
 <style scoped>

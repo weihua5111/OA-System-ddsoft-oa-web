@@ -10,6 +10,7 @@ import { stdApi } from '../api/std-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { BIZ_DOMAIN_STATUS_MAP, BIZ_DOMAIN_STATUS_OPTIONS } from '../constants/std';
 import type { BizDomainCmd, BizDomainNode, BizDomainTreeQuery } from '../types/std';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 const router = useRouter();
 const loading = ref(true);
@@ -296,23 +297,25 @@ function childRowProps(c: BizDomainNode): Record<string, unknown> {
     desc="内控手册条目挂载的业务事项主干（最多 4 级）；领域停用后不可新增条目，存在子领域或条目引用时不可删除"
   >
     <template #actions>
-      <NInput
-        v-model:value="keyword"
-        size="small"
-        placeholder="搜索领域名称 / 编码"
-        clearable
-        style="width: 220px"
-        @keyup.enter="search"
-      />
-      <NSelect
-        v-model:value="status"
-        size="small"
-        placeholder="状态"
-        clearable
-        :options="BIZ_DOMAIN_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
-        style="width: 110px"
-        @update:value="search"
-      />
+      <AuditFilterBar>
+        <NInput
+          v-model:value="keyword"
+          size="small"
+          placeholder="搜索领域名称 / 编码"
+          clearable
+          style="width: 220px"
+          @keyup.enter="search"
+        />
+        <NSelect
+          v-model:value="status"
+          size="small"
+          placeholder="状态"
+          clearable
+          :options="BIZ_DOMAIN_STATUS_OPTIONS.map(o => ({ label: o.label, value: o.value }))"
+          style="width: 110px"
+          @update:value="search"
+        />
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="() => load()">刷新</NButton>
     </template>
 

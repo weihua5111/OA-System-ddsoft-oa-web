@@ -10,6 +10,7 @@ import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import { CLASSIFY_MAP } from '../demo/ext/qa-core';
 import type { AbnormalAccess, ClassifiedProject, Classify, SecrecyClass, WatermarkPolicy } from '../demo/ext/qa-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualitySecrecy' });
 
@@ -260,7 +261,7 @@ onMounted(load);
       <section class="panel">
         <div class="panel-head">
           <span class="panel-title">涉密项目清单</span>
-          <div class="head-filters">
+          <AuditFilterBar class="head-filters">
             <NSelect
               v-model:value="projectClassify"
               size="small"
@@ -278,7 +279,7 @@ onMounted(load);
               style="width: 180px"
               @keyup.enter="load"
             />
-          </div>
+          </AuditFilterBar>
         </div>
         <NDataTable
           class="dt"

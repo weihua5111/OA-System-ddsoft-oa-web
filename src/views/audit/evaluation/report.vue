@@ -6,6 +6,7 @@ import { NButton, NDataTable, NEmpty, NInput, NModal, NPopconfirm, NSelect, NSpi
 import AuditPage from '../components/AuditPage.vue';
 import { defEvalExtApi } from '../api/def-eval-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import type {
   EvaluationDetail,
   EvaluationReconcile,
@@ -324,7 +325,7 @@ const reconcileColumns = [
     <div class="layout">
       <!-- 左侧报告列表 -->
       <aside class="card list-side">
-        <div class="list-filters">
+        <AuditFilterBar class="list-filters">
           <NInput
             v-model:value="filters.keyword"
             size="small"
@@ -350,7 +351,7 @@ const reconcileColumns = [
             style="width: 100px"
           />
           <NButton size="small" type="primary" @click="loadList">查询</NButton>
-        </div>
+        </AuditFilterBar>
         <ul class="report-list">
           <li
             v-for="r in list"

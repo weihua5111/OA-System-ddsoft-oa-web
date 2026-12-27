@@ -20,6 +20,7 @@ import AuditPage from '../components/AuditPage.vue';
 import { qaCoreApi } from '../api/qa-core-ext-api';
 import { errText } from '../feedback';
 import type { ScoreKind, ScoreRow } from '../demo/ext/qa-core';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'AuditQualityScore' });
 
@@ -148,15 +149,17 @@ onMounted(load);
 <template>
   <AuditPage title="审计质量评分" desc="项目、部门与人员质量五维评分、排名对比与评分细则">
     <template #actions>
-      <NInput
-        v-model:value="keyword"
-        size="small"
-        clearable
-        placeholder="名称 / 部门"
-        style="width: 180px"
-        @keyup.enter="load"
-      />
-      <NSelect v-model:value="year" size="small" :options="YEAR_OPTIONS" style="width: 130px" @update:value="load" />
+      <AuditFilterBar>
+        <NInput
+          v-model:value="keyword"
+          size="small"
+          clearable
+          placeholder="名称 / 部门"
+          style="width: 180px"
+          @keyup.enter="load"
+        />
+        <NSelect v-model:value="year" size="small" :options="YEAR_OPTIONS" style="width: 130px" @update:value="load" />
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </template>
 

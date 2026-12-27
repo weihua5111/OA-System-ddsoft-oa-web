@@ -6,6 +6,7 @@ import { computed, defineOptions, onMounted, ref } from 'vue';
 import { NButton, NDrawer, NDrawerContent, NInput, NSelect, NSpin, NTag } from 'naive-ui';
 import AuditPage from '../components/AuditPage.vue';
 import PanelCard from '../components/PanelCard.vue';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 import { fraudIntegrityApi } from '../api/fraud-integrity-ext-api';
 import { errText, toastError } from '../feedback';
 import type { GraphEdge, GraphNode, GraphNodeKind } from '../demo/ext/fraud-integrity';
@@ -144,26 +145,29 @@ async function locate(): Promise<void> {
 
     <PanelCard title="关系图谱" :extra="`当前 ${hop} 跳关系`">
       <div class="toolbar">
-        <div class="search-line">
-          <NInput
-            v-model:value="keyword"
+        <!-- 20261227-chenweihua：筛选条件收进可折叠筛选条 -->
+        <AuditFilterBar>
+          <div class="search-line">
+            <NInput
+              v-model:value="keyword"
+              size="small"
+              placeholder="输入姓名 / 供应商 / 账户关键词"
+              clearable
+              style="width: 240px"
+              @keyup.enter="locate"
+            />
+            <NButton size="small" type="primary" @click="locate">定位</NButton>
+          </div>
+          <NSelect
+            v-model:value="hop"
             size="small"
-            placeholder="输入姓名 / 供应商 / 账户关键词"
-            clearable
-            style="width: 240px"
-            @keyup.enter="locate"
+            :options="[
+              { label: '2 跳', value: 2 },
+              { label: '3 跳', value: 3 }
+            ]"
+            style="width: 110px"
           />
-          <NButton size="small" type="primary" @click="locate">定位</NButton>
-        </div>
-        <NSelect
-          v-model:value="hop"
-          size="small"
-          :options="[
-            { label: '2 跳', value: 2 },
-            { label: '3 跳', value: 3 }
-          ]"
-          style="width: 110px"
-        />
+        </AuditFilterBar>
       </div>
 
       <div v-if="err" class="err">加载失败：{{ err }}</div>

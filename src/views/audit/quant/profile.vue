@@ -9,6 +9,7 @@ import LightTag from '../components/LightTag.vue';
 import { quantAnalyticsApi } from '../api/quant-analytics-ext-api';
 import { errText, toastError, toastOk } from '../feedback';
 import type { ProfileEntry, ProfileOrg, ProfileSnapshot } from '../demo/ext/quant-analytics';
+import AuditFilterBar from '../components/AuditFilterBar.vue';
 
 defineOptions({ name: 'QuantProfile' });
 
@@ -218,22 +219,24 @@ const entryColumns = [
 <template>
   <AuditPage title="企业风险画像" desc="按组织与期次聚合风险/内控/合规/审计/债务/运营六维画像，并支持两期快照升降对比">
     <template #actions>
-      <NSelect
-        v-model:value="orgId"
-        size="small"
-        class="org-select"
-        :options="orgOptions"
-        placeholder="选择组织"
-        @update:value="onOrgChange"
-      />
-      <NSelect
-        v-model:value="period"
-        size="small"
-        class="period-select"
-        :options="periodOptions"
-        placeholder="画像期次"
-        @update:value="onPeriodChange"
-      />
+      <AuditFilterBar>
+        <NSelect
+          v-model:value="orgId"
+          size="small"
+          class="org-select"
+          :options="orgOptions"
+          placeholder="选择组织"
+          @update:value="onOrgChange"
+        />
+        <NSelect
+          v-model:value="period"
+          size="small"
+          class="period-select"
+          :options="periodOptions"
+          placeholder="画像期次"
+          @update:value="onPeriodChange"
+        />
+      </AuditFilterBar>
       <NButton size="small" :loading="loading" @click="loadAll">刷新</NButton>
     </template>
 
