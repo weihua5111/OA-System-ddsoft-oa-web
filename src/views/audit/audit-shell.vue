@@ -4,7 +4,7 @@
 // 演示数据 / 后台接口的一键切换与主题抽屉都收在顶栏。视图登记见 store/modules/route/extended-views.ts。
 import { computed, defineAsyncComponent, nextTick, onScopeDispose, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { type GlobalThemeOverrides, NAlert, NConfigProvider } from 'naive-ui';
+import { type GlobalThemeOverrides, NConfigProvider } from 'naive-ui';
 import { useAppStore } from '@/store/modules/app';
 import { registerAiFloatingProvider } from '@/views/_business/ai/embed/floatingProvider';
 import { useAiPageBridge } from '@/views/_business/ai/embed/pageBridge';
@@ -165,12 +165,6 @@ onScopeDispose(
 
     <div class="audit-main">
       <AuditTopbar :title="pageTitle" :demo-mode="demoMode" @toggle-demo="onToggleDemo" @open-theme="openTheme" />
-
-      <NAlert v-if="!demoMode" type="warning" :bordered="false" class="backend-banner">
-        演示数据已关闭：页面走后台 /audit/v1/** 接口{{
-          backendReady ? '。' : '（后台未就绪或未登录，当前显示空数据）。'
-        }}
-      </NAlert>
 
       <main ref="contentEl" class="audit-content">
         <NConfigProvider abstract :theme-overrides="auditThemeOverrides">
@@ -373,10 +367,6 @@ onScopeDispose(
   flex-direction: column;
   min-width: 0;
   background: var(--pv-layout);
-}
-.backend-banner {
-  margin: 12px 12px 0;
-  border-radius: var(--pv-radius);
 }
 .audit-content {
   flex: 1;
