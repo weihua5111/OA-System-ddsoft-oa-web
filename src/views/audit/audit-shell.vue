@@ -221,6 +221,65 @@ onScopeDispose(
     transition-duration: 0.001ms !important;
   }
 }
+/*
+  20261227-chenweihua：审计子系统所有 NTabs（Hub 页签 segment + 各页 line）统一为 AI 面板 .aip-tabs 胶囊按钮风格：
+  未选中白底、选中主题色软底 + 主题色文字，宽度随内容固定不拉伸、圆角胶囊、文字居左。
+  覆盖 Naive 默认分段/下划线样式（Naive 样式运行时注入且优先级较高，关键属性用 !important 兜底）。
+*/
+.audit-app .n-tabs .n-tabs-wrapper {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.audit-app .n-tabs .n-tabs-tab-wrapper {
+  flex: 0 0 auto !important;
+  justify-content: flex-start !important;
+}
+/* 隐藏 Naive 自带滑块、页签间隙占位与下划线指示条，间距统一由 gap 控制 */
+.audit-app .n-tabs .n-tabs-capsule,
+.audit-app .n-tabs .n-tabs-tab-pad,
+.audit-app .n-tabs .n-tabs-bar {
+  display: none !important;
+}
+.audit-app .n-tabs .n-tabs-tab-wrapper .n-tabs-tab {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  justify-content: flex-start !important;
+  margin: 0 !important;
+  padding: 3px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: var(--pv-surface) !important;
+  color: var(--pv-text-2) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.audit-app .n-tabs .n-tabs-tab-wrapper .n-tabs-tab:hover {
+  background: var(--pv-fill) !important;
+  color: var(--pv-text-2) !important;
+}
+.audit-app .n-tabs .n-tabs-tab-wrapper .n-tabs-tab.n-tabs-tab--active {
+  background: var(--pv-primary-soft) !important;
+  color: var(--pv-primary) !important;
+  font-weight: 600 !important;
+}
+/* segment 类型（仅 Hub 页签在用）：去掉灰色轨道底，改为与 line 类型一致的分隔线 + 左对齐胶囊 */
+.audit-app .n-tabs.n-tabs--segment-type .n-tabs-rail {
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0 0 6px !important;
+  border-bottom: 1px solid var(--pv-border);
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+/* line 类型：保留底部细分隔线，补充与胶囊一致的底部间距 */
+.audit-app .n-tabs.n-tabs--line-type .n-tabs-nav-scroll-content {
+  padding-bottom: 6px;
+}
 
 /*
   20261225：共享表面类（对齐 partner-shell 的 .pv-panel 系列，规范 §4.1 / §4.2）。
