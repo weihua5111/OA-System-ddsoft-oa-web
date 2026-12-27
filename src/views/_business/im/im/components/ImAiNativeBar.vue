@@ -315,6 +315,20 @@ function handoff() {
   lines.value = [];
   draftNotice.value = '';
 }
+
+/**
+ * 20261227-chenweihua：清空当前 AI 结果区与提示信息（不影响会话、治理状态与已回填输入框）。
+ * 同时递增 requestSeq 使进行中的请求结果失效，避免清空后旧响应又把结果写回来。
+ */
+function clearResult() {
+  requestSeq += 1;
+  busy.value = false;
+  activeAction.value = null;
+  activePreset.value = '';
+  errorMessage.value = '';
+  lines.value = [];
+  draftNotice.value = '';
+}
 </script>
 
 <template>
@@ -345,6 +359,10 @@ function handoff() {
         {{ activeAction === 'draft' ? '生成中…' : '生成草稿' }}
       </NButton>
       <NButton v-if="errorMessage || lines.length" size="tiny" quaternary @click="handoff">人工接手</NButton>
+      <!-- 20261227-chenweihua：清除结果区/提示信息，方便重新生成 -->
+      <NButton v-if="errorMessage || lines.length || draftNotice" size="tiny" quaternary @click="clearResult">
+        清空
+      </NButton>
     </div>
     <div v-if="entryEnabled" class="ai-bar-row agent-row">
       <span class="ai-bar-label">自主智能体</span>
