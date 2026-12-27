@@ -31,6 +31,12 @@ const emit = defineEmits<{
 const route = useRoute();
 const router = useRouter();
 
+/**
+ * 20261227-chenweihua：AI 解读默认折叠为一行工具栏，点击展开完整卡片（含生产力面板）。
+ * 仅控制展示显隐（v-show），不销毁内部状态，收起后重新展开仍保留已生成的解读与选中页签。
+ */
+const open = ref(false);
+
 /** 采纳留痕仅保存在本浏览器，不回写业务事实字段 */
 const ACCEPT_STORAGE_KEY = 'audit:ai-advice-accepts:v1';
 
@@ -213,13 +219,31 @@ watch(
 </script>
 
 <template>
-  <section class="aa" :class="{ compact }">
+  <section class="aa" :class="{ compact, 'is-open': open }">
     <header class="aa-head">
       <span class="aa-title">AI 解读</span>
       <span class="aa-badge">建议态 · 不作为业务事实</span>
+      <span v-if="!open && advice" class="aa-conf aa-conf-inline">置信度 {{ confidencePct }}%</span>
       <span class="aa-mode">{{ displayMode }}</span>
+      <!-- 20261227-chenweihua：折叠开关，默认收起节省页面纵向空间 -->
+      <button
+        type="button"
+        class="aa-toggle"
+        :class="{ 'is-open': open }"
+        :aria-expanded="open"
+        :aria-label="open ? '收起 AI 解读' : '展开 AI 解读'"
+        :title="open ? '收起 AI 解读' : '展开 AI 解读'"
+        @click="open = !open"
+      >
+        <span>{{ open ? '收起' : '展开' }}</span>
+        <svg class="aa-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+          <path d="M3.5 6l4.5 4.5L12.5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
     </header>
 
+    <!-- 折叠区：默认不占空间，展开后显示完整解读与生产力面板 -->
+    <div v-show="open" class="aa-body">
     <!-- 后台数据模式：模型生成中 -->
     <template v-if="loading">
       <p class="aa-text aa-loading">正在读取当前页面实际后台数据，并由模型生成解读…</p>
@@ -278,6 +302,7 @@ watch(
     <template v-else>
       <p class="aa-text aa-loading">当前页面暂无后台实际数据，模型解读将在数据接入后生成。</p>
     </template>
+    </div>
   </section>
 </template>
 
@@ -286,16 +311,69 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 20px;
+  padding: 10px 16px;
   border: 1px solid var(--pv-border-soft);
   border-radius: var(--pv-radius);
   background: var(--pv-surface);
+}
+/* 展开后恢复原卡片内边距 */
+.aa.is-open {
+  padding: 16px 20px;
 }
 .aa-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-height: 24px;
+}
+.aa-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aa-conf-inline {
+  padding: 2px 8px;
+  border-radius: var(--pv-radius-sm);
+  background: rgb(var(--base-text-color) / 0.06);
+  color: var(--pv-text-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+/* 20261227-chenweihua：展开/收起按钮，风格与筛选条展开按钮一致（hover 仅变色不变背景） */
+.aa-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  background: var(--pv-surface);
+  color: var(--pv-text-2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: color 0.15s, border-color 0.15s;
+}
+.aa-toggle:hover {
+  color: var(--pv-primary);
+  border-color: rgb(var(--primary-color) / 0.35);
+}
+.aa-toggle:focus-visible {
+  outline: 1px solid var(--pv-primary);
+  outline-offset: -1px;
+}
+.aa-toggle.is-open {
+  color: var(--pv-primary);
+}
+.aa-arrow {
+  transition: transform 0.15s;
+}
+.aa-toggle.is-open .aa-arrow {
+  transform: rotate(180deg);
 }
 .aa-title {
   font-size: 13px;
