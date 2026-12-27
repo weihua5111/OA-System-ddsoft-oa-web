@@ -187,7 +187,7 @@ export function buildReportHtml(m: CommitteeReportModel): string {
   .meta-line { color: #444; font-size: 10.5pt; margin: 2px 0; }
   h2 { font-size: 14pt; font-family: "SimHei", "黑体", sans-serif; margin: 18px 0 8px; }
   h3 { font-size: 12pt; margin: 14px 0 6px; }
-  h4.blk-title { font-size: 11.5pt; margin: 12px 0 6px; border-left: 4px solid #2f5496; padding-left: 8px; }
+  h4.blk-title { font-size: 11.5pt; margin: 12px 0 6px; }
   p.body { text-indent: 2em; margin: 6px 0; white-space: pre-wrap; }
   .legacy-block { background: #f4f6fa; border: 1px solid #d9e0ec; padding: 8px 12px; color: #333; }
   .metric { margin: 6px 0; }
@@ -200,8 +200,8 @@ export function buildReportHtml(m: CommitteeReportModel): string {
   .topic { border: 1px solid #d9e0ec; padding: 10px 14px; margin: 10px 0; page-break-inside: avoid; }
   .topic-meta { color: #555; font-size: 10pt; margin: 3px 0; }
   .votes { margin: 6px 0; font-size: 11pt; }
-  .resolution { background: #f0f7f2; border-left: 4px solid #2f9e6e; padding: 8px 12px; }
-  .postpone { background: #fdf6ec; border-left: 4px solid #d99a1c; padding: 8px 12px; }
+  .resolution { background: #f0f7f2; padding: 8px 12px; }
+  .postpone { background: #fdf6ec; padding: 8px 12px; }
   ul.logs { margin: 6px 0; padding-left: 20px; font-size: 9.5pt; color: #555; }
   .log-time { font-variant-numeric: tabular-nums; }
   .sign { margin-top: 36px; text-align: right; }
