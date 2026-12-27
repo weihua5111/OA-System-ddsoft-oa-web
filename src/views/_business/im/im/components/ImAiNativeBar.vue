@@ -51,8 +51,25 @@ const emit = defineEmits<{
 const TIMEOUT_MS = 8000;
 const AGENT_TIMEOUT_MS = 45000;
 
+/**
+ * 20261227-chenweihua：智能体快捷指令。
+ * 统一走已接入大模型的 /im/ai-native/agent/run，仅在前端预设提示词，
+ * 不新增后端接口；结果仍遵循「草稿不自动发送、低置信转人工」约束。
+ */
+const AGENT_PRESETS = [
+  { key: 'reply', label: '总结并起草回复', prompt: '总结当前会话并起草一条人工确认用回复' },
+  { key: 'todos', label: '提炼待办', prompt: '提取当前会话中的待办事项、负责人和截止时间，列出待确认候选' },
+  { key: 'polish', label: '多种语气回复', prompt: '给出三种不同语气的回复草稿：正式、简洁、委婉，供人工选择' },
+  { key: 'translate', label: '翻译成英文', prompt: '将最近关键消息翻译成英文，并用中文给出简要摘要' },
+  { key: 'risk', label: '风险与承诺检查', prompt: '分析当前会话中的风险、敏感表述和潜在承诺，给出提醒与建议' },
+  { key: 'issues', label: '梳理问题诉求', prompt: '梳理对方提出的问题与诉求，逐条列出并给出回应建议' }
+] as const;
+type AgentPresetKey = (typeof AGENT_PRESETS)[number]['key'];
+
 const busy = ref(false);
 const activeAction = ref<ActionKind | null>(null);
+/** 当前执行中的快捷指令 key，用于高亮对应指令按钮 */
+const activePreset = ref<AgentPresetKey | ''>('');
 const errorMessage = ref('');
 const lines = ref<LineItem[]>([]);
 const draftHint = ref('');
@@ -83,6 +100,7 @@ watch(
     requestSeq += 1;
     busy.value = false;
     activeAction.value = null;
+    activePreset.value = '';
     errorMessage.value = '';
     lines.value = [];
     draftNotice.value = '';
@@ -183,7 +201,7 @@ function showAgentResult(res: ImAiAgentRunResult): LineItem[] {
   });
   if (res.summary) items.push({ label: '智能体摘要', text: res.summary });
   if (Array.isArray(res.todos)) {
-    res.todos.slice(0, 3).forEach((todo, idx) => {
+    res.todos.slice(0, 5).forEach((todo, idx) => {
       items.push({
         label: `待办候选 ${idx + 1}`,
         text: typeof todo === 'string' ? todo : String((todo as any)?.text || '')
@@ -215,20 +233,31 @@ async function runAgent() {
     throw new Error('智能体响应违反不自动发送约束');
   }
   lines.value = showAgentResult(res);
-  if (!res.degraded && !res.handoff && res.draftText?.trim()) {
-    emit('draft', res.draftText.trim());
+  const draftText = res.draftText?.trim();
+  if (!res.degraded && !res.handoff && draftText) {
+    // 20261227-chenweihua：大模型生成的草稿同时在结果区展示并回填输入框，避免只弹一行提示看不到内容
+    lines.value = [...lines.value, { label: '草稿', text: draftText }];
+    emit('draft', draftText);
     draftNotice.value = '智能体草稿已填入输入框，请确认后自行发送';
   } else if (res.handoff || res.degraded) {
     draftNotice.value = '智能体已转人工，传统聊天可继续办理';
   }
 }
 
-async function run(action: ActionKind) {
+/** 20261227-chenweihua：一键执行快捷指令——把预设提示词写入输入框并交给大模型智能体规划 */
+function runAgentPreset(preset: (typeof AGENT_PRESETS)[number]) {
+  if (!canRun.value) return;
+  agentRequest.value = preset.prompt;
+  run('agent', preset.key);
+}
+
+async function run(action: ActionKind, presetKey: AgentPresetKey | '' = '') {
   if (!canRun.value) return;
   requestSeq += 1;
   const seq = requestSeq;
   busy.value = true;
   activeAction.value = action;
+  activePreset.value = action === 'agent' ? presetKey : '';
   errorMessage.value = '';
   draftNotice.value = '';
   try {
@@ -268,6 +297,7 @@ async function run(action: ActionKind) {
     if (seq === requestSeq) {
       busy.value = false;
       activeAction.value = null;
+      activePreset.value = '';
     }
   }
 }
@@ -327,7 +357,24 @@ function handoff() {
         @keyup.enter="run('agent')"
       />
       <NButton size="tiny" tertiary type="primary" :disabled="!canRun" @click="run('agent')">
-        {{ activeAction === 'agent' ? '智能体规划中…' : '智能体办理' }}
+        {{ activeAction === 'agent' && !activePreset ? '智能体规划中…' : '智能体办理' }}
+      </NButton>
+    </div>
+    <!-- 20261227-chenweihua：大模型快捷指令，点击即执行，覆盖总结/待办/多语气回复/翻译/风险/诉求等场景 -->
+    <div v-if="entryEnabled" class="ai-bar-row ai-preset-row">
+      <span class="ai-bar-label">快捷指令</span>
+      <NButton
+        v-for="preset in AGENT_PRESETS"
+        :key="preset.key"
+        size="tiny"
+        quaternary
+        class="ai-preset-btn"
+        :class="{ 'is-active': activePreset === preset.key }"
+        :disabled="!canRun"
+        :title="preset.prompt"
+        @click="runAgentPreset(preset)"
+      >
+        {{ activePreset === preset.key ? '处理中…' : preset.label }}
       </NButton>
     </div>
     <div v-if="errorMessage" class="ai-bar-notice warn">
@@ -349,13 +396,19 @@ function handoff() {
   flex-shrink: 0;
   border-top: 1px solid var(--line-color);
   background: rgb(var(--container-bg-color));
-  padding: 4px 10px;
+  padding: 6px 10px;
 }
 .ai-bar-row {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
+}
+/* 20261227-chenweihua：行与行之间增加间距并用虚线分隔，避免多行 AI 功能挤在一起 */
+.ai-bar-row + .ai-bar-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-color);
 }
 .ai-bar-label {
   font-size: 12px;
@@ -367,27 +420,29 @@ function handoff() {
   min-width: 100px;
   flex: 0 1 160px;
 }
-.agent-row {
-  margin-top: 3px;
-}
 .ai-agent-request {
   width: 260px;
   min-width: 140px;
   flex: 0 1 260px;
 }
+/* 当前正在执行的快捷指令高亮主题色 */
+.ai-preset-btn.is-active {
+  color: rgb(var(--primary-color));
+  background: var(--fill-2);
+}
 .ai-bar-notice {
   font-size: 11px;
   color: var(--text-3);
-  padding: 2px 2px 0;
+  padding: 4px 2px 0;
 }
 .ai-bar-notice.warn {
   color: #d46b08;
 }
 .ai-bar-result {
-  max-height: 84px;
+  max-height: 120px;
   overflow-y: auto;
-  margin-top: 4px;
-  padding: 4px 6px;
+  margin-top: 8px;
+  padding: 6px 8px;
   border-radius: 6px;
   background: var(--fill-2);
 }
