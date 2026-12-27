@@ -341,6 +341,10 @@ const ADVICE_TEXT = computed<AiAdviceData>(() => {
   gap: 16px;
   min-width: 0;
 }
+/* 20261227-chenweihua：列内 AI 卡片撑满整列，避免底部留空 */
+.side > .aa {
+  flex: 1 1 0;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

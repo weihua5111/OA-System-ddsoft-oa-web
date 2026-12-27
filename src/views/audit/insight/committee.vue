@@ -1260,6 +1260,13 @@ onMounted(load);
 }
 .editor {
   min-width: 0;
+  /* 20261227-chenweihua：编辑列改为纵向 flex，让面板撑满列高 */
+  display: flex;
+  flex-direction: column;
+}
+/* 20261227-chenweihua：列内卡片撑满整列，避免底部留空 */
+.editor > .panel {
+  flex: 1 1 0;
 }
 .panel {
   min-width: 0;
@@ -1455,6 +1462,10 @@ onMounted(load);
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+/* 20261227-chenweihua：列内议题卡片平分列高，撑满整列避免底部留空 */
+.side-right > .topic-card {
+  flex: 1 1 0;
 }
 .side-head {
   margin-bottom: 0;

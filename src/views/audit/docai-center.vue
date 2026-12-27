@@ -341,6 +341,10 @@ function reviewText(hit: boolean, disposed: boolean): string {
   flex-direction: column;
   gap: 16px;
 }
+/* 20261227-chenweihua：列内卡片撑满整列，避免底部留空 */
+.main > .pc {
+  flex: 1 1 0;
+}
 .doc-list {
   display: flex;
   flex-direction: column;
