@@ -4,9 +4,10 @@
  * 20261226-chenweihua：只消费后端已注册 Action 与自主智能体的投影结果；草稿通过 draft 事件回填输入框，
  * 本组件不持有发送消息的能力，也不内置指标或业务规则，失败/超时统一回落人工聊天。
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NButton, NInput, NPopconfirm, NSelect } from 'naive-ui';
 import { useWecomIm } from '@/views/wecom/composables/useWecomIm';
+import ImAiWorkspacePanel from './ImAiWorkspacePanel.vue';
 import {
   addImAiReminder,
   clearImAiReminders,
@@ -56,6 +57,8 @@ const emit = defineEmits<{
   (e: 'handoff', payload: ImAiHandoffPayload): void;
   /** 20261227-chenweihua：L2/L3 接管下由人工确认后，把草稿交给父组件按常规发送流程发出 */
   (e: 'send-draft', text: string): void;
+  /** 20261227-chenweihua：AI 工作台点击未读/未回复会话时通知父级切换会话 */
+  (e: 'select-session', payload: { sessionId: string; type: string }): void;
 }>();
 
 const TIMEOUT_MS = 8000;
@@ -154,6 +157,8 @@ watch(
     pendingDraft.value = '';
     draftHint.value = '';
     agentRequest.value = '';
+    // 切换会话时取消未完成的延迟发送，避免把草稿发到新会话
+    cancelDelayedSend();
   }
 );
 
@@ -320,14 +325,67 @@ async function runAgent() {
   }
 }
 
+/** 20261227-chenweihua：AI 工作台弹窗状态与默认页签 */
+const workspaceVisible = ref(false);
+const workspaceTab = ref<'unread' | 'todos' | 'recommend' | 'rules' | 'faq' | 'audit'>('unread');
+
+/**
+ * 20261227-chenweihua：AI 工作台采纳推荐/FAQ 答案后回填输入框。
+ * 同步记为待发送草稿，L2/L3 下可由人工确认发送；任何情况下都不自动外发。
+ */
+function onWorkspaceDraft(text: string) {
+  const content = text.trim();
+  if (!content) return;
+  emit('draft', content);
+  pendingDraft.value = content;
+  draftNotice.value = '已回填 AI 推荐回复，请确认后自行发送';
+  lines.value = [{ label: 'AI 推荐', text: content }];
+}
+
+/** 20261227-chenweihua：延迟确认发送（5 秒可取消窗口），仅在 L2/L3 接管且已有草稿时使用 */
+const delayedSendSeconds = ref(0);
+let delayedSendTimer: number | null = null;
+
+/** 打开 AI 工作台指定页签 */
+function openWorkspace(tab: 'unread' | 'todos' | 'recommend' | 'rules' | 'faq' | 'audit') {
+  workspaceTab.value = tab;
+  workspaceVisible.value = true;
+}
+
+/** 停止延迟发送倒计时（取消/切会话/卸载时调用） */
+function cancelDelayedSend() {
+  if (delayedSendTimer !== null) {
+    window.clearInterval(delayedSendTimer);
+    delayedSendTimer = null;
+  }
+  delayedSendSeconds.value = 0;
+}
+
+/** 启动延迟发送：倒计时结束自动走 sendDraft（人工已点击触发，且可随时取消） */
+function startDelayedSend() {
+  if (!pendingDraft.value || !canRun.value) return;
+  cancelDelayedSend();
+  delayedSendSeconds.value = 5;
+  delayedSendTimer = window.setInterval(() => {
+    delayedSendSeconds.value -= 1;
+    if (delayedSendSeconds.value <= 0) {
+      cancelDelayedSend();
+      sendDraft();
+    }
+  }, 1000);
+}
+
 /** 20261227-chenweihua：人工确认发送当前 AI 草稿（仅 L2/L3 接管下展示入口） */
 function sendDraft() {
+  cancelDelayedSend();
   const text = pendingDraft.value.trim();
   if (!text || !canRun.value) return;
   emit('send-draft', text);
   draftNotice.value = '草稿已提交发送';
   pendingDraft.value = '';
 }
+
+onBeforeUnmount(cancelDelayedSend);
 
 /** 20261227-chenweihua：一键执行快捷指令——把预设提示词写入输入框并交给大模型智能体规划 */
 function runAgentPreset(preset: (typeof AGENT_PRESETS)[number]) {
@@ -400,6 +458,7 @@ function handoff() {
   lines.value = [];
   draftNotice.value = '';
   pendingDraft.value = '';
+  cancelDelayedSend();
 }
 
 /**
@@ -407,6 +466,7 @@ function handoff() {
  * 同时递增 requestSeq 使进行中的请求结果失效，避免清空后旧响应又把结果写回来。
  */
 function clearResult() {
+  cancelDelayedSend();
   requestSeq += 1;
   busy.value = false;
   activeAction.value = null;
@@ -515,23 +575,52 @@ function clearResult() {
         {{ activePreset === preset.key ? '处理中…' : preset.label }}
       </NButton>
     </div>
+    <!-- 20261227-chenweihua：AI 工作台入口（未读与我未回复 / 待办落库转日程 / 推荐回复 / 规则与摘要 / FAQ 管理 / 审计） -->
+    <div v-if="entryEnabled" class="ai-bar-row ai-workspace-row">
+      <span class="ai-bar-label">AI 工作台</span>
+      <NButton size="tiny" tertiary type="primary" @click="openWorkspace('unread')">未读与我未回复</NButton>
+      <NButton size="tiny" quaternary @click="openWorkspace('todos')">待办落库/转日程</NButton>
+      <NButton size="tiny" quaternary @click="openWorkspace('recommend')">推荐回复</NButton>
+      <NButton size="tiny" quaternary @click="openWorkspace('rules')">规则与摘要</NButton>
+      <NButton size="tiny" quaternary @click="openWorkspace('faq')">FAQ 管理</NButton>
+      <NButton size="tiny" quaternary @click="openWorkspace('audit')">AI 审计</NButton>
+    </div>
     <div v-if="errorMessage" class="ai-bar-notice warn">
       {{ errorMessage }}
       <NButton size="tiny" quaternary @click="handoff">携带上下文转人工</NButton>
     </div>
     <div v-else-if="draftNotice" class="ai-bar-notice">{{ draftNotice }}</div>
     <div v-if="lines.length" class="ai-bar-result">
-      <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2/L3 接管且存在草稿时显示确认发送） -->
+      <!-- 20261227-chenweihua：结果区右上角操作（蓝色清空；L2/L3 接管且存在草稿时显示确认发送/延迟发送） -->
       <div class="ai-bar-result-head">
-        <NPopconfirm
-          v-if="pendingDraft && imAiTakeover.enabled && imAiTakeover.level !== 'L1'"
-          @positive-click="sendDraft"
-        >
-          <template #trigger>
-            <NButton size="tiny" quaternary class="ai-result-send" :disabled="!canRun">发送草稿</NButton>
-          </template>
-          确认把草稿发送到当前会话？
-        </NPopconfirm>
+        <template v-if="pendingDraft && imAiTakeover.enabled && imAiTakeover.level !== 'L1'">
+          <!-- 20261227-chenweihua：延迟发送（5 秒可取消窗口），倒计时结束前可随时取消 -->
+          <NButton
+            v-if="delayedSendSeconds > 0"
+            size="tiny"
+            quaternary
+            class="ai-result-send"
+            @click="cancelDelayedSend"
+          >
+            取消延迟发送({{ delayedSendSeconds }}s)
+          </NButton>
+          <NButton
+            v-else
+            size="tiny"
+            quaternary
+            class="ai-result-send"
+            :disabled="!canRun"
+            @click="startDelayedSend"
+          >
+            延迟5秒发送
+          </NButton>
+          <NPopconfirm @positive-click="sendDraft">
+            <template #trigger>
+              <NButton size="tiny" quaternary class="ai-result-send" :disabled="!canRun">发送草稿</NButton>
+            </template>
+            确认把草稿发送到当前会话？
+          </NPopconfirm>
+        </template>
         <NButton size="tiny" quaternary class="ai-result-clear" @click="clearResult">清空</NButton>
       </div>
       <div v-for="(line, index) in lines" :key="`${line.label}-${index}`" class="ai-bar-line">
@@ -539,6 +628,16 @@ function clearResult() {
         <span class="ai-bar-line-text">{{ line.text }}</span>
       </div>
     </div>
+    <!-- 20261227-chenweihua：AI 工作台弹窗（内部数据按需加载，草稿回填走 onWorkspaceDraft，不自动发送） -->
+    <ImAiWorkspacePanel
+      v-model:show="workspaceVisible"
+      :initial-tab="workspaceTab"
+      :session-id="sessionId"
+      :session-type="sessionType"
+      :session-name="sessionNameOf(sessionId)"
+      @draft="onWorkspaceDraft"
+      @select-session="payload => emit('select-session', payload)"
+    />
   </div>
 </template>
 

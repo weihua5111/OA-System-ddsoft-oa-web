@@ -467,6 +467,24 @@ function handleAiSendDraft(text: string) {
   handleSend({ content, contentType: 'text' });
 }
 
+/**
+ * 20261227-chenweihua：AI 工作台点击未读/未回复会话时切到真实会话。
+ * 复用 selectChat 的点选逻辑（含清除合成未读红点），找不到会话只提示不报错。
+ */
+function handleAiSelectSession(payload: { sessionId: string; type?: string }) {
+  const sid = String(payload?.sessionId || '').trim();
+  if (!sid) return;
+  const session = im.store.messageList.find((s: any) => {
+    const key = s.sessionId || s.msgSessionId || s.chatSessionId || s.id;
+    return String(key) === sid;
+  });
+  if (!session) {
+    window.$message?.warning('该会话不在当前列表，可能已被删除或尚未同步');
+    return;
+  }
+  selectChat(sid);
+}
+
 /** 20261226-chenweihua：转人工时把会话、已填要点、规则结果与 traceId 回填原输入框，由人工继续办理。 */
 function handleImAiHandoff(payload: {
   sessionId: string;
@@ -909,6 +927,7 @@ const statusLabelMap: Record<string, string> = {
               @draft="handleAiDraft"
               @handoff="handleImAiHandoff"
               @send-draft="handleAiSendDraft"
+              @select-session="handleAiSelectSession"
             />
 
             <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
