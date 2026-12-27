@@ -581,8 +581,20 @@ onMounted(() => {
 }
 
 .collapse-header {
+  /* 20261227-chenweihua：部门名称单行展示不换行，超长时省略号截断，避免树行高抖动 */
+  display: block;
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
   color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* NCollapse 标题主体允许收缩，配合标题省略号 */
+.org-collapse :deep(.n-collapse-item__header-main) {
+  min-width: 0;
 }
 
 /* 部门人数 */

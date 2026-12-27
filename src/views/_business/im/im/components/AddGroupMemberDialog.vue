@@ -210,9 +210,9 @@ watch(searchValue, val => {
     v-model:show="show"
     preset="card"
     title="添加人员"
-    :width="700"
+    :width="760"
     :mask-closable="false"
-    style="max-width: 700px"
+    style="max-width: 760px"
     @close="handleClose"
   >
     <div class="add-member-container">
@@ -320,8 +320,9 @@ watch(searchValue, val => {
 }
 
 .add-member-container {
+  /* 20261227-chenweihua：加宽左侧部门树列，配合部门名单行不换行展示 */
   display: grid;
-  grid-template-columns: 290px 1fr;
+  grid-template-columns: 340px 1fr;
   gap: 20px;
   min-height: 500px;
   max-height: 600px;
