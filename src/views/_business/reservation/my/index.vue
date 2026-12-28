@@ -226,16 +226,17 @@ onMounted(load);
     </section>
 
     <section class="rsv-panel rsv-my__filter">
-      <NTabs :value="activeTab" type="line" @update:value="switchTab">
-        <!-- 20261228-chenweihua：naive-ui 只渲染 NTabPane 的 #tab 插槽，仅写 :tab 属性时真实页面页签文字空白 -->
-        <NTabPane v-for="f in bizForms" :key="f" :name="f" :tab="tabName(f)">
-          <template #tab>
-            {{ tabName(f) }}
-          </template>
-        </NTabPane>
-      </NTabs>
+      <!-- 20261228-chenweihua：搜索按钮与页签同一行，靠右展示 -->
+      <div class="rsv-my__top">
+        <NTabs :value="activeTab" type="line" @update:value="switchTab">
+          <!-- 20261228-chenweihua：naive-ui 只渲染 NTabPane 的 #tab 插槽，仅写 :tab 属性时真实页面页签文字空白 -->
+          <NTabPane v-for="f in bizForms" :key="f" :name="f" :tab="tabName(f)">
+            <template #tab>
+              {{ tabName(f) }}
+            </template>
+          </NTabPane>
+        </NTabs>
 
-      <div class="rsv-my__tools">
         <!-- 20261228-chenweihua：搜索收拢为图标按钮，悬浮或点击展开 -->
         <div
           class="my-search"
@@ -261,7 +262,6 @@ onMounted(load);
             <RsvIcon name="search" :size="15" />
           </button>
         </div>
-        <span class="rsv-my__count">筛选后 {{ filteredRows.length }} 条</span>
       </div>
 
       <div class="rsv-my__chips">
@@ -330,15 +330,20 @@ onMounted(load);
   gap: 10px;
   padding: 6px 16px 14px;
 }
-.rsv-my__tools {
+.rsv-my__top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+}
+.rsv-my__top :deep(.n-tabs) {
+  flex: 1;
+  min-width: 0;
 }
 /* 20261228-chenweihua：收起时仅显示搜索图标按钮，展开后显示输入框 */
 .my-search {
   position: relative;
+  flex: none;
   width: 36px;
   height: 34px;
   transition: width 0.2s ease;
@@ -378,11 +383,6 @@ onMounted(load);
 .my-search.is-open .my-search__trigger {
   opacity: 0;
   pointer-events: none;
-}
-.rsv-my__count {
-  font-size: 12px;
-  color: var(--pv-muted);
-  white-space: nowrap;
 }
 .rsv-my__chips {
   display: flex;
