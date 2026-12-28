@@ -217,18 +217,44 @@ onMounted(load);
 
 <template>
   <div class="rsv-page fc">
+    <!-- 20261228-chenweihua：搜索筛选条并入页头 actions 行，与标题、新增按钮同一行 -->
     <RsvPageHead
+      class="fc__head"
       title="故障分类"
       icon="wrench"
       subtitle="维护报修与工单使用的故障分类树（根分类 + 子分类），分类是知识库检索与工单归档的维度"
     >
       <template #actions>
-        <NButton type="primary" size="small" @click="openCreate()">
-          <template #icon>
-            <RsvIcon name="plus" :size="15" />
-          </template>
-          新增根分类
-        </NButton>
+        <div class="fc__head-row">
+          <div class="rsv-toolbar fc__toolbar">
+            <NInput
+              class="fc__search"
+              :value="keyword"
+              size="small"
+              clearable
+              placeholder="搜索编码、分类名称或上级分类"
+              @update:value="(v: string) => (keyword = v)"
+            >
+              <template #prefix>
+                <RsvIcon name="search" :size="14" />
+              </template>
+            </NInput>
+            <NButton v-if="hasFilter" text type="primary" size="small" @click="keyword = ''">清空筛选</NButton>
+            <span class="rsv-muted fc__count">共 {{ flatRows.length }} 个分类</span>
+            <NButton secondary size="small" :loading="loading" @click="load">
+              <template #icon>
+                <RsvIcon name="refresh" :size="15" />
+              </template>
+              刷新
+            </NButton>
+          </div>
+          <NButton class="fc__add" type="primary" size="small" @click="openCreate()">
+            <template #icon>
+              <RsvIcon name="plus" :size="15" />
+            </template>
+            新增根分类
+          </NButton>
+        </div>
       </template>
     </RsvPageHead>
 
@@ -239,31 +265,6 @@ onMounted(load);
     </div>
 
     <section class="rsv-panel fc__panel">
-      <div class="rsv-panel__head">
-        <div class="rsv-toolbar fc__toolbar">
-          <NInput
-            class="fc__search"
-            :value="keyword"
-            size="small"
-            clearable
-            placeholder="搜索编码、分类名称或上级分类"
-            @update:value="(v: string) => (keyword = v)"
-          >
-            <template #prefix>
-              <RsvIcon name="search" :size="14" />
-            </template>
-          </NInput>
-          <NButton v-if="hasFilter" text type="primary" size="small" @click="keyword = ''">清空筛选</NButton>
-          <span class="rsv-muted fc__count">共 {{ flatRows.length }} 个分类</span>
-        </div>
-        <NButton secondary size="small" :loading="loading" @click="load">
-          <template #icon>
-            <RsvIcon name="refresh" :size="15" />
-          </template>
-          刷新
-        </NButton>
-      </div>
-
       <div v-if="filteredRows.length" class="fc__table">
         <NDataTable
           :columns="columns"
@@ -332,17 +333,45 @@ onMounted(load);
 .fc__panel {
   overflow: hidden;
 }
+/* 20261228-chenweihua：标题区不参与平分，右侧操作区承载搜索筛选条 + 新增按钮 */
+.fc__head :deep(.rsv-head__main) {
+  flex: 0 0 auto;
+}
+.fc__head :deep(.rsv-head__actions) {
+  flex: 1 1 560px;
+  min-width: 0;
+}
+.fc__head-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
 .fc__toolbar {
   flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fc__toolbar::-webkit-scrollbar {
+  display: none;
 }
 .fc__search {
+  flex: 0 1 260px;
   width: 260px;
-  max-width: 100%;
+  min-width: 140px;
 }
 .fc__count {
+  flex: 0 0 auto;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.fc__add {
+  flex: 0 0 auto;
 }
 .fc__table {
   padding: 0;
@@ -379,12 +408,13 @@ onMounted(load);
   color: var(--pv-text-2);
 }
 @media (max-width: 640px) {
-  .fc__search {
-    width: auto;
-    flex: 1 1 180px;
+  .fc__head-row {
+    flex-wrap: wrap;
   }
-  .fc__count {
-    flex-basis: 100%;
+  .fc__search {
+    flex: 1 1 160px;
+    width: auto;
+    min-width: 0;
   }
 }
 </style>
