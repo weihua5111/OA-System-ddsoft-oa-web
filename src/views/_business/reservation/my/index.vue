@@ -327,7 +327,7 @@ onMounted(load);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 6px 16px 14px;
+  padding: 0 8px;
 }
 .rsv-my__top {
   display: flex;
