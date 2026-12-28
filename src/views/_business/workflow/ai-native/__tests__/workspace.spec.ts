@@ -65,21 +65,14 @@ function mountWorkspace(): VueWrapper {
 }
 
 describe('WorkflowAiWorkspace：欢迎区 / 快捷任务 / 兜底入口', () => {
-  const openSpy = vi.fn();
-  const originalOpen = window.open;
-
   beforeEach(() => {
     mocks.invokeAction.mockReset();
     mocks.confirmActionHitl.mockReset();
     mocks.push.mockClear();
-    openSpy.mockReset();
-    // 20261229-chenweihua：经典入口改为 window.open 新窗口打开，测试桩替换浏览器原生 open
-    window.open = openSpy as unknown as typeof window.open;
   });
   afterEach(() => {
     wrapper?.unmount();
     wrapper = null;
-    window.open = originalOpen;
   });
 
   it('首屏展示欢迎语、快捷任务与输入框', () => {
@@ -93,14 +86,6 @@ describe('WorkflowAiWorkspace：欢迎区 / 快捷任务 / 兜底入口', () => 
     expect(w.find('.wfaw-input').exists()).toBe(true);
     expect(w.find('.wfaw-sidebar').exists()).toBe(true);
     expect(w.find('.wfaw-context').exists()).toBe(true);
-  });
-
-  it('侧栏经典页面入口在新窗口无导航打开，不覆盖当前窗口', async () => {
-    const w = mountWorkspace();
-    const link = w.findAll('.wfaw-link-btn').find(btn => btn.text() === '待办任务')!;
-    await link.trigger('click');
-    expect(openSpy).toHaveBeenCalledWith(`${window.location.origin}/workflow/workflow/task?_full=1`, '_blank');
-    expect(mocks.push).not.toHaveBeenCalled();
   });
 });
 

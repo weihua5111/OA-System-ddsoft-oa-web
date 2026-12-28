@@ -308,7 +308,6 @@ onBeforeUnmount(() => {
       :open="sidebarOpen"
       @select="onSelectRun"
       @new-task="onNewTask"
-      @classic="goClassic"
     />
 
     <!-- 中：对话与块画布 -->
