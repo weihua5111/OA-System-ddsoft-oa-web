@@ -1430,11 +1430,10 @@ onBeforeRouteUpdate(to => {
  * global.css 里是 .n-card > .n-card-content { padding: 16px 18px 18px }，权重 (0,2,0)；
  * 这里编译成 .approval-card[data-v-*] .n-card-content，权重 (0,3,0) 稳压它，
  * 且只命中本页这张卡片，其它页面的 NCard 不受影响。
- * 20261229-chenweihua：恢复上下 16px 内边距，避免 Tab 与表格贴住卡片上下边缘。
+ * 20261229-chenweihua：内容区留白收紧为上下 6px、左右 12px，避免 Tab 与表格贴边又不显空。
  */
 .approval-card :deep(.n-card-content) {
-  padding-top: 16px;
-  padding-bottom: 16px;
+  padding: 6px 12px;
 }
 
 /*

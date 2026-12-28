@@ -152,7 +152,6 @@ const icons: Record<string, string> = {
       </div>
 
       <nav class="nav">
-        <div class="nav-title">业务管理</div>
         <button
           v-for="it in navItems"
           :key="it.path"
@@ -294,13 +293,6 @@ const icons: Record<string, string> = {
   flex: 1;
   overflow-y: auto;
   padding: 8px;
-}
-.nav-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--wf-shell-faint);
-  padding: 6px 10px;
 }
 .nav-item {
   display: flex;
