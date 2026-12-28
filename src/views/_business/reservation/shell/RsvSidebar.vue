@@ -73,8 +73,8 @@ function go(path: string): void {
           <svg
             class="nav-ico"
             viewBox="0 0 24 24"
-            width="14"
-            height="14"
+            width="17"
+            height="17"
             fill="none"
             stroke="currentColor"
             stroke-width="1.8"
@@ -117,8 +117,8 @@ function go(path: string): void {
             <svg
               class="nav-ico"
               viewBox="0 0 24 24"
-              width="15"
-              height="15"
+              width="14"
+              height="14"
               fill="none"
               stroke="currentColor"
               stroke-width="1.8"
@@ -201,14 +201,14 @@ function go(path: string): void {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
-  padding: 0 10px;
+  /* 20261228-chenweihua：一级菜单对齐审计侧栏 .nav-list 主入口（高 36、13px、左右 12px、图标 17） */
+  height: 36px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--pv-radius-sm);
   background: transparent;
   color: var(--pv-muted);
-  /* 20261228-chenweihua：分组标题字体与按钮尺寸对齐 TraditionalAuditSidebar 的一级菜单 .cat-head */
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -228,18 +228,22 @@ function go(path: string): void {
 .nav-caret.open {
   transform: rotate(180deg);
 }
+/* 20261228-chenweihua：二级菜单对齐审计侧栏 .ws-nav-sub（左缩进 + 细竖线引导） */
 .nav-group__items {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 2px 0 4px;
+  gap: 1px;
+  margin: 1px 0 3px 20px;
+  padding: 0 0 0 8px;
+  border-left: 1px solid var(--pv-border-soft);
 }
 .nav-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 32px;
+  gap: 8px;
+  /* 20261228-chenweihua：二级菜单对齐审计侧栏 .ws-nav-sub-item（高 30、12.5px、左右 10px、图标 14） */
+  height: 30px;
   padding: 0 10px;
   border: 0;
   border-radius: var(--pv-radius-sm);
@@ -266,6 +270,8 @@ html.dark .rsv-side .nav-item.active {
 }
 .nav-ico {
   flex: 0 0 auto;
+  /* 20261228-chenweihua：对齐审计侧栏图标透明度 */
+  opacity: 0.85;
 }
 .nav-label {
   flex: 1 1 auto;
