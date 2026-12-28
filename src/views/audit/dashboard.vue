@@ -303,114 +303,114 @@ const topRiskColumns = [
           </div>
         </section>
 
+        <!-- 20261228-chenweihua：分布 + 热力图移出左右分栏，单独占满一行 -->
+        <section class="grid-3">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">风险等级分布</span>
+              <span class="panel-hint">按剩余风险分值：≥20 重大 / ≥12 较大 / ≥6 一般</span>
+            </div>
+            <div v-if="levelTotal > 0" class="stack-bar">
+              <div
+                v-for="b in levelBars"
+                :key="b.code"
+                class="stack-seg"
+                :class="'seg-' + b.code.toLowerCase()"
+                :style="{ width: (b.value / levelTotal) * 100 + '%' }"
+                :title="`${b.label}：${b.value} 项`"
+              />
+            </div>
+            <div class="legend">
+              <button v-for="b in levelBars" :key="b.code" class="legend-item" @click="goRisk(b.code)">
+                <i class="dot" :class="'seg-' + b.code.toLowerCase()" />
+                <span>{{ b.label }}</span>
+                <b>{{ b.value }}</b>
+              </button>
+            </div>
+
+            <div class="panel-head mt">
+              <span class="panel-title">风险维度分布</span>
+              <span class="panel-hint">十类风险域</span>
+            </div>
+            <div class="hbar-list">
+              <div v-for="b in dimBars" :key="b.code" class="hbar-row">
+                <span class="hbar-label">{{ b.label }}</span>
+                <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
+                <span class="hbar-val">{{ b.value }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">风险热力图（可能性 × 影响）</span>
+              <span class="panel-hint">按剩余风险落格，点格查看</span>
+            </div>
+            <HeatmapMatrix :cells="data.heatmap" :active="activeCell" @cell="onCell" />
+            <div class="hm-tip">
+              <template v-if="activeCell">
+                已选：可能性 {{ activeCell.likelihood }} × 影响 {{ activeCell.impact }} =
+                {{ activeCell.likelihood * activeCell.impact }} 分
+                <NButton
+                  text
+                  type="primary"
+                  size="tiny"
+                  @click="
+                    router.push({
+                      path: '/audit/risk/heatmap',
+                      query: { l: activeCell.likelihood, i: activeCell.impact }
+                    })
+                  "
+                >
+                  查看落格明细 →
+                </NButton>
+              </template>
+              <template v-else>共 {{ data.riskTotal }} 项风险参与落格（不含已取消）</template>
+            </div>
+
+            <div class="panel-head mt">
+              <span class="panel-title">RCM 矩阵状态</span>
+              <span class="panel-hint">共 {{ data.rcmTotal }} 套 · 已发布 {{ data.publishedRcmCount }} 套</span>
+            </div>
+            <div class="legend">
+              <div v-for="s in data.rcmStatusDist" :key="s.code" class="legend-item static">
+                <span>{{ s.label }}</span>
+                <b>{{ s.value }}</b>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">控制执行方式</span>
+              <span class="panel-hint">人工 / 自动 / 混合</span>
+            </div>
+            <div class="hbar-list">
+              <div v-for="b in modeBars" :key="b.code" class="hbar-row">
+                <span class="hbar-label">{{ b.label }}</span>
+                <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
+                <span class="hbar-val">{{ b.value }}</span>
+              </div>
+            </div>
+
+            <div class="panel-head mt">
+              <span class="panel-title">控制运行有效性</span>
+              <span class="panel-hint">最近一次测试结论</span>
+            </div>
+            <div class="hbar-list">
+              <div v-for="b in effBars" :key="b.code" class="hbar-row">
+                <span class="hbar-label">{{ b.label }}</span>
+                <div class="hbar-track">
+                  <div class="hbar-fill" :class="'eff-' + b.code.toLowerCase()" :style="{ width: b.pct + '%' }" />
+                </div>
+                <span class="hbar-val">{{ b.value }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <div class="top-layout">
           <div class="main-col">
-            <!-- 分布 + 热力图 -->
-            <section class="grid-3">
-              <div class="panel">
-                <div class="panel-head">
-                  <span class="panel-title">风险等级分布</span>
-                  <span class="panel-hint">按剩余风险分值：≥20 重大 / ≥12 较大 / ≥6 一般</span>
-                </div>
-                <div v-if="levelTotal > 0" class="stack-bar">
-                  <div
-                    v-for="b in levelBars"
-                    :key="b.code"
-                    class="stack-seg"
-                    :class="'seg-' + b.code.toLowerCase()"
-                    :style="{ width: (b.value / levelTotal) * 100 + '%' }"
-                    :title="`${b.label}：${b.value} 项`"
-                  />
-                </div>
-                <div class="legend">
-                  <button v-for="b in levelBars" :key="b.code" class="legend-item" @click="goRisk(b.code)">
-                    <i class="dot" :class="'seg-' + b.code.toLowerCase()" />
-                    <span>{{ b.label }}</span>
-                    <b>{{ b.value }}</b>
-                  </button>
-                </div>
-
-                <div class="panel-head mt">
-                  <span class="panel-title">风险维度分布</span>
-                  <span class="panel-hint">十类风险域</span>
-                </div>
-                <div class="hbar-list">
-                  <div v-for="b in dimBars" :key="b.code" class="hbar-row">
-                    <span class="hbar-label">{{ b.label }}</span>
-                    <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
-                    <span class="hbar-val">{{ b.value }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-head">
-                  <span class="panel-title">风险热力图（可能性 × 影响）</span>
-                  <span class="panel-hint">按剩余风险落格，点格查看</span>
-                </div>
-                <HeatmapMatrix :cells="data.heatmap" :active="activeCell" @cell="onCell" />
-                <div class="hm-tip">
-                  <template v-if="activeCell">
-                    已选：可能性 {{ activeCell.likelihood }} × 影响 {{ activeCell.impact }} =
-                    {{ activeCell.likelihood * activeCell.impact }} 分
-                    <NButton
-                      text
-                      type="primary"
-                      size="tiny"
-                      @click="
-                        router.push({
-                          path: '/audit/risk/heatmap',
-                          query: { l: activeCell.likelihood, i: activeCell.impact }
-                        })
-                      "
-                    >
-                      查看落格明细 →
-                    </NButton>
-                  </template>
-                  <template v-else>共 {{ data.riskTotal }} 项风险参与落格（不含已取消）</template>
-                </div>
-
-                <div class="panel-head mt">
-                  <span class="panel-title">RCM 矩阵状态</span>
-                  <span class="panel-hint">共 {{ data.rcmTotal }} 套 · 已发布 {{ data.publishedRcmCount }} 套</span>
-                </div>
-                <div class="legend">
-                  <div v-for="s in data.rcmStatusDist" :key="s.code" class="legend-item static">
-                    <span>{{ s.label }}</span>
-                    <b>{{ s.value }}</b>
-                  </div>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-head">
-                  <span class="panel-title">控制执行方式</span>
-                  <span class="panel-hint">人工 / 自动 / 混合</span>
-                </div>
-                <div class="hbar-list">
-                  <div v-for="b in modeBars" :key="b.code" class="hbar-row">
-                    <span class="hbar-label">{{ b.label }}</span>
-                    <div class="hbar-track"><div class="hbar-fill" :style="{ width: b.pct + '%' }" /></div>
-                    <span class="hbar-val">{{ b.value }}</span>
-                  </div>
-                </div>
-
-                <div class="panel-head mt">
-                  <span class="panel-title">控制运行有效性</span>
-                  <span class="panel-hint">最近一次测试结论</span>
-                </div>
-                <div class="hbar-list">
-                  <div v-for="b in effBars" :key="b.code" class="hbar-row">
-                    <span class="hbar-label">{{ b.label }}</span>
-                    <div class="hbar-track">
-                      <div class="hbar-fill" :class="'eff-' + b.code.toLowerCase()" :style="{ width: b.pct + '%' }" />
-                    </div>
-                    <span class="hbar-val">{{ b.value }}</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-
             <!-- 高风险 TOP + 动态 -->
             <section class="grid-2">
               <div class="panel">
