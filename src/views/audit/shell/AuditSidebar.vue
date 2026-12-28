@@ -332,7 +332,7 @@ function goTraditionalFallback(): void {
           >
             <path :d="AUDIT_ICONS.tree" />
           </svg>
-          <span class="nav-label">{{ messages.sidebar.traditionalFallback }}</span>
+          <span class="nav-label">传统菜单页面</span>
         </button>
       </div>
     </nav>
