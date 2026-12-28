@@ -11,6 +11,7 @@ import { AUDIT_ICONS, AUDIT_PRIMARY_ENTRIES, type AuditPrimaryEntry } from '../n
 import { useAuditI18n, useAuditRole } from '../locales';
 import { openCommandPalette } from '../workspace/command-bus';
 import { openAllTools } from '../workspace/tools-bus';
+import { isTraditionalPath, traditionalTargetForCurrentRoute } from '../traditional/fallback';
 import { auditSideCollapsed } from './sidebar-bus';
 
 const route = useRoute();
@@ -126,6 +127,16 @@ function openPalette(): void {
 function openTools(): void {
   openAllTools();
 }
+
+// 20261228-AUDIT-FALLBACK：显式传统视图（兜底）入口，上下文感知目标，不读写视图偏好
+const isTraditionalRoute = computed(() => isTraditionalPath(route.path));
+
+function goTraditionalFallback(): void {
+  const target = traditionalTargetForCurrentRoute(route.path);
+  // 已在传统路径（含目录页）时不重复导航
+  if (route.path === target) return;
+  router.push(target).catch(() => undefined);
+}
 </script>
 
 <template>
@@ -152,7 +163,16 @@ function openTools(): void {
         :aria-label="messages.sidebar.commandTriggerAria"
         @click="openPalette"
       >
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-4.3-4.3" />
         </svg>
@@ -173,71 +193,24 @@ function openTools(): void {
       <div class="nav-list">
         <!-- 每个主入口与其二级菜单成组渲染，避免二级菜单漂移到最后一个主入口下方 -->
         <template v-for="entry in primaryEntries" :key="entry.key">
-        <a
-          :href="entry.path"
-          class="nav-item ws-nav-primary"
-          :class="{ active: isEntryActive(entry) }"
-          data-testid="side-primary"
-          :data-key="entry.key"
-          :title="messages.sidebar[entry.titleKey]"
-          :aria-current="isEntryActive(entry) ? 'page' : undefined"
-          :aria-haspopup="entry.children ? 'true' : undefined"
-          :aria-expanded="entry.children ? objectOpen : undefined"
-          @click.prevent="goEntry(entry)"
-          @keydown="onPrimaryKeydown($event, entry)"
-        >
-          <svg
-            class="nav-ico"
-            viewBox="0 0 24 24"
-            width="17"
-            height="17"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path :d="AUDIT_ICONS[entry.icon] || AUDIT_ICONS.dashboard" />
-          </svg>
-          <span class="nav-label">{{ messages.sidebar[entry.titleKey] }}</span>
-          <!-- A-NAV-007：caret 仅作视觉指示（鼠标仍可点按展开），不再是独立交互/Tab 停点 -->
-          <span
-            v-if="entry.children"
-            class="ws-nav-caret"
-            :class="{ open: objectOpen }"
-            aria-hidden="true"
-            data-testid="side-object-toggle"
-            @click.stop="objectOpen = !objectOpen"
-          >
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </span>
-        </a>
-
-        <!-- 对象中心二级切换：紧跟对象中心主入口下方，避免漂移到最后一个主入口下 -->
-        <div
-          v-if="entry.key === 'objects' && objectOpen"
-          class="ws-nav-sub"
-          data-testid="side-object-submenu"
-        >
-          <button
-            v-for="child in entry.children ?? []"
-            :key="child.key"
-            type="button"
-            class="nav-item ws-nav-sub-item"
-            :class="{ active: isChildActive(child.path) }"
-            data-testid="side-object-child"
-            :data-key="child.key"
-            @click="goChild(child.path)"
-            @keydown="onChildKeydown"
+          <a
+            :href="entry.path"
+            class="nav-item ws-nav-primary"
+            :class="{ active: isEntryActive(entry) }"
+            data-testid="side-primary"
+            :data-key="entry.key"
+            :title="messages.sidebar[entry.titleKey]"
+            :aria-current="isEntryActive(entry) ? 'page' : undefined"
+            :aria-haspopup="entry.children ? 'true' : undefined"
+            :aria-expanded="entry.children ? objectOpen : undefined"
+            @click.prevent="goEntry(entry)"
+            @keydown="onPrimaryKeydown($event, entry)"
           >
             <svg
               class="nav-ico"
               viewBox="0 0 24 24"
-              width="14"
-              height="14"
+              width="17"
+              height="17"
               fill="none"
               stroke="currentColor"
               stroke-width="1.8"
@@ -245,11 +218,65 @@ function openTools(): void {
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <path :d="AUDIT_ICONS[child.icon] || AUDIT_ICONS.dashboard" />
+              <path :d="AUDIT_ICONS[entry.icon] || AUDIT_ICONS.dashboard" />
             </svg>
-            <span class="nav-label">{{ messages.sidebar.objectChildren[child.labelKey as keyof typeof messages.sidebar.objectChildren] }}</span>
-          </button>
-        </div>
+            <span class="nav-label">{{ messages.sidebar[entry.titleKey] }}</span>
+            <!-- A-NAV-007：caret 仅作视觉指示（鼠标仍可点按展开），不再是独立交互/Tab 停点 -->
+            <span
+              v-if="entry.children"
+              class="ws-nav-caret"
+              :class="{ open: objectOpen }"
+              aria-hidden="true"
+              data-testid="side-object-toggle"
+              @click.stop="objectOpen = !objectOpen"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </a>
+
+          <!-- 对象中心二级切换：紧跟对象中心主入口下方，避免漂移到最后一个主入口下 -->
+          <div v-if="entry.key === 'objects' && objectOpen" class="ws-nav-sub" data-testid="side-object-submenu">
+            <button
+              v-for="child in entry.children ?? []"
+              :key="child.key"
+              type="button"
+              class="nav-item ws-nav-sub-item"
+              :class="{ active: isChildActive(child.path) }"
+              data-testid="side-object-child"
+              :data-key="child.key"
+              @click="goChild(child.path)"
+              @keydown="onChildKeydown"
+            >
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path :d="AUDIT_ICONS[child.icon] || AUDIT_ICONS.dashboard" />
+              </svg>
+              <span class="nav-label">
+                {{ messages.sidebar.objectChildren[child.labelKey as keyof typeof messages.sidebar.objectChildren] }}
+              </span>
+            </button>
+          </div>
         </template>
 
         <!-- 全部 AI 页面：打开 283 项 AI 页面 + 44 条旧地址 AI 原生入口抽屉 -->
@@ -275,6 +302,37 @@ function openTools(): void {
             <path :d="AUDIT_ICONS.ops" />
           </svg>
           <span class="nav-label">{{ messages.sidebar.allTools }}</span>
+        </button>
+      </div>
+
+      <!-- 20261228-chenweihua：传统视图（兜底）入口固定在侧栏底部，不随导航列表滚动 -->
+      <div class="ws-traditional-fallback">
+        <button
+          type="button"
+          class="ws-traditional-fallback__btn"
+          data-testid="side-traditional-fallback"
+          data-key="traditional-fallback"
+          :data-active="isTraditionalRoute ? 'true' : undefined"
+          :aria-label="messages.sidebar.traditionalFallback"
+          :title="messages.sidebar.traditionalFallback"
+          :aria-current="isTraditionalRoute ? 'page' : undefined"
+          @click="goTraditionalFallback"
+        >
+          <svg
+            class="nav-ico"
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path :d="AUDIT_ICONS.tree" />
+          </svg>
+          <span class="nav-label">{{ messages.sidebar.traditionalFallback }}</span>
         </button>
       </div>
     </nav>
@@ -500,6 +558,42 @@ function openTools(): void {
   padding-top: 4px;
   color: var(--pv-text-2);
 }
+/* 20261228-AUDIT-FALLBACK：传统视图兜底入口——独立细线分隔 + 低权重样式，
+   不使用 .ws-nav-primary / .active 的 primary 软底强高亮，不占主入口名额 */
+.ws-traditional-fallback {
+  flex: 0 0 auto;
+  margin-top: 6px;
+  padding: 6px 0 10px;
+  border-top: 1px dashed var(--pv-border-soft);
+}
+.ws-traditional-fallback__btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pv-radius-sm);
+  background: transparent;
+  color: var(--pv-muted);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ws-traditional-fallback__btn:hover {
+  background: var(--pv-fill);
+  color: var(--pv-text-2);
+}
+/* 激活态刻意克制：仅中性弱底 + 文字加深，不使用 primary 软底/主色 */
+.ws-traditional-fallback__btn[data-active='true'] {
+  background: var(--pv-fill);
+  color: var(--pv-text-2);
+  font-weight: 500;
+}
 /* 规范 §2.4：≤900px 侧栏收成 64px 图标列（title 提示保留）；对象二级与工具文字隐藏 */
 @media (max-width: 900px) {
   .audit-side {
@@ -526,6 +620,16 @@ function openTools(): void {
   }
   .ws-all-tools {
     border-top: none;
+  }
+  /* 与 all-tools 一致：64px 图标列仅保留可点图标，隐藏文字与分隔线 */
+  .ws-traditional-fallback {
+    margin-top: 4px;
+    padding: 4px 0 6px;
+    border-top: none;
+  }
+  .ws-traditional-fallback__btn {
+    justify-content: center;
+    padding: 0;
   }
 }
 </style>
