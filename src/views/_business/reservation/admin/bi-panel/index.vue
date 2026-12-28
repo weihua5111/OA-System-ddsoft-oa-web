@@ -111,10 +111,32 @@ onBeforeUnmount(stopTimer);
 <template>
   <div class="rsv-page bp">
     <RsvPageHead
+      class="bp__head"
       title="BI 面板配置"
       icon="flag"
       subtitle="按面板编码查看大屏数据源（KPI / 趋势 / 排行 / 预警），可配置本地自动刷新频率并跳转大屏"
-    />
+    >
+      <!-- 20261228-chenweihua：面板查询条并入页头 actions 行，与标题同行 -->
+      <template #actions>
+        <div class="bp__bar">
+          <NInput
+            class="bp__input"
+            :value="panelId"
+            size="small"
+            placeholder="面板编码（如 booking_screen）"
+            @keyup.enter="load"
+            @update:value="(v: string) => (panelId = v)"
+          />
+          <NButton type="primary" size="small" :loading="loading" @click="load">
+            <template #icon>
+              <RsvIcon name="refresh" :size="15" />
+            </template>
+            {{ t('action', 'refresh') }}
+          </NButton>
+          <span class="rsv-faint bp__bar-hint">输入面板编码后按回车或点击「刷新」加载</span>
+        </div>
+      </template>
+    </RsvPageHead>
 
     <div class="rsv-grid--stats bp__stats">
       <RsvStat label="KPI 指标" :value="stats.kpis" hint="指标卡数量" icon="chart" />
@@ -122,26 +144,6 @@ onBeforeUnmount(stopTimer);
       <RsvStat label="排行条目" :value="stats.rank" hint="服务排行数量" icon="layers" tone="success" />
       <RsvStat label="预警条数" :value="stats.alerts" hint="SLA/抢单/排队预警" icon="warn" tone="warning" />
     </div>
-
-    <section class="rsv-panel bp__bar-panel">
-      <div class="bp__bar">
-        <NInput
-          class="bp__input"
-          :value="panelId"
-          size="small"
-          placeholder="面板编码（如 booking_screen）"
-          @keyup.enter="load"
-          @update:value="(v: string) => (panelId = v)"
-        />
-        <NButton type="primary" size="small" :loading="loading" @click="load">
-          <template #icon>
-            <RsvIcon name="refresh" :size="15" />
-          </template>
-          {{ t('action', 'refresh') }}
-        </NButton>
-        <span class="rsv-faint bp__bar-hint">输入面板编码后按回车或点击「刷新」加载</span>
-      </div>
-    </section>
 
     <section v-if="panel" class="rsv-panel bp__config">
       <div class="rsv-panel__head">
@@ -277,21 +279,34 @@ onBeforeUnmount(stopTimer);
 </template>
 
 <style scoped>
-.bp__bar-panel {
-  padding: 12px 16px;
+/* 20261228-chenweihua：标题区不参与平分，右侧查询条单行展示、窄屏可横向滚动 */
+.bp__head :deep(.rsv-head__main) {
+  flex: 0 0 auto;
+}
+.bp__head :deep(.rsv-head__actions) {
+  flex: 1 1 520px;
+  min-width: 0;
 }
 .bp__bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bp__bar::-webkit-scrollbar {
+  display: none;
 }
 .bp__input {
+  flex: 0 0 260px;
   width: 260px;
-  max-width: 100%;
 }
 .bp__bar-hint {
   font-size: 12px;
+  white-space: nowrap;
 }
 .bp__config-ops {
   display: inline-flex;
@@ -478,12 +493,17 @@ onBeforeUnmount(stopTimer);
   .bp__cols {
     grid-template-columns: minmax(0, 1fr);
   }
+  .bp__bar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
   .bp__input {
-    flex: 1 1 100%;
+    flex: 1 1 160px;
     width: auto;
   }
   .bp__bar-hint {
     flex-basis: 100%;
+    white-space: normal;
   }
 }
 </style>
