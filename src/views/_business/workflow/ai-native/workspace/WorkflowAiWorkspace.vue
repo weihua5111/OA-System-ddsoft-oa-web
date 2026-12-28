@@ -293,12 +293,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="wfaw-root" :class="{ 'ctx-closed': !narrow && !contextDesktopOpen }" data-testid="workflow-ai-workspace">
-    <WorkspaceTopbar
-      @classic="goClassic"
-      @open-palette="openPalette"
-      @toggle-sidebar="toggleSidebar"
-      @toggle-context="toggleContext"
-    />
+    <WorkspaceTopbar @open-palette="openPalette" @toggle-sidebar="toggleSidebar" @toggle-context="toggleContext" />
 
     <div v-if="narrow && sidebarOpen" class="wfaw-mask" @click="sidebarOpen = false"></div>
     <div v-if="narrow && contextOpen" class="wfaw-mask" @click="contextOpen = false"></div>

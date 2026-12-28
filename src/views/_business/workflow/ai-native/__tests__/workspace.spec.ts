@@ -64,10 +64,6 @@ function mountWorkspace(): VueWrapper {
   return wrapper;
 }
 
-function findButton(w: VueWrapper, text: string) {
-  return w.findAll('button').find(btn => btn.text().trim() === text);
-}
-
 describe('WorkflowAiWorkspace：欢迎区 / 快捷任务 / 兜底入口', () => {
   const openSpy = vi.fn();
   const originalOpen = window.open;
@@ -86,26 +82,17 @@ describe('WorkflowAiWorkspace：欢迎区 / 快捷任务 / 兜底入口', () => 
     window.open = originalOpen;
   });
 
-  it('首屏展示欢迎语、快捷任务、输入框与全部流程页面入口', () => {
+  it('首屏展示欢迎语、快捷任务与输入框', () => {
     const w = mountWorkspace();
     expect(w.text()).toContain('你好，我可以帮你办理流程');
-    expect(w.findAll('.wfaw-quick-btn').length).toBe(6);
+    // W5 新增 5 个智能快捷入口（预填/预审/摘要/路由/台账），6 -> 11
+    expect(w.findAll('.wfaw-quick-btn').length).toBe(11);
+    for (const id of ['quick-prefill', 'quick-precheck', 'quick-brief', 'quick-route', 'quick-post-status']) {
+      expect(w.find(`.wfaw-quick-btn[data-quick-id="${id}"]`).exists(), id).toBe(true);
+    }
     expect(w.find('.wfaw-input').exists()).toBe(true);
     expect(w.find('.wfaw-sidebar').exists()).toBe(true);
     expect(w.find('.wfaw-context').exists()).toBe(true);
-    expect(findButton(w, '全部流程页面')).toBeTruthy();
-  });
-
-  it('全部流程页面列出既有经典路由，点击菜单项在新窗口无导航打开，不覆盖当前窗口', async () => {
-    const w = mountWorkspace();
-    await findButton(w, '全部流程页面')!.trigger('click');
-    const items = w.findAll('.wfaw-pages-item');
-    expect(items.length).toBeGreaterThanOrEqual(6);
-    const labels = items.map(item => item.text());
-    expect(labels.some(text => text.includes('待办任务'))).toBe(true);
-    await items[0].trigger('click');
-    expect(openSpy).toHaveBeenCalledWith(`${window.location.origin}/workflow/workflow/task?_full=1`, '_blank');
-    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('侧栏经典页面入口在新窗口无导航打开，不覆盖当前窗口', async () => {
