@@ -31,12 +31,12 @@ import {
   type ImAiTakeoverLevel,
   addImAiReminder,
   clearImAiReminders,
-  disableImAiL4,
-  enableImAiL4,
+  disableImAiSessionTakeover,
+  enableImAiSessionTakeover,
+  getImAiSessionTakeover,
   imAiReminders,
   imAiTakeover,
-  isImAiL4Active,
-  listImAiL4Sessions,
+  listImAiTakeoverSessions,
   removeImAiReminder
 } from '../composables/useImAiTakeover';
 import ImAiWorkspacePanel from './ImAiWorkspacePanel.vue';
@@ -97,20 +97,26 @@ const TAKEOVER_LEVELS = [
 
 const im = useWecomIm();
 
-/** 20261228-chenweihua：当前会话是否已绑定 L4 全代理 */
-const currentL4Active = computed(() => isImAiL4Active(props.sessionId, props.sessionType));
-/** 当前会话实际生效的接管等级：L4 优先于全局 L1-L3 选择 */
-const activeTakeoverLevel = computed<ImAiTakeoverLevel>(() => (currentL4Active.value ? 'L4' : imAiTakeover.level));
-/** 当前会话是否处于接管中（L4 会话级；L1-L3 仍为全局开关） */
-const takeoverActive = computed(() => currentL4Active.value || (imAiTakeover.enabled && imAiTakeover.level !== 'L4'));
-/** 其他会话的 L4 接管数量，用于提示用户为何暂不能切换其他等级 */
-const otherL4Count = computed(() => {
-  const all = listImAiL4Sessions();
-  return currentL4Active.value ? all.length - 1 : all.length;
+/** 20261228-chenweihua：当前会话实际生效的接管绑定（L1-L4 均按会话隔离） */
+const currentSessionTakeover = computed(() => getImAiSessionTakeover(props.sessionId, props.sessionType));
+/** 当前会话是否处于接管中：只认当前会话自己的绑定，其他会话接管不影响本会话 */
+const takeoverActive = computed(() => Boolean(currentSessionTakeover.value));
+/** 当前显示的接管等级：已接管显示该会话绑定的等级，未接管显示下拉最近选择等级 */
+const activeTakeoverLevel = computed<ImAiTakeoverLevel>(
+  () => currentSessionTakeover.value?.level || imAiTakeover.level
+);
+/** 其他会话已启动接管的数量，仅用于提示，不影响当前会话选择与启动 */
+const otherTakeoverCount = computed(() => {
+  const all = listImAiTakeoverSessions();
+  return currentSessionTakeover.value ? all.length - 1 : all.length;
 });
-/** 选择框在 L4 会话激活时固定展示 L4，避免全局等级变化掩盖当前会话实际状态 */
+/** 当前会话的 AI 提醒：只展示当前会话的 @我/待办提醒，不混入其他会话 */
+const sessionReminders = computed(() =>
+  imAiReminders.value.filter(item => String(item.sessionId) === String(props.sessionId))
+);
+/** 选择框在会话已接管时固定展示该会话实际等级，未接管时编辑默认选择等级 */
 const takeoverLevelModel = computed<ImAiTakeoverLevel>({
-  get: () => (currentL4Active.value ? 'L4' : imAiTakeover.level),
+  get: () => activeTakeoverLevel.value,
   set: value => {
     imAiTakeover.level = value;
   }
@@ -122,15 +128,15 @@ const takeoverRisk = computed(() => {
     return 'AI 将以本人身份全权代理当前单聊/群聊：自动生成并发送回复、识别并落库待办，仅接管当前会话，可随时停止';
   }
   if (level === 'L3') {
-    return 'AI 将自动识别@我/待办并写入本机提醒，仍不会自动对外发送消息；请确认会话数据合规，可随时停止';
+    return 'AI 将仅在当前会话自动识别@我/待办并写入本机提醒，仍不会自动对外发送消息；请确认会话数据合规，可随时停止';
   }
   if (level === 'L2') {
-    return 'AI 会将@我/待办记录为本机提醒，并允许你一键确认发送草稿；请勿在含敏感信息的会话滥用';
+    return 'AI 将仅在当前会话记录@我/待办为本机提醒，并允许你一键确认发送草稿；请勿在含敏感信息的会话滥用';
   }
   return 'AI 仅提供摘要与草稿回填，不执行发送与提醒写入';
 });
 
-/** 启动 AI 接管：只在用户确认风险提示后调用；L4 只绑定当前单聊/群聊 */
+/** 启动 AI 接管：只在用户确认风险提示后调用；仅绑定当前单聊/群聊，不影响其他会话 */
 function startTakeover() {
   errorMessage.value = '';
   if (!props.sessionId) {
@@ -138,28 +144,20 @@ function startTakeover() {
     return;
   }
   const level = takeoverLevelModel.value;
-  if (level === 'L4') {
-    // L4 与全局 L1-L3 不同时生效：启动全代理时关闭全局接管，只接管当前会话
-    imAiTakeover.enabled = false;
-    imAiTakeover.level = 'L4';
-    enableImAiL4(props.sessionId, props.sessionType, sessionNameOf(props.sessionId));
-    return;
+  if (!enableImAiSessionTakeover(props.sessionId, props.sessionType, level, sessionNameOf(props.sessionId))) {
+    errorMessage.value = '当前会话信息不完整，暂时无法启动 AI 接管';
   }
-  if (listImAiL4Sessions().length) {
-    errorMessage.value = '已有会话处于 L4 全代理，请先在该会话停止后再启用其他接管等级';
-    return;
-  }
-  imAiTakeover.enabled = true;
 }
 
-/** 停止 AI 接管：L4 只解除当前会话，其他会话的 L4 继续生效；L1-L3 关闭全局开关 */
+/** 停止 AI 接管：只解除当前会话的绑定，其他已接管会话继续生效 */
 function stopTakeover() {
   cancelDelayedSend();
-  if (currentL4Active.value) {
-    disableImAiL4(props.sessionId, props.sessionType);
-    return;
-  }
-  imAiTakeover.enabled = false;
+  disableImAiSessionTakeover(props.sessionId, props.sessionType);
+}
+
+/** 仅清除当前会话的 AI 提醒，不影响其他会话 */
+function clearCurrentReminders() {
+  clearImAiReminders(props.sessionId);
 }
 
 /** 按会话 id 取名称（用于提醒展示），找不到时退回会话 id */
@@ -214,24 +212,6 @@ watch(
     // 切换会话时取消未完成的延迟发送，避免把草稿发到新会话
     cancelDelayedSend();
   }
-);
-
-/**
- * 20261227-chenweihua：L2-L4 接管下，监听会话列表里服务端下发的 @我 未读数，
- * 有人@我时自动记入本机提醒清单（同会话同文案去重），不自动发送任何消息。
- */
-watch(
-  () => (im.chatList?.value || []).map((chat: any) => `${chat.id}:${chat.mentionUnread || 0}`).join('|'),
-  () => {
-    if (!takeoverActive.value || activeTakeoverLevel.value === 'L1') return;
-    (im.chatList?.value || []).forEach((chat: any) => {
-      if (Number(chat.mentionUnread || 0) > 0) {
-        const name = chat.name || String(chat.id);
-        addImAiReminder(String(chat.id), name, `${name} 有人@我，请及时查看`);
-      }
-    });
-  },
-  { immediate: true }
 );
 
 function withTimeout<T>(promise: Promise<T>, timeout = TIMEOUT_MS): Promise<T> {
@@ -574,12 +554,14 @@ function clearResult() {
         </div>
       </section>
 
-      <!-- 区块二：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止；L4 只接管当前单聊/群聊 -->
+      <!-- 区块二：AI 接管——由本人选择等级并确认风险提示后启动，可随时停止；仅对当前单聊/群聊生效 -->
       <section class="ai-section ai-takeover-row">
         <div class="ai-section-head">
           <span class="ai-section-title">AI 接管</span>
           <span v-if="takeoverActive" class="ai-takeover-badge">已启动 · {{ activeTakeoverLevel }}</span>
-          <span v-else-if="otherL4Count > 0" class="ai-takeover-badge">L4 接管中 · {{ otherL4Count }}</span>
+          <span v-else-if="otherTakeoverCount > 0" class="ai-takeover-badge">
+            其他会话接管中 · {{ otherTakeoverCount }}
+          </span>
         </div>
         <div class="ai-field-row">
           <NSelect
@@ -599,22 +581,22 @@ function clearResult() {
           <NButton v-else size="small" tertiary type="error" @click="stopTakeover">停止接管</NButton>
         </div>
         <div v-if="takeoverActive" class="ai-bar-notice warn">风险提示：{{ takeoverRisk }}</div>
-        <div v-else-if="otherL4Count > 0" class="ai-bar-notice">
-          其他会话正在 L4 全代理；仅在该会话内停止后，才可切换其他接管等级
+        <div v-else-if="otherTakeoverCount > 0" class="ai-bar-notice">
+          AI 接管仅对各自启动的会话生效，当前会话未接管
         </div>
       </section>
 
-      <!-- 区块三：L2-L4 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或全部清除 -->
+      <!-- 区块三：当前会话 L2-L4 接管下的本机 AI 提醒（@我 / 智能体待办候选），可单条移除或清除当前会话 -->
       <section
-        v-if="takeoverActive && activeTakeoverLevel !== 'L1' && imAiReminders.length"
+        v-if="takeoverActive && activeTakeoverLevel !== 'L1' && sessionReminders.length"
         class="ai-section ai-reminder-row"
       >
         <div class="ai-section-head">
-          <span class="ai-section-title">AI 提醒 · {{ imAiReminders.length }}</span>
-          <NButton size="tiny" quaternary @click="clearImAiReminders">全部清除</NButton>
+          <span class="ai-section-title">AI 提醒 · {{ sessionReminders.length }}</span>
+          <NButton size="tiny" quaternary @click="clearCurrentReminders">全部清除</NButton>
         </div>
         <div class="ai-reminder-list">
-          <span v-for="item in imAiReminders.slice(0, 3)" :key="item.id" class="ai-reminder-item">
+          <span v-for="item in sessionReminders.slice(0, 3)" :key="item.id" class="ai-reminder-item">
             <span class="ai-reminder-text" :title="`${item.sessionName}：${item.text}`">{{ item.text }}</span>
             <button type="button" class="ai-reminder-remove" title="移除提醒" @click="removeImAiReminder(item.id)">
               ×

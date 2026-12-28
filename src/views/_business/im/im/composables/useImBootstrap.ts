@@ -83,7 +83,7 @@ export async function bootstrapImRuntime(): Promise<void> {
     // 先选举；Follower 的 connect 会被守卫跳过，Leader 切换时 onBecomeLeader 再建连
     ensureImTabLeadership();
 
-    // 20261228-chenweihua：启动 L4 全代理后台引擎（先建立基线再建实时连接，避免把历史消息当新消息回复）
+    // 20261228-chenweihua：启动按会话 AI 接管后台引擎（仅处理已接管会话；先建立基线再建实时连接，避免把历史消息当新消息回复）
     startImAiAutopilot();
 
     try {

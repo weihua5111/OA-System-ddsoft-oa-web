@@ -1,18 +1,23 @@
 /**
- * 20261228-chenweihua：L4 全代理后台引擎。
+ * 20261228-chenweihua：按会话 AI 接管后台引擎。
  *
- * 用户在某个单聊/群聊启动 L4 后，仅对该会话生效：
- * 1. 监听该会话最新消息，只处理启动后收到的对方文本消息，历史消息/本人消息不触发；
- * 2. 复用 /im/ai-native/agent/run 生成回复草稿，敏感检查通过后以本人身份自动发送；
- * 3. 智能体识别出的待办自动写入本机提醒并落库到 AI 工作台；
- * 4. 多 Tab 只由实时通道 Leader 执行，避免多个标签页重复发送；
- * 5. 用户手动回复或停止接管时取消待发内容，不影响其他会话与 L1-L3 接管。
+ * 用户在某个单聊/群聊启动接管后，仅对该会话生效，不影响其他会话：
+ * 1. L4 全代理：监听该会话最新消息，只处理启动后收到的对方文本消息，历史消息/本人消息不触发；
+ * 2. L4 全代理：复用 /im/ai-native/agent/run 生成回复草稿，敏感检查通过后以本人身份自动发送；
+ * 3. L4 全代理：智能体识别出的待办自动写入本机提醒并落库到 AI 工作台；
+ * 4. L2-L4：扫描已接管会话的 @我 未读数并写入本机提醒，未接管会话不会被扫描；
+ * 5. 多 Tab 只由实时通道 Leader 执行自动发送，避免多个标签页重复发送；
+ * 6. 用户手动回复或停止接管时取消待发内容，不影响其他会话的接管状态。
  */
 import { watch } from 'vue';
 import { checkImAiSensitive, persistImAiTodo, runImAiAgent } from '@/service/api/im-ai-native';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import type { ImAiAgentRunResult } from '@/types/api/im-ai-native';
-import { type ImAiL4Session, addImAiReminder, imAiTakeover } from '@/views/_business/im/im/composables/useImAiTakeover';
+import {
+  type ImAiTakeoverSession,
+  addImAiReminder,
+  imAiTakeover
+} from '@/views/_business/im/im/composables/useImAiTakeover';
 import { isImTabLeader, isImTabLeadershipStarted } from '@/views/_business/im/im/utils/im-tab-leader';
 import { messageFromId, messageKey, sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 import { getCurrentUserId } from '@/views/_business/im/im/utils/user-cache';
@@ -40,6 +45,8 @@ interface SessionRuntime {
 }
 
 const runtimes = new Map<string, SessionRuntime>();
+/** 记录每个已接管会话上次观察到的 @我 未读数，避免已提醒的 @ 在用户移除后被重复补回 */
+const mentionSeen = new Map<string, number>();
 let engineStartedAt = 0;
 let stopWatcher: (() => void) | null = null;
 
@@ -87,11 +94,24 @@ function canRunHere(): boolean {
   return !isImTabLeadershipStarted() || isImTabLeader();
 }
 
-/** L4 绑定是否仍归属当前登录账号，避免同浏览器切换账号后误用旧绑定 */
-function isOwnerSession(session: ImAiL4Session): boolean {
+/** 接管绑定是否仍归属当前登录账号，避免同浏览器切换账号后误用旧绑定 */
+function isOwnerSession(session: ImAiTakeoverSession): boolean {
   const uid = getCurrentUserId();
   if (!uid) return false;
   return !session.ownerUserId || session.ownerUserId === uid;
+}
+
+/** 仅返回仍处于 L4 且归属当前账号的会话绑定，L1-L3 不参与自动回复 */
+function activeL4Binding(key: string): ImAiTakeoverSession | undefined {
+  const binding = imAiTakeover.sessions[key];
+  if (!binding || binding.level !== 'L4' || !isOwnerSession(binding)) return undefined;
+  return binding;
+}
+
+/** 校验异步任务手里的绑定是否仍是同一次启动，避免停止后快速重启时旧任务误发 */
+function isSameL4Binding(l4: ImAiTakeoverSession): boolean {
+  const latest = activeL4Binding(l4.key);
+  return Boolean(latest && latest.enabledAt === l4.enabledAt);
 }
 
 /** 会话的消息表 session_id（与后端 im_message.session_id 口径一致） */
@@ -99,8 +119,8 @@ function getSessionMessageId(session: any): string {
   return String(session?.sessionId || session?.msgSessionId || session?.chatSessionId || sessionPeerId(session) || '');
 }
 
-/** 按 L4 绑定查找 store 里的会话，兼容单聊对端 ID 与会话记录 session_id 两种匹配 */
-function findSessionFor(store: any, l4: ImAiL4Session): any | null {
+/** 按接管绑定查找 store 里的会话，兼容单聊对端 ID 与会话记录 session_id 两种匹配 */
+function findSessionFor(store: any, l4: ImAiTakeoverSession): any | null {
   const target = String(l4.sessionId || '');
   if (!target) return null;
   const list = store.messageList || [];
@@ -129,7 +149,7 @@ function findSessionFor(store: any, l4: ImAiL4Session): any | null {
   );
 }
 
-function sessionDisplayName(l4: ImAiL4Session, session?: any): string {
+function sessionDisplayName(l4: ImAiTakeoverSession, session?: any): string {
   return String(session?.name || session?.toUserName || l4.sessionName || l4.sessionId || '当前会话');
 }
 
@@ -171,13 +191,13 @@ function clearRuntimeTimer(rt: SessionRuntime) {
 /** 清理已停止绑定对应的运行时状态与定时器 */
 function cleanupRemovedSessions() {
   for (const [key, rt] of runtimes) {
-    if (imAiTakeover.l4Sessions[key]) continue;
+    if (activeL4Binding(key)) continue;
     clearRuntimeTimer(rt);
     runtimes.delete(key);
   }
 }
 
-function scheduleReply(store: any, l4: ImAiL4Session, rt: SessionRuntime) {
+function scheduleReply(store: any, l4: ImAiTakeoverSession, rt: SessionRuntime) {
   clearRuntimeTimer(rt);
   rt.timer = window.setTimeout(() => {
     rt.timer = null;
@@ -186,7 +206,7 @@ function scheduleReply(store: any, l4: ImAiL4Session, rt: SessionRuntime) {
 }
 
 /** 智能体识别出的待办：写入本机提醒 + 落库到 AI 工作台（失败只告警，不影响聊天回复） */
-function handleTodos(l4: ImAiL4Session, name: string, todos: unknown[]) {
+function handleTodos(l4: ImAiTakeoverSession, name: string, todos: unknown[]) {
   const items = (Array.isArray(todos) ? todos : [])
     .map(todo => (typeof todo === 'string' ? todo : String((todo as any)?.text || '')))
     .map(text => text.trim())
@@ -204,7 +224,11 @@ function handleTodos(l4: ImAiL4Session, name: string, todos: unknown[]) {
 }
 
 /** 调用智能体生成回复；降级/转人工/低置信返回 null 并记提醒 */
-async function requestAgentReply(l4: ImAiL4Session, session: any, incoming: any): Promise<ImAiAgentRunResult | null> {
+async function requestAgentReply(
+  l4: ImAiTakeoverSession,
+  session: any,
+  incoming: any
+): Promise<ImAiAgentRunResult | null> {
   const name = sessionDisplayName(l4, session);
   try {
     const res = await withTimeout(
@@ -238,10 +262,10 @@ async function requestAgentReply(l4: ImAiL4Session, session: any, incoming: any)
  * 处理某会话的新消息：生成回复 → 校验仍为最新消息 → 敏感检查 → 自动发送。
  * 整个异步过程结束后若期间又有新消息，交由外层的 pending 继续处理。
  */
-async function processPending(store: any, l4: ImAiL4Session, rt: SessionRuntime) {
+async function processPending(store: any, l4: ImAiTakeoverSession, rt: SessionRuntime) {
   if (rt.busy) return;
   const pending = rt.pending;
-  if (!pending || !imAiTakeover.l4Sessions[l4.key]) return;
+  if (!pending || !isSameL4Binding(l4)) return;
   rt.pending = null;
   rt.busy = true;
   try {
@@ -262,7 +286,7 @@ async function processPending(store: any, l4: ImAiL4Session, rt: SessionRuntime)
       handleTodos(l4, name, res.todos);
     }
     // 校验接管在生成期间未停止、未被切换账号，且当前页仍具备发送权限
-    if (!imAiTakeover.l4Sessions[l4.key] || !canRunHere() || !isOwnerSession(l4)) return;
+    if (!isSameL4Binding(l4) || !canRunHere()) return;
     const draft = String(res.draftText || '').trim();
     if (!res.success || res.autoSend !== false || res.degraded || res.handoff || res.lowConfidence || !draft) {
       addImAiReminder(
@@ -290,7 +314,7 @@ async function processPending(store: any, l4: ImAiL4Session, rt: SessionRuntime)
       addImAiReminder(l4.sessionId, name, 'AI 回复发送前检查失败，请人工处理');
       return;
     }
-    if (!imAiTakeover.l4Sessions[l4.key] || !canRunHere() || !isOwnerSession(l4)) return;
+    if (!isSameL4Binding(l4) || !canRunHere()) return;
     try {
       // 复用现有 store 发送逻辑（占位、服务端回填、会话最后消息更新），指定目标会话避免切走用户当前会话
       await store.sendMessageAction(
@@ -307,18 +331,39 @@ async function processPending(store: any, l4: ImAiL4Session, rt: SessionRuntime)
   } finally {
     rt.busy = false;
     // 处理期间若又收到新消息，继续处理最新一条
-    if (rt.pending && imAiTakeover.l4Sessions[l4.key]) {
+    if (rt.pending && isSameL4Binding(l4)) {
       scheduleReply(store, l4, rt);
     }
   }
 }
 
-/** 扫描所有 L4 绑定会话的末条消息变化，仅把真正的新增对方消息加入待回复队列 */
+/** L2-L4 接管会话的 @我 提醒：只扫描已启动接管的会话，不会扫描未接管会话 */
+function scanMentionReminders(store: any) {
+  const activeMentionKeys = new Set<string>();
+  for (const binding of Object.values(imAiTakeover.sessions)) {
+    if (binding.level === 'L1' || !isOwnerSession(binding)) continue;
+    activeMentionKeys.add(binding.key);
+    const session = findSessionFor(store, binding);
+    const mention = Number(session?.mentionUnread || 0);
+    const seen = mentionSeen.get(binding.key);
+    mentionSeen.set(binding.key, mention);
+    // 只在首次观察到已有@、或 @未读数新增时写入提醒；计数不变时不重复补回用户已移除的提醒
+    if (mention <= 0 || (seen !== undefined && mention <= seen)) continue;
+    const name = sessionDisplayName(binding, session);
+    addImAiReminder(binding.sessionId, name, `${name} 有人@我，请及时查看`);
+  }
+  for (const key of Array.from(mentionSeen.keys())) {
+    if (!activeMentionKeys.has(key)) mentionSeen.delete(key);
+  }
+}
+
+/** 扫描所有会话接管绑定：L4 纳入自动回复队列，L2-L4 同步 @我 提醒 */
 function scanSessions(store: any) {
   cleanupRemovedSessions();
+  scanMentionReminders(store);
   const activeKeys = new Set<string>();
-  for (const key of Object.keys(imAiTakeover.l4Sessions)) {
-    const l4 = imAiTakeover.l4Sessions[key];
+  for (const key of Object.keys(imAiTakeover.sessions)) {
+    const l4 = activeL4Binding(key);
     if (!l4) continue;
     activeKeys.add(key);
     const session = findSessionFor(store, l4);
@@ -374,22 +419,21 @@ function scanSessions(store: any) {
   }
 }
 
-/** 构造监听签名：只依赖 L4 会话的末条消息，避免深度监听整个消息列表带来性能开销 */
+/** 构造监听签名：只依赖已接管会话的等级/末条消息/@我未读数，避免深度监听整个消息列表带来性能开销 */
 function buildSignature(store: any): string {
-  const keys = Object.keys(imAiTakeover.l4Sessions);
-  if (!keys.length) return '';
-  return keys
-    .map(key => {
-      const l4 = imAiTakeover.l4Sessions[key];
-      const session = findSessionFor(store, l4);
+  const bindings = Object.values(imAiTakeover.sessions);
+  if (!bindings.length) return '';
+  return bindings
+    .map(binding => {
+      const session = findSessionFor(store, binding);
       const msgs = session?.message;
       const last = Array.isArray(msgs) && msgs.length ? msgs[msgs.length - 1] : null;
-      return `${key}#${l4.enabledAt}#${Array.isArray(msgs) ? msgs.length : 0}#${autopilotMsgKey(last)}#${last?.mine ? 1 : 0}#${last?.status || ''}`;
+      return `${binding.key}#${binding.level}#${binding.enabledAt}#${Number(session?.mentionUnread || 0)}#${Array.isArray(msgs) ? msgs.length : 0}#${autopilotMsgKey(last)}#${last?.mine ? 1 : 0}#${last?.status || ''}`;
     })
     .join('|');
 }
 
-/** 启动全局 L4 全代理引擎（幂等），由 useImBootstrap 在 IM 引导阶段调用 */
+/** 启动按会话 AI 接管后台引擎（幂等），由 useImBootstrap 在 IM 引导阶段调用 */
 export function startImAiAutopilot(): void {
   if (stopWatcher) return;
   const store = useSystemDesignStore();
@@ -401,11 +445,12 @@ export function startImAiAutopilot(): void {
   );
 }
 
-/** 停止 L4 全代理引擎并清理全部定时器（登出/重置 IM 时调用） */
+/** 停止按会话 AI 接管后台引擎并清理全部定时器（登出/重置 IM 时调用） */
 export function stopImAiAutopilot(): void {
   stopWatcher?.();
   stopWatcher = null;
   for (const rt of runtimes.values()) clearRuntimeTimer(rt);
   runtimes.clear();
+  mentionSeen.clear();
   engineStartedAt = 0;
 }
