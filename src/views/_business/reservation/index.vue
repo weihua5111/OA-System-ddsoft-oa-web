@@ -9,9 +9,9 @@
  *
  * 依赖：fetchServiceCatalog、usePortalConfig/usePortalText、ServiceCard/RsvEmpty/RsvIcon
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NInput, NSkeleton } from 'naive-ui';
+import { NButton, NInput, NSkeleton, type InputInst } from 'naive-ui';
 import { fetchServiceCatalog } from '@/service/api/reservation';
 import { usePortalConfig, usePortalText } from '@/hooks/reservation';
 import ServiceCard from './components/ServiceCard.vue';
@@ -127,6 +127,34 @@ function clearFilter() {
   keyword.value = '';
   sceneId.value = '';
 }
+
+// 20261228-chenweihua：搜索框默认收起为图标按钮，悬浮或点击展开
+const searchOpen = ref(false);
+const searchFocused = ref(false);
+const searchInput = ref<InputInst | null>(null);
+
+/** 点击搜索按钮：展开并聚焦输入框 */
+function openSearch() {
+  searchOpen.value = true;
+  nextTick(() => searchInput.value?.focus());
+}
+
+/** 鼠标移出搜索区：无关键字且未聚焦时收起 */
+function onSearchLeave() {
+  if (!keyword.value && !searchFocused.value) searchOpen.value = false;
+}
+
+/** 输入框聚焦：保持展开 */
+function onSearchFocus() {
+  searchFocused.value = true;
+  searchOpen.value = true;
+}
+
+/** 输入框失焦：无关键字时收起 */
+function onSearchBlur() {
+  searchFocused.value = false;
+  if (!keyword.value) searchOpen.value = false;
+}
 </script>
 
 <template>
@@ -192,26 +220,33 @@ function clearFilter() {
         </button>
       </div>
 
-      <!-- 20261228-chenweihua：搜索与刷新收窄后放到场景分类同一行右侧 -->
+      <!-- 20261228-chenweihua：搜索收拢为图标按钮，悬浮或点击展开，替代原刷新按钮 -->
       <div class="rsv-toolbar plaza-filter__toolbar">
-        <NInput
-          :value="keyword"
-          clearable
-          size="large"
-          class="plaza-filter__search"
-          placeholder="搜索服务名称、简介或场景，例如：会议室、报修、体检"
-          @update:value="(v: string) => (keyword = v)"
+        <div
+          class="plaza-search"
+          :class="{ 'is-open': searchOpen }"
+          @mouseenter="searchOpen = true"
+          @mouseleave="onSearchLeave"
         >
-          <template #prefix>
+          <NInput
+            ref="searchInput"
+            :value="keyword"
+            clearable
+            size="large"
+            class="plaza-search__input"
+            placeholder="搜索服务名称、简介或场景，例如：会议室、报修、体检"
+            @update:value="(v: string) => (keyword = v)"
+            @focus="onSearchFocus"
+            @blur="onSearchBlur"
+          >
+            <template #prefix>
+              <RsvIcon name="search" :size="16" />
+            </template>
+          </NInput>
+          <button type="button" class="plaza-search__trigger" aria-label="搜索服务" @click="openSearch">
             <RsvIcon name="search" :size="16" />
-          </template>
-        </NInput>
-        <NButton secondary :loading="loading" @click="load">
-          <template #icon>
-            <RsvIcon name="refresh" :size="15" />
-          </template>
-          刷新
-        </NButton>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -379,8 +414,48 @@ function clearFilter() {
   flex: none;
   flex-wrap: nowrap;
 }
-.plaza-filter__search {
+/* 20261228-chenweihua：收起时仅显示搜索图标按钮，展开后显示输入框 */
+.plaza-search {
+  position: relative;
+  width: 36px;
+  height: 38px;
+  transition: width 0.2s ease;
+}
+.plaza-search.is-open {
   width: 240px;
+}
+.plaza-search__input {
+  width: 100%;
+  transition: opacity 0.16s ease;
+}
+.plaza-search:not(.is-open) .plaza-search__input {
+  opacity: 0;
+  pointer-events: none;
+}
+.plaza-search__trigger {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  background: var(--pv-surface);
+  color: var(--pv-text-2);
+  cursor: pointer;
+  transition:
+    opacity 0.16s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.plaza-search__trigger:hover {
+  border-color: var(--pv-primary);
+  color: var(--pv-primary);
+}
+.plaza-search.is-open .plaza-search__trigger {
+  opacity: 0;
+  pointer-events: none;
 }
 .scene-chip {
   display: inline-flex;
@@ -441,9 +516,9 @@ function clearFilter() {
   .plaza-filter__toolbar {
     flex-wrap: wrap;
   }
-  .plaza-filter__search {
-    flex: 1 1 160px;
-    width: auto;
+  .plaza-search.is-open {
+    width: 240px;
+    max-width: 100%;
   }
 }
 </style>
