@@ -311,6 +311,8 @@ const icons: Record<string, string> = {
   min-height: 44px;
   /* 20261229-chenweihua：顶栏增加上下左右留白，避免收起按钮与面包屑贴边 */
   padding: 12px 16px;
+  /* 20261229-chenweihua：顶栏圆角与下方内容卡片保持一致（取系统主题圆角 --app-radius） */
+  border-radius: var(--app-radius, 8px);
   background: var(--wf-shell-surface);
   border-bottom: 1px solid var(--wf-shell-border);
 }
