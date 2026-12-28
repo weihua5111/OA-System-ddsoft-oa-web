@@ -397,7 +397,7 @@ onUnmounted(() => {
                 </span>
               </span>
             </template>
-            <WecomChat class="chat-sub-content" :chat-list="[]" :show-ai-entry="true" />
+            <WecomChat class="chat-sub-content" :chat-list="[]" />
           </NTabPane>
 
           <!-- 通讯录子Tab内容：复用左侧导航「通讯录」的同一个组件，交互（发消息 / 进群聊）也走同一组处理函数 -->

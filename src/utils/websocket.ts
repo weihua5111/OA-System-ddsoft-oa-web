@@ -421,6 +421,11 @@ export const initWebSocket = (url: string) => {
           parsedFallback?.message ||
           parsedFallback?.msg ||
           (typeof e.data === 'string' && e.data.length <= 200 ? e.data : '您有一条新消息');
+        // 20261228-chenweihua：登录欢迎语（固定后缀 "Hello, Welcome to FlowEngine"）不是站内信，
+        // WS 兜底分支此前未过滤，收到就会追加通知并反复弹窗，这里与 SSE 通道保持一致直接丢弃。
+        if (typeof fallbackText === 'string' && fallbackText.endsWith('Hello, Welcome to FlowEngine')) {
+          return;
+        }
         useNoticeStore().addNotice({
           message: fallbackText,
           read: false,

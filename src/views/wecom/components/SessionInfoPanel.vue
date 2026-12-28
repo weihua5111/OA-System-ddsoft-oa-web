@@ -91,9 +91,11 @@ interface SessionData {
 interface Props {
   session: SessionData | null | undefined;
   visible?: boolean;
+  /** 20261228-chenweihua：嵌入右侧分段面板时隐藏自身关闭按钮（改由顶部分段器切换） */
+  hideClose?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { visible: true });
+const props = withDefaults(defineProps<Props>(), { visible: true, hideClose: false });
 const emit = defineEmits<{
   (e: 'update:visible', v: boolean): void;
   (e: 'close'): void;
@@ -966,8 +968,14 @@ async function backfillGroupFiles() {
 
 <template>
   <div v-if="visible && session && !collapsed" class="session-info-panel">
-    <!-- 右上角关闭按钮（临时收起整个信息卡片） -->
-    <button type="button" class="panel-close-btn" :title="$t('wecom.closeInfoCard')" @click="closePanel">
+    <!-- 右上角关闭按钮（临时收起整个信息卡片；嵌入右侧分段面板时由分段器切换，不再渲染） -->
+    <button
+      v-if="!hideClose"
+      type="button"
+      class="panel-close-btn"
+      :title="$t('wecom.closeInfoCard')"
+      @click="closePanel"
+    >
       <CarbonIcon name="close" :size="14" />
     </button>
 

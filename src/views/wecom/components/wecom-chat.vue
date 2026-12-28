@@ -14,7 +14,7 @@
  */
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { NButton, NModal } from 'naive-ui';
+import { NButton, NModal, NRadioButton, NRadioGroup } from 'naive-ui';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import { $t } from '@/locales';
 // ↓↓↓ 复用浮动 IM 的核心聊天组件（功能完备的生产级实现）
@@ -41,9 +41,7 @@ import WecomIcon from './WecomIcon.vue';
 // chatList prop 保留仅用于兼容父组件传参，实际数据来源于 useWecomIm → Store
 const props = defineProps<{
   chatList: ChatItem[];
-  /** 20261227-chenweihua：是否在会话列表首位固定虚拟「AI 助手」入口（悬浮 IM 浮层启用） */
-  showAiEntry?: boolean;
-  /** 20261227-chenweihua：外层消息浮层是否处于可见态（用于打开时决定默认停在 AI 还是未读 IM 会话） */
+  /** 20261228-chenweihua：外层消息浮层是否处于可见态（每次打开浮层时右侧面板恢复默认【AI助理】页签） */
   modalActive?: boolean;
 }>();
 
@@ -53,9 +51,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-/** 20261227-chenweihua：虚拟「AI 助手」会话标识，不写入 IM 真实会话数据 */
-const AI_ENTRY_ID = '__ai_assistant__';
-/** AI 面板异步加载，避免 /wecom 独立聊天页未启用 AI 入口时也拉取 AI chunk */
+/** AI 对话面板异步加载，仅进入右侧【AI助理】页签时才拉取 AI chunk */
 const AiAssistantPanel = defineAsyncComponent(() => import('@/components/AiFloatingAssistant/AiAssistantPanel.vue'));
 /** 20261227-chenweihua：/audit 页面的 AI 首项承接审计 Copilot（与直接打开审计 Copilot 界面一致），非审计页不加载该 chunk */
 const AuditCopilotPanel = defineAsyncComponent(() => import('@/views/audit/components/copilot/AuditCopilotPanel.vue'));
@@ -79,54 +75,31 @@ const keyword = ref('');
 const route = useRoute();
 // 20261227-chenweihua：内控审计子系统（含匿名演示路径）的 AI 对话统一使用审计 Copilot 面板
 const isAuditRoute = computed(() => route.path === '/audit' || route.path.startsWith('/audit/'));
-// 20261227-chenweihua：是否选中虚拟「AI 助手」会话；面板首次打开后保持挂载（v-show），切换会话不丢对话上下文
-// 20261228-chenweihua：/wecom 独立页（未传 modalActive）启用 AI 入口时，进入即默认打开 AI 助手
-const aiEntryActive = ref(Boolean(props.showAiEntry && props.modalActive === undefined));
-const aiPanelMounted = ref(false);
-/** 虚拟「AI 助手」会话条目，固定置顶展示，不占用真实 IM 会话列表 */
-const aiEntryChat = computed<WecomChatItem>(() => ({
-  id: AI_ENTRY_ID,
-  type: 'single',
-  name: 'AI助手',
-  avatar: 'AI',
-  avatarColor: 'rgb(var(--primary-color))',
-  lastMessage: '问答、检索与当前页面操作',
-  lastTime: '',
-  unread: 0,
-  pinned: true,
-  muted: false,
-  messages: [],
-  mentionUnread: 0,
-  draftText: ''
-}));
-watch(
-  () => aiEntryActive.value,
-  active => {
-    if (active && props.showAiEntry) aiPanelMounted.value = true;
-  },
-  { immediate: true }
-);
 /**
- * 20261227-chenweihua：浮层打开时决定默认视图
- * 20261228-chenweihua：打开 IM 浮层统一直达 AI 助手（IM 会话仍可在列表中点选）
+ * 20261228-chenweihua：右侧面板页签。
+ * 【AI助理】为默认页签，原会话资料（群信息 / 联系人信息）作为第二段；
+ * AI 能力（对话面板、AI 投影条）统一收进右侧面板，不再占用左侧会话列表与聊天主区域。
  */
+type RightPanelTab = 'ai' | 'info';
+const rightPanelTab = ref<RightPanelTab>('ai');
+// 20261228-chenweihua：浮层每次打开、或切换到其它会话时都回到默认【AI助理】
 watch(
   () => props.modalActive,
   active => {
-    if (!active || !props.showAiEntry) return;
-    aiEntryActive.value = true;
+    if (active) rightPanelTab.value = 'ai';
   },
   { immediate: true }
 );
-/** 外部切到真实 IM 会话时退出 AI 助手视图；初始化加载期间的自动恢复会话不打断默认 AI 视图 */
 watch(
   () => im.store.selectMsgIndex,
   value => {
-    if (!value || !aiEntryActive.value) return;
-    if (im.loading.value) return;
-    aiEntryActive.value = false;
+    if (value) rightPanelTab.value = 'ai';
   }
 );
+// 20261228-chenweihua：输入框工具栏的 AI 按钮位于真实会话中，点击展开投影条时自动切到【AI助理】页签
+watch(imAiNativeBarVisible, visible => {
+  if (visible) rightPanelTab.value = 'ai';
+});
 const contextMenuVisible = ref(false);
 const contextMenuChatId = ref<string | null>(null);
 const contextMenuPos = ref({ x: 0, y: 0 });
@@ -153,9 +126,6 @@ const sendBoxRef = ref<{
 
 // MessageArea：搜索/历史跳转定位
 const messageAreaRef = ref<{ scrollToMessage?: (msgId: string) => Promise<boolean> | boolean } | null>(null);
-
-// 浮动信息卡片（右侧）显隐状态：默认 true，自动展开
-const sessionInfoVisible = ref(true);
 
 // 转发弹窗（MessageArea emit 触发）
 const forwardDialogVisible = ref(false);
@@ -310,9 +280,8 @@ const totalMentionUnread = computed(() =>
 
 const displayChats = computed(() => {
   const list = sortedChats.value;
-  const visibleList = list.length <= sessionRenderLimit.value ? list : list.slice(0, sessionRenderLimit.value);
-  // 20261227-chenweihua：浮层内嵌模式在会话列表顶部固定虚拟「AI 助手」入口
-  return props.showAiEntry ? [aiEntryChat.value, ...visibleList] : visibleList;
+  // 20261228-chenweihua：虚拟「AI 助手」入口已移除，AI 能力统一收进右侧面板【AI助理】页签
+  return list.length <= sessionRenderLimit.value ? list : list.slice(0, sessionRenderLimit.value);
 });
 
 const hasMoreSessions = computed(() => sortedChats.value.length > sessionRenderLimit.value);
@@ -411,14 +380,8 @@ watch(
 /* ────────── 会话操作 ────────── */
 
 /** 选中会话 → 设置 Store 的 selectMsgIndex（触发 MessageArea/SendBox 切换） */
-/** 会话条目点击：虚拟「AI 助手」切到 AI 对话面板，其余仍走原 IM 会话选择 */
 function onChatItemClick(chatId: string | number) {
   if (suppressSelectClick) return;
-  if (props.showAiEntry && String(chatId) === AI_ENTRY_ID) {
-    aiEntryActive.value = true;
-    return;
-  }
-  aiEntryActive.value = false;
   selectChat(chatId);
 }
 
@@ -561,7 +524,6 @@ function handleAiSelectSession(payload: { sessionId: string; type?: string }) {
     window.$message?.warning('该会话不在当前列表，可能已被删除或尚未同步');
     return;
   }
-  aiEntryActive.value = false;
   selectChat(sid);
 }
 
@@ -621,8 +583,6 @@ function handleMessageForward(payload: any) {
 
 /* ────────── 右键菜单 ────────── */
 function showContextMenu(chatId: string | number, e: MouseEvent) {
-  // 20261227-chenweihua：虚拟「AI 助手」会话不支持置顶/免打扰/删除等 IM 操作
-  if (String(chatId) === AI_ENTRY_ID) return;
   contextMenuChatId.value = String(chatId);
   contextMenuPos.value = { x: e.clientX, y: e.clientY };
   contextMenuVisible.value = true;
@@ -756,10 +716,7 @@ const statusLabelMap: Record<string, string> = {
             class="chat-item"
             :class="{
               active:
-                (props.showAiEntry && String(chat.id) === AI_ENTRY_ID && aiEntryActive) ||
-                (!aiEntryActive &&
-                  (String(im.activeSessionId) === String(chat.id) ||
-                    String(im.store.selectMsgIndex) === String(chat.id))),
+                String(im.activeSessionId) === String(chat.id) || String(im.store.selectMsgIndex) === String(chat.id),
               pinned: chat.pinned,
               muted: chat.muted
             }"
@@ -900,25 +857,15 @@ const statusLabelMap: Record<string, string> = {
 
       <!-- ═══ 右侧：对话窗口（浮动 IM 引擎驱动） ═══ -->
       <div class="chat-main">
-        <!--
-          20261227-chenweihua：虚拟「AI 助手」会话视图。
-          首次选中后常驻挂载、仅用 v-show 隐藏，切换到 IM 会话再切回不丢失 AI 对话上下文；
-          showAiEntry=false（/wecom/chat 独立整页）时不渲染，保持原页面行为不变。
-        -->
-        <div v-if="showAiEntry && aiPanelMounted" v-show="aiEntryActive" class="ai-entry-wrap">
-          <AuditCopilotPanel v-if="isAuditRoute" :active="aiEntryActive" embedded @close="emit('close')" />
-          <AiAssistantPanel v-else @close="emit('close')" />
-        </div>
-
         <!-- 未选中会话 / 数据未加载 -->
-        <div v-if="!aiEntryActive && (!im.activeSessionId || sortedChats.length === 0)" class="no-chat-selected">
+        <div v-if="!im.activeSessionId || sortedChats.length === 0" class="no-chat-selected">
           <div class="no-chat-icon-wrap"><WecomIcon name="message" :size="48" color="#d0d4dc" /></div>
           <h3>{{ $t('wecom.selectSessionToChat') }}</h3>
           <p>{{ $t('wecom.chooseContactOrGroup') }}</p>
         </div>
 
         <!-- 会话已选中 → 浮动 IM 组件接管 -->
-        <template v-else-if="!aiEntryActive">
+        <template v-else>
           <!-- 左侧：头部 + 消息区 + 输入框 -->
           <div class="left-chat">
             <!-- 头部信息栏（保持 wecom 风格） -->
@@ -1012,19 +959,6 @@ const statusLabelMap: Record<string, string> = {
               />
             </div>
 
-            <!-- 20261226-chenweihua：AI 投影条只展示投影与回填草稿，不接管发送 -->
-            <!-- 20261227-chenweihua：默认隐藏，点击输入框工具栏 AI 按钮后才展开 -->
-            <ImAiNativeBar
-              v-show="imAiNativeBarVisible"
-              :session-id="activeAiSessionId"
-              :session-type="activeSessionType"
-              :disabled="isOffline"
-              @draft="handleAiDraft"
-              @handoff="handleImAiHandoff"
-              @send-draft="handleAiSendDraft"
-              @select-session="handleAiSelectSession"
-            />
-
             <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
             <div class="sendbox-wrapper">
               <SendBox
@@ -1037,10 +971,48 @@ const statusLabelMap: Record<string, string> = {
           </div>
 
           <!--
- 20260809-新增：右侧常驻的聊天对象信息卡片（仿医联体医生主页样式）。
-             作为 chat-main 的 flex-sibling 占真实空间，消息区和输入框自动挤窄，不会被遮挡。
--->
-          <SessionInfoPanel v-model:visible="sessionInfoVisible" :session="activeSessionData" />
+            20261228-chenweihua：右侧面板（分段器切换）。
+            顶部固定分段器：默认【AI助理】（原左侧虚拟 AI 助手页 + 聊天区 AI 投影条统一搬入此处），
+            另一段展示原会话资料卡片：群聊为【群信息】，单聊为【联系人信息】。
+            两个页签均保持挂载，仅用 v-show 切换，AI 对话上下文与资料面板滚动位置不丢失。
+          -->
+          <aside class="chat-right-panel">
+            <div class="right-panel-tabs">
+              <NRadioGroup v-model:value="rightPanelTab" size="small" class="right-panel-segmented">
+                <NRadioButton value="ai">AI助理</NRadioButton>
+                <NRadioButton value="info">{{ activeSessionType === 'group' ? '群信息' : '联系人信息' }}</NRadioButton>
+              </NRadioGroup>
+            </div>
+            <div class="right-panel-body">
+              <!-- 【AI助理】：AI 投影条（默认收起，输入框工具栏 AI 按钮控制）+ AI 对话面板 -->
+              <div v-show="rightPanelTab === 'ai'" class="right-panel-ai">
+                <!-- 20261226-chenweihua：AI 投影条只展示投影与回填草稿，不接管发送 -->
+                <!-- 20261227-chenweihua：默认隐藏，点击输入框工具栏 AI 按钮后才展开 -->
+                <div v-show="imAiNativeBarVisible" class="right-panel-ai-bar">
+                  <ImAiNativeBar
+                    :session-id="activeAiSessionId"
+                    :session-type="activeSessionType"
+                    :disabled="isOffline"
+                    @draft="handleAiDraft"
+                    @handoff="handleImAiHandoff"
+                    @send-draft="handleAiSendDraft"
+                    @select-session="handleAiSelectSession"
+                  />
+                </div>
+                <AuditCopilotPanel
+                  v-if="isAuditRoute"
+                  :active="rightPanelTab === 'ai'"
+                  embedded
+                  @close="emit('close')"
+                />
+                <AiAssistantPanel v-else @close="emit('close')" />
+              </div>
+              <!-- 【群信息 / 联系人信息】：原右侧资料卡片内容不变，关闭按钮由分段器替代 -->
+              <div v-show="rightPanelTab === 'info'" class="right-panel-info">
+                <SessionInfoPanel :session="activeSessionData" hide-close />
+              </div>
+            </div>
+          </aside>
         </template>
       </div>
     </div>
@@ -1346,13 +1318,77 @@ const statusLabelMap: Record<string, string> = {
   flex-direction: column;
   overflow: hidden;
 }
-/* 20261227-chenweihua：内嵌 AI 对话面板外层容器，v-show 隐藏时保留组件状态不丢上下文 */
-.ai-entry-wrap {
+/* 20261228-chenweihua：右侧面板（AI助理 / 群信息 / 联系人信息 顶部分段器切换） */
+.chat-right-panel {
+  width: 360px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 8px 0 0;
+  border: 1px solid var(--line-color);
+  background: transparent;
+  overflow: hidden;
+}
+/* 顶部分段器：左右等宽铺满面板 */
+.right-panel-tabs {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-color);
+}
+.right-panel-segmented {
+  display: flex;
+  width: 100%;
+}
+.right-panel-segmented :deep(.n-radio-button) {
   flex: 1;
-  min-width: 0;
+  text-align: center;
+}
+.right-panel-segmented :deep(.n-radio-button__label) {
+  display: block;
+  text-align: center;
+}
+.right-panel-body {
+  flex: 1;
   min-height: 0;
   display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+/* 【AI助理】页签：AI 投影条在上、AI 对话面板撑满剩余高度 */
+.right-panel-ai {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.right-panel-ai-bar {
+  flex-shrink: 0;
+  max-height: 45%;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line-color);
+}
+.right-panel-ai-bar :deep(.im-ai-native-bar) {
+  border-top: none;
+}
+/* 【群信息 / 联系人信息】页签：滚动交给外层，资料卡片自身撑满面板 */
+.right-panel-info {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.right-panel-info :deep(.session-info-panel) {
+  width: 100%;
+  margin: 0;
+  padding-left: 0;
+  border: none;
+  height: auto;
+  flex-shrink: 0;
+  overflow-y: visible;
+  align-self: auto;
 }
 .message-area-wrapper {
   flex: 1;

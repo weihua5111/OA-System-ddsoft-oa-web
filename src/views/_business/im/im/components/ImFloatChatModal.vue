@@ -163,17 +163,11 @@ onBeforeUnmount(() => {
     <div class="im-float-card" role="dialog" aria-modal="true">
       <div class="im-modal-body">
         <!--
-          20261227-chenweihua：浮层内启用会话列表首位虚拟「AI 助手」入口；
-          20261228-chenweihua：modal-active 同步浮层显隐，打开浮层时默认直达 AI 助手。
+          20261228-chenweihua：AI 能力统一收进右侧面板【AI助理】页签；
+          modal-active 同步浮层显隐，每次打开浮层右侧面板恢复默认【AI助理】页签。
           chatList 传空数组：组件内声明了该 prop（仅父组件兼容用），真实数据走共享 Store。
         -->
-        <WecomChat
-          class="im-modal-chat"
-          :chat-list="[]"
-          :show-ai-entry="true"
-          :modal-active="props.show"
-          @close="closeModal"
-        />
+        <WecomChat class="im-modal-chat" :chat-list="[]" :modal-active="props.show" @close="closeModal" />
 
         <!--
           20261204-chenweihua：原先是整块遮罩 + 转圈，首开必须等会话/历史全部拉完才能用，
@@ -244,10 +238,10 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-/* 20261207-chenweihua：右侧资料面板贴齐弹框右边缘。
-   SessionInfoPanel 自身带 margin-right: 8px（/wecom 整页需要这段留白），
+/* 20261207-chenweihua：右侧面板贴齐弹框右边缘。
+   右侧面板自身带 margin-right: 8px（/wecom 整页需要这段留白），
    弹框里要铺满整个卡片，这里仅在弹框作用域内把这段留白去掉。 */
-.im-modal-chat :deep(.session-info-panel) {
+.im-modal-chat :deep(.chat-right-panel) {
   margin-right: 0;
 }
 
