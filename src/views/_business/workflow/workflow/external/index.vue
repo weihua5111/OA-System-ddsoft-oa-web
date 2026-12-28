@@ -655,7 +655,8 @@ onMounted(() => {
   background:
     radial-gradient(circle at 92% -40%, rgb(var(--primary-color, 22 93 255) / 14%), transparent 55%),
     var(--surface-bg-color, #fff);
-  box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.04));
+  /* 20261229-chenweihua：去掉页头阴影 */
+  box-shadow: none;
 }
 
 .hero-main {
@@ -743,7 +744,8 @@ onMounted(() => {
   background: var(--surface-bg-color, #fff);
   border: 1px solid var(--line-color, rgba(0, 0, 0, 0.08));
   border-radius: 14px;
-  box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.04));
+  /* 20261229-chenweihua：分类栏与内容区去掉阴影 */
+  box-shadow: none;
 }
 
 /* 与右栏等高后吸顶已无意义：元素本身就是整行高，改为随页面滚动 */
