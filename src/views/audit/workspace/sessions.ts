@@ -2,10 +2,9 @@
  * 20261227-W5 / v1.1 B.1：工作台最近会话与 UI 偏好。
  *
  * 边界：
- * - 最近会话仅为当前页面生命周期内的 UI 态（内存），不写 localStorage 业务数据，
- *   也不经过任何业务 demo store；刷新后由 runtime 历史/新建任务恢复。
- * - localStorage 只允许 UI 偏好白名单键：audit-view-mode、audit-ai-enabled
- *   （audit-locale / audit-nav-role 由 locales/index.ts 管理，同样属于白名单）。
+ * - 最近会话在本地存储持久化（20261228-chenweihua：生成后不再自动裁剪或清理，刷新后继续保留）。
+ * - localStorage 还包含 UI 偏好键：audit-view-mode、audit-ai-enabled
+ *   （audit-locale / audit-nav-role 由 locales/index.ts 管理）。
  */
 
 export interface WorkspaceSessionSummary {
@@ -21,9 +20,10 @@ export interface WorkspaceSessionSummary {
 
 const VIEW_MODE_KEY = 'audit-view-mode';
 const AI_ENABLED_KEY = 'audit-ai-enabled';
-const MAX_SESSIONS = 12;
+/** 20261228-chenweihua：工作台会话记录本地存储键，避免刷新后记录丢失 */
+const SESSIONS_KEY = 'audit-workspace-sessions';
 
-/** 内存会话列表（不持久化，避免在白名单之外写 localStorage） */
+/** 内存会话列表（同步本地存储，页面卸载后仍可从存储恢复） */
 let memorySessions: WorkspaceSessionSummary[] = [];
 
 /** 内存中的最近 AI 页面路由（仅本次会话 UI 态，默认内控工作台 AI 页） */
@@ -38,16 +38,34 @@ function safeStorage(): Storage | null {
 }
 
 export function loadSessions(): WorkspaceSessionSummary[] {
-  return memorySessions.slice(0, MAX_SESSIONS);
+  // 20261228-chenweihua：内存为空（如首次进入/刷新）时从本地存储恢复历史会话记录
+  if (!memorySessions.length) {
+    const store = safeStorage();
+    try {
+      const raw = store?.getItem(SESSIONS_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      memorySessions = Array.isArray(parsed) ? (parsed as WorkspaceSessionSummary[]) : [];
+    } catch {
+      memorySessions = [];
+    }
+  }
+  return memorySessions.slice();
 }
 
 export function saveSessions(sessions: WorkspaceSessionSummary[]): void {
-  memorySessions = sessions.slice(0, MAX_SESSIONS);
+  // 20261228-chenweihua：不再按条数裁剪，产生的会话记录全部保留并写入本地存储
+  memorySessions = sessions.slice();
+  const store = safeStorage();
+  try {
+    store?.setItem(SESSIONS_KEY, JSON.stringify(memorySessions));
+  } catch {
+    // 隐私模式/配额不足时仅保留内存态，不阻断工作台
+  }
 }
 
 export function upsertSession(session: WorkspaceSessionSummary): WorkspaceSessionSummary[] {
   const list = loadSessions();
-  const next = [session, ...list.filter(item => item.id !== session.id)].slice(0, MAX_SESSIONS);
+  const next = [session, ...list.filter(item => item.id !== session.id)];
   saveSessions(next);
   return next;
 }
