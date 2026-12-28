@@ -410,8 +410,8 @@ const icons: Record<string, string> = {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* 20261229-chenweihua：仅顶部保留 16px 留白，左右与底部仍贴边不动 */
-  padding: 16px 0 0;
+  /* 20261229-chenweihua：上下各 12px 留白，左右仍贴边不动 */
+  padding: 12px 0;
   box-sizing: border-box;
 }
 /*
