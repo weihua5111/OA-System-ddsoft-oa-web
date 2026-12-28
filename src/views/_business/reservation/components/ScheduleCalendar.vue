@@ -90,9 +90,10 @@ const options = computed<CalendarOptions>(() => ({
   headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
   // 20261228-chenweihua：显式指定按钮文案，避免 FullCalendar 语言包未加载时露出 today/prev/next
   buttonText: { today: '今天', prev: '上一月', next: '下一月' },
-  height: 420,
+  // 20261228-chenweihua：高度自适应 + 不折叠超出行数，让整月日程完整展示不出现滚动截断
+  height: 'auto',
   fixedWeekCount: false,
-  dayMaxEventRows: 3,
+  dayMaxEventRows: false,
   expandRows: true,
   // 20261228-chenweihua：月视图用块状色条展示，与日程管理月视图条目一致
   eventDisplay: 'block',
@@ -319,6 +320,10 @@ onMounted(load);
 }
 .rsv-sched :deep(.fc .fc-event-title) {
   font-weight: 400;
+  /* 20261228-chenweihua：标题过长时省略号收尾，避免文字被硬截断 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rsv-sched :deep(.fc .fc-daygrid-more-link) {
   padding: 0 4px;

@@ -7,7 +7,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NAlert, NButton, NCard, NEmpty, NInput, NModal, NSkeleton, NText } from 'naive-ui';
+import { NAlert, NButton, NCard, NEmpty, NInput, NModal, NRadioButton, NRadioGroup, NSkeleton, NText } from 'naive-ui';
 import { fetchServiceRuntimeConfig, fetchWorkbenchPending, handleProviderTask } from '@/service/api/reservation';
 import { usePortalText } from '@/hooks/reservation';
 import RsvPageHead from '../components/RsvPageHead.vue';
@@ -21,6 +21,11 @@ const router = useRouter();
 const { t } = usePortalText();
 const tabs = ['pending_confirm', 'pending_service', 'serving', 'finished'] as const;
 const activeTab = ref<string>('pending_confirm');
+/**
+ * 20261228-chenweihua：任务列表与日程日历改为分段切换，只展示其中一个，默认展示任务列表。
+ * naive-ui 2.45.3 没有 NSegmented，使用 NRadioGroup + NRadioButton 实现分段器。
+ */
+const viewMode = ref<'tasks' | 'calendar'>('tasks');
 const rows = ref<Api.Reservation.Order[]>([]);
 const total = ref(0);
 const pageNum = ref(1);
@@ -126,6 +131,8 @@ function refresh() {
 function switchTab(tab: string) {
   activeTab.value = tab;
   pageNum.value = 1;
+  // 20261228-chenweihua：点击统计卡切换任务页签时，同步回到任务列表视图
+  viewMode.value = 'tasks';
   load();
 }
 function openDetail(id: string) {
@@ -206,6 +213,17 @@ onMounted(() => {
   <div class="rsv-page rsv-provider">
     <RsvPageHead title="受约人工作台" subtitle="接单、拒单与任务日程一屏处理" icon="user" eyebrow="履约执行">
       <template #actions>
+        <!-- 20261228-chenweihua：任务列表 / 日程日历分段切换，默认展示任务列表 -->
+        <NRadioGroup
+          :value="viewMode"
+          size="small"
+          option-type="button"
+          class="rsv-provider__seg"
+          @update:value="(v: 'tasks' | 'calendar') => (viewMode = v)"
+        >
+          <NRadioButton value="tasks">任务列表</NRadioButton>
+          <NRadioButton value="calendar">日程日历</NRadioButton>
+        </NRadioGroup>
         <NButton secondary :loading="loading" @click="refresh">
           <template #icon><RsvIcon name="refresh" :size="15" /></template>
           刷新
@@ -232,9 +250,10 @@ onMounted(() => {
       </button>
     </section>
 
-    <ScheduleCalendar :key="schedKey" class="rsv-provider__sched" />
+    <!-- 20261228-chenweihua：日程与任务列表二选一展示，避免同屏内容过多看不全 -->
+    <ScheduleCalendar v-if="viewMode === 'calendar'" :key="schedKey" class="rsv-provider__sched" />
 
-    <section class="rsv-panel rsv-provider__panel">
+    <section v-if="viewMode === 'tasks'" class="rsv-panel rsv-provider__panel">
       <NTabs :value="activeTab" type="line" @update:value="switchTab">
         <!-- 20261228-chenweihua：naive-ui 只渲染 NTabPane 的 #tab 插槽，仅写 :tab 属性时真实页面页签文字空白 -->
         <NTabPane v-for="tab in tabs" :key="tab" :name="tab" :tab="tabName(tab)">
@@ -313,7 +332,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <div class="rsv-provider__pager">
+    <div v-if="viewMode === 'tasks'" class="rsv-provider__pager">
       <NButton size="small" secondary :disabled="pageNum <= 1" @click="prevPage">←</NButton>
       <NText depth="3">{{ pageNum }} / {{ pageCount }}</NText>
       <NButton size="small" secondary :disabled="pageNum >= pageCount" @click="nextPage">→</NButton>
@@ -363,6 +382,9 @@ onMounted(() => {
   box-shadow:
     0 0 0 2px var(--pv-primary-softer),
     var(--pv-shadow-sm);
+}
+.rsv-provider__seg {
+  flex: none;
 }
 .rsv-provider__sched {
   margin-bottom: 14px;
