@@ -637,6 +637,8 @@ onMounted(() => {
   padding: 12px;
   height: calc(100vh - 96px);
   min-height: calc(100vh - 96px);
+  /* 20261229-chenweihua：页面根背景透明，避免 bg-layout 底色与外层叠出差异 */
+  background-color: transparent;
   color: var(--text-1, #1a1a1a);
   display: flex;
   flex-direction: column;
