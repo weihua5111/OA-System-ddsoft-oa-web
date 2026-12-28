@@ -74,6 +74,10 @@ function tabName(tab: string) {
   if (navKey !== `provider_${tab}`) return navKey;
   return t('action', tab.replace('pending_', ''));
 }
+/** 20261228-chenweihua：页签文案拼接任务数量，格式如「待我服务(5)」 */
+function tabLabel(tab: string) {
+  return `${tabName(tab)}(${counts.value[tab] ?? 0})`;
+}
 
 watch(
   () => [...new Set(rows.value.map(o => o.serviceId).filter((x): x is string => Boolean(x)))],
@@ -163,6 +167,8 @@ async function acceptTask(o: Api.Reservation.Order) {
     window.$message?.success('接单成功');
     schedKey.value += 1;
     await load();
+    // 20261228-chenweihua：页签显示数量，操作后同步刷新各页签计数
+    loadCounts();
   } catch (e) {
     // 20261009-审计修复：补 catch 防 Uncaught (in promise)
     // eslint-disable-next-line no-console
@@ -193,6 +199,8 @@ async function confirmReject() {
     rejectVisible.value = false;
     schedKey.value += 1;
     await load();
+    // 20261228-chenweihua：页签显示数量，操作后同步刷新各页签计数
+    loadCounts();
   } catch (e) {
     // 20261009-审计修复：补 catch 防 Uncaught (in promise)
     // eslint-disable-next-line no-console
@@ -256,9 +264,9 @@ onMounted(() => {
     <section v-if="viewMode === 'tasks'" class="rsv-panel rsv-provider__panel">
       <NTabs :value="activeTab" type="line" @update:value="switchTab">
         <!-- 20261228-chenweihua：naive-ui 只渲染 NTabPane 的 #tab 插槽，仅写 :tab 属性时真实页面页签文字空白 -->
-        <NTabPane v-for="tab in tabs" :key="tab" :name="tab" :tab="tabName(tab)">
+        <NTabPane v-for="tab in tabs" :key="tab" :name="tab" :tab="tabLabel(tab)">
           <template #tab>
-            {{ tabName(tab) }}
+            {{ tabLabel(tab) }}
           </template>
         </NTabPane>
       </NTabs>
