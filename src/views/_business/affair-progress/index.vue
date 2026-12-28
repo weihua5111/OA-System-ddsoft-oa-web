@@ -243,8 +243,8 @@ function handleViewAffair(a: AffairCard) {
   background-color: var(--ap-bg-layout);
   border: none;
   border-radius: 12px;
-  /* 20261229-chenweihua：卡片上下留 16px 间距，避免内容贴住顶部/底部 */
-  padding: 16px 0;
+  /* 20261229-chenweihua：卡片上下间距恢复为 0，由内容自身控制留白 */
+  padding: 0;
   box-shadow: var(--ap-shadow-1);
 }
 
